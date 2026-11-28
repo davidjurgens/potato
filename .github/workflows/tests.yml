@@ -28,11 +28,13 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels that PR's previous run. Runs on master
-# (pushes, the nightly schedule, manual dispatches) all share one ref, so they
-# are never cancelled: a push must not kill the nightly Selenium run.
+# A new push to a pull request cancels that PR's previous run. Every other run
+# (pushes to master, the nightly schedule, manual dispatches) gets a group of
+# its own, so none of them is cancelled: GitHub drops a *pending* run when a
+# newer one joins its group even with cancel-in-progress off, and one group
+# per ref would lose the middle of three quick pushes to master.
 concurrency:
-  group: tests-${{ github.ref }}-${{ github.event_name }}
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
