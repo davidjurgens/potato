@@ -24,6 +24,54 @@ from .identifier_utils import (
 
 logger = logging.getLogger(__name__)
 
+
+def text_min_chars(annotation_scheme) -> int:
+    """The ``min_chars`` of a text scheme as a whole number; 0 means no minimum.
+
+    A value that is not a positive whole number gives 0, so a bad config
+    value does not block the annotator.
+    """
+    raw = annotation_scheme.get("min_chars", 0) if isinstance(annotation_scheme, dict) else 0
+    if isinstance(raw, bool):
+        return 0
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return 0
+    return value if value > 0 else 0
+
+
+def text_box_labels(annotation_scheme) -> list:
+    """The label name of each box of a text scheme, as the page stores them."""
+    labels = annotation_scheme.get("labels")
+    if not labels:
+        return ["text_box"]
+    return [str(label).strip() for label in labels]
+
+
+def short_text_labels(annotation_scheme, given: dict, required: bool) -> list:
+    """The boxes of a text scheme whose text is shorter than ``min_chars``.
+
+    ``given`` maps a box's label name to its stored text. The length is the
+    length of the trimmed text, as the page counts it. An empty box is short
+    only when the scheme is required: an optional question can stay empty,
+    but when the annotator writes something, it must be long enough.
+    """
+    minimum = text_min_chars(annotation_scheme)
+    if not minimum:
+        return []
+    given = given or {}
+    short = []
+    for label in text_box_labels(annotation_scheme):
+        value = given.get(label)
+        if value is None:
+            value = given.get(escape_html_content(label))
+        text = value.strip() if isinstance(value, str) else ""
+        if len(text) < minimum and (required or text):
+            short.append(label)
+    return short
+
+
 def generate_textbox_layout(annotation_scheme):
     """
     Generate HTML for a textbox input interface.
@@ -64,7 +112,7 @@ def _generate_textbox_layout_internal(annotation_scheme):
     layout_attrs = generate_layout_attributes(annotation_scheme)
 
     # Enhanced features
-    min_chars = annotation_scheme.get("min_chars", 0)
+    min_chars = text_min_chars(annotation_scheme)
     show_char_count = annotation_scheme.get("show_char_count", False)
     collapsible = annotation_scheme.get("collapsible", False)
     target_schema = annotation_scheme.get("target_schema", "")
@@ -196,6 +244,8 @@ def _generate_textbox_layout_internal(annotation_scheme):
             """
 
         # Character counter
+        # The text comes from ui_language. {count} becomes the live count,
+        # which annotation.js updates while the annotator types.
         if show_char_count or min_chars:
             # The count is a live element inside a translated sentence, so a
             # marker holds its place until the text is escaped.

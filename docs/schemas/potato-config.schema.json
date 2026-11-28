@@ -8254,12 +8254,12 @@
         "catalog_unlabeled": {},
         "char_count": {
           "default": "{count} characters",
-          "description": "Character counter of a text question without min_chars. {count} is the live count",
+          "description": "Character counter of a text question without min_chars. {count} is the live count, without spaces at the start and at the end",
           "type": "string"
         },
         "char_count_min": {
           "default": "{count}/{n} min characters",
-          "description": "Character counter of a text question with min_chars. {count} is the live count and {n} is min_chars",
+          "description": "Character counter of a text question with min_chars. {count} is the live count, without spaces at the start and at the end, and {n} is min_chars",
           "type": "string"
         },
         "choose_username_placeholder": {},
@@ -8727,6 +8727,11 @@
         },
         "submit_button": {},
         "text_to_annotate": {},
+        "text_too_short": {
+          "default": "{count} of {min} characters",
+          "description": "Reason in the required-fields error when a text box has fewer characters than min_chars. {count} is the number of characters, without spaces at the start and at the end; {min} is min_chars",
+          "type": "string"
+        },
         "triage_col_annotations": {},
         "triage_col_assigned": {},
         "triage_col_instance": {},

@@ -642,6 +642,10 @@ UI_LANG_DEFAULTS = {
     'done_training_failed': (
         'You did not pass the qualification questions, so the task did '
         'not start. Thank you for your time.'),
+    # Annotation page, from annotation.js: what a text box with min_chars is
+    # missing, after the question name in the required-fields error.
+    # {count} is the trimmed length, {min} the scheme's min_chars.
+    'text_too_short': '{count} of {min} characters',
     # Language / direction
     'html_lang': 'en',
     'html_dir': 'ltr',
@@ -653,6 +657,7 @@ ANNOTATION_JS_KEYS = (
     'required_question_one', 'required_question_many', 'budget_allocated',
     'required_not_completed', 'save_failed', 'save_retry_later', 'save_refused',
     'signed_out_unsaved', 'navigation_failed', 'all_items_annotated',
+    'text_too_short',
 )
 
 # Catalogs live in potato/i18n/<code>.yaml. This file is potato/server_utils/,

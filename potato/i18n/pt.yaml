@@ -8,6 +8,7 @@
 
 html_lang: "pt"
 html_dir: "ltr"
+text_too_short: "{count} de {min} caracteres"
 next_button: "Próximo"
 previous_button: "Anterior"
 submit_button: "Enviar"
