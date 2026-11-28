@@ -311,6 +311,88 @@ class TestSamplingDiversityEstimator:
         # High diversity = high uncertainty
         assert estimate.uncertainty_score > 0.3
 
+    @staticmethod
+    def _sequential_endpoint(labels, seen_temperatures):
+        """An endpoint without batching whose query() returns ``labels`` in turn
+        and records the temperature it was called at."""
+        endpoint = MagicMock(spec=['query', 'temperature'])
+        endpoint.temperature = 0.1
+        answers = iter(labels)
+
+        def query(prompt, model):
+            seen_temperatures.append(endpoint.temperature)
+            return {'label': next(answers)}
+
+        endpoint.query.side_effect = query
+        return endpoint
+
+    def test_confidence_is_the_majority_share(self, estimator):
+        """3 of 5 samples agree: confidence is exactly 0.6 (issue #186)."""
+        endpoint = self._sequential_endpoint(
+            ['positive', 'negative', 'positive', 'negative', 'positive'], [])
+        estimate = estimator.estimate_uncertainty(
+            instance_id='t', text='Okay.', prompt='Sentiment:',
+            predicted_label='positive', endpoint=endpoint,
+            schema_info={'labels': ['positive', 'negative']})
+
+        assert estimate.confidence_score == pytest.approx(0.6)
+        assert estimate.uncertainty_score == pytest.approx(0.4)
+        assert estimate.metadata['num_samples'] == 5
+        assert estimate.metadata['label_distribution'] == {'positive': 3, 'negative': 2}
+        assert 'error' not in estimate.metadata
+
+    def test_sequential_samples_are_drawn_at_the_sampling_temperature(self, estimator):
+        """Samples drawn at the endpoint's own (low) temperature would all agree
+        and score 1.0 whatever the item."""
+        seen = []
+        endpoint = self._sequential_endpoint(['positive'] * 5, seen)
+        estimator.estimate_uncertainty(
+            instance_id='t', text='Great!', prompt='Sentiment:',
+            predicted_label='positive', endpoint=endpoint,
+            schema_info={'labels': ['positive', 'negative']})
+
+        assert seen == [1.0] * 5
+        assert endpoint.temperature == 0.1, "the endpoint's temperature must be restored"
+
+    def test_batched_samples_request_n_at_the_sampling_temperature(self, estimator):
+        endpoint = MagicMock(spec=['base_url', 'model', 'max_tokens', 'ai_config', 'api_key'])
+        endpoint.base_url = 'http://vllm.test'
+        endpoint.model = 'm'
+        endpoint.max_tokens = 20
+        endpoint.ai_config = {}
+        endpoint.api_key = ''
+        response = MagicMock(status_code=200)
+        response.json.return_value = {'choices': [
+            {'message': {'content': '{"label": "%s"}' % label}}
+            for label in ['positive', 'positive', 'negative', 'positive', 'positive']]}
+
+        with patch('requests.post', return_value=response) as post:
+            estimate = estimator.estimate_uncertainty(
+                instance_id='t', text='Fine.', prompt='Sentiment:',
+                predicted_label='positive', endpoint=endpoint,
+                schema_info={'labels': ['positive', 'negative']})
+
+        payload = post.call_args.kwargs['json']
+        assert payload['temperature'] == 1.0
+        assert payload['n'] == 5
+        assert estimate.confidence_score == pytest.approx(0.8)
+
+    def test_no_valid_samples_is_logged_not_silent(self, estimator, caplog):
+        """The fallback 0.5 is indistinguishable from a real 1-of-2 split, so
+        a run where sampling always fails must leave a warning."""
+        endpoint = MagicMock(spec=['query', 'temperature'])
+        endpoint.temperature = 0.1
+        endpoint.query.side_effect = RuntimeError('endpoint down')
+
+        with caplog.at_level('WARNING', logger='potato.solo_mode.uncertainty.sampling_diversity'):
+            estimate = estimator.estimate_uncertainty(
+                instance_id='t9', text='x', prompt='p', predicted_label='positive',
+                endpoint=endpoint, schema_info={'labels': ['positive', 'negative']})
+
+        assert estimate.metadata.get('error') == 'No valid samples obtained'
+        assert any('t9' in r.getMessage() and 'no valid samples' in r.getMessage()
+                   for r in caplog.records)
+
 
 class TestUncertaintyEstimatorFactory:
     """Tests for UncertaintyEstimatorFactory."""
