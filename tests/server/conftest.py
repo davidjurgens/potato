@@ -37,3 +37,33 @@ def ensure_cwd_restored():
         os.chdir(_PROJECT_ROOT)
     except Exception:
         pass  # Directory might not exist
+
+
+@pytest.fixture(scope="package", autouse=True)
+def per_worker_generated_templates():
+    """Give each xdist worker its own generated-templates directory.
+
+    Potato bakes each task's page into <templates>/generated, named after the
+    annotation_task_name only. Most server tests keep the default "Test Task",
+    so two workers serving different schemes overwrite one file, and a page
+    can render the other worker's schemes. A serial run has one server at a
+    time and keeps the shared directory.
+    """
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    if not worker:
+        yield
+        return
+    import shutil
+    from potato.server_utils.generated_templates import ENV_VAR
+    previous = os.environ.get(ENV_VAR)
+    # Test files stay under tests/ (CLAUDE.md), not in the system temp dir.
+    path = os.path.join(_PROJECT_ROOT, "tests", "output", f"generated-{worker}")
+    shutil.rmtree(path, ignore_errors=True)
+    os.makedirs(path)
+    os.environ[ENV_VAR] = path
+    yield
+    if previous is None:
+        os.environ.pop(ENV_VAR, None)
+    else:
+        os.environ[ENV_VAR] = previous
+    shutil.rmtree(path, ignore_errors=True)
