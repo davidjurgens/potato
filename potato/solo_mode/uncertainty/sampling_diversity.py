@@ -64,6 +64,12 @@ class SamplingDiversityEstimator(UncertaintyEstimator):
             )
 
             if not sampled_labels:
+                # The default 0.5 looks like a real two-way split, so say
+                # that sampling failed instead of returning it silently.
+                logger.warning(
+                    f"[SamplingDiversity] {instance_id}: no valid samples "
+                    f"obtained from {self.num_samples} requests. "
+                    "Returning default uncertainty.")
                 return UncertaintyEstimate(
                     uncertainty_score=0.5,
                     confidence_score=0.5,
