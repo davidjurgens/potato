@@ -100,4 +100,20 @@ describe('updateRequiredFieldsError()', () => {
         expect(banner.querySelector('b')).toBeNull();
         expect(banner.textContent).toContain('<b>x</b>');
     });
+
+    test('a question label and reason are shown as text, not as markup', () => {
+        // label comes from the legend's textContent, which has already
+        // decoded whatever markup the config description escaped.
+        updateRequiredFieldsError([{
+            name: 'q1',
+            label: '<img src=x onerror="window.__pwned=1">',
+            reason: '<i>3</i> of 10',
+        }]);
+        const banner = document.getElementById('required-fields-error');
+        expect(banner.querySelector('img')).toBeNull();
+        expect(banner.querySelector('strong i, strong + i')).toBeNull();
+        expect(banner.querySelector('strong').textContent)
+            .toBe('<img src=x onerror="window.__pwned=1">');
+        expect(banner.textContent).toContain('(<i>3</i> of 10)');
+    });
 });

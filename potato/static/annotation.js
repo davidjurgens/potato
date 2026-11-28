@@ -2609,8 +2609,12 @@ function updateRequiredFieldsError(unfilledSchemas) {
         }
     }
 
+    // label is the legend's textContent and reason a widget's plain-text
+    // data-incomplete-reason: both are text, and textContent has already
+    // decoded any markup the config author wrote, so escape them again.
     const labels = unfilledSchemas.map(
-        s => `<strong>${s.label}</strong>${s.reason ? ` (${s.reason})` : ''}`).join(', ');
+        s => `<strong>${escapeHtml(s.label)}</strong>` +
+             (s.reason ? ` (${escapeHtml(s.reason)})` : '')).join(', ');
     const heading = uiText(unfilledSchemas.length > 1 ? 'required_question_many' : 'required_question_one');
     errorDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${escapeHtml(heading)} ${labels}`;
     errorDiv.style.display = 'block';
