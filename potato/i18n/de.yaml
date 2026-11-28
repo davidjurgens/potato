@@ -8,6 +8,7 @@
 
 html_lang: "de"
 html_dir: "ltr"
+text_too_short: "{count} von {min} Zeichen"
 next_button: "Weiter"
 previous_button: "Zurück"
 submit_button: "Absenden"

@@ -8,6 +8,7 @@
 
 html_lang: "hi"
 html_dir: "ltr"
+text_too_short: "{min} में से {count} अक्षर"
 next_button: "अगला"
 previous_button: "पिछला"
 submit_button: "जमा करें"

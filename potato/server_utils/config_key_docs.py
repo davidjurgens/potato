@@ -1212,11 +1212,11 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="string", default='-- select one --', category=UI,
     ),
     "ui_language.char_count": _D(
-        'Character counter of a text question without min_chars. {count} is the live count',
+        'Character counter of a text question without min_chars. {count} is the live count, without spaces at the start and at the end',
         type="string", default='{count} characters', category=UI,
     ),
     "ui_language.char_count_min": _D(
-        'Character counter of a text question with min_chars. {count} is the live count and {n} is min_chars',
+        'Character counter of a text question with min_chars. {count} is the live count, without spaces at the start and at the end, and {n} is min_chars',
         type="string", default='{count}/{n} min characters', category=UI,
     ),
     "ui_language.required_question_one": _D(
@@ -1322,6 +1322,12 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "ui_language.done_training_failed": _D(
         'Completion page text for a participant who failed the training questions',
         type="string", default='You did not pass the qualification questions, so the task did not start. Thank you for your time.', category=UI,
+    ),
+    "ui_language.text_too_short": _D(
+        "Reason in the required-fields error when a text box has fewer "
+        "characters than min_chars. {count} is the number of characters, "
+        "without spaces at the start and at the end; {min} is min_chars",
+        type="string", default="{count} of {min} characters", category=UI,
     ),
     "layout": _D(
         "How the annotation questions are arranged on the page: a grid, "

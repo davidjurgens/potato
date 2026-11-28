@@ -8,6 +8,7 @@
 
 html_lang: "ru"
 html_dir: "ltr"
+text_too_short: "{count} из {min} символов"
 next_button: "Далее"
 previous_button: "Назад"
 submit_button: "Отправить"

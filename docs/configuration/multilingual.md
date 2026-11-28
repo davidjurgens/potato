@@ -91,6 +91,7 @@ Potato localizes five areas of the interface:
 | `select_placeholder` | -- select one -- | Empty first option of a `select` question |
 | `char_count` | `{count} characters` | Counter of a `text` question without `min_chars` |
 | `char_count_min` | `{count}/{n} min characters` | Counter of a `text` question with `min_chars` (`{n}`) |
+| `text_too_short` | `{count} of {min} characters` | Reason in the required-question error for a `text` answer below `min_chars` (`{min}`) |
 | `required_question_one` | Please answer the required question: | Error when one required question has no answer |
 | `required_question_many` | Please answer the required questions: | Error when two or more required questions have no answer |
 | `budget_allocated` | `{sum} of {total} allocated` | Reason in that error for a budget question |

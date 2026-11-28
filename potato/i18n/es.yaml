@@ -7,6 +7,7 @@
 # runtime and must be preserved verbatim.
 html_lang: "es"
 html_dir: "ltr"
+text_too_short: "{count} de {min} caracteres"
 
 # Navigation & controls
 next_button: "Siguiente"

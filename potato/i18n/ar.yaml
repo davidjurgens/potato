@@ -10,6 +10,7 @@
 # read {{ ui_lang.html_dir }}.
 html_lang: "ar"
 html_dir: "rtl"
+text_too_short: "{count} من {min} حرفًا"
 
 # Navigation & controls
 next_button: "التالي"
