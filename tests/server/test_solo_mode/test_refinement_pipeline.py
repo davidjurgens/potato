@@ -18,7 +18,9 @@ Run with:
 """
 
 import json
+import logging
 import os
+import re
 import shutil
 import time
 
@@ -264,12 +266,17 @@ class TestSamplingDiversityConfidence:
         yield
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
-    def test_confidence_varies_with_difficulty(self):
-        """Confidence should be higher for easy instances and lower for hard ones.
+    def test_confidence_is_a_sample_agreement_share(self, caplog):
+        """Each confidence comes from real sampling: the share of samples that
+        agree on the label.
 
-        Uses SST-2 (easy, 2 labels) — sampling diversity should show high
-        consistency (most samples agree → high confidence).
+        Uses SST-2 (easy, 2 labels), so most items get all samples agreeing
+        and a confidence of 1.0. The checks are on how each score was made,
+        not on their mean (issue #186). That sampling runs at the sampling
+        temperature is checked deterministically in
+        tests/unit/test_solo_mode/test_uncertainty_estimators.py.
         """
+        caplog.set_level(logging.INFO, logger="potato.solo_mode")
         from potato.solo_mode import init_solo_mode_manager, clear_solo_mode_manager
 
         clear_solo_mode_manager()
@@ -339,18 +346,54 @@ class TestSamplingDiversityConfidence:
             assert len(confs) >= 5, f"Too few predictions: {len(confs)}"
 
             mean_conf = sum(confs) / len(confs)
-            has_variation = max(confs) - min(confs) > 0.1
-
-            # With sampling diversity, we should see SOME variation
-            # (unlike direct_confidence which returns 0.95+ for everything)
             print(f"Confidence: min={min(confs):.3f} max={max(confs):.3f} "
                   f"mean={mean_conf:.3f} range={max(confs)-min(confs):.3f}")
 
-            # Key assertion: confidence should not be uniformly 1.0
-            assert mean_conf < 0.98, (
-                f"Mean confidence {mean_conf:.3f} suspiciously high — "
-                f"sampling diversity should produce more variation"
-            )
+            # Sampling diversity scores an item as the share of its samples that
+            # agree with the majority label: k/n, with n <= num_samples (5 here)
+            # and k >= n/2 for two labels. A model-stated confidence (0.95, 0.9,
+            # ...) is not of that form. Do not bound the mean: on easy SST-2
+            # items all samples often agree, and 15 unseeded items gave a mean
+            # of 0.987 about half the time on master (issue #186).
+            num_samples = 5
+            agreement_shares = {
+                round(k / n, 6)
+                for n in range(1, num_samples + 1)
+                for k in range(1, n + 1)
+                if 2 * k >= n
+            }
+            not_shares = [c for c in confs if round(c, 6) not in agreement_shares]
+            assert not not_shares, (
+                f"confidences {not_shares} are not k/n sample-agreement shares; "
+                f"sampling diversity did not score these predictions")
+
+            # A failed estimate falls back to a value that is also a valid
+            # share: 0.5 from the estimator, or the model's own stated
+            # confidence from the labeler. Only the log tells them apart.
+            failures = [
+                r.getMessage() for r in caplog.records
+                if any(m in r.getMessage() for m in (
+                    "Uncertainty estimation failed",
+                    "Could not create uncertainty estimator",
+                    "Error in sampling diversity estimation",
+                    "no valid samples obtained",
+                ))
+            ]
+            assert not failures, f"sampling did not run cleanly: {failures[:3]}"
+
+            # Every labeled item was scored from 2 or more actual samples.
+            sample_counts = [
+                int(m.group(1)) for m in (
+                    re.search(r"\[SamplingDiversity\] \S+: (\d+)/\d+ samples",
+                              r.getMessage())
+                    for r in caplog.records)
+                if m
+            ]
+            assert len(sample_counts) >= len(confs), (
+                f"{len(confs)} predictions but only {len(sample_counts)} "
+                f"sampling-diversity estimates were logged")
+            assert min(sample_counts) >= 2, (
+                f"an item was scored from {min(sample_counts)} sample(s)")
 
         finally:
             server.stop_server()
