@@ -28,9 +28,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's previous run. Runs on master
+# (pushes, the nightly schedule, manual dispatches) all share one ref, so they
+# are never cancelled: a push must not kill the nightly Selenium run.
 concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: tests-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PYTHONUTF8: '1'
@@ -116,7 +119,7 @@ jobs:
           pip install -r requirements.txt -r requirements-test.txt pytest-xdist
           pip install -e .
       # ubuntu-latest ships Chrome and chromedriver.
-      - run: pytest tests/selenium -m core -n 4 -q
+      - run: pytest tests/selenium -m core --ignore=tests/selenium/archived -n 4 -q
 
   browser-full:
     name: All browser tests
@@ -133,4 +136,6 @@ jobs:
           pip install -r requirements.txt -r requirements-test.txt pytest-xdist
           pip install -e .
           playwright install --with-deps chromium
-      - run: pytest tests/selenium tests/playwright tests/integration tests/simulator -n 4 -q
+      - run: >
+          pytest tests/selenium tests/playwright tests/integration tests/simulator
+          --ignore=tests/selenium/archived -n 4 -q

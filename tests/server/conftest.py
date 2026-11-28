@@ -54,10 +54,12 @@ def per_worker_generated_templates():
         yield
         return
     import shutil
-    import tempfile
     from potato.server_utils.generated_templates import ENV_VAR
     previous = os.environ.get(ENV_VAR)
-    path = tempfile.mkdtemp(prefix=f"potato-generated-{worker}-")
+    # Test files stay under tests/ (CLAUDE.md), not in the system temp dir.
+    path = os.path.join(_PROJECT_ROOT, "tests", "output", f"generated-{worker}")
+    shutil.rmtree(path, ignore_errors=True)
+    os.makedirs(path)
     os.environ[ENV_VAR] = path
     yield
     if previous is None:

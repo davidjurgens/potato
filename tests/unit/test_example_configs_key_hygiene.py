@@ -18,6 +18,7 @@ what people copy. Four such keys shipped before this guard existed:
 A warning nobody sees is not a guard, so this turns the warning into a failure.
 """
 
+import functools
 import glob
 import logging
 import os
@@ -92,16 +93,37 @@ def test_no_example_config_uses_an_unrecognized_key():
     )
 
 
-def test_every_example_config_validates():
+@functools.lru_cache(maxsize=1)
+def _validation_results():
+    """(failures, needs_extra) over every example config, computed once."""
     from tests.helpers.plugins import example_plugins_installed
 
-    failures = []
+    failures, needs_extra = [], []
     with example_plugins_installed():
-        _validate_examples(failures)
+        _validate_examples(failures, needs_extra)
+    return tuple(failures), tuple(needs_extra)
+
+
+def test_every_example_config_validates():
+    failures, _ = _validation_results()
     assert not failures, "Example configs fail server validation:\n  " + "\n  ".join(failures)
 
 
-def _validate_examples(failures):
+def test_example_configs_that_need_an_uninstalled_extra():
+    """Report, as a skip, the configs left unvalidated for a missing extra.
+
+    A config that needs an optional extra (astropy for FITS, ...) is not
+    broken, and CI does not install every extra. This keeps the gap visible
+    in the run summary instead of dropping those configs silently.
+    """
+    _, needs_extra = _validation_results()
+    if needs_extra:
+        pytest.skip(
+            f"{len(needs_extra)} example config(s) not validated, an optional "
+            "extra is not installed: " + ", ".join(needs_extra))
+
+
+def _validate_examples(failures, needs_extra):
     for path in _example_configs():
         with open(path, encoding="utf-8") as handle:
             config = yaml.safe_load(handle)
@@ -113,12 +135,13 @@ def _validate_examples(failures):
                 config, project_dir=directory, config_file_dir=directory
             )
         except Exception as exc:
-            # A config that needs an optional extra (astropy for FITS, ...) is
-            # not broken; the validator says which extra to install, and CI
-            # does not install every one.
+            rel = os.path.relpath(path, REPO_ROOT)
+            # The validator names the extra to install; see
+            # test_example_configs_that_need_an_uninstalled_extra.
             if "pip install 'potato-annotation[" in str(exc):
+                needs_extra.append(rel)
                 continue
-            failures.append(f"{os.path.relpath(path, REPO_ROOT)}: {type(exc).__name__}: {exc}")
+            failures.append(f"{rel}: {type(exc).__name__}: {exc}")
 
 
 class TestKnownKeyPlacement:

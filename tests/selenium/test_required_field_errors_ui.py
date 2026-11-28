@@ -215,39 +215,29 @@ class TestRequiredFieldErrorsUI(unittest.TestCase):
         self.assertTrue(self.driver.find_element(By.ID, "required-fields-error").is_displayed(),
                         "Error should remain visible with one unfilled required field")
 
-    def test_filling_all_fields_enables_next_and_clears_error(self):
-        """Filling all required fields should enable Next and hide the error message."""
+    def test_filling_all_fields_clears_error_and_lets_next_navigate(self):
+        """Filling every required field clears the error, and Next then navigates."""
         self._login()
-        time.sleep(0.5)
+        instance_id = self.driver.find_element(By.ID, "instance_id").get_attribute("value")
+        self._attempt_next()
 
-        # Fill sentiment
-        radios = self.driver.find_elements(By.CSS_SELECTOR, "input[type='radio'][schema='sentiment']")
-        radio_id = radios[0].get_attribute("id")
-        self.driver.find_element(By.CSS_SELECTOR, f"label[for='{radio_id}']").click()
-        time.sleep(0.3)
+        for schema in ("sentiment", "topic"):
+            radios = self.driver.find_elements(
+                By.CSS_SELECTOR, f"input[type='radio'][schema='{schema}']")
+            radio_id = radios[0].get_attribute("id")
+            self.driver.find_element(By.CSS_SELECTOR, f"label[for='{radio_id}']").click()
 
-        # Fill topic
-        radios = self.driver.find_elements(By.CSS_SELECTOR, "input[type='radio'][schema='topic']")
-        radio_id = radios[0].get_attribute("id")
-        self.driver.find_element(By.CSS_SELECTOR, f"label[for='{radio_id}']").click()
-        time.sleep(0.5)
+        WebDriverWait(self.driver, 10).until(
+            lambda d: not d.find_elements(By.CSS_SELECTOR, ".annotation-form.required-unfilled"),
+            "No form should keep required-unfilled once every field is filled")
+        WebDriverWait(self.driver, 10).until(
+            lambda d: not any(e.is_displayed() for e in d.find_elements(By.ID, "required-fields-error")),
+            "The error should hide once every required field is filled")
 
-        # Next button should be enabled
-        next_btn = self.driver.find_element(By.ID, "next-btn")
-        self.assertFalse(next_btn.get_attribute("disabled"),
-                         "Next button should be enabled when all required fields are filled")
-
-        # No forms should have required-unfilled
-        unfilled_forms = self.driver.find_elements(By.CSS_SELECTOR, ".annotation-form.required-unfilled")
-        self.assertEqual(len(unfilled_forms), 0,
-                         "No forms should have required-unfilled class when all fields are filled")
-
-        # Error message should be hidden
-        error_div = self.driver.find_elements(By.ID, "required-fields-error")
-        if error_div:
-            self.assertFalse(error_div[0].is_displayed(),
-                             "Error message should be hidden when all required fields are filled")
-
+        self.driver.find_element(By.ID, "next-btn").click()
+        WebDriverWait(self.driver, 10).until(
+            lambda d: d.find_element(By.ID, "instance_id").get_attribute("value") != instance_id,
+            "Next should navigate once every required field is filled")
 
 if __name__ == "__main__":
     unittest.main()
