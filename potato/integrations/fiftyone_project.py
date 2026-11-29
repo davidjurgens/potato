@@ -188,13 +188,51 @@ def _common_root(paths: List[str]) -> str:
     if not local:
         return ""
     root = os.path.commonpath([os.path.dirname(p) for p in local])
-    if root in (os.sep, os.path.expanduser("~")) or os.path.dirname(root) == root:
-        # Serving / or a whole home directory to anyone holding the study URL
-        # is not a trade-off to make on someone's behalf.
+    if _too_broad_to_serve(root):
+        # /media/ needs no sign-in, so everything under the root is open to
+        # anyone who can reach the port. Serving /, a top-level folder such as
+        # /Users or /home, or any folder that holds a home directory is not a
+        # trade-off to make on someone's behalf.
         raise ValueError(
             f"media='reference' would serve everything under {root!r}. Move the "
             f"images under one project folder, or use media='copy'.")
     return root
+
+
+def _too_broad_to_serve(root: str) -> bool:
+    """Whether serving ``root`` would expose a filesystem root, a top-level
+    folder, or a home directory (the user's own or, through an ancestor such
+    as /Users, everyone's).
+
+    Both the path as given and its resolved form are checked: on macOS /tmp
+    resolves to /private/tmp and /home to /System/Volumes/Data/home, and a
+    symlinked home directory resolves somewhere else again.
+    """
+    home = os.path.expanduser("~")
+    homes = {os.path.abspath(home), os.path.realpath(home)}
+    for path in {os.path.abspath(root), os.path.realpath(root)}:
+        parent = os.path.dirname(path)
+        if parent == path or os.path.dirname(parent) == parent:
+            return True
+        # Anyone's home folder (/Users/<name>, /home/<name>) and a whole
+        # mounted drive (/Volumes/<drive>, /mnt/<drive>, /media/<drive>).
+        if os.path.basename(parent) in _HOME_AND_MOUNT_PARENTS \
+                and os.path.dirname(os.path.dirname(parent)) == os.path.dirname(parent):
+            return True
+        for home_path in homes:
+            try:
+                # The home folder, an ancestor of it, or a folder directly in
+                # it (~/Documents, ~/Downloads, ~/Desktop).
+                if os.path.commonpath([path, home_path]) == path \
+                        or os.path.dirname(path) == home_path:
+                    return True
+            except ValueError:  # different drives on Windows
+                continue
+    return False
+
+
+#: Top-level folders whose children are home folders or whole drives.
+_HOME_AND_MOUNT_PARENTS = frozenset({"Users", "home", "Volumes", "mnt", "media"})
 
 
 def write_project(project_dir: str, samples: List[dict],

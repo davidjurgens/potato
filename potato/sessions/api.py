@@ -156,9 +156,15 @@ def session_detail(case_id):
     # Trace previews for the member list
     ism = get_item_state_manager()
     text_key = (_config().get("item_properties") or {}).get("text_key", "text")
+    from potato.server_utils.text_to_image import hides_text
+    # Under text_as_image the preview would be the words the page hides.
+    no_previews = hides_text(_config())
     members = []
     for iid in instance_ids:
         preview = ""
+        if no_previews:
+            members.append({"instance_id": iid, "preview": preview})
+            continue
         try:
             data = ism.get_item(iid).get_data()
             if isinstance(data, dict):

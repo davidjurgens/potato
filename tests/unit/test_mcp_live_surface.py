@@ -441,6 +441,59 @@ class TestGetConfigRedaction:
         assert "super-secret" not in body
         assert "admin-secret" not in body
 
+    def test_nested_and_env_expanded_secrets_are_not_returned(
+            self, tmp_path, monkeypatch):
+        """The secrets that matter sit below the top level, and a ${VAR} in
+        the YAML is already its value by the time the tool reads the dict."""
+        monkeypatch.setenv("MY_LLM_API_KEY", "sk-env-expanded-0001")
+        config = _base_config(
+            tmp_path, tools=["get_config"], audit_log=str(tmp_path / "audit.jsonl")
+        )
+        config.update({
+            "ai_support": {"enabled": True, "endpoint_type": "openai",
+                           "ai_config": {"model": "gpt-x",
+                                         "api_key": "sk-nested-0002",
+                                         "max_tokens": 400}},
+            "database": {"type": "mysql", "username": "potato",
+                         "password": "db-pass-0003"},
+            "authentication": {
+                "database_url": "postgresql://potato:url-pass-0004@db:5432/p",
+                "providers": {"google": {"client_id": "visible-client-id",
+                                         "client_secret": "oidc-secret-0005"}}},
+            "crowdsourcing": {"prolific": {"token": "prolific-0006"}},
+            "webhooks": [{"url": "https://hooks.example/x",
+                          "headers": {"X-Api-Key": "hook-0007"}}],
+            # An ordinary key name holding an expanded ${MY_LLM_API_KEY}.
+            "labeling_engine": {"sources": [{"id": "s1",
+                                             "options": {"auth": "sk-env-expanded-0001"}}]},
+            "require_password": True,
+        })
+        flask_app = Flask(__name__)
+        flask_app.config["mcp_task_config"] = config
+        flask_app.register_blueprint(mcp_bp)
+        token = issue_token("agent", role="admin", config=config)
+
+        response = _post(flask_app.test_client(), "get_config", token=token)
+        assert response.status_code == 200
+        returned = response.get_json()["config"]
+        body = json.dumps(returned)
+        for secret in ("sk-nested-0002", "db-pass-0003", "url-pass-0004",
+                       "oidc-secret-0005", "prolific-0006", "hook-0007",
+                       "sk-env-expanded-0001"):
+            assert secret not in body, secret
+        # What is not a secret is still there to read.
+        assert returned["ai_support"]["ai_config"]["model"] == "gpt-x"
+        assert returned["ai_support"]["ai_config"]["max_tokens"] == 400
+        assert returned["database"]["username"] == "potato"
+        assert returned["authentication"]["database_url"] == \
+            "postgresql://potato:[redacted]@db:5432/p"
+        assert returned["authentication"]["providers"]["google"]["client_id"] == \
+            "visible-client-id"
+        assert returned["require_password"] is True
+        assert "mcp" not in returned
+        # The live config is untouched.
+        assert config["database"]["password"] == "db-pass-0003"
+
 
 class TestRemoteBridge:
     """`potato mcp connect` fronts a remote instance's surface over stdio.

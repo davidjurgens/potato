@@ -36,6 +36,34 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- The MCP `get_config` tool returned every nested secret in plain text: AI
+  endpoint API keys, `database.password`, crowd-platform tokens, OIDC client
+  secrets and the password in `authentication.database_url`. It removed only
+  `secret_key`, `admin_api_key` and the `mcp` block. Putting a key in
+  `${VAR}` did not help, because the variable is expanded when the config
+  loads. The tool now redacts secrets at every depth: values under
+  secret-named keys (lists and mappings included), URL passwords, tokens
+  used as a URL's user, secret query parameters, webhook URLs,
+  `AccountKey=` in connection strings, and the value of any secret-named
+  environment variable wherever it appears in a string.
+
+- FiftyOne `media="reference"` refused to serve only `/`, a disk root and the
+  home directory. Images in `/Users/alice` and `/Users/bob` gave
+  `media_directory: /Users`, and `/media/` needs no sign-in, so every home
+  folder on the machine was open to anyone who could reach the port. It now
+  also raises an error for a top-level folder, any user's home folder or a
+  folder that contains your own, a folder directly in your home folder such
+  as `~/Documents`, and a whole mounted drive.
+
+- `text_as_image` left the item text on several surfaces. Potato now refuses
+  to start when it is combined with grid view, Boundary Lab, Solo Mode, chat
+  support or `keyword_highlights_file`, each of which shows annotators the
+  text or sends it to a chatbot for them. The review queue and sessions previews are empty while the feature
+  applies, `/api/keyword_highlights` returns nothing, and the AI keyword
+  assistant answers HTTP 409, since its suggestions quote the item.
+  Adjudication shows the adjudicator the picture instead of the text, and its
+  queue and similar-item previews are empty.
+
 - In Pocket Mode, each new card slid in from 24px to the right. For the
   length of the animation the page was wider than the screen, and on a phone it
   could be panned sideways.

@@ -2276,6 +2276,18 @@ def validate_text_as_image_config(config_data: Dict[str, Any]) -> None:
             "still copy it. Turn off one of the two."
         )
 
+    # The same case again, for every other surface that hands an annotator
+    # the item text or sends it to a chatbot on their behalf.
+    exposing = text_to_image.features_exposing_text(config_data)
+    if exposing:
+        raise ConfigValidationError(
+            "text_as_image is incompatible with "
+            + "; ".join(f"{key} ({why})" for key, why in exposing)
+            + ". Each of these shows annotators the item text or sends it to "
+            "a chatbot for them, so the picture would protect nothing. Turn "
+            "off text_as_image or the features listed."
+        )
+
     # The conflicts below are errors and not warnings, for the same reason as
     # validate_live_ingestion_assignment_compat: each one looks like it worked.
     # The annotator sees a picture, the scheme finds nothing, and the study

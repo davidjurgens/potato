@@ -351,6 +351,11 @@ def _preview(instance_id: str) -> str:
     try:
         from potato.item_state_management import get_item_state_manager
         from potato.server_utils.config_module import config
+        from potato.server_utils.text_to_image import hides_text
+        # Reviewers are annotators too; under text_as_image the preview
+        # would hand them the words the page draws as a picture.
+        if hides_text(config):
+            return ""
         data = get_item_state_manager().get_item(instance_id).get_data()
         if isinstance(data, dict):
             text_key = (config.get("item_properties") or {}).get("text_key", "text")

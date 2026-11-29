@@ -736,3 +736,260 @@ class TestInstanceDisplayTextIsWarned:
     def test_every_exempt_type_is_a_registered_display(self):
         """A misspelt exemption would exempt nothing and hide the typo."""
         assert sorted(text_to_image.NON_TEXT_DISPLAY_TYPES - set(_display_types())) == []
+
+
+#: A plain-text project the picture applies to.
+_ON = {"text_as_image": True,
+       "item_properties": {"id_key": "id", "text_key": "text"},
+       "annotation_schemes": [{"annotation_type": "radio", "name": "s",
+                               "labels": ["a", "b"]}]}
+
+
+class TestOtherSurfacesThatShowTheTextAreRefused:
+    """Grid view, Boundary Lab, Solo Mode, the chat sidebar and admin keyword
+    highlights each hand the annotator the item text on a surface the picture
+    never reaches, so the setting would look on and protect nothing."""
+
+    FEATURES = [
+        ("grid_view", {"enabled": True, "scheme": "s"}),
+        ("boundary_probing", {"enabled": True}),
+        ("solo_mode", {"enabled": True}),
+        ("chat_support", {"enabled": True}),
+        ("keyword_highlights_file", "keywords.tsv"),
+    ]
+
+    @pytest.mark.parametrize("key,value", FEATURES)
+    def test_the_feature_beside_the_picture_is_refused(self, key, value):
+        from potato.server_utils.config_module import (
+            ConfigValidationError, validate_text_as_image_config)
+
+        with pytest.raises(ConfigValidationError) as caught:
+            validate_text_as_image_config({**_ON, key: value})
+        assert key in str(caught.value)
+
+    @pytest.mark.parametrize("key,value", [
+        ("grid_view", {"enabled": False}), ("boundary_probing", {}),
+        ("solo_mode", {"enabled": False}), ("chat_support", {"enabled": False}),
+        ("keyword_highlights_file", None), ("keyword_highlights_file", "")])
+    def test_the_feature_switched_off_is_fine(self, key, value):
+        from potato.server_utils.config_module import validate_text_as_image_config
+
+        validate_text_as_image_config({**_ON, key: value})
+
+    @pytest.mark.parametrize("key,value", FEATURES)
+    def test_the_feature_is_fine_where_the_picture_is_inert(self, key, value):
+        from potato.server_utils.config_module import validate_text_as_image_config
+
+        validate_text_as_image_config({
+            **_ON, key: value,
+            "annotation_schemes": [{"annotation_type": "image_annotation"}]})
+
+    def test_every_feature_named_is_listed_in_one_refusal(self):
+        from potato.server_utils.config_module import (
+            ConfigValidationError, validate_text_as_image_config)
+
+        with pytest.raises(ConfigValidationError) as caught:
+            validate_text_as_image_config({**_ON, **dict(self.FEATURES)})
+        for key, _ in self.FEATURES:
+            assert key in str(caught.value)
+
+
+class _Item:
+    def get_data(self):
+        return {"id": "i1", "text": SECRET}
+
+
+class _ISM:
+    def get_item(self, instance_id):
+        return _Item()
+
+
+class TestPreviewsCarryNoText:
+    """The review queue and the sessions page show a preview of each item to
+    any signed-in user. Under the picture that preview is the hidden text."""
+
+    @pytest.fixture
+    def live_config(self, monkeypatch):
+        from potato.server_utils import config_module
+
+        def use(config):
+            monkeypatch.setattr(config_module, "config", config)
+        monkeypatch.setattr("potato.item_state_management.get_item_state_manager",
+                            lambda: _ISM())
+        return use
+
+    def test_the_review_preview_is_blank(self, live_config):
+        from potato.review_workflow import _preview
+
+        live_config(dict(_ON))
+        assert _preview("i1") == ""
+
+    def test_the_review_preview_still_works_without_the_picture(self, live_config):
+        from potato.review_workflow import _preview
+
+        live_config({k: v for k, v in _ON.items() if k != "text_as_image"})
+        assert _preview("i1") == SECRET[:140]
+
+    def _session_members(self, monkeypatch, config):
+        from flask import Flask
+
+        from potato.cases import annotations as case_annos
+        from potato.cases import store as case_store
+        from potato.sessions import api
+
+        monkeypatch.setattr(api, "_config", lambda: config)
+        monkeypatch.setattr(case_store, "get_case",
+                            lambda task_dir, cid: {"project": api.sessions_project(config),
+                                                   "name": "c"})
+        monkeypatch.setattr(case_store, "instances_for_case", lambda d, c: ["i1"])
+        monkeypatch.setattr(case_store, "attributes", lambda d, c: {})
+        monkeypatch.setattr(case_annos, "annotations_for_case", lambda d, c: [])
+
+        app = Flask(__name__)
+        app.secret_key = "test"
+        app.register_blueprint(api.sessions_bp)
+        client = app.test_client()
+        with client.session_transaction() as flask_session:
+            flask_session["username"] = "annotator"
+        response = client.get("/api/sessions/case1")
+        assert response.status_code == 200, response.get_data(as_text=True)
+        return response
+
+    def test_the_session_preview_is_blank(self, monkeypatch, live_config):
+        response = self._session_members(
+            monkeypatch, {**_ON, "sessions": {"enabled": True}})
+        assert response.get_json()["members"] == [{"instance_id": "i1", "preview": ""}]
+        body = response.get_data(as_text=True)
+        assert not any(token in body for token in SECRET_TOKENS)
+
+    def test_the_session_preview_still_works_without_the_picture(
+            self, monkeypatch, live_config):
+        config = {k: v for k, v in _ON.items() if k != "text_as_image"}
+        response = self._session_members(
+            monkeypatch, {**config, "sessions": {"enabled": True}})
+        assert response.get_json()["members"][0]["preview"] == SECRET[:160]
+
+
+class TestKeywordRoutesCarryNoText:
+    """Admin keyword highlights and the AI keyword assistant both answer with
+    words copied out of the item."""
+
+    @pytest.fixture
+    def routes(self, monkeypatch):
+        from potato import routes
+
+        monkeypatch.setattr(routes, "config", {**_ON, "ai_support": {"enabled": True}})
+        monkeypatch.setattr(routes.app, "secret_key", "test")
+        monkeypatch.setattr("potato.assist_holdout.assist_withheld",
+                            lambda *a, **k: False)
+        return routes
+
+    def test_keyword_highlights_return_no_words(self, routes, monkeypatch):
+        # Highlight every word as a distractor: the route would otherwise
+        # return the whole item.
+        monkeypatch.setattr(routes, "get_keyword_highlight_settings",
+                            lambda: {"random_word_probability": 1.0})
+        monkeypatch.setattr(routes, "get_user_state", lambda u: None)
+        with routes.app.test_request_context("/api/keyword_highlights/i1"):
+            routes.session["username"] = "annotator"
+            response = routes.get_keyword_highlights("i1")
+        assert response.get_json()["keywords"] == []
+        assert not any(t in response.get_data(as_text=True) for t in SECRET_TOKENS)
+
+    def test_the_ai_keyword_assistant_is_refused(self, routes, monkeypatch):
+        called = []
+
+        class _UserState:
+            def get_current_instance_id(self):
+                return "i1"
+
+        class _Cache:
+            def get_ai_help(self, *args):
+                called.append(args)
+                return {"keywords": [{"text": SECRET}]}
+
+        monkeypatch.setattr(routes, "get_user_state", lambda u: _UserState())
+        monkeypatch.setattr(routes, "_engine_blind_refusal", lambda *a: None)
+        monkeypatch.setattr(routes, "get_ai_cache_manager", lambda: _Cache())
+        monkeypatch.setattr(routes, "get_ai_prompt",
+                            lambda: {"radio": {"keyword": {}, "hint": {}}})
+        with routes.app.test_request_context(
+                "/get_ai_suggestion?annotationId=0&aiAssistant=keyword"):
+            routes.session["username"] = "annotator"
+            response, status = routes.get_ai_suggestion()
+        assert status == 409
+        assert called == []
+
+        # The refusal is for the keyword assistant only; a hint is still served.
+        with routes.app.test_request_context(
+                "/get_ai_suggestion?annotationId=0&aiAssistant=hint"):
+            routes.session["username"] = "annotator"
+            routes.get_ai_suggestion()
+        assert len(called) == 1
+
+
+class TestAdjudicationCarriesNoText:
+    """Adjudicators are annotators too. The queue preview, the item detail and
+    the similar-item previews carried the words; the item detail now carries
+    the picture in their place."""
+
+    @pytest.fixture
+    def routes(self, monkeypatch):
+        from types import SimpleNamespace
+
+        from potato import routes
+
+        class _QueueItem:
+            instance_id = "i1"
+            annotations = {"u1": {}, "u2": {}}
+
+            def to_dict(self):
+                return {"instance_id": "i1", "annotations": {}}
+
+        manager = SimpleNamespace(
+            adj_config=SimpleNamespace(show_annotator_names=True,
+                                       similarity_enabled=True),
+            get_queue=lambda **k: [_QueueItem()],
+            get_item=lambda iid: _QueueItem(),
+            get_item_text=lambda iid: SECRET,
+            get_item_data=lambda iid: {"id": "i1", "text": SECRET, "source": "web"},
+            get_decision=lambda iid: None,
+            get_annotator_signals=lambda u, iid: {},
+            get_similar_items=lambda iid: [{"instance_id": "i2", "similarity": 0.9,
+                                            "text_preview": SECRET}],
+        )
+        monkeypatch.setattr(routes, "config", dict(_ON))
+        monkeypatch.setattr(routes, "_check_adjudicator_auth",
+                            lambda: (True, "adj", None))
+        monkeypatch.setattr(routes, "get_adjudication_manager", lambda: manager)
+        return routes
+
+    def _get(self, routes, view, *args):
+        with routes.app.test_request_context("/"):
+            response = view(*args)
+        return response.get_json(), response.get_data(as_text=True)
+
+    def test_the_queue_has_no_preview(self, routes):
+        body, raw = self._get(routes, routes.adjudicate_api_queue)
+        assert body["items"][0]["text_preview"] == ""
+        assert not any(token in raw for token in SECRET_TOKENS)
+
+    def test_the_item_is_a_picture(self, routes):
+        body, raw = self._get(routes, routes.adjudicate_api_item, "i1")
+        assert not any(token in raw for token in SECRET_TOKENS)
+        assert body["item_text"] == ""
+        assert body["item_data"] == {"id": "i1", "source": "web"}
+        assert body["item_display_html"].startswith('<img src="data:image/png;base64,')
+        assert body["similar_items"][0]["text_preview"] == ""
+
+    def test_similar_items_have_no_preview(self, routes):
+        body, raw = self._get(routes, routes.adjudicate_api_similar, "i1")
+        assert body["similar_items"] == [
+            {"instance_id": "i2", "similarity": 0.9, "text_preview": ""}]
+
+    def test_without_the_picture_the_text_is_there(self, routes, monkeypatch):
+        monkeypatch.setattr(routes, "config",
+                            {k: v for k, v in _ON.items() if k != "text_as_image"})
+        body, _ = self._get(routes, routes.adjudicate_api_item, "i1")
+        assert body["item_text"] == SECRET
+        assert body["similar_items"][0]["text_preview"] == SECRET

@@ -108,6 +108,39 @@ class TestWriteProject:
         with pytest.raises(ValueError, match="would serve everything"):
             fp._common_root(["/a.png", "/usr/b.png"])
 
+    def test_reference_mode_will_not_serve_a_folder_holding_home_directories(
+            self, tmp_path, monkeypatch):
+        """Images in /Users/alice and /Users/bob share /Users, which is
+        neither / nor ~, and used to be served whole."""
+        homes = tmp_path / "homes"
+        alice, bob = homes / "alice", homes / "bob"
+        for folder in (alice, bob):
+            (folder / "pics").mkdir(parents=True)
+        monkeypatch.setenv("HOME", str(alice))
+        with pytest.raises(ValueError, match="would serve everything"):
+            fp._common_root([str(alice / "pics" / "a.png"), str(bob / "pics" / "b.png")])
+        with pytest.raises(ValueError, match="would serve everything"):
+            fp._common_root([str(alice / "a.png"), str(alice / "pics" / "b.png")])
+        # A folder directly in the home directory (~/Documents) is refused...
+        with pytest.raises(ValueError, match="would serve everything"):
+            fp._common_root([str(alice / "pics" / "a" / "1.png"),
+                             str(alice / "pics" / "b" / "2.png")])
+        # ...and one level further down is fine.
+        (alice / "pics" / "study").mkdir()
+        assert fp._common_root([str(alice / "pics" / "study" / "a.png")]) == \
+            str(alice / "pics" / "study")
+
+    @pytest.mark.parametrize("folder", ["/Users/bob", "/home/bob", "/Volumes/Drive",
+                                        "/mnt/data", "/media/usb"])
+    def test_reference_mode_will_not_serve_a_home_folder_or_a_whole_drive(self, folder):
+        with pytest.raises(ValueError, match="would serve everything"):
+            fp._common_root([f"{folder}/x/a.png", f"{folder}/y/b.png"])
+
+    @pytest.mark.parametrize("folder", ["/Users", "/home", "/mnt", "/tmp"])
+    def test_reference_mode_will_not_serve_a_top_level_folder(self, folder):
+        with pytest.raises(ValueError, match="would serve everything"):
+            fp._common_root([f"{folder}/x/a.png", f"{folder}/y/b.png"])
+
 
 class TestReadAndMerge:
     def test_every_kind_of_saved_answer_reads_back(self, workdir):

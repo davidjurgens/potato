@@ -235,6 +235,34 @@ def without_text(record: Any, text_key: str) -> Dict[str, Any]:
     return {k: v for k, v in record.items() if k not in dropped}
 
 
+#: Features that show annotators the item text, or send it to a chatbot for
+#: them, on a surface the picture never reaches: ``(config key, why)``. Pocket
+#: Mode and Rooms are refused by the validator with messages of their own, and
+#: collab by collab/config.py. The review queue, sessions, adjudication and the
+#: keyword routes stay on and withhold the text themselves (``hides_text``).
+TEXT_EXPOSING_FEATURES = (
+    ("grid_view", "/annotate/grid shows the full text of every item on the page"),
+    ("boundary_probing", "Boundary Lab returns the item text and edited copies of it "
+                         "from /api/probe"),
+    ("solo_mode", "the Solo Mode annotation page shows the item text as words"),
+    ("chat_support", "the chat sidebar sends the item text to the LLM the "
+                     "annotator is talking to"),
+    ("keyword_highlights_file", "/api/keyword_highlights returns each matched "
+                                "word of the item"),
+)
+
+
+def features_exposing_text(config: Dict[str, Any]) -> List[tuple]:
+    """The ``TEXT_EXPOSING_FEATURES`` this config switches on."""
+    found = []
+    for key, why in TEXT_EXPOSING_FEATURES:
+        value = config.get(key)
+        on = value.get("enabled", False) if isinstance(value, dict) else bool(value)
+        if on:
+            found.append((key, why))
+    return found
+
+
 def hides_text(config: Dict[str, Any]) -> bool:
     """True when the annotator must not get the item text from any endpoint.
 

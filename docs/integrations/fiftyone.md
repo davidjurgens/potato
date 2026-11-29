@@ -82,8 +82,18 @@ print(dataset.info["potato_agreement"]["round1"])
 
 `media="reference"` makes every file under the images' common folder
 reachable through the study's URL, so only use it when that folder holds
-nothing else. It raises an error when that folder is the filesystem root or
-your home directory.
+nothing else. `/media/` needs no sign-in, so those files are open to anyone
+who can reach the port. It raises an error when that folder is one of these:
+
+- the filesystem root, or a top-level folder such as `/Users`, `/home` or `/mnt`
+- any user's home folder (`/Users/<name>`, `/home/<name>`) or a folder that
+  contains your own
+- a folder directly in your home folder, such as `~/Documents` or `~/Downloads`
+- a whole mounted drive (`/Volumes/<drive>`, `/mnt/<drive>`, `/media/<drive>`)
+
+Any other folder is served whole, with every file in it, not only the images
+in the dataset. A dataset folder inside `~/Documents/projects/` that also holds
+other files exposes those files too. Use `media="copy"` when in doubt.
 
 ### Label types
 

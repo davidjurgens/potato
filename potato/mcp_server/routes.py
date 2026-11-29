@@ -339,14 +339,12 @@ def tool_get_agreement(record, payload):
 @mcp_bp.route("/api/mcp/tools/get_config", methods=["POST"])
 @mcp_tool("get_config")
 def tool_get_config(record, payload):
-    config = _config()
-    # Never hand back the secrets that live in the same dict.
-    redacted = {
-        k: v for k, v in config.items()
-        if k not in {"secret_key", "admin_api_key", "mcp"}
-        and not k.startswith("_")
-    }
-    return jsonify({"config": redacted})
+    from potato.server_utils.config_secrets import redacted_config
+
+    # Secrets sit at every depth (ai_config.api_key, database.password, a
+    # crowd token, a password inside a database URL), already expanded from
+    # ${ENV}. Dropping a few top-level keys left all of those in the reply.
+    return jsonify({"config": redacted_config(_config(), drop={"mcp"})})
 
 
 def _engine_or_refusal():

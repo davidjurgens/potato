@@ -3157,6 +3157,15 @@ def get_ai_suggestion():
     if instance_id is None:
         return jsonify({"error": "No current instance"}), 400
 
+    # The keyword assistant answers with phrases copied out of the item, the
+    # words text_as_image draws as a picture, and the page has no text to
+    # highlight them on.
+    from potato.server_utils import text_to_image
+    if ai_assistant == "keyword" and text_to_image.hides_text(config):
+        return jsonify({
+            "error": "Keyword suggestions are off while text_as_image is on: "
+                     "they quote the item text the picture hides."}), 409
+
     res = ais.get_ai_help(instance_id, annotation_id, ai_assistant)
     logger.debug(f"AI suggestion result: {res}")
 
@@ -9254,6 +9263,15 @@ def get_keyword_highlights(instance_id):
     if assist_withheld(config, username, decoded_instance_id):
         return jsonify({"keywords": [], "instance_id": instance_id, "withheld": True})
 
+    # Each highlight carries the matched word. Under text_as_image the page
+    # has no text to draw it on, and the words are what the picture hides.
+    # The validator refuses keyword_highlights_file beside it; this covers a
+    # config that reached the route anyway (random distractor words need no
+    # keyword file).
+    from potato.server_utils import text_to_image
+    if text_to_image.hides_text(config):
+        return jsonify({"keywords": [], "instance_id": instance_id, "withheld": True})
+
     # Get user state for caching
     user_state = get_user_state(username) if username else None
 
@@ -12641,6 +12659,11 @@ def adjudicate_api_queue():
         filter_status=filter_status,
     )
 
+    # Under text_as_image an adjudicator is shown the picture like any
+    # annotator, so the queue carries no preview of the words.
+    from potato.server_utils import text_to_image
+    hides_text = text_to_image.hides_text(config)
+
     payload = []
     for item in items:
         item_dict = item.to_dict()
@@ -12650,11 +12673,17 @@ def adjudicate_api_queue():
                 annotator_aliases(item.instance_id, item.annotations))
         # One line of the item, so an adjudicator can triage the queue
         # without opening every entry -- it listed bare ids.
-        item_dict["text_preview"] = _adjudication_text_preview(
+        item_dict["text_preview"] = "" if hides_text else _adjudication_text_preview(
             adj_mgr.get_item_text(item.instance_id))
         payload.append(item_dict)
 
     return jsonify({"items": payload, "total": len(payload)})
+
+
+def _without_text_previews(similar_items):
+    """Similar-item entries with their ``text_preview`` emptied."""
+    return [{**entry, "text_preview": ""} if isinstance(entry, dict) else entry
+            for entry in similar_items or []]
 
 
 def _adjudication_text_preview(text, limit=120):
@@ -12712,11 +12741,24 @@ def adjudicate_api_item(instance_id):
     if adj_mgr.adj_config.similarity_enabled:
         similar_items = adj_mgr.get_similar_items(instance_id)
 
+    item_display_html = _adjudication_display_html(item_data)
+    # text_as_image: the adjudicator gets the same picture the annotators
+    # read, in the slot the page fills with the project's own display, and
+    # none of the words -- not as item_text, not in the record, not in the
+    # previews of similar items.
+    from potato.server_utils import text_to_image
+    if text_to_image.hides_text(config):
+        options = text_to_image.settings(config)
+        item_display_html = text_to_image.image_html(item_text or "", options) or None
+        item_text = ""
+        item_data = text_to_image.record_for_annotator(config, item_data)
+        similar_items = _without_text_previews(similar_items)
+
     return jsonify({
         "item": item_dict,
         "item_text": item_text,
         "item_data": item_data,
-        "item_display_html": _adjudication_display_html(item_data),
+        "item_display_html": item_display_html,
         "item_internal_fields": sorted(_ADJUDICATION_INTERNAL_FIELDS),
         "decision": decision.to_dict() if decision else None,
         "annotator_signals": annotator_signals,
@@ -12734,6 +12776,9 @@ def adjudicate_api_similar(instance_id):
     adj_mgr = get_adjudication_manager()
     enabled = adj_mgr.adj_config.similarity_enabled
     similar_items = adj_mgr.get_similar_items(instance_id) if enabled else []
+    from potato.server_utils import text_to_image
+    if text_to_image.hides_text(config):
+        similar_items = _without_text_previews(similar_items)
 
     return jsonify({
         "enabled": enabled,

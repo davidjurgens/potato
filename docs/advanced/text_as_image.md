@@ -125,6 +125,39 @@ show each item's text as words and return it from /rooms/api/disagreements and
 off one of the two.
 ```
 
+## Other features that show the text are refused
+
+These features show annotators the item text, or send it to a chatbot for
+them, on a surface the picture never reaches. Potato refuses to start when `text_as_image` meets any of them, and
+the message names each one:
+
+| Key | What hands over the text |
+|---|---|
+| `grid_view.enabled` | `/annotate/grid` shows the full text of every item on the page |
+| `boundary_probing.enabled` | Boundary Lab returns the item text and edited copies of it from `/api/probe` |
+| `solo_mode.enabled` | The Solo Mode annotation page shows the item text as words |
+| `chat_support.enabled` | The chat sidebar sends the item text to the LLM the annotator is talking to |
+| `keyword_highlights_file` | `/api/keyword_highlights` returns each matched word of the item |
+
+## Routes that stay on without the text
+
+Some routes stay on but drop the text while the feature applies:
+
+- The review queue (`/api/review/my_queue`) and the sessions page
+  (`/api/sessions/<case_id>`) return an empty `preview` for each item.
+- Adjudication shows the adjudicator the same picture the annotators read.
+  `/adjudicate/api/item/<id>` returns the picture in place of `item_text`,
+  drops the text fields from `item_data`, and empties the similar-item
+  previews. The queue (`/adjudicate/api/queue`) and
+  `/adjudicate/api/similar/<id>` return empty previews.
+- `/api/keyword_highlights/<id>` returns no highlights, random distractor
+  words included.
+- The AI keyword assistant answers HTTP 409, because its suggestions are
+  phrases copied from the item. The hint and rationale assistants still run.
+  Their prompts are the ones you configure, but a rationale can still quote
+  part of the item. If that matters for your study, say in the prompt that
+  the answer must not quote the text.
+
 ## Why these are errors
 
 A warning is easy to miss, and these failures are quiet. The annotator sees a
@@ -142,8 +175,10 @@ Potato checks in this order:
    Refuse it (see above).
 3. Is Pocket Mode on? Refuse.
 4. Is Rooms on? Refuse.
-5. Is a span scheme present? Refuse.
-6. Does a scheme read the blanked field? Refuse.
+5. Is grid view, Boundary Lab, Solo Mode, chat support or a keyword
+   highlights file on? Refuse.
+6. Is a span scheme present? Refuse.
+7. Does a scheme read the blanked field? Refuse.
 
 Step 2 comes before the scheme checks on purpose. An image project sets `text_key` to `image_url`
 and its scheme reads `source_field: image_url`. That looks like a conflict, but

@@ -100,7 +100,7 @@ _TOOLS: List[LiveTool] = [
     LiveTool("get_agreement", "Krippendorff's alpha per scheme and overall. Needs "
              "items that two or more annotators labelled",
              Permission.VIEW_ADMIN_DASHBOARD, handler="get_agreement"),
-    LiveTool("get_config", "The task's config, without its secret keys and mcp block",
+    LiveTool("get_config", "The task's config, with every secret redacted and without the mcp block",
              Permission.VIEW_ADMIN_DASHBOARD, handler="get_config"),
     LiveTool("engine_status", "Labeling engine progress: predictions, requests, "
              "contracts, spend", Permission.VIEW_ADMIN_DASHBOARD, handler="engine_status"),

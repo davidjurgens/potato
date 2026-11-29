@@ -176,6 +176,15 @@ The token is shown once. Only its SHA-256 digest is stored, in
 | `export_data` | export_data | |
 | `delete_annotations` | manage_assignment | yes |
 
+`get_config` returns the live config without its `mcp` block, with every
+secret replaced by `[redacted]`. That covers a value at any depth whose key
+names a secret (`api_key`, `password`, `client_secret`, `hf_token` and the
+like), the password in a `user:password@` URL, and any value equal to the
+value of an environment variable whose name contains `KEY`, `TOKEN`, `SECRET`,
+`PASSWORD` or `CREDENTIAL`. Writing a key as `${VAR}` does not keep it out of
+the config, because Potato expands the variable when it loads the file, so
+the last rule catches it.
+
 The `engine_*` tools exist when the study enables the [labeling
 engine](../labeling-engine/overview.md); without it they answer 404.
 
