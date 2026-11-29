@@ -21,6 +21,9 @@ from enum import Enum
 from queue import Queue, Empty
 from typing import Any, Callable, Dict, List, Optional
 
+from potato.ai.anthropic_models import (DEFAULT_SONNET_MODEL, response_text,
+                                        sampling_kwargs)
+
 logger = logging.getLogger(__name__)
 
 
@@ -79,10 +82,13 @@ class AgentConfig:
     viewport_width: int = 1280
     viewport_height: int = 720
     system_prompt: str = ""
-    model: str = "claude-sonnet-4-20250514"
+    model: str = DEFAULT_SONNET_MODEL
     api_key: str = ""
     max_tokens: int = 4096
     temperature: float = 0.3
+    # True when ai_config set temperature, so dropping it for a model that
+    # rejects sampling parameters is logged rather than silent.
+    temperature_set: bool = False
     endpoint_type: str = "anthropic_vision"
     history_window: int = 5  # Number of recent steps to include in LLM context
     timeout: int = 60  # Per-request timeout in seconds
@@ -107,7 +113,7 @@ class AgentConfig:
             default_model = ""  # must be set explicitly (e.g. served model id)
         else:
             api_key = ai_config.get("api_key", os.environ.get("ANTHROPIC_API_KEY", ""))
-            default_model = "claude-sonnet-4-20250514"
+            default_model = DEFAULT_SONNET_MODEL
 
         return cls(
             max_steps=config.get("max_steps", 30),
@@ -119,6 +125,7 @@ class AgentConfig:
             api_key=api_key,
             max_tokens=ai_config.get("max_tokens", 4096),
             temperature=ai_config.get("temperature", 0.3),
+            temperature_set="temperature" in ai_config,
             endpoint_type=endpoint_type,
             history_window=config.get("history_window", 5),
             timeout=ai_config.get("timeout", 60),
@@ -740,14 +747,15 @@ class AgentRunner:
         kwargs = {
             "model": self.config.model,
             "max_tokens": self.config.max_tokens,
-            "temperature": self.config.temperature,
             "messages": api_messages,
+            **sampling_kwargs(self.config.model, self.config.temperature,
+                              explicit=self.config.temperature_set),
         }
         if system:
             kwargs["system"] = system
 
         response = self._llm_client.messages.create(**kwargs)
-        return response.content[0].text
+        return response_text(response)
 
     def _query_ollama(self, messages: List[Dict[str, Any]]) -> str:
         """Query Ollama vision model.

@@ -48,7 +48,7 @@ live_agent:
   # --- Anthropic alternative (uncomment to use Claude) ---
   # endpoint_type: anthropic_vision
   # ai_config:
-  #   model: claude-sonnet-4-20250514
+  #   model: claude-sonnet-5-5
   #   api_key: ${ANTHROPIC_API_KEY}
   #   max_tokens: 4096
   #   temperature: 0.3

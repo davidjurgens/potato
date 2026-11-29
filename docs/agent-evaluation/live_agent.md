@@ -22,10 +22,9 @@ Add a `live_agent` section to your config and use the `live_agent` display type:
 live_agent:
   endpoint_type: anthropic_vision
   ai_config:
-    model: claude-sonnet-4-20250514
+    model: claude-sonnet-5-5
     api_key: ${ANTHROPIC_API_KEY}
     max_tokens: 4096
-    temperature: 0.3
   system_prompt: |
     You are a web browsing agent...
   max_steps: 30
@@ -56,10 +55,10 @@ instance_display:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `endpoint_type` | string | `anthropic_vision` | LLM provider (currently only `anthropic_vision`) |
-| `ai_config.model` | string | `claude-sonnet-4-20250514` | Model to use |
+| `ai_config.model` | string | `claude-sonnet-5-5` | Model to use |
 | `ai_config.api_key` | string | `$ANTHROPIC_API_KEY` | API key |
 | `ai_config.max_tokens` | int | 4096 | Max response tokens |
-| `ai_config.temperature` | float | 0.3 | Sampling temperature |
+| `ai_config.temperature` | float | 0.3 | Sampling temperature. Not sent to Claude models newer than 4.6 (Sonnet 5 and later, Opus 4.7 and later), which reject it; a value set here is logged as ignored |
 | `system_prompt` | string | (built-in) | System prompt for the agent |
 | `max_steps` | int | 30 | Maximum steps before stopping |
 | `step_delay` | float | 1.0 | Seconds between steps |

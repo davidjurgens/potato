@@ -79,7 +79,7 @@ ai_support:
   endpoint_type: "anthropic_vision"
   ai_config:
     api_key: "${ANTHROPIC_API_KEY}"
-    model: "claude-sonnet-4-20250514"
+    model: "claude-sonnet-5-5"
     max_tokens: 1024
 ```
 

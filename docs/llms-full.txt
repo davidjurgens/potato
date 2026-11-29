@@ -7030,7 +7030,7 @@ LLM-powered annotator assistance sidebar. See [Chat Support](../ai-intelligence/
 chat_support:
   enabled: true
   endpoint_type: "anthropic"
-  model: "claude-sonnet-4-20250514"
+  model: "claude-sonnet-5-5"
   api_key: "${ANTHROPIC_API_KEY}"
 ```
 
@@ -38601,10 +38601,9 @@ Add a `live_agent` section to your config and use the `live_agent` display type:
 live_agent:
   endpoint_type: anthropic_vision
   ai_config:
-    model: claude-sonnet-4-20250514
+    model: claude-sonnet-5-5
     api_key: ${ANTHROPIC_API_KEY}
     max_tokens: 4096
-    temperature: 0.3
   system_prompt: |
     You are a web browsing agent...
   max_steps: 30
@@ -38635,10 +38634,10 @@ instance_display:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `endpoint_type` | string | `anthropic_vision` | LLM provider (currently only `anthropic_vision`) |
-| `ai_config.model` | string | `claude-sonnet-4-20250514` | Model to use |
+| `ai_config.model` | string | `claude-sonnet-5-5` | Model to use |
 | `ai_config.api_key` | string | `$ANTHROPIC_API_KEY` | API key |
 | `ai_config.max_tokens` | int | 4096 | Max response tokens |
-| `ai_config.temperature` | float | 0.3 | Sampling temperature |
+| `ai_config.temperature` | float | 0.3 | Sampling temperature. Not sent to Claude models newer than 4.6 (Sonnet 5 and later, Opus 4.7 and later), which reject it; a value set here is logged as ignored |
 | `system_prompt` | string | (built-in) | System prompt for the agent |
 | `max_steps` | int | 30 | Maximum steps before stopping |
 | `step_delay` | float | 1.0 | Seconds between steps |
@@ -43089,7 +43088,7 @@ ai_support:
 | `ai_config.model` | string | No | Model name (uses provider default if not specified) |
 | `ai_config.api_key` | string | Yes* | API key for cloud providers |
 | `ai_config.base_url` | string | No | An OpenAI-compatible server to use instead of the vendor's — vLLM, SGLang, LM Studio, llama.cpp, LiteLLM. Setting it also makes `api_key` optional |
-| `ai_config.temperature` | float | No | Response randomness (0.0-2.0, default: 0.1) |
+| `ai_config.temperature` | float | No | Response randomness (0.0-2.0, default: 0.1). The `anthropic` endpoints do not send it to Claude models newer than 4.6, which reject it |
 | `ai_config.max_tokens` | integer | No | Maximum response length (default: 800). The Rationale and Keyword assistants answer for every label at once and need several hundred tokens; below that the reply is cut off and the assistant renders empty |
 | `ai_config.include.all` | boolean | No | Enable AI for all annotation schemes (default: false) |
 | `ai_config.include.special_include` | object | No | Per-page, per-annotation customization |
@@ -43495,7 +43494,7 @@ api_key: ${OPENAI_API_KEY}
 ```yaml
 # ai-config.yaml
 endpoint_type: anthropic
-model: claude-sonnet-4-20250514
+model: claude-sonnet-5-5
 api_key: ${ANTHROPIC_API_KEY}
 ```
 
@@ -43804,7 +43803,7 @@ ai_support:
   endpoint_type: "anthropic_vision"
   ai_config:
     api_key: "${ANTHROPIC_API_KEY}"
-    model: "claude-sonnet-4-20250514"
+    model: "claude-sonnet-5-5"
     max_tokens: 1024
 ```
 
@@ -44460,7 +44459,7 @@ on every endpoint type.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `model` | string | provider default | Model name (e.g., `llama3.2`, `gpt-4o-mini`, `claude-sonnet-4-20250514`) |
+| `model` | string | provider default | Model name (e.g., `llama3.2`, `gpt-4o-mini`, `claude-sonnet-5-5`) |
 | `temperature` | float | `0.1` | Response creativity (0.0-2.0) |
 | `max_tokens` | int | `800` | Maximum response length |
 | `api_key` | string | — | API key (required for cloud providers) |
@@ -44528,9 +44527,8 @@ chat_support:
   enabled: true
   endpoint_type: anthropic
   ai_config:
-    model: claude-sonnet-4-20250514
+    model: claude-sonnet-5-5
     api_key: sk-ant-your-key-here
-    temperature: 0.7
     max_tokens: 500
 ```
 

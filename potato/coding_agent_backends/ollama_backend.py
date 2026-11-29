@@ -41,6 +41,10 @@ class OllamaToolUseBackend(CodingAgentBackend):
         self._state = "idle"
         self._working_dir = ""
         self._messages: List[Dict] = []
+        # len(self._messages) when each turn began, so truncate_history can
+        # cut at a turn boundary. A turn is not a fixed number of messages:
+        # an injected instruction adds one, and so can each tool result.
+        self._turn_starts: List[int] = []
         self._system_prompt = ""
         self._events: list = []
         self._event_idx = 0
@@ -62,6 +66,7 @@ class OllamaToolUseBackend(CodingAgentBackend):
             {"role": "system", "content": self._system_prompt},
             {"role": "user", "content": task},
         ]
+        self._turn_starts = []
         self._state = "running"
         self._stop_flag = False
         self._events = []
@@ -81,6 +86,7 @@ class OllamaToolUseBackend(CodingAgentBackend):
 
                 # Check for injected instructions
                 with self._lock:
+                    self._turn_starts.append(len(self._messages))
                     if self._instruction_queue:
                         instruction = self._instruction_queue.pop(0)
                         self._messages.append({"role": "user", "content": instruction})
@@ -248,9 +254,9 @@ class OllamaToolUseBackend(CodingAgentBackend):
 
     def truncate_history(self, to_step: int) -> None:
         with self._lock:
-            # Keep system + initial user + 2 messages per turn
-            keep = 2 + (to_step * 2)
-            self._messages = self._messages[:keep]
+            if to_step < len(self._turn_starts):
+                self._messages = self._messages[:self._turn_starts[to_step]]
+                self._turn_starts = self._turn_starts[:to_step]
             new_events = [e for e in self._events if e.data.get("turn_index", -1) < to_step or e.data.get("turn_index", -1) == -1]
             self._events = new_events
             self._event_idx = min(self._event_idx, len(self._events))

@@ -12,11 +12,13 @@ from typing import Any, Dict, List, Optional, Type, Union
 from pydantic import BaseModel
 
 from .ai_endpoint import AIEndpointRequestError, ImageData, ModelCapabilities
+from .anthropic_models import (DEFAULT_SONNET_MODEL, effort_kwargs, response_text,
+                               sampling_kwargs)
 from .visual_ai_endpoint import BaseVisualAIEndpoint
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "claude-sonnet-4-20250514"
+DEFAULT_MODEL = DEFAULT_SONNET_MODEL
 
 # Supported image types for Claude
 SUPPORTED_MEDIA_TYPES = [
@@ -34,7 +36,7 @@ class AnthropicVisionEndpoint(BaseVisualAIEndpoint):
     Uses the image content block format for multimodal inputs.
 
     Configuration options:
-    - model: Model to use (default: claude-sonnet-4-20250514)
+    - model: Model to use (default: claude-sonnet-5-5)
     - api_key: Anthropic API key (can also use ANTHROPIC_API_KEY env var)
     - max_tokens: Maximum response tokens (default: 800)
     - temperature: Sampling temperature (default: 0.1)
@@ -104,9 +106,10 @@ class AnthropicVisionEndpoint(BaseVisualAIEndpoint):
                     model=self.model,
                     max_tokens=self.max_tokens,
                     messages=[{"role": "user", "content": prompt}],
+                    **effort_kwargs(self.model),
                 )
                 self._warn_if_truncated(response.stop_reason)
-                return response.content[0].text
+                return response_text(response)
 
             json_prompt = f"""{prompt}
 
@@ -117,10 +120,11 @@ Please respond with valid JSON matching this schema:
                 model=self.model,
                 max_tokens=self.max_tokens,
                 messages=[{"role": "user", "content": json_prompt}],
+                **effort_kwargs(self.model),
             )
 
             self._warn_if_truncated(response.stop_reason)
-            content = response.content[0].text
+            content = response_text(response)
             return self.parseStringToJson(content)
 
         except Exception as e:
@@ -145,15 +149,16 @@ Please respond with valid JSON matching this schema:
             kwargs = {
                 "model": self.model,
                 "max_tokens": self.max_tokens,
-                "temperature": self.temperature,
                 "messages": api_messages,
+                **sampling_kwargs(self.model, self.temperature,
+                                  explicit="temperature" in self.ai_config),
             }
             if system_parts:
                 kwargs["system"] = "\n\n".join(system_parts)
 
             response = self.client.messages.create(**kwargs)
             self._warn_if_truncated(response.stop_reason, where="chat reply")
-            return response.content[0].text
+            return response_text(response)
         except Exception as e:
             raise AIEndpointRequestError(f"Anthropic vision chat request failed: {e}")
 
@@ -203,10 +208,11 @@ Only return the JSON object, no other text."""
                 model=self.model,
                 max_tokens=self.max_tokens,
                 messages=[{"role": "user", "content": content}],
+                **effort_kwargs(self.model),
             )
 
             self._warn_if_truncated(response.stop_reason, where="image response")
-            response_content = response.content[0].text
+            response_content = response_text(response)
             logger.debug(f"Anthropic vision response: {response_content[:500] if response_content else 'empty'}")
 
             return self.parseStringToJson(response_content)
@@ -253,15 +259,16 @@ Only return the JSON object, no other text."""
             kwargs = {
                 "model": self.model,
                 "max_tokens": self.max_tokens,
-                "temperature": self.temperature,
                 "messages": api_messages,
+                **sampling_kwargs(self.model, self.temperature,
+                                  explicit="temperature" in self.ai_config),
             }
             if system:
                 kwargs["system"] = system
 
             response = self.client.messages.create(**kwargs)
             self._warn_if_truncated(response.stop_reason, where="chat reply")
-            return response.content[0].text
+            return response_text(response)
 
         except Exception as e:
             logger.error(f"Anthropic vision chat query failed: {e}")

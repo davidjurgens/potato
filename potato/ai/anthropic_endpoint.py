@@ -8,6 +8,7 @@ from typing import Dict, List
 import anthropic
 from .ai_endpoint import (BaseAIEndpoint, AIEndpointRequestError, ModelCapabilities,
                           json_schema_instruction)
+from .anthropic_models import effort_kwargs, response_text, sampling_kwargs
 
 # Claude 3.5 Sonnet stood here until 2026-09-05. It is retired, so the
 # default failed outright, and it was also unpriced: the spend cap binds
@@ -93,7 +94,9 @@ class AnthropicEndpoint(BaseAIEndpoint):
             response = self.client.messages.create(
                 model=self.model,
                 max_tokens=self.max_tokens,
-                temperature=self.temperature,
+                **sampling_kwargs(self.model, self.temperature,
+                                  explicit="temperature" in self.ai_config),
+                **effort_kwargs(self.model),
                 messages=[{"role": "user",
                            "content": prompt + json_schema_instruction(output_format)}]
             )
@@ -102,7 +105,7 @@ class AnthropicEndpoint(BaseAIEndpoint):
             if usage is not None:
                 self._note_usage(getattr(usage, "input_tokens", None),
                                  getattr(usage, "output_tokens", None))
-            return response.content[0].text
+            return response_text(response)
         except Exception as e:
             raise AIEndpointRequestError(f"Anthropic request failed: {e}")
 
@@ -121,14 +124,15 @@ class AnthropicEndpoint(BaseAIEndpoint):
             kwargs = {
                 "model": self.model,
                 "max_tokens": self.max_tokens,
-                "temperature": self.temperature,
                 "messages": chat_messages,
+                **sampling_kwargs(self.model, self.temperature,
+                                  explicit="temperature" in self.ai_config),
             }
             if system_text:
                 kwargs["system"] = system_text
 
             response = self.client.messages.create(**kwargs)
             self._warn_if_truncated(response.stop_reason, where="chat reply")
-            return response.content[0].text
+            return response_text(response)
         except Exception as e:
             raise AIEndpointRequestError(f"Anthropic chat request failed: {e}")

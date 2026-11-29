@@ -218,7 +218,7 @@ class TestAgentConfigFromConfig:
         assert cfg.step_delay == 1.0
         assert cfg.viewport_width == 1280
         assert cfg.viewport_height == 720
-        assert cfg.model == "claude-sonnet-4-20250514"
+        assert cfg.model == "claude-sonnet-5-5"
         assert cfg.max_tokens == 4096
         assert cfg.temperature == 0.3
         assert cfg.endpoint_type == "anthropic_vision"
@@ -976,7 +976,7 @@ class TestAgentConfigDefaults:
         assert cfg.viewport_height == 720
 
     def test_default_model(self):
-        assert AgentConfig().model == "claude-sonnet-4-20250514"
+        assert AgentConfig().model == "claude-sonnet-5-5"
 
     def test_default_max_tokens(self):
         assert AgentConfig().max_tokens == 4096

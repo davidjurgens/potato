@@ -1019,7 +1019,7 @@ LLM-powered annotator assistance sidebar. See [Chat Support](../ai-intelligence/
 chat_support:
   enabled: true
   endpoint_type: "anthropic"
-  model: "claude-sonnet-4-20250514"
+  model: "claude-sonnet-5-5"
   api_key: "${ANTHROPIC_API_KEY}"
 ```
 

@@ -69,6 +69,9 @@ class TestGenerationsAreSeparated:
         ("claude-opus-5", (5.00, 25.00)),
         ("claude-sonnet-4-5-20250929", (3.00, 15.00)),
         ("claude-sonnet-5", (2.00, 10.00)),
+        ("claude-sonnet-5-5", (2.00, 10.00)),
+        ("claude-opus-5-5", (4.00, 20.00)),
+        ("claude-haiku-5-5", (0.10, 0.50)),
         ("claude-haiku-4-5-20251001", (1.00, 5.00)),
     ])
     def test_each_generation_gets_its_own_rate(self, model, expected):
@@ -96,6 +99,7 @@ class TestEveryEndpointDefaultIsPriced:
     @pytest.mark.parametrize("module", [
         "potato.ai.openai_endpoint",
         "potato.ai.anthropic_endpoint",
+        "potato.ai.anthropic_vision_endpoint",
         "potato.ai.gemini_endpoint",
     ])
     def test_the_default_model_has_a_price(self, module):
@@ -109,6 +113,7 @@ class TestEveryEndpointDefaultIsPriced:
     @pytest.mark.parametrize("module", [
         "potato.ai.openai_endpoint",
         "potato.ai.anthropic_endpoint",
+        "potato.ai.anthropic_vision_endpoint",
         "potato.ai.gemini_endpoint",
     ])
     def test_the_default_model_is_not_priced_off_its_family(self, module):

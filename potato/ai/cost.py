@@ -115,6 +115,13 @@ PRICE_TABLE: Dict[str, tuple] = {
     "claude-sonnet-4-5": (3.00, 15.00),
     "claude-sonnet-4-6": (3.00, 15.00),
     "claude-sonnet-5": (2.00, 10.00),
+    # The three 5.5 rows come from Anthropic's model table of 2026-11-03,
+    # later than PRICES_AS_OF. Without them claude-opus-5-5 priced from
+    # the claude-opus-5 row at $5/$25 (it is $4/$20) and claude-haiku-5-5
+    # matched nothing, so cap_usd did not bind.
+    "claude-sonnet-5-5": (2.00, 10.00),
+    # Prompts up to 100K tokens; longer ones are $0.50/$2.50.
+    "claude-haiku-5-5": (0.10, 0.50),
     "claude-opus-4": (15.00, 75.00),
     "claude-opus-4-1": (15.00, 75.00),
     "claude-opus-4-5": (5.00, 25.00),
@@ -122,6 +129,7 @@ PRICE_TABLE: Dict[str, tuple] = {
     "claude-opus-4-7": (5.00, 25.00),
     "claude-opus-4-8": (5.00, 25.00),
     "claude-opus-5": (5.00, 25.00),
+    "claude-opus-5-5": (4.00, 20.00),
     "claude-fable-5": (10.00, 50.00),
     "claude-mythos-5": (10.00, 50.00),
     # --- Google ---------------------------------------------------------

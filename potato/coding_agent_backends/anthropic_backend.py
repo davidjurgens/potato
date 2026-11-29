@@ -12,6 +12,9 @@ import time
 import threading
 from typing import Any, Dict, Iterator, List, Optional
 
+from ..ai.anthropic_models import (DEFAULT_SONNET_MODEL, refusal_category,
+                                   sampling_kwargs, thinking_kwargs)
+
 from ..coding_agent_backend import (
     CodingAgentBackend,
     CodingAgentEvent,
@@ -30,15 +33,20 @@ class AnthropicToolUseBackend(CodingAgentBackend):
         self._config = config
         from potato.ai.ai_endpoint import without_unresolved_api_key
         ai = without_unresolved_api_key(config.get("ai_config", {}))
-        self._model = ai.get("model", "claude-sonnet-4-20250514")
+        self._model = ai.get("model", DEFAULT_SONNET_MODEL)
         self._api_key = ai.get("api_key", "")
         self._max_tokens = ai.get("max_tokens", 8192)
         self._temperature = ai.get("temperature", 0.3)
+        self._temperature_set = "temperature" in ai
         self._max_turns = config.get("max_turns", 50)
 
         self._state = "idle"
         self._working_dir = ""
         self._messages: List[Dict] = []
+        # len(self._messages) when each turn began, so truncate_history can
+        # cut at a turn boundary. A turn is not a fixed number of messages:
+        # an injected instruction adds one, and so can each tool result.
+        self._turn_starts: List[int] = []
         self._system_prompt = ""
         self._events: list = []
         self._event_idx = 0
@@ -58,6 +66,7 @@ class AnthropicToolUseBackend(CodingAgentBackend):
             "and summarize what you did."
         )
         self._messages = [{"role": "user", "content": task}]
+        self._turn_starts = []
         self._state = "running"
         self._stop_flag = False
         self._events = []
@@ -88,6 +97,7 @@ class AnthropicToolUseBackend(CodingAgentBackend):
 
                 # Check for injected instructions
                 with self._lock:
+                    self._turn_starts.append(len(self._messages))
                     if self._instruction_queue:
                         instruction = self._instruction_queue.pop(0)
                         self._messages.append({"role": "user", "content": instruction})
@@ -109,13 +119,22 @@ class AnthropicToolUseBackend(CodingAgentBackend):
                     response = self._client.messages.create(
                         model=self._model,
                         max_tokens=self._max_tokens,
-                        temperature=self._temperature,
                         system=self._system_prompt,
+                        **sampling_kwargs(self._model, self._temperature,
+                                          explicit=self._temperature_set),
+                        **thinking_kwargs(self._model),
                         messages=self._messages,
                         tools=tools,
                     )
                 except Exception as e:
                     self._emit(CodingAgentEventType.ERROR, {"message": str(e)})
+                    self._state = "error"
+                    return
+
+                if response.stop_reason == "refusal":
+                    self._emit(CodingAgentEventType.ERROR, {
+                        "message": "The model declined the request "
+                                   f"(category={refusal_category(response)})."})
                     self._state = "error"
                     return
 
@@ -130,6 +149,14 @@ class AnthropicToolUseBackend(CodingAgentBackend):
                         self._emit(CodingAgentEventType.THINKING, {
                             "turn_index": turn_index,
                             "text": block.text,
+                        })
+                    elif block.type == "thinking" and getattr(block, "thinking", ""):
+                        # Summarized thinking, including the notes current
+                        # models write between tool calls.
+                        reasoning_parts.append(block.thinking)
+                        self._emit(CodingAgentEventType.THINKING, {
+                            "turn_index": turn_index,
+                            "text": block.thinking,
                         })
                     elif block.type == "tool_use":
                         tool_use_blocks.append(block)
@@ -275,9 +302,9 @@ class AnthropicToolUseBackend(CodingAgentBackend):
     def truncate_history(self, to_step: int) -> None:
         """Truncate conversation to the given turn index."""
         with self._lock:
-            # Keep initial user message + 2 messages per turn (assistant + tool_results)
-            keep = 1 + (to_step * 2)
-            self._messages = self._messages[:keep]
+            if to_step < len(self._turn_starts):
+                self._messages = self._messages[:self._turn_starts[to_step]]
+                self._turn_starts = self._turn_starts[:to_step]
             # Also truncate events
             new_events = []
             for e in self._events:

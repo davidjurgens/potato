@@ -36,7 +36,7 @@ on every endpoint type.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `model` | string | provider default | Model name (e.g., `llama3.2`, `gpt-4o-mini`, `claude-sonnet-4-20250514`) |
+| `model` | string | provider default | Model name (e.g., `llama3.2`, `gpt-4o-mini`, `claude-sonnet-5-5`) |
 | `temperature` | float | `0.1` | Response creativity (0.0-2.0) |
 | `max_tokens` | int | `800` | Maximum response length |
 | `api_key` | string | — | API key (required for cloud providers) |
@@ -104,9 +104,8 @@ chat_support:
   enabled: true
   endpoint_type: anthropic
   ai_config:
-    model: claude-sonnet-4-20250514
+    model: claude-sonnet-5-5
     api_key: sk-ant-your-key-here
-    temperature: 0.7
     max_tokens: 500
 ```
 

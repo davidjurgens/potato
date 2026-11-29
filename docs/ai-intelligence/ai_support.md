@@ -184,7 +184,7 @@ ai_support:
 | `ai_config.model` | string | No | Model name (uses provider default if not specified) |
 | `ai_config.api_key` | string | Yes* | API key for cloud providers |
 | `ai_config.base_url` | string | No | An OpenAI-compatible server to use instead of the vendor's — vLLM, SGLang, LM Studio, llama.cpp, LiteLLM. Setting it also makes `api_key` optional |
-| `ai_config.temperature` | float | No | Response randomness (0.0-2.0, default: 0.1) |
+| `ai_config.temperature` | float | No | Response randomness (0.0-2.0, default: 0.1). The `anthropic` endpoints do not send it to Claude models newer than 4.6, which reject it |
 | `ai_config.max_tokens` | integer | No | Maximum response length (default: 800). The Rationale and Keyword assistants answer for every label at once and need several hundred tokens; below that the reply is cut off and the assistant renders empty |
 | `ai_config.include.all` | boolean | No | Enable AI for all annotation schemes (default: false) |
 | `ai_config.include.special_include` | object | No | Per-page, per-annotation customization |
@@ -590,7 +590,7 @@ api_key: ${OPENAI_API_KEY}
 ```yaml
 # ai-config.yaml
 endpoint_type: anthropic
-model: claude-sonnet-4-20250514
+model: claude-sonnet-5-5
 api_key: ${ANTHROPIC_API_KEY}
 ```
 
