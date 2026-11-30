@@ -4,6 +4,16 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Fixed
+
+- **`pip install 'potato-annotation[mcp]'` installs an SDK the server can
+  run on.** The extra asked for `mcp>=1.2.0`, which now resolves to mcp 2.x.
+  That release removed `mcp.server.fastmcp`, so `potato mcp serve` and
+  `potato mcp connect` crashed on start with a `ModuleNotFoundError`. The
+  extra now asks for `mcp>=1.2.0,<2`, and in an environment that already has
+  mcp 2.x both commands exit with a message that says to install a 1.x
+  release.
+
 ## [2.14.1] - Security Fixes, Collaborative Sessions and Keyboard Shortcuts
 
 Five security fixes, live collaborative sessions, and fixes for keyboard

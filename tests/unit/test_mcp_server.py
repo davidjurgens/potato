@@ -20,7 +20,7 @@ import os
 import pytest
 
 from potato.mcp_server import tools_local as local
-from potato.mcp_server.server import _resolve, check_sdk_available
+from potato.mcp_server.server import _resolve, check_sdk_available, sdk_problem
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXAMPLE = "examples/classification/single-choice/config.yaml"
@@ -297,7 +297,7 @@ class TestRootConfinement:
         assert _resolve(str(root), "link/secret.yaml") is None
 
 
-@pytest.mark.skipif(not check_sdk_available(), reason="mcp SDK not installed")
+@pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
 class TestServerConstruction:
     def test_builds(self, tmp_path):
         from potato.mcp_server.server import build_server
@@ -314,7 +314,7 @@ class TestServerConstruction:
         assert "render_task_screenshot" in INSTRUCTIONS
 
 
-@pytest.mark.skipif(not check_sdk_available(), reason="mcp SDK not installed")
+@pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
 class TestToolListing:
     """What an agent reads before it calls anything."""
 
@@ -368,7 +368,7 @@ class TestToolListing:
         assert len(blocks[0].text) < 10_000
 
 
-@pytest.mark.skipif(not check_sdk_available(), reason="mcp SDK not installed")
+@pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
 class TestOverStdio:
     """Drive the real server the way a client does.
 
@@ -472,7 +472,7 @@ class TestOverStdio:
         assert "outside the server root" in payload["error"]
 
 
-@pytest.mark.skipif(not check_sdk_available(), reason="mcp SDK not installed")
+@pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
 def test_screenshot_returns_an_image_block(tmp_path):
     """The whole reason this is MCP and not a document.
 
@@ -543,3 +543,33 @@ def test_screenshot_returns_an_image_block(tmp_path):
     import base64
 
     assert base64.b64decode(image.data)[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+class TestSdkVersionCheck:
+    """mcp 2.x imports as `mcp` but has no `mcp.server.fastmcp`."""
+
+    @pytest.fixture
+    def mcp_2x(self, monkeypatch):
+        pytest.importorskip("mcp")
+        import sys
+        # A None entry makes the import raise ModuleNotFoundError, which is
+        # what mcp 2.x does for this module.
+        monkeypatch.setitem(sys.modules, "mcp.server.fastmcp", None)
+
+    def test_2x_is_reported_as_the_problem(self, mcp_2x):
+        from potato.mcp_server.server import sdk_problem
+        problem = sdk_problem()
+        assert problem is not None
+        assert "pip install 'mcp>=1.2.0,<2'" in problem
+        assert not check_sdk_available()
+
+    def test_serve_exits_with_the_message_not_a_traceback(self, mcp_2x, capsys, tmp_path):
+        import argparse
+        from potato.mcp_server.cli import cmd_serve
+        assert cmd_serve(argparse.Namespace(root=str(tmp_path), verbose=False)) == 1
+        assert "mcp>=1.2.0,<2" in capsys.readouterr().err
+
+    def test_a_1x_sdk_passes(self):
+        pytest.importorskip("mcp.server.fastmcp")
+        from potato.mcp_server.server import sdk_problem
+        assert sdk_problem() is None

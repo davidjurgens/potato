@@ -75,3 +75,15 @@ def test_every_extra_is_in_the_installation_table():
               for name in re.findall(r"`([a-z0-9-]+)`", row.split("|")[1])}
     assert sorted(set(extras) - listed) == []
     assert sorted(listed - set(extras)) == []
+
+
+def test_mcp_extra_excludes_the_2x_sdk():
+    # mcp 2.0 removed mcp.server.fastmcp, which the server imports. With an
+    # open `mcp>=1.2.0`, a fresh `pip install 'potato-annotation[mcp]'` got
+    # 2.x and `potato mcp serve` crashed on start (2.14.1).
+    from packaging.requirements import Requirement
+
+    (spec,) = [s for s in _setup_list("_MCP_DEPS") if _dist(s) == "mcp"]
+    allowed = Requirement(spec).specifier
+    assert "1.30.0" in allowed
+    assert "2.0.0" not in allowed and "2.3.0" not in allowed

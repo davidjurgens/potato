@@ -142,12 +142,34 @@ def _compact(result: Any) -> str:
                       separators=(",", ":"))
 
 
-def check_sdk_available() -> bool:
+def sdk_problem() -> Optional[str]:
+    """Why the server cannot start on the installed SDK, or None if it can.
+
+    mcp 2.0 removed `mcp.server.fastmcp`, so `import mcp` succeeding is not
+    enough: under 2.x the server failed with a bare ModuleNotFoundError.
+    """
     try:
         import mcp  # noqa: F401
-        return True
     except ImportError:
-        return False
+        return INSTALL_HINT
+    try:
+        from mcp.server.fastmcp import FastMCP  # noqa: F401
+    except ImportError:
+        try:
+            from importlib.metadata import version
+            installed = "mcp " + version("mcp")
+        except Exception:
+            installed = "an mcp release"
+        return (
+            "Potato's MCP server needs a 1.x release of the MCP SDK, and this "
+            "environment has %s, which removed FastMCP. Install a 1.x release "
+            "with:\n    pip install 'mcp>=1.2.0,<2'" % installed
+        )
+    return None
+
+
+def check_sdk_available() -> bool:
+    return sdk_problem() is None
 
 
 def _resolve(root: str, path: str) -> Optional[str]:

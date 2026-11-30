@@ -33,10 +33,11 @@ def _configure_logging(verbose: bool) -> None:
 
 
 def cmd_serve(args) -> int:
-    from potato.mcp_server.server import INSTALL_HINT, build_server, check_sdk_available
+    from potato.mcp_server.server import build_server, sdk_problem
 
-    if not check_sdk_available():
-        print(INSTALL_HINT, file=sys.stderr)
+    problem = sdk_problem()
+    if problem:
+        print(problem, file=sys.stderr)
         return 1
 
     root = os.path.realpath(args.root)
@@ -101,10 +102,11 @@ def cmd_config(args) -> int:
 def cmd_connect(args) -> int:
     """Serve a remote instance's MCP surface over stdio."""
     from potato.mcp_server.connect import RemoteError, build_connected_server, summarize
-    from potato.mcp_server.server import INSTALL_HINT, check_sdk_available
+    from potato.mcp_server.server import sdk_problem
 
-    if not check_sdk_available():
-        print(INSTALL_HINT, file=sys.stderr)
+    problem = sdk_problem()
+    if problem:
+        print(problem, file=sys.stderr)
         return 1
 
     token = args.token or os.environ.get("POTATO_AGENT_TOKEN")

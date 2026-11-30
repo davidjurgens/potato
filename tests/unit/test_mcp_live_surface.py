@@ -28,7 +28,7 @@ from potato.mcp_server.live_tools import (
     describe_tools,
 )
 from potato.mcp_server.routes import mcp_bp, register_mcp_routes
-from potato.mcp_server.server import check_sdk_available
+from potato.mcp_server.server import check_sdk_available, sdk_problem
 from potato.server_utils.agent_tokens import (
     issue_token,
     list_tokens,
@@ -620,7 +620,7 @@ def _bridged(destructive_enabled=None):
     return {t.name: t for t in asyncio.run(server.list_tools())}
 
 
-@pytest.mark.skipif(not check_sdk_available(), reason="mcp SDK not installed")
+@pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
 class TestBridgedToolListing:
     def test_argument_descriptions_reach_the_schema(self):
         """They were declared on the server and dropped by the bridge, so an
@@ -647,7 +647,7 @@ class TestBridgedToolListing:
         assert '"confirm": true' in on.description and "refused" not in on.description
 
 
-@pytest.mark.skipif(not check_sdk_available(), reason="mcp SDK not installed")
+@pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
 def test_a_refused_tool_call_is_an_error_result_over_the_bridge(monkeypatch):
     """Found by potato-skill (C8): the stdio bridge returned a permission
     refusal with isError false."""

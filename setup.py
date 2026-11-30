@@ -55,8 +55,10 @@ _FORMAT_DEPS = [
 # still validates and still returns the server-rendered HTML.
 # Model Context Protocol server, so coding agents can discover annotation types,
 # validate configs and render tasks. Imported lazily by `potato mcp`.
+# Capped below 2: mcp 2.0 renamed FastMCP to MCPServer and changed other APIs
+# the server uses.
 _MCP_DEPS = [
-    "mcp>=1.2.0",
+    "mcp>=1.2.0,<2",
 ]
 _PREVIEW_DEPS = [
     "playwright>=1.40.0",
