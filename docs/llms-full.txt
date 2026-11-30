@@ -298,6 +298,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.14.1](releasenotes/v2.14.1.md) - Security Fixes, Collaborative Sessions and Keyboard Shortcuts
 - [v2.14.0](releasenotes/v2.14.0.md) - Model Training: 38 Trainers, GPU Servers and SLURM
 - [v2.13.1](releasenotes/v2.13.1.md) - Pairwise Order, Agreement and Export Fixes
 - [v2.13.0](releasenotes/v2.13.0.md) - Science Viewers, Scheduled Sessions and Consensus
@@ -77038,6 +77039,137 @@ python scripts/generate_llms_full.py --check
 
 Run them after adding an annotation type, a display type, a config key, or a
 route. See [Testing](../guides/testing.md) for the drift tests that enforce this.
+
+
+---
+
+<!-- source: docs/releasenotes/v2.14.1.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.14.1/
+
+# Release Notes: v2.14.1 — Security Fixes, Collaborative Sessions and Keyboard Shortcuts
+
+Five security fixes, live collaborative sessions, and fixes for keyboard
+shortcuts that two schemes, or a scheme and a viewer, could share on one page.
+The full list is in the
+[changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
+
+```bash
+pip install --upgrade potato-annotation
+```
+
+## Upgrade notes
+
+- **`text_as_image` refuses more configs at startup.** It now stops the
+  server when combined with grid view, Boundary Lab, Solo Mode, chat support
+  or `keyword_highlights_file`, and when Pillow is not installed. Without
+  Pillow, `potato validate` also fails on a `text_as_image` config, so a
+  machine that only validates configs needs it too. Install it with
+  `pip install 'potato-annotation[text-image]'`. Beside an
+  `instance_display` block that shows text it still starts, with a warning
+  that names the fields, and `potato validate --strict` stops on that warning.
+- **An unset `${VAR}` API key turns AI support off.** It used to be sent to
+  the provider as the literal text `${VAR}`, so every AI call failed with a
+  401. The endpoint now falls back to its own environment variable, such as
+  `OPENAI_API_KEY`, and otherwise logs which variable is unset and runs with
+  AI off.
+- **Label shortcuts fire in fewer places.** A label shortcut fires only if the
+  key went down on the page with no Ctrl, Cmd or Alt held, focus is not in a
+  text field, dropdown or editable region, and no other control handled the
+  key. The left and right arrows no longer change items while a video, audio,
+  range slider, dropdown or editable region uses them.
+- **`sequential_key_binding` gives out different keys.** It now reserves the
+  keys of triage, BWS, Likert, rollout and the media viewers, so a config that
+  relied on the old allocation can find a label on a new key.
+- **A `key_value` on a viewer's key logs a warning.** That covers keys an
+  image, video, audio, point cloud, rollout or interval viewer takes. The
+  `image-ai-detection/config-image-rating.yaml` and `image-vllm-rationale`
+  examples bound their vehicle label to `v`, the image select tool, and now
+  use `c`.
+- **The web agent proxy answers 403 for a host that does not resolve**, where
+  it used to answer 502.
+- **MCP `get_config_schema` without arguments returns the top-level key
+  names**, not the whole schema. Pass `key` for one key's schema or
+  `full: true` for all of it.
+
+## Security
+
+- **Web agent proxy (GHSA-hh7f-fmp2-c679).** On a project with a
+  `web_agent_trace` or `web_agent_recorder` display, any signed-in annotator
+  could make `/api/web_agent/proxy/<url>` fetch loopback and internal
+  addresses and read the response. The proxy checked the hostname once,
+  followed redirects without checking them, and allowed names that did not
+  resolve. A URL such as `http://127.0.0.1:8080\@x.invalid/` passed the check
+  as one host and connected to another. The proxy and
+  `/api/web_agent/check_frameable` now fetch through the same guard as the
+  media proxy. Reported by gistrec.
+- **Media proxy allowlist.** With `media_url_allowlist` set, the same
+  backslash form reached loopback through `/api/audio/proxy`. The guard now
+  blocks any URL that Python's URL parser and urllib3 read as different hosts,
+  and it no longer sends a `user:password@` part from the URL upstream.
+- **MCP `get_config`** returned nested secrets in plain text: AI endpoint API
+  keys, `database.password`, crowd-platform tokens, OIDC client secrets and
+  database URL passwords. It now redacts secrets at every depth, including
+  values that came from `${VAR}`.
+- **FiftyOne `media="reference"`** could serve a whole folder of home
+  directories, such as `/Users`, through `/media/`, which needs no sign-in. It
+  now raises an error for a top-level folder, a home folder or one that
+  contains yours, a folder directly in your home folder, and a mounted drive.
+- **`text_as_image`** left the item text on the review queue, sessions,
+  keyword highlights, the AI keyword assistant and adjudication. Those now
+  show the picture or nothing, and the features that show the text as words
+  are refused at startup (see the upgrade notes).
+
+## New
+
+- **Live collaborative sessions.** Several annotators label the same item
+  together, with one shared answer per item saved under a team user. Members
+  can follow a leader or work on other items. A side panel shows who changed
+  what, private notes, team chat and quick polls. Turned on with the
+  `collab:` block; see
+  [Collaborative Sessions](../advanced/collaborative_sessions.md).
+- **`prior_answers`** shows annotators their own answer to an earlier survey
+  question on every annotation page and in Pocket Mode. A Likert answer shows
+  its place on the scale. See [Prior Answers](../workflow/prior_answers.md).
+- **Painting points for `segment_3d`.** A brush and a lasso label points in
+  the point cloud viewer, and `brush_size` sets the starting radius.
+- **`text_as_image.font_path`** names a .ttf or .otf file. Without it Potato
+  uses DejaVu Sans, Arial or Liberation Sans when the system has one, so
+  letters such as ü and ß no longer show as boxes.
+
+## Keyboard shortcuts
+
+- Two schemes on one page no longer get the same key from
+  `sequential_key_binding`, and a label no longer gets a key that an image,
+  video, audio, point cloud, rollout or interval viewer on the page takes
+  first. A warning names the schemes when two of them fix the same key.
+- A numeric `key_value` works in video, image and audio annotation, an
+  uppercase one no longer needs Shift, and a key a viewer acts on no longer
+  also ticks a label bound to it.
+- Episode annotation's `p`, `r`, `v` and phase keys work. The point cloud
+  viewer handles `h` and `Shift+H`, binds `key_value: 0`, keeps hidden classes
+  per scheme and project, and warns about each key it takes before the class
+  keys.
+
+## Pocket Mode
+
+- Pocket opens offline on the batch it last fetched, for the account that
+  fetched it.
+- On a phone shared by several annotators, each queued save is sent only
+  while its own account is signed in, so one person's answers are no longer
+  stored as another's.
+- Dark mode is readable, and new cards no longer make the page pan sideways.
+
+## Other fixes
+
+- In Firefox, answers on consent, instructions, prestudy and poststudy pages
+  reach the server.
+- `potato mcp connect` passes the live tools' argument descriptions through;
+  `live_delete_annotations` also removes the answers from the item; and
+  `list_config_keys` and `list_examples` say when a filter matches nothing.
+- `potato deploy pull` removes its archive from the host's `/tmp` when a
+  download fails, and Heroku registry deploys delete the local image after the
+  push.
+- A browser with an old `styles.css` cached gets the multirate fix.
 
 
 ---

@@ -4,6 +4,17 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.14.1] - Security Fixes, Collaborative Sessions and Keyboard Shortcuts
+
+Five security fixes, live collaborative sessions, and fixes for keyboard
+shortcuts that two schemes, or a scheme and a viewer, could share on one page.
+The upgrade notes in the [release notes](docs/releasenotes/v2.14.1.md) list the
+changes that can affect existing scripts and configs.
+
+```bash
+pip install --upgrade potato-annotation
+```
+
 ### Added
 
 - `prior_answers` shows each annotator their own answer to an earlier survey
@@ -237,7 +248,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   it is built with the new `text-image` extra or with `all`.
 - `text_as_image` without Pillow installed returned HTTP 500 on every
   annotation page. Potato now refuses to start and names the new extra:
-  `pip install 'potato-annotation[text-image]'`.
+  `pip install 'potato-annotation[text-image]'`. `potato validate` reports the
+  same error, so validating a `text_as_image` config needs the extra too.
 - `text_as_image` beside an `instance_display` block that shows text does
   nothing, and the startup warning only said "no effect". The warning now
   names the fields and says that their text stays copyable. Every display
