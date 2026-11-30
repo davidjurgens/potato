@@ -298,6 +298,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.14.2](releasenotes/v2.14.2.md) - MCP SDK Version Fix
 - [v2.14.1](releasenotes/v2.14.1.md) - Security Fixes, Collaborative Sessions and Keyboard Shortcuts
 - [v2.14.0](releasenotes/v2.14.0.md) - Model Training: 38 Trainers, GPU Servers and SLURM
 - [v2.13.1](releasenotes/v2.13.1.md) - Pairwise Order, Agreement and Export Fixes
@@ -77039,6 +77040,38 @@ python scripts/generate_llms_full.py --check
 
 Run them after adding an annotation type, a display type, a config key, or a
 route. See [Testing](../guides/testing.md) for the drift tests that enforce this.
+
+
+---
+
+<!-- source: docs/releasenotes/v2.14.2.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.14.2/
+
+# Release Notes: v2.14.2 — MCP SDK Version Fix
+
+Fixes the MCP server, which crashed on start in a fresh
+`pip install 'potato-annotation[mcp]'`. The full list is in the
+[changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
+
+```bash
+pip install --upgrade 'potato-annotation[mcp]'
+```
+
+## Upgrade notes
+
+- **The `mcp`, `agent` and `all` extras now need an mcp release below 2.**
+  Upgrading with one of those extras replaces an installed mcp 2.x with the
+  newest 1.x release, so a package that needs mcp 2.x cannot share an
+  environment with Potato's MCP server.
+
+## Fixed
+
+- **`potato mcp serve` and `potato mcp connect` start again.** The `mcp`
+  extra asked for `mcp>=1.2.0`, which now installs mcp 2.x. That release
+  removed `mcp.server.fastmcp`, which the server is built on, so both
+  commands stopped with a `ModuleNotFoundError`. The extra now asks for
+  `mcp>=1.2.0,<2`. Where mcp 2.x is already installed, both commands print
+  the `pip install` command that fixes it and exit.
 
 
 ---

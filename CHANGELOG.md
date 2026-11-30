@@ -4,6 +4,15 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.14.2] - MCP SDK Version Fix
+
+Fixes the MCP server, which crashed on start in a fresh
+`pip install 'potato-annotation[mcp]'`.
+
+```bash
+pip install --upgrade 'potato-annotation[mcp]'
+```
+
 ### Fixed
 
 - **`pip install 'potato-annotation[mcp]'` installs an SDK the server can
