@@ -55,6 +55,26 @@ All notable changes to the Potato annotation platform are documented in this fil
   folder that contains your own, a folder directly in your home folder such
   as `~/Documents`, and a whole mounted drive.
 
+- The web agent proxy (`/api/web_agent/proxy/<url>`) could be made to fetch
+  loopback and internal addresses and return the response to any signed-in
+  annotator (GHSA-hh7f-fmp2-c679). It checked the hostname once, then let
+  `requests` follow redirects without checking them, and it allowed a name
+  that did not resolve. A URL such as `http://127.0.0.1:8080\@x.invalid/`
+  passed the check as `x.invalid` and connected to `127.0.0.1:8080`, because
+  Python's URL parser and urllib3 split the address at different characters.
+  The proxy and `/api/web_agent/check_frameable` now fetch through the same
+  guard as `/api/audio/proxy`. It blocks names that do not resolve, connects
+  to the address it checked and checks every redirect. Proxied pages are
+  capped at 50 MB. A name that does not resolve now gets 403 instead of 502.
+
+- The shared URL guard passed the caller's URL through unchanged for a host
+  in `media_url_allowlist`. With an allowlist set,
+  `http://127.0.0.1:8080\@media.example.org/` passed as the allowlisted host
+  and `/api/audio/proxy` fetched from `127.0.0.1:8080`. The guard now blocks
+  any URL where Python's URL parser and urllib3 find a different host or port.
+  The `Host` header it sends upstream no longer includes a `user:password@`
+  part from the URL.
+
 - `text_as_image` left the item text on several surfaces. Potato now refuses
   to start when it is combined with grid view, Boundary Lab, Solo Mode, chat
   support or `keyword_highlights_file`, each of which shows annotators the

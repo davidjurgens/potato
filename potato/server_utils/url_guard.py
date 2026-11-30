@@ -21,6 +21,11 @@ What this adds over the strongest of the three:
   defeats any check that only looks at the URL the caller supplied.
 - **Caps the response.** Reading an endless stream into memory is a denial of
   service whoever the upstream is.
+- **Refuses URLs the two parsers read differently.** The check reads the host
+  with ``urllib.parse``; ``requests`` connects with urllib3. They split the
+  authority at different characters, so ``http://127.0.0.1\\@public.example/``
+  names ``public.example`` to the check and ``127.0.0.1`` to the connection.
+  A URL is fetched only when both name the same host and port.
 """
 
 import ipaddress
@@ -110,6 +115,45 @@ def resolve_public_addresses(hostname: str, port: int) -> List[Tuple[int, str]]:
     return resolved
 
 
+def _parsers_agree(url: str, parsed) -> None:
+    """Raise URLNotAllowed unless urllib3 reads the same host and port.
+
+    Pinning hides the disagreement for a host that resolves, because the
+    pinned URL is rebuilt from ``parsed``. An allowlisted host is not pinned,
+    so ``requests`` gets the caller's string and connects wherever urllib3
+    says it points.
+    """
+    if "\\" in parsed.netloc:
+        raise URLNotAllowed("backslash in the URL authority")
+    try:
+        from urllib3.util import parse_url
+        client = parse_url(url)
+        # urllib3 normalizes a host (punycode for an IDN name, lower case), so
+        # compare against its reading of the host the check saw, rebuilt
+        # cleanly, rather than against the string urlparse returned.
+        expected = parse_url("%s://%s/" % (parsed.scheme, _host_header(parsed)))
+    except Exception as e:
+        raise URLNotAllowed("could not parse URL: %s" % e)
+    if (client.host, client.port) != (expected.host, expected.port):
+        raise URLNotAllowed(
+            "URL is ambiguous: its host reads as %r to the check and %r to "
+            "the connection" % (expected.host, client.host)
+        )
+
+
+def _host_header(parsed) -> str:
+    """The Host header for ``parsed``: hostname and explicit port only.
+
+    ``netloc`` can carry userinfo, which does not belong upstream.
+    """
+    host = parsed.hostname
+    if ":" in host:
+        host = "[%s]" % host
+    if parsed.port:
+        host += ":%d" % parsed.port
+    return host
+
+
 def validate_url(url: str, allowlist: Optional[List[str]] = None):
     """Check a caller-supplied URL, returning (parsed, resolved_addresses).
 
@@ -127,6 +171,7 @@ def validate_url(url: str, allowlist: Optional[List[str]] = None):
     hostname = parsed.hostname
     if not hostname:
         raise URLNotAllowed("URL has no host")
+    _parsers_agree(url, parsed)
 
     if allowlist and hostname in allowlist:
         logger.debug("Host %s is allowlisted", hostname)
@@ -158,12 +203,17 @@ def fetch(url: str, *, headers: Optional[dict] = None,
           timeout: int = DEFAULT_TIMEOUT,
           max_bytes: int = DEFAULT_MAX_BYTES,
           allowlist: Optional[List[str]] = None,
-          stream: bool = False):
+          stream: bool = False,
+          method: str = "GET"):
     """Fetch ``url`` with SSRF protection, following redirects safely.
 
     Returns the ``requests`` response. Redirects are followed one hop at a time
     with every hop re-validated, because the caller's URL being safe says
     nothing about where it points.
+
+    ``response.url`` is the final URL by hostname, not the pinned address the
+    connection used, so a caller can resolve the page's relative links
+    against it. Userinfo in the URL is dropped and never sent.
     """
     import requests
 
@@ -175,6 +225,10 @@ def fetch(url: str, *, headers: Optional[dict] = None,
         # requests re-resolve the name. The Host header keeps virtual hosting
         # working; for https the adapter sends the hostname as SNI and checks
         # the certificate against it, since the URL itself now holds an IP.
+        # The URL without any user:password@ part. A pinned fetch never sent
+        # it, an allowlisted one sent it as Basic auth, and either way it
+        # ended up in response.url and so in every link a caller rewrote.
+        current = urlunparse(parsed._replace(netloc=_host_header(parsed)))
         request_headers = dict(headers or {})
         session = requests.Session()
         if addresses:
@@ -183,15 +237,15 @@ def fetch(url: str, *, headers: Optional[dict] = None,
             if parsed.port:
                 netloc_host += ":%d" % parsed.port
             pinned = urlunparse(parsed._replace(netloc=netloc_host))
-            request_headers["Host"] = parsed.netloc
+            request_headers["Host"] = _host_header(parsed)
             if parsed.scheme == "https":
                 session.mount("https://", _pinned_host_adapter(parsed.hostname))
         else:
             pinned = current
 
         try:
-            response = session.get(
-                pinned, headers=request_headers, timeout=timeout,
+            response = session.request(
+                method, pinned, headers=request_headers, timeout=timeout,
                 stream=True, allow_redirects=False,
             )
         except Exception:
@@ -207,6 +261,7 @@ def fetch(url: str, *, headers: Optional[dict] = None,
             current = requests.compat.urljoin(current, location)
             continue
 
+        response.url = current
         # The caller streams the body, so the session has to outlive this
         # function; closing the response closes it too.
         _close_with(response, session)

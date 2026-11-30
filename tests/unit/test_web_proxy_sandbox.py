@@ -32,11 +32,12 @@ def client():
 
 
 def _fake_get(content_type, body):
+    """Stand in for url_guard.fetch; these tests are about the response."""
     def get(url, **kwargs):
         resp = MagicMock()
         resp.headers = {"Content-Type": content_type}
-        resp.text = body
-        resp.content = body.encode()
+        resp.iter_content.return_value = [body.encode()]
+        resp.encoding = "utf-8"
         resp.status_code = 200
         resp.url = url
         return resp
@@ -54,8 +55,7 @@ def _login(client):
 ])
 def test_proxied_document_is_sandboxed(client, content_type, body):
     _login(client)
-    with patch("potato.web_proxy._is_private_ip", return_value=False), \
-            patch("requests.get", _fake_get(content_type, body)):
+    with patch("potato.server_utils.url_guard.fetch", _fake_get(content_type, body)):
         resp = client.get("/api/web_agent/proxy/https://example.org/")
     assert resp.status_code == 200
     csp = resp.headers.get("Content-Security-Policy", "")
@@ -68,8 +68,7 @@ def test_proxied_document_is_sandboxed(client, content_type, body):
 
 def test_rewritten_urls_carry_a_token_that_works_without_the_cookie(client):
     _login(client)
-    with patch("potato.web_proxy._is_private_ip", return_value=False), \
-            patch("requests.get", _fake_get("text/html", PAGE)):
+    with patch("potato.server_utils.url_guard.fetch", _fake_get("text/html", PAGE)):
         page = client.get("/api/web_agent/proxy/https://example.org/").get_data(as_text=True)
     urls = re.findall(r'href="(/api/web_agent/proxy/[^"]+)"', page)
     assert urls and all("/_pt_" in u for u in urls)
@@ -77,16 +76,14 @@ def test_rewritten_urls_carry_a_token_that_works_without_the_cookie(client):
 
     with client.session_transaction() as s:
         s.clear()                           # the sandboxed page sends no cookie
-    with patch("potato.web_proxy._is_private_ip", return_value=False), \
-            patch("requests.get", _fake_get("text/css", "body{}")):
+    with patch("potato.server_utils.url_guard.fetch", _fake_get("text/css", "body{}")):
         sub = client.get(urls[0])
     assert sub.status_code == 200
     assert sub.get_data(as_text=True) == "body{}"
 
 
 def test_bad_token_and_no_session_is_refused(client):
-    with patch("potato.web_proxy._is_private_ip", return_value=False), \
-            patch("requests.get", _fake_get("text/html", PAGE)):
+    with patch("potato.server_utils.url_guard.fetch", _fake_get("text/html", PAGE)):
         resp = client.get("/api/web_agent/proxy/_pt_forged/https://example.org/")
         assert resp.status_code == 302
         resp = client.get("/api/web_agent/proxy/https://example.org/")

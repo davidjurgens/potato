@@ -10,13 +10,12 @@ Security considerations:
 - Rewrites relative URLs to route through proxy
 - Injects interaction recording JavaScript
 - Only active when web_agent_recorder display type is configured
-- Blocks requests to private/internal IPs (SSRF protection)
+- Blocks requests to private/internal IPs through server_utils.url_guard
+  (SSRF protection)
 """
 
-import ipaddress
 import logging
 import re
-import socket
 from html import escape as html_escape
 from urllib.parse import urljoin, urlparse, quote
 
@@ -77,49 +76,12 @@ def _login_required(f):
     return decorated
 
 
-def _is_private_ip(hostname: str) -> bool:
-    """Check if a hostname resolves to a private/internal IP address."""
-    # Block localhost variants
-    if hostname in ('localhost', '127.0.0.1', '::1', '0.0.0.0'):
-        return True
-
-    try:
-        # Resolve hostname to IP
-        addr_info = socket.getaddrinfo(hostname, None)
-        for family, socktype, proto, canonname, sockaddr in addr_info:
-            ip_str = sockaddr[0]
-            ip = ipaddress.ip_address(ip_str)
-            # Block private, loopback, link-local, and reserved ranges
-            if (ip.is_private or ip.is_loopback or ip.is_link_local
-                    or ip.is_reserved or ip.is_multicast):
-                return True
-            # Explicitly block cloud metadata endpoint
-            if ip_str == '169.254.169.254':
-                return True
-    except (socket.gaierror, ValueError):
-        # If we can't resolve, allow (the request will fail anyway)
-        pass
-
-    return False
-
-
-def _validate_url(target_url: str) -> tuple:
-    """Validate a URL for SSRF safety. Returns (is_safe, error_message)."""
-    parsed = urlparse(target_url)
-
-    # Only allow http and https schemes
-    if parsed.scheme not in ('http', 'https'):
-        return False, f"Scheme '{parsed.scheme}' is not allowed. Only HTTP and HTTPS are permitted."
-
-    hostname = parsed.hostname
-    if not hostname:
-        return False, "No hostname found in URL."
-
-    # Block private/internal IPs
-    if _is_private_ip(hostname):
-        return False, "Requests to private/internal addresses are not allowed."
-
-    return True, ""
+def _blocked(error_msg: str) -> Response:
+    return Response(
+        f'<html><body><h2>Blocked</h2><p>{html_escape(error_msg)}</p></body></html>',
+        status=403,
+        content_type='text/html',
+    )
 
 
 @web_proxy_bp.route('/api/web_agent/proxy/<path:url>')
@@ -128,8 +90,15 @@ def proxy(url):
     Reverse proxy endpoint that fetches and serves external web content.
 
     Strips framing restrictions and rewrites URLs to maintain proxy routing.
+
+    The fetch goes through ``url_guard``: it refuses names that do not
+    resolve, connects to the address it checked, and checks every redirect
+    hop. This module used to check the caller's hostname once and hand the
+    URL to ``requests``, so a redirect to loopback, or a URL that urllib3
+    reads as a different host (``http://127.0.0.1\\@public.example/``), was
+    fetched and returned (GHSA-hh7f-fmp2-c679).
     """
-    import requests as req_lib
+    from potato.server_utils import url_guard
 
     token_ok, url = _split_token(url)
     if 'username' not in session and not token_ok:
@@ -137,17 +106,14 @@ def proxy(url):
 
     # Reconstruct the full URL (path may have been split)
     target_url = url
-    # Check for non-HTTP schemes before prepending https://
     if '://' in target_url and not target_url.startswith(('http://', 'https://')):
-        # Non-HTTP scheme (ftp://, file://, etc.) — reject early
-        is_safe, error_msg = _validate_url(target_url)
-        if not is_safe:
-            logger.warning("SSRF blocked proxy request to %s: %s", target_url, error_msg)
-            return Response(
-                f'<html><body><h2>Blocked</h2><p>{html_escape(error_msg)}</p></body></html>',
-                status=403,
-                content_type='text/html',
-            )
+        # Non-HTTP scheme (ftp://, file://, etc.): refuse rather than
+        # prepending https:// to it.
+        scheme = target_url.split('://', 1)[0]
+        logger.warning("SSRF blocked proxy request to %s: scheme %s", target_url, scheme)
+        return _blocked(
+            f"Scheme '{scheme}' is not allowed. Only HTTP and HTTPS are permitted."
+        )
     elif not target_url.startswith(('http://', 'https://')):
         target_url = 'https://' + target_url
 
@@ -156,70 +122,17 @@ def proxy(url):
     if query_string:
         target_url += '?' + query_string
 
-    # SSRF protection: validate URL before fetching
-    is_safe, error_msg = _validate_url(target_url)
-    if not is_safe:
-        logger.warning(f"SSRF blocked proxy request to {target_url}: {error_msg}")
-        return Response(
-            f'<html><body><h2>Blocked</h2><p>{html_escape(error_msg)}</p></body></html>',
-            status=403,
-            content_type='text/html',
-        )
+    headers = {
+        'User-Agent': request.headers.get('User-Agent', 'Mozilla/5.0'),
+        'Accept': request.headers.get('Accept', '*/*'),
+        'Accept-Language': request.headers.get('Accept-Language', 'en-US,en;q=0.9'),
+    }
 
     try:
-        # Fetch the target page
-        headers = {
-            'User-Agent': request.headers.get('User-Agent', 'Mozilla/5.0'),
-            'Accept': request.headers.get('Accept', '*/*'),
-            'Accept-Language': request.headers.get('Accept-Language', 'en-US,en;q=0.9'),
-        }
-
-        resp = req_lib.get(
-            target_url,
-            headers=headers,
-            timeout=15,
-            allow_redirects=True,
-            stream=True,
-        )
-
-        # Get content type
-        content_type = resp.headers.get('Content-Type', 'text/html')
-
-        # For HTML content, rewrite URLs and inject recording script
-        if 'text/html' in content_type:
-            body = resp.text
-            body = _rewrite_urls(body, resp.url, _proxy_token())
-            body = _inject_recorder_script(body)
-
-            # Build response, stripping frame restrictions
-            proxy_resp = Response(body, status=resp.status_code)
-            proxy_resp.headers['Content-Type'] = content_type
-        else:
-            # For non-HTML (CSS, JS, images), pass through
-            proxy_resp = Response(
-                resp.content,
-                status=resp.status_code,
-                content_type=content_type,
-            )
-
-        # Remove framing restrictions
-        proxy_resp.headers.pop('X-Frame-Options', None)
-        proxy_resp.headers.pop('Content-Security-Policy', None)
-
-        # Set permissive CSP
-        proxy_resp.headers['X-Frame-Options'] = 'ALLOWALL'
-        # The proxied page is someone else's HTML served from this server's
-        # origin. Without a sandbox its scripts run as this site, with the
-        # viewer's session: a link to the proxy sent to an admin would act as
-        # the admin. `sandbox` without allow-same-origin gives the page an
-        # opaque origin. The recorder only talks to it through postMessage,
-        # which still works. Applied to every proxied type: an SVG or XHTML
-        # document runs script too.
-        proxy_resp.headers['Content-Security-Policy'] = _PROXY_SANDBOX_CSP
-        proxy_resp.headers['X-Content-Type-Options'] = 'nosniff'
-
-        return proxy_resp
-
+        resp = url_guard.fetch(target_url, headers=headers, timeout=15)
+    except url_guard.URLNotAllowed as e:
+        logger.warning("SSRF blocked proxy request to %s: %s", target_url, e)
+        return _blocked(f"Requests to this address are not allowed: {e}")
     except Exception as e:
         logger.error(f"Proxy error for {target_url}: {e}")
         return Response(
@@ -229,6 +142,51 @@ def proxy(url):
             content_type='text/html',
         )
 
+    try:
+        try:
+            content = url_guard.read_capped(resp, url_guard.DEFAULT_MAX_BYTES)
+        except url_guard.URLNotAllowed as e:
+            logger.warning("Proxy response too large for %s: %s", target_url, e)
+            return Response(
+                f'<html><body><h2>Proxy Error</h2><p>{html_escape(str(e))}</p></body></html>',
+                status=502,
+                content_type='text/html',
+            )
+    finally:
+        resp.close()
+
+    content_type = resp.headers.get('Content-Type', 'text/html')
+
+    if 'text/html' in content_type:
+        body = content.decode(resp.encoding or 'utf-8', errors='replace')
+        # resp.url is the final URL by hostname (url_guard keeps it that way),
+        # so rewritten links name the site rather than the address it pinned.
+        body = _rewrite_urls(body, resp.url, _proxy_token())
+        body = _inject_recorder_script(body)
+        proxy_resp = Response(body, status=resp.status_code)
+        proxy_resp.headers['Content-Type'] = content_type
+    else:
+        # For non-HTML (CSS, JS, images), pass through
+        proxy_resp = Response(content, status=resp.status_code, content_type=content_type)
+
+    # Remove framing restrictions
+    proxy_resp.headers.pop('X-Frame-Options', None)
+    proxy_resp.headers.pop('Content-Security-Policy', None)
+
+    # Set permissive CSP
+    proxy_resp.headers['X-Frame-Options'] = 'ALLOWALL'
+    # The proxied page is someone else's HTML served from this server's
+    # origin. Without a sandbox its scripts run as this site, with the
+    # viewer's session: a link to the proxy sent to an admin would act as
+    # the admin. `sandbox` without allow-same-origin gives the page an
+    # opaque origin. The recorder only talks to it through postMessage,
+    # which still works. Applied to every proxied type: an SVG or XHTML
+    # document runs script too.
+    proxy_resp.headers['Content-Security-Policy'] = _PROXY_SANDBOX_CSP
+    proxy_resp.headers['X-Content-Type-Options'] = 'nosniff'
+
+    return proxy_resp
+
 
 @web_proxy_bp.route('/api/web_agent/check_frameable')
 @_login_required
@@ -237,8 +195,11 @@ def check_frameable():
     Check if a URL can be loaded in an iframe.
 
     Returns JSON with {frameable: true/false, reason: string}.
+
+    A HEAD through ``url_guard``, so redirects are checked hop by hop like
+    the proxy's own fetch.
     """
-    import requests as req_lib
+    from potato.server_utils import url_guard
 
     url = request.args.get('url', '')
     if not url:
@@ -247,15 +208,15 @@ def check_frameable():
     if not url.startswith(('http://', 'https://')):
         url = 'https://' + url
 
-    # SSRF protection
-    is_safe, error_msg = _validate_url(url)
-    if not is_safe:
-        logger.warning(f"SSRF blocked check_frameable request to {url}: {error_msg}")
-        return {'frameable': False, 'reason': error_msg}
+    try:
+        resp = url_guard.fetch(url, timeout=5, method='HEAD')
+    except url_guard.URLNotAllowed as e:
+        logger.warning(f"SSRF blocked check_frameable request to {url}: {e}")
+        return {'frameable': False, 'reason': f"Requests to this address are not allowed: {e}"}
+    except Exception as e:
+        return {'frameable': False, 'reason': str(e)}
 
     try:
-        resp = req_lib.head(url, timeout=5, allow_redirects=True)
-
         # Check X-Frame-Options
         xfo = resp.headers.get('X-Frame-Options', '').upper()
         if xfo in ('DENY', 'SAMEORIGIN'):
@@ -269,9 +230,8 @@ def check_frameable():
                 return {'frameable': False, 'reason': 'CSP frame-ancestors restriction'}
 
         return {'frameable': True, 'reason': 'OK'}
-
-    except Exception as e:
-        return {'frameable': False, 'reason': str(e)}
+    finally:
+        resp.close()
 
 
 def _rewrite_urls(html_content: str, base_url: str, token: str = "") -> str:
