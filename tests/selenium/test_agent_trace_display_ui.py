@@ -20,7 +20,6 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.common.exceptions import (
     NoSuchElementException,
-    StaleElementReferenceException,
     TimeoutException,
 )
 
@@ -262,12 +261,13 @@ class TestAgentTraceDisplayUI(unittest.TestCase):
             instance_id = self.driver.find_element(
                 By.ID, "instance_id").get_attribute("value")
             self.driver.find_element(By.TAG_NAME, "body").send_keys(key)
-            WebDriverWait(
-                self.driver, 10,
-                ignored_exceptions=(StaleElementReferenceException,),
-            ).until(
-                lambda d: d.find_element(By.ID, "instance_id")
-                .get_attribute("value") != instance_id
+            # One script call: an element handle races the page swap, and
+            # Chrome answered "Node with given id does not belong to the
+            # document" (see tests/selenium/conftest.current_instance_id).
+            WebDriverWait(self.driver, 10).until(
+                lambda d: d.execute_script(
+                    "var e = document.getElementById('instance_id'); "
+                    "return e ? e.value : null;") not in (None, instance_id)
             )
         WebDriverWait(self.driver, 15).until(
             EC.presence_of_element_located((By.CSS_SELECTOR, ".agent-trace-step"))

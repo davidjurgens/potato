@@ -19,7 +19,6 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.common.exceptions import (
     NoSuchElementException,
-    StaleElementReferenceException,
     TimeoutException,
 )
 from tests.helpers.flask_test_setup import FlaskTestServer
@@ -192,10 +191,11 @@ def test_navigation_with_multiple_instances(flask_server, browser):
     WebDriverWait(browser, 10).until(
         EC.element_to_be_clickable((By.ID, "prev-btn"))
     ).click()
-    WebDriverWait(
-        browser, 10, ignored_exceptions=(StaleElementReferenceException,)
-    ).until(
-        lambda d: d.find_element(By.ID, "instance_id").get_attribute("value") != instance_id
+    # One script call: an element handle races the page swap.
+    WebDriverWait(browser, 10).until(
+        lambda d: d.execute_script(
+            "var e = document.getElementById('instance_id'); return e ? e.value : null;"
+        ) not in (None, instance_id)
     )
 
     print("   ✅ Backward navigation works")
