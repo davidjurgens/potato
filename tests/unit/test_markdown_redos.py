@@ -20,6 +20,9 @@ LIMIT_S = 3.0
     ("heading", md.render_markdown, "# a" + " " * 20000 + "b"),
     ("image", md.render_markdown, "![" * 50000),
     ("link", md.render_markdown, "[" * 50000),
+    # Full-size bodies just under the cap; every start finds a "(" but no ")".
+    ("link starts", md.render_markdown, "[a](" * (md.MAX_MARKDOWN_CHARS // 4)),
+    ("image starts", md.render_markdown, "![a](" * (md.MAX_MARKDOWN_CHARS // 5)),
     ("unclosed tag", sanitize_html, "<0" + "00" * 50000),
 ])
 def test_adversarial_input_renders_quickly(label, render, text):

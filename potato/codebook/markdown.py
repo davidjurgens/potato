@@ -157,9 +157,11 @@ _INLINE_CODE = re.compile(r"`([^`]+)`")
 _BOLD = re.compile(r"\*\*([^*]+)\*\*|__([^_]+)__")
 _ITALIC = re.compile(r"(?<!\*)\*(?!\*)([^*]+)\*(?!\*)|(?<!_)_(?!_)([^_]+)_(?!_)")
 # Bounded so a long run of "[" or "![" can't backtrack quadratically (50 KB
-# took 5-11 s). A label over 1000 characters or a URL over 8192 renders as text.
-_IMAGE = re.compile(r"!\[([^\]]{0,1000})\]\(([^)\s]{1,8192})\)")
-_LINK = re.compile(r"\[([^\]]{1,1000})\]\(([^)\s]{1,8192})\)")
+# took 5-11 s). A URL also stops at "[": otherwise every start in a run of
+# "[a](" rescans up to 8192 characters (256 KB took 6 s). A label over 1000
+# characters, a URL over 8192, or a URL with a literal "[" renders as text.
+_IMAGE = re.compile(r"!\[([^\]]{0,1000})\]\(([^)\s\[]{1,8192})\)")
+_LINK = re.compile(r"\[([^\]]{1,1000})\]\(([^)\s\[]{1,8192})\)")
 _PLAIN_URL = re.compile(r"^https?://[^\s<>\"']+$")
 
 
