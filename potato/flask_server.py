@@ -1327,6 +1327,15 @@ def _warn_on_orphaned_schemes(config: dict, usm) -> None:
         len(stored), named,
     )
 
+#: The practice items, set by load_training_data. Defined here so the name
+#: exists before any project loads: it used to appear only once a project
+#: with training had loaded, so `from potato.flask_server import
+#: training_items` failed or passed depending on what ran first in the
+#: process. get_training_instances() skips an empty list, so a server
+#: launched as __main__ still finds its items there.
+training_items: list = []
+
+
 def load_training_data(config: dict) -> None:
     """
     Load training data from the training data file specified in the config.
@@ -1346,6 +1355,10 @@ def load_training_data(config: dict) -> None:
     Raises:
         Exception: If training data file is not found or invalid
     """
+    # Reset first: a project without training loaded after one with it (in
+    # one process, as tests do) kept the earlier project's practice items.
+    global training_items
+    training_items = []
     if 'training' not in config or not config['training'].get('enabled', False):
         logger.debug("Training not enabled, skipping training data loading")
         return
@@ -1402,7 +1415,6 @@ def load_training_data(config: dict) -> None:
             logger.warning(f"Invalid annotation scheme format: {scheme}")
 
     # Convert training instances to Item objects and store them
-    global training_items
     training_items = []
 
     # A project whose text_key is not "text" -- an image task pointing it at the

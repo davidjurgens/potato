@@ -978,3 +978,11 @@ class TestUserStateTrainingMethods:
         assert new_training_state.passed == False
         assert new_training_state.current_question_index == 0
         assert new_training_state.training_instances == []
+
+def test_a_project_without_training_drops_the_previous_projects_items():
+    """Loading one project after another in a process kept the first's
+    practice items when the second had training off."""
+    import potato.flask_server as pfs
+    pfs.training_items = [Mock(), Mock()]
+    pfs.load_training_data({"training": {"enabled": False}})
+    assert pfs.training_items == []
