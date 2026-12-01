@@ -8,9 +8,11 @@ Provides endpoints for receiving agent traces from external platforms:
 - GET  /api/traces/status        - Ingestion status and stats
 """
 
+import hashlib
 import json
 import logging
 import os
+import re
 import time
 from functools import wraps
 
@@ -62,6 +64,28 @@ def _get_webhook_receiver():
     )
 
 
+def _trace_file_path(traces_dir: str, trace_id) -> str:
+    """Where a trace is saved: one file directly inside traces_dir.
+
+    The id comes from the request body (an OTLP traceId is passed through
+    as-is), so it is never used as a path. An id made only of safe characters
+    keeps its name; any other id, or one too long for a file name (macOS
+    allows 255 bytes), is cleaned, cut to 100 characters and suffixed with a
+    hash of the original, so two ids that clean to the same text get
+    different files.
+    """
+    raw = str(trace_id)
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", raw).lstrip(".")
+    if not safe or safe != raw or len(safe) > 100:
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
+        safe = f"{safe[:100] or 'trace'}_{digest}"
+    root = os.path.realpath(traces_dir)
+    path = os.path.realpath(os.path.join(root, f"{safe}.json"))
+    if not path.startswith(root + os.sep):
+        raise ValueError("trace id does not name a file inside the traces directory")
+    return path
+
+
 def _inject_trace(trace: dict):
     """Inject a normalized trace as a new annotation item."""
     try:
@@ -77,7 +101,7 @@ def _inject_trace(trace: dict):
         os.makedirs(traces_dir, exist_ok=True)
 
         trace_id = trace.get("id", f"trace_{int(time.time())}")
-        trace_path = os.path.join(traces_dir, f"{trace_id}.json")
+        trace_path = _trace_file_path(traces_dir, trace_id)
         with open(trace_path, "w", encoding="utf-8") as f:
             json.dump(trace, f, indent=2)
 

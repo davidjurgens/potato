@@ -67,9 +67,33 @@ class TestAccountsSurviveARestart:
 
         monkeypatch.setattr(routes, "config",
                             {"output_annotation_dir": str(output_dir)})
+        # File backend; don't depend on another test having built the manager.
+        monkeypatch.setattr(routes, "get_user_state_manager",
+                            lambda: type("FileUSM", (), {"use_database": False})())
 
         assert routes._username_owns_annotations("rev1@x.com")
         assert not routes._username_owns_annotations("someone-else")
+
+    def test_a_path_shaped_username_reveals_nothing(self, tmp_path, monkeypatch):
+        """/register joined the raw username onto the output directory, so a
+        name like ../elsewhere/bob answered whether that path held a
+        user_state.json (CodeQL #406/#407). Such a name is never an owner."""
+        from potato import routes
+
+        output_dir = tmp_path / "annotation_output"
+        output_dir.mkdir()
+        other = tmp_path / "elsewhere" / "bob"
+        other.mkdir(parents=True)
+        (other / "user_state.json").write_text("{}")
+
+        monkeypatch.setattr(routes, "config",
+                            {"output_annotation_dir": str(output_dir)})
+        # File backend; don't depend on another test having built the manager.
+        monkeypatch.setattr(routes, "get_user_state_manager",
+                            lambda: type("FileUSM", (), {"use_database": False})())
+
+        assert not routes._username_owns_annotations("../elsewhere/bob")
+        assert not routes._username_owns_annotations(str(other))
 
 
 # --------------------------------------------------------------------------

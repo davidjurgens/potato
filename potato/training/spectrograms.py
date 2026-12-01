@@ -135,7 +135,8 @@ def spectrogram_rows(rows: Sequence[Dict[str, Any]], media_dir: str, schema_name
         folder = os.path.join(media_dir, "spectrograms")
         os.makedirs(folder, exist_ok=True)
         dest = os.path.join(folder, hashlib.sha1(
-            os.path.realpath(path).encode()).hexdigest()[:16] + ".png")
+            os.path.realpath(path).encode(),
+            usedforsecurity=False).hexdigest()[:16] + ".png")
         try:
             meta = render(path, dest, scheme, pixels_per_second)
         except Exception as exc:  # noqa: BLE001

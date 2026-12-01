@@ -101,7 +101,9 @@ def spectrum_range():
     try:
         spectrum, _peaks, _source = load_spectrum((data or {}).get(key), options)
     except ViewerDataError as e:
-        return jsonify({"error": str(e)}), 422
+        # It can wrap an OSError naming the absolute server path.
+        from potato.media.routes import _public_error
+        return jsonify({"error": _public_error(e)}), 422
     a, b = window(spectrum, x0, x1)
     xs, ys = spectrum.x[a:b], spectrum.y[a:b]
     count = len(xs)

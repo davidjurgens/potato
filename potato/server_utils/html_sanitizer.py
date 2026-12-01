@@ -246,7 +246,10 @@ def sanitize_html(text: str) -> Markup:
         re.IGNORECASE | re.DOTALL
     )
 
-    for match in tag_pattern.finditer(text):
+    # No tag can match after the last ">", and an unclosed "<" followed by a
+    # long run of word characters made the scan quadratic (50 KB took 17 s).
+    # The remainder is escaped below as before.
+    for match in tag_pattern.finditer(text, 0, text.rfind('>') + 1):
         # Add escaped text before this tag
         if match.start() > pos:
             result.append(_escape_text(text[pos:match.start()]))

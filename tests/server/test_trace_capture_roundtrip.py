@@ -3,6 +3,7 @@ End-to-end: a @traceable agent run is captured by the SDK, POSTed to a live
 Potato server's trace-ingestion webhook, and ingested as an item.
 """
 
+import os
 import time
 
 import pytest
@@ -34,6 +35,7 @@ def flask_server(request):
         if not server.start():
             pytest.fail("Failed to start server")
         request.cls.server = server
+        request.cls.task_dir = test_config.test_dir
         yield server
         server.stop()
 
@@ -89,6 +91,26 @@ class TestTraceCaptureRoundtrip:
         r = requests.post(f"{base}/api/traces/otel", json=otlp)
         assert r.status_code == 200, r.text
         assert r.json()["ingested"] >= 1
+
+    def test_otel_trace_id_cannot_name_a_path(self):
+        """The OTLP traceId became the file name as-is, so a traceId with
+        ../ wrote a .json file outside ingested_traces (CodeQL #214)."""
+        base = self.server.base_url
+        task_dir = os.path.realpath(self.task_dir)
+        # "../" from task_dir/ingested_traces lands in task_dir itself.
+        escaped = os.path.join(task_dir, "escaped_trace.json")
+        otlp = {"resourceSpans": [{"scopeSpans": [{"spans": [{
+            "traceId": "../escaped_trace", "spanId": "s9", "parentSpanId": "",
+            "name": "LLM",
+            "startTimeUnixNano": "1700000000000000000",
+            "endTimeUnixNano": "1700000001000000000",
+        }]}]}]}
+        r = requests.post(f"{base}/api/traces/otel", json=otlp)
+        assert r.status_code == 200, r.text
+        assert r.json()["ingested"] == 1
+        assert not os.path.exists(escaped)
+        saved = os.listdir(os.path.join(task_dir, "ingested_traces"))
+        assert any(n.startswith("_escaped_trace_") for n in saved), saved
 
     def test_otel_endpoint_handles_empty_spans(self):
         base = self.server.base_url

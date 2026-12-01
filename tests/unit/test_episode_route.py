@@ -151,6 +151,21 @@ class TestFailures:
         assert resp.status_code == 415
         assert "JSON" in resp.get_json()["error"]
 
+    def test_an_unreadable_dataset_does_not_reveal_the_server_path(self, client):
+        """EpisodeError names the absolute path of the file it could not read
+        ("<path> is not valid JSON"), and the route returned it as-is to an
+        anonymous caller (CodeQL #334/#335)."""
+        c, media = client
+        meta = media / "episodes" / "lr" / "meta"
+        meta.mkdir(parents=True)
+        (meta / "info.json").write_text("{not json")
+        for url in ("/api/episode/episodes/lr", "/api/episodes/episodes/lr"):
+            resp = c.get(url)
+            assert resp.status_code == 415, (url, resp.get_data(as_text=True))
+            error = resp.get_json()["error"]
+            assert "info.json" in error, error
+            assert str(media) not in error and "/meta/" not in error, error
+
 
 class TestWiring:
     def test_routes_are_registered_by_name(self):

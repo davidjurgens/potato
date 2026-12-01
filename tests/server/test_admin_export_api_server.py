@@ -148,13 +148,21 @@ class TestAdminExportAPI:
         resp = self._api_post("/admin/api/export", None)
         assert resp.status_code == 400
 
-    def test_export_unknown_format_returns_500(self):
+    def test_export_unknown_format_returns_400(self):
         resp = self._api_post("/admin/api/export", {
             "format": "nonexistent_format_xyz",
             "output": "/tmp/out",
         })
-        assert resp.status_code == 500
-        assert "error" in resp.json()
+        assert resp.status_code == 400
+        assert "parquet" in resp.json()["available"]
+
+    def test_export_format_is_not_a_path(self):
+        """With no output, the format named a directory under exports/, which
+        was created before the format was checked (CodeQL #262)."""
+        target = os.path.join(create_test_directory("export_fmt_escape"), "made_by_export")
+        resp = self._api_post("/admin/api/export", {"format": target})
+        assert resp.status_code == 400
+        assert not os.path.exists(target)
 
     def test_export_no_annotations_returns_failure(self):
         """Exporting with no annotations should return success=False."""

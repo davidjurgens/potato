@@ -95,6 +95,8 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
             context = ssl.create_default_context()
             context.check_hostname = False
             context.verify_mode = ssl.CERT_NONE
+            # Already the default on 3.10+; 3.9's floor follows OpenSSL.
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
             sock = context.wrap_socket(sock, server_hostname="localhost")
         self.sock = sock
 

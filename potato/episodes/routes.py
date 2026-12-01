@@ -67,7 +67,9 @@ def episode_manifest(filepath: str):
     except EpisodeError as exc:
         # 415, not 500: the file is fine and we cannot read it, and the message
         # names the missing dependency or the conversion command.
-        return jsonify({"error": str(exc)}), 415
+        # EpisodeError text can carry the absolute server path of the file.
+        from potato.media.routes import _public_error
+        return jsonify({"error": _public_error(exc)}), 415
 
     max_samples = int(_float_arg(request.args, "max_samples")
                       or DEFAULT_MAX_SAMPLES)
@@ -92,7 +94,9 @@ def episode_list(filepath: str):
     try:
         return jsonify({"episodes": list_episodes(resolved)})
     except EpisodeError as exc:
-        return jsonify({"error": str(exc)}), 415
+        # EpisodeError text can carry the absolute server path of the file.
+        from potato.media.routes import _public_error
+        return jsonify({"error": _public_error(exc)}), 415
 
 
 def _media_prefix(media_dir, resolved: Path) -> str:

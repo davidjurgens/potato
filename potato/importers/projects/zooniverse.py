@@ -1189,7 +1189,7 @@ class ZooniverseImporter:
         user_id = (row.get("user_id") or "").strip()
         if not user_name or user_name.startswith("not-logged-in"):
             basis = user_name or row.get("user_ip") or row.get("classification_id") or ""
-            name = "anon_" + hashlib.sha1(basis.encode("utf-8")).hexdigest()[:10]
+            name = "anon_" + hashlib.sha1(basis.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
             result.annotator_ids[name] = user_name or "not logged in"
             return name, 1
         key = user_id or user_name

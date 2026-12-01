@@ -609,13 +609,28 @@ def get_content_blocks(ctx):
     return _handle_content(_do)
 
 
+def _too_much_markdown(*texts):
+    """A 413 response when the texts together exceed the markdown cap."""
+    from potato.codebook.markdown import MAX_MARKDOWN_CHARS
+    total = sum(len(t) for t in texts if isinstance(t, str))
+    if total > MAX_MARKDOWN_CHARS:
+        return jsonify({"error": (
+            f"That is {total:,} characters of markdown; the limit is "
+            f"{MAX_MARKDOWN_CHARS:,}. Split it across sections.")}), 413
+    return None
+
+
 @codebook_bp.route("/render", methods=["POST"])
 @codebook_view
 def render_md(ctx):
     """Render a markdown body to sanitized HTML (live edit preview)."""
     from potato.codebook import markdown as _md
     data = request.get_json(silent=True) or {}
-    return jsonify({"html": _md.render_markdown(data.get("markdown") or "")})
+    md = data.get("markdown") or ""
+    too_much = _too_much_markdown(md)
+    if too_much:
+        return too_much
+    return jsonify({"html": _md.render_markdown(md)})
 
 
 @codebook_bp.route("/blocks", methods=["PUT"])
@@ -632,6 +647,10 @@ def put_content_blocks(ctx):
     blocks_in = data.get("blocks")
     if not isinstance(blocks_in, list):
         return jsonify({"error": "blocks (a list) is required"}), 400
+    too_much = _too_much_markdown(*(
+        b.get("body_md") for b in blocks_in if isinstance(b, dict)))
+    if too_much:
+        return too_much
     if data.get("base_version") is None:
         return jsonify({"error": "base_version is required"}), 400
     try:
@@ -666,8 +685,11 @@ def parse_content_markdown(ctx):
     a type in the editor."""
     from potato.codebook import markdown as _md
     data = request.get_json(silent=True) or {}
-    return jsonify({
-        "blocks": _md.markdown_to_blocks(data.get("markdown") or "")})
+    md = data.get("markdown") or ""
+    too_much = _too_much_markdown(md)
+    if too_much:
+        return too_much
+    return jsonify({"blocks": _md.markdown_to_blocks(md)})
 
 
 @codebook_bp.route("/history", methods=["GET"])

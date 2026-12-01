@@ -80,7 +80,16 @@ def blocks_to_markdown(blocks: List[Dict[str, Any]], *, level: int = 3) -> str:
 
 # ---- parse: markdown -> blocks ------------------------------------------
 
-_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+# Linear on purpose: the earlier r"^(#{1,6})\s+(.*?)\s*#*\s*$" backtracked
+# cubically on a long run of spaces (a 2 KB line took 10 s, holding the GIL),
+# and codebook markdown comes from any signed-in user. _heading_text() does the
+# trailing-# trim the lazy group used to do.
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+
+
+def _heading_text(m) -> str:
+    """The heading's text: group 2 without trailing #s or whitespace."""
+    return m.group(2).rstrip().rstrip("#").strip()
 
 
 def markdown_to_blocks(md: str, *, level: int = 3) -> List[Dict[str, Any]]:
@@ -109,7 +118,7 @@ def markdown_to_blocks(md: str, *, level: int = 3) -> List[Dict[str, Any]]:
         if m and len(m.group(1)) == level:
             started = True
             flush()
-            heading = m.group(2).strip()
+            heading = _heading_text(m)
             btype = classify_heading(heading)
             if btype == "custom":
                 cur = {
@@ -147,8 +156,10 @@ def markdown_to_blocks(md: str, *, level: int = 3) -> List[Dict[str, Any]]:
 _INLINE_CODE = re.compile(r"`([^`]+)`")
 _BOLD = re.compile(r"\*\*([^*]+)\*\*|__([^_]+)__")
 _ITALIC = re.compile(r"(?<!\*)\*(?!\*)([^*]+)\*(?!\*)|(?<!_)_(?!_)([^_]+)_(?!_)")
-_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
-_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+# Bounded so a long run of "[" or "![" can't backtrack quadratically (50 KB
+# took 5-11 s). A label over 1000 characters or a URL over 8192 renders as text.
+_IMAGE = re.compile(r"!\[([^\]]{0,1000})\]\(([^)\s]{1,8192})\)")
+_LINK = re.compile(r"\[([^\]]{1,1000})\]\(([^)\s]{1,8192})\)")
 _PLAIN_URL = re.compile(r"^https?://[^\s<>\"']+$")
 
 
@@ -251,7 +262,7 @@ def _to_html(md: str) -> str:
         if hm:
             lvl = min(len(hm.group(1)), 6)
             html_parts.append(
-                f"<h{lvl}>{_render_inline(hm.group(2).strip())}</h{lvl}>")
+                f"<h{lvl}>{_render_inline(_heading_text(hm))}</h{lvl}>")
             i += 1
             continue
 
@@ -308,8 +319,19 @@ def _is_block_start(line: str) -> bool:
     )
 
 
+#: The most markdown one request may send, or one block may be rendered from.
+#: Bracket runs cost about 4 microseconds a character in the inline patterns,
+#: so this keeps the worst single render near a second. The routes refuse
+#: larger bodies with 413; render_markdown shows anything larger as escaped
+#: text, for content stored some other way.
+MAX_MARKDOWN_CHARS = 256_000
+
+
 def render_markdown(md: str) -> str:
     """Render markdown to sanitized HTML (string). The sanitizer is the
     XSS trust boundary; callers may mark the result safe for templating."""
     from potato.server_utils.html_sanitizer import sanitize_html
+    if md and len(md) > MAX_MARKDOWN_CHARS:
+        import html as _html
+        return f"<pre>{_html.escape(md)}</pre>"
     return str(sanitize_html(_to_html(md)))

@@ -122,6 +122,27 @@ class TestContentApiOpen:
         assert blocks[1]["custom_label"] == "Mystery Heading"
         assert blocks[1]["classified"] is False
 
+    def test_markdown_over_the_cap_is_refused(self):
+        """Render, parse and save had no size limit, so one large body of
+        bracket runs held a worker for seconds, and a stored one did so on
+        every GET /blocks (potato-skill review of the ReDoS fix)."""
+        from potato.codebook.markdown import MAX_MARKDOWN_CHARS
+        s = _login(self.server, "cap1")
+        cid = self._mk(s, "capped code")
+        big = "[" * (MAX_MARKDOWN_CHARS + 1)
+        half = "[" * (MAX_MARKDOWN_CHARS // 2 + 1)
+        assert s.post(self._url("/render"), json={"markdown": big}).status_code == 413
+        assert s.post(self._url("/parse"), json={"markdown": big}).status_code == 413
+        r = s.put(self._url("/blocks"), json={
+            "code_id": cid, "base_version": 0,
+            "blocks": [{"block_type": "definition", "body_md": half},
+                       {"block_type": "example", "body_md": half}]})
+        assert r.status_code == 413, r.text
+        assert s.get(self._url("/blocks"), params={"code_id": cid}).json()[
+            "scope_version"] == 0
+        ok = s.post(self._url("/render"), json={"markdown": "**fine**"})
+        assert ok.status_code == 200 and "<strong>fine</strong>" in ok.json()["html"]
+
     # ---- semantic vs cosmetic ------------------------------------------
 
     def test_semantic_edit_bumps_sem_revision_cosmetic_does_not(self):

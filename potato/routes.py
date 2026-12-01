@@ -1835,7 +1835,11 @@ def _username_owns_annotations(username: str) -> bool:
     if not output_dir or not username:
         return False
     try:
-        candidate = os.path.join(output_dir, username)
+        # user_dir refuses a name with a separator or a leading dot before it
+        # touches the disk. A raw join let /register report whether
+        # <any path>/user_state.json existed (CodeQL #406/#407).
+        from potato.server_utils.usernames import user_dir
+        candidate = user_dir(output_dir, username)
         return (os.path.isdir(candidate)
                 and os.path.isfile(os.path.join(candidate, "user_state.json")))
     except (OSError, ValueError, TypeError):
@@ -9337,7 +9341,7 @@ def get_keyword_highlights(instance_id):
 
     # Create deterministic seed from username + instance_id for reproducibility
     seed_str = f"{username}:{instance_id}" if username else instance_id
-    seed = int(hashlib.md5(seed_str.encode()).hexdigest()[:8], 16)
+    seed = int(hashlib.md5(seed_str.encode(), usedforsecurity=False).hexdigest()[:8], 16)
     rng = random.Random(seed)
 
     # Check if keyword highlights are enabled
@@ -13668,6 +13672,15 @@ def admin_api_export():
         from potato.export.cli import build_export_context
         from potato.export import export_registry
 
+        # Check the format before it is used as a directory name below: an
+        # unregistered value such as "../../x" created a directory anywhere
+        # the server could write and then failed (CodeQL #262).
+        if not isinstance(fmt, str) or not export_registry.is_registered(fmt):
+            return jsonify({
+                "error": f"Unknown export format: {str(fmt)[:80]!r}",
+                "available": export_registry.get_supported_formats(),
+            }), 400
+
         context = build_export_context(config_file)
         # Default the output directory when the caller didn't supply one, so the
         # admin dashboard "Export" button works without requiring a path. Writes
@@ -13688,7 +13701,7 @@ def admin_api_export():
         })
     except Exception as e:
         logger.exception("Export failed: %s", e)
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "The export failed; see the server log"}), 500
 
 
 @app.route('/adjudicate/api/submit', methods=['POST'])
