@@ -10,21 +10,23 @@ refusal is the remote server's -- an agent pointed at a task whose admin granted
 nothing gets a server with no tools, which is the correct answer rather than a
 client-side approximation of one.
 
-Local tools come along too, so one connection covers both authoring a config and
+Local tools come along too, all named ``potato__<tool>``, so one connection covers both authoring a config and
 watching the task it produced.
 
 Usage:
-    potato mcp connect --url https://my-task.example --token $POTATO_AGENT_TOKEN
+    POTATO_AGENT_TOKEN=... potato mcp connect --url https://my-task.example
+
+The token is read from the environment: on the command line it would sit in
+the process list, where other users of the machine can read it.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import inspect
 import urllib.error
 import urllib.request
-from typing import Annotated, Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +35,47 @@ DEFAULT_TIMEOUT = 30
 
 class RemoteError(Exception):
     """The remote instance refused or could not answer."""
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect. urllib copies the Authorization header to
+    wherever a redirect points, across hosts and from https to http, so a
+    single-sign-on gateway in front of a study received the agent token."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirects)
+
+
+def _loopback(host: Optional[str]) -> bool:
+    import ipaddress
+
+    if not host:
+        return False
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip("[]")).is_loopback
+    except ValueError:
+        return False
+
+
+def check_url(url: str) -> str:
+    """The study URL, if the token may be sent there. https, or http to this
+    machine; anything else sends the token in the clear."""
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url)
+    if parts.scheme == "https" and parts.hostname:
+        return url
+    if parts.scheme == "http" and _loopback(parts.hostname):
+        return url
+    raise RemoteError(
+        f"{url} is not an https address. The agent token would cross the "
+        "network unencrypted; use the study's https URL (http is accepted "
+        "for localhost only).")
 
 
 class PotatoClient:
@@ -44,7 +87,7 @@ class PotatoClient:
     """
 
     def __init__(self, base_url: str, token: str, timeout: int = DEFAULT_TIMEOUT):
-        self.base_url = base_url.rstrip("/")
+        self.base_url = check_url(base_url).rstrip("/")
         self.token = token
         self.timeout = timeout
 
@@ -62,9 +105,15 @@ class PotatoClient:
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with _OPENER.open(request, timeout=self.timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
+            if 300 <= e.code < 400:
+                target = e.headers.get("Location") or "another address"
+                raise RemoteError(
+                    f"{url} redirected to {target}. The token is not sent "
+                    "on through a redirect; pass the study's own address as "
+                    "--url.") from e
             # The refusal body is the useful part -- it says which check failed
             # and often what would satisfy it, so pass it through rather than
             # replacing it with a status code.
@@ -108,11 +157,23 @@ def build_connected_server(url: str, token: str, root: Optional[str] = None):
 
     # Start from the local server so authoring tools stay available, then add a
     # forwarder per granted remote tool.
-    mcp_server = build_server(root=root or os.getcwd())
+    from potato.mcp_server.live_server import LIVE_INSTRUCTIONS, register_live_tools
+    from potato.mcp_server.server import INSTRUCTIONS
+
+    def call(name: str, payload: dict, ctx=None) -> str:
+        try:
+            result = client.call(name, payload)
+        except RemoteError as e:
+            return _raise_if_refused({"error": str(e), "http_status": 502})
+        return _raise_if_refused(result)
+
+    def build(**extra):
+        return build_server(root=root or os.getcwd(),
+                            instructions=INSTRUCTIONS + "\n" + LIVE_INSTRUCTIONS,
+                            **extra)
 
     destructive_enabled = manifest.get("destructive_enabled") or []
-    for entry in remote_tools:
-        _register_forwarder(mcp_server, client, entry, destructive_enabled)
+    mcp_server = register_live_tools(remote_tools, call, destructive_enabled, build)
 
     logger.info(
         "Connected to %s as %s (%s); %d remote tool(s) granted",
@@ -121,151 +182,32 @@ def build_connected_server(url: str, token: str, root: Optional[str] = None):
     return mcp_server, manifest
 
 
-#: JSON Schema type name -> the Python annotation FastMCP builds a schema from.
-_PARAM_TYPES = {
-    "string": str,
-    "integer": int,
-    "number": float,
-    "boolean": bool,
-    "object": Dict[str, Any],
-    "array": List[Any],
-}
-
-
-def _forwarder_signature(parameters: List[dict]):
-    """An `inspect.Signature` matching what the remote tool documents.
-
-    FastMCP derives a tool's inputSchema from the callable's signature, so a
-    forwarder written as `f(arguments=None)` publishes exactly one property
-    called `arguments` -- which is what every live tool used to advertise. An
-    agent reading that list learned the tool's name and nothing else, and
-    passing the obvious thing (`{"instance_id": "W01"}`) was silently dropped
-    in favour of the wrapper the schema never mentioned.
-
-    Each parameter's description rides along as a pydantic `Field`, so it
-    reaches the schema. Without it, `submit_annotation`'s agent saw that
-    `annotations` was an object and not what shape the object takes.
-
-    Required parameters come first: a signature cannot put a parameter without
-    a default after one with a default.
-    """
-    from pydantic import Field
-
-    ordered = ([p for p in parameters if p.get("required")] +
-               [p for p in parameters if not p.get("required")])
-    params, annotations = [], {}
-    for spec in ordered:
-        pname = spec.get("name")
-        if not pname:
-            continue
-        annotation = _PARAM_TYPES.get(spec.get("type", "string"), Any)
-        if spec.get("required"):
-            default = inspect.Parameter.empty
-        else:
-            annotation = Optional[annotation]
-            default = spec.get("default", None)
-        if spec.get("description"):
-            annotation = Annotated[annotation, Field(description=spec["description"])]
-        params.append(inspect.Parameter(
-            pname, inspect.Parameter.KEYWORD_ONLY,
-            default=default, annotation=annotation))
-        annotations[pname] = annotation
-    return inspect.Signature(params), annotations
-
-
 def _raise_if_refused(result: Any) -> str:
     """A refused call becomes a tool error, so the agent's client sees
     ``isError: true``. Returned as an ordinary result, a 403 read as a
     successful call whose payload happened to mention an error.
 
     An answer goes back as compact JSON text, as the local tools' do."""
+    from potato.mcp_server.live_server import compact, refusal_text, tool_error
+
     if isinstance(result, dict) and int(result.get("http_status") or 200) >= 400:
-        try:
-            from mcp.server.fastmcp.exceptions import ToolError
-        except ImportError:  # pragma: no cover - older SDKs
-            ToolError = RuntimeError
-        raise ToolError(str(result.get("error") or result))
-    return json.dumps(result, ensure_ascii=False, default=str,
-                      separators=(",", ":"))
+        raise tool_error(refusal_text(result, int(result["http_status"])))
+    return compact(result)
 
 
 def _register_forwarder(mcp_server, client: PotatoClient, entry: dict,
                         destructive_enabled: Optional[List[str]] = None) -> None:
-    """Add one remote tool, named `live_<tool>` to keep it distinct.
+    """Add one remote tool as ``potato__<tool>``, forwarding over HTTP."""
+    from potato.mcp_server.live_server import register_live_tool
 
-    `destructive_enabled` is the manifest's list of destructive tools the task
-    switched on. None means the caller does not know.
-    """
-    from mcp.types import ToolAnnotations
+    def call(name: str, payload: dict, ctx=None) -> str:
+        try:
+            result = client.call(name, payload)
+        except RemoteError as e:
+            return _raise_if_refused({"error": str(e), "http_status": 502})
+        return _raise_if_refused(result)
 
-    name = entry["name"]
-    summary = entry.get("summary", "")
-    destructive = entry.get("destructive", False)
-    # `[]` means "this tool takes nothing" and `None` means "this instance is
-    # too old to say" -- two different answers that must not collapse.
-    parameters = entry.get("parameters")
-    publishes_schema = parameters is not None
-    parameters = parameters or []
-
-    # The arguments are in the input schema, descriptions included, so the
-    # description does not list them again.
-    description = summary
-    if destructive:
-        if destructive_enabled is not None and name not in destructive_enabled:
-            description += (
-                ". Destroys annotation work. This task has not listed it in "
-                "mcp.destructive, so every call is refused."
-            )
-        else:
-            description += (
-                '. Destroys annotation work. Every call must include '
-                '"confirm": true.'
-            )
-
-    if publishes_schema:
-        signature, annotations = _forwarder_signature(parameters)
-
-        def forwarder(**kwargs: Any) -> Any:
-            """Forward to the remote instance."""
-            # Drop the omitted optionals rather than sending explicit nulls:
-            # the remote reads `payload.get(k)`, and a null would override a
-            # server-side default with None.
-            payload = {k: v for k, v in kwargs.items() if v is not None}
-            try:
-                result = client.call(name, payload)
-            except RemoteError as e:
-                return _raise_if_refused({"error": str(e), "http_status": 502})
-            return _raise_if_refused(result)
-
-        forwarder.__signature__ = signature
-        forwarder.__annotations__ = dict(annotations, **{"return": Any})
-    else:
-        # An older instance publishes no parameter list. Keep the wrapper form
-        # so `connect` still works against it, and say so in the description
-        # rather than leaving the agent to discover it from an error string.
-        description += (
-            ". This instance does not publish an argument schema; pass "
-            'arguments as a nested object, e.g. {"arguments": {...}}.'
-        )
-
-        def forwarder(arguments: Optional[Dict[str, Any]] = None) -> Any:
-            """Forward to the remote instance."""
-            try:
-                result = client.call(name, arguments or {})
-            except RemoteError as e:
-                return _raise_if_refused({"error": str(e), "http_status": 502})
-            return _raise_if_refused(result)
-
-    forwarder.__name__ = f"live_{name}"
-    forwarder.__doc__ = description or f"Call {name} on the connected instance."
-
-    mcp_server.add_tool(
-        forwarder, name=f"live_{name}", description=forwarder.__doc__,
-        annotations=ToolAnnotations(
-            readOnlyHint=bool(entry.get("read_only")),
-            destructiveHint=bool(destructive)),
-        structured_output=False,
-    )
+    register_live_tool(mcp_server, entry, call, destructive_enabled)
 
 
 def summarize(manifest: dict) -> str:
@@ -279,13 +221,16 @@ def summarize(manifest: dict) -> str:
     ]
     for tool in tools:
         mark = " [destructive]" if tool.get("destructive") else ""
-        lines.append(f"  live_{tool['name']}{mark} — {tool.get('summary', '')}")
+        lines.append(f"  potato__{tool['name']}{mark} — {tool.get('summary', '')}")
     if destructive:
         lines.append(
             f"Destructive tools enabled: {', '.join(destructive)}. "
-            f"These need \"confirm\": true on every call."
+            f"Each call asks for confirmation, or needs \"confirm\": true."
         )
+    if manifest.get("machine_id"):
+        lines.append(f"Annotations are recorded as the machine annotator "
+                     f"{manifest['machine_id']!r}.")
     scope = manifest.get("scope") or {}
     if scope.get("users"):
-        lines.append(f"Limited to annotators: {', '.join(scope['users'])}")
+        lines.append(f"Limited to {len(scope['users'])} annotator(s).")
     return "\n".join(lines)

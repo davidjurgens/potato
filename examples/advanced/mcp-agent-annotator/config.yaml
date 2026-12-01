@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# An agent annotating a live study over MCP
+#
+# A language model, connected through Potato's MCP server, labels product
+# reviews as a declared machine annotator. It goes through consent, a
+# briefing page only machines see, and graded training before it is given
+# items, the way a person goes through consent, instructions and training.
+# People can annotate the same study in a browser, and agreement reports them
+# and the model separately.
+#
+# Run from the repository root:
+#   python potato/flask_server.py start examples/advanced/mcp-agent-annotator/config.yaml -p 8000
+#
+# Then issue the agent a token bound to the machine annotator:
+#   potato mcp issue-token --config examples/advanced/mcp-agent-annotator/config.yaml \
+#       --name labeller --machine-id claude-labeller --expires 7d
+#
+# and connect a client (Claude Code shown):
+#   claude mcp add --transport http potato http://localhost:8000/mcp \
+#       --header "Authorization: Bearer <token>"
+#
+# Ask it: "Work through the Potato study: answer each page, pass training,
+# then label every review." Watch progress at /admin with the key below.
+#
+# See docs/tools/mcp_server.md.
+
+annotation_task_name: "Product Review Sentiment (MCP agent demo)"
+
+data_files:
+  - "data/reviews.json"
+
+item_properties:
+  id_key: "id"
+  text_key: "text"
+
+task_dir: "."
+output_annotation_dir: "annotation_output"
+
+require_password: false
+admin_api_key: "demo-admin-key"
+
+# Two people and the model can each label every review.
+max_annotations_per_item: 3
+
+annotation_schemes:
+  - annotation_type: "radio"
+    name: "sentiment"
+    description: "What is the overall sentiment of this review?"
+    labels: ["positive", "negative", "mixed", "neutral"]
+    label_requirement:
+      required: true
+  - annotation_type: "multiselect"
+    name: "aspects"
+    description: "Which aspects does the review talk about?"
+    labels: ["quality", "price", "shipping", "support", "usability"]
+
+phases:
+  order: [consent, instructions, model_briefing, training, annotation]
+  consent:
+    type: consent
+    file: pages/consent.json
+  instructions:
+    type: instructions
+    file: pages/instructions.json
+  # Shown to machine annotators only. A page for people only would test
+  # `value: human` instead.
+  model_briefing:
+    type: instructions
+    file: pages/model_briefing.json
+    show_when:
+      - {schema: participant.kind, operator: equals, value: llm}
+  training:
+    type: training
+  annotation:
+    type: annotation
+
+training:
+  enabled: true
+  data_file: pages/training.json
+  allow_retry: true
+  passing_criteria:
+    min_correct: 2
+
+# The model. Its answers are stored under this id, and agreement, MACE and
+# the IRT engine keep it apart from people.
+machine_annotators:
+  enabled: true
+  annotators:
+    - id: claude-labeller
+      kind: llm
+      model: claude-sonnet-5-5
+  # Machines see every phase a person sees unless switched off here:
+  # phases:
+  #   instructions: false
+
+mcp:
+  enabled: true
+  tools:
+    # what the agent uses to annotate
+    - get_task_spec
+    - get_current_page
+    - submit_page
+    - get_next_item
+    - submit_annotation
+    - get_annotations
+    - propose_annotation
+    # what an operator token can read
+    - get_progress
+    - list_annotators
+    - search_items
+    - get_item_disagreement
+    - get_agreement
+  audit_log: mcp_audit.jsonl

@@ -45,6 +45,14 @@ SOURCE_EXCLUDES: List[str] = [
     "*.sqlite-shm",
     "*.sqlite-wal",
     "admin_api_key.txt",
+    # The key behind MCP pseudonyms. With it, anyone holding a list of
+    # candidate usernames can tell which one an `annotator_...` stand-in is.
+    # The deployed server makes its own.
+    ".mcp_state_key",
+    # MCP agent tokens and the call log. A token issued against a local copy
+    # must not open the deployed study; issue tokens on the server.
+    "mcp_tokens.json",
+    "mcp_audit.jsonl",
     # Backup staging (database snapshots) and fetched-bundle bookkeeping.
     ".potato-backup",
     ".potato-bundle-sha",

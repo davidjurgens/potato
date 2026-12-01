@@ -382,8 +382,19 @@ KNOWN_CONFIG_KEYS = {
     # Model Context Protocol control surface. Absent or disabled means the
     # blueprint is never registered, so the endpoints do not exist at all.
     "mcp": {
-        "enabled", "tools", "destructive", "scope", "auth", "audit_log",
-        "allow_debug",
+        "enabled": None, "tools": None, "destructive": None, "scope": None,
+        "auth": None, "audit_log": None, "allow_debug": None,
+        # Show annotators' real usernames to operator tools instead of stable
+        # pseudonyms (potato/mcp_server/pseudonyms.py).
+        "expose_usernames": None,
+        # Streamable HTTP at /mcp inside the study server (wsgi_bridge.py).
+        "http": {"enabled", "public_url", "allowed_hosts", "allowed_origins"},
+        # Potato as its own OAuth 2.1 authorization server (oauth.py).
+        "oauth": {"enabled", "max_role", "max_grant_days", "access_token_minutes",
+                  "allow_dynamic_registration", "allowed_client_hosts"},
+        "rate_limit": {"calls_per_minute", "writes_per_minute"},
+        # The inline review form linked from propose_annotation.
+        "app": {"enabled"},
     },
     "trace_ingestion": {
         "enabled": None, "sources": None, "api_key": None, "notify_annotators": None,
@@ -502,7 +513,8 @@ KNOWN_CONFIG_KEYS = {
     # fabricated user the importers refuse to write. Leaf validation of
     # `annotators` lives in validate_machine_annotators_config(); kept shallow
     # here for the same reason as judge_calibration above.
-    "machine_annotators": {"enabled", "require_declaration", "annotators"},
+    "machine_annotators": {"enabled", "require_declaration", "annotators",
+                           "phases"},
     "triage": {"enabled", "order", "default_priority", "show_badge",
                "signal_field", "invert_signal", "rules"},
     # Datasets / Experiments: versioned eval datasets + experiment runs.
@@ -1221,6 +1233,19 @@ def validate_unknown_keys(config_data, schema=None, path=""):
                         )
 
 
+def _outside_message(path: str, real_path: str, project: str) -> str:
+    """The error for a path outside the project. A config checked for a remote
+    caller (validate_config over /mcp) is told only what it wrote: the
+    resolved path names symlink targets and the server's own directories."""
+    from potato.data_sources.credentials import environment_sealed
+
+    if environment_sealed():
+        return (f"Path '{path}' is outside the project directory. A config "
+                "checked here may name files inside its own directory only.")
+    return (f"Path '{path}' resolves to '{real_path}' which is outside the "
+            f"project directory '{project}'")
+
+
 def validate_path_security(path: str, base_dir: str, project_dir: str = None) -> str:
     """
     Validate that a path is secure and contained within the base directory.
@@ -1256,7 +1281,7 @@ def validate_path_security(path: str, base_dir: str, project_dir: str = None) ->
             real_path = os.path.realpath(normalized_path)
             real_base = os.path.realpath(base_dir)
             if not (real_path == real_base or real_path.startswith(real_base + os.sep)):
-                raise ConfigSecurityError(f"Path '{path}' resolves to '{real_path}' which is outside the project directory '{real_base}'")
+                raise ConfigSecurityError(_outside_message(path, real_path, real_base))
         except (OSError, ValueError) as e:
             raise ConfigSecurityError(f"Invalid path '{path}': {str(e)}")
 
@@ -1272,7 +1297,7 @@ def validate_path_security(path: str, base_dir: str, project_dir: str = None) ->
         check_dir = project_dir if project_dir else base_dir
         real_check_dir = os.path.realpath(check_dir)
         if not (real_path == real_check_dir or real_path.startswith(real_check_dir + os.sep)):
-            raise ConfigSecurityError(f"Path '{path}' resolves to '{real_path}' which is outside the project directory '{real_check_dir}'")
+            raise ConfigSecurityError(_outside_message(path, real_path, real_check_dir))
     except (OSError, ValueError) as e:
         raise ConfigSecurityError(f"Invalid path '{path}': {str(e)}")
 
@@ -1761,6 +1786,26 @@ def validate_machine_annotators_config(config_data: Dict[str, Any]) -> None:
                 )
             seen.add(entry_id)
 
+    phases = block.get("phases")
+    if phases is not None:
+        switchable = ("consent", "prestudy", "instructions", "training",
+                      "poststudy")
+        if not isinstance(phases, dict):
+            errors.append(
+                f"machine_annotators.phases must be a mapping of phase to "
+                f"true/false, got {type(phases).__name__}")
+        else:
+            for name, value in phases.items():
+                if name not in switchable:
+                    errors.append(
+                        f"machine_annotators.phases.{name}: only "
+                        f"{', '.join(switchable)} can be switched off for "
+                        f"machines")
+                elif not isinstance(value, bool):
+                    errors.append(
+                        f"machine_annotators.phases.{name} must be true or "
+                        f"false, got {value!r}")
+
     # A guard that cannot tell anyone apart is worse than no guard, because it
     # reads as protection and provides none. `require_declaration` refuses
     # writes from a participant who is neither a declared machine nor a listed
@@ -2185,8 +2230,17 @@ def validate_text_as_image_config(config_data: Dict[str, Any]) -> None:
             if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
                 errors.append(f"text_as_image.{key} must be a positive integer")
         font_path = raw.get("font_path")
+        from potato.data_sources.credentials import environment_sealed
+        sealed = environment_sealed()
         if "font_path" in raw and (not isinstance(font_path, str) or not font_path):
             errors.append("text_as_image.font_path must be a path to a .ttf or .otf file")
+        elif sealed and isinstance(font_path, str):
+            # A remote caller's config (validate_config over /mcp): looking
+            # the file up would tell it what exists on the study server.
+            logger.warning(
+                "text_as_image.font_path was not looked for: this validator "
+                "runs beside a live study and does not open files a remote "
+                "config names.")
         elif isinstance(font_path, str) and not os.path.isfile(font_path):
             errors.append(
                 f"text_as_image.font_path: no file at {font_path} (a relative "
@@ -2322,9 +2376,11 @@ def validate_text_as_image_config(config_data: Dict[str, Any]) -> None:
         raise ConfigValidationError(
             "text_as_image is on, which needs Pillow to draw the item text. "
             "Install it with: pip install 'potato-annotation[text-image]'")
+    from potato.data_sources.credentials import environment_sealed
     try:
         _, font_name = text_to_image.load_font(
-            options["font_size"], options.get("font_path"))
+            options["font_size"],
+            None if environment_sealed() else options.get("font_path"))
     except OSError as error:
         raise ConfigValidationError(
             f"text_as_image.font_path: {options.get('font_path')} is not a font "
@@ -3290,8 +3346,12 @@ def _phase_file_schemes(config_data: Dict[str, Any],
             continue
         candidates = [rel] if os.path.isabs(rel) else [os.path.join(r, rel) for r in roots]
         paths: List[str] = []
+        from potato.data_sources.credentials import outside_sealed_root
         for candidate in candidates:
-            paths = sorted(_glob.glob(candidate))
+            if outside_sealed_root(candidate):
+                continue
+            paths = [p for p in sorted(_glob.glob(candidate))
+                     if not outside_sealed_root(p)]
             if paths:
                 break
         for path in paths:
@@ -6401,7 +6461,7 @@ def validate_authentication_config(config_data: Dict[str, Any]) -> None:
                                   ("client_secret", "OAUTH_CLIENT_SECRET")):
                 if key in pconfig:
                     continue
-                if name == "huggingface" and os.environ.get(env_name):
+                if name == "huggingface" and server_env(env_name):
                     continue
                 hint = (f" (or run in a Hugging Face Space with hf_oauth: true, "
                         f"which sets {env_name})") if name == "huggingface" else ""
@@ -6451,7 +6511,7 @@ def validate_authentication_config(config_data: Dict[str, Any]) -> None:
 
         # Warn if secret_key is not set (OAuth needs stable sessions)
         if "secret_key" not in config_data:
-            if not os.environ.get("POTATO_SECRET_KEY"):
+            if not server_env("POTATO_SECRET_KEY"):
                 logger.warning(
                     "OAuth is configured but no 'secret_key' is set in config "
                     "and POTATO_SECRET_KEY environment variable is not set. "
@@ -6737,7 +6797,8 @@ def _phase_flow_rule_errors(spec: Any, where: str, factors: Dict[str, Any]) -> N
     """Refuse a malformed `show_when` list (the display_logic grammar)."""
     from potato.server_utils.display_logic import (
         DisplayLogicRule, iter_leaf_conditions, structure_errors)
-    from potato.server_utils.phase_flow import CONDITION_PREFIX
+    from potato.server_utils.phase_flow import (
+        CONDITION_PREFIX, PARTICIPANT_FIELDS, PARTICIPANT_PREFIX)
     show_when = spec.get("show_when") if isinstance(spec, dict) else None
     if not isinstance(show_when, list) or not show_when:
         raise ConfigValidationError(
@@ -6751,6 +6812,22 @@ def _phase_flow_rule_errors(spec: Any, where: str, factors: Dict[str, Any]) -> N
             raise ConfigValidationError(
                 f"{cond_path} needs 'schema' and 'operator'")
         schema = str(cond["schema"])
+        if schema.startswith(PARTICIPANT_PREFIX):
+            fact = schema[len(PARTICIPANT_PREFIX):]
+            if fact not in PARTICIPANT_FIELDS:
+                raise ConfigValidationError(
+                    f"{cond_path} refers to '{schema}'; the participant facts "
+                    f"a rule can test are "
+                    f"{', '.join(PARTICIPANT_PREFIX + f for f in PARTICIPANT_FIELDS)}")
+            allowed = PARTICIPANT_FIELDS[fact]
+            values = cond.get("value")
+            values = values if isinstance(values, list) else [values]
+            bad = [v for v in values if v is not None and str(v) not in allowed]
+            if bad:
+                raise ConfigValidationError(
+                    f"{cond_path}: {schema} is one of {', '.join(allowed)}, "
+                    f"not {', '.join(map(repr, bad))}")
+            continue
         if schema.startswith(CONDITION_PREFIX):
             factor = schema[len(CONDITION_PREFIX):]
             if factor not in factors:
@@ -6954,7 +7031,8 @@ def validate_phase_flow_references(config_data: Dict[str, Any],
     A `show_when` that tests a question asked on that page or later can only
     ever see it unanswered, so the page is always skipped; that is refused.
     """
-    from potato.server_utils.phase_flow import CONDITION_PREFIX, phases_dict
+    from potato.server_utils.phase_flow import (
+        CONDITION_PREFIX, PARTICIPANT_PREFIX, phases_dict)
     entries = phases_dict(config_data)
     # A runtime page answers questions of its own (a headphone check's
     # `<page>_passed`), which page rules may test like survey answers.
@@ -7002,7 +7080,7 @@ def validate_phase_flow_references(config_data: Dict[str, Any],
             from potato.server_utils.display_logic import iter_leaf_conditions
             for _cond_path, cond in iter_leaf_conditions(spec.get("show_when") or []):
                 schema = str(cond.get("schema", ""))
-                if schema.startswith(CONDITION_PREFIX):
+                if schema.startswith((CONDITION_PREFIX, PARTICIPANT_PREFIX)):
                     continue
                 if schema not in position:
                     raise ConfigValidationError(
@@ -7333,7 +7411,8 @@ def validate_data_directory_config(config_data: Dict[str, Any]) -> None:
     # with nothing in it.
     resolved_directory = os.path.join(
         config_data.get("task_dir") or ".", data_directory)
-    if os.path.isdir(resolved_directory):
+    from potato.data_sources.credentials import outside_sealed_root
+    if not outside_sealed_root(resolved_directory) and os.path.isdir(resolved_directory):
         from potato.directory_watcher import DirectoryWatcher
         extensions = DirectoryWatcher.SUPPORTED_EXTENSIONS
         entries = [name for name in sorted(os.listdir(resolved_directory))
@@ -8931,6 +9010,13 @@ _NUMERIC_LLM_KEYS = {"max_tokens", "temperature", "timeout", "max_turns", "max_s
 _SECRET_SUBSTITUTION_KEYS = ("secret_key", "admin_api_key")
 
 
+def server_env(name: str) -> Optional[str]:
+    """The server's environment variable `name`, or None while a config from
+    a remote caller is being validated (see credentials.sealed_environment)."""
+    from potato.data_sources.credentials import server_env as _server_env
+    return _server_env(name)
+
+
 def _substitute_env_typed(value: Any, key: Optional[str] = None) -> Any:
     """Recursively substitute ${VAR} references, coercing numeric LLM settings.
 
@@ -9077,6 +9163,17 @@ def _merge_ai_config_file(config_data: Dict[str, Any], config_dir: str) -> Dict[
 
     if not isinstance(ai_config_file, str):
         logger.warning("ai_support.ai_config_file must be a string. Ignoring.")
+        return config_data
+
+    from potato.data_sources.credentials import environment_sealed
+    if environment_sealed():
+        # A config sent over /mcp names a path on the study server's disk.
+        # Reading it would merge that file into the config, and validator
+        # errors would quote it back to the caller.
+        logger.warning(
+            f"ai_support.ai_config_file ('{ai_config_file}') was not read: "
+            "this validator runs beside a live study and does not open files "
+            "a remote config names. Check it locally with `potato validate`.")
         return config_data
 
     # Resolve relative to config file directory
@@ -9848,7 +9945,7 @@ def _api_key_is_reachable(endpoint_type: str, endpoint_config: Dict[str, Any],
     if openai_shaped:
         if endpoint_config.get("base_url") or endpoint_config.get("api_base"):
             return
-        if os.environ.get("OPENAI_API_KEY"):
+        if server_env("OPENAI_API_KEY"):
             return
         raise ConfigValidationError(
             f"{block}.ai_config.api_key is required for the {endpoint_type} "
@@ -10157,6 +10254,85 @@ def parse_active_learning_config(config_data: Dict[str, Any]) -> 'ActiveLearning
     return _parse(config_data) or ActiveLearningConfig()
 
 
+def _mcp_block(mcp_config: Dict[str, Any], key: str) -> Dict[str, Any]:
+    block = mcp_config.get(key)
+    if block is None:
+        return {}
+    if not isinstance(block, dict):
+        raise ConfigValidationError(f"'mcp.{key}' must be a mapping")
+    return block
+
+
+def _mcp_bool(block: Dict[str, Any], path: str, key: str) -> None:
+    if key in block and not isinstance(block[key], bool):
+        raise ConfigValidationError(f"'{path}.{key}' must be true or false")
+
+
+def _mcp_positive(block: Dict[str, Any], path: str, key: str) -> None:
+    if key in block and (isinstance(block[key], bool)
+                         or not isinstance(block[key], (int, float))
+                         or block[key] <= 0):
+        raise ConfigValidationError(f"'{path}.{key}' must be a positive number")
+
+
+def _mcp_str_list(block: Dict[str, Any], path: str, key: str) -> None:
+    if key in block and (not isinstance(block[key], list)
+                         or not all(isinstance(v, str) and v for v in block[key])):
+        raise ConfigValidationError(f"'{path}.{key}' must be a list of strings")
+
+
+def _validate_mcp_transport_config(mcp_config: Dict[str, Any]) -> None:
+    """mcp.http, mcp.oauth, mcp.rate_limit, mcp.app and mcp.expose_usernames."""
+    _mcp_bool(mcp_config, "mcp", "expose_usernames")
+
+    http = _mcp_block(mcp_config, "http")
+    _mcp_bool(http, "mcp.http", "enabled")
+    _mcp_str_list(http, "mcp.http", "allowed_hosts")
+    _mcp_str_list(http, "mcp.http", "allowed_origins")
+    from urllib.parse import urlsplit
+
+    public_url = http.get("public_url")
+    if public_url is not None:
+        parts = urlsplit(str(public_url))
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ConfigValidationError(
+                "'mcp.http.public_url' must be the study's external origin, such "
+                "as https://study.example.org")
+
+    oauth = _mcp_block(mcp_config, "oauth")
+    _mcp_bool(oauth, "mcp.oauth", "enabled")
+    _mcp_bool(oauth, "mcp.oauth", "allow_dynamic_registration")
+    _mcp_positive(oauth, "mcp.oauth", "max_grant_days")
+    _mcp_positive(oauth, "mcp.oauth", "access_token_minutes")
+    _mcp_str_list(oauth, "mcp.oauth", "allowed_client_hosts")
+    roles = ("annotator", "adjudicator", "admin")
+    if "max_role" in oauth and oauth["max_role"] not in roles:
+        raise ConfigValidationError(
+            f"'mcp.oauth.max_role' must be one of {', '.join(roles)}")
+    if oauth.get("enabled"):
+        if http.get("enabled") is False:
+            raise ConfigValidationError(
+                "mcp.oauth.enabled needs the /mcp endpoint, but mcp.http.enabled "
+                "is false.")
+        if not public_url:
+            logger.warning(
+                "mcp.oauth is on without mcp.http.public_url. The OAuth metadata "
+                "will name whatever Host header each request carries; set "
+                "public_url to the address connectors reach the study on.")
+        elif str(public_url).startswith("http://") and urlsplit(str(public_url)).hostname \
+                not in ("localhost", "127.0.0.1", "::1"):
+            logger.warning(
+                "mcp.http.public_url is plain http. Remote connectors require "
+                "https for OAuth; put the study behind a TLS proxy.")
+
+    rate = _mcp_block(mcp_config, "rate_limit")
+    _mcp_positive(rate, "mcp.rate_limit", "calls_per_minute")
+    _mcp_positive(rate, "mcp.rate_limit", "writes_per_minute")
+
+    app = _mcp_block(mcp_config, "app")
+    _mcp_bool(app, "mcp.app", "enabled")
+
+
 def validate_mcp_config(config_data: Dict[str, Any]) -> None:
     """Validate the `mcp:` block.
 
@@ -10182,11 +10358,39 @@ def validate_mcp_config(config_data: Dict[str, Any]) -> None:
     if not isinstance(tools, list):
         raise ConfigValidationError("'mcp.tools' must be a list of tool names")
 
-    unknown = [t for t in tools if t not in TOOL_NAMES]
+    from potato.mcp_server.live_tools import (ANNOTATION_WRITING_TOOL_NAMES,
+                                              RENAMED_TOOLS)
+
+    renamed = [t for t in tools if t in RENAMED_TOOLS]
+    if renamed:
+        raise ConfigValidationError(
+            "mcp.tools names renamed tool(s): "
+            + ", ".join(f"{t} (now {RENAMED_TOOLS[t]})" for t in renamed)
+            + ". Rename them in the config."
+        )
+
+    from potato.mcp_server.live_tools import GRANTABLE_TOOL_NAMES
+
+    unknown = [t for t in tools if t not in GRANTABLE_TOOL_NAMES]
     if unknown:
         raise ConfigValidationError(
             f"mcp.tools names unknown tool(s): {', '.join(map(str, unknown))}. "
-            f"Valid tools: {', '.join(TOOL_NAMES)}"
+            f"Valid tools: {', '.join(GRANTABLE_TOOL_NAMES)}. List bare method names "
+            f"(get_next_item), not the potato__ names clients show."
+        )
+
+    machines = config_data.get("machine_annotators")
+    machines_on = isinstance(machines, dict) and machines.get("enabled", False) \
+        and machines.get("annotators")
+    writers = [t for t in tools if t in ANNOTATION_WRITING_TOOL_NAMES]
+    if writers and not machines_on:
+        raise ConfigValidationError(
+            f"mcp.tools grants {', '.join(writers)}, which record annotations, but "
+            f"no machine annotator is declared. An agent's answers are recorded "
+            f"only as a declared machine annotator, never as a person. Declare one "
+            f"under machine_annotators (enabled: true, annotators: [{{id: ..., "
+            f"kind: llm}}]) and issue its token with --machine-id, or drop these "
+            f"tools."
         )
 
     destructive = mcp_config.get("destructive", [])
@@ -10226,10 +10430,18 @@ def validate_mcp_config(config_data: Dict[str, Any]) -> None:
     scope = mcp_config.get("scope")
     if scope is not None and not isinstance(scope, dict):
         raise ConfigValidationError("'mcp.scope' must be a mapping")
+    scope_users = (scope or {}).get("users")
+    if scope_users is not None and not (
+            isinstance(scope_users, list)
+            and all(isinstance(u, str) and u for u in scope_users)):
+        raise ConfigValidationError(
+            "'mcp.scope.users' must be a list of usernames, e.g. [alice, bob]")
 
     auth = mcp_config.get("auth")
     if auth is not None and not isinstance(auth, dict):
         raise ConfigValidationError("'mcp.auth' must be a mapping")
+
+    _validate_mcp_transport_config(mcp_config)
 
     if tools and config_data.get("debug") and not mcp_config.get("allow_debug"):
         raise ConfigValidationError(

@@ -37,6 +37,16 @@ logger = logging.getLogger(__name__)
 #: e.g. ``{schema: condition.feedback, operator: equals, value: immediate}``.
 CONDITION_PREFIX = "condition."
 
+#: Prefix that addresses facts about the participant rather than an answer.
+#: ``participant.kind`` is ``human``, ``llm`` or ``tool`` (from
+#: ``potato/annotator_origin.py``), so a page can be shown to machine
+#: annotators only, or to people only:
+#: ``show_when: [{schema: participant.kind, operator: equals, value: llm}]``.
+PARTICIPANT_PREFIX = "participant."
+
+#: The participant facts a rule may test, and the values each can take.
+PARTICIPANT_FIELDS = {"kind": ("human", "llm", "tool")}
+
 #: Keys inside ``phases`` that are not phase definitions.
 RESERVED_PHASE_KEYS = frozenset({"order", "counterbalance"})
 
@@ -123,7 +133,14 @@ def collect_flow_answers(config: dict, user_state) -> Dict[str, Any]:
 
     Answers from all phases are merged; a page can depend on a question asked
     in any earlier phase. Conditions are layered underneath answers, so a
-    question that happens to be named ``condition.x`` still wins.
+    question the config declares under the name ``condition.x`` still wins.
+
+    A stored answer under ``condition.`` or ``participant.`` that no declared
+    question carries is dropped: the browser posts whatever keys it is sent,
+    so a participant could otherwise write ``participant.kind: llm`` and be
+    shown the pages meant for machines, or move themselves to another
+    experimental condition. ``participant.kind`` is set last, from the
+    study's own record of who this is.
     """
     flat: Dict[str, Any] = {
         CONDITION_PREFIX + factor: level
@@ -136,10 +153,17 @@ def collect_flow_answers(config: dict, user_state) -> Dict[str, Any]:
     store = getattr(user_state, "phase_to_page_to_label_to_value", None) or {}
     for _phase, pages in store.items():
         try:
-            flat.update(flatten_phase_annotations(pages, schema_types=types))
+            answers = flatten_phase_annotations(pages, schema_types=types)
         except Exception as e:  # malformed legacy data must not block navigation
             logger.warning("Could not flatten phase answers for %s: %s",
                            getattr(user_state, "user_id", "?"), e)
+            continue
+        flat.update({k: v for k, v in answers.items()
+                     if not (isinstance(k, str)
+                             and k.startswith((CONDITION_PREFIX, PARTICIPANT_PREFIX))
+                             and k not in types)})
+    from potato.annotator_origin import origin_of
+    flat[PARTICIPANT_PREFIX + "kind"] = origin_of(user_state).get("kind", "human")
     return flat
 
 
@@ -194,12 +218,34 @@ def should_exit(config: dict, user_state, page_name: Optional[str],
     return None
 
 
-def record_skip(user_state, phase, page: str) -> None:
+def record_skip(user_state, phase, page: str,
+                reason: Optional[str] = None) -> None:
     rec = flow_record(user_state)
     skipped = rec.setdefault("skipped_pages", [])
     if any(s.get("page") == page for s in skipped):
         return
-    skipped.append({"phase": _phase_name(phase), "page": page, "at": time.time()})
+    entry = {"phase": _phase_name(phase), "page": page, "at": time.time()}
+    if reason:
+        entry["reason"] = reason
+    skipped.append(entry)
+
+
+def machine_skips_phase(config: dict, user_state, phase) -> bool:
+    """Whether `machine_annotators.phases` turns this phase off for a machine.
+
+    Machines see every phase a person sees unless the admin switches one off,
+    e.g. ``machine_annotators: {phases: {consent: false}}``. People are never
+    affected, and annotation cannot be switched off.
+    """
+    block = config.get("machine_annotators") if isinstance(config, dict) else None
+    switches = (block or {}).get("phases") if isinstance(block, dict) else None
+    if not isinstance(switches, dict) or not switches:
+        return False
+    name = _phase_name(phase)
+    if name in ("annotation", "done", "login") or switches.get(name, True):
+        return False
+    from potato.annotator_origin import is_machine
+    return is_machine(user_state)
 
 
 def record_screen_out(user_state, page: str, spec: Dict[str, Any]) -> None:

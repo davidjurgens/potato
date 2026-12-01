@@ -75,6 +75,10 @@ def inject_quality_control_item_if_needed(username, user_state,
     return False
 
 
+#: Fields of an attention-check or gold item that hold its answer.
+QC_ANSWER_FIELDS = ("expected_answer", "gold_label", "explanation")
+
+
 def _place_item(user_state, item_data, config, index, seen_qc_ids) -> bool:
     """Add a check or gold item to the item store and the user's ordering."""
     from potato.item_state_management import get_item_state_manager
@@ -83,7 +87,11 @@ def _place_item(user_state, item_data, config, index, seen_qc_ids) -> bool:
     if not item_id or item_id in seen_qc_ids:
         return False
 
-    prepared_item = dict(item_data)
+    # The answer key stays with the quality-control manager, which read it
+    # when the check file was loaded. The item store feeds the annotation
+    # page and the MCP tools, so a copy here showed every annotator, and every
+    # agent, the answer next to the question.
+    prepared_item = {k: v for k, v in item_data.items() if k not in QC_ANSWER_FIELDS}
     text_key = (config.get("item_properties") or {}).get("text_key", "text")
     if "displayed_text" not in prepared_item:
         raw_text = prepared_item.get(text_key, prepared_item.get("text", ""))

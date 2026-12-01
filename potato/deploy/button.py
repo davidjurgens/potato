@@ -63,12 +63,14 @@ from potato.deploy.image import DEFAULT_IMAGE  # noqa: E402
 #: and the deploy secrets went into the image.
 DOCKERIGNORE = [".git", "**/.potato", "**/annotation_output", "**/*.sqlite",
                 "**/*.sqlite-wal", "**/*.sqlite-shm", "**/admin_api_key.txt",
+                "**/.mcp_state_key", "**/mcp_tokens.json", "**/mcp_audit.jsonl",
                 "**/__pycache__", "**/*.log"]
 
 #: What must never be committed to the repository a button deploys from.
 #: Directories end in "/" so `git check-ignore` matches a `dir/` pattern even
 #: before the directory exists.
-GIT_PRIVATE = (".potato/", "admin_api_key.txt", "annotation_output/", "project.sqlite")
+GIT_PRIVATE = (".potato/", "admin_api_key.txt", ".mcp_state_key", "mcp_tokens.json",
+               "annotation_output/", "project.sqlite")
 
 
 #: Where a button deployment's backup goes, read from the deployer's

@@ -1,0 +1,7 @@
+[
+  {
+    "name": "instructions_text",
+    "annotation_type": "pure_display",
+    "description": "Read each review and choose its overall sentiment. Mixed means it praises one thing and criticises another. Then tick every aspect the review talks about."
+  }
+]

@@ -216,10 +216,10 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 263 examples, generated from the configs themselves.
+All 264 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
-### advanced/ (79)
+### advanced/ (80)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -268,6 +268,7 @@ The `Types` column lists the annotation types each one uses.
 | [`mace-demo/`](advanced/mace-demo/) | MACE Competence Estimation Demo | `radio` |
 | [`machine-annotators/`](advanced/machine-annotators/) | Gene Function Curation (machine annotators demo) | `radio` |
 | [`maze-task/`](advanced/maze-task/) | Maze task | `pure_display` |
+| [`mcp-agent-annotator/`](advanced/mcp-agent-annotator/) | Product Review Sentiment (MCP agent demo) | `multiselect`, `radio` |
 | [`memos-example/`](advanced/memos-example/) | Memos Example | `radio`, `span` |
 | [`mturk-example/`](advanced/mturk-example/) | MTurk Annotation Task | `radio` |
 | [`multi-document-events/`](advanced/multi-document-events/) | Cross-Document Disaster Events | `multi_document_event` |

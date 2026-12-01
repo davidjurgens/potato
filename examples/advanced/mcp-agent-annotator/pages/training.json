@@ -1,0 +1,16 @@
+{
+  "training_instances": [
+    {
+      "id": "t1",
+      "text": "Love it. Works perfectly and looks great on my shelf.",
+      "correct_answers": {"sentiment": "positive"},
+      "explanation": "Only praise, so the sentiment is positive."
+    },
+    {
+      "id": "t2",
+      "text": "The screen is sharp, but the battery dies by lunchtime.",
+      "correct_answers": {"sentiment": "mixed"},
+      "explanation": "It praises the screen and criticises the battery, so it is mixed."
+    }
+  ]
+}

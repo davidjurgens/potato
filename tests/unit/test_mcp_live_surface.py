@@ -56,7 +56,7 @@ def app(tmp_path):
     """A Flask app with the MCP surface mounted and a token issued."""
     config = _base_config(
         tmp_path,
-        tools=["get_status", "list_items", "delete_annotations"],
+        tools=["get_status", "search_items", "delete_annotations"],
         destructive=["delete_annotations"],
         audit_log=str(tmp_path / "audit.jsonl"),
     )
@@ -93,15 +93,22 @@ class TestToolRegistry:
     def test_destructive_names_are_a_subset(self):
         assert set(DESTRUCTIVE_TOOL_NAMES) <= set(TOOL_NAMES)
 
-    def test_every_tool_has_a_route(self):
+    def test_every_tool_has_a_handler(self):
         """A tool nobody can call is a lie in the manifest."""
+        from potato.mcp_server.live_handlers import HANDLERS
+
         flask_app = Flask(__name__)
         flask_app.register_blueprint(mcp_bp)
         routes = {str(rule) for rule in flask_app.url_map.iter_rules()}
+        assert "/api/mcp/tools/<tool_name>" in routes
         for name in TOOL_NAMES:
-            assert f"/api/mcp/tools/{name}" in routes, (
-                f"{name} is in the registry but has no route"
-            )
+            assert callable(HANDLERS.get(name)), f"{name} has no handler"
+
+    def test_an_unknown_tool_is_a_json_404(self, app):
+        flask_app, _, token = app
+        r = _post(flask_app.test_client(), "no_such_tool", token)
+        assert r.status_code == 404
+        assert "error" in r.get_json()
 
     def test_describe_tools_narrows_to_the_grant(self):
         described = describe_tools(["get_status"])
@@ -277,7 +284,7 @@ class TestTheGate:
         flask_app, _, token = app
         response = _post(
             flask_app.test_client(), "delete_annotations", token=token,
-            payload={"username": "u", "instance_id": "1"},
+            payload={"annotator": "u", "instance_id": "1"},
         )
         assert response.status_code == 400
         assert "confirm" in response.get_json()["error"]
@@ -295,21 +302,21 @@ class TestTheGate:
 
         response = _post(
             flask_app.test_client(), "delete_annotations", token=token,
-            payload={"username": "u", "instance_id": "1", "confirm": True},
+            payload={"annotator": "u", "instance_id": "1", "confirm": True},
         )
         assert response.status_code == 403
         assert "mcp.destructive" in response.get_json()["error"]
 
     def test_role_without_the_permission_is_refused(self, tmp_path):
         config = _base_config(
-            tmp_path, tools=["list_items"], audit_log=str(tmp_path / "audit.jsonl")
+            tmp_path, tools=["search_items"], audit_log=str(tmp_path / "audit.jsonl")
         )
         flask_app = Flask(__name__)
         flask_app.config["mcp_task_config"] = config
         flask_app.register_blueprint(mcp_bp)
         token = issue_token("weak", role="annotator", config=config)
 
-        response = _post(flask_app.test_client(), "list_items", token=token)
+        response = _post(flask_app.test_client(), "search_items", token=token)
         assert response.status_code == 403
         assert "does not carry" in response.get_json()["error"]
 
@@ -327,10 +334,39 @@ class TestTheGate:
 
         response = _post(
             flask_app.test_client(), "delete_annotations", token=token,
-            payload={"username": "bob", "instance_id": "1", "confirm": True},
+            payload={"annotator": "bob", "instance_id": "1", "confirm": True},
         )
         assert response.status_code == 403
         assert "scope" in response.get_json()["error"]
+
+
+    def test_the_manifest_names_the_scope_by_stand_ins(self, tmp_path):
+        config = _base_config(tmp_path, tools=["get_status"],
+                              scope={"users": ["alice@example.com"]})
+        flask_app = Flask(__name__)
+        flask_app.config["mcp_task_config"] = config
+        flask_app.register_blueprint(mcp_bp)
+        token = issue_token("agent", role="admin", config=config)
+        body = flask_app.test_client().get(
+            "/api/mcp/manifest", headers={"Authorization": f"Bearer {token}"}).get_json()
+        assert "alice" not in json.dumps(body)
+        assert body["scope"]["users"][0].startswith("annotator_")
+
+    def test_a_scope_given_as_one_string_is_not_a_substring_match(self, tmp_path):
+        config = _base_config(
+            tmp_path, tools=["delete_annotations"],
+            destructive=["delete_annotations"], expose_usernames=True,
+            scope={"users": "alice_smith"},
+            audit_log=str(tmp_path / "audit.jsonl"),
+        )
+        flask_app = Flask(__name__)
+        flask_app.config["mcp_task_config"] = config
+        flask_app.register_blueprint(mcp_bp)
+        token = issue_token("agent", role="admin", config=config)
+        response = _post(
+            flask_app.test_client(), "delete_annotations", token=token,
+            payload={"annotator": "alice", "instance_id": "1", "confirm": True})
+        assert response.status_code == 403
 
 
 class TestDebugDoesNotUnlockAnything:
@@ -417,7 +453,7 @@ class TestManifest:
         assert response.status_code == 200
         body = response.get_json()
         assert {t["name"] for t in body["tools"]} == {
-            "get_status", "list_items", "delete_annotations"
+            "get_status", "search_items", "delete_annotations"
         }
         assert body["destructive_enabled"] == ["delete_annotations"]
         assert body["agent"] == "test-agent"
@@ -527,8 +563,8 @@ class TestRemoteBridge:
 
             return Response()
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-        return PotatoClient("http://example.test", "tok")
+        monkeypatch.setattr("potato.mcp_server.connect._OPENER.open", fake_urlopen)
+        return PotatoClient("https://example.test", "tok")
 
     def test_manifest_and_call_send_the_bearer_token(self, monkeypatch):
         import urllib.request
@@ -553,8 +589,8 @@ class TestRemoteBridge:
 
             return Response()
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-        PotatoClient("http://example.test", "sekrit").call("get_status", {})
+        monkeypatch.setattr("potato.mcp_server.connect._OPENER.open", fake_urlopen)
+        PotatoClient("https://example.test", "sekrit").call("get_status", {})
         assert seen["auth"] == "Bearer sekrit"
         assert seen["method"] == "POST"
 
@@ -572,8 +608,8 @@ class TestRemoteBridge:
                 request.full_url, 403, "Forbidden", {}, __import__("io").BytesIO(body)
             )
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-        result = PotatoClient("http://example.test", "tok").call("x", {})
+        monkeypatch.setattr("potato.mcp_server.connect._OPENER.open", fake_urlopen)
+        result = PotatoClient("https://example.test", "tok").call("x", {})
         assert "not in mcp.tools" in result["error"]
 
     def test_unreachable_host_raises_remote_error(self, monkeypatch):
@@ -585,9 +621,9 @@ class TestRemoteBridge:
         def fake_urlopen(request, timeout=None):
             raise urllib.error.URLError("connection refused")
 
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr("potato.mcp_server.connect._OPENER.open", fake_urlopen)
         with pytest.raises(RemoteError):
-            PotatoClient("http://example.test", "tok").manifest()
+            PotatoClient("https://example.test", "tok").manifest()
 
     def test_summary_names_every_granted_tool(self):
         from potato.mcp_server.connect import summarize
@@ -601,21 +637,21 @@ class TestRemoteBridge:
             "destructive_enabled": ["delete_annotations"],
             "scope": {"users": ["alice"]},
         })
-        assert "live_get_status" in text
+        assert "potato__get_status" in text
         assert "[destructive]" in text
-        assert "alice" in text
+        assert "Limited to 1 annotator" in text and "alice" not in text
 
 
 def _bridged(destructive_enabled=None):
     import asyncio
 
-    from mcp.server.fastmcp import FastMCP
+    from mcp.server.mcpserver import MCPServer
 
     from potato.mcp_server.connect import PotatoClient, _register_forwarder
 
-    server = FastMCP("t")
+    server = MCPServer("t")
     for entry in describe_tools():
-        _register_forwarder(server, PotatoClient("http://x", "tok"), entry,
+        _register_forwarder(server, PotatoClient("https://x", "tok"), entry,
                             destructive_enabled)
     return {t.name: t for t in asyncio.run(server.list_tools())}
 
@@ -624,27 +660,29 @@ def _bridged(destructive_enabled=None):
 class TestBridgedToolListing:
     def test_argument_descriptions_reach_the_schema(self):
         """They were declared on the server and dropped by the bridge, so an
-        agent never saw the shape `annotations` takes."""
-        props = _bridged()["live_submit_annotation"].inputSchema["properties"]
-        assert "{schema: {label: value}}" in props["annotations"]["description"]
+        agent never saw the shape `answers` takes."""
+        props = _bridged()["potato__submit_annotation"].input_schema["properties"]
+        assert "{scheme: answer}" in props["answers"]["description"]
+        assert "username" not in props
 
     def test_the_description_does_not_repeat_the_arguments(self):
-        assert "Arguments:" not in _bridged()["live_list_items"].description
+        assert "Arguments:" not in _bridged()["potato__search_items"].description
 
     def test_read_and_destructive_hints(self):
         tools = _bridged()
-        assert tools["live_get_status"].annotations.readOnlyHint
+        assert tools["potato__get_status"].annotations.read_only_hint
         # Needs EXPORT_DATA, but only reads: build_certificate(save=False).
-        assert tools["live_engine_certificate"].annotations.readOnlyHint
-        assert not tools["live_add_items"].annotations.readOnlyHint
-        assert tools["live_delete_annotations"].annotations.destructiveHint
-        assert not tools["live_add_items"].annotations.destructiveHint
+        assert tools["potato__engine_certificate"].annotations.read_only_hint
+        assert not tools["potato__add_items"].annotations.read_only_hint
+        assert tools["potato__delete_annotations"].annotations.destructive_hint
+        assert not tools["potato__add_items"].annotations.destructive_hint
 
     def test_a_destructive_tool_the_task_did_not_enable_says_it_is_refused(self):
-        off = _bridged(destructive_enabled=[])["live_delete_annotations"]
-        on = _bridged(destructive_enabled=["delete_annotations"])["live_delete_annotations"]
+        off = _bridged(destructive_enabled=[])["potato__delete_annotations"]
+        on = _bridged(destructive_enabled=["delete_annotations"])["potato__delete_annotations"]
         assert "refused" in off.description
-        assert '"confirm": true' in on.description and "refused" not in on.description
+        assert "refused" not in on.description
+        assert "confirm" in on.description
 
 
 @pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
@@ -656,7 +694,8 @@ def test_a_refused_tool_call_is_an_error_result_over_the_bridge(monkeypatch):
     import urllib.error
     import urllib.request
 
-    from mcp.server.fastmcp import FastMCP
+    from mcp.client import Client
+    from mcp.server.mcpserver import MCPServer
 
     from potato.mcp_server.connect import PotatoClient, _register_forwarder
 
@@ -665,17 +704,16 @@ def test_a_refused_tool_call_is_an_error_result_over_the_bridge(monkeypatch):
     def fake_urlopen(request, timeout=None):
         raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, io.BytesIO(body))
 
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-    server = FastMCP("t")
-    _register_forwarder(server, PotatoClient("http://example.test", "tok"),
+    monkeypatch.setattr("potato.mcp_server.connect._OPENER.open", fake_urlopen)
+    server = MCPServer("t")
+    _register_forwarder(server, PotatoClient("https://example.test", "tok"),
                         {"name": "x", "summary": "s", "parameters": []})
 
     async def call():
-        from mcp.shared.memory import create_connected_server_and_client_session
-        async with create_connected_server_and_client_session(server._mcp_server) as c:
-            return await c.call_tool("live_x", {})
+        async with Client(server) as c:
+            return await c.call_tool("potato__x", {})
     result = asyncio.run(call())
-    assert result.isError and "not in mcp.tools" in result.content[0].text
+    assert result.is_error and "not in mcp.tools" in result.content[0].text
 
 
 def test_get_item_on_an_unknown_id_is_a_404(tmp_path):
@@ -702,7 +740,7 @@ def test_get_item_on_an_unknown_id_is_a_404(tmp_path):
 class TestDeleteReachesTheItemSide:
     """Found by potato-skill: delete_annotations cleared the user's answers but
     left them in the item's annotator set, so the item still counted them
-    toward its cap, and live_get_item and live_list_items still listed them."""
+    toward its cap, and get_item and search_items still listed them."""
 
     @pytest.fixture
     def surface(self, tmp_path):
@@ -737,40 +775,143 @@ class TestDeleteReachesTheItemSide:
         flask_app.register_blueprint(mcp_bp)
         token = issue_token("test-agent", role="admin", config=config)
         client = flask_app.test_client()
+        # People's answers, written the way /updateinstance writes them.
+        from potato.annotation_commit import finish_annotation_write
+        from potato.item_state_management import Label
         for name in ("r1", "r2"):
-            response = _post(client, "submit_annotation", token, {
-                "username": name, "instance_id": "P01",
-                "annotations": {"decision": "Accept"}})
-            assert response.status_code == 200, response.get_json()
-        yield client, token, ism, usm
+            state = usm.get_user_state(name)
+            state.set_annotation("P01", {Label("decision", "Accept"): "Accept"}, [], {})
+            finish_annotation_write(state, "P01", name)
+        from potato.mcp_server.pseudonyms import for_study
+        names = for_study(config)
+        yield client, token, ism, usm, names
         clear_item_state_manager()
         clear_user_state_manager()
 
-    def _delete(self, client, token, username):
+    def _delete(self, client, token, annotator):
         response = _post(client, "delete_annotations", token, {
-            "username": username, "instance_id": "P01", "confirm": True})
+            "annotator": annotator, "instance_id": "P01", "confirm": True})
         assert response.status_code == 200, response.get_json()
 
     def test_the_annotator_leaves_the_item(self, surface):
-        client, token, ism, usm = surface
-        self._delete(client, token, "r1")
+        client, token, ism, usm, names = surface
+        self._delete(client, token, names.display("r1"))
         assert ism.get_annotators_for_item("P01") == {"r2"}
         assert not usm.get_user_state("r1").has_annotated("P01")
         item = _post(client, "get_item", token, {"instance_id": "P01"}).get_json()
-        assert item["annotators"] == ["r2"]
+        assert item["annotators"] == [names.display("r2")]
+
+    def test_a_real_name_is_refused_while_names_are_hidden(self, surface):
+        client, token, ism, _usm, _names = surface
+        response = _post(client, "delete_annotations", token, {
+            "annotator": "r1", "instance_id": "P01", "confirm": True})
+        assert response.status_code == 404
+        assert ism.get_annotators_for_item("P01") == {"r1", "r2"}
 
     def test_the_item_is_no_longer_complete(self, surface):
         """r1 still holds the assignment, so the item stays spoken for
         (saturated); it is no longer finished."""
-        client, token, ism, _usm = surface
+        client, token, ism, _usm, names = surface
         assert ism._item_is_complete("P01")
-        self._delete(client, token, "r1")
+        self._delete(client, token, names.display("r1"))
         assert not ism._item_is_complete("P01")
 
     def test_an_unknown_item_is_a_404(self, surface):
-        client, token, ism, _usm = surface
+        client, token, ism, _usm, names = surface
         response = _post(client, "delete_annotations", token, {
-            "username": "r1", "instance_id": "no_such_item", "confirm": True})
+            "annotator": names.display("r1"), "instance_id": "no_such_item",
+            "confirm": True})
         assert response.status_code == 404
         assert "No such item" in response.get_json()["error"]
         assert ism.get_annotators_for_item("P01") == {"r1", "r2"}
+
+
+@pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
+def test_the_bridge_sends_only_what_the_caller_set():
+    """The SDK fills omitted optionals with their declared defaults; the audit
+    log listed `dry_run` on every submit until the forwarder dropped them."""
+    import asyncio
+
+    from mcp.client import Client
+    from mcp.server.mcpserver import MCPServer
+
+    from potato.mcp_server.live_server import register_live_tool
+
+    sent = []
+    server = MCPServer("t")
+    entry = next(t for t in describe_tools() if t["name"] == "submit_annotation")
+    register_live_tool(server, entry, lambda name, payload, ctx=None: sent.append(payload) or "{}")
+
+    async def go():
+        async with Client(server) as c:
+            await c.call_tool("potato__submit_annotation",
+                              {"instance_id": "1", "answers": {"q": "a"}})
+            await c.call_tool("potato__submit_annotation",
+                              {"instance_id": "1", "answers": {"q": "a"}, "dry_run": True})
+    asyncio.run(go())
+    assert sent[0] == {"instance_id": "1", "answers": {"q": "a"}}
+    assert sent[1]["dry_run"] is True
+
+
+class TestConnectSendsTheTokenOnlyToTheStudy:
+    def test_a_redirect_is_not_followed(self):
+        """A stub at one address redirects to another; the second must never
+        see the token."""
+        import http.server
+        import threading
+
+        from potato.mcp_server.connect import PotatoClient, RemoteError
+
+        seen = []
+
+        class Catch(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, *a):
+                pass
+
+        catcher = http.server.HTTPServer(("127.0.0.1", 0), Catch)
+
+        class Bounce(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{catcher.server_port}/x")
+                self.end_headers()
+
+            do_POST = do_GET
+
+            def log_message(self, *a):
+                pass
+
+        bouncer = http.server.HTTPServer(("127.0.0.1", 0), Bounce)
+        for srv in (catcher, bouncer):
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            client = PotatoClient(f"http://127.0.0.1:{bouncer.server_port}", "SECRET")
+            with pytest.raises(RemoteError, match="redirected"):
+                client.manifest()
+            with pytest.raises(RemoteError, match="redirected"):
+                client.call("get_status", {})
+        finally:
+            catcher.shutdown()
+            bouncer.shutdown()
+        assert seen == []
+
+    @pytest.mark.parametrize("url", ["http://study.example.org", "ftp://x", "study.example",
+                                     "http://evil.localhost"])
+    def test_a_token_is_not_sent_in_the_clear(self, url):
+        from potato.mcp_server.connect import PotatoClient, RemoteError
+
+        with pytest.raises(RemoteError, match="https"):
+            PotatoClient(url, "tok")
+
+    @pytest.mark.parametrize("url", ["http://localhost:8000", "http://127.0.0.1:8000",
+                                     "http://[::1]:8000", "https://study.example.org"])
+    def test_https_or_this_machine_is_accepted(self, url):
+        from potato.mcp_server.connect import PotatoClient
+
+        PotatoClient(url, "tok")

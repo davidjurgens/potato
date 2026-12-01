@@ -77,13 +77,21 @@ def test_every_extra_is_in_the_installation_table():
     assert sorted(listed - set(extras)) == []
 
 
-def test_mcp_extra_excludes_the_2x_sdk():
-    # mcp 2.0 removed mcp.server.fastmcp, which the server imports. With an
-    # open `mcp>=1.2.0`, a fresh `pip install 'potato-annotation[mcp]'` got
-    # 2.x and `potato mcp serve` crashed on start (2.14.1).
+def test_mcp_extra_requires_the_2x_sdk():
+    # The server imports mcp.server.mcpserver (2.x only) and uses Resolve
+    # elicitation and the Apps extension, which arrived in 2.3. A 1.x SDK
+    # imports as `mcp` and fails on the first 2.x name.
     from packaging.requirements import Requirement
 
     (spec,) = [s for s in _setup_list("_MCP_DEPS") if _dist(s) == "mcp"]
-    allowed = Requirement(spec).specifier
-    assert "1.30.0" in allowed
-    assert "2.0.0" not in allowed and "2.3.0" not in allowed
+    req = Requirement(spec)
+    assert "2.3.0" in req.specifier
+    assert "1.26.0" not in req.specifier and "2.2.0" not in req.specifier
+    assert "3.0.0" not in req.specifier
+    # The SDK needs Python 3.10; Potato itself still installs on 3.9.
+    assert not req.marker.evaluate({"python_version": "3.9"})
+    assert req.marker.evaluate({"python_version": "3.12"})
+
+
+def test_mcp_extra_brings_the_wsgi_bridge():
+    assert "a2wsgi" in {_dist(s) for s in _setup_list("_MCP_DEPS")}

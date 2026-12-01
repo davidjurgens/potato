@@ -243,3 +243,24 @@ class TestPinnedHttps:
                 self._fetch(monkeypatch, ca, server.server_address[1])
         finally:
             server.shutdown()
+
+
+import pytest as _pytest
+
+
+@_pytest.mark.parametrize("address", [
+    "2002:7f00:1::",            # 6to4 for 127.0.0.1
+    "2002:a9fe:a9fe::",         # 6to4 for 169.254.169.254
+    "2002:c0a8:101::",          # 6to4 for 192.168.1.1
+    "fec0::1",                  # deprecated site-local
+])
+def test_v6_forms_of_blocked_addresses_are_blocked(address):
+    from potato.server_utils.url_guard import _ip_is_blocked
+
+    assert _ip_is_blocked(address)
+
+
+def test_a_6to4_public_address_is_allowed():
+    from potato.server_utils.url_guard import _ip_is_blocked
+
+    assert _ip_is_blocked("2002:0808:0808::") is None  # 8.8.8.8

@@ -484,8 +484,86 @@ def get_example(name: Optional[str] = None,
 
 # ------------------------------------------------------------------ validation --
 
+#: The largest config the HTTP validator takes. The biggest config in
+#: examples/ is a small fraction of this.
+MAX_REMOTE_YAML_BYTES = 512 * 1024
+
+
+def _unsafe_remote_yaml(yaml_text: str) -> Optional[str]:
+    """Why `yaml_text` is refused before it is parsed into objects, or None.
+
+    PyYAML keeps an alias pointing at one shared object, but the validator
+    walks the tree and rebuilds every alias it meets, so ten aliases nested
+    ten deep become ten billion nodes: a few hundred bytes took the study
+    server's memory. A Potato config has no need for anchors, and a remote
+    caller's config is checked without them.
+    """
+    import yaml
+
+    if len(yaml_text.encode("utf-8", "replace")) > MAX_REMOTE_YAML_BYTES:
+        return (f"The config is over {MAX_REMOTE_YAML_BYTES // 1024} KB. Check a "
+                "config that size locally with `potato validate`.")
+    # Before any YAML call: PyYAML's scanner costs O(depth) per token, so
+    # "[" * 100000 took over a minute of CPU and then hit the recursion limit.
+    too_deep = (f"The config nests more than {MAX_REMOTE_YAML_DEPTH} levels deep. "
+                "Check it locally with `potato validate`.")
+    # A cheap first filter. Any character scan can be fooled (a "]" inside
+    # quotes lowers the count), so the parse events below are the real check.
+    if _flow_depth(yaml_text) > MAX_REMOTE_YAML_DEPTH:
+        return too_deep
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    depth = 0
+    try:
+        # yaml.parse is a generator: stopping at level 65 means the scanner
+        # never holds more than that, so its per-token cost stays bounded.
+        for event in yaml.parse(yaml_text, Loader=loader):
+            if isinstance(event, (yaml.SequenceStartEvent, yaml.MappingStartEvent)):
+                depth += 1
+                if depth > MAX_REMOTE_YAML_DEPTH:
+                    return too_deep
+            elif isinstance(event, (yaml.SequenceEndEvent, yaml.MappingEndEvent)):
+                depth -= 1
+            if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None):
+                return ("YAML anchors and aliases (&name, *name) are not accepted "
+                        "here. Write the values out, or check the config locally "
+                        "with `potato validate`.")
+    except yaml.YAMLError as e:
+        return f"YAML parse error: {e}"
+    except RecursionError:
+        return ("The config nests too deeply to read. Check it locally with "
+                "`potato validate`.")
+    return None
+
+
+#: How deep [ ] and { } may nest in a config sent over /mcp. Real configs
+#: stay under five.
+MAX_REMOTE_YAML_DEPTH = 64
+
+
+def _flow_depth(text: str) -> int:
+    """The deepest [ / { nesting in `text`, counting every bracket.
+
+    Deliberately blind to quotes and comments: whether a quote opens a string
+    or a # starts a comment depends on context a character scan gets wrong
+    (`a-'b` is a plain scalar, `"x #"` is not a comment), and each mistake
+    let a deep flow through uncounted. Counting everything errs toward
+    refusing; a real config would need more than 64 unclosed brackets inside
+    its strings to be refused.
+    """
+    depth = deepest = 0
+    for c in text:
+        if c in "[{":
+            depth += 1
+            if depth > deepest:
+                deepest = depth
+        elif c in "]}" and depth:
+            depth -= 1
+    return deepest
+
+
 def validate_config(
-    path: Optional[str] = None, yaml_text: Optional[str] = None
+    path: Optional[str] = None, yaml_text: Optional[str] = None,
+    sealed: bool = False,
 ) -> Dict[str, Any]:
     """Run the server's own validator over a config.
 
@@ -498,6 +576,44 @@ def validate_config(
 
     if not path and not yaml_text:
         return {"error": "Pass either `path` or `yaml_text`."}
+
+    if sealed:
+        # The HTTP surface: the text comes from a remote caller. It is checked
+        # alone in an empty directory with the server's environment sealed,
+        # so neither a ${VAR} nor a path in it can reach the study's secrets
+        # or disk (see validate_cli.validate_config_file).
+        import shutil
+
+        if path or not isinstance(yaml_text, str):
+            return {"error": "Pass the config as `yaml_text`."}
+        refused = _unsafe_remote_yaml(yaml_text)
+        if refused:
+            return {"ok": False, "config_file": "<yaml_text>", "errors": [refused]}
+        scratch = tempfile.mkdtemp(prefix="potato-validate-")
+        try:
+            temp_path = os.path.join(scratch, "config.yaml")
+            with open(temp_path, "w", encoding="utf-8") as f:
+                f.write(yaml_text)
+            try:
+                result = validate_config_file(temp_path, sealed=True).to_dict()
+            except RecursionError:
+                # Block nesting deep enough to exhaust the stack: a refusal,
+                # never a crashed tool call.
+                return {"ok": False, "config_file": "<yaml_text>", "errors": [
+                    "The config nests too deeply to read. Check it locally with "
+                    "`potato validate`."]}
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+        result = json.loads(json.dumps(result).replace(
+            json.dumps(os.path.realpath(scratch))[1:-1], "<config dir>").replace(
+            json.dumps(scratch)[1:-1], "<config dir>"))
+        result["config_file"] = "<yaml_text>"
+        result["notes"] = list(result.get("notes") or []) + [
+            "Checked without the study server's environment or files: "
+            "${VAR} references were left as written and data files were "
+            "not looked for. Run `potato validate` beside the data for "
+            "those checks."]
+        return result
 
     if yaml_text and not path:
         # Written beside the caller's cwd rather than in the system temp dir:
@@ -544,3 +660,180 @@ def preview_config(path: str) -> Dict[str, Any]:
         return payload
     except Exception as e:
         return {"error": f"{type(e).__name__}: {e}"}
+
+
+# ------------------------------------------------------------------ data check --
+
+_DATA_FORMATS = ("csv", "tsv", "json", "jsonl", "parquet")
+
+
+def _data_file_candidates(config: Dict[str, Any], config_path: str,
+                          name: str) -> List[str]:
+    """Where a `data_files` entry may live, most specific first.
+
+    The server reads data paths after `task_dir` has been resolved against the
+    config's directory, so a relative entry is tried there, then beside the
+    config, then from the working directory.
+    """
+    if os.path.isabs(name):
+        return [name]
+    config_dir = os.path.dirname(os.path.abspath(config_path))
+    task_dir = config.get("task_dir") or "."
+    if not os.path.isabs(task_dir):
+        task_dir = os.path.join(config_dir, task_dir)
+    return [os.path.normpath(os.path.join(task_dir, name)),
+            os.path.normpath(os.path.join(config_dir, name)),
+            os.path.abspath(name)]
+
+
+def _read_rows(path: str, fmt: str, encoding: str) -> List[Any]:
+    """Every row of one data file, read the way the server reads it."""
+    if fmt in ("json", "jsonl"):
+        from potato.data_sources.parsing import parse_json_records, read_text
+
+        raw = read_text(path, encoding)
+        if fmt == "json":
+            return parse_json_records(raw, path, json_array=True)
+        rows: List[Any] = []
+        for line_no, line in enumerate(raw.splitlines(), start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                rows.append({"__unreadable__": f"line {line_no}: {e.msg}"})
+        return rows
+    if fmt == "parquet":
+        import pyarrow.parquet as pq
+
+        return pq.read_table(path).to_pandas().to_dict("records")
+    import csv
+
+    with open(path, newline="", encoding=encoding) as f:
+        return list(csv.DictReader(f, delimiter="\t" if fmt == "tsv" else ","))
+
+
+def validate_data(config_path: str, sample: int = 5,
+                  root: Optional[str] = None) -> Dict[str, Any]:
+    """Check what is inside a config's data files, not only that they exist.
+
+    `validate_config` confirms each file is there. A file can exist and still
+    stop the server at boot (a row without the id_key, a duplicate id) or boot
+    and show empty pages (no text_key). This reads every row and names the
+    problems with a few example rows each.
+    """
+    import yaml
+
+    if not os.path.isfile(config_path):
+        return {"error": f"Config file not found: {config_path}"}
+    try:
+        with open(config_path, "r", encoding="utf-8") as f:
+            config = yaml.safe_load(f) or {}
+    except (OSError, yaml.YAMLError) as e:
+        return {"error": f"Could not read the config: {e}"}
+    if not isinstance(config, dict):
+        return {"error": "The config is not a YAML mapping."}
+
+    props = config.get("item_properties") or {}
+    id_key = props.get("id_key", "id")
+    text_key = props.get("text_key", "text")
+    entries = list(config.get("data_files") or [])
+    if not entries:
+        return {"files": [], "note": (
+            "This config names no data_files. data_directory and data_sources "
+            "are read at boot and not checked here.")}
+
+    sample = max(0, min(int(sample), 50))
+    seen_ids: Dict[str, str] = {}
+    files: List[Dict[str, Any]] = []
+    ok = True
+    for entry in entries:
+        name = entry.get("path") if isinstance(entry, dict) else entry
+        encoding = (entry.get("encoding") if isinstance(entry, dict) else None) or "utf-8"
+        report: Dict[str, Any] = {"path": name}
+        files.append(report)
+        if not name:
+            report["error"] = "A data_files entry has no path."
+            ok = False
+            continue
+        fmt = str(name).rsplit(".", 1)[-1].lower()
+        if fmt not in _DATA_FORMATS:
+            report["error"] = (f"Unsupported format {fmt!r}; the server reads "
+                               f"{', '.join(_DATA_FORMATS)}.")
+            ok = False
+            continue
+        candidates = _data_file_candidates(config, config_path, name)
+        if root is not None:
+            # The server's --root bounds every file it opens, not only the
+            # config: a data_files entry is a path the config's author chose,
+            # and this tool reports column names and duplicate ids from it.
+            real_root = os.path.realpath(root)
+            candidates = [p for p in candidates
+                          if os.path.realpath(p) == real_root
+                          or os.path.realpath(p).startswith(real_root + os.sep)]
+        found = next((p for p in candidates if os.path.isfile(p)), None)
+        if found is None:
+            report["error"] = ("File not found beside task_dir or the config"
+                               + (" inside the server root." if root is not None else "."))
+            ok = False
+            continue
+        try:
+            rows = _read_rows(found, fmt, encoding)
+        except Exception as e:  # noqa: BLE001 - report it, as the server would fail
+            report["error"] = f"{type(e).__name__}: {e}"
+            ok = False
+            continue
+
+        problems: Dict[str, List[Any]] = {
+            "unreadable": [], "not_an_object": [], "missing_id": [],
+            "empty_id": [], "duplicate_id": [], "missing_text": []}
+        fields: Dict[str, int] = {}
+        for row_no, row in enumerate(rows, start=1):
+            if isinstance(row, dict) and "__unreadable__" in row:
+                problems["unreadable"].append(row["__unreadable__"])
+                continue
+            if not isinstance(row, dict):
+                problems["not_an_object"].append(row_no)
+                continue
+            for key in row:
+                fields[key] = fields.get(key, 0) + 1
+            if id_key not in row:
+                problems["missing_id"].append(row_no)
+                continue
+            iid = row[id_key]
+            if iid is None or str(iid).strip() == "":
+                problems["empty_id"].append(row_no)
+                continue
+            iid = str(iid)
+            if iid in seen_ids:
+                problems["duplicate_id"].append(
+                    {"row": row_no, "id": iid, "first_seen_in": seen_ids[iid]})
+            else:
+                seen_ids[iid] = name
+            if text_key not in row:
+                problems["missing_text"].append(row_no)
+
+        # The server refuses to boot on these; a missing text_key only warns.
+        fatal = ("unreadable", "not_an_object", "missing_id", "empty_id",
+                 "duplicate_id")
+        if any(problems[k] for k in fatal):
+            ok = False
+        report.update({
+            "resolved_path": found,
+            "rows": len(rows),
+            "fields": dict(sorted(fields.items(), key=lambda kv: -kv[1])[:30]),
+            "problems": {k: {"count": len(v), "examples": v[:sample]}
+                         for k, v in problems.items() if v},
+        })
+
+    return {
+        "ok": ok,
+        "id_key": id_key,
+        "text_key": text_key,
+        "items": len(seen_ids),
+        "files": files,
+        "note": ("Rows with missing_text load, but the annotation page shows "
+                 "nothing for them. Every other problem stops the server at "
+                 "boot."),
+    }

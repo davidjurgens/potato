@@ -1,6 +1,6 @@
 {
   "categories": {
-    "advanced": 79,
+    "advanced": 80,
     "agent-testing": 3,
     "agent-traces": 56,
     "ai-assisted": 8,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 263,
+  "count": 264,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -1031,6 +1031,30 @@
       "path": "examples/advanced/maze-task/config.yaml",
       "run": "potato start examples/advanced/maze-task/config.yaml -p 8000",
       "task_name": "Maze task"
+    },
+    {
+      "annotation_types": [
+        "multiselect",
+        "radio"
+      ],
+      "category": "advanced",
+      "config_keys": [
+        "phases",
+        "training"
+      ],
+      "data_files": [
+        "data/reviews.json"
+      ],
+      "description": "",
+      "dir": "examples/advanced/mcp-agent-annotator",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "mcp-agent-annotator",
+      "path": "examples/advanced/mcp-agent-annotator/config.yaml",
+      "run": "potato start examples/advanced/mcp-agent-annotator/config.yaml -p 8000",
+      "task_name": "Product Review Sentiment (MCP agent demo)"
     },
     {
       "annotation_types": [

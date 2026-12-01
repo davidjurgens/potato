@@ -1868,6 +1868,16 @@ def register():
         logger.warning("Missing username or password")
         return _register_error("Username and password are required")
 
+    # A declared machine annotator's id names the machine, not an account a
+    # person may claim. Registering it would let that person record answers,
+    # and adjudications, that the study counts as the machine's, and share
+    # the state the machine's MCP token writes to.
+    from potato.annotator_origin import parse_machine_annotators
+    if username in parse_machine_annotators(config):
+        logger.warning("Refused registration for '%s': it is a declared "
+                       "machine annotator", username)
+        return _register_error("That username is reserved on this task.")
+
     # Register the user with the authenticator
     logger.debug("Adding user to authenticator...")
     user_authenticator = UserAuthenticator.get_instance()
@@ -12341,6 +12351,17 @@ def configure_routes(flask_app, app_config):
             app.register_blueprint(review_bp)
         except ImportError:
             pass
+
+    # The MCP control surface (/api/mcp/* and /mcp). Config-gated, and
+    # refused under debug unless mcp.allow_debug is set. Also registered from
+    # flask_server.configure_app(); register_mcp_routes() is idempotent, and
+    # registering here too is what lets the in-process test server and every
+    # create_app() path serve it.
+    try:
+        from potato.mcp_server.routes import register_mcp_routes
+        register_mcp_routes(app, app_config)
+    except Exception as e:
+        logger.warning("Could not register the MCP control surface: %s", e)
 
     # Register the labeling engine's REST API if not already registered
     if 'labeling_engine' not in app.blueprints:

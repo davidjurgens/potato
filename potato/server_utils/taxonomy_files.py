@@ -141,7 +141,9 @@ def apply_taxonomy_files(config_data: Dict[str, Any], config_file_dir: str) -> N
                 f"annotation_schemes[{idx}]: give taxonomy or taxonomy_file, not both")
         rel = str(scheme["taxonomy_file"])
         candidates = [rel] if os.path.isabs(rel) else [os.path.join(b, rel) for b in (task_dir, config_file_dir)]
-        path = next((p for p in candidates if os.path.isfile(p)), None)
+        from potato.data_sources.credentials import outside_sealed_root
+        path = next((p for p in candidates
+                     if not outside_sealed_root(p) and os.path.isfile(p)), None)
         if path is None:
             raise ConfigValidationError(
                 f"annotation_schemes[{idx}].taxonomy_file: file not found: {rel}")

@@ -4,6 +4,120 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+Planned as 2.15.0: the MCP server, rebuilt. Agents can annotate a live study
+as declared machine annotators and run it as operators, over HTTP at `/mcp`
+with tokens or OAuth. The [release notes](docs/releasenotes/v2.15.0.md) list
+the breaking changes.
+
+```bash
+pip install --upgrade 'potato-annotation[mcp]'
+```
+
+### Changed (breaking)
+
+- **Agents record annotations only as declared machine annotators.**
+  `submit_annotation` no longer takes `username`. A token is bound to a
+  `machine_annotators` id with `potato mcp issue-token --machine-id`, and a
+  token without one cannot record annotations. Writes go through the
+  browser's own save path, so both the annotator and the item side are
+  updated, and agreement, MACE and IRT keep the machine apart from people.
+- **Every tool is named `potato__<method>`** on every transport. The `live_`
+  prefix is gone. `list_items` is now `search_items`, and operator tools take
+  `annotator` instead of `username`.
+- **The MCP server runs on the 2.x SDK.** The `mcp` extra needs `mcp>=2.3`
+  and Python 3.10. Potato itself still installs on 3.9.
+- **Operator tools show annotators as stable pseudonyms**
+  (`annotator_3f9a12c4`) unless `mcp.expose_usernames: true`.
+- **`mcp.tools` refuses at startup** a renamed tool, and a tool that records
+  annotations when no machine annotator is declared.
+
+### Added
+
+- `/mcp` in the study server: Streamable HTTP, stateless, with `tools/list`
+  filtered to what each credential can call. Turned off with
+  `mcp.http.enabled: false`.
+- OAuth 2.1 for remote connectors (`mcp.oauth`): an admin approves each
+  connection on a consent page and picks the machine annotator, role, tools
+  and lifetime. PKCE S256, client ID metadata documents, optional dynamic
+  registration, rotating refresh tokens whose reuse ends the grant, and a
+  grants page at `/admin/mcp/grants` with `potato mcp grants` and
+  `potato mcp revoke-grant`.
+- Machine annotators go through the study's phases. Consent and survey pages
+  are answered with `get_current_page` and `submit_page`, and training is
+  graded. `machine_annotators.phases` switches phase types off for machines,
+  and `show_when` on `participant.kind` shows a page only to machines or only
+  to people.
+- Annotator tools: `get_task_spec`, `get_current_page`, `submit_page`,
+  `get_next_item`, `get_annotations` and `propose_annotation`, which opens an
+  inline review form in clients that support MCP Apps. `submit_annotation`
+  validates every answer against its scheme, accepts spans, batches of up to
+  50 items and `dry_run`.
+- Operator tools: `search_items` (unannotated, disagreed, by annotator, by
+  machine label), `get_item_disagreement`, `get_annotator_quality`,
+  `engine_scheme_report`, and `adjudication_queue`, `adjudication_item` and
+  `adjudication_submit`. `get_agreement` adds machine-against-human agreement.
+- `validate_data` authoring tool; `render_task_screenshot` takes
+  `instance_id`; resource templates for one annotation type and one example.
+- Agent tokens take `--tools` and `--expires`. `potato mcp config` takes
+  `--client claude-code|claude-desktop|cursor|codex` and `--url`.
+- Per-credential rate limits (`mcp.rate_limit`), answering 429 with
+  `Retry-After`.
+- Item content comes back inside an `untrusted_item` object, and the server's
+  instructions tell the model to treat it as data.
+- Destructive tools ask for confirmation through the client's prompt where it
+  has one, and still accept `"confirm": true`.
+
+### Fixed
+
+- `add_items` with an id the study already had added the items before it and
+  then answered 500. It now checks every id first and adds nothing.
+
+### Security
+
+Found by an audit of the MCP surfaces before release. The first four affect
+2.14.x.
+
+- **Attention-check and gold items no longer carry their answer to the
+  annotation page.** The expected answer was copied into the item store with
+  the item, so the page's item data held it. Quality control keeps its own
+  copy and grades from that.
+- **A participant can no longer move themselves to another experimental
+  condition.** An answer posted under `condition.<factor>` replaced the
+  assigned level in `show_when`. Only a question the config declares may now
+  carry that name, and the same holds for the new `participant.kind`.
+- **`potato mcp connect` sends the token only to the study.** It followed
+  redirects with the `Authorization` header, so a sign-in gateway in front of
+  a study received the token. It now refuses redirects, and plain http other
+  than to localhost.
+- **`export_data` over MCP stays in the exports folder.** Exporter options
+  that name a path (`corpus_dir`, `synonyms`, `filename` with a folder) wrote
+  or read outside it. Those are refused, and so is publishing to the Hugging
+  Face Hub. The reply lists files relative to the exports folder, with
+  annotators pseudonymized.
+- `validate_config` at `/mcp` checks the YAML with the server's environment
+  sealed and without reading files it names. Expanding `${VAR}` would have
+  quoted the admin key back to any credential.
+- Authoring tools at `/mcp` are served only when named in `mcp.tools`, and a
+  credential's `--tools` limits them like any other tool.
+- A machine annotator gets items stripped as a browser does, training
+  questions without their answers, and proposes only for items it was given.
+- A credential's permissions come from its role only, never from a username
+  matching the token's name.
+- The OAuth consent page offers a signed-in user only roles whose permissions
+  they hold. Refresh requires `client_id`, a lowered `max_role` lowers live
+  grants, and `allowed_client_hosts` also closes dynamic registration.
+- A declared machine annotator's id cannot be registered as an account.
+- `/mcp` answers POST only; an open event stream held a server thread.
+- `potato deploy` leaves the MCP pseudonym key, agent tokens and call log
+  (`.mcp_state_key`, `mcp_tokens.json`, `mcp_audit.jsonl`) out of bundles,
+  images and Space repositories, so a token issued against a local copy does
+  not open the deployed study.
+- `validate_config` at `/mcp` refuses YAML anchors and configs over 512 KB.
+  Nested aliases a few hundred bytes long ran the server out of memory.
+- The OAuth sign-in slows repeated wrong admin keys, client metadata fetches
+  have a 10 second wall clock, dynamic registration is capped per address, and
+  6to4, Teredo and site-local IPv6 forms of blocked addresses are blocked.
+
 ## [2.14.2] - MCP SDK Version Fix
 
 Fixes the MCP server, which crashed on start in a fresh

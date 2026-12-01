@@ -881,7 +881,12 @@ class UserStateManager:
         else:
             phase, page, skipped = self._next_flow_step(user_state)
             for skipped_phase, skipped_page in skipped:
-                phase_flow.record_skip(user_state, skipped_phase, skipped_page)
+                reason = ("machine_annotator"
+                          if phase_flow.machine_skips_phase(
+                              self.config, user_state, skipped_phase)
+                          else None)
+                phase_flow.record_skip(user_state, skipped_phase, skipped_page,
+                                       reason=reason)
         user_state.advance_to_phase(phase, page)
 
         # A skip or screen-out is part of the study record, and most callers
@@ -1058,10 +1063,12 @@ class UserStateManager:
         return None
 
     def _step_visible(self, user_state, step, answers) -> bool:
-        from potato.server_utils.phase_flow import page_visible
+        from potato.server_utils.phase_flow import machine_skips_phase, page_visible
         phase, page = step
         if phase == UserPhase.ANNOTATION or page is None:
             return True
+        if machine_skips_phase(self.config, user_state, phase):
+            return False
         return page_visible(self.config, user_state, page, answers)
 
     def _next_flow_step(self, user_state):

@@ -6600,6 +6600,17 @@
           "description": "Read the roster and record declared participants as machines",
           "type": "boolean"
         },
+        "phases": {
+          "description": "Which phase pages machine annotators go through. By default they see every page a person sees and are graded in training. Set consent, prestudy, instructions, training or poststudy to false to skip that phase for machines; use show_when on participant.kind to add pages only machines (or only people) see",
+          "examples": [
+            {
+              "consent": false,
+              "instructions": false,
+              "training": true
+            }
+          ],
+          "type": "object"
+        },
         "require_declaration": {
           "default": false,
           "description": "Refuse annotations from an undeclared machine. Off by default, and turning it on adds a check to the login routes",
@@ -6685,6 +6696,18 @@
           "description": "Permit the MCP surface on a debug server. Off by default: debug opens admin pages without a key to requests from this machine, and a tunnel or proxy on it that adds no forwarding header passes every caller through as local",
           "type": "boolean"
         },
+        "app": {
+          "additionalProperties": true,
+          "description": "The inline review form that propose_annotation opens in clients that support MCP Apps",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Offer the review form. Off sends a text fallback asking the model to check with the person in chat",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
         "audit_log": {
           "default": "mcp_audit.jsonl",
           "description": "File recording every MCP call and refusal, one JSON object per line",
@@ -6703,12 +6726,99 @@
           "description": "Register the /api/mcp/* endpoints. Without this they do not exist",
           "type": "boolean"
         },
+        "expose_usernames": {
+          "default": false,
+          "description": "Show annotators' real usernames to operator tools. Off by default: each person appears as a stable pseudonym such as annotator_3f9a12c4, and tool arguments accept the pseudonym. Machine annotator ids are never hidden",
+          "type": "boolean"
+        },
+        "http": {
+          "additionalProperties": true,
+          "description": "The Streamable HTTP endpoint at /mcp inside the study server, for clients that connect by URL",
+          "properties": {
+            "allowed_hosts": {
+              "description": "Extra Host header values /mcp accepts. Setting this or public_url turns on DNS-rebinding protection",
+              "type": "array"
+            },
+            "allowed_origins": {
+              "description": "Origin header values /mcp accepts from browsers",
+              "type": "array"
+            },
+            "enabled": {
+              "default": true,
+              "description": "Serve /mcp when the MCP surface is on. Set false to keep only the /api/mcp/* JSON routes",
+              "type": "boolean"
+            },
+            "public_url": {
+              "description": "The study's external origin, such as https://study.example.org. Used in OAuth metadata and to turn on Host and Origin checks. Without it the request's Host header is used",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "oauth": {
+          "additionalProperties": true,
+          "description": "Let remote connectors such as Claude.ai sign in with OAuth 2.1. An admin approves each connection on a consent page and picks the machine annotator, role, tools and lifetime",
+          "properties": {
+            "access_token_minutes": {
+              "default": 60,
+              "description": "Access token lifetime. Connectors refresh it with a rotating refresh token until the grant expires or is revoked",
+              "type": "number"
+            },
+            "allow_dynamic_registration": {
+              "default": false,
+              "description": "Accept RFC 7591 dynamic client registration for connectors that do not publish a client ID metadata document. Registration grants nothing by itself; an admin still approves each connection",
+              "type": "boolean"
+            },
+            "allowed_client_hosts": {
+              "description": "Only accept connectors whose client ID metadata document is served from these hosts",
+              "examples": [
+                [
+                  "claude.ai"
+                ]
+              ],
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Serve the OAuth metadata, authorize, token and revoke endpoints",
+              "type": "boolean"
+            },
+            "max_grant_days": {
+              "default": 90,
+              "description": "Longest lifetime an admin can give a connection, in days",
+              "type": "number"
+            },
+            "max_role": {
+              "default": "annotator",
+              "description": "Highest role the consent page offers: annotator, adjudicator or admin",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "rate_limit": {
+          "additionalProperties": true,
+          "description": "Per-credential limits on MCP calls; over the limit answers 429 with Retry-After",
+          "properties": {
+            "calls_per_minute": {
+              "default": 600,
+              "description": "All tool calls",
+              "type": "number"
+            },
+            "writes_per_minute": {
+              "default": 120,
+              "description": "Calls to tools that change the study",
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
         "scope": {
-          "description": "Limits on what agents may touch, e.g. `users` to restrict which annotators they can act on",
+          "description": "Limits on what agents may touch, e.g. `users`, a list of usernames, to restrict which annotators they can act on",
           "type": "object"
         },
         "tools": {
-          "description": "Allowlist of tool names an agent may call. Empty grants nothing, and an unrecognized name fails at startup rather than warning",
+          "description": "Allowlist of tool names an agent may call, as bare method names (`get_next_item`; clients show them as `potato__get_next_item`). Empty grants nothing, and an unrecognized name fails at startup rather than warning. Tools that record annotations need a declared machine annotator. Authoring tools that take no path (`validate_config`, `list_examples`, ...) are served at /mcp only when named here",
           "type": "array"
         }
       },

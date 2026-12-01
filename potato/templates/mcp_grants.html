@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ task }} - MCP connections</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .grants-page { box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding: 2rem 1rem; }
+        .grants-page h1 { font-size: 1.35rem; font-weight: 600; color: var(--heading-color); margin: 0 0 .35rem; }
+        .grants-lede { color: var(--text-color); margin: 0 0 1.25rem; line-height: 1.6; }
+        .grants-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+        .grants-table { width: 100%; border-collapse: collapse; font-size: var(--text-dense); min-width: 720px; }
+        .grants-table th, .grants-table td { text-align: left; padding: .6rem .75rem;
+            border-bottom: 1px solid var(--border); vertical-align: top; }
+        .grants-table th { font-weight: 600; background: var(--light-bg); }
+        .grants-table tr:last-child td { border-bottom: 0; }
+        .grants-muted { color: var(--muted-foreground, #6b7280); }
+        .grants-tools { max-width: 280px; overflow-wrap: anywhere; }
+        .grants-nowrap { white-space: nowrap; }
+        .grants-revoke { font: inherit; font-size: .85rem; padding: .35rem .8rem; cursor: pointer;
+            border-radius: var(--radius); border: 1px solid var(--destructive, #b91c1c);
+            background: transparent; color: var(--destructive, #b91c1c); }
+        .grants-revoke:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+        .grants-empty { padding: 1.25rem; color: var(--muted-foreground, #6b7280); }
+        .grants-notice { padding: .7rem .9rem; border-radius: var(--radius); background: var(--light-bg);
+            margin: 0 0 1rem; }
+    </style>
+</head>
+<body>
+<main class="grants-page">
+    <h1>MCP connections</h1>
+    <p class="grants-lede">Assistants an admin has connected to this study through OAuth. Agent tokens issued with <code>potato mcp issue-token</code> are listed by <code>potato mcp tokens</code> instead.</p>
+    {% if not enabled %}
+    <p class="grants-notice">OAuth is off for this study. Set <code>mcp.oauth.enabled: true</code> to let connectors such as Claude.ai sign in.</p>
+    {% endif %}
+    {% if request.args.get('revoked') %}
+    <p class="grants-notice" role="status">Revoked {{ request.args.get('revoked') }}. Its tokens stopped working immediately.</p>
+    {% endif %}
+    <div class="grants-scroll" tabindex="0" aria-label="Connections">
+    {% if grants %}
+    <table class="grants-table">
+        <thead><tr><th scope="col">Connector</th><th scope="col">Writes as</th><th scope="col">Role</th>
+            <th scope="col">Tools</th><th scope="col">Granted</th><th scope="col">Last used</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+        {% for g in grants %}
+        <tr>
+            <td>{{ g.client_name }}<div class="grants-muted">{{ g.grant_id }}</div></td>
+            <td class="grants-nowrap">{{ g.machine_id or "nobody" }}</td>
+            <td>{{ g.role }}</td>
+            <td class="grants-tools">{{ (g.tools or [])|join(", ") }}</td>
+            <td class="grants-nowrap">{{ g.created_display }}</td>
+            <td class="grants-nowrap">{{ g.last_used_display }}</td>
+            <td class="grants-nowrap">{{ g.expires_display }}</td>
+            <td>{% if g.revoked_at %}revoked{% else %}active{% endif %}</td>
+            <td>{% if not g.revoked_at %}
+                <form method="post" action="{{ request.path }}/{{ g.grant_id }}/revoke">
+                    <input type="hidden" name="nonce" value="{{ nonce }}">
+                    <button type="submit" class="grants-revoke">Revoke</button>
+                </form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="grants-empty">No assistant has been connected yet.</p>
+    {% endif %}
+    </div>
+</main>
+</body>
+</html>

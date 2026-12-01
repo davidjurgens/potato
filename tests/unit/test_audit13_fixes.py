@@ -493,10 +493,19 @@ def test_a_list_valued_display_option_must_be_a_list():
                               {"pane_labels": ["A", "B", "C"]}, "f[0]")
 
 
-def test_the_mcp_refusal_names_the_command_that_creates_a_token():
-    import inspect
+def test_the_mcp_refusal_names_the_command_that_creates_a_token(tmp_path):
+    from flask import Flask
 
-    from potato.mcp_server import routes
+    from potato.mcp_server.routes import mcp_bp
 
-    src = inspect.getsource(routes)
-    assert src.count("potato mcp issue-token") >= 2
+    app = Flask(__name__)
+    app.config["mcp_task_config"] = {"task_dir": str(tmp_path), "mcp": {
+        "enabled": True, "tools": ["get_status"],
+        "audit_log": str(tmp_path / "audit.jsonl")}}
+    app.register_blueprint(mcp_bp)
+    client = app.test_client()
+    for response in (client.get("/api/mcp/manifest"),
+                     client.post("/api/mcp/tools/get_status", json={})):
+        assert response.status_code == 401
+        assert "potato mcp issue-token" in response.get_json()["error"]
+        assert response.headers["WWW-Authenticate"].startswith("Bearer")

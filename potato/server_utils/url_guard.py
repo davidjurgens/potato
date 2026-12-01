@@ -31,7 +31,8 @@ What this adds over the strongest of the three:
 import ipaddress
 import logging
 import socket
-from typing import List, Optional, Tuple
+import threading
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlparse, urlunparse
 
 logger = logging.getLogger(__name__)
@@ -67,6 +68,20 @@ def _ip_is_blocked(ip_str: str) -> Optional[str]:
     # own terms; ::ffff:127.0.0.1 is loopback however it is spelled.
     if getattr(ip, "ipv4_mapped", None) is not None:
         ip = ip.ipv4_mapped
+    # 6to4 (2002::/16) and Teredo (2001::/32) also carry a v4 address, and a
+    # host that routes them reaches it: 2002:7f00:1:: is 127.0.0.1.
+    if getattr(ip, "sixtofour", None) is not None:
+        embedded = _ip_is_blocked(str(ip.sixtofour))
+        if embedded:
+            return "6to4 address for a " + embedded
+    if getattr(ip, "teredo", None) is not None:
+        for part in ip.teredo:
+            embedded = _ip_is_blocked(str(part))
+            if embedded:
+                return "Teredo address for a " + embedded
+    if ip.version == 6 and ip in ipaddress.ip_network("fec0::/10"):
+        # Deprecated site-local, still routed inside some networks.
+        return "site-local address"
 
     if ip.is_loopback:
         return "loopback address"
@@ -181,22 +196,63 @@ def validate_url(url: str, allowlist: Optional[List[str]] = None):
     return parsed, resolve_public_addresses(hostname, port)
 
 
-def _pinned_host_adapter(hostname: str):
-    """An https adapter for a URL whose host is a pinned IP.
+#: The caller's `on_socket` for a fetch running on this thread (see fetch).
+_SOCKET_WATCH = threading.local()
+_WATCHED_POOLS: Dict[str, Any] = {}
 
-    urllib3 takes SNI and the name to verify from the URL unless told
-    otherwise, so a pinned fetch used to send no SNI (servers that need it
-    fail the handshake, which is most CDNs) and ran with verification off.
-    """
+
+def _watched_pool_classes() -> Dict[str, Any]:
+    """urllib3 pool classes whose connections report each new socket to the
+    fetch running on their thread, before any TLS handshake."""
+    if _WATCHED_POOLS:
+        return _WATCHED_POOLS
+    from urllib3.connection import HTTPConnection, HTTPSConnection
+    from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+
+    def watched(conn_cls):
+        class Watched(conn_cls):
+            def _new_conn(self):
+                sock = super()._new_conn()
+                report = getattr(_SOCKET_WATCH, "on_socket", None)
+                if report is not None:
+                    report(sock)
+                return sock
+        return Watched
+
+    class WatchedHTTPPool(HTTPConnectionPool):
+        ConnectionCls = watched(HTTPConnection)
+
+    class WatchedHTTPSPool(HTTPSConnectionPool):
+        ConnectionCls = watched(HTTPSConnection)
+
+    _WATCHED_POOLS.update({"http": WatchedHTTPPool, "https": WatchedHTTPSPool})
+    return _WATCHED_POOLS
+
+
+def _watched_adapter(hostname: Optional[str] = None):
+    """A requests adapter whose sockets are reported to `on_socket`. With
+    `hostname`, it is the https adapter for a pinned IP: urllib3 takes SNI
+    and the name to verify from the URL unless told otherwise, so a pinned
+    fetch used to send no SNI (servers that need it fail the handshake,
+    which is most CDNs) and ran with verification off."""
     from requests.adapters import HTTPAdapter
 
     class Adapter(HTTPAdapter):
         def init_poolmanager(self, *args, **kwargs):
-            kwargs["server_hostname"] = hostname
-            kwargs["assert_hostname"] = hostname
+            if hostname:
+                kwargs["server_hostname"] = hostname
+                kwargs["assert_hostname"] = hostname
             super().init_poolmanager(*args, **kwargs)
+            try:
+                self.poolmanager.pool_classes_by_scheme = dict(_watched_pool_classes())
+            except Exception:  # noqa: BLE001 - an unwatched fetch still works
+                pass
 
     return Adapter()
+
+
+def _pinned_host_adapter(hostname: str):
+    return _watched_adapter(hostname)
 
 
 def fetch(url: str, *, headers: Optional[dict] = None,
@@ -204,12 +260,16 @@ def fetch(url: str, *, headers: Optional[dict] = None,
           max_bytes: int = DEFAULT_MAX_BYTES,
           allowlist: Optional[List[str]] = None,
           stream: bool = False,
-          method: str = "GET"):
+          method: str = "GET",
+          on_socket: Optional[Callable[[Any], None]] = None):
     """Fetch ``url`` with SSRF protection, following redirects safely.
 
     Returns the ``requests`` response. Redirects are followed one hop at a time
     with every hop re-validated, because the caller's URL being safe says
     nothing about where it points.
+
+    ``on_socket`` is called with each socket as it is opened, so a caller
+    enforcing a deadline can shut it down even before the headers arrive.
 
     ``response.url`` is the final URL by hostname, not the pinned address the
     connection used, so a caller can resolve the page's relative links
@@ -231,6 +291,9 @@ def fetch(url: str, *, headers: Optional[dict] = None,
         current = urlunparse(parsed._replace(netloc=_host_header(parsed)))
         request_headers = dict(headers or {})
         session = requests.Session()
+        if on_socket is not None:
+            session.mount("http://", _watched_adapter())
+            session.mount("https://", _watched_adapter())
         if addresses:
             family, addr = addresses[0]
             netloc_host = "[%s]" % addr if family == socket.AF_INET6 else addr
@@ -243,6 +306,7 @@ def fetch(url: str, *, headers: Optional[dict] = None,
         else:
             pinned = current
 
+        _SOCKET_WATCH.on_socket = on_socket
         try:
             response = session.request(
                 method, pinned, headers=request_headers, timeout=timeout,
@@ -251,6 +315,8 @@ def fetch(url: str, *, headers: Optional[dict] = None,
         except Exception:
             session.close()
             raise
+        finally:
+            _SOCKET_WATCH.on_socket = None
 
         if response.is_redirect or response.is_permanent_redirect:
             location = response.headers.get("Location")
@@ -295,17 +361,26 @@ def _enforce_size(response, max_bytes: int) -> None:
         )
 
 
-def read_capped(response, max_bytes: int = DEFAULT_MAX_BYTES) -> bytes:
+def read_capped(response, max_bytes: int = DEFAULT_MAX_BYTES,
+                deadline: Optional[float] = None) -> bytes:
     """Read a streamed response, stopping at ``max_bytes``.
 
     Content-Length is a claim, not a measurement, so the cap is enforced again
-    while reading.
+    while reading. ``deadline`` bounds the whole read in seconds: the request
+    timeout applies to each socket read, so a server sending a byte every few
+    seconds could otherwise hold the caller for hours.
     """
+    import time
+
+    started = time.monotonic()
     chunks, total = [], 0
-    for chunk in response.iter_content(chunk_size=64 * 1024):
+    for chunk in response.iter_content(chunk_size=8 * 1024 if deadline else 64 * 1024):
         total += len(chunk)
         if total > max_bytes:
             response.close()
             raise URLNotAllowed("response exceeded the %d byte limit" % max_bytes)
+        if deadline is not None and time.monotonic() - started > deadline:
+            response.close()
+            raise URLNotAllowed("response took longer than %g s" % deadline)
         chunks.append(chunk)
     return b"".join(chunks)

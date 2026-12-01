@@ -96,6 +96,13 @@ class TestCommon:
         (repo / ".gitignore").write_text(".potato/\nadmin_api_key.txt\n"
                                          "annotation_output/\n*.sqlite\n")
         result = generate(config_of(repo), "heroku", backup(), name="pilot")
+        # The MCP pseudonym key reverses every annotator_... stand-in.
+        assert any("not in .gitignore" in n and ".mcp_state_key" in n
+                   for n in result.notes)
+        (repo / ".gitignore").write_text(".potato/\nadmin_api_key.txt\n"
+                                         ".mcp_state_key\nmcp_tokens.json\n"
+                                         "annotation_output/\n*.sqlite\n")
+        result = generate(config_of(repo), "heroku", backup(), name="pilot")
         assert not any("not in .gitignore" in n for n in result.notes)
 
 

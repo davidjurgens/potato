@@ -56,7 +56,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 80 annotation types and 31 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 589 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 573 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -271,7 +271,7 @@ over prose when writing a config or calling the API.
 - [Simulator](tools/simulator.md) - Annotation simulation tool
 - [Import CLI](tools/import_cli.md) - Turn an existing annotation dataset into a runnable project
 - [Importing Surveys](tools/survey_import.md) - Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas questionnaires as survey pages
-- [MCP Server](tools/mcp_server.md) - Lets coding agents list types, validate configs and build tasks
+- [MCP Server](tools/mcp_server.md) - Lets coding agents build tasks, annotate a live study as machine annotators, and operate it
 - [API Reference](api-reference/api_reference.md) - REST API endpoints documentation
 
 ## Productivity Features
@@ -280,6 +280,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.15.0](releasenotes/v2.15.0.md) - MCP: Agents as Machine Annotators, Operators and Remote Connectors
 - [v2.14.2](releasenotes/v2.14.2.md) - MCP SDK Version Fix
 - [v2.14.1](releasenotes/v2.14.1.md) - Security Fixes, Collaborative Sessions and Keyboard Shortcuts
 - [v2.14.0](releasenotes/v2.14.0.md) - Model Training: 38 Trainers, GPU Servers and SLURM

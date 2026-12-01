@@ -138,53 +138,39 @@ class TestVisionResolvesLocalMedia:
 # MCP stored "text_box" as the label name for every scalar answer.
 
 class TestMcpScalarLabelName:
-    @pytest.fixture
-    def app_context(self):
-        from flask import Flask
-        from potato.server_utils.config_module import config
-        previous = dict(config)
-        config.clear()
-        config.update({"annotation_schemes": [
-            {"name": "disposition", "annotation_type": "radio",
-             "labels": ["Bug", "Feature request"]},
-            {"name": "notes", "annotation_type": "text"},
-        ]})
-        app = Flask(__name__)
-        with app.test_request_context():
-            yield
-        config.clear()
-        config.update(previous)
+    """Answers are now shaped by potato/mcp_server/answer_shapes.py into the
+    `/updateinstance` body a browser sends; the name/value per type is what
+    the browser stores."""
 
-    def test_a_chosen_label_is_stored_the_way_a_browser_stores_it(self, app_context):
-        from potato.mcp_server.routes import _resolve_scalar_label
-        resolved, refusal = _resolve_scalar_label("disposition", "Feature request")
-        assert refusal is None
+    SCHEMES = {
+        "disposition": {"name": "disposition", "annotation_type": "radio",
+                        "labels": ["Bug", "Feature request"]},
+        "notes": {"name": "notes", "annotation_type": "text"},
+    }
+
+    def test_a_chosen_label_is_stored_the_way_a_browser_stores_it(self):
+        from potato.mcp_server.answer_shapes import build_payload
+        annotations, _ = build_payload(self.SCHEMES, {"disposition": "Feature request"})
         # Browser: {Label("disposition", "Feature request"): "Feature request"}
-        assert resolved == ("Feature request", "Feature request")
+        assert annotations == {"disposition:::Feature request": "Feature request"}
 
-    def test_a_value_that_names_no_label_is_refused(self, app_context):
-        from potato.mcp_server.routes import _resolve_scalar_label
-        resolved, refusal = _resolve_scalar_label("disposition", "Fix")
-        assert resolved is None
-        assert refusal is not None and refusal[1] == 400
-        message = refusal[0].get_json()["error"]
-        assert "Feature request" in message, "the refusal must name the valid labels"
+    def test_a_value_that_names_no_label_is_refused(self):
+        from potato.mcp_server.answer_shapes import AnswerError, build_payload
+        with pytest.raises(AnswerError) as excinfo:
+            build_payload(self.SCHEMES, {"disposition": "Fix"})
+        assert "Feature request" in str(excinfo.value), \
+            "the refusal must name the valid labels"
 
-    def test_free_text_still_uses_text_box(self, app_context):
-        from potato.mcp_server.routes import _resolve_scalar_label
-        resolved, refusal = _resolve_scalar_label("notes", "some prose")
-        assert refusal is None
-        assert resolved == ("text_box", "some prose")
+    def test_free_text_still_uses_text_box(self):
+        from potato.mcp_server.answer_shapes import build_payload
+        annotations, _ = build_payload(self.SCHEMES, {"notes": "some prose"})
+        assert annotations == {"notes:::text_box": "some prose"}
 
 
 # --------------------------------------------------------------- finding 5 --
-class TestMcpPhaseRouting:
-    def test_a_submission_outside_the_annotation_phase_is_refused(self):
-        source = _read("potato/mcp_server/routes.py")
-        assert "phase != UserPhase.ANNOTATION" in source
-        assert "has nowhere" in source
-        # And it is a refusal, not a success.
-        assert "409," in source
+# A submission outside the annotation phase is refused with a 409: asserted
+# against a running server in tests/server/test_mcp_agent_annotator.py
+# (test_the_walk_from_consent_to_the_first_item).
 
 
 # --------------------------------------------------------------- finding 6 --

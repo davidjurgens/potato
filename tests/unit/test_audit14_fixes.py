@@ -156,18 +156,48 @@ class TestSessionGate:
 # MCP submit_annotation writes typed objects.
 
 class TestMcpSubmitAnnotation:
-    def test_it_uses_the_typed_accessors(self):
-        with open("potato/mcp_server/routes.py", encoding="utf-8") as f:
-            source = f.read()
-        assert "state.add_label_annotation(" in source
-        assert "state.add_span_annotation(" in source
-        assert "state.set_annotation(\n        instance_id,\n        annotations," not in source
+    """The write itself now goes through /updateinstance as the machine
+    annotator; tests/server/test_mcp_agent_annotator.py asserts both sides.
+    What stays here is that every outcome lands in the audit log."""
 
-    def test_the_audit_log_records_outcomes(self):
-        with open("potato/mcp_server/routes.py", encoding="utf-8") as f:
-            source = f.read()
-        assert 'audit("error"' in source
-        assert 'audit("refused"' in source
+    @pytest.fixture
+    def surface(self, tmp_path, monkeypatch):
+        from flask import Flask
+
+        from potato.mcp_server import live_handlers
+        from potato.mcp_server.routes import mcp_bp
+        from potato.server_utils.agent_tokens import issue_token
+
+        config = {"annotation_task_name": "T", "task_dir": str(tmp_path),
+                  "mcp": {"enabled": True, "tools": ["get_status", "get_item"],
+                          "audit_log": str(tmp_path / "audit.jsonl")}}
+        app = Flask(__name__)
+        app.config["mcp_task_config"] = config
+        app.register_blueprint(mcp_bp)
+        token = issue_token("agent", role="admin", config=config)
+        return app.test_client(), token, tmp_path / "audit.jsonl", live_handlers
+
+    def _events(self, path):
+        import json
+        return [json.loads(line)["event"] for line in path.read_text().splitlines()]
+
+    def test_the_audit_log_records_a_refusal(self, surface):
+        client, token, log, _ = surface
+        r = client.post("/api/mcp/tools/get_item", json={},
+                        headers={"Authorization": f"Bearer {token}"})
+        assert r.status_code == 400
+        assert self._events(log)[-2:] == ["call", "refused"]
+
+    def test_the_audit_log_records_an_error(self, surface, monkeypatch):
+        client, token, log, live_handlers = surface
+
+        def boom(principal, args):
+            raise RuntimeError("kaput")
+        monkeypatch.setitem(live_handlers.HANDLERS, "get_status", boom)
+        r = client.post("/api/mcp/tools/get_status", json={},
+                        headers={"Authorization": f"Bearer {token}"})
+        assert r.status_code == 500
+        assert self._events(log)[-2:] == ["call", "error"]
 
 
 # --------------------------------------------------------------- finding 5 --
@@ -180,40 +210,37 @@ class TestMcpToolSchemas:
         assert "parameters" in described["get_item"]
         assert [p["name"] for p in described["get_item"]["parameters"]] == ["instance_id"]
         assert described["get_item"]["parameters"][0]["required"] is True
-        limits = {p["name"] for p in described["list_items"]["parameters"]}
-        assert limits == {"limit", "offset"}
+        paging = {p["name"] for p in described["search_items"]["parameters"]}
+        assert {"cursor", "limit"} <= paging
         assign = {p["name"] for p in described["assign_items"]["parameters"]}
         assert "max_instances" in assign and "instance_ids" not in assign
 
-    def test_the_forwarder_signature_matches_the_declaration(self):
-        pytest.importorskip("mcp")
+    def _listed(self, entries):
         import asyncio
-        from mcp.server.fastmcp import FastMCP
+        from mcp.server.mcpserver import MCPServer
         from potato.mcp_server.connect import PotatoClient, _register_forwarder
+
+        server = MCPServer("t")
+        client = PotatoClient("https://x", "tok")
+        for entry in entries:
+            _register_forwarder(server, client, entry)
+        return {t.name: t for t in asyncio.run(server.list_tools())}
+
+    def test_the_forwarder_signature_matches_the_declaration(self):
+        pytest.importorskip("mcp.server.mcpserver")
         from potato.mcp_server.live_tools import describe_tools
 
-        server = FastMCP("t")
-        client = PotatoClient("http://x", "tok")
-        for entry in describe_tools():
-            _register_forwarder(server, client, entry)
-        tools = asyncio.new_event_loop().run_until_complete(server.list_tools())
-        by_name = {t.name: t for t in tools}
-        props = by_name["live_get_item"].inputSchema["properties"]
-        assert "instance_id" in props and "arguments" not in props
-        assert by_name["live_get_item"].inputSchema["required"] == ["instance_id"]
+        by_name = self._listed(describe_tools())
+        schema = by_name["potato__get_item"].input_schema
+        assert "instance_id" in schema["properties"]
+        assert "arguments" not in schema["properties"]
+        assert schema["required"] == ["instance_id"]
 
     def test_an_older_instance_still_bridges(self):
         """No `parameters` key means an unupgraded server, not a tool with none."""
-        pytest.importorskip("mcp")
-        import asyncio
-        from mcp.server.fastmcp import FastMCP
-        from potato.mcp_server.connect import PotatoClient, _register_forwarder
-
-        server = FastMCP("t")
-        _register_forwarder(server, PotatoClient("http://x", "tok"),
-                            {"name": "get_item", "summary": "s"})
-        tool = asyncio.new_event_loop().run_until_complete(server.list_tools())[0]
-        assert "arguments" in tool.inputSchema["properties"]
+        pytest.importorskip("mcp.server.mcpserver")
+        tool = self._listed([{"name": "get_item", "summary": "s"}])["potato__get_item"]
+        assert "arguments" in tool.input_schema["properties"]
         assert "nested object" in tool.description
 
 

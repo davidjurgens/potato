@@ -16,10 +16,10 @@ alert_time_each_instance: 10000000
 training:
   enabled: true
   data_file: surveys/baseline.json
+  allow_retry: true
   passing_criteria:
     min_correct: 1
     max_mistakes: 10
-    allow_retry: true
 phases:
   order:
   - consent

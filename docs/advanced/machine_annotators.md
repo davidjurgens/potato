@@ -58,6 +58,10 @@ machine_annotators:
 | `tool`, `model`, `endpoint_type` | Which program produced the answers. |
 | `version`, `database_version`, `run_date` | Which *version* of it, and when. |
 
+A declared id is reserved: the registration page refuses it, so a person
+cannot create an account under a machine's id and have their answers counted
+as the machine's.
+
 Fill in the version fields. A benchmark of four genome annotation
 tools could not analyse how annotations drifted between releases because the
 prior annotation's date was never recorded: a re-run that finds 139 more
@@ -242,6 +246,53 @@ The simulator warns at startup when a model-backed strategy is selected,
 naming the ids that should be declared. It cannot fix the problem itself — the
 roster lives in the target server's config, not the simulator's.
 
+### From an agent over MCP
+
+An agent connected to the study's [MCP server](../tools/mcp_server.md)
+annotates as a declared machine annotator and nothing else. Issue its token with
+the id it should record under:
+
+```bash
+potato mcp issue-token --config config.yaml --name labeller \
+    --machine-id gpt4o_judge --expires 30d
+```
+
+A token without `--machine-id`, or bound to an id the config no longer
+declares, cannot record annotations. The agent never names a user.
+
+### Which pages a machine sees
+
+A machine annotator goes through the same phases a person does, unless the
+config says otherwise. Consent and survey pages are answered, and training is
+graded, so a model that fails qualification does not reach the annotation
+phase. To skip phase types for machines:
+
+```yaml
+machine_annotators:
+  enabled: true
+  phases:
+    consent: false
+    instructions: false
+    training: true
+  annotators: [...]
+```
+
+`consent`, `prestudy`, `instructions`, `training` and `poststudy` take `true`
+or `false`. Skipped pages are recorded in the participant's flow record with
+the reason `machine_annotator`.
+
+A page shown only to machines, or only to people, uses `show_when` on
+`participant.kind`, which is `human`, `llm` or `tool`:
+
+```yaml
+phases:
+  model_briefing:
+    type: instructions
+    file: model_briefing.jsonl
+    show_when:
+      - {schema: participant.kind, operator: equals, value: llm}
+```
+
 ## Requiring every participant to be declared
 
 By default an undeclared participant is treated as a person, which is what
@@ -338,6 +389,7 @@ the admin key `demo-admin-key` for the agreement report.
 
 ## Related
 
+- [MCP Server](../tools/mcp_server.md) — agents annotating a live study as machine annotators
 - [Heterogeneous Coverage](heterogeneous_coverage.md) — overlap samples, adaptive boost, and the agreement report
 - [Psychometrics](psychometrics.md) — the IRT model and adaptive routing
 - [MACE](mace.md) — competence estimation over human annotators

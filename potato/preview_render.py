@@ -504,6 +504,7 @@ def capture_task(
     wait_for: Optional[str] = None,
     port: Optional[int] = None,
     settle_ms: int = 1200,
+    instance_id: Optional[str] = None,
 ) -> CaptureResult:
     """Boot `config_file`, open it in a browser, and report what the browser saw.
 
@@ -519,6 +520,9 @@ def capture_task(
         port: Fixed port, otherwise one is found.
         settle_ms: How long to keep listening after the form appears, so
             errors thrown by late-initializing widgets are caught.
+        instance_id: On the annotation page, open this item rather than the
+            first one assigned. Honoured when the item is in the preview
+            user's queue, which in a debug boot is usually every item.
 
     Returns:
         CaptureResult. Never raises for the ordinary failures -- a missing
@@ -543,11 +547,12 @@ def capture_task(
             return pool.submit(
                 _capture_task_sync,
                 config_file, phase, out_path, width, height, wait_for, port,
-                settle_ms,
+                settle_ms, instance_id,
             ).result()
 
     return _capture_task_sync(
-        config_file, phase, out_path, width, height, wait_for, port, settle_ms
+        config_file, phase, out_path, width, height, wait_for, port, settle_ms,
+        instance_id,
     )
 
 
@@ -560,6 +565,7 @@ def _capture_task_sync(
     wait_for: str,
     port: Optional[int],
     settle_ms: int,
+    instance_id: Optional[str] = None,
 ) -> CaptureResult:
     """The body of capture_task, always on a thread with no running loop."""
     import asyncio
@@ -594,6 +600,10 @@ def _capture_task_sync(
         return CaptureResult(ok=False, message=message, server_log=startup_log)
 
     url = f"http://127.0.0.1:{chosen_port}{PHASE_ROUTES.get(phase, '/annotate')}"
+    if instance_id and phase == "annotation":
+        from urllib.parse import quote
+
+        url += "?instance_id=" + quote(str(instance_id), safe="")
 
     try:
         if not playwright_available():

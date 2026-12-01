@@ -94,8 +94,24 @@ class _WarningCollector(logging.Handler):
             self.other_warnings.append(msg)
 
 
-def validate_config_file(config_file: str) -> ValidationReport:
-    """Validate a single config file and return a structured report."""
+def validate_config_file(config_file: str, sealed: bool = False) -> ValidationReport:
+    """Validate a single config file and return a structured report.
+
+    `sealed` is for a config sent by someone other than the operator (the
+    `validate_config` tool over /mcp): ${VAR} references stay as written, no
+    file the config names outside its own directory is opened, and `task_dir`
+    is pinned to the config's directory. The caller puts the config alone in
+    an empty directory, so a remote caller learns nothing about the server's
+    environment or disk.
+    """
+    if not sealed:
+        return _validate_config_file(config_file, sealed=False)
+    from potato.data_sources.credentials import sealed_environment
+    with sealed_environment(root=os.path.dirname(os.path.abspath(config_file))):
+        return _validate_config_file(config_file, sealed=True)
+
+
+def _validate_config_file(config_file: str, sealed: bool) -> ValidationReport:
     report = ValidationReport(config_file=config_file, ok=True)
 
     # Existence and readability
@@ -128,6 +144,12 @@ def validate_config_file(config_file: str) -> ValidationReport:
             f"Config root must be a YAML mapping (got {type(config_data).__name__})"
         )
         return report
+
+    if sealed and config_data.get("task_dir") not in (None, ".", "./"):
+        report.notes.append(
+            "task_dir was checked as '.': this validator runs beside a live "
+            "study and does not look at directories on its disk.")
+        config_data["task_dir"] = "."
 
     # Capture unknown-key warnings while running the full validator
     logger = logging.getLogger("potato.server_utils.config_module")
@@ -184,7 +206,7 @@ def validate_config_file(config_file: str) -> ValidationReport:
     try:
         from potato.labeling_engine.config.translate import deprecation_warnings
         if isinstance(config_data, dict):
-            report.notes = deprecation_warnings(config_data)
+            report.notes.extend(deprecation_warnings(config_data))
     except Exception as e:  # noqa: BLE001 - advice must not fail the run
         report.notes = [f"Could not check for deprecated keys ({type(e).__name__}): {e}"]
     # Optional files the server merely shrugs off. Not fatal here either --

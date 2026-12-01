@@ -58,7 +58,9 @@ def resolve_select_label_files(schemes: Iterable[Tuple[str, Dict[str, Any]]],
             candidates = [rel]
         else:
             candidates = [os.path.join(base, rel) for base in (task_dir, config_file_dir) if base]
-        found = next((p for p in candidates if os.path.isfile(p)), None)
+        from potato.data_sources.credentials import outside_sealed_root
+        found = next((p for p in candidates
+                      if not outside_sealed_root(p) and os.path.isfile(p)), None)
         if found is None:
             raise ConfigValidationError(
                 f"{where}.labels: no label file at {rel!r} (looked in "

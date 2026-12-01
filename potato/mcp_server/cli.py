@@ -61,9 +61,9 @@ def cmd_tools(args) -> int:
     """
     from potato.mcp_server import tools_local as local
 
-    from potato.mcp_server.server import TOOL_DESCRIPTIONS
+    from potato.mcp_server.server import TOOL_DESCRIPTIONS, tool_name
 
-    tools = [(name, description.split("\n\n")[0])
+    tools = [(tool_name(name), description.split("\n\n")[0])
              for name, description in TOOL_DESCRIPTIONS.items()]
 
     if args.json:
@@ -72,30 +72,106 @@ def cmd_tools(args) -> int:
 
     print("Potato MCP tools:\n")
     for name, description in tools:
-        print(f"  {name:26} {description}")
+        print(f"  {name:34} {description}")
     print(f"\nRegistries behind them: {len(local.list_annotation_types())} annotation "
           f"types, {len(local.list_display_types())} display types, "
           f"{len(local.list_config_keys())} documented config keys.")
     return 0
 
 
+CLIENTS = ("claude-code", "claude-desktop", "cursor", "codex")
+
+
+def _toml_string(value: str) -> str:
+    return json.dumps(value)  # a JSON string is a valid TOML basic string
+
+
+def _client_block(client: str, name: str, *, command=None, args=None,
+                  url=None, token_env=None) -> str:
+    """The config text each client reads, for stdio or for a URL."""
+    if client == "codex":
+        lines = [f"[mcp_servers.{name}]"]
+        if url:
+            lines.append(f"url = {_toml_string(url)}")
+            if token_env:
+                lines.append(f"bearer_token_env_var = {_toml_string(token_env)}")
+        else:
+            lines.append(f"command = {_toml_string(command)}")
+            lines.append("args = [" + ", ".join(_toml_string(a) for a in args) + "]")
+        return "\n".join(lines)
+    entry: dict = {}
+    if url and client == "cursor":
+        entry = {"url": url}
+        if token_env:
+            entry["headers"] = {"Authorization": f"Bearer ${{env:{token_env}}}"}
+    elif url:
+        entry = {"type": "http", "url": url}
+        if token_env:
+            entry["headers"] = {"Authorization": f"Bearer ${{{token_env}}}"}
+    else:
+        entry = {"command": command, "args": args}
+    return json.dumps({"mcpServers": {name: entry}}, indent=2)
+
+
+_WHERE = {
+    "claude-code": ".mcp.json in the project (or `claude mcp add`)",
+    "claude-desktop": "claude_desktop_config.json (Settings > Developer > Edit Config)",
+    "cursor": ".cursor/mcp.json in the project, or ~/.cursor/mcp.json",
+    "codex": "~/.codex/config.toml",
+}
+
+
 def cmd_config(args) -> int:
     """Print a client config block for this machine."""
+    client = getattr(args, "client", None) or "claude-code"
+    url = getattr(args, "url", None)
+    token_env = "POTATO_AGENT_TOKEN"
+    if url:
+        from potato.mcp_server.connect import RemoteError, check_url
+
+        try:
+            check_url(url)
+        except RemoteError as e:
+            print(f"Warning: {e}", file=sys.stderr)
+    if url and client == "claude-desktop":
+        # Its config file starts local processes only; a remote server is a
+        # connector added by URL in the app, which signs in with OAuth. For a
+        # token instead, the stdio bridge forwards to the study.
+        base = url.rstrip("/")
+        if base.endswith("/mcp"):
+            base = base[:-len("/mcp")]
+        block = json.loads(_client_block(
+            client, "potato", command=sys.executable,
+            args=["-m", "potato", "mcp", "connect", "--url", base]))
+        block["mcpServers"]["potato"]["env"] = {token_env: "<token>"}
+        print(json.dumps(block, indent=2))
+        print(f"\nSave in {_WHERE[client]} and put a token from `potato mcp "
+              f"issue-token` in place of <token>. To sign in with OAuth instead, "
+              f"add {base}/mcp as a custom connector (Settings > Connectors); the "
+              f"study needs mcp.oauth turned on.", file=sys.stderr)
+        return 0
+    if url:
+        endpoint = url.rstrip("/")
+        if not endpoint.endswith("/mcp"):
+            endpoint += "/mcp"
+        print(_client_block(client, "potato", url=endpoint, token_env=token_env))
+        hint = (f"\nSave in {_WHERE[client]}. Set {token_env} to a token from "
+                f"`potato mcp issue-token`, or leave the header out and sign in "
+                f"with OAuth if the study turns on mcp.oauth.")
+        if client == "claude-code":
+            hint += (f"\nOr run:\n  claude mcp add --transport http potato {endpoint} "
+                     f"--header \"Authorization: Bearer ${token_env}\"")
+        print(hint, file=sys.stderr)
+        return 0
+
     root = os.path.realpath(args.root)
-    block = {
-        "mcpServers": {
-            "potato": {
-                "command": sys.executable,
-                "args": ["-m", "potato", "mcp", "serve", "--root", root],
-            }
-        }
-    }
-    print(json.dumps(block, indent=2))
-    print(
-        "\nClaude Code: save as .mcp.json in your project, or run\n"
-        f"  claude mcp add potato -- {sys.executable} -m potato mcp serve --root {root}",
-        file=sys.stderr,
-    )
+    cmd_args = ["-m", "potato", "mcp", "serve", "--root", root]
+    print(_client_block(client, "potato", command=sys.executable, args=cmd_args))
+    hint = f"\nSave in {_WHERE[client]}."
+    if client == "claude-code":
+        hint += ("\nOr run:\n  claude mcp add potato -- "
+                 f"{sys.executable} -m potato mcp serve --root {root}")
+    print(hint, file=sys.stderr)
     return 0
 
 
@@ -110,6 +186,9 @@ def cmd_connect(args) -> int:
         return 1
 
     token = args.token or os.environ.get("POTATO_AGENT_TOKEN")
+    if args.token:
+        print("Warning: --token is visible to other users of this machine in "
+              "the process list. Set POTATO_AGENT_TOKEN instead.", file=sys.stderr)
     if not token:
         print(
             "An agent token is required. Pass --token, or set "
@@ -156,15 +235,31 @@ def cmd_issue_token(args) -> int:
         return 1
 
     config = _load_task_config(args.config)
+    tools = None
+    if getattr(args, "tools", None):
+        tools = [t.strip() for t in args.tools.split(",") if t.strip()]
     try:
-        token = issue_token(args.name, role=args.role, note=args.note, config=config)
+        token = issue_token(args.name, role=args.role, note=args.note, config=config,
+                            machine_id=getattr(args, "machine_id", "") or "",
+                            tools=tools, expires_in=getattr(args, "expires", None))
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return 1
 
+    machine_id = getattr(args, "machine_id", "") or ""
     print(token)
+    writes = (f"Records annotations as the machine annotator {machine_id!r}."
+              if machine_id else
+              "Bound to no machine annotator, so it can read and operate but "
+              "cannot record annotations. Reissue with --machine-id to let it.")
+    limits = []
+    if tools:
+        limits.append(f"limited to {', '.join(tools)}")
+    if getattr(args, "expires", None):
+        limits.append(f"expires in {args.expires}")
     print(
-        f"\nIssued to {args.name!r} with the {args.role!r} role.\n"
+        f"\nIssued to {args.name!r} with the {args.role!r} role"
+        + (f", {'; '.join(limits)}" if limits else "") + f".\n{writes}\n"
         f"Recorded in {token_file_path(config)} as a hash -- this is the only "
         f"time the token itself is shown.\n\n"
         f"Use it as:  Authorization: Bearer {token[:8]}...",
@@ -174,7 +269,7 @@ def cmd_issue_token(args) -> int:
 
 
 def cmd_list_tokens(args) -> int:
-    from potato.server_utils.agent_tokens import list_tokens
+    from potato.server_utils.agent_tokens import TokenRecord, list_tokens
 
     config = _load_task_config(args.config)
     records = list_tokens(config)
@@ -185,11 +280,18 @@ def cmd_list_tokens(args) -> int:
     if not records:
         print("No agent tokens issued for this task.")
         return 0
-    print(f"{'NAME':24} {'ROLE':14} {'CREATED':22} STATUS")
+    print(f"{'NAME':20} {'ROLE':12} {'WRITES AS':16} {'CREATED':22} {'EXPIRES':22} STATUS")
     for record in records:
         status = "revoked" if record["revoked"] else "active"
-        print(f"{record['name']:24} {record['role']:14} {record['created']:22} {status}")
+        if status == "active" and TokenRecord(**record).is_expired():
+            status = "expired"
+        tools = record.get("tools")
+        print(f"{record['name']:20} {record['role']:12} "
+              f"{(record.get('machine_id') or '-'):16} {record['created']:22} "
+              f"{(record.get('expires') or 'never'):22} {status}"
+              + (f"  tools: {', '.join(tools)}" if tools else ""))
     return 0
+
 
 
 def cmd_revoke_token(args) -> int:
@@ -199,6 +301,47 @@ def cmd_revoke_token(args) -> int:
     count = revoke_token(args.name, config)
     print(f"Revoked {count} token(s) issued to {args.name!r}.")
     return 0 if count else 1
+
+
+def cmd_grants(args) -> int:
+    """List OAuth grants: the connectors an admin approved."""
+    from datetime import datetime, timezone
+
+    from potato.mcp_server import oauth_store
+
+    config = _load_task_config(args.config)
+    grants = oauth_store.list_grants(config, include_revoked=args.all)
+    if args.json:
+        print(json.dumps(grants, indent=2, default=str))
+        return 0
+    if not grants:
+        print("No OAuth connections." if not args.all else "No OAuth grants recorded.")
+        return 0
+
+    def day(ts):
+        return (datetime.fromtimestamp(float(ts), timezone.utc).strftime("%Y-%m-%d")
+                if ts else "never")
+
+    print(f"{'GRANT':20} {'CONNECTOR':24} {'WRITES AS':16} {'ROLE':12} "
+          f"{'LAST USED':11} {'EXPIRES':11} STATUS")
+    for g in grants:
+        status = "revoked" if g.get("revoked_at") else (
+            "active" if oauth_store.grant_is_live(g) else "expired")
+        print(f"{g['grant_id']:20} {str(g.get('client_name') or g['client_id'])[:24]:24} "
+              f"{(g.get('machine_id') or '-'):16} {g['role']:12} "
+              f"{day(g.get('last_used_at')):11} {day(g.get('expires_at')):11} {status}")
+    return 0
+
+
+def cmd_revoke_grant(args) -> int:
+    from potato.mcp_server import oauth_store
+
+    config = _load_task_config(args.config)
+    if oauth_store.revoke_grant(config, args.grant_id):
+        print(f"Revoked {args.grant_id}. Its tokens stopped working immediately.")
+        return 0
+    print(f"No active grant {args.grant_id!r}.", file=sys.stderr)
+    return 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -223,6 +366,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     config = sub.add_parser("config", help="Print a client config block")
     config.add_argument("--root", default=".", help="Project directory")
+    config.add_argument("--client", default="claude-code", choices=CLIENTS,
+                        help="Which client's format to print (default: claude-code)")
+    config.add_argument("--url", help="A running study's address, to connect "
+                        "over HTTP at <url>/mcp instead of running a local server")
     config.set_defaults(func=cmd_config)
 
     connect = sub.add_parser(
@@ -232,7 +379,8 @@ def build_parser() -> argparse.ArgumentParser:
     connect.add_argument("--url", required=True, help="Base URL of the instance")
     connect.add_argument(
         "--token",
-        help="Agent token (falls back to $POTATO_AGENT_TOKEN)",
+        help="Agent token. Prefer $POTATO_AGENT_TOKEN: a value given here "
+             "shows in the process list",
     )
     connect.add_argument(
         "--root", default=".",
@@ -252,6 +400,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Role the token carries (default: annotator)",
     )
     issue.add_argument("--note", default="", help="Free-text note")
+    issue.add_argument(
+        "--machine-id", default="",
+        help="Declared machine annotator (machine_annotators) the token records "
+             "annotations as. Without it the token cannot record annotations")
+    issue.add_argument(
+        "--tools", default="",
+        help="Comma-separated subset of mcp.tools this token may call")
+    issue.add_argument(
+        "--expires", default=None,
+        help="Lifetime such as 30d, 12h, 90m or 2w (default: never)")
     issue.set_defaults(func=cmd_issue_token)
 
     tokens = sub.add_parser("tokens", help="List agent tokens for a task")
@@ -263,6 +421,17 @@ def build_parser() -> argparse.ArgumentParser:
     revoke.add_argument("--config", required=True, help="Task config.yaml")
     revoke.add_argument("--name", required=True, help="Whose tokens to revoke")
     revoke.set_defaults(func=cmd_revoke_token)
+
+    grants = sub.add_parser("grants", help="List OAuth connections an admin approved")
+    grants.add_argument("--config", required=True, help="Task config.yaml")
+    grants.add_argument("--all", action="store_true", help="Include revoked grants")
+    grants.add_argument("--json", action="store_true", help="Emit JSON")
+    grants.set_defaults(func=cmd_grants)
+
+    revoke_grant = sub.add_parser("revoke-grant", help="End an OAuth connection")
+    revoke_grant.add_argument("--config", required=True, help="Task config.yaml")
+    revoke_grant.add_argument("grant_id", help="The grant id `potato mcp grants` shows")
+    revoke_grant.set_defaults(func=cmd_revoke_grant)
 
     return parser
 

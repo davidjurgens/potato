@@ -80,7 +80,8 @@ def _external(path: str, task_dir: str, external_dir: Optional[str]) -> str:
 # ---------------------------------------------------------------------------
 
 #: Never part of the study's definition: the server's own state, and secrets.
-_NOT_PROJECT_FILES = ("admin_api_key.txt",)
+_NOT_PROJECT_FILES = ("admin_api_key.txt", ".mcp_state_key", "mcp_tokens.json",
+                      "mcp_audit.jsonl")
 _NOT_PROJECT_SUFFIXES = (".sqlite", ".sqlite-wal", ".sqlite-shm", ".pyc")
 _MAX_REFERENCE_LENGTH = 1024
 

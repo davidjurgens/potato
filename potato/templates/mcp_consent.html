@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>{{ task }} - Connect an assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .consent-page { min-height: 100vh; display: flex; align-items: flex-start;
+            justify-content: center; background: var(--light-bg); padding: 2rem 1rem; }
+        .consent-card { box-sizing: border-box; background: var(--card, #fff);
+            border-radius: var(--radius); box-shadow: var(--box-shadow);
+            padding: 1.75rem; width: 100%; max-width: 560px; }
+        .consent-card h1 { font-size: 1.35rem; font-weight: 600; color: var(--heading-color);
+            margin: 0 0 .5rem; }
+        .consent-lede { color: var(--text-color); line-height: 1.6; margin: 0 0 1.25rem; }
+        .consent-facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem;
+            margin: 0 0 1.25rem; padding: .85rem 1rem; border: 1px solid var(--border);
+            border-radius: var(--radius); font-size: var(--text-dense); }
+        .consent-facts dt { color: var(--muted-foreground, #6b7280); }
+        .consent-facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 500; }
+        .consent-section { margin: 0 0 1.1rem; border: 0; padding: 0; }
+        .consent-section legend, .consent-label { font-weight: 600; margin-bottom: .4rem;
+            display: block; padding: 0; }
+        .consent-help { color: var(--muted-foreground, #6b7280); font-size: .875rem;
+            margin: .25rem 0 0; line-height: 1.5; }
+        .consent-input, .consent-select { box-sizing: border-box; width: 100%;
+            padding: .6rem .7rem; border: 1px solid var(--border); border-radius: var(--radius);
+            font: inherit; font-size: var(--text-dense); background: var(--background, #fff);
+            color: inherit; }
+        .consent-input:focus-visible, .consent-select:focus-visible,
+        .consent-tool input:focus-visible, .consent-actions button:focus-visible {
+            outline: 2px solid var(--ring); outline-offset: 2px; }
+        .consent-tools { display: grid; gap: .35rem; max-height: 280px; overflow: auto;
+            padding: .5rem; border: 1px solid var(--border); border-radius: var(--radius); }
+        .consent-tool { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem;
+            align-items: start; padding: .3rem .25rem; cursor: pointer; }
+        .consent-tool input { margin-top: .2rem; }
+        .consent-tool code { font-size: .85rem; }
+        .consent-tool span { grid-column: 2; color: var(--muted-foreground, #6b7280);
+            font-size: .82rem; line-height: 1.4; }
+        .consent-tool .consent-tool-head { grid-column: 2; grid-row: 1; color: inherit;
+            font-size: inherit; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+        .consent-tool .consent-tool-head em { margin-left: 0; }
+        .consent-tool input { grid-row: 1; }
+        .consent-tag { display: inline-block; margin-left: .35rem; padding: 0 .4rem;
+            border-radius: 999px; font-size: .72rem; font-weight: 600;
+            background: var(--destructive, #b91c1c); color: #fff; vertical-align: middle;
+            font-style: normal; }
+        .consent-role { display: inline-block; margin-left: .35rem; padding: 0 .4rem;
+            border-radius: 999px; font-size: .72rem; font-weight: 600; font-style: normal;
+            border: 1px solid var(--border); color: var(--muted-foreground, #6b7280);
+            vertical-align: middle; }
+        .consent-error { padding: .7rem .9rem; border-radius: var(--radius);
+            background: #fdecea; color: #8a1c1c; margin: 0 0 1rem; }
+        .consent-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; }
+        .consent-actions button { font: inherit; font-size: var(--text-dense); font-weight: 500;
+            padding: .65rem 1.3rem; border-radius: var(--radius); cursor: pointer;
+            border: 1px solid var(--border); background: var(--background, #fff); color: inherit; }
+        .consent-actions .consent-approve { background: var(--primary); border-color: var(--primary);
+            color: var(--primary-foreground); }
+        @media (max-width: 480px) {
+            .consent-page { padding: 1rem; }
+            .consent-card { padding: 1.1rem; }
+            .consent-facts { grid-template-columns: 1fr; }
+            .consent-actions button { flex: 1 1 100%; }
+        }
+    </style>
+</head>
+<body>
+<main class="consent-page">
+<div class="consent-card">
+{% if mode == "error" %}
+    <h1>This connection can't continue</h1>
+    <p class="consent-lede">{{ message }}</p>
+    <p class="consent-help">Nothing was granted. Close this window and try connecting again from the assistant.</p>
+{% else %}
+    <h1>Connect {{ client.client_name }} to {{ task }}?</h1>
+    <p class="consent-lede">An assistant is asking for access to this study's MCP tools. Only an admin can approve it, and you choose what it may do.</p>
+    <dl class="consent-facts">
+        <dt>Connector</dt><dd>{{ client.client_name }}</dd>
+        <dt>Identified by</dt><dd>{% if client_host %}{{ client_host }}{% else %}Nothing: it registered itself with this study, so its name is unverified{% endif %}</dd>
+        <dt>Returns to</dt><dd>{{ redirect_host }}</dd>
+    </dl>
+    {% if error %}<p class="consent-error" role="alert">{{ error }}</p>{% endif %}
+
+    {% if mode == "signin" %}
+    <form method="post" action="{{ action }}">
+        {% for key, value in params.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <label class="consent-label" for="admin_key">Admin API key</label>
+        <input class="consent-input" type="password" id="admin_key" name="admin_key"
+               autocomplete="off" required autofocus>
+        <p class="consent-help">The key is in <code>admin_api_key.txt</code> in the study's task directory, or set by <code>admin_api_key</code> in the config.</p>
+        <div class="consent-actions"><button type="submit" class="consent-approve">Sign in</button></div>
+    </form>
+    {% else %}
+    <form method="post" action="{{ action }}">
+        {% for key, value in params.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="nonce" value="{{ nonce }}">
+
+        <div class="consent-section">
+            <label class="consent-label" for="machine_id">Records annotations as</label>
+            <select class="consent-select" id="machine_id" name="machine_id">
+                <option value="">Nobody: read and operate only, no annotation writes</option>
+                {% for m in choices.machines %}
+                <option value="{{ m.id }}">{{ m.id }} ({{ m.kind }}{% if m.model %}, {{ m.model }}{% endif %})</option>
+                {% endfor %}
+            </select>
+            <p class="consent-help">A machine annotator declared under <code>machine_annotators</code>. Its answers are kept apart from people's in agreement and quality reports. It can never write as a person. With nobody chosen, tools marked as needing a machine annotator are left out of the grant.</p>
+        </div>
+
+        <div class="consent-section">
+            <label class="consent-label" for="role">Role</label>
+            <select class="consent-select" id="role" name="role">
+                {% for r in choices.roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+            </select>
+            <p class="consent-help">Some tools need a higher role, as marked below. A tool the chosen role can't use is left out of the grant. Roles above <code>mcp.oauth.max_role</code> are not offered.</p>
+        </div>
+
+        <fieldset class="consent-section">
+            <legend>Tools</legend>
+            <div class="consent-tools">
+            {% for t in choices.tools %}
+                <label class="consent-tool">
+                    <input type="checkbox" name="tools" value="{{ t.name }}" {% if not t.destructive %}checked{% endif %}>
+                    <span class="consent-tool-head"><code>{{ t.name }}</code>{% if t.destructive %}<em class="consent-tag">destroys work</em>{% endif %}{% if t.min_role and t.min_role != "annotator" %}<em class="consent-role">{{ t.min_role }} role</em>{% endif %}{% if t.writes %}<em class="consent-role">needs a machine annotator</em>{% endif %}</span>
+                    <span>{{ t.summary }}</span>
+                </label>
+            {% endfor %}
+            </div>
+        </fieldset>
+
+        <div class="consent-section">
+            <label class="consent-label" for="days">Access lasts (days)</label>
+            <input class="consent-input" type="number" id="days" name="days" min="1"
+                   max="{{ choices.max_days }}" value="{{ choices.default_days }}" required>
+            <p class="consent-help">Revoke it any time on the MCP grants page.</p>
+        </div>
+
+        {# Deny comes first. Enter in a field submits the form through its
+           first submit button (Chrome does so from a select as well, even
+           past a disabled one), and an accidental Enter granted access while
+           Allow came first. Now it denies. #}
+        <div class="consent-actions">
+            <button type="submit" name="decision" value="deny" formnovalidate>Deny</button>
+            <button type="submit" name="decision" value="approve" class="consent-approve">Allow</button>
+        </div>
+    </form>
+    {% endif %}
+{% endif %}
+</div>
+</main>
+</body>
+</html>

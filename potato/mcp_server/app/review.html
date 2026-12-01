@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potato review</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #1c1b19);
+    --fg: light-dark(#1d1b16, #ece8df);
+    --muted: light-dark(#6b6559, #a39d90);
+    --line: light-dark(#ddd6c8, #3a3731);
+    --accent: light-dark(#8a5a1f, #e0a95c);
+    --accent-fg: light-dark(#ffffff, #1c1b19);
+    --chip: light-dark(#f4efe5, #2a2824);
+    --ok: light-dark(#2f6b3a, #8fd19e);
+    --err: light-dark(#9b2c2c, #f29a9a);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px 16px; background: var(--bg); color: var(--fg);
+         font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
+       color: var(--muted); margin: 0 0 8px; }
+  .item { white-space: pre-wrap; word-break: break-word; background: var(--chip);
+          border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+          max-height: 220px; overflow: auto; margin-bottom: 12px; }
+  .rationale { color: var(--muted); font-style: italic; margin: -4px 0 12px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+  legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choices label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+                   border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+  .choices label:has(input:checked) { border-color: var(--accent); background: var(--chip); }
+  .choices input { margin: 0; accent-color: var(--accent); }
+  input[type="number"], textarea { width: 100%; font: inherit; color: inherit;
+        background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  textarea { min-height: 56px; resize: vertical; }
+  .note { color: var(--muted); font-size: 13px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  button { font: inherit; border-radius: 6px; padding: 7px 14px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  button:disabled { opacity: .55; cursor: default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #status { margin-top: 10px; min-height: 1.5em; }
+  #status.ok { color: var(--ok); }
+  #status.err { color: var(--err); }
+</style>
+</head>
+<body>
+<main id="root" aria-live="polite">
+  <p class="note">Waiting for the proposal...</p>
+</main>
+<script>
+(() => {
+  "use strict";
+  // Talks to the host over the MCP Apps postMessage bridge (JSON-RPC 2.0).
+  // Item text is set with textContent only: it is study data and may contain
+  // anything, markup included.
+  let nextId = 1;
+  const pending = new Map();
+  let proposal = null;
+
+  function send(method, params, isNotification) {
+    const msg = { jsonrpc: "2.0", method, params: params || {} };
+    if (isNotification) { window.parent.postMessage(msg, "*"); return Promise.resolve(); }
+    const id = nextId++;
+    msg.id = id;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage(msg, "*");
+    });
+  }
+
+  function el(tag, attrs, text) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === true) node.setAttribute(k, "");
+      else if (v !== false && v != null) node.setAttribute(k, String(v));
+    }
+    if (text != null) node.textContent = String(text);
+    return node;
+  }
+
+  function setStatus(text, kind) {
+    const status = document.getElementById("status");
+    if (!status) return;
+    status.textContent = text;
+    status.className = kind || "";
+  }
+
+  function reportSize() {
+    const h = Math.ceil(document.documentElement.scrollHeight);
+    send("ui/notifications/size-changed", { width: document.documentElement.scrollWidth, height: h }, true);
+  }
+
+  function control(scheme, value) {
+    const answer = scheme.answer || {};
+    const box = el("fieldset", { "data-scheme": scheme.name });
+    box.appendChild(el("legend", {}, scheme.question || scheme.name));
+    const id = (s) => "q-" + scheme.name.replace(/[^A-Za-z0-9_-]/g, "_") + "-" + s;
+    if (answer.kind === "one label" || answer.kind === "list of labels") {
+      const many = answer.kind === "list of labels";
+      const chosen = new Set(many ? (value || []) : (value == null ? [] : [value]));
+      const wrap = el("div", { class: "choices", role: many ? "group" : "radiogroup" });
+      (answer.labels || []).forEach((label, i) => {
+        const lab = el("label", { for: id(i) });
+        const input = el("input", { type: many ? "checkbox" : "radio", id: id(i),
+          name: "q-" + scheme.name, value: label, checked: chosen.has(label) });
+        lab.appendChild(input);
+        lab.appendChild(document.createTextNode(label));
+        wrap.appendChild(lab);
+      });
+      box.appendChild(wrap);
+    } else if (answer.kind === "integer") {
+      const wrap = el("div", { class: "choices", role: "radiogroup" });
+      for (let p = answer.min || 1; p <= (answer.max || 5); p++) {
+        const lab = el("label", { for: id(p) });
+        lab.appendChild(el("input", { type: "radio", id: id(p), name: "q-" + scheme.name,
+          value: p, checked: Number(value) === p }));
+        lab.appendChild(document.createTextNode(String(p)));
+        wrap.appendChild(lab);
+      }
+      box.appendChild(wrap);
+      if (answer.min_label || answer.max_label) {
+        box.appendChild(el("div", { class: "note" },
+          `${answer.min || 1} = ${answer.min_label || ""}, ${answer.max || 5} = ${answer.max_label || ""}`));
+      }
+    } else if (answer.kind === "number") {
+      box.appendChild(el("input", { type: "number", id: id("n"), "aria-label": scheme.name,
+        min: answer.min, max: answer.max, step: answer.step || "any",
+        value: value == null ? "" : value }));
+    } else if (answer.kind === "text") {
+      const area = el("textarea", { id: id("t"), "aria-label": scheme.name });
+      area.value = value == null ? "" : String(value);
+      box.appendChild(area);
+    } else {
+      box.appendChild(el("div", { class: "note" },
+        "Proposed: " + JSON.stringify(value) + " (edit this one in Potato)"));
+      box.dataset.readonly = "1";
+      box.dataset.value = JSON.stringify(value);
+    }
+    return box;
+  }
+
+  function readAnswers() {
+    const out = {};
+    for (const scheme of proposal.schemes) {
+      if (!scheme.writable && !(scheme.name in (proposal.proposal || {}))) continue;
+      const box = document.querySelector(`fieldset[data-scheme="${CSS.escape(scheme.name)}"]`);
+      if (!box) continue;
+      if (box.dataset.readonly) { out[scheme.name] = JSON.parse(box.dataset.value); continue; }
+      const kind = (scheme.answer || {}).kind;
+      if (kind === "list of labels") {
+        out[scheme.name] = [...box.querySelectorAll("input:checked")].map((i) => i.value);
+      } else if (kind === "one label") {
+        const picked = box.querySelector("input:checked");
+        if (picked) out[scheme.name] = picked.value;
+      } else if (kind === "integer") {
+        const picked = box.querySelector("input:checked");
+        if (picked) out[scheme.name] = Number(picked.value);
+      } else if (kind === "number") {
+        const v = box.querySelector("input").value;
+        if (v !== "") out[scheme.name] = Number(v);
+      } else if (kind === "text") {
+        const v = box.querySelector("textarea").value;
+        if (v !== "") out[scheme.name] = v;
+      }
+    }
+    return out;
+  }
+
+  function canonical(value) {
+    if (Array.isArray(value)) return value.map(canonical).map(JSON.stringify).sort();
+    if (value && typeof value === "object") {
+      return Object.keys(value).sort().map((k) => [k, canonical(value[k])]);
+    }
+    return value;
+  }
+
+  function same(a, b) {
+    return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+  }
+
+  async function submit(asProposed) {
+    const buttons = document.querySelectorAll("button");
+    buttons.forEach((b) => { b.disabled = true; });
+    setStatus("Saving...");
+    const answers = asProposed ? proposal.proposal : readAnswers();
+    // Corrected means the answer differs from the proposal, not that a box
+    // was touched: changing a choice and changing it back is a confirmation.
+    const status = asProposed || same(answers, proposal.proposal || {}) ? "confirmed" : "corrected";
+    try {
+      const result = await send("tools/call", {
+        name: "potato__submit_annotation",
+        arguments: {
+          instance_id: proposal.instance_id,
+          answers,
+          rationale: proposal.rationale || undefined,
+          review: { status },
+        },
+      });
+      const text = ((result && result.content) || []).map((c) => c.text || "").join(" ");
+      if (result && result.isError) throw new Error(text || "The study refused the answer");
+      setStatus(status === "confirmed" ? "Confirmed and saved." : "Correction saved.", "ok");
+      send("ui/update-model-context", { content: [{ type: "text",
+        text: `The person ${status} the answer to ${proposal.instance_id}: ${JSON.stringify(answers)}` }] }).catch(() => {});
+    } catch (e) {
+      setStatus(String(e.message || e), "err");
+      buttons.forEach((b) => { b.disabled = false; });
+    }
+    reportSize();
+  }
+
+  function render(data) {
+    proposal = data;
+    const root = document.getElementById("root");
+    root.replaceChildren();
+    root.appendChild(el("h1", {}, "Review item " + data.instance_id));
+    const text = data.untrusted_item && data.untrusted_item.text;
+    root.appendChild(el("div", { class: "item" }, text == null ? "(no text)" : text));
+    if (data.rationale) root.appendChild(el("p", { class: "rationale" }, data.rationale));
+    const form = el("form");
+    form.addEventListener("submit", (e) => { e.preventDefault(); submit(false); });
+    for (const scheme of data.schemes || []) {
+      if (scheme.display_only) continue;
+      const value = (data.proposal || {})[scheme.name];
+      if (!scheme.writable && value === undefined) continue;
+      form.appendChild(control(scheme, value));
+    }
+    const actions = el("div", { class: "actions" });
+    const confirm = el("button", { type: "button", class: "primary" }, "Confirm");
+    confirm.addEventListener("click", () => submit(true));
+    const save = el("button", { type: "submit" }, "Save my correction");
+    actions.appendChild(confirm);
+    actions.appendChild(save);
+    form.appendChild(actions);
+    root.appendChild(form);
+    root.appendChild(el("div", { id: "status", role: "status" }));
+    reportSize();
+  }
+
+  function fromResult(result) {
+    if (!result) return null;
+    if (result.structuredContent && result.structuredContent.instance_id) return result.structuredContent;
+    for (const c of result.content || []) {
+      if (c.type === "text") { try { return JSON.parse(c.text); } catch (_) { /* not JSON */ } }
+    }
+    return null;
+  }
+
+  function applyTheme(ctx) {
+    if (ctx && (ctx.theme === "light" || ctx.theme === "dark")) {
+      document.documentElement.dataset.theme = ctx.theme;
+    }
+  }
+
+  window.addEventListener("message", (event) => {
+    // Only the host that embedded this view speaks for Potato. Any other frame
+    // on the host page can reach this one, and a forged tool result would put
+    // its answers in front of the person's Confirm button.
+    if (event.source !== window.parent) return;
+    const msg = event.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id != null && pending.has(msg.id) && !msg.method) {
+      const p = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) p.reject(new Error(msg.error.message || "Host error"));
+      else p.resolve(msg.result);
+      return;
+    }
+    if (msg.method === "ui/notifications/tool-result") {
+      const data = fromResult(msg.params);
+      if (data) render(data);
+      else setStatus("The proposal could not be read.", "err");
+    } else if (msg.method === "ui/notifications/host-context-changed") {
+      applyTheme(msg.params);
+    } else if (msg.method === "ui/resource-teardown" && msg.id != null) {
+      window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+    }
+  });
+
+  const initParams = {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "potato-review", version: "1" },
+    appCapabilities: { availableDisplayModes: ["inline"] },
+  };
+  send("ui/initialize", initParams)
+    .catch(() => send("initialize", { protocolVersion: "2026-01-26", capabilities: {},
+                                      clientInfo: initParams.appInfo }))
+    .then((result) => {
+      applyTheme(result && result.hostContext);
+      return send("ui/notifications/initialized", {}, true);
+    })
+    .catch(() => {});
+  if (window.ResizeObserver) new ResizeObserver(reportSize).observe(document.body);
+})();
+</script>
+</body>
+</html>

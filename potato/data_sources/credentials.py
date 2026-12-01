@@ -8,9 +8,11 @@ Secure credential handling including:
 - Credential validation without logging sensitive values
 """
 
+import contextvars
 import logging
 import os
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -19,6 +21,53 @@ logger = logging.getLogger(__name__)
 
 # Pattern to match environment variable references: ${VAR_NAME}
 ENV_VAR_PATTERN = re.compile(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}')
+
+# Set while a config from someone other than the operator is being checked
+# (`validate_config` over HTTP). The server's environment holds its admin key
+# and provider keys; a ${VAR} in that config must stay the literal text, or a
+# validator error quoting the value hands the secret to the caller.
+_SEALED = contextvars.ContextVar("potato_environment_sealed", default=False)
+_SEALED_ROOT: contextvars.ContextVar = contextvars.ContextVar(
+    "potato_sealed_root", default=None)
+
+
+@contextmanager
+def sealed_environment(root: Optional[str] = None):
+    """Within this block ${VAR} references are not expanded, .env files are
+    not loaded, and `environment_sealed()` is true. With `root`, file lookups
+    that ask `outside_sealed_root()` treat anything outside it as absent."""
+    token = _SEALED.set(True)
+    root_token = _SEALED_ROOT.set(os.path.realpath(root) if root else None)
+    try:
+        yield
+    finally:
+        _SEALED_ROOT.reset(root_token)
+        _SEALED.reset(token)
+
+
+def outside_sealed_root(path: str) -> bool:
+    """True when the environment is sealed and `path` is not under its root.
+
+    A lookup that gets True answers as if the file were missing, so its
+    answer is the same whether or not the file exists.
+    """
+    if not _SEALED.get():
+        return False
+    root = _SEALED_ROOT.get()
+    if not root:
+        return True
+    real = os.path.realpath(os.path.abspath(path))
+    return not (real == root or real.startswith(root + os.sep))
+
+
+def environment_sealed() -> bool:
+    return _SEALED.get()
+
+
+def server_env(name: str) -> Optional[str]:
+    """`os.environ.get`, except inside `sealed_environment()`, where the
+    server's environment reads as empty."""
+    return None if _SEALED.get() else os.environ.get(name)
 
 
 def substitute_env_vars(value: Any, env_file: Optional[str] = None) -> Any:
@@ -44,6 +93,9 @@ def substitute_env_vars(value: Any, env_file: Optional[str] = None) -> Any:
         >>> substitute_env_vars({'auth': '${TOKEN}'})
         {'auth': '<value of TOKEN>'}
     """
+    if _SEALED.get():
+        return value
+
     # Load .env file if specified and exists
     if env_file:
         load_env_file(env_file)
@@ -65,6 +117,8 @@ def _substitute_recursive(value: Any) -> Any:
 
 def _substitute_in_string(value: str) -> str:
     """Substitute environment variables in a string value."""
+    if _SEALED.get():
+        return value
     def replacer(match):
         var_name = match.group(1)
         env_value = os.environ.get(var_name)
@@ -99,6 +153,8 @@ def load_env_file(env_file: str) -> int:
     Raises:
         FileNotFoundError: If the env_file does not exist
     """
+    if _SEALED.get():
+        return 0
     env_path = Path(env_file)
     if not env_path.exists():
         raise FileNotFoundError(f"Environment file not found: {env_file}")

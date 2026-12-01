@@ -1552,9 +1552,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="boolean", default=False, category=INTEG,
     ),
     "mcp.tools": _D(
-        "Allowlist of tool names an agent may call. Empty grants nothing, and "
-        "an unrecognized name fails at startup rather than warning",
-        type="array", category=INTEG,
+        "Allowlist of tool names an agent may call, as bare method names "
+        "(`get_next_item`; clients show them as `potato__get_next_item`). "
+        "Empty grants nothing, and an unrecognized name fails at startup "
+        "rather than warning. Tools that record annotations need a declared "
+        "machine annotator. Authoring tools that take no path "
+        "(`validate_config`, `list_examples`, ...) are served at /mcp only "
+        "when named here",
+        type="array", category=INTEG, see_also=("machine_annotators",),
     ),
     "mcp.destructive": _D(
         "Second, separate opt-in for tools that discard work. A destructive "
@@ -1563,8 +1568,8 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="array", category=INTEG, see_also=("mcp.tools",),
     ),
     "mcp.scope": _D(
-        "Limits on what agents may touch, e.g. `users` to restrict which "
-        "annotators they can act on",
+        "Limits on what agents may touch, e.g. `users`, a list of usernames, "
+        "to restrict which annotators they can act on",
         type="object", category=INTEG,
     ),
     "mcp.auth": _D(
@@ -1575,6 +1580,94 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "mcp.audit_log": _D(
         "File recording every MCP call and refusal, one JSON object per line",
         type="string", default="mcp_audit.jsonl", category=INTEG,
+    ),
+    "mcp.expose_usernames": _D(
+        "Show annotators' real usernames to operator tools. Off by default: "
+        "each person appears as a stable pseudonym such as annotator_3f9a12c4, "
+        "and tool arguments accept the pseudonym. Machine annotator ids are "
+        "never hidden",
+        type="boolean", default=False, category=INTEG,
+    ),
+    "mcp.http": _D(
+        "The Streamable HTTP endpoint at /mcp inside the study server, for "
+        "clients that connect by URL",
+        type="object", category=INTEG, see_also=("mcp.oauth",),
+    ),
+    "mcp.http.enabled": _D(
+        "Serve /mcp when the MCP surface is on. Set false to keep only the "
+        "/api/mcp/* JSON routes",
+        type="boolean", default=True, category=INTEG,
+    ),
+    "mcp.http.public_url": _D(
+        "The study's external origin, such as https://study.example.org. "
+        "Used in OAuth metadata and to turn on Host and Origin checks. "
+        "Without it the request's Host header is used",
+        type="string", category=INTEG,
+    ),
+    "mcp.http.allowed_hosts": _D(
+        "Extra Host header values /mcp accepts. Setting this or public_url "
+        "turns on DNS-rebinding protection",
+        type="array", category=INTEG,
+    ),
+    "mcp.http.allowed_origins": _D(
+        "Origin header values /mcp accepts from browsers",
+        type="array", category=INTEG,
+    ),
+    "mcp.oauth": _D(
+        "Let remote connectors such as Claude.ai sign in with OAuth 2.1. An "
+        "admin approves each connection on a consent page and picks the "
+        "machine annotator, role, tools and lifetime",
+        type="object", category=INTEG, see_also=("mcp.http",),
+    ),
+    "mcp.oauth.enabled": _D(
+        "Serve the OAuth metadata, authorize, token and revoke endpoints",
+        type="boolean", default=False, category=INTEG,
+    ),
+    "mcp.oauth.max_role": _D(
+        "Highest role the consent page offers: annotator, adjudicator or admin",
+        type="string", default="annotator", category=INTEG,
+    ),
+    "mcp.oauth.max_grant_days": _D(
+        "Longest lifetime an admin can give a connection, in days",
+        type="number", default=90, category=INTEG,
+    ),
+    "mcp.oauth.access_token_minutes": _D(
+        "Access token lifetime. Connectors refresh it with a rotating refresh "
+        "token until the grant expires or is revoked",
+        type="number", default=60, category=INTEG,
+    ),
+    "mcp.oauth.allow_dynamic_registration": _D(
+        "Accept RFC 7591 dynamic client registration for connectors that do "
+        "not publish a client ID metadata document. Registration grants "
+        "nothing by itself; an admin still approves each connection",
+        type="boolean", default=False, category=INTEG,
+    ),
+    "mcp.oauth.allowed_client_hosts": _D(
+        "Only accept connectors whose client ID metadata document is served "
+        "from these hosts",
+        type="array", category=INTEG, example=["claude.ai"],
+    ),
+    "mcp.rate_limit": _D(
+        "Per-credential limits on MCP calls; over the limit answers 429 with "
+        "Retry-After",
+        type="object", category=INTEG,
+    ),
+    "mcp.rate_limit.calls_per_minute": _D(
+        "All tool calls", type="number", default=600, category=INTEG,
+    ),
+    "mcp.rate_limit.writes_per_minute": _D(
+        "Calls to tools that change the study",
+        type="number", default=120, category=INTEG,
+    ),
+    "mcp.app": _D(
+        "The inline review form that propose_annotation opens in clients "
+        "that support MCP Apps",
+        type="object", category=INTEG,
+    ),
+    "mcp.app.enabled": _D(
+        "Offer the review form. Off sends a text fallback asking the model to "
+        "check with the person in chat",
+        type="boolean", default=True, category=INTEG,
     ),
     "mcp.allow_debug": _D(
         "Permit the MCP surface on a debug server. Off by default: debug "
@@ -2841,6 +2934,15 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Refuse annotations from an undeclared machine. Off by default, and "
         "turning it on adds a check to the login routes",
         type="boolean", default=False, category=QC,
+    ),
+    "machine_annotators.phases": _D(
+        "Which phase pages machine annotators go through. By default they "
+        "see every page a person sees and are graded in training. Set "
+        "consent, prestudy, instructions, training or poststudy to false to "
+        "skip that phase for machines; use show_when on participant.kind to "
+        "add pages only machines (or only people) see",
+        type="object", category=QC, see_also=("phases",),
+        example={"consent": False, "instructions": False, "training": True},
     ),
     "machine_annotators.annotators": _D(
         "One entry per machine rater: `id` (the user id it annotates under), "

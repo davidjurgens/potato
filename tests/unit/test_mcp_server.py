@@ -329,19 +329,22 @@ class TestToolListing:
 
     def test_every_argument_is_described(self, listed):
         for tool in listed.values():
-            for arg, schema in tool.inputSchema.get("properties", {}).items():
+            for arg, schema in tool.input_schema.get("properties", {}).items():
                 assert schema.get("description"), f"{tool.name}.{arg}"
 
     def test_no_tool_advertises_an_empty_output_schema(self, listed):
-        assert [t.name for t in listed.values() if t.outputSchema] == []
+        assert [t.name for t in listed.values() if t.output_schema] == []
 
     def test_only_the_screenshot_tool_is_not_read_only(self, listed):
-        writers = [t.name for t in listed.values() if not t.annotations.readOnlyHint]
-        assert writers == ["render_task_screenshot"]
+        writers = [t.name for t in listed.values() if not t.annotations.read_only_hint]
+        assert writers == ["potato__render_task_screenshot"]
 
     def test_the_cli_lists_the_registered_tools(self, listed):
-        from potato.mcp_server.server import TOOL_DESCRIPTIONS
-        assert sorted(TOOL_DESCRIPTIONS) == sorted(listed)
+        from potato.mcp_server.server import TOOL_DESCRIPTIONS, tool_name
+        assert sorted(tool_name(n) for n in TOOL_DESCRIPTIONS) == sorted(listed)
+
+    def test_every_tool_is_named_for_the_server(self, listed):
+        assert all(name.startswith("potato__") for name in listed)
 
     def test_results_are_compact_json(self, tmp_path):
         import asyncio
@@ -349,10 +352,9 @@ class TestToolListing:
         from potato.mcp_server.server import build_server
 
         server = build_server(root=str(tmp_path))
-        content = asyncio.run(server.call_tool("describe_annotation_type",
-                                               {"name": "radio"}))
-        blocks = content[0] if isinstance(content, tuple) else content
-        text = blocks[0].text
+        result = asyncio.run(server.call_tool("potato__describe_annotation_type",
+                                              {"name": "radio"}))
+        text = result.content[0].text
         assert json.loads(text)["name"] == "radio"
         assert "\n  " not in text
 
@@ -362,10 +364,9 @@ class TestToolListing:
         from potato.mcp_server.server import build_server
 
         server = build_server(root=str(tmp_path))
-        content = asyncio.run(server.call_tool("get_config_schema", {}))
-        blocks = content[0] if isinstance(content, tuple) else content
-        assert "keys" in json.loads(blocks[0].text)
-        assert len(blocks[0].text) < 10_000
+        result = asyncio.run(server.call_tool("potato__get_config_schema", {}))
+        assert "keys" in json.loads(result.content[0].text)
+        assert len(result.content[0].text) < 10_000
 
 
 @pytest.mark.skipif(not check_sdk_available(), reason=sdk_problem() or "")
@@ -373,7 +374,7 @@ class TestOverStdio:
     """Drive the real server the way a client does.
 
     Both bugs found while building this lived here and nowhere else: a nested
-    `asyncio.run()`, and an image type FastMCP could not serialize. Calling the
+    `asyncio.run()`, and an image type the SDK could not serialize. Calling the
     Python functions directly reported success for both.
     """
 
@@ -382,8 +383,8 @@ class TestOverStdio:
         import asyncio
         import sys
 
-        from mcp import ClientSession, StdioServerParameters
-        from mcp.client.stdio import stdio_client
+        from mcp import StdioServerParameters
+        from mcp.client import Client
 
         root = tmp_path_factory.mktemp("mcproot")
         (root / "data").mkdir()
@@ -411,23 +412,25 @@ class TestOverStdio:
                 args=["-m", "potato", "mcp", "serve", "--root", str(root)],
                 cwd=REPO_ROOT,
             )
-            async with stdio_client(params) as (read, write):
-                async with ClientSession(read, write) as session:
-                    init = await session.initialize()
+            async with Client(params) as session:
                     tools = await session.list_tools()
                     resources = await session.list_resources()
                     prompts = await session.list_prompts()
+                    templates = await session.list_resource_templates()
                     described = await session.call_tool(
-                        "describe_annotation_type", {"name": "bws"}
+                        "potato__describe_annotation_type", {"name": "bws"}
                     )
                     validated = await session.call_tool(
-                        "validate_config", {"path": "config.yaml"}
+                        "potato__validate_config", {"path": "config.yaml"}
                     )
                     escaped = await session.call_tool(
-                        "validate_config", {"path": "../../../etc/passwd"}
+                        "potato__validate_config", {"path": "../../../etc/passwd"}
                     )
                     return {
-                        "init": init,
+                        "server_info": session.server_info,
+                        "instructions": session.instructions,
+                        "templates": [t.uri_template for t in
+                                      templates.resource_templates],
                         "tools": [t.name for t in tools.tools],
                         "resources": [str(r.uri) for r in resources.resources],
                         "prompts": [p.name for p in prompts.prompts],
@@ -439,8 +442,8 @@ class TestOverStdio:
         return asyncio.run(drive())
 
     def test_handshake(self, responses):
-        assert responses["init"].serverInfo.name == "potato"
-        assert responses["init"].instructions
+        assert responses["server_info"].name == "potato"
+        assert "potato__validate_config" in responses["instructions"]
 
     def test_all_tools_are_advertised(self, responses):
         for name in (
@@ -450,12 +453,14 @@ class TestOverStdio:
             "list_examples", "get_example",
             "validate_config", "preview_config", "render_task_screenshot",
         ):
-            assert name in responses["tools"], f"{name} is not exposed"
+            assert f"potato__{name}" in responses["tools"], f"{name} is not exposed"
 
     def test_resources_and_prompt(self, responses):
         assert "potato://config-schema" in responses["resources"]
         assert "potato://examples" in responses["resources"]
         assert "author_potato_task" in responses["prompts"]
+        assert "potato://examples/{category}/{slug}" in responses["templates"]
+        assert "potato://annotation-types/{name}" in responses["templates"]
 
     def test_tool_call_returns_usable_json(self, responses):
         payload = json.loads(responses["described"].content[0].text)
@@ -463,7 +468,7 @@ class TestOverStdio:
         assert payload["example"]
 
     def test_validate_over_the_wire(self, responses):
-        assert not responses["validated"].isError
+        assert not responses["validated"].is_error
         assert json.loads(responses["validated"].content[0].text)["ok"]
 
     def test_traversal_is_refused_over_the_wire(self, responses):
@@ -483,8 +488,8 @@ def test_screenshot_returns_an_image_block(tmp_path):
     import asyncio
     import sys
 
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
+    from mcp import StdioServerParameters
+    from mcp.client import Client
 
     from potato.preview_render import playwright_available
 
@@ -516,15 +521,13 @@ def test_screenshot_returns_an_image_block(tmp_path):
             args=["-m", "potato", "mcp", "serve", "--root", str(tmp_path)],
             cwd=REPO_ROOT,
         )
-        async with stdio_client(params) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                return await session.call_tool(
-                    "render_task_screenshot", {"path": "config.yaml"}
-                )
+        async with Client(params) as session:
+            return await session.call_tool(
+                "potato__render_task_screenshot", {"path": "config.yaml"}
+            )
 
     result = asyncio.run(drive())
-    assert not result.isError, result.content[0].text
+    assert not result.is_error, result.content[0].text
 
     kinds = [block.type for block in result.content]
     assert "text" in kinds, "no diagnostics block"
@@ -538,7 +541,7 @@ def test_screenshot_returns_an_image_block(tmp_path):
     assert report["ok"], report["summary"]
 
     image = next(b for b in result.content if b.type == "image")
-    assert image.mimeType == "image/png"
+    assert image.mime_type == "image/png"
 
     import base64
 
@@ -546,30 +549,37 @@ def test_screenshot_returns_an_image_block(tmp_path):
 
 
 class TestSdkVersionCheck:
-    """mcp 2.x imports as `mcp` but has no `mcp.server.fastmcp`."""
+    """A 1.x SDK imports as `mcp` but has no `mcp.server.mcpserver`."""
 
     @pytest.fixture
-    def mcp_2x(self, monkeypatch):
+    def mcp_1x(self, monkeypatch):
         pytest.importorskip("mcp")
         import sys
         # A None entry makes the import raise ModuleNotFoundError, which is
-        # what mcp 2.x does for this module.
-        monkeypatch.setitem(sys.modules, "mcp.server.fastmcp", None)
+        # what mcp 1.x does for this module.
+        monkeypatch.setitem(sys.modules, "mcp.server.mcpserver", None)
 
-    def test_2x_is_reported_as_the_problem(self, mcp_2x):
+    def test_1x_is_reported_as_the_problem(self, mcp_1x):
         from potato.mcp_server.server import sdk_problem
         problem = sdk_problem()
         assert problem is not None
-        assert "pip install 'mcp>=1.2.0,<2'" in problem
+        assert "pip install 'mcp>=2.3,<3'" in problem
         assert not check_sdk_available()
 
-    def test_serve_exits_with_the_message_not_a_traceback(self, mcp_2x, capsys, tmp_path):
+    def test_serve_exits_with_the_message_not_a_traceback(self, mcp_1x, capsys, tmp_path):
         import argparse
         from potato.mcp_server.cli import cmd_serve
         assert cmd_serve(argparse.Namespace(root=str(tmp_path), verbose=False)) == 1
-        assert "mcp>=1.2.0,<2" in capsys.readouterr().err
+        assert "mcp>=2.3,<3" in capsys.readouterr().err
 
-    def test_a_1x_sdk_passes(self):
-        pytest.importorskip("mcp.server.fastmcp")
+    def test_an_old_2x_is_reported(self, monkeypatch):
+        pytest.importorskip("mcp.server.mcpserver")
+        import importlib.metadata
+        monkeypatch.setattr(importlib.metadata, "version", lambda name: "2.1.0")
+        from potato.mcp_server.server import sdk_problem
+        assert "2.3" in (sdk_problem() or "")
+
+    def test_a_current_2x_sdk_passes(self):
+        pytest.importorskip("mcp.server.mcpserver")
         from potato.mcp_server.server import sdk_problem
         assert sdk_problem() is None

@@ -54,11 +54,13 @@ _FORMAT_DEPS = [
 # task and reports what the browser did with it. Optional: without it preview
 # still validates and still returns the server-rendered HTML.
 # Model Context Protocol server, so coding agents can discover annotation types,
-# validate configs and render tasks. Imported lazily by `potato mcp`.
-# Capped below 2: mcp 2.0 renamed FastMCP to MCPServer and changed other APIs
-# the server uses.
+# validate configs, render tasks and work a live study. Imported lazily by
+# `potato mcp` and by the first request to /mcp. The server is written against
+# the 2.x SDK (MCPServer, Resolve elicitation, the Apps extension), which needs
+# Python 3.10; a2wsgi mounts its ASGI app inside the Flask server.
 _MCP_DEPS = [
-    "mcp>=1.2.0,<2",
+    "mcp>=2.3,<3; python_version >= '3.10'",
+    "a2wsgi>=1.10; python_version >= '3.10'",
 ]
 _PREVIEW_DEPS = [
     "playwright>=1.40.0",

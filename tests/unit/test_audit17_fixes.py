@@ -1,112 +1,16 @@
 """Regressions for the audit-17 findings."""
 
-import pytest
-from flask import Flask
-
-from potato.mcp_server.routes import mcp_bp
-from potato.server_utils.agent_tokens import issue_token
-
 
 # --------------------------------------------------------------- finding 1 --
 # MCP-written annotations never reached the item-side accounting, so agreement
 # and progress reported nothing on a fully annotated study.
 
-class TestMcpWritesReachItemState:
-    @pytest.fixture
-    def surface(self, tmp_path):
-        """An MCP surface over a two-item study with three annotators."""
-        from potato.item_state_management import (
-            clear_item_state_manager, init_item_state_manager)
-        from potato.phase import UserPhase
-        from potato.user_state_management import (
-            clear_user_state_manager, init_user_state_manager)
-
-        config = {
-            "annotation_task_name": "Test",
-            "task_dir": str(tmp_path),
-            "output_annotation_dir": str(tmp_path / "out"),
-            "item_properties": {"id_key": "id", "text_key": "text"},
-            "num_annotators_per_item": 3,
-            "annotation_schemes": [
-                {"name": "decision", "annotation_type": "radio",
-                 "description": "d", "labels": ["Accept", "Reject"]},
-            ],
-            "mcp": {"enabled": True,
-                    "tools": ["submit_annotation"],
-                    "audit_log": str(tmp_path / "audit.jsonl")},
-        }
-
-        clear_item_state_manager()
-        clear_user_state_manager()
-        ism = init_item_state_manager(config)
-        ism.add_item("P01", {"id": "P01", "text": "first"})
-        ism.add_item("P02", {"id": "P02", "text": "second"})
-
-        usm = init_user_state_manager(config)
-        for name in ("r1@lab.org", "r2@lab.org", "r3@lab.org"):
-            usm.add_user(name)
-            state = usm.get_user_state(name)
-            # submit_annotation refuses outside the annotation phase (audit 15
-            # finding 5), which is correct and not what this test is about.
-            state.current_phase_and_page = (UserPhase.ANNOTATION, None)
-            ism.assign_instances_to_user(state)
-
-        app = Flask(__name__)
-        app.config["mcp_task_config"] = config
-        app.register_blueprint(mcp_bp)
-        token = issue_token("test-agent", role="admin", config=config)
-
-        yield app.test_client(), token, ism, usm
-        clear_item_state_manager()
-        clear_user_state_manager()
-
-    @staticmethod
-    def _submit(client, token, username, instance_id, value="Accept"):
-        return client.post(
-            "/api/mcp/tools/submit_annotation",
-            headers={"Authorization": f"Bearer {token}",
-                     "Content-Type": "application/json"},
-            json={"username": username, "instance_id": instance_id,
-                  "annotations": {"decision": value}},
-        )
-
-    def test_a_submission_registers_its_annotator_on_the_item(self, surface):
-        client, token, ism, _usm = surface
-        assert ism.get_annotators_for_item("P01") == set()
-
-        response = self._submit(client, token, "r1@lab.org", "P01")
-        assert response.status_code == 200, response.get_json()
-
-        assert "r1@lab.org" in ism.get_annotators_for_item("P01"), (
-            "the item side never saw the write, so agreement and progress "
-            "reported nothing on a fully annotated study")
-
-    def test_three_annotators_reach_the_per_item_cap(self, surface):
-        """/admin/iaa reported n_annotators 0 on exactly this shape."""
-        client, token, ism, _usm = surface
-        for name in ("r1@lab.org", "r2@lab.org", "r3@lab.org"):
-            assert self._submit(client, token, name, "P01").status_code == 200
-
-        assert ism.get_annotators_for_item("P01") == {
-            "r1@lab.org", "r2@lab.org", "r3@lab.org"}
-        # And the item counts as saturated, which is what the cap and the
-        # "below cap" figure on /admin/iaa are derived from.
-        assert ism._item_is_saturated("P01")
-
-    def test_the_same_annotator_twice_is_still_one_annotator(self, surface):
-        client, token, ism, _usm = surface
-        self._submit(client, token, "r1@lab.org", "P01", "Accept")
-        self._submit(client, token, "r1@lab.org", "P01", "Reject")
-        assert ism.get_annotators_for_item("P01") == {"r1@lab.org"}
-
-    def test_the_answer_is_still_stored(self, surface):
-        """Registering the annotator must not have displaced the write."""
-        from potato.item_state_management import Label
-
-        client, token, _ism, usm = surface
-        self._submit(client, token, "r1@lab.org", "P01", "Accept")
-        stored = usm.get_user_state("r1@lab.org").get_label_annotations("P01")
-        assert stored.get(Label("decision", "Accept")) == "Accept"
+# MCP writes reach the item side: since 2.15 an agent writes only as a declared
+# machine annotator, through the browser's own /updateinstance path, and
+# tests/server/test_mcp_agent_annotator.py asserts the annotator lands on the
+# item (test_the_loop_records_work_as_the_machine) and that a second submit
+# replaces the answer rather than adding an annotator
+# (test_resubmitting_replaces_the_answer).
 
 
 # --------------------------------------------------------------- finding 2 --

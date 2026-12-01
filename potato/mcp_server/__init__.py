@@ -31,6 +31,7 @@ from potato.mcp_server.tools_local import (  # noqa: F401
     list_plugins,
     preview_config,
     validate_config,
+    validate_data,
 )
 
 __all__ = [
@@ -46,4 +47,5 @@ __all__ = [
     "list_plugins",
     "preview_config",
     "validate_config",
+    "validate_data",
 ]

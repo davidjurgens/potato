@@ -52,8 +52,9 @@ which is worth reading directly whether or not you use an agent.
 
 ## Related
 
-- [MCP Server](mcp_server.md) — the protocol server an agent connects to for
-  live queries against a running task
+- [MCP Server](mcp_server.md) — the protocol server an agent connects to,
+  both for authoring tools on your machine and for a running study, where it
+  can annotate as a machine annotator or act as an operator
 - [Preview CLI](preview_cli.md) — rendering a config without booting a server
 - [Machine-Readable Specs](../api-reference/machine_readable.md) — the JSON
   Schema, OpenAPI spec and `llms.txt` an agent reads first

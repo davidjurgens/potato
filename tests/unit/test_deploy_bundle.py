@@ -100,6 +100,9 @@ class TestBuildBundle:
         (project / "project.sqlite").write_text("db")
         (project / "project.sqlite-wal").write_text("wal")
         (project / "admin_api_key.txt").write_text("secret-key")
+        (project / ".mcp_state_key").write_text("pseudonym-key")
+        (project / "mcp_tokens.json").write_text("{}")
+        (project / "mcp_audit.jsonl").write_text("{}")
         (project / "potato.log").write_text("log")
         (project / "annotation_output" / "alice").mkdir(parents=True)
         (project / "annotation_output" / "alice" / "user_state.json").write_text("{}")
@@ -107,7 +110,8 @@ class TestBuildBundle:
         manifest = build_bundle(str(config_path), str(tmp_path / "out"))
         joined = "\n".join(manifest.files)
         for leaked in ("project.sqlite", "admin_api_key.txt", "potato.log",
-                       "user_state.json"):
+                       "user_state.json", ".mcp_state_key", "mcp_tokens.json",
+                       "mcp_audit.jsonl"):
             assert leaked not in joined, f"{leaked} must not be bundled"
 
     def test_creates_empty_annotation_output(self, tmp_path):

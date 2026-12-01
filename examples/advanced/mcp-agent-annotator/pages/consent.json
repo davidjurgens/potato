@@ -1,0 +1,14 @@
+[
+  {
+    "name": "consent_text",
+    "annotation_type": "pure_display",
+    "description": "You are labelling product reviews for a study on how people describe products. Your answers are recorded under your participant id and may be published in aggregate."
+  },
+  {
+    "name": "consent_agree",
+    "annotation_type": "radio",
+    "description": "Do you agree to take part?",
+    "labels": ["I agree", "I do not agree"],
+    "label_requirement": {"required_label": ["I agree"]}
+  }
+]

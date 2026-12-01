@@ -118,4 +118,6 @@ def resolve_phase_file(filename: str, config_file_dir: Optional[str]) -> Optiona
         candidates.append(os.path.join(config_file_dir, filename))
         candidates.append(os.path.join(os.path.dirname(os.path.abspath(config_file_dir)), filename))
     candidates.append(os.path.join(os.getcwd(), filename))
-    return next((c for c in candidates if os.path.isfile(c)), None)
+    from potato.data_sources.credentials import outside_sealed_root
+    return next((c for c in candidates
+                 if not outside_sealed_root(c) and os.path.isfile(c)), None)
