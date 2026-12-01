@@ -20,6 +20,35 @@ from tests.helpers.teardown_watchdog import (
     use_capture_manager,
 )
 
+# ChromeDriver 158 sometimes reports a node the page has replaced as
+# "unhandled inspector error: ... Node with given id does not belong to the
+# document" (a plain WebDriverException) rather than
+# StaleElementReferenceException. EC.staleness_of catches only the latter, so
+# a wait for the old page to go away failed at the moment it went away: the
+# nightly core run failed this way in three tests on three nights. Patched
+# here, for every test under tests/selenium, so the next use is covered too.
+_DETACHED = "does not belong to the document"
+
+
+def _staleness_of(element):
+    from selenium.common.exceptions import (StaleElementReferenceException,
+                                            WebDriverException)
+
+    def _predicate(_):
+        try:
+            element.is_enabled()
+            return False
+        except StaleElementReferenceException:
+            return True
+        except WebDriverException as e:
+            if _DETACHED in str(e):
+                return True
+            raise
+    return _predicate
+
+
+EC.staleness_of = _staleness_of
+
 # Skip all selenium tests in CI or when explicitly disabled
 SKIP_SELENIUM = os.environ.get('SKIP_SELENIUM_TESTS', '').lower() in ('1', 'true', 'yes')
 
