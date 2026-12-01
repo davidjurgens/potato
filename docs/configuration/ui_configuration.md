@@ -381,23 +381,11 @@ site_dir: "custom_templates"  # Use custom templates
 
 ### Custom JavaScript
 
-**Options**: `customjs`, `customjs_hostname`
-
-**Description**: Allows injection of custom JavaScript code into the annotation interface.
-
-**Type**: String
-
-**Default**: `null` (no custom JavaScript)
-
-**Example**:
-```yaml
-customjs: "http://localhost:8080/custom.js"
-customjs_hostname: "localhost:8080"
-```
-
-**Usage**:
-- `customjs`: URL or path to custom JavaScript file
-- `customjs_hostname`: Hostname for custom JavaScript (if different from main server)
+`customjs`, `customjs_hostname` and the `--with-custom-js` and
+`--custom-js-hostname` flags are ignored. They added a `<script>` tag for the
+old `node/` package, which no page has included since every page moved to
+`base_template_v2.html`, and the package has been removed. `potato validate`
+reports either key when it is set.
 
 ## Complete Configuration Example
 
@@ -480,8 +468,6 @@ ui:
 
 # Site configuration
 site_dir: "default"
-customjs: null
-customjs_hostname: null
 ```
 
 ## Browser Compatibility

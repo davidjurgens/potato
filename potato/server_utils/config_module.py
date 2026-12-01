@@ -1324,7 +1324,7 @@ _OPTIONAL_BOOL_FIELDS = {
     "require_fully_annotated": "whether full annotation is required",
     "require_password": "whether password is required",
     "require_no_password": "whether no-password mode is enabled",
-    "customjs": "whether custom JS is enabled",
+    "customjs": "ignored; potato validate reports it when set",
     "watch_data_directory": "whether to watch data directory for changes",
     "persist_sessions": "whether to persist sessions across restarts",
     "session_cookie_secure": "whether the session cookie is sent over HTTPS only",
@@ -8050,7 +8050,8 @@ def warn_about_unreadable_optional_files(config_data: Dict[str, Any],
     non-configurable and the keys were left behind, so they are inert whether
     the file exists or not. A custom base template therefore cannot change
     what a page loads -- issue #177 tried it to keep trackers off the consent
-    page.
+    page. ``customjs`` and ``customjs_hostname`` are named for the same
+    reason: only the v1 templates printed the script tag they built.
     """
     messages: List[str] = []
     if not isinstance(config_data, dict):
@@ -8074,6 +8075,12 @@ def warn_about_unreadable_optional_files(config_data: Dict[str, Any],
             "through the built-in base_template_v2.html. Delete the key -- the "
             "template it names is never opened, present or not."
         )
+    for key in ('customjs', 'customjs_hostname'):
+        if config_data.get(key):
+            messages.append(
+                f"'{key}' is read by nothing: the script it loaded is no "
+                "longer part of Potato and no page renders it. Delete the key."
+            )
 
     for key in ('keyword_highlights_file', 'annotation_codebook_url'):
         value = config_data.get(key)

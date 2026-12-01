@@ -580,8 +580,6 @@ persist_sessions: false
 
 # Optional: Custom UI settings
 site_dir: default
-customjs: null
-customjs_hostname: null
 alert_time_each_instance: 10000000
 ```
 
@@ -6153,7 +6151,6 @@ Some configuration fields accept special values instead of file paths:
 Example:
 ```yaml
 site_dir: default          # Use default templates
-customjs: null            # No custom JavaScript
 ```
 
 ### Validation Requirements
@@ -6214,8 +6211,6 @@ ignored.
 ### Advanced Server Settings
 
 ```yaml
-customjs: null  # Path to custom JavaScript file
-customjs_hostname: null  # Hostname for custom JS
 site_dir: default  # or path to custom template directory
 alert_time_each_instance: 10  # Seconds before alert (very high = disabled)
 debug: false  # Debug mode. Requests from this machine also skip admin authentication
@@ -7186,8 +7181,6 @@ persist_sessions: false
 random_seed: 1234
 
 site_dir: default
-customjs: null
-customjs_hostname: null
 
 alert_time_each_instance: 10000000
 ```
@@ -7321,8 +7314,8 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 |-----|----------|------|---------|-------------|----------|
 | `base_html_template` |  | string |  | Ignored. Every page renders through the built-in base_template_v2.html, so nothing reads this key -- `potato validate` reports it |  |
 | `credentials` |  | object |  | How credentials in the config are resolved before use | `env_file`, `env_substitution` |
-| `customjs` |  | boolean |  | Enable custom JavaScript injection |  |
-| `customjs_hostname` |  | string |  | Hostname custom JavaScript is served from |  |
+| `customjs` |  | boolean |  | Ignored. It added a script tag for the old node/ package, which no page includes since every page moved to base_template_v2.html -- `potato validate` reports it |  |
+| `customjs_hostname` |  | string |  | Ignored, like `customjs` -- `potato validate` reports it |  |
 | `host` |  | string | `localhost` | Interface to bind. 0.0.0.0 exposes the server beyond localhost |  |
 | `persist_sessions` |  | boolean | `False` | Keep annotator sessions across a server restart |  |
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |
@@ -9150,23 +9143,11 @@ site_dir: "custom_templates"  # Use custom templates
 
 ### Custom JavaScript
 
-**Options**: `customjs`, `customjs_hostname`
-
-**Description**: Allows injection of custom JavaScript code into the annotation interface.
-
-**Type**: String
-
-**Default**: `null` (no custom JavaScript)
-
-**Example**:
-```yaml
-customjs: "http://localhost:8080/custom.js"
-customjs_hostname: "localhost:8080"
-```
-
-**Usage**:
-- `customjs`: URL or path to custom JavaScript file
-- `customjs_hostname`: Hostname for custom JavaScript (if different from main server)
+`customjs`, `customjs_hostname` and the `--with-custom-js` and
+`--custom-js-hostname` flags are ignored. They added a `<script>` tag for the
+old `node/` package, which no page has included since every page moved to
+`base_template_v2.html`, and the package has been removed. `potato validate`
+reports either key when it is set.
 
 ## Complete Configuration Example
 
@@ -9249,8 +9230,6 @@ ui:
 
 # Site configuration
 site_dir: "default"
-customjs: null
-customjs_hostname: null
 ```
 
 ## Browser Compatibility

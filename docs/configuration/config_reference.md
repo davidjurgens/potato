@@ -88,8 +88,8 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 |-----|----------|------|---------|-------------|----------|
 | `base_html_template` |  | string |  | Ignored. Every page renders through the built-in base_template_v2.html, so nothing reads this key -- `potato validate` reports it |  |
 | `credentials` |  | object |  | How credentials in the config are resolved before use | `env_file`, `env_substitution` |
-| `customjs` |  | boolean |  | Enable custom JavaScript injection |  |
-| `customjs_hostname` |  | string |  | Hostname custom JavaScript is served from |  |
+| `customjs` |  | boolean |  | Ignored. It added a script tag for the old node/ package, which no page includes since every page moved to base_template_v2.html -- `potato validate` reports it |  |
+| `customjs_hostname` |  | string |  | Ignored, like `customjs` -- `potato validate` reports it |  |
 | `host` |  | string | `localhost` | Interface to bind. 0.0.0.0 exposes the server beyond localhost |  |
 | `persist_sessions` |  | boolean | `False` | Keep annotator sessions across a server restart |  |
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |

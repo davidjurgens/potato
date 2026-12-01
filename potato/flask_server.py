@@ -4103,24 +4103,6 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
 
     var_elems_html = _json_script_elements(var_elems)
 
-    custom_js = ""
-    if config.get("customjs") and config.get("customjs_hostname"):
-        custom_js = (
-            f'<script src="http://{config["customjs_hostname"]}/potato.js"' +
-            ' defer></script>'
-        )
-    elif config.get("customjs"):
-        custom_js = (
-            '<script src="http://localhost:4173/potato.js" ' +
-            ' defer></script>'
-        )
-    else:
-        custom_js = (
-            '<script src="https://cdn.jsdelivr.net/gh/' +
-            'davidjurgens/potato@HEAD/node/live/potato.js" ' +
-            ' crossorigin="anonymous"></script>'
-        )
-
     # Shea: Test for AI suggestion
     # ai_hints = get_ai_hints(text)
 
@@ -4391,7 +4373,6 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
         alert_time_each_instance=config.get("alert_time_each_instance", 10000000),
         statistics_nav=all_statistics,
         var_elems=var_elems_html,
-        custom_js=custom_js,
         # Pass annotation schemes to the template
         annotation_schemes=annotation_schemes,
         annotation_task_name=config["annotation_task_name"],

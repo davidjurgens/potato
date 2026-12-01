@@ -464,10 +464,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="boolean", default=False, category=SERVER,
     ),
     "customjs": _D(
-        "Enable custom JavaScript injection", type="boolean", category=SERVER,
+        "Ignored. It added a script tag for the old node/ package, which no "
+        "page includes since every page moved to base_template_v2.html -- `potato "
+        "validate` reports it",
+        type="boolean", category=SERVER,
     ),
     "customjs_hostname": _D(
-        "Hostname custom JavaScript is served from", type="string", category=SERVER,
+        "Ignored, like `customjs` -- `potato validate` reports it",
+        type="string", category=SERVER,
     ),
 
     # ----------------------------------------------------------- assignment --

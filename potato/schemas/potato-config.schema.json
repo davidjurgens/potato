@@ -4965,11 +4965,11 @@
       "type": "string"
     },
     "customjs": {
-      "description": "Enable custom JavaScript injection",
+      "description": "Ignored. It added a script tag for the old node/ package, which no page includes since every page moved to base_template_v2.html -- `potato validate` reports it",
       "type": "boolean"
     },
     "customjs_hostname": {
-      "description": "Hostname custom JavaScript is served from",
+      "description": "Ignored, like `customjs` -- `potato validate` reports it",
       "type": "string"
     },
     "data_cache": {

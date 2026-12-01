@@ -120,7 +120,7 @@ def arguments():
         "--with-custom-js",
         action="store_true",
         dest="customjs",
-        help="Use a custom js module served from vite."
+        help="Ignored; kept so existing launch scripts still parse."
     )
 
     parser.add_argument(
@@ -128,7 +128,7 @@ def arguments():
         action="store",
         type=str,
         dest="customjs_hostname",
-        help="custom hostname for potato.js serving",
+        help="Ignored; kept so existing launch scripts still parse.",
         default=None,
     )
 

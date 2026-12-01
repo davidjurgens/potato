@@ -122,8 +122,6 @@ persist_sessions: false
 
 # Optional: Custom UI settings
 site_dir: default
-customjs: null
-customjs_hostname: null
 alert_time_each_instance: 10000000
 ```
 

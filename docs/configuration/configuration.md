@@ -139,7 +139,6 @@ Some configuration fields accept special values instead of file paths:
 Example:
 ```yaml
 site_dir: default          # Use default templates
-customjs: null            # No custom JavaScript
 ```
 
 ### Validation Requirements
@@ -200,8 +199,6 @@ ignored.
 ### Advanced Server Settings
 
 ```yaml
-customjs: null  # Path to custom JavaScript file
-customjs_hostname: null  # Hostname for custom JS
 site_dir: default  # or path to custom template directory
 alert_time_each_instance: 10  # Seconds before alert (very high = disabled)
 debug: false  # Debug mode. Requests from this machine also skip admin authentication
@@ -1172,8 +1169,6 @@ persist_sessions: false
 random_seed: 1234
 
 site_dir: default
-customjs: null
-customjs_hostname: null
 
 alert_time_each_instance: 10000000
 ```

@@ -161,6 +161,13 @@ From GitHub code scanning. All of these affect 2.14.x.
   spectrum and display errors that keep their message show file names
   instead of absolute paths.
 - The web proxy no longer reports the address a blocked host resolved to.
+- **The `node/` package is removed.** Its script built instance-text
+  highlighting as HTML from unescaped words. No page loaded it: the
+  `<script>` tag that pointed at it from jsDelivr was only printed by the
+  v1 templates, which nothing renders any more, and keyword highlighting
+  moved to `span-core.js`. `customjs`, `customjs_hostname`,
+  `--with-custom-js` and `--custom-js-hostname` are now ignored, and
+  `potato validate` reports the two keys when they are set.
 
 ## [2.14.2] - MCP SDK Version Fix
 

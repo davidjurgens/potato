@@ -168,3 +168,30 @@ class TestBaseHtmlTemplateIsReported:
         path = _write(tmp_path, "base_html_template: my_base.html")
         assert main([path, "--strict"]) != 0
         assert "base_html_template" in capsys.readouterr().out
+
+
+class TestCustomJsIsReported:
+    """`customjs` added a <script> tag for the node/ package, which only the
+    v1 templates printed. Nothing renders those, and node/ is gone, so the
+    keys do nothing and `potato validate` names them when they are set."""
+
+    @pytest.mark.parametrize("key,value", [
+        ("customjs", True),
+        ("customjs_hostname", "localhost:4173"),
+    ])
+    def test_a_set_key_is_named(self, tmp_path, key, value):
+        from potato.server_utils.config_module import (
+            warn_about_unreadable_optional_files)
+        messages = warn_about_unreadable_optional_files(
+            {"task_dir": ".", key: value}, str(tmp_path))
+        assert any(f"'{key}' is read by nothing" in m for m in messages)
+
+    def test_the_null_placeholders_stay_quiet(self, tmp_path, capsys):
+        """Many configs carry `customjs: null`; --strict must still pass them."""
+        path = _write(tmp_path, "customjs: null\ncustomjs_hostname: null")
+        assert main([path, "--strict"]) == 0, capsys.readouterr().out
+
+    def test_strict_fails_on_it(self, tmp_path, capsys):
+        path = _write(tmp_path, "customjs: true")
+        assert main([path, "--strict"]) != 0
+        assert "customjs" in capsys.readouterr().out
