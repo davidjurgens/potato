@@ -18,6 +18,7 @@ from flask import Blueprint, jsonify, request
 
 from potato.server_utils.rbac import Permission, require_permission
 
+from potato.server_utils.public_errors import log_failure
 logger = logging.getLogger(__name__)
 
 crowd_admin_bp = Blueprint('crowd_admin', __name__, url_prefix='/admin/api/crowd')
@@ -108,8 +109,8 @@ def crowd_status():
     if provider:
         try:
             result["summary"] = provider.admin_summary()
-        except Exception as e:
-            result["summary_error"] = str(e)
+        except Exception:
+            result["summary_error"] = log_failure("Reading the provider summary", logger)
     return jsonify(result), 200
 
 

@@ -199,5 +199,45 @@ class TestBothWaveformRoutesWorkForTheDocumentedLayout:
         assert status == 500, "a broken service answered as though it worked"
         assert payload.get("use_client_fallback") is not True, (
             "the 500 still tells the client this was a normal fallback")
-        assert "exploded" in str(payload.get("error", "")), (
-            "the body has to say what broke")
+        error = str(payload.get("error", ""))
+        assert "waveform" in error.lower(), "the body has to say what broke"
+        # The exception's own text goes to the log, not the client (CodeQL
+        # stack-trace exposure): it can hold paths and command output.
+        assert "exploded" not in error
+
+
+class TestWaveformDataRoute:
+    """GET /api/waveform/<cache_key> needs no login, so the key is the only
+    thing between a request and the file system (CodeQL #55, #56)."""
+
+    def _get(self, monkeypatch, tmp_path, key):
+        import flask
+
+        from potato import routes
+
+        svc = type("Svc", (), {"cache_dir": str(tmp_path)})()
+        monkeypatch.setattr(
+            "potato.server_utils.waveform_service.get_waveform_service", lambda: svc)
+        app = flask.Flask(__name__)
+        with app.test_request_context(f"/api/waveform/{key}"):
+            response = routes.get_waveform_data(key)
+        body, status = response if isinstance(response, tuple) else (response, response.status_code)
+        return body, status
+
+    def test_a_cached_waveform_is_served(self, monkeypatch, tmp_path):
+        key = "0123456789abcdef0123456789abcdef"
+        (tmp_path / f"{key}.dat").write_bytes(b"\x01\x02")
+        body, status = self._get(monkeypatch, tmp_path, key)
+        assert status == 200
+        body.direct_passthrough = False
+        assert body.get_data() == b"\x01\x02"
+
+    def test_a_missing_key_is_404(self, monkeypatch, tmp_path):
+        _body, status = self._get(monkeypatch, tmp_path, "f" * 32)
+        assert status == 404
+
+    def test_a_name_that_is_not_a_key_is_never_opened(self, monkeypatch, tmp_path):
+        (tmp_path / "secrets.dat").write_bytes(b"x")
+        for key in ("secrets", "..", "0123456789ABCDEF0123456789ABCDEF"):
+            _body, status = self._get(monkeypatch, tmp_path, key)
+            assert status == 404, key

@@ -1195,8 +1195,8 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
             frames = endpoint.extract_video_frames(video_url)
             video_metadata = endpoint.get_video_metadata(video_url)
         except Exception as e:
-            logger.error(f"Failed to extract video frames: {e}")
-            return {"error": f"Failed to process video: {str(e)}"}
+            logger.exception("Failed to extract video frames")
+            return {"error": "Failed to process the video; see the server log"}
 
         # Build VisualAnnotationInput
         data = VisualAnnotationInput(
@@ -1395,9 +1395,9 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
 
         # For likert scales, generate label names from min/max labels
         if annotation_type == "likert":
-            size = scheme.get("size", 5)
-            min_label = scheme.get("min_label", "1")
-            max_label = scheme.get("max_label", str(size))
+            size = _get_scheme_field(annotation_id, "size", default=5)
+            min_label = _get_scheme_field(annotation_id, "min_label", default="1")
+            max_label = _get_scheme_field(annotation_id, "max_label", default=str(size))
             label_names = [f"{i+1} ({min_label if i == 0 else max_label if i == size-1 else ''})" for i in range(size)]
             # Clean up empty parentheses
             label_names = [l.replace(" ()", "") for l in label_names]
@@ -1467,8 +1467,8 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
             }
 
         except Exception as e:
-            logger.error(f"Error generating option highlights: {e}")
-            return {"error": str(e)}
+            logger.exception("Error generating option highlights")
+            return {"error": "Option highlighting failed; see the server log"}
 
     def get_option_highlights(self, instance_id, annotation_id: int) -> Dict:
         """Get option highlights from cache or generate them.
@@ -1733,10 +1733,12 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
                 self.in_progress.pop(key, None)
             return result
         except Exception as e:
-            logger.error(f"Error computing help for key {key}: {e}")
+            logger.exception(f"Error computing help for key {key}")
             with self.lock:
                 self.in_progress.pop(key, None)
-            return f"Error: {str(e)}"
+            # Keep the "Error:" prefix: _is_error_result keys on it so a
+            # failure is never cached.
+            return "Error: the AI request failed; see the server log"
 
     #: (instance_id, url) -> whether the bytes were obtained. Bounded because a
     #: long-running server would otherwise keep one entry per item ever asked

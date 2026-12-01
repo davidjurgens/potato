@@ -83,8 +83,10 @@ def blocks_to_markdown(blocks: List[Dict[str, Any]], *, level: int = 3) -> str:
 # Linear on purpose: the earlier r"^(#{1,6})\s+(.*?)\s*#*\s*$" backtracked
 # cubically on a long run of spaces (a 2 KB line took 10 s, holding the GIL),
 # and codebook markdown comes from any signed-in user. _heading_text() does the
-# trailing-# trim the lazy group used to do.
-_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+# trailing-# trim the lazy group used to do, and strips the leading spaces a
+# single \s leaves in group 2 (\s+ followed by .* was still two ways to match
+# a run of spaces, which CodeQL flagged).
+_HEADING_RE = re.compile(r"^(#{1,6})\s(.*)$")
 
 
 def _heading_text(m) -> str:

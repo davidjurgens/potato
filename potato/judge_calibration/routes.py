@@ -149,7 +149,7 @@ def build_report():
         report = manager.build_report()
     except Exception as e:
         logger.exception("judge_calibration: report build failed")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": "Building the calibration report failed; see the server log"}), 500
     return jsonify({"built": True, "report": report})
 
 

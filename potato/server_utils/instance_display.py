@@ -21,6 +21,7 @@ import os
 from typing import Dict, Any, List, Optional
 
 from .displays import display_registry
+from .public_errors import public_error
 
 logger = logging.getLogger(__name__)
 
@@ -362,7 +363,7 @@ class InstanceDisplayRenderer:
         except ValueError as e:
             logger.error(f"Error rendering field '{key}': {e}")
             return (f'<div class="display-error">Error rendering field '
-                    f'"{html_module.escape(str(key))}": {html_module.escape(str(e))}</div>')
+                    f'"{html_module.escape(str(key))}": {html_module.escape(public_error(e))}</div>')
 
     def _with_turn_schemes(self, field: Dict[str, Any]) -> Dict[str, Any]:
         """Return a field config copy carrying its bound turn-level schemes.
@@ -586,7 +587,7 @@ class InstanceDisplayRenderer:
             self._validate_fields(instance_data)
         except InstanceDisplayError as e:
             logger.warning(f"Field validation failed: {e}")
-            result["display_error"] = str(e)
+            result["display_error"] = public_error(e)
             return result
 
         # Render complete display
@@ -609,7 +610,7 @@ class InstanceDisplayRenderer:
             except ValueError as e:
                 logger.error(f"Error rendering field '{key}': {e}")
                 result["display_fields"][key] = (
-                    f'<div class="display-error">Error: {html_module.escape(str(e))}</div>')
+                    f'<div class="display-error">Error: {html_module.escape(public_error(e))}</div>')
 
         return result
 

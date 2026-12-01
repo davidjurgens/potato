@@ -151,7 +151,7 @@ class TestAdminExportAPI:
     def test_export_unknown_format_returns_400(self):
         resp = self._api_post("/admin/api/export", {
             "format": "nonexistent_format_xyz",
-            "output": "/tmp/out",
+            "output": "out",
         })
         assert resp.status_code == 400
         assert "parquet" in resp.json()["available"]
@@ -164,11 +164,21 @@ class TestAdminExportAPI:
         assert resp.status_code == 400
         assert not os.path.exists(target)
 
+    def test_export_output_outside_exports_is_refused(self):
+        """`output` used to be any path the server could write. It is now a
+        folder inside <output_annotation_dir>/exports/, as MCP's export_data
+        already required."""
+        outside = os.path.join(create_test_directory("export_out_escape"), "written_here")
+        for output in (outside, "../escaped_export", "a/../../escaped_export"):
+            resp = self._api_post("/admin/api/export", {
+                "format": "parquet", "output": output})
+            assert resp.status_code == 400, (output, resp.text)
+            assert "exports" in resp.json()["error"]
+        assert not os.path.exists(outside)
+
     def test_export_no_annotations_returns_failure(self):
         """Exporting with no annotations should return success=False."""
-        output_dir = os.path.join(
-            create_test_directory("export_empty_out"), "export"
-        )
+        output_dir = "export_empty_out"
         resp = self._api_post("/admin/api/export", {
             "format": "parquet",
             "output": output_dir,
@@ -180,9 +190,7 @@ class TestAdminExportAPI:
 
     def test_export_result_structure(self):
         """Verify the JSON response has all expected keys regardless of success."""
-        output_dir = os.path.join(
-            create_test_directory("export_structure_out"), "export"
-        )
+        output_dir = "export_structure_out"
         resp = self._api_post("/admin/api/export", {
             "format": "parquet",
             "output": output_dir,
@@ -212,9 +220,7 @@ class TestAdminExportWithAnnotations:
 
     def test_parquet_export_succeeds_with_annotations(self):
         """Parquet export should succeed when annotations exist."""
-        output_dir = os.path.join(
-            create_test_directory("export_annotated_out"), "export"
-        )
+        output_dir = "export_annotated_out"
         resp = requests.post(
             f"{self.server.base_url}/admin/api/export",
             headers={"X-API-Key": ADMIN_KEY},
@@ -230,12 +236,12 @@ class TestAdminExportWithAnnotations:
         assert data["format"] == "parquet"
         assert len(data["files_written"]) > 0
         assert data["errors"] == []
+        for path in data["files_written"]:
+            assert f"{os.sep}exports{os.sep}export_annotated_out{os.sep}" in path, path
 
     def test_export_result_has_stats(self):
         """Stats dict should contain annotation counts."""
-        output_dir = os.path.join(
-            create_test_directory("export_stats_out"), "export"
-        )
+        output_dir = "export_stats_out"
         resp = requests.post(
             f"{self.server.base_url}/admin/api/export",
             headers={"X-API-Key": ADMIN_KEY},

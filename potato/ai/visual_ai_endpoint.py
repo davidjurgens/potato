@@ -130,10 +130,8 @@ class BaseVisualAIEndpoint(BaseAIEndpoint, ABC):
             return self.query_with_image(prompt, data.image_data, output_format)
 
         except Exception as e:
-            logger.error(f"Error in get_visual_ai: {type(e).__name__}: {e}")
-            import traceback
-            logger.error(f"Traceback:\n{traceback.format_exc()}")
-            return {"error": f"Failed to get visual AI assistance: {str(e)}"}
+            logger.exception("Error in get_visual_ai")
+            return {"error": "Failed to get visual AI assistance; see the server log"}
 
     @staticmethod
     def encode_image_to_base64(image_path: str) -> ImageData:

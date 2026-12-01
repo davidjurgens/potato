@@ -227,9 +227,9 @@ def otel_endpoint():
         from potato.trace_converter.converters.otel_converter import OTELConverter
         traces = OTELConverter().convert(payload)
     except Exception as e:
-        logger.error(f"OTLP convert failed: {e}")
+        logger.warning("OTLP convert failed", exc_info=True)
         _stats["errors"] += 1
-        return jsonify({"error": f"Failed to convert OTLP payload: {e}"}), 422
+        return jsonify({"error": "Failed to convert the OTLP payload; see the server log"}), 422
 
     if not traces:
         return jsonify({"status": "accepted", "ingested": 0,

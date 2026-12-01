@@ -1422,6 +1422,13 @@ Content-Type: application/json
 
 Runs an export in the requested format and returns the result.
 
+The body takes `format` (required), `output` and `options`. Files are written
+under `<output_annotation_dir>/exports/`: with no `output` they go to
+`exports/<format>/`, and an `output` must name a folder inside `exports/`
+(it is always a folder, even when the name ends in `.jsonl`).
+Any other path is refused with a 400. For `huggingface`, `output` is the Hub
+repo id (`org/name`).
+
 ---
 
 ## Admin Analytics API

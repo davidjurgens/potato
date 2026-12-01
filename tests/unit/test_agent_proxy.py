@@ -187,6 +187,24 @@ class TestGenericHTTPProxy:
         assert resp.error == "timeout"
         assert resp.message.role == "error"
 
+    def test_a_connection_error_does_not_name_the_agent_host(self):
+        """The annotator's page shows both fields. A requests error carries
+        the agent endpoint's host and port (CodeQL stack-trace exposure)."""
+        import requests as req_lib
+        from potato.agent_proxy.http_proxy import GenericHTTPProxy
+
+        proxy = GenericHTTPProxy({"type": "http", "url": "http://10.0.0.5:8000/chat"})
+        ctx = proxy.start_session("task")
+        err = req_lib.ConnectionError(
+            "HTTPConnectionPool(host='10.0.0.5', port=8000): Max retries exceeded")
+        with patch("potato.agent_proxy.http_proxy.requests.post", side_effect=err):
+            resp = proxy.send_message("hello", ctx)
+
+        assert resp.message.role == "error"
+        for text in (resp.message.content, resp.error):
+            assert "10.0.0.5" not in text
+        assert "could not be reached" in resp.message.content
+
     def test_missing_url_raises(self):
         from potato.agent_proxy.http_proxy import GenericHTTPProxy
 

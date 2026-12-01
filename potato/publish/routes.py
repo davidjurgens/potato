@@ -17,6 +17,7 @@ from flask import (Blueprint, jsonify, render_template, request,
                    send_file, session)
 
 from potato.publish.manager import get_publish_manager
+from potato.server_utils.public_errors import log_failure
 from potato.server_utils.rbac import Permission, require_permission
 
 publish_bp = Blueprint("publish", __name__, url_prefix="/admin/publish")
@@ -65,8 +66,8 @@ def api_preview():
     try:
         result = get_publish_manager().preview(options, metadata, target)
         return jsonify(result)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return jsonify({"error": log_failure("Building the publish preview")}), 500
 
 
 @publish_bp.route("/api/start", methods=["POST"])

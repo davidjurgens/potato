@@ -18,6 +18,7 @@ import threading
 from .config import SoloModeConfig, ModelConfig, parse_solo_mode_config
 from .phase_controller import SoloPhase, SoloPhaseController
 
+from potato.server_utils.public_errors import public_error
 logger = logging.getLogger(__name__)
 
 # Singleton instance
@@ -1213,8 +1214,9 @@ class SoloModeManager:
                 train_comparisons=split_result.train,
             )
         except Exception as e:
-            logger.error(f"[Refinement-Validated] Strategy {strategy_name} propose_candidates failed: {e}")
-            return {'success': False, 'error': str(e)}
+            logger.exception(f"[Refinement-Validated] Strategy {strategy_name} propose_candidates failed")
+            return {'success': False,
+                    'error': f"Strategy {strategy_name} failed to propose candidates; see the server log"}
 
         logger.info(
             f"[Refinement-Validated] Strategy '{strategy_name}' proposed "
@@ -3116,7 +3118,8 @@ class SoloModeManager:
             n_items = len(self.gold_items())
             load_error = None
         except Exception as e:
-            n_items, load_error = 0, str(e)
+            logger.warning("Could not load the gold set", exc_info=True)
+            n_items, load_error = 0, public_error(e)
         with self._lock:
             by_version = {str(v): r for v, r in sorted(self._gold_results.items())}
         return {

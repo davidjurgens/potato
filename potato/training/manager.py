@@ -303,7 +303,8 @@ class TrainingManager:
                 store.record_run(self.config, run)
             except Exception as exc:
                 self.logger.exception("Could not open a run record")
-                return {"started": False, "error": str(exc)}
+                return {"started": False,
+                        "error": "Could not open a run record; see the server log"}
             if busy:
                 return {"started": False, "queued": True,
                         "run_id": run.run_id, "position": len(waiting) + 1}
@@ -316,7 +317,8 @@ class TrainingManager:
             store.record_run(self.config, run)
         except Exception as exc:
             self.logger.exception("Could not update run %s", run.run_id)
-            return {"started": False, "error": str(exc)}
+            return {"started": False,
+                    "error": "Could not update the run record; see the server log"}
         trainer = run.trainer
         self._current_run = run
         self._stop_event.clear()

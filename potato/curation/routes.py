@@ -25,6 +25,7 @@ from flask import Blueprint, jsonify, render_template, request, session
 
 from potato.curation.manager import get_curation_manager
 
+from potato.server_utils.public_errors import log_failure, public_error
 logger = logging.getLogger(__name__)
 from potato.curation.slices import Slice
 
@@ -124,8 +125,10 @@ def api_search():
         hits = mgr.search(query=body.get("query", ""), anchor_id=body.get("anchor_id", ""),
                           top_k=int(top_k),
                           threshold=float(body.get("threshold", 0.0)))
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except (TypeError, ValueError, KeyError) as e:
+        return jsonify({"error": public_error(e)}), 400
+    except Exception:
+        return jsonify({"error": log_failure("Searching the embedding index", logger)}), 500
     return jsonify({"results": [{"instance_id": i, "score": round(s, 4)} for i, s in hits]})
 
 
@@ -198,7 +201,7 @@ def api_duplicates():
         )
     except Exception as exc:
         logger.exception("Duplicate scan failed")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Duplicate scan failed; see the server log"}), 500
     return jsonify(report)
 
 
@@ -287,8 +290,10 @@ def api_topics_refresh():
             instance_ids=body.get("instance_ids"),
             use_llm=bool(body.get("use_llm", True)),
             refreshed_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except (TypeError, ValueError, KeyError) as e:
+        return jsonify({"error": public_error(e)}), 400
+    except Exception:
+        return jsonify({"error": log_failure("Refreshing topics", logger)}), 500
     return jsonify({"topics": [t.summary() for t in topics], "count": len(topics)})
 
 
@@ -369,6 +374,8 @@ def api_discover():
             instance_ids=body.get("instance_ids"),
             use_llm=bool(body.get("use_llm", True)),
             max_examples=int(body.get("max_examples", 4)))
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except (TypeError, ValueError, KeyError) as e:
+        return jsonify({"error": public_error(e)}), 400
+    except Exception:
+        return jsonify({"error": log_failure("Discovering failure modes", logger)}), 500
     return jsonify({"clusters": [c.to_dict() for c in clusters], "count": len(clusters)})

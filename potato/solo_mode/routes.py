@@ -30,6 +30,7 @@ from .manager import get_solo_mode_manager
 from .phase_controller import SoloPhase
 from potato.item_state_management import get_item_state_manager
 
+from potato.server_utils.public_errors import log_failure
 logger = logging.getLogger(__name__)
 
 # Create blueprint
@@ -1418,8 +1419,8 @@ def api_refinement_strategies():
     try:
         from .refinement import list_strategies
         return jsonify({'strategies': list_strategies()})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        return jsonify({'error': log_failure('Listing refinement strategies', logger)}), 500
 
 
 @solo_mode_bp.route('/api/labeling-functions')

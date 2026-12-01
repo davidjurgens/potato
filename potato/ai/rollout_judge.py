@@ -331,10 +331,10 @@ class RolloutJudge:
         except RolloutJudgeError as exc:
             prediction.error = str(exc)
             return prediction
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Rollout judge failed on %s/%s: %s",
-                           instance_id, stream_id, exc)
-            prediction.error = str(exc)
+        except Exception:  # noqa: BLE001
+            logger.warning("Rollout judge failed on %s/%s",
+                           instance_id, stream_id, exc_info=True)
+            prediction.error = "The judge failed on this stream; see the server log"
             return prediction
 
         if "error" in verdict:

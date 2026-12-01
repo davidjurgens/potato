@@ -132,12 +132,14 @@ def proxy(url):
         resp = url_guard.fetch(target_url, headers=headers, timeout=15)
     except url_guard.URLNotAllowed as e:
         logger.warning("SSRF blocked proxy request to %s: %s", target_url, e)
-        return _blocked(f"Requests to this address are not allowed: {e}")
+        # The reason (resolved address, private range) stays in the log: it
+        # tells the caller how internal names resolve.
+        return _blocked("Requests to this address are not allowed.")
     except Exception as e:
-        logger.error(f"Proxy error for {target_url}: {e}")
+        logger.warning("Proxy error for %s", target_url, exc_info=True)
         return Response(
             f'<html><body><h2>Proxy Error</h2><p>Could not load: {html_escape(target_url)}</p>'
-            f'<p>Error: {html_escape(str(e))}</p></body></html>',
+            f'<p>The site could not be reached ({html_escape(type(e).__name__)}).</p></body></html>',
             status=502,
             content_type='text/html',
         )
@@ -212,9 +214,11 @@ def check_frameable():
         resp = url_guard.fetch(url, timeout=5, method='HEAD')
     except url_guard.URLNotAllowed as e:
         logger.warning(f"SSRF blocked check_frameable request to {url}: {e}")
-        return {'frameable': False, 'reason': f"Requests to this address are not allowed: {e}"}
+        return {'frameable': False, 'reason': "Requests to this address are not allowed."}
     except Exception as e:
-        return {'frameable': False, 'reason': str(e)}
+        logger.warning("Frameability check failed for %s", url, exc_info=True)
+        return {'frameable': False,
+                'reason': f"The site could not be reached ({type(e).__name__})."}
 
     try:
         # Check X-Frame-Options

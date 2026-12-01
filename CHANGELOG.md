@@ -139,6 +139,29 @@ clients before release. The first four affect 2.14.x.
   have a 10 second wall clock, dynamic registration is capped per address, and
   6to4, Teredo and site-local IPv6 addresses are blocked.
 
+From GitHub code scanning. All of these affect 2.14.x.
+
+- **Trace ingestion wrote a file wherever the trace id pointed.** With trace
+  ingestion on, `POST /api/traces/otel` with a `traceId` of
+  `../annotation_output/alice/user_state` overwrote that annotator's state.
+  Ids are now cleaned into a file name inside the traces folder.
+- **Codebook markdown could stall the server.** A 2 KB heading line took 10
+  seconds to render, longer ones minutes, and the whole process waited. The
+  patterns now run in linear time, and markdown is capped at 256,000
+  characters per request.
+- **`/admin/api/export` writes only inside `<output_annotation_dir>/exports/`.**
+  `output` accepted any path, and an unknown `format` was made into a folder
+  before it was checked. Both are a 400 now. For `huggingface`, `output` is
+  still the Hub repo id.
+- `/register` no longer tells an anonymous visitor whether
+  `<path>/user_state.json` exists for a path-shaped username.
+- Error responses no longer carry exception text. About 100 handlers returned
+  `str(e)`, which could hold file paths, connection details or a provider's
+  error body; they log the error and name the operation that failed. Episode,
+  spectrum and display errors that keep their message show file names
+  instead of absolute paths.
+- The web proxy no longer reports the address a blocked host resolved to.
+
 ## [2.14.2] - MCP SDK Version Fix
 
 Fixes the MCP server, which crashed on start in a fresh

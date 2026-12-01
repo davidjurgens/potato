@@ -40,6 +40,7 @@ from flask import (
 from potato.agent_runner import AgentConfig, AgentState
 from potato.agent_runner_manager import AgentRunnerManager
 
+from potato.server_utils.public_errors import public_error
 logger = logging.getLogger(__name__)
 
 live_agent_bp = Blueprint("live_agent", __name__)
@@ -161,7 +162,7 @@ def start_session():
         })
 
     except RuntimeError as e:
-        return jsonify({"error": str(e)}), 409
+        return jsonify({"error": public_error(e)}), 409
 
 
 @live_agent_bp.route("/api/live_agent/stream/<session_id>")

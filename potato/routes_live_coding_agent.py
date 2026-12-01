@@ -15,6 +15,7 @@ from functools import wraps
 from flask import Blueprint, Response, jsonify, request, stream_with_context
 from flask import session as flask_session
 
+from potato.server_utils.public_errors import log_failure
 logger = logging.getLogger(__name__)
 
 live_coding_agent_bp = Blueprint("live_coding_agent", __name__)
@@ -120,8 +121,8 @@ def start_session():
 
     try:
         runner.start(task_description)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return jsonify({"error": log_failure("Starting the coding agent", logger)}), 500
 
     return jsonify({
         "session_id": runner.session_id,

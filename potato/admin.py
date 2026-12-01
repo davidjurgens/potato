@@ -274,8 +274,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting dashboard overview: {e}")
-            return {"error": f"Failed to get dashboard overview: {str(e)}"}, 500
+            self.logger.exception("Error getting dashboard overview")
+            return {"error": "Failed to get dashboard overview; see the server log"}, 500
 
     def get_annotators_data(self) -> Dict[str, Any]:
         """
@@ -362,8 +362,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting annotators data: {e}")
-            return {"error": f"Failed to get annotators data: {str(e)}"}, 500
+            self.logger.exception("Error getting annotators data")
+            return {"error": "Failed to get annotators data; see the server log"}, 500
 
     def get_annotation_history_data(self, user_id: Optional[str] = None,
                                    instance_id: Optional[str] = None,
@@ -412,8 +412,8 @@ class AdminDashboard:
                 return self._format_annotation_history(all_actions, "all_users")
 
         except Exception as e:
-            self.logger.error(f"Error getting annotation history data: {e}")
-            return {"error": f"Failed to get annotation history data: {str(e)}"}, 500
+            self.logger.exception("Error getting annotation history data")
+            return {"error": "Failed to get annotation history data; see the server log"}, 500
 
     def get_suspicious_activity_data(self) -> Dict[str, Any]:
         """
@@ -459,8 +459,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting suspicious activity data: {e}")
-            return {"error": f"Failed to get suspicious activity data: {str(e)}"}, 500
+            self.logger.exception("Error getting suspicious activity data")
+            return {"error": "Failed to get suspicious activity data; see the server log"}, 500
 
     def get_instances_data(self, page: int = 1, page_size: int = 25,
                           sort_by: str = "annotation_count", sort_order: str = "desc",
@@ -594,8 +594,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting instances data: {e}")
-            return {"error": f"Failed to get instances data: {str(e)}"}, 500
+            self.logger.exception("Error getting instances data")
+            return {"error": "Failed to get instances data; see the server log"}, 500
 
     def update_config(self, config_updates: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -637,8 +637,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error updating config: {e}")
-            return {"error": f"Failed to update config: {str(e)}"}, 500
+            self.logger.exception("Error updating config")
+            return {"error": "Failed to update config; see the server log"}, 500
 
     def get_questions_data(self) -> Dict[str, Any]:
         """
@@ -740,8 +740,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting questions data: {e}")
-            return {"error": f"Failed to get questions data: {str(e)}"}, 500
+            self.logger.exception("Error getting questions data")
+            return {"error": "Failed to get questions data; see the server log"}, 500
 
     def _analyze_annotation_scheme(self, annotation_type: str, scheme: dict,
                                  all_annotations: list, item_annotations: dict) -> dict:
@@ -1617,8 +1617,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting crowdsourcing data: {e}")
-            return {"error": f"Failed to get crowdsourcing data: {str(e)}"}, 500
+            self.logger.exception("Error getting crowdsourcing data")
+            return {"error": "Failed to get crowdsourcing data; see the server log"}, 500
 
 
     def _multilabel_agreement(self, valid_items) -> Dict[str, Any]:
@@ -1937,8 +1937,9 @@ class AdminDashboard:
                                 )
                                 undefined["cohen_kappa"] = cohen_kappa_pairwise(df)
                                 undefined["fleiss_kappa"] = fleiss_kappa(df)
-                            except Exception as e:
-                                undefined["kappa_error"] = str(e)
+                            except Exception:
+                                self.logger.exception(f"Error calculating kappas for {schema_name}")
+                                undefined["kappa_error"] = "Kappa could not be computed; see the server log"
                         continue
 
                     # `calculate_krippendorffs_alpha` takes an
@@ -1987,15 +1988,15 @@ class AdminDashboard:
                             schema_metrics["cohen_kappa"] = cohen_kappa_pairwise(df)
                             schema_metrics["fleiss_kappa"] = fleiss_kappa(df)
                         except Exception as e:
-                            self.logger.error(f"Error calculating kappas for {schema_name}: {e}")
-                            schema_metrics["kappa_error"] = str(e)
+                            self.logger.exception(f"Error calculating kappas for {schema_name}")
+                            schema_metrics["kappa_error"] = "Kappa could not be computed; see the server log"
 
                     metrics["by_schema"][schema_name] = schema_metrics
 
                 except Exception as e:
-                    self.logger.error(f"Error calculating alpha for {schema_name}: {e}")
+                    self.logger.exception(f"Error calculating alpha for {schema_name}")
                     metrics["by_schema"][schema_name] = {
-                        "error": str(e),
+                        "error": "Alpha could not be computed; see the server log",
                         "items_count": len(valid_items)
                     }
 
@@ -2044,8 +2045,8 @@ class AdminDashboard:
                 "error": "simpledorff library not installed. Run: pip install simpledorff"
             }
         except Exception as e:
-            self.logger.error(f"Error getting agreement metrics: {e}")
-            return {"error": f"Failed to get agreement metrics: {str(e)}"}, 500
+            self.logger.exception("Error getting agreement metrics")
+            return {"error": "Failed to get agreement metrics; see the server log"}, 500
 
     def _interpret_alpha(self, alpha: float) -> str:
         """Human-readable interpretation of Krippendorff's alpha."""
@@ -2187,8 +2188,8 @@ class AdminDashboard:
                 "min_count": min_count,
             }
         except Exception as e:
-            self.logger.error(f"Error computing co-occurrence: {e}")
-            return {"error": f"Failed to compute co-occurrence: {str(e)}"}, 500
+            self.logger.exception("Error computing co-occurrence")
+            return {"error": "Failed to compute co-occurrence; see the server log"}, 500
 
     def get_code_crosstab(self, attribute_key: str,
                           schema_filter: Optional[str] = None) -> Dict[str, Any]:
@@ -2277,8 +2278,8 @@ class AdminDashboard:
                 "schema_filter": schema_filter,
             }
         except Exception as e:
-            self.logger.error(f"Error computing crosstab: {e}")
-            return {"error": f"Failed to compute crosstab: {str(e)}"}, 500
+            self.logger.exception("Error computing crosstab")
+            return {"error": "Failed to compute crosstab; see the server log"}, 500
 
     @staticmethod
     def _schema_for_label_key(label_key) -> str:
@@ -2384,8 +2385,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting quality control data: {e}")
-            return {"error": f"Failed to get quality control data: {str(e)}"}, 500
+            self.logger.exception("Error getting quality control data")
+            return {"error": "Failed to get quality control data; see the server log"}, 500
 
     def get_expertise_data(self) -> Dict[str, Any]:
         """Per-annotator, per-category expertise for the dynamic router.
@@ -2433,8 +2434,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting expertise data: {e}")
-            return {"error": f"Failed to get expertise data: {str(e)}"}, 500
+            self.logger.exception("Error getting expertise data")
+            return {"error": "Failed to get expertise data; see the server log"}, 500
 
     def _behavioral_sequence(self, value: Any) -> list:
         """Normalize behavioral list-like values to a safe list."""
@@ -2802,10 +2803,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting behavioral analytics data: {e}")
-            import traceback
-            traceback.print_exc()
-            return {"error": f"Failed to get behavioral analytics data: {str(e)}"}, 500
+            self.logger.exception("Error getting behavioral analytics data")
+            return {"error": "Failed to get behavioral analytics data; see the server log"}, 500
 
     #: Weights for writing_process_risk. Deliberately dominated by the two
     #: signals with the least innocent explanation — text arriving from
@@ -2852,8 +2851,8 @@ class AdminDashboard:
             project = config.get("annotation_task_name") or "potato"
             rollup = typing_store.aggregate_by_user(task_dir, project)
         except Exception as e:
-            self.logger.warning(f"Could not read typing sessions: {e}")
-            return {"enabled": True, "error": str(e), "users": []}
+            self.logger.warning(f"Could not read typing sessions: {e}", exc_info=True)
+            return {"enabled": True, "error": "Could not read the typing sessions; see the server log", "users": []}
 
         if not rollup:
             return {"enabled": True, "users": [], "reason": "No typing sessions recorded yet"}
@@ -2992,8 +2991,8 @@ class AdminDashboard:
             project = config.get("annotation_task_name") or "potato"
             rollup = telemetry_store.aggregate_by_user(task_dir, project)
         except Exception as e:
-            self.logger.warning(f"Could not read telemetry sessions: {e}")
-            return {"enabled": True, "error": str(e), "users": []}
+            self.logger.warning(f"Could not read telemetry sessions: {e}", exc_info=True)
+            return {"enabled": True, "error": "Could not read the telemetry sessions; see the server log", "users": []}
 
         if not rollup:
             return {"enabled": True, "users": [],
@@ -3303,8 +3302,8 @@ class AdminDashboard:
             }
 
         except Exception as e:
-            self.logger.error(f"Error getting adjudication overview: {e}")
-            return {"enabled": True, "error": str(e)}
+            self.logger.exception("Error getting adjudication overview")
+            return {"enabled": True, "error": "Failed to get the adjudication overview; see the server log"}
 
     def _analyze_disagreement_patterns(self, adj_mgr) -> List[Dict[str, Any]]:
         """

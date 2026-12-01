@@ -41,6 +41,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from flask import Blueprint, jsonify, request, send_file
 
+from potato.server_utils.public_errors import public_error
 logger = logging.getLogger(__name__)
 
 training_api_bp = Blueprint("training_api", __name__,
@@ -311,7 +312,7 @@ def post_predictions(run_id):
             os.remove(partial)
         except OSError:
             pass
-        return _error("Could not store predictions: %s" % exc, 413
+        return _error("Could not store predictions: %s" % public_error(exc), 413
                       if "limit" in str(exc) else 400)
     os.replace(partial, target)
     return jsonify({"ok": True, "bytes": written})

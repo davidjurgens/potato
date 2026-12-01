@@ -337,7 +337,14 @@
             body.appendChild(foot);
         }
         if (focusKey) {
-            var target = body.querySelector('[data-fk="' + focusKey.replace(/"/g, '\\"') + '"]');
+            // Compare attribute values instead of building a selector: a key
+            // holds a person's id, and one ending in a backslash made the
+            // selector unparseable, so render() threw after drawing.
+            var target = null;
+            var keyed = body.querySelectorAll('[data-fk]');
+            for (var k = 0; k < keyed.length; k++) {
+                if (keyed[k].getAttribute('data-fk') === focusKey) { target = keyed[k]; break; }
+            }
             if (target && !target.disabled) { target.focus({preventScroll: true}); }
         }
     }

@@ -60,7 +60,12 @@ def resolve_media_path(config: Any, filepath: str,
         logger.warning("%s refused an absolute path: %s", context, filepath)
         return None, None
     requested = os.path.realpath(os.path.join(root, raw))
-    if not requested.startswith(root + os.sep) and requested != root:
+    if requested == root:
+        return root, root
+    # Two separate tests rather than `not a and not b`: on the fall-through
+    # of the combined form CodeQL could not tell which one held, and flagged
+    # every file read downstream as path injection.
+    if not requested.startswith(root + os.sep):
         logger.warning("%s path traversal blocked: %s", context, filepath)
         return None, None
     return root, requested

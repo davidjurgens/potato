@@ -23,6 +23,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from potato.server_utils.rbac import Permission, require_permission
 
+from potato.server_utils.public_errors import public_error
 logger = logging.getLogger(__name__)
 
 training_bp = Blueprint("training", __name__, url_prefix="/admin/training")
@@ -372,7 +373,7 @@ def api_push_to_hub(run_id):
         return jsonify({"error": str(exc)}), exc.status
     except Exception as exc:  # noqa: BLE001 - the Hub's own errors
         logger.warning("Hub push of %s failed", run_id, exc_info=True)
-        return jsonify({"error": "The Hub refused the push: %s" % exc}), 502
+        return jsonify({"error": "The Hub refused the push: %s" % public_error(exc)}), 502
     return jsonify(outcome), 201
 
 

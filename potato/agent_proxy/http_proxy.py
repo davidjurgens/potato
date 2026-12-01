@@ -95,12 +95,15 @@ class GenericHTTPProxy(BaseAgentProxy):
                 error="timeout",
             )
         except requests.RequestException as e:
-            logger.error(f"HTTP proxy request failed: {e}")
+            # The exception text names the agent's host and port, which the
+            # annotator's page has no use for; it stays in the log.
+            logger.error("HTTP proxy request failed", exc_info=True)
             return AgentResponse(
                 message=AgentMessage(
-                    role="error", content=f"Agent communication error: {e}"
+                    role="error",
+                    content=f"The agent could not be reached ({type(e).__name__})."
                 ),
-                error=str(e),
+                error=type(e).__name__,
             )
 
 

@@ -24,6 +24,10 @@ LIMIT_S = 3.0
     ("link starts", md.render_markdown, "[a](" * (md.MAX_MARKDOWN_CHARS // 4)),
     ("image starts", md.render_markdown, "![a](" * (md.MAX_MARKDOWN_CHARS // 5)),
     ("unclosed tag", sanitize_html, "<0" + "00" * 50000),
+    # Many unclosed tags: linear only because the scan stops at the last ">"
+    # (93 s without that bound).
+    ("many unclosed tags", sanitize_html, "<a " * 50000),
+    ("many unclosed tags, one close", sanitize_html, "<a " * 50000 + ">"),
 ])
 def test_adversarial_input_renders_quickly(label, render, text):
     start = time.monotonic()

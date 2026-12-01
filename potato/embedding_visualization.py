@@ -713,8 +713,8 @@ class EmbeddingVisualizationManager:
             }
 
         except Exception as e:
-            self.logger.error(f"Error reordering instances: {e}")
-            return {"success": False, "error": str(e)}
+            self.logger.exception("Error reordering instances")
+            return {"success": False, "error": "Reordering failed; see the server log"}
 
     def _interleave_selections(self, selections: List[Dict[str, Any]]) -> List[str]:
         """

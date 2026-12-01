@@ -242,13 +242,19 @@ def sanitize_html(text: str) -> Markup:
 
     # Regex to find HTML tags
     tag_pattern = re.compile(
-        r'<(/?)(\w+)([^>]*)(/?)>',
+        # The attribute part must start with a non-word character, so the tag
+        # name is always the whole word run; with a bare ([^>]*) one long
+        # unclosed word run backtracked quadratically ("<0" + "00" * 25k took
+        # 17 s). Same matches as before (200k-string fuzz). This does NOT make
+        # the scan linear on its own: see the bound on finditer below.
+        r'<(/?)(\w+)((?:[^\w>][^>]*)?)(/?)>',
         re.IGNORECASE | re.DOTALL
     )
 
-    # No tag can match after the last ">", and an unclosed "<" followed by a
-    # long run of word characters made the scan quadratic (50 KB took 17 s).
-    # The remainder is escaped below as before.
+    # REQUIRED: no tag can match after the last ">", so the scan stops there.
+    # Without this bound many unclosed tags ("<a " * 60000, no ">") are
+    # quadratic whatever the pattern: each "<" runs [^>]* to the end of the
+    # text and fails (93 s). The remainder is escaped below as before.
     for match in tag_pattern.finditer(text, 0, text.rfind('>') + 1):
         # Add escaped text before this tag
         if match.start() > pos:

@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -41,15 +40,8 @@ _registered_config: dict = {}
 
 
 
-_ABS_PATH = re.compile(r"(?<![\w.])/(?:[^\s'\":,;()\[\]]+/)+([^\s'\":,;()\[\]]+)")
+from potato.server_utils.public_errors import public_error as _public_error  # noqa: E402
 
-
-def _public_error(exc) -> str:
-    """An error message fit for the browser: absolute server paths become
-    their file name. A library error ("File /srv/data/ct/01.nii.gz is not a
-    gzip file") otherwise shows the annotator where the server keeps its
-    data (audit 95, V2)."""
-    return _ABS_PATH.sub(lambda m: m.group(1), str(exc))
 
 def _config() -> dict:
     return _registered_config
@@ -726,7 +718,7 @@ def volume_interpolate():
         decoded = {int(k): rle_decode(counts, (nj, ni)) for k, counts in slices.items()
                    if 0 <= int(k) < nk}
     except (TypeError, ValueError) as exc:
-        return jsonify({"error": f"bad request: {exc}"}), 400
+        return jsonify({"error": f"bad request: {_public_error(exc)}"}), 400
     filled = interpolate_slices(decoded)
     return jsonify({"filled": {str(k): rle_encode(mask) for k, mask in filled.items()
                                if mask.any()},

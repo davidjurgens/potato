@@ -77,6 +77,7 @@ from potato.ai.ai_help_wrapper import generate_ai_help_html
 from potato.ai.ai_prompt import get_ai_prompt
 from potato.server_utils.schemas.span import get_span_color, set_span_color, SPAN_COLOR_PALETTE
 from potato.server_utils.i18n import UI_LANG_DEFAULTS, resolve_ui_language, ui_text
+from potato.server_utils.public_errors import log_failure, public_error
 from potato.server_utils.annotation_keys import (
     split_annotation_key, is_selection_marker)
 
@@ -3490,10 +3491,11 @@ def admin_health():
                 "annotation_task_name": config.get("annotation_task_name", "Unknown")
             }
         })
-    except Exception as e:
+    except Exception:
+        logger.exception("Health check failed")
         return jsonify({
             "status": "unhealthy",
-            "error": str(e),
+            "error": "Health check failed; see the server log",
             "timestamp": str(datetime.datetime.now())
         }), 500
 
@@ -3569,8 +3571,9 @@ def admin_system_state():
             }
         })
     except Exception as e:
+        logger.exception("Failed to get system state")
         return jsonify({
-            "error": f"Failed to get system state: {str(e)}"
+            "error": "Failed to get system state; see the server log"
         }), 500
 
 
@@ -3607,8 +3610,9 @@ def admin_all_instances():
             "items": all_instances
         })
     except Exception as e:
+        logger.exception("Failed to get all instances")
         return jsonify({
-            "error": f"Failed to get all instances: {str(e)}"
+            "error": "Failed to get all instances; see the server log"
         }), 500
 
 
@@ -3743,8 +3747,9 @@ def admin_user_state(user_id):
             }
         })
     except Exception as e:
+        logger.exception(f"Failed to get user state for '{user_id}'")
         return jsonify({
-            "error": f"Failed to get user state for '{user_id}': {str(e)}"
+            "error": "Failed to get user state; see the server log"
         }), 500
 
 
@@ -3794,8 +3799,9 @@ def admin_item_state():
             }
         })
     except Exception as e:
+        logger.exception("Failed to get item state")
         return jsonify({
-            "error": f"Failed to get item state: {str(e)}"
+            "error": "Failed to get item state; see the server log"
         }), 500
 
 
@@ -3867,8 +3873,9 @@ def admin_item_state_detail(item_id):
             "annotations": item_annotations
         })
     except Exception as e:
+        logger.exception(f"Failed to get item state for '{item_id}'")
         return jsonify({
-            "error": f"Failed to get item state for '{item_id}': {str(e)}"
+            "error": "Failed to get item state; see the server log"
         }), 500
 
 
@@ -3923,10 +3930,10 @@ def admin_api_test_reset_state():
         })
 
     except Exception as e:
-        logger.error(f"Failed to reset server state: {e}")
+        logger.exception("Failed to reset server state")
         return jsonify({
             'status': 'error',
-            'message': f'Failed to reset state: {str(e)}'
+            'message': 'Failed to reset state; see the server log'
         }), 500
 
 
@@ -4293,7 +4300,7 @@ def admin_api_agent_rollup():
         )
     except Exception as exc:
         logger.exception("Failed to compute agent rollup")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute agent rollup; see the server log"}), 500
     return jsonify(report)
 
 
@@ -4405,7 +4412,7 @@ def admin_calibration_start():
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
         logger.exception("Failed to start calibration round")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to start calibration round; see the server log"}), 500
 
     return jsonify(result)
 
@@ -4451,7 +4458,7 @@ def admin_iaa():
         )
     except Exception as exc:
         logger.exception("Failed to compute overlap IAA")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute overlap IAA; see the server log"}), 500
 
     if _admin_wants_html():
         try:
@@ -4492,7 +4499,7 @@ def admin_api_iaa_summary():
         )
     except Exception as exc:
         logger.exception("Failed to compute overlap IAA summary")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute overlap IAA summary; see the server log"}), 500
     return jsonify(json_safe({
         "schemas": headlines(report),
         "n_overlap_items": report.get("n_overlap_items"),
@@ -4533,7 +4540,7 @@ def admin_api_alt_test():
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
         logger.exception("Failed to compute the alt-test")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute the alt-test; see the server log"}), 500
     return jsonify(json_safe(report))
 
 
@@ -4612,7 +4619,7 @@ def admin_judge_alignment():
             logger.exception("eval-card computation failed (non-fatal)")
     except Exception as exc:
         logger.exception("Failed to compute judge alignment")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute judge alignment; see the server log"}), 500
 
     if _admin_wants_html():
         try:
@@ -4680,7 +4687,7 @@ def admin_judge_alignment_run():
                         "ran": False}), 402
     except Exception as exc:
         logger.exception("Failed to run judge batch")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to run judge batch; see the server log"}), 500
     return jsonify(summary)
 
 
@@ -4702,7 +4709,7 @@ def admin_model_review():
         report = model_review.summarize_project(get_item_state_manager(), config)
     except Exception as exc:
         logger.exception("Model-review summary failed")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Model-review summary failed; see the server log"}), 500
     return jsonify(report)
 
 
@@ -4724,7 +4731,7 @@ def admin_active_learning_stats():
         manager = get_active_learning_manager()
     except Exception as exc:
         logger.exception("Could not reach the active learning manager")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Could not reach the active learning manager; see the server log"}), 500
 
     if manager is None:
         return jsonify({"enabled": False,
@@ -4734,7 +4741,7 @@ def admin_active_learning_stats():
         return jsonify(manager.get_stats())
     except Exception as exc:
         logger.exception("Active learning stats failed")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Active learning stats failed; see the server log"}), 500
 
 
 @app.route("/api/model-review/verdict", methods=["POST"])
@@ -4787,7 +4794,7 @@ def model_review_verdict():
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
         logger.exception("Could not record a model-review verdict")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Could not record a model-review verdict; see the server log"}), 500
 
     return jsonify({"status": "ok"})
 
@@ -4821,7 +4828,7 @@ def admin_ai_cost():
         spent = cost.total_spend(config)
     except Exception as exc:
         logger.exception("AI cost report failed")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "AI cost report failed; see the server log"}), 500
 
     return jsonify({
         "spent": spent,
@@ -4915,7 +4922,7 @@ def admin_judge_position_bias():
                         "ran": False}), 402
     except Exception as exc:
         logger.exception("Position-bias probe failed")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Position-bias probe failed; see the server log"}), 500
 
     return jsonify({"schemas": report, "n_items_sampled": len(items),
                     "estimated_cost": projected.rescaled(n_probed).to_dict()})
@@ -4950,7 +4957,7 @@ def admin_rollout_judge_batch():
         )
     except Exception as exc:
         logger.exception("Failed to run the rollout judge batch")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to run the rollout judge batch; see the server log"}), 500
     return jsonify(summary)
 
 
@@ -4982,7 +4989,7 @@ def admin_rollout_alignment():
             tolerance=tolerance, version=request.args.get("prompt_version"))
     except Exception as exc:
         logger.exception("Failed to compute rollout judge alignment")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute rollout judge alignment; see the server log"}), 500
     return jsonify(json_safe(report))
 
 
@@ -5007,7 +5014,7 @@ def admin_judge_alignment_autocalibrate():
         )
     except Exception as exc:
         logger.exception("Failed to auto-calibrate judge")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to auto-calibrate judge; see the server log"}), 500
     return jsonify(report)
 
 
@@ -5063,7 +5070,7 @@ def admin_annotation_integrity():
         reports = [r.to_dict() for r in detect_llm_cheating(obs, llm_labels=llm_labels)]
     except Exception as exc:
         logger.exception("Failed to compute annotation integrity")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute annotation integrity; see the server log"}), 500
 
     payload = {"reports": reports, "n_annotators": len(reports),
                "used_llm_labels": bool(llm_labels)}
@@ -5104,7 +5111,7 @@ def admin_perspectivist_export():
                         "perspectives": annotator_perspectives(obs)})
     except Exception as exc:
         logger.exception("Failed to build perspectivist export")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to build perspectivist export; see the server log"}), 500
 
 
 @app.route("/admin/api/induce-metrics", methods=["GET"])
@@ -5145,7 +5152,7 @@ def admin_induce_metrics():
         cands = [c.to_dict() for c in induce_metrics(comments, llm, min_support=min_support)]
     except Exception as exc:
         logger.exception("Failed to induce metrics")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to induce metrics; see the server log"}), 500
     return jsonify({"schema": schema, "n_comments": len(comments),
                     "candidate_metrics": cands})
 
@@ -5168,7 +5175,7 @@ def admin_triage_queue():
         report = compute_triage_queue(config)
     except Exception as exc:
         logger.exception("Failed to compute triage queue")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Failed to compute triage queue; see the server log"}), 500
 
     if _admin_wants_html():
         try:
@@ -5283,9 +5290,10 @@ def admin_api_step_agreement():
         return jsonify(result)
 
     except ImportError as e:
-        return jsonify({"error": f"Missing dependency: {e}"}), 500
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logger.exception("Step agreement needs a missing dependency")
+        return jsonify({"error": f"Missing dependency: {e.name or 'unknown module'}"}), 500
+    except Exception:
+        return jsonify({"error": log_failure("Computing step agreement", logger)}), 500
 
 
 @app.route("/admin/api/step_quality", methods=["GET"])
@@ -5318,8 +5326,8 @@ def admin_api_step_quality():
         manager.score_annotations(annotations)
         return jsonify(manager.get_quality_summary())
 
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return jsonify({"error": log_failure("Scoring step quality", logger)}), 500
 
 
 @app.route("/admin/api/quality_control", methods=["GET"])
@@ -5470,7 +5478,7 @@ def admin_api_create_snapshot():
         return jsonify({"error": str(exc)}), 409
     except (LookupError, OSError) as exc:
         logger.exception("Snapshot failed")
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": "Snapshot failed; see the server log"}), 500
     return jsonify({"unchanged": False, "snapshot": _snapshot_row(manifest)}), 201
 
 
@@ -5732,8 +5740,8 @@ def admin_api_icl_status():
         return jsonify(icl_labeler.get_status())
 
     except Exception as e:
-        logger.error(f"Error getting ICL status: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception("Error getting ICL status")
+        return jsonify({"error": "Error getting ICL status; see the server log"}), 500
 
 
 @app.route("/admin/api/icl/examples", methods=["GET"])
@@ -5781,8 +5789,8 @@ def admin_api_icl_examples():
         return jsonify(response_data)
 
     except Exception as e:
-        logger.error(f"Error getting ICL examples: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception("Error getting ICL examples")
+        return jsonify({"error": "Error getting ICL examples; see the server log"}), 500
 
 
 @app.route("/admin/api/icl/predictions", methods=["GET"])
@@ -5841,8 +5849,8 @@ def admin_api_icl_predictions():
         })
 
     except Exception as e:
-        logger.error(f"Error getting ICL predictions: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception("Error getting ICL predictions")
+        return jsonify({"error": "Error getting ICL predictions; see the server log"}), 500
 
 
 @app.route("/admin/api/icl/accuracy", methods=["GET"])
@@ -5883,8 +5891,8 @@ def admin_api_icl_accuracy():
         return jsonify(metrics)
 
     except Exception as e:
-        logger.error(f"Error getting ICL accuracy: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception("Error getting ICL accuracy")
+        return jsonify({"error": "Error getting ICL accuracy; see the server log"}), 500
 
 
 @app.route("/admin/api/icl/trigger", methods=["POST"])
@@ -5955,8 +5963,8 @@ def admin_api_icl_trigger():
             return jsonify({'error': f'Unknown action: {action}'}), 400
 
     except Exception as e:
-        logger.error(f"Error triggering ICL action: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.exception("Error triggering ICL action")
+        return jsonify({"error": "Error triggering ICL action; see the server log"}), 500
 
 
 @app.route("/api/icl/record_verification", methods=["POST"])
@@ -6119,7 +6127,7 @@ def agent_chat_send():
         # A ValueError from the factory is a config error, not a runtime one.
         if isinstance(e, (ValueError, ImportError)):
             return jsonify({
-                "error": "The agent is not configured correctly: %s" % e,
+                "error": "The agent is not configured correctly: %s" % public_error(e),
             }), 400
         return jsonify({"error": "An internal error occurred"}), 400
 
@@ -6663,10 +6671,10 @@ def propagate_video_track():
     except video_tracking.TrackingUnavailable as exc:
         # 503 rather than 500: the service is fine, this capability is not
         # installed, and the message says exactly what to run.
-        return jsonify({"error": str(exc), "available": False}), 503
+        return jsonify({"error": public_error(exc), "available": False}), 503
     except Exception as exc:  # noqa: BLE001 - surfaced, not swallowed
         logger.exception("Video propagation failed")
-        return jsonify({"error": f"Propagation failed: {exc}"}), 500
+        return jsonify({"error": "Propagation failed; see the server log"}), 500
 
     return jsonify(result)
 
@@ -6800,7 +6808,7 @@ def critique_annotations():
     except CritiqueError as exc:
         # A stated reason the annotator can act on -- missing Pillow, an image
         # that will not load -- not a stack trace.
-        return jsonify({"error": str(exc)}), 422
+        return jsonify({"error": public_error(exc)}), 422
     except Exception as exc:  # noqa: BLE001
         logger.error("Critique failed for %s/%s: %s", instance_id, schema_name,
                      exc, exc_info=True)
@@ -11336,21 +11344,22 @@ def get_waveform_data(cache_key):
             logger.warning("WaveformService not initialized")
             return jsonify({"error": "Waveform service not available"}), 503
 
-        # Construct the cache file path
-        cache_path = os.path.join(waveform_service.cache_dir, f"{cache_key}.dat")
-
-        if not os.path.exists(cache_path):
-            logger.warning(f"Waveform file not found: {cache_path}")
+        # A cache key is an md5 hex digest (WaveformService._get_cache_key).
+        # Anything else is not a key, and send_from_directory keeps the name
+        # inside the cache folder. The route needs no login, so the key is
+        # checked here rather than trusted to the URL converter.
+        if not re.fullmatch(r"[0-9a-f]{32}", cache_key or ""):
             return jsonify({"error": "Waveform data not found"}), 404
 
-        # Serve the waveform file
-        from flask import send_file
-        logger.debug(f"Serving waveform file: {cache_path}")
-        return send_file(
-            cache_path,
-            mimetype='application/octet-stream',
-            as_attachment=False
-        )
+        from flask import send_from_directory
+        from werkzeug.exceptions import NotFound
+        try:
+            return send_from_directory(
+                waveform_service.cache_dir, f"{cache_key}.dat",
+                mimetype='application/octet-stream', as_attachment=False)
+        except NotFound:
+            logger.warning("Waveform file not found for key %s", cache_key)
+            return jsonify({"error": "Waveform data not found"}), 404
 
     except Exception as e:
         logger.error(f"Error serving waveform data: {e}")
@@ -11420,9 +11429,9 @@ def generate_waveform():
             })
 
     except Exception as e:
-        logger.error(f"Error generating waveform: {e}")
+        logger.exception("Error generating waveform")
         return jsonify({
-            "error": f"Failed to generate waveform: {str(e)}",
+            "error": "Failed to generate waveform; see the server log",
             "use_client_fallback": True
         }), 500
 
@@ -11472,8 +11481,8 @@ def get_video_metadata():
         })
 
     except Exception as e:
-        logger.error(f"Error getting video metadata: {e}")
-        return jsonify({"error": str(e)}), 500
+        logger.exception("Error getting video metadata")
+        return jsonify({"error": "Error getting video metadata; see the server log"}), 500
 
     finally:
         logger.debug("=== GET_VIDEO_METADATA END ===")
@@ -11555,7 +11564,8 @@ def generate_video_waveform():
         # worked went unnoticed. The status code is the failure; the body says
         # what broke.
         logger.exception("Error generating video waveform")
-        return jsonify({"status": "error", "error": str(e)}), 500
+        return jsonify({"status": "error",
+                        "error": "Generating the video waveform failed; see the server log"}), 500
 
     finally:
         logger.debug("=== GENERATE_VIDEO_WAVEFORM END ===")
@@ -13367,8 +13377,8 @@ def admin_api_data_sources_load_more(source_id):
     except ValueError as e:
         return jsonify({"error": str(e)}), 404
     except Exception as e:
-        logger.error(f"Error loading more from {source_id}: {e}")
-        return jsonify({"error": str(e)}), 500
+        logger.exception(f"Error loading more from {source_id}")
+        return jsonify({"error": "Error loading more; see the server log"}), 500
 
 
 @app.route('/admin/api/data_sources/<source_id>/refresh', methods=['POST'])
@@ -13401,8 +13411,8 @@ def admin_api_data_sources_refresh(source_id):
     except ValueError as e:
         return jsonify({"error": str(e)}), 404
     except Exception as e:
-        logger.error(f"Error refreshing source {source_id}: {e}")
-        return jsonify({"error": str(e)}), 500
+        logger.exception(f"Error refreshing source {source_id}")
+        return jsonify({"error": "Error refreshing source {source_id}; see the server log"}), 500
 
 
 @app.route('/admin/api/data_sources/live', methods=['GET'])
@@ -13503,8 +13513,8 @@ def admin_api_live_ingestion_poll(source_id):
             return jsonify({"error": f"Unknown source: {source_id}"}), 404
         return jsonify({"error": str(e)}), 400
     except Exception as e:
-        logger.error(f"Forced live poll failed for {source_id}: {e}")
-        return jsonify({"error": str(e)}), 500
+        logger.exception(f"Forced live poll failed for {source_id}")
+        return jsonify({"error": "Forced live poll failed; see the server log"}), 500
 
 
 @app.route('/admin/api/cache/clear', methods=['POST'])
@@ -13532,8 +13542,8 @@ def admin_api_cache_clear():
             "entries_cleared": entries_cleared
         })
     except Exception as e:
-        logger.error(f"Error clearing cache: {e}")
-        return jsonify({"error": str(e)}), 500
+        logger.exception("Error clearing cache")
+        return jsonify({"error": "Error clearing cache; see the server log"}), 500
 
 
 @app.route('/admin/api/webhooks', methods=['GET'])
@@ -13682,12 +13692,23 @@ def admin_api_export():
             }), 400
 
         context = build_export_context(config_file)
-        # Default the output directory when the caller didn't supply one, so the
-        # admin dashboard "Export" button works without requiring a path. Writes
-        # under <output_annotation_dir>/exports/<format>/ (auto-export convention).
-        if not output:
+        # Files go under <output_annotation_dir>/exports/. With no `output`
+        # the folder is exports/<format>/ (the auto-export convention, and what
+        # the dashboard's Export button uses). A caller may name a folder, but
+        # only one inside exports/: a free path let any holder of the admin
+        # key write files anywhere the server could, which MCP's export_data
+        # already refused. The Hugging Face exporter is the exception: its
+        # `output` is a Hub repo id ("org/name"), not a path.
+        if fmt != "huggingface":
             base_out = getattr(context, "output_dir", "") or os.getcwd()
-            output = os.path.join(base_out, "exports", fmt)
+            exports_root = os.path.realpath(os.path.join(base_out, "exports"))
+            target = os.path.realpath(os.path.join(exports_root, str(output or fmt)))
+            if target != exports_root and not target.startswith(exports_root + os.sep):
+                return jsonify({
+                    "error": "output must be a folder inside the study's "
+                             "exports directory",
+                }), 400
+            output = target
             os.makedirs(output, exist_ok=True)
         result = export_registry.export(fmt, context, output, options)
 
@@ -13763,8 +13784,8 @@ def adjudicate_api_submit():
             return jsonify({"error": "Failed to save decision"}), 500
 
     except Exception as e:
-        logger.error(f"Error submitting adjudication decision: {e}")
-        return jsonify({"error": str(e)}), 500
+        logger.exception("Error submitting adjudication decision")
+        return jsonify({"error": "Error submitting adjudication decision; see the server log"}), 500
 
 
 @app.route('/adjudicate/api/stats', methods=['GET'])

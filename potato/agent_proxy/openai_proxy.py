@@ -135,12 +135,13 @@ class OpenAIChatProxy(BaseAgentProxy):
             )
 
         except Exception as e:
-            logger.error(f"OpenAI proxy error: {e}")
+            logger.error("OpenAI proxy error", exc_info=True)
             return AgentResponse(
                 message=AgentMessage(
-                    role="error", content=f"Agent error: {e}"
+                    role="error",
+                    content=f"The agent failed to answer ({type(e).__name__})."
                 ),
-                error=str(e),
+                error=type(e).__name__,
             )
 
 
