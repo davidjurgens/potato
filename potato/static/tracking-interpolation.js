@@ -9,6 +9,12 @@
  *   bbox     - linear, cubic (Catmull-Rom) or constant interpolation
  *   polygon  - vertex correspondence by ARC-LENGTH RESAMPLING (see below)
  *   mask     - nearest-keyframe hold, deliberately
+ *   point    - linear (or held, for `constant`) in NORMALISED coordinates
+ *
+ * A point keyframe stores only `xNorm`/`yNorm`, fractions of the video
+ * picture, never canvas pixels: two annotators' windows differ, and a point
+ * has no box to rescale. The overlay turns the fractions into pixels when it
+ * draws.
  *
  * ## Why polygons need resampling
  *
@@ -121,6 +127,25 @@
                 return this._shapeOf(t < 0.5 ? from : to, false);
             }
 
+            if (kind === 'point') {
+                // Linear in normalised coordinates. Cubic is not offered for
+                // points: an overshoot puts the point off the object, and a
+                // point has no size to keep the overshoot small. `constant`
+                // holds, as it does for boxes.
+                if ((trackObj.interpolation || 'linear') === 'constant') {
+                    var held = this._shapeOf(from, false);
+                    held.interpolated = true;
+                    return held;
+                }
+                return {
+                    type: 'point',
+                    xNorm: from.xNorm + (to.xNorm - from.xNorm) * t,
+                    yNorm: from.yNorm + (to.yNorm - from.yNorm) * t,
+                    bbox: null,
+                    interpolated: true
+                };
+            }
+
             if (kind === 'polygon') {
                 var points = this._interpolatePolygon(
                     this._pointsOf(from), this._pointsOf(to), t);
@@ -157,6 +182,12 @@
         _kindOf: function(keyframe) {
             if (!keyframe) return 'bbox';
             if (keyframe.rle) return 'mask';
+            // A point is recognised by its fractions as well as its type, so a
+            // point keyframe from a prediction file that left `type` out is
+            // not read as a box with no box.
+            if (keyframe.type === 'point'
+                || (!keyframe.bbox && typeof keyframe.xNorm === 'number'
+                    && typeof keyframe.yNorm === 'number')) return 'point';
             if (keyframe.points && keyframe.points.length >= 3) return 'polygon';
             if (keyframe.type) return keyframe.type;
             return 'bbox';
@@ -175,6 +206,17 @@
                     rle: keyframe.rle,
                     bbox: keyframe.bbox ? this._cloneBbox(keyframe.bbox) : null,
                     interpolated: false
+                };
+            }
+            if (kind === 'point') {
+                return {
+                    type: 'point',
+                    xNorm: keyframe.xNorm,
+                    yNorm: keyframe.yNorm,
+                    bbox: null,
+                    // As for boxes: a single-keyframe track is shown on every
+                    // frame, marked as not drawn there.
+                    interpolated: !isKeyframe
                 };
             }
             if (kind === 'polygon') {

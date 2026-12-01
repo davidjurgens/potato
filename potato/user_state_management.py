@@ -1810,6 +1810,7 @@ class UserState:
                 additional_parts=d.get('additional_parts'),
                 kb_id=d.get('kb_id'), kb_source=d.get('kb_source'),
                 kb_label=d.get('kb_label'),
+                attributes=d.get('attributes'),
             )
 
         def to_phase_and_page(t: tuple[str,str]) -> tuple[UserPhase,str]:
@@ -2642,16 +2643,24 @@ class InMemoryUserState(UserState):
                 and not self.instance_id_to_label_to_value.get(instance_id, True)):
             del self.instance_id_to_label_to_value[instance_id]
 
-    def add_span_annotation(self, instance_id: str, label: SpanAnnotation, value: any) -> None:
+    def add_span_annotation(self, instance_id: str, label: SpanAnnotation, value: any,
+                            attributes: Optional[dict] = None) -> None:
         '''Adds a set of span annotations to the instance or if the user is not
-           in the annotation phase, to the page associated with the current phase'''
+           in the annotation phase, to the page associated with the current phase
+
+           ``attributes``: when given, the span's attribute values afterwards
+           (``{}`` clears them); when None, whatever the span already had is
+           kept. They are written onto the STORED key. ``store[span] = value``
+           keeps the key object that was already there when an equal one
+           exists, and attributes are not part of a span's equality, so a new
+           key's attributes would otherwise be dropped on every edit.'''
 
         if self.current_phase_and_page[0] == UserPhase.ANNOTATION:
             # Ensure the instance_id exists in the dictionary
             if instance_id not in self.instance_id_to_span_to_value:
                 self.instance_id_to_span_to_value[instance_id] = {}
 
-            self.instance_id_to_span_to_value[instance_id][label] = value
+            store = self.instance_id_to_span_to_value[instance_id]
         else:
             # Handle non-annotation phase storage
             phase = self.current_phase_and_page[0]
@@ -2662,7 +2671,12 @@ class InMemoryUserState(UserState):
             if page not in self.phase_to_page_to_span_to_value[phase]:
                 self.phase_to_page_to_span_to_value[phase][page] = {}
 
-            self.phase_to_page_to_span_to_value[phase][page][label] = value
+            store = self.phase_to_page_to_span_to_value[phase][page]
+
+        store[label] = value
+        if attributes is not None:
+            stored = next((key for key in store if key == label), label)
+            stored.set_attributes(attributes)
 
     # =========================================================================
     # Span Link Annotation Methods
@@ -3609,6 +3623,7 @@ class InMemoryUserState(UserState):
                 additional_parts=d.get('additional_parts'),
                 kb_id=d.get('kb_id'), kb_source=d.get('kb_source'),
                 kb_label=d.get('kb_label'),
+                attributes=d.get('attributes'),
             )
 
         def to_phase_and_page(t: tuple[str,str]) -> tuple[UserPhase,str]:

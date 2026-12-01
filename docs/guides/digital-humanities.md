@@ -236,9 +236,10 @@ The field value is an object:
 
 `region` is `[x, y, width, height]` in image pixels; when it is missing, the
 polygon's bounding box is used. `width` and `height` are the image's size, which
-the crop needs. Without them the whole image is shown with a note. Media
-references are not resolved inside this object, so `image` should be a URL the
-browser can load (the PAGE XML importer writes `/media/<file>`).
+the crop needs. Without them the whole image is shown with a note. `image`
+takes a file name in `media_directory` (`page-001.png`), the same as the
+`image` display, or a URL the browser can load (the PAGE XML importer writes
+`/media/<file>`).
 
 | Option | Default | Meaning |
 |---|---|---|

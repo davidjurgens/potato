@@ -43,6 +43,7 @@ from .ranking import generate_ranking_layout
 from .range_slider import generate_range_slider_layout
 from .hierarchical_multiselect import generate_hierarchical_multiselect_layout
 from .vas import generate_vas_layout
+from .affect_grid import generate_affect_grid_layout
 from .extractive_qa import generate_extractive_qa_layout
 from .rubric_eval import generate_rubric_eval_layout
 from .text_edit import generate_text_edit_layout

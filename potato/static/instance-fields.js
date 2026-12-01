@@ -69,6 +69,32 @@
         return value ? value : null;
     }
 
+    /**
+     * The URL to load for a media reference found on the page.
+     *
+     * A bare file name such as `clip.webm` resolves against the page URL, so
+     * the browser asks for `/clip.webm` and gets a 404. The server lists each
+     * name on this item that it found under `media_directory`, mapped to its
+     * `/media/...` URL, in `[data-media-hrefs]`; anything not listed comes back
+     * unchanged. Read fresh for the same reason as the record above.
+     */
+    function mediaUrl(ref) {
+        if (typeof ref !== 'string' || !ref) {
+            return ref;
+        }
+        var holder = document.querySelector('[data-media-hrefs]');
+        var hrefs = holder
+            ? parse(holder.getAttribute('data-media-hrefs'), '[data-media-hrefs]')
+            : null;
+        var key = ref.trim();
+        if (hrefs && Object.prototype.hasOwnProperty.call(hrefs, key)
+                && typeof hrefs[key] === 'string') {
+            return hrefs[key];
+        }
+        return ref;
+    }
+
     window.potatoInstanceFields = instanceFields;
     window.potatoInstanceField = instanceField;
+    window.potatoMediaUrl = mediaUrl;
 })();

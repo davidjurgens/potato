@@ -113,6 +113,9 @@ PERSISTENCE_TEST_MAP = {
     # reads the server-restored hidden value before wiring events)
     "consensus_tracking": "tests/selenium/test_consensus_tracking_ui.py",
     "context_attribution": "tests/selenium/test_context_attribution_ui.py",
+    # Real click, Next then Previous, drawn marker + /get_annotations; the
+    # survey-page path; the continuous trace in tests/playwright/test_affect_grid_ui.py.
+    "affect_grid": "tests/selenium/test_affect_grid_ui.py",
 }
 
 # Types that are exempt from the file-existence check because their
@@ -122,7 +125,7 @@ EXEMPT_FROM_FILE_CHECK = {
     "radio", "multiselect", "likert", "text", "number", "slider",
     "select", "multirate", "image_annotation", "video_annotation",
     "soft_label", "confidence", "constant_sum", "semantic_differential",
-    "ranking", "range_slider", "hierarchical_multiselect",
+    "range_slider", "hierarchical_multiselect",
     "vas", "extractive_qa", "rubric_eval", "text_edit", "error_span",
     "card_sort", "conjoint", "trajectory_eval", "trajectory_edit",
     "process_reward", "code_review",

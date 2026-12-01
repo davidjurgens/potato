@@ -112,19 +112,38 @@ def payload_span_id(span_data: Dict[str, Any]) -> Optional[str]:
     """The id ``/updateinstance`` will give this span (same formula)."""
     try:
         fc = span_data.get("format_coords") or {}
+        field = span_data.get("target_field")
         return str(span_data.get("id") or span_data.get("span_id") or
                    (f"{span_data['schema']}_{span_data['name']}_"
-                    f"{fc.get('anchor_kind', '')}_{fc.get('page', '')}_"
+                    + (f"{field}_" if field else "")
+                    + f"{fc.get('anchor_kind', '')}_{fc.get('page', '')}_"
                     f"{span_data['start']}_{span_data['end']}"))
     except (KeyError, TypeError, AttributeError):
         return None
 
 
-def _span_signature(span: Dict[str, Any], value: Any) -> Tuple:
-    """What makes two spans with one id the same answer."""
+def _span_signature(span: Dict[str, Any], value: Any,
+                    attributes: Any = None) -> Tuple:
+    """What makes two spans with one id the same answer.
+
+    The span's attribute values count: a teammate changing a claim's stance
+    from `for` to `against` changes the answer, and leaving them out made
+    that save look like no change, so the merge dropped it.
+    """
     return (span.get("schema"), span.get("name"), _int(span.get("start")),
             _int(span.get("end")), json.dumps(_jsonable(value), sort_keys=True),
-            json.dumps(_jsonable(span.get("additional_parts") or []), sort_keys=True))
+            json.dumps(_jsonable(span.get("additional_parts") or []), sort_keys=True),
+            json.dumps(_jsonable(attributes or {}), sort_keys=True))
+
+
+def _payload_span_attributes(span_data: Dict[str, Any], stored: Any) -> Any:
+    """The attribute values a saved span will have.
+
+    A payload that does not send a dict of attributes keeps the stored ones
+    (see routes._span_attributes_from_payload), so it is compared with those.
+    """
+    attrs = span_data.get("attributes")
+    return attrs if isinstance(attrs, dict) else stored
 
 
 def _int(value):
@@ -290,8 +309,11 @@ def merge_payload(payload: Dict[str, Any], base: Dict[str, Any], current: Dict[s
                 continue
             kept_spans.append(span_data)
             continue
-        if in_base is not None and (_span_signature(in_base["span"], in_base["value"])
-                                    == _span_signature(span_data, value)):
+        base_attrs = (in_base or {}).get("span", {}).get("attributes")
+        if in_base is not None and (
+                _span_signature(in_base["span"], in_base["value"], base_attrs)
+                == _span_signature(span_data, value,
+                                   _payload_span_attributes(span_data, base_attrs))):
             continue  # unchanged since the base: say nothing about it
         theirs = cur_spans.get(sid)
         if in_base is not None and theirs != in_base:
@@ -382,7 +404,8 @@ def write_values(user_state, instance_id: str, values: Dict[str, Any]) -> None:
                 int(d["start"]), int(d["end"]), id=d.get("id") or key[len(SPAN):],
                 target_field=d.get("target_field"), format_coords=d.get("format_coords"),
                 additional_parts=d.get("additional_parts"), kb_id=d.get("kb_id"),
-                kb_source=d.get("kb_source"), kb_label=d.get("kb_label"))
+                kb_source=d.get("kb_source"), kb_label=d.get("kb_label"),
+                attributes=d.get("attributes"))
             user_state.add_span_annotation(instance_id, span, value.get("value"))
         elif key.startswith(LINK):
             user_state.add_link_annotation(instance_id, SpanLink.from_dict(value))
@@ -437,7 +460,8 @@ def _unit_item(key: str, value: Any) -> Any:
     if key.startswith(SPAN):
         span = (value or {}).get("span") or {}
         return [span.get("name"), _int(span.get("start")), _int(span.get("end")),
-                span.get("target_field"), _canon((value or {}).get("value"))]
+                span.get("target_field"), _canon((value or {}).get("value")),
+                _jsonable(span.get("attributes") or {})]
     return json.dumps(_strip_ids(value), sort_keys=True, default=str)
 
 

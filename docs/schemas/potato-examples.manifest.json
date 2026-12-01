@@ -5,7 +5,7 @@
     "agent-traces": 56,
     "ai-assisted": 8,
     "audio": 11,
-    "classification": 34,
+    "classification": 35,
     "conversation": 4,
     "crowdsourcing": 6,
     "custom-layouts": 6,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 264,
+  "count": 265,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -3663,6 +3663,26 @@
       "path": "examples/audio/transcript-formats/config.yaml",
       "run": "potato start examples/audio/transcript-formats/config.yaml -p 8000",
       "task_name": "Transcript Formats"
+    },
+    {
+      "annotation_types": [
+        "affect_grid"
+      ],
+      "category": "classification",
+      "config_keys": [],
+      "data_files": [
+        "data/affect-grid-example.json"
+      ],
+      "description": "",
+      "dir": "examples/classification/affect-grid",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "affect-grid",
+      "path": "examples/classification/affect-grid/config.yaml",
+      "run": "potato start examples/classification/affect-grid/config.yaml -p 8000",
+      "task_name": "Affect Grid (valence and arousal)"
     },
     {
       "annotation_types": [

@@ -19,7 +19,7 @@ simultaneously:
 | Per comment | `comment_type` (radio) |
 | Per comment | `persuasiveness` (likert) |
 | Per comment | `comment_note` (text, in a drawer) |
-| Any text in the thread | `evidence` (span) |
+| Any text in the thread | `evidence` (span; each `claim` also records its `stance` attribute) |
 | Between comments | `argument_links` (span_link) |
 
 Nesting depth is derived from `reply_to`; nothing precomputes it. Spans and

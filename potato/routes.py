@@ -1744,6 +1744,14 @@ def submit_annotation():
         logger.debug(f"User state phase: {user_state.get_phase() if user_state else 'No user state'}")
 
 
+        # max_selections, checked as /updateinstance checks it: the payload is
+        # each scheme's complete set. Refused before anything is cleared.
+        from potato.server_utils.selection_caps import refusal_for_complete_sets
+        _over_cap = refusal_for_complete_sets(
+            {s: v for s, v in annotations.items() if isinstance(v, dict)}, user_id)
+        if _over_cap:
+            return jsonify({"status": "error", "message": _over_cap}), 400
+
         # Payload is {schema: {label: value}}, i.e. the complete state per schema, so
         # stale labels can be cleared the same way /updateinstance does (GH #167).
         _preclear_exclusive_schemas(
@@ -6547,6 +6555,115 @@ def _find_scheme_by_name(schema_name: str):
     return None
 
 
+def _spans_matching_delete(stored_spans, requested_id, span,
+                           format_coords=None, any_field=False):
+    """The stored spans a delete request names.
+
+    The id names one span, so it is tried first. When no stored span has it,
+    the request is matched on schema, label, offsets, field and discontinuous
+    parts instead, plus the anchor kind and page from `format_coords`, which
+    keep zero-length PDF region anchors on different pages apart. Two cases
+    reach the fallback:
+
+    - a span saved before span ids named their field (`alignment_MATCH_4_7`).
+      The page rebuilds it as `alignment_MATCH_premise_4_7`, and re-adding it
+      keeps the stored key, because span equality ignores the id. Deleting by
+      the new id answered 200, removed nothing, and the span came back on
+      reload.
+    - a request with no id. The two `/updateinstance` formats and the client
+      build the default id differently, so an id rebuilt here need not be the
+      one stored.
+
+    `any_field` keeps the legacy format's rule that a request without a
+    `target_field` matches the span in whichever field it is in, and a request
+    that lists no discontinuous parts matches whatever parts are stored.
+    """
+    stored_spans = list(stored_spans)
+    if requested_id:
+        by_id = [s for s in stored_spans if s.get_id() == requested_id]
+        if by_id:
+            return by_id
+    fc = format_coords or {}
+    parts = [(p.get("start"), p.get("end")) for p in (span.get_additional_parts() or [])]
+    matches = []
+    for s in stored_spans:
+        s_fc = s.get_format_coords() or {}
+        if (s.get_schema() == span.get_schema()
+                and s.get_name() == span.get_name()
+                and s.get_start() == span.get_start()
+                and s.get_end() == span.get_end()
+                and ((any_field and span.get_target_field() is None)
+                     or s.get_target_field() == span.get_target_field())
+                and (not parts or [(p.get("start"), p.get("end"))
+                                   for p in (s.get_additional_parts() or [])] == parts)
+                and s_fc.get("anchor_kind") == fc.get("anchor_kind")
+                and s_fc.get("page") == fc.get("page")):
+            matches.append(s)
+    return matches
+
+
+def _span_attributes_from_payload(schema_name, label, span_payload, username,
+                                  instance_id, stored=None):
+    """A saved span's attribute values, checked against its scheme, or None.
+
+    None means the payload said nothing usable and the span keeps what it
+    has. That covers a missing ``attributes`` key (older pages and other
+    writers post spans without one), ``null``, and anything that is not an
+    object. A dict, ``{}`` included, is the span's complete set of values, and
+    a blank value (None, "", []) in it clears that attribute.
+
+    A value that does not fit the scheme (an undeclared name, an option not in
+    the list, the wrong type) keeps the span's stored value for that
+    attribute, ``stored``, with a warning. Refusing the whole save would also
+    lose the span's offsets and every other answer on the page, and dropping
+    the value wiped what the annotator had chosen before.
+    """
+    if not isinstance(span_payload, dict):
+        return None
+    sent = span_payload.get("attributes")
+    if not isinstance(sent, dict):
+        if sent is not None:
+            logger.warning("Ignored span attributes on %s (%s, %s): expected an "
+                           "object, got %s", instance_id, schema_name, label,
+                           type(sent).__name__)
+        return None
+    from potato.server_utils.schema_exclusivity import _find_scheme
+    from potato.server_utils.schemas.object_attributes import (
+        clean_values, drop_hidden, scheme_definitions)
+    definitions = scheme_definitions(_find_scheme(schema_name, username))
+    cleaned, problems = clean_values(definitions, label, sent)
+    if problems:
+        stored = stored or {}
+        for name, value in sent.items():
+            if (name not in cleaned and name in stored
+                    and not (value is None or value == "" or value == [])):
+                cleaned[name] = stored[name]
+        # A stored value put back must still be one the panel shows.
+        cleaned, _ = drop_hidden(definitions, cleaned)
+        logger.warning("Kept stored span attribute values on %s (%s, %s) in "
+                       "place of: %s", instance_id, schema_name, label,
+                       "; ".join(problems))
+    return cleaned
+
+
+def _stored_span_attributes(user_state, instance_id, span):
+    """The attribute values already stored on the span equal to ``span``."""
+    stored = (getattr(user_state, "instance_id_to_span_to_value", {})
+              .get(instance_id) or {})
+    for existing in stored:
+        if existing == span:
+            return dict(existing.get_attributes() or {})
+    return {}
+
+
+def _span_history_data(start, end, title, attributes):
+    """``span_data`` for a span's history action; attributes only when sent."""
+    data = {"start": start, "end": end, "title": title}
+    if attributes is not None:
+        data["attributes"] = attributes
+    return data
+
+
 def _scheme_label_names(scheme: dict) -> list:
     """Label names for a scheme, whether declared as strings or dicts."""
     names = []
@@ -6869,6 +6986,10 @@ def get_current_instance():
             username, instance_id), username, instance_id)
         from potato.server_utils.schemas.cloze import strip_answer_fields
         raw_data = strip_answer_fields(config, raw_data)
+        # triad_test items_field images: a file name becomes /media/<name>,
+        # and an image URL the page must not load is dropped.
+        from potato.server_utils.schemas.triad_test import resolve_item_images
+        raw_data = resolve_item_images(config, raw_data)
         from potato.geo.scheme import screen_item_basemaps
         raw_data = screen_item_basemaps(config, raw_data)
         # {condition.<factor>} filled as on the page.
@@ -6939,6 +7060,10 @@ def get_instance_data():
             username, current_instance.get_id()), username, current_instance.get_id())
         from potato.server_utils.schemas.cloze import strip_answer_fields
         raw_data = strip_answer_fields(config, raw_data)
+        # triad_test items_field images: a file name becomes /media/<name>,
+        # and an image URL the page must not load is dropped.
+        from potato.server_utils.schemas.triad_test import resolve_item_images
+        raw_data = resolve_item_images(config, raw_data)
         from potato.geo.scheme import screen_item_basemaps
         raw_data = screen_item_basemaps(config, raw_data)
         from potato.server_utils.phase_flow import conditions_for, fill_condition_data
@@ -7187,6 +7312,11 @@ def get_span_data(instance_id):
         format_coords = span.get_format_coords() if hasattr(span, 'get_format_coords') else getattr(span, 'format_coords', None)
         if format_coords:
             span_entry['format_coords'] = format_coords
+
+        # Per-span attribute values (a claim's stance), for the panel and chip.
+        attributes = getattr(span, 'attributes', None)
+        if attributes:
+            span_entry['attributes'] = dict(attributes)
 
         span_data.append(span_entry)
 
@@ -7459,6 +7589,16 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                             "a schema and a label as 'schema:::label'. "
                             f"Got: {shown}")}), 400
 
+        # max_selections (multiselect, hierarchical_multiselect): this format
+        # sends each scheme's complete set, so the incoming labels are what
+        # would be stored. Refused before the pre-clear below, so nothing is
+        # half-written. Phase-page bare keys name no label and are skipped.
+        from potato.server_utils.selection_caps import (
+            group_by_schema, refusal_for_complete_sets)
+        _over_cap = refusal_for_complete_sets(group_by_schema(annotations), username)
+        if _over_cap:
+            return jsonify({"status": "error", "message": _over_cap}), 400
+
         # Pre-clear stale labels before re-writing. The client sends the COMPLETE
         # current state for these schemas, so any label not in the incoming set
         # should be removed.
@@ -7546,9 +7686,11 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                 # ID so a text span and a region anchor at the same char offsets
                 # (start==end==0 for regions) don't collide.
                 fc = span_data.get("format_coords") or {}
+                _field = span_data.get("target_field")
                 span_id = span_data.get("id") or span_data.get("span_id") or \
                           (f"{span_data['schema']}_{span_data['name']}_"
-                           f"{fc.get('anchor_kind', '')}_{fc.get('page', '')}_"
+                           + (f"{_field}_" if _field else "")
+                           + f"{fc.get('anchor_kind', '')}_{fc.get('page', '')}_"
                            f"{span_data['start']}_{span_data['end']}")
 
                 span = SpanAnnotation(
@@ -7560,8 +7702,13 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     id=span_id,
                     target_field=span_data.get("target_field"),
                     format_coords=span_data.get("format_coords"),
+                    additional_parts=span_data.get("additional_parts"),
                 )
                 value = span_data.get("value")
+                span_attributes = _span_attributes_from_payload(
+                    span_data["schema"], span_data["name"], span_data,
+                    username, instance_id,
+                    stored=_stored_span_attributes(user_state, instance_id, span))
 
                 if value is not None:
                     # Get old value for comparison
@@ -7581,11 +7728,10 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                         label_name=span_data["name"],
                         old_value=old_value,
                         new_value=value,
-                        span_data={
-                            "start": span_data["start"],
-                            "end": span_data["end"],
-                            "title": span_data.get("title", span_data["name"])
-                        },
+                        span_data=_span_history_data(
+                            span_data["start"], span_data["end"],
+                            span_data.get("title", span_data["name"]),
+                            span_attributes),
                         session_id=user_state.current_session_id,
                         client_timestamp=client_timestamp,
                         metadata=metadata
@@ -7595,7 +7741,8 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     user_state.add_annotation_action(action)
 
                     # Update annotation
-                    user_state.add_span_annotation(instance_id, span, value)
+                    user_state.add_span_annotation(instance_id, span, value,
+                                                   attributes=span_attributes)
                     logger.debug(f"Added span annotation: {span_data}")
                 else:
                     # value is None -> delete this span BY ID. PDF region
@@ -7604,17 +7751,28 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     # would delete the wrong anchor. Match on the exact id and
                     # cascade orphaned links/events, mirroring that path.
                     spans_by_id = user_state.instance_id_to_span_to_value.get(instance_id, {})
-                    to_delete = [s for s in spans_by_id.keys() if s.get_id() == span_id]
+                    to_delete = _spans_matching_delete(
+                        spans_by_id.keys(),
+                        span_data.get("id") or span_data.get("span_id"),
+                        span, span_data.get("format_coords"))
                     for s in to_delete:
+                        stored_id = s.get_id()
                         del user_state.instance_id_to_span_to_value[instance_id][s]
                         if instance_id in user_state.instance_id_to_link_to_value:
                             orphaned = [
                                 lid for lid, link in user_state.instance_id_to_link_to_value[instance_id].items()
-                                if span_id in link.get_span_ids()
+                                if stored_id in link.get_span_ids()
                             ]
                             for lid in orphaned:
                                 del user_state.instance_id_to_link_to_value[instance_id][lid]
-                        logger.debug(f"Deleted span annotation by id: {span_id}")
+                        if instance_id in user_state.instance_id_to_event_to_value:
+                            orphaned = [
+                                eid for eid, evt in user_state.instance_id_to_event_to_value[instance_id].items()
+                                if stored_id in evt.get_all_span_ids()
+                            ]
+                            for eid in orphaned:
+                                del user_state.instance_id_to_event_to_value[instance_id][eid]
+                        logger.debug(f"Deleted span annotation: {stored_id}")
 
         # Handle link annotations from frontend format
         link_annotations = data.get("link_annotations", [])
@@ -7704,7 +7862,13 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     logger.warning(f"Corrected end offset {sv['end']} to match start offset {start_offset}")
 
                 # Get span_id or generate one if not provided
-                span_id = sv.get("span_id") or sv.get("id") or f"{schema_name}_{sv['name']}_{start_offset}_{end_offset}"
+                # The field goes into the id when set, matching span-core.js:
+                # one label at the same offsets in two fields is two spans.
+                _field = sv.get("target_field")
+                span_id = sv.get("span_id") or sv.get("id") or (
+                    f"{schema_name}_{sv['name']}_{_field}_{start_offset}_{end_offset}"
+                    if _field else
+                    f"{schema_name}_{sv['name']}_{start_offset}_{end_offset}")
 
                 # Get additional_parts for discontinuous spans
                 additional_parts = sv.get("additional_parts", [])
@@ -7721,6 +7885,12 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                 )
 
                 value = sv.get("value")
+                span_attributes = (None if value is None else
+                                   _span_attributes_from_payload(
+                                       schema_name, sv["name"], sv,
+                                       username, instance_id,
+                                       stored=_stored_span_attributes(
+                                           user_state, instance_id, span)))
 
                 # Get old value for comparison
                 old_value = None
@@ -7742,11 +7912,9 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     label_name=sv["name"],
                     old_value=old_value,
                     new_value=value,
-                    span_data={
-                        "start": start_offset,
-                        "end": end_offset,
-                        "title": sv.get("title", sv["name"])
-                    },
+                    span_data=_span_history_data(
+                        start_offset, end_offset,
+                        sv.get("title", sv["name"]), span_attributes),
                     session_id=user_state.current_session_id,
                     client_timestamp=client_timestamp,
                     metadata=metadata
@@ -7760,22 +7928,13 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     # Delete the span - find and remove the matching span
                     if instance_id in user_state.instance_id_to_span_to_value:
                         # Find the span to delete by matching properties
-                        spans_to_delete = []
-                        requested_id = sv.get("span_id") or sv.get("id")
-                        for existing_span in user_state.instance_id_to_span_to_value[instance_id].keys():
-                            if requested_id:
-                                # The id names one span. Matching on label and
-                                # offsets also removed same-shaped spans in
-                                # other fields of a multi-field page.
-                                if existing_span.get_id() == requested_id:
-                                    spans_to_delete.append(existing_span)
-                            elif (existing_span.get_schema() == span.get_schema() and
-                                  existing_span.get_name() == span.get_name() and
-                                  existing_span.get_start() == span.get_start() and
-                                  existing_span.get_end() == span.get_end() and
-                                  (sv.get("target_field") is None or
-                                   existing_span.get_target_field() == sv.get("target_field"))):
-                                spans_to_delete.append(existing_span)
+                        # The id names one span; matching on label and
+                        # offsets alone also removed same-shaped spans in
+                        # other fields of a multi-field page.
+                        spans_to_delete = _spans_matching_delete(
+                            user_state.instance_id_to_span_to_value[instance_id].keys(),
+                            sv.get("span_id") or sv.get("id"), span,
+                            sv.get("format_coords"), any_field=True)
 
                         for span_to_delete in spans_to_delete:
                             del user_state.instance_id_to_span_to_value[instance_id][span_to_delete]
@@ -7801,13 +7960,29 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                                     logger.debug(f"Removed orphaned event {evt_id} referencing deleted span {deleted_span_id}")
                 else:
                     # Add or update the span annotation
-                    user_state.add_span_annotation(instance_id, span, value)
+                    user_state.add_span_annotation(instance_id, span, value,
+                                                   attributes=span_attributes)
                     logger.debug("Added span annotation: %s", span)
         elif annotation_type == "label":
             # Legacy v1 template posts ONE input per request (base_template.html
             # registerAnnotation), so this is not a complete-set payload: clearing
             # a multiselect here would wipe the user's other checkboxes. Only
             # single-select schemas are cleared.
+            #
+            # max_selections: this format adds to what is stored, so the count
+            # is the stored labels with this request's applied on top.
+            from potato.server_utils.selection_caps import refusal_for_increment
+            _stored_here = {
+                lbl.get_name(): val
+                for lbl, val in (user_state.get_label_annotations(instance_id) or {}).items()
+                if getattr(lbl, "get_schema", lambda: None)() == schema_name}
+            _over_cap = refusal_for_increment(
+                schema_name,
+                [(sv.get("name"), sv.get("value")) for sv in (schema_state or [])
+                 if isinstance(sv, dict)],
+                _stored_here, username)
+            if _over_cap:
+                return jsonify({"status": "error", "message": _over_cap}), 400
             _preclear_exclusive_schemas(
                 user_state, username, instance_id, {schema_name},
                 complete_set=False)

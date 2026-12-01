@@ -668,7 +668,158 @@ def _format_report(report: Dict[str, Any]) -> str:
     )
 
 
+# ---------------------------------------------------------------------------
+# potato transcripts vad
+# ---------------------------------------------------------------------------
+
+#: Item fields read for the media path when --media-key is not given.
+VAD_MEDIA_KEYS = ("video_url", "video", "video_path", "audio_url", "audio",
+                  "audio_path", "url", "path", "file_name", "text")
+
+
+def build_vad_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="potato transcripts vad",
+        description=(
+            "Find where people are speaking in each item's audio or video and "
+            "write it into the data file as [[start, end], ...] in seconds, for "
+            "a video_annotation scheme's speech_activity_key. Uses the Silero "
+            "VAD model bundled with faster-whisper, without transcribing; "
+            "falls back to diarization turns when faster-whisper is missing."
+        ),
+    )
+    parser.add_argument("data", help="Data file: a JSON list of items, or JSONL.")
+    parser.add_argument("-o", "--output",
+                        help="Where to write the result (default: rewrite DATA in place).")
+    parser.add_argument("--field", default="speech_activity",
+                        help="Item field to write the regions to (default: speech_activity).")
+    parser.add_argument("--media-key",
+                        help="Item field holding the media path or URL. Default: the first "
+                             "of %s that names a file." % ", ".join(VAD_MEDIA_KEYS))
+    parser.add_argument("--media-dir",
+                        help="Directory to look for media in, by file name, when the item's "
+                             "path does not exist as written (for /media/... URLs).")
+    parser.add_argument("--backend", default="auto", choices=["auto", "silero", "diarization"],
+                        help="auto (default): Silero when faster-whisper is installed, "
+                             "else diarization.")
+    parser.add_argument("--threshold", type=float, default=0.5,
+                        help="Silero speech probability threshold (default: 0.5). Lower "
+                             "finds quieter speech and more noise.")
+    parser.add_argument("--min-speech-ms", type=int, default=250,
+                        help="Shortest speech kept, in ms (default: 250).")
+    parser.add_argument("--min-silence-ms", type=int, default=300,
+                        help="Shortest pause that splits speech, in ms (default: 300). "
+                             "Raise it to ignore breaths between sentences.")
+    parser.add_argument("--pad-ms", type=int, default=100,
+                        help="Padding added to each side of a region, in ms (default: 100).")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="Recompute items that already have the field.")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Report what would be found; write nothing.")
+    return parser
+
+
+def _read_items(path: str) -> Tuple[List[Dict[str, Any]], str]:
+    """Items from a JSON list or JSONL file, and which of the two it was."""
+    with open(path, "r", encoding="utf-8") as handle:
+        text = handle.read()
+    stripped = text.lstrip()
+    if stripped.startswith("["):
+        items = json.loads(text)
+        fmt = "json"
+    else:
+        items = [json.loads(line) for line in text.splitlines() if line.strip()]
+        fmt = "jsonl"
+    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+        raise ValueError("%s is not a list of items" % path)
+    return items, fmt
+
+
+def vad_media_path(item: Dict[str, Any], media_key: Optional[str],
+                   media_dir: Optional[str], base_dir: str) -> Optional[str]:
+    """The local file an item's media is in, or None (a remote URL, or no file)."""
+    keys = [media_key] if media_key else list(VAD_MEDIA_KEYS)
+    for key in keys:
+        value = item.get(key)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        value = value.strip()
+        if value.startswith(("http://", "https://")):
+            # Served by someone else: there is no local file to read.
+            continue
+        candidates = [value, os.path.join(base_dir, value)]
+        if value.startswith("/media/") or value.startswith("media/"):
+            candidates.append(os.path.join(base_dir, value.lstrip("/")))
+        if media_dir:
+            candidates.append(os.path.join(media_dir, os.path.basename(value)))
+        for candidate in candidates:
+            if os.path.isfile(candidate) and looks_like_media(candidate):
+                return candidate
+    return None
+
+
+def vad_main(argv: Optional[Sequence[str]] = None) -> int:
+    args = build_vad_parser().parse_args(argv)
+    from potato.server_utils.transcripts.vad import (
+        VadError, silero_available, speech_regions)
+
+    if args.backend == "silero" and not silero_available():
+        print('The silero backend needs faster-whisper: pip install '
+              '"potato-annotation[transcribe]"', file=sys.stderr)
+        return 1
+    try:
+        items, fmt = _read_items(args.data)
+    except (OSError, ValueError) as e:
+        print("Could not read %s: %s" % (args.data, e), file=sys.stderr)
+        return 1
+
+    base_dir = os.path.dirname(os.path.abspath(args.data))
+    found = skipped = failed = 0
+    used = set()
+    for index, item in enumerate(items):
+        label = str(item.get("id", index))
+        if args.field in item and not args.overwrite:
+            skipped += 1
+            print(f"  {label:<30} kept (already has {args.field}; --overwrite to redo)")
+            continue
+        media = vad_media_path(item, args.media_key, args.media_dir, base_dir)
+        if not media:
+            skipped += 1
+            print(f"  {label:<30} SKIPPED (no local media file; --media-key / --media-dir)")
+            continue
+        try:
+            regions, backend = speech_regions(
+                media, backend=args.backend, threshold=args.threshold,
+                min_speech_ms=args.min_speech_ms, min_silence_ms=args.min_silence_ms,
+                pad_ms=args.pad_ms)
+        except VadError as e:
+            failed += 1
+            print(f"  {label:<30} FAILED ({e})")
+            continue
+        used.add(backend)
+        item[args.field] = regions
+        found += 1
+        speech = sum(e - s for s, e in regions)
+        print(f"  {label:<30} {len(regions):>4} region(s), {speech:7.1f}s of speech ({backend})")
+
+    print(f"\n{found} item(s) analysed, {skipped} skipped, {failed} failed"
+          + (f" (backend: {', '.join(sorted(used))})" if used else "") + ".")
+    if args.dry_run:
+        print("Dry run: nothing written.")
+        return 0 if not failed else 1
+    if found:
+        output = args.output or args.data
+        write_output(items, output, fmt)
+        print(f"Wrote {output}. Point the scheme at it with speech_activity_key: {args.field}")
+    return 0 if not failed else 1
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "vad":
+        # `potato transcripts vad DATA ...`. A transcript folder that is
+        # literally named "vad" can still be given as ./vad.
+        return vad_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
 

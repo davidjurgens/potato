@@ -245,6 +245,106 @@ annotation_schemes:
 output_annotation_dir: annotation_output
 ```
 
+## Carrying answers into the next stage
+
+Filtering chooses which items reach the next stage but carries none of the
+first stage's answers with them. To have a second stage review what the first stage said, export the
+first stage's answers with the `pre_annotation` format and give them to the
+second stage as its `pre_annotation.predictions_file`. Each item then opens
+with the first stage's answer already filled in, and the reviewer confirms or
+corrects it.
+
+### Step 1: Export stage 1's answers
+
+```bash
+python -m potato.export --config stage1/config.yaml --format pre_annotation \
+    --option schemas=sentiment,topics,entities \
+    --output stage2/data/
+```
+
+This writes `stage2/data/predictions.json`, one entry per item:
+
+```json
+{
+  "item_001": {"sentiment": "positive", "topics": ["news"], "entities": [{"start": 0, "end": 4, "name": "ORG"}]},
+  "item_003": {"sentiment": "negative", "topics": ["sports", "tech"]}
+}
+```
+
+With several annotators per item, the default (`source=majority`) writes the
+answer most of them gave and leaves ties out. Use `--option source=consensus`
+to keep only answers that cleared the
+[consensus](../data-export/consensus_aggregation.md) agreement threshold, or
+`--option source=annotator:alice` to take one annotator's answers. The export
+prints how many answers it left out and why, and repeats the count in
+`stage2/data/README.txt`. Radio, likert, multiselect, slider, number,
+single-box text and span answers are written; other scheme types are named in
+a warning and left out. See
+[Pre-annotation](../data-export/export_formats.md#pre-annotation-pre_annotation)
+for every option.
+
+### Step 2: Choose the items
+
+If stage 1 also triaged the items, keep the accepted ones:
+
+```bash
+python -m potato.filter_by_annotation \
+    --annotations stage1/annotation_output/ \
+    --data stage1/data/items.json \
+    --schema data_quality \
+    --value accept \
+    --output stage2/data/accepted_items.json
+```
+
+Config-based filtering (`filter_by_prior_annotation`, above) works here too.
+An entry in `predictions.json` for an item that stage 2 does not load is
+ignored.
+
+### Step 3: Configure stage 2
+
+Stage 2's schemes need the same names and labels as stage 1's.
+
+```yaml
+# stage2/config.yaml
+annotation_task_name: "Review"
+task_dir: .
+
+data_files:
+  - data/accepted_items.json
+
+pre_annotation:
+  enabled: true
+  predictions_file: data/predictions.json   # relative to task_dir
+  allow_modification: true
+
+annotation_schemes:
+  - annotation_type: radio
+    name: sentiment
+    description: Is the first stage's sentiment right?
+    labels: [positive, negative, neutral]
+  - annotation_type: multiselect
+    name: topics
+    description: Check the topics
+    labels: [news, sports, tech]
+  - annotation_type: span
+    name: entities
+    description: Check the entities
+    labels: [ORG, PERSON, LOCATION]
+
+output_annotation_dir: annotation_output
+```
+
+A seed fills the form only until the reviewer saves the item; after that the
+reviewer's own answer is shown. Potato records each seed in the reviewer's
+behavioral data for that item as `pre_annotation_seeds` (see
+[Acceptance records](quality_control.md#acceptance-records)), so you can tell
+which answers the reviewer left as stage 1 wrote them.
+
+The same file also works as the `predictions_file` of a
+[labeling engine](../labeling-engine/overview.md) `static` source, so
+`potato label migrate-config` can move stage 2 onto the engine without
+converting it.
+
 ## Output Format
 
 The filtered output preserves all original fields from the input data:

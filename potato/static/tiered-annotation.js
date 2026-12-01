@@ -345,6 +345,13 @@ class TieredAnnotationManager {
             return null;
         }
 
+        // A bare file name (`session1.wav`) is mapped to its /media/ URL when
+        // the server found it under media_directory (instance-fields.js);
+        // without that it fails the scheme check below.
+        if (window.potatoMediaUrl) {
+            url = window.potatoMediaUrl(url);
+        }
+
         // Validate URL scheme to prevent javascript: or data: URI injection
         const trimmed = url.trim();
         if (!/^(https?:\/\/|\/)/i.test(trimmed)) {

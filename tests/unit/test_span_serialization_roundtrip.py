@@ -52,6 +52,7 @@ def _full_span():
         kb_id="Q60",
         kb_source="wikidata",
         kb_label="New York City",
+        attributes={"stance": "for", "hedged": True},
     )
     return span
 
@@ -126,6 +127,7 @@ def test_every_constructor_field_survives_round_trip(temp_user_dir):
     assert restored.get_kb_id() == expected["kb_id"]
     assert restored.get_kb_source() == expected["kb_source"]
     assert restored.get_kb_label() == expected["kb_label"]
+    assert restored.get_attributes() == {"stance": "for", "hedged": True}
     # additional_parts compared on (start, end) since text is optional metadata
     restored_parts = [(p["start"], p["end"]) for p in restored.get_additional_parts()]
     assert restored_parts == [(12, 16)]

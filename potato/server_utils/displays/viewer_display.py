@@ -333,6 +333,9 @@ def validate_viewer_config(config: Dict[str, Any]) -> List[str]:
     # interval_label binds to a time_series display.
     from potato.server_utils.schemas.interval_label import validate_binding as _signal_binding
     errors.extend(_signal_binding(config))
+    # affect_grid's continuous mode traces an audio or video field.
+    from potato.server_utils.schemas.affect_grid import validate_binding as _affect_binding
+    errors.extend(_affect_binding(config))
     return errors
 
 

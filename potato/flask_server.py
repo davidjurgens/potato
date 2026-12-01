@@ -365,6 +365,8 @@ FRONTEND_ASSET_MARKERS: dict[str, tuple[str, ...]] = {
     "ego_network": ('data-annotation-type="ego_network"',),
     # Cultural domain analysis: free lists and triad tests share one gate.
     "cultural_domain": ('data-annotation-type="free_list"', 'data-annotation-type="triad_test"'),
+    # Two-dimensional rating pad (valence x arousal and the like).
+    "affect_grid": ('data-annotation-type="affect_grid"',),
     # price_list, bdm and belief_elicitation share one script and stylesheet.
     "incentive_elicitation": ('data-annotation-type="price_list"', 'data-annotation-type="bdm"',
                               'data-annotation-type="belief_elicitation"'),
@@ -442,6 +444,8 @@ FRONTEND_ASSET_MARKERS: dict[str, tuple[str, ...]] = {
     "run_tree": ('class="run-tree"',),
     # span schemes configured with entity_linking.
     "entity_linking": ("data-entity-linking",),
+    # span schemes configured with per-span `attributes` (a claim's stance).
+    "span_attributes": ("data-span-attributes",),
     # Ontology-backed labels (`label_source` on radio/multiselect/span/image).
     "ontology_picker": ('data-ontology-picker="true"',),
     # Stylesheet-only keys: these displays have no script of their own.
@@ -2783,6 +2787,57 @@ _MEDIA_PATH_EXTENSIONS = (
 )
 
 
+#: Annotation schemes whose widget finds its media by reading the item off the
+#: page (a `source_field` value or the item text) rather than through an
+#: `instance_display` block, which resolves `media_directory` server-side.
+_PAGE_READ_MEDIA_TYPES = frozenset({
+    "video_annotation",
+    "audio_annotation",
+    "image_annotation",
+    "spectrogram_annotation",
+    "tiered_annotation",
+})
+
+
+def _instance_media_hrefs(project_config, annotation_schemes, record,
+                          displayed_text):
+    """Bare media file names on this item, mapped to the URLs Potato serves.
+
+    The media annotation widgets read their file name straight off the page,
+    from the `source_field` value or the item text. `instance_display` fields
+    go through `media_href`; these did not, so an item naming `clip.webm` made
+    the browser request `/clip.webm` and the player stayed empty, while the
+    same file named in a `video` display field played. The widgets look each
+    name up in this map (`window.potatoMediaUrl`) before loading it.
+
+    Only names that `media_href` rewrites are listed, which means a file that
+    exists under `media_directory`. URLs, rooted paths and prose are left out.
+    """
+    if not any(s.get("annotation_type") in _PAGE_READ_MEDIA_TYPES
+               for s in (annotation_schemes or [])):
+        return {}
+    from potato.media.paths import media_href
+
+    candidates = []
+    if isinstance(record, dict):
+        candidates.extend(v for v in record.values() if isinstance(v, str))
+    if isinstance(displayed_text, str):
+        candidates.append(displayed_text)
+
+    hrefs = {}
+    for raw in candidates:
+        ref = raw.strip()
+        if (not ref or ref in hrefs or len(ref) > 1024 or "." not in ref
+                or "<" in ref or any(c.isspace() for c in ref)
+                or ref.startswith("/") or "://" in ref
+                or ref.startswith(("data:", "blob:"))):
+            continue
+        href = media_href(project_config, ref, context="media annotation")
+        if href and href != ref:
+            hrefs[ref] = href
+    return hrefs
+
+
 def _looks_like_media_path(value):
     """Heuristic: does this string look like a bare media path/URL (not prose)?
 
@@ -4172,6 +4227,9 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
     instance_text_is_media_path = _compute_instance_text_is_media_path(
         annotation_schemes, item_data, original_plain_text
     )
+    instance_media_hrefs = _instance_media_hrefs(
+        config, annotation_schemes, item_data, original_plain_text
+    )
 
     # Initialize display_html before it's referenced by _detect_frontend_assets_for_page
     display_html = ""
@@ -4382,6 +4440,7 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
         has_audio_annotation=has_audio_annotation,
         has_image_annotation=has_image_annotation,
         instance_text_is_media_path=instance_text_is_media_path,
+        instance_media_hrefs=instance_media_hrefs,
         ai_enabled=ai_enabled,
         # Pre-annotation data for model predictions
         pre_annotations=pre_annotation_data,
@@ -4554,11 +4613,22 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
                         names = _prelabel_names(predicted_value)
                         predicted_value = names[0] if names else ""
                     if predicted_value not in (None, ""):
-                        # A number box's input is labelled "number"; stored
-                        # under "slider" it never reached the box.
-                        key = ('number' if scheme['annotation_type'] == 'number'
-                               else 'slider')
-                        annotations[schema_name][key] = str(predicted_value)
+                        if scheme['annotation_type'] == 'likert':
+                            # A likert without `labels` is a row of radios
+                            # whose label_name is the scale point ("1".."size").
+                            # Stored under "slider" it matched no input, so the
+                            # scale came up blank. 4.0 and "4" both mean "4".
+                            point = predicted_value
+                            if isinstance(point, float) and point.is_integer():
+                                point = int(point)
+                            point = str(point).strip()
+                            annotations[schema_name][point] = point
+                        else:
+                            # A number box's input is labelled "number"; stored
+                            # under "slider" it never reached the box.
+                            key = ('number' if scheme['annotation_type'] == 'number'
+                                   else 'slider')
+                            annotations[schema_name][key] = str(predicted_value)
             elif scheme['annotation_type'] in ('image_annotation', 'spatial_annotation',
                                                'tiered_annotation', 'spectrogram_annotation',
                                                'audio_annotation'):
@@ -5765,9 +5835,30 @@ def _span_annotations_from_pre_annotations(pre_annotation_data, config):
                 id=entry.get("id"),
                 target_field=entry.get("target_field"),
                 additional_parts=entry.get("additional_parts"),
+                # A model can propose a span's attributes (a claim's stance)
+                # with the span; the annotator reviews them in the panel.
+                # Checked like a save, so the panel never shows a value the
+                # scheme does not have.
+                attributes=_predicted_span_attributes(config, schema_name, name, entry),
             ))
 
     return spans
+
+
+def _predicted_span_attributes(config, schema_name, label, entry):
+    """A predicted span's attribute values that fit its scheme, or None."""
+    values = entry.get("attributes")
+    if not isinstance(values, dict):
+        return None
+    from potato.server_utils.schemas.object_attributes import (
+        clean_values, scheme_definitions)
+    scheme = next((s for s in config.get("annotation_schemes", [])
+                   if s.get("name") == schema_name), None)
+    cleaned, problems = clean_values(scheme_definitions(scheme), label, values)
+    if problems:
+        logger.warning("Pre-annotated span on %s: left out %s",
+                       schema_name, "; ".join(problems))
+    return cleaned or None
 
 
 def get_span_annotations_for_user_on(username, instance_id):

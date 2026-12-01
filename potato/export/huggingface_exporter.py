@@ -263,8 +263,15 @@ class HuggingFaceExporter(BaseExporter):
                         "schema_name": schema_name,
                         "start": span.get("start"),
                         "end": span.get("end"),
-                        "label": span.get("label", ""),
+                        # A stored span names its label `name`; reading only
+                        # `label` left the column empty on every row.
+                        "label": span.get("name") or span.get("label") or "",
                         "text": span.get("text", ""),
+                        # Per-span attribute values as JSON, "" when none, so
+                        # every row has the column (Dataset.from_list infers
+                        # the schema from the rows).
+                        "attributes": (json.dumps(span["attributes"], ensure_ascii=False)
+                                       if span.get("attributes") else ""),
                     }
                     if with_origin:
                         row[ORIGIN_COLUMN] = origin_kind

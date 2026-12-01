@@ -910,7 +910,14 @@ function installLabelKeyShortcuts() {
         for (const checkbox of checkboxes) {
             const dataKey = checkbox.getAttribute('data-key');
             if (dataKey && key === dataKey.toLowerCase()) {
+                // max_selections: a shortcut past the cap is refused as a click is.
+                if (!checkbox.checked && selectionCapRefuses(checkbox)) {
+                    return;
+                }
                 checkbox.checked = !checkbox.checked;
+                if (!checkbox.checked) {
+                    selectionCapRefuses(checkbox);   // an untick: put the hint back
+                }
                 // Trigger change event so annotation state gets updated
                 checkbox.dispatchEvent(new Event('change', { bubbles: true }));
                 if (checkbox.onclick) {
@@ -1361,6 +1368,11 @@ function clearAllFormInputs() {
     checkboxInputs.forEach(input => {
         input.checked = false;
     });
+    // A max_selections refusal on the last item is not about this one.
+    document.querySelectorAll('.shadcn-multiselect-cap').forEach(hint => {
+        hint.textContent = hint.getAttribute('data-cap-hint') || '';
+        hint.classList.remove('is-refused');
+    });
 
     // Clear sliders. The touched marks go with the value -- left behind, the
     // previous item's "the annotator moved this" would make the next item's
@@ -1418,6 +1430,12 @@ function clearAllFormInputs() {
     // unless the server restored an answer for this instance.
     document.querySelectorAll('.ranking-order-input').forEach(input => {
         if (input.getAttribute('data-server-set') === 'true') return;
+        // The widget knows its own starting state (with top_k, every row
+        // back in the "Not ranked" pool) and redraws ranks and ties itself.
+        if (input._potatoRanking) {
+            input._potatoRanking.reset();
+            return;
+        }
         const list = input.closest('fieldset')
             ? input.closest('fieldset').querySelector('.ranking-list')
             : null;
@@ -1430,6 +1448,9 @@ function clearAllFormInputs() {
         });
     });
     document.querySelectorAll('.ranking-list .ranking-item').forEach(item => {
+        // A widget's own rows: tied rows share a number, so counting rows
+        // would renumber a tie apart.
+        if (item.closest('[data-ranking-widget]')) return;
         const rank = item.querySelector('.ranking-rank');
         if (rank) {
             rank.textContent =
@@ -2875,6 +2896,57 @@ function whetherNone(checkbox) {
     handleInputChange(checkbox);
 }
 
+/**
+ * max_selections on a multiselect (`data-max-selections` on its form):
+ * whether ticking `checkbox` would go past the cap. When it would, the
+ * scheme's hint line says so and this returns true; the caller leaves the
+ * box unticked. Otherwise the hint goes back to "Choose up to N." "None" is
+ * never refused, since ticking it unticks the rest (whetherNone).
+ *
+ * Counts the other ticked boxes, so it gives the same answer whether it runs
+ * before a toggle (the keyboard shortcut) or after one (a click, where the
+ * box is already ticked when the event reaches listeners).
+ */
+function selectionCapRefuses(checkbox) {
+    const form = checkbox && checkbox.closest
+        ? checkbox.closest('form[data-max-selections]') : null;
+    if (!form) return false;
+    const cap = parseInt(form.getAttribute('data-max-selections'), 10);
+    if (!(cap >= 1)) return false;
+    const hint = form.querySelector('.shadcn-multiselect-cap');
+    const others = Array.from(form.querySelectorAll('input[type="checkbox"].annotation-input'))
+        .filter(cb => cb !== checkbox && cb.checked && cb.value !== 'None').length;
+    const refused = checkbox.value !== 'None' && others + 1 > cap;
+    if (hint) {
+        hint.textContent = refused
+            ? `You can choose at most ${cap}. Untick one to choose another.`
+            : (hint.getAttribute('data-cap-hint') || '');
+        hint.classList.toggle('is-refused', refused);
+    }
+    return refused;
+}
+
+// A click past the cap is cancelled before the box's own onclick runs:
+// preventDefault puts the box back and suppresses its `change`, and stopping
+// the event here (document, capture phase) keeps whetherNone() and the save
+// listeners from seeing a tick that did not happen.
+function refuseClickPastCap(event) {
+    const box = event.target;
+    if (!box || box.type !== 'checkbox' || !box.closest
+            || !box.closest('form[data-max-selections]')) {
+        return;
+    }
+    if (!box.checked) {
+        selectionCapRefuses(box);   // an untick: put the hint back
+        return;
+    }
+    if (selectionCapRefuses(box)) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+}
+document.addEventListener('click', refuseClickPastCap, true);
+
 // Input event handling functions
 /**
  * Mark every slider belonging to this scheme as touched.
@@ -3618,6 +3690,14 @@ function restoreRankingAnnotations() {
             input.value = savedOrder;
             input.setAttribute('data-modified', 'true');
             input.setAttribute('data-server-set', 'true');
+            // The widget puts a partial (top_k) order in its top zone and the
+            // rest in the pool, and draws ties ("A=B"); counting rows here
+            // would do neither.
+            if (input._potatoRanking) {
+                input._potatoRanking.apply(savedOrder);
+                debugLog('Restored ranking annotation for', schema);
+                return;
+            }
             // Reorder DOM items
             const list = input.closest('fieldset').querySelector('.ranking-list');
             if (list) {
@@ -4174,7 +4254,7 @@ function extractSpanAnnotationsFromDOM() {
         const spanId = overlay.getAttribute('data-annotation-id') ||
                        overlay.getAttribute('data-span-id');
 
-        spanAnnotations.push({
+        const entry = {
             schema: schema,
             name: label,
             start: start,
@@ -4183,7 +4263,22 @@ function extractSpanAnnotationsFromDOM() {
             value: coveredText,
             target_field: targetField,
             id: spanId
-        });
+        };
+        // Per-span attributes (span-attributes.js writes them on the overlay
+        // of a scheme that declares any). Sent only when present: a span
+        // posted without the key keeps what the server has.
+        const attributesJson = overlay.getAttribute('data-attributes');
+        if (attributesJson) {
+            try {
+                const attributes = JSON.parse(attributesJson);
+                if (attributes && typeof attributes === 'object' && !Array.isArray(attributes)) {
+                    entry.attributes = attributes;
+                }
+            } catch (e) {
+                console.warn('Unreadable span attributes on overlay', spanId, e);
+            }
+        }
+        spanAnnotations.push(entry);
     }
 
     debugLog('[DEBUG] extractSpanAnnotationsFromDOM: found', spanAnnotations.length, 'spans:', spanAnnotations);

@@ -36,14 +36,6 @@ def _label_names(scheme: Dict[str, Any]) -> List[str]:
             for l in scheme.get("labels") or []]
 
 
-def _order(payload: Any) -> List[str]:
-    if isinstance(payload, dict):
-        payload = payload.get("order", payload.get("rank_order"))
-    if isinstance(payload, str):
-        payload = payload.split(",")
-    return [str(p) for p in payload] if isinstance(payload, list) else []
-
-
 def _integer_masses(shares: Dict[str, float], labels: List[str],
                     total: int) -> Dict[str, int]:
     """Shares as whole slider values summing to *total*, by largest
@@ -239,6 +231,66 @@ def _episode_prelabel(scheme: Dict[str, Any], payload: Any) -> Optional[Dict[str
                                  "instructions": []})}
 
 
+def _video_point_marks(scheme: Dict[str, Any], mode: str, payload: Any, labels: set,
+                       name: Any) -> tuple:
+    """Suggested frame and keyframe points for a ``point_marks`` video scheme.
+
+    ``payload["frame_annotations"]`` (a list, or a mapping as the page saves
+    it) and ``payload["keyframes"]`` (a list), each entry ``{frame, x, y,
+    label}`` with ``x``/``y`` fractions of the picture. Returns
+    ``(frame_annotations, keyframes)`` in the page's own shape; an entry off
+    the picture, with an unknown label, or for a mode that does not make that
+    kind of mark is left out and counted in a warning.
+    """
+    if not scheme.get("point_marks") or not isinstance(payload, dict):
+        return {}, []
+    frames_out: Dict[str, Any] = {}
+    keyframes_out: List[Dict[str, Any]] = []
+    dropped = 0
+    sources = []
+    raw_frames = payload.get("frame_annotations")
+    if isinstance(raw_frames, dict):
+        raw_frames = list(raw_frames.values())
+    if mode in ("frame", "combined"):
+        sources.append(("frame", raw_frames or []))
+    elif raw_frames:
+        dropped += len(raw_frames)
+    raw_keyframes = payload.get("keyframes") or []
+    if mode in ("keyframe", "combined"):
+        sources.append(("keyframe", raw_keyframes))
+    elif raw_keyframes:
+        dropped += len(raw_keyframes)
+    for kind, entries in sources:
+        for index, entry in enumerate(entries if isinstance(entries, list) else []):
+            if not isinstance(entry, dict):
+                dropped += 1
+                continue
+            x, y = _number(entry.get("x")), _number(entry.get("y"))
+            label = entry.get("label")
+            try:
+                frame = int(entry.get("frame"))
+            except (TypeError, ValueError):
+                frame = -1
+            if (x is None or y is None or not (0 <= x <= 1 and 0 <= y <= 1) or frame < 0
+                    or label is None or (labels and str(label) not in labels)):
+                dropped += 1
+                continue
+            mark = {"frame": frame, "x": x, "y": y, "label": str(label)}
+            time = _number(entry.get("time"))
+            if time is not None:
+                mark["time"] = time
+            if kind == "frame":
+                mark["id"] = str(entry.get("id") or f"frame_{frame}_pre_{index}")
+                frames_out[mark["id"]] = mark
+            else:
+                mark["id"] = str(entry.get("id") or f"keyframe_pre_{index}")
+                mark["color"] = "#FFD700"
+                keyframes_out.append(mark)
+    if dropped:
+        logger.warning("Point prediction for %r: %d point(s) left out", name, dropped)
+    return frames_out, keyframes_out
+
+
 def prelabel_values(scheme: Dict[str, Any], payload: Any,
                     item: Optional[Dict[str, Any]] = None,
                     config: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, str]]:
@@ -248,14 +300,44 @@ def prelabel_values(scheme: Dict[str, Any], payload: Any,
     atype = scheme.get("annotation_type")
     name = str(scheme.get("name") or "")
     if atype == "ranking":
+        from potato.server_utils.iaa.dispatcher import rank_tiers
         known = _label_names(scheme)
-        order = [o for o in _order(payload) if o in known]
-        # The widget shows every option; a partial order would drop some.
-        if sorted(order) != sorted(known):
+        raw = payload.get("order", payload.get("rank_order")) if isinstance(payload, dict) else payload
+        tiers = rank_tiers(raw) if isinstance(raw, (str, list, tuple)) else []
+        tiers = [t for t in ([m for m in tier if m in known] for tier in tiers) if t]
+        order = [m for tier in tiers for m in tier]
+        top_k = scheme.get("top_k")
+        if isinstance(top_k, int) and not isinstance(top_k, bool) and top_k > 0:
+            # The widget ranks exactly top_k; the rest stay unranked. A model
+            # that orders every option (reward_model.answer_from_rewards
+            # does) is cut to its first top_k, unless the cut splits a tie.
+            # A longer partial order is cut the same way.
+            if len(order) > top_k and len(set(order)) == len(order):
+                kept, total = [], 0
+                for tier in tiers:
+                    if total >= top_k:
+                        break
+                    kept.append(tier)
+                    total += len(tier)
+                if total != top_k:
+                    logger.warning("Ranking prediction for %r: cutting it to the "
+                                   "top %d would split a tie; not shown", name, top_k)
+                    return None
+                tiers, order = kept, [m for tier in kept for m in tier]
+            if len(order) != top_k or len(set(order)) != top_k:
+                logger.warning("Ranking prediction for %r ranks %d option(s); the "
+                               "scheme's top_k is %d; not shown", name, len(set(order)), top_k)
+                return None
+        elif sorted(order) != sorted(known):
+            # The widget shows every option; a partial order would drop some.
             logger.warning("Ranking prediction for %r does not order every "
                            "option; not shown", name)
             return None
-        return {"rank_order": ",".join(order)}
+        if any(len(tier) > 1 for tier in tiers) and scheme.get("allow_ties") is not True:
+            logger.warning("Ranking prediction for %r ties options, and the scheme "
+                           "does not allow ties; not shown", name)
+            return None
+        return {"rank_order": ",".join("=".join(tier) for tier in tiers)}
     if atype == "bws":
         if not isinstance(payload, dict):
             return None
@@ -399,12 +481,15 @@ def prelabel_values(scheme: Dict[str, Any], payload: Any,
         # Tracks, for a tracking or combined scheme: a box per keyframe as
         # fractions of the picture. A box off the picture, or a label the
         # scheme does not have, would be drawn and then saved as it is.
-        if str(scheme.get("mode") or "").lower() not in ("tracking", "combined"):
-            return None
-        tracks = payload.get("tracks") if isinstance(payload, dict) else None
-        if not isinstance(tracks, dict):
-            return None
+        # Points too: point keyframes on tracks (xNorm/yNorm), and, with
+        # point_marks, frame and keyframe points ({frame, x, y, label}).
+        from potato.server_utils.video_points import is_point_keyframe
+        mode = str(scheme.get("mode") or "segment").lower()
         labels = set(_label_names(scheme))
+        frames_kept, keyframes_kept = _video_point_marks(scheme, mode, payload, labels, name)
+        tracks = payload.get("tracks") if isinstance(payload, dict) else None
+        if mode not in ("tracking", "combined") or not isinstance(tracks, dict):
+            tracks = {}
         kept, dropped = {}, 0
         for track_id, track in tracks.items():
             if not isinstance(track, dict) or (labels and str(track.get("label")) not in labels):
@@ -412,6 +497,21 @@ def prelabel_values(scheme: Dict[str, Any], payload: Any,
                 continue
             keyframes = {}
             for key, kf in (track.get("keyframes") or {}).items():
+                if is_point_keyframe(kf):
+                    # A point: fractions of the picture, on the picture.
+                    x, y = _number(kf.get("xNorm")), _number(kf.get("yNorm"))
+                    try:
+                        frame = int(kf.get("frame", key))
+                    except (TypeError, ValueError):
+                        dropped += 1
+                        continue
+                    if x is None or y is None or not (0 <= x <= 1 and 0 <= y <= 1) or frame < 0:
+                        dropped += 1
+                        continue
+                    keyframes[str(frame)] = dict(
+                        {k: v for k, v in kf.items() if k not in ("bbox", "bboxNorm")},
+                        frame=frame, type="point", xNorm=x, yNorm=y)
+                    continue
                 box = kf.get("bboxNorm") if isinstance(kf, dict) else None
                 try:
                     x, y, w, h = (float(box[k]) for k in ("x", "y", "width", "height"))
@@ -427,6 +527,11 @@ def prelabel_values(scheme: Dict[str, Any], payload: Any,
                 # No canvas box: the page computes it in its own pixels.
                 keyframes[str(frame)] = dict({k: v for k, v in kf.items() if k != "bbox"},
                                              frame=frame, type="bbox")
+            # One kind per track, as the page draws it: a track mixing boxes
+            # and points would hold its shape between them.
+            if keyframes and len({kf["type"] == "point" for kf in keyframes.values()}) > 1:
+                dropped += 1
+                continue
             if keyframes:
                 frames = [int(f) for f in keyframes]
                 kept[str(track_id)] = dict(track, keyframes=keyframes,
@@ -434,12 +539,13 @@ def prelabel_values(scheme: Dict[str, Any], payload: Any,
         if dropped:
             logger.warning("Track prediction for %r: %d track(s) or keyframe(s) left out",
                            name, dropped)
-        if not kept:
+        if not kept and not frames_kept and not keyframes_kept:
             return None
         meta = payload.get("video_metadata") if isinstance(payload.get("video_metadata"), dict) \
             else {}
         return {"_data": json.dumps({"video_metadata": meta, "segments": [],
-                                     "frame_annotations": {}, "keyframes": [], "tracking": {},
+                                     "frame_annotations": frames_kept,
+                                     "keyframes": keyframes_kept, "tracking": {},
                                      "tracks": kept}, ensure_ascii=False)}
     if atype == "volume_annotation":
         # Painted masks, per label and axial slice. A slice whose runs do not

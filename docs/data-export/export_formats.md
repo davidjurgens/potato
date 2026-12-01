@@ -805,6 +805,56 @@ Parameters come from the `consensus_aggregation` config block or `--option`
 (`agreement_threshold`, `min_classifiers`, `eps`, `eps_unit`, `min_samples`,
 `iou_threshold`, `schemes`). See [Consensus aggregation](consensus_aggregation.md).
 
+### Pre-annotation (pre_annotation)
+
+One study's answers written as the next study's
+[`pre_annotation.predictions_file`](../workflow/quality_control.md#pre-annotation-support),
+so a second stage opens each item with the first stage's answer filled in.
+Writes `predictions.json` (`{item_id: {schema: value}}`) and a `README.txt`
+with the stage-2 config block and a count of what was left out.
+
+```bash
+python -m potato.export --config stage1/config.yaml --format pre_annotation \
+    --output stage2/data/
+```
+
+| Option | Values | Default |
+|--------|--------|---------|
+| `source` | `majority`, `consensus`, or `annotator:<user id>` | `majority` |
+| `ties` | `skip` or `first` | `skip` |
+| `schemas` (or `schemes`) | comma-separated scheme names | every scheme the format can write |
+| `agreement_threshold`, `min_classifiers` | as in [Consensus aggregation](consensus_aggregation.md); `source=consensus` only | the `consensus_aggregation` block, else 0.8 and 2 |
+
+- `majority` writes the answer most annotators gave. For a slider or number
+  it writes the median, for a multiselect the options more than half of
+  the annotators ticked, and for a span scheme the spans more than half of
+  them marked (counted over the annotators who saved the item).
+- `consensus` writes only answers that at least `agreement_threshold` of the
+  annotators gave, on items with at least `min_classifiers` annotators. For
+  a slider or number, that share of annotators must have given the same
+  value.
+- `annotator:alice` copies one annotator's answers.
+- `ties=skip` leaves a tied answer out. `ties=first` takes the first tied
+  answer in the scheme's label order, or the lower middle value when a
+  median falls between two answers; for a multiselect option or a span,
+  half the annotators is then enough.
+
+Each value is written in the shape the stage-2 form is seeded from:
+
+| Scheme type | Value |
+|-------------|-------|
+| `radio`, `likert` | the option name, e.g. `"positive"` or `"4"` |
+| `multiselect` | a list of option names |
+| `slider`, `number` | the number |
+| `text` (one box, no `labels`) | the text |
+| `span` | a list of `{start, end, name}`, plus `target_field` and `additional_parts` when the span has them |
+
+Other scheme types are left out and named in a warning. Each answer that is
+not written (a tie, too few annotators, below the threshold) is counted by
+scheme and reason in the warnings and in `README.txt`. See
+[Annotation Filtering](../workflow/annotation_filtering.md#carrying-answers-into-the-next-stage)
+for a two-stage example.
+
 ### Vocabulary test (lextale)
 
 LexTALE-style scores per participant from a radio scheme with a `lextale`
@@ -1014,6 +1064,28 @@ python -m potato.export --config config.yaml --format segments --output ./export
   `_`, since RTTM fields are separated by spaces. A zero-length segment is
   in `segments.jsonl` and left out of the RTTM files, which have no way to
   score it.
+
+### Points on video frames (video_points)
+
+This format exports the points of a
+[video_annotation](../annotation-types/multimedia/video_annotation.md#points-on-frames)
+question: points on frames and keyframes (`point_marks: true`) and point-track
+keyframes (`tracking_options.tools` including `point`).
+
+```bash
+python -m potato.export --config config.yaml --format video_points --output ./export/
+```
+
+- `video_points.json` and `video_points.csv` hold one row per point:
+  `instance_id`, `user_id`, `schema`, `source` (`frame`, `keyframe` or
+  `track`), `mark_id`, `frame`, `time` (seconds), `x`, `y`, `label`,
+  `keyframe` and `media`. `x` and `y` are fractions of the video picture from
+  its top-left corner.
+- `--option interpolate=true` adds a row for every frame between a track's
+  first and last keyframe, with `keyframe` false and `time` empty on the added
+  rows.
+- `frame` counts at the scheme's `video_fps` (30 when unset); `time` does not
+  depend on it.
 
 ### Agent Evaluation (agent_eval)
 

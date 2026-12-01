@@ -1,6 +1,6 @@
 # Choosing the Right Annotation Type
 
-Potato has 80 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
+Potato has 81 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
 
 ## Decision Flowchart
 
@@ -26,7 +26,8 @@ What kind of judgment do you need?
 │  ├─ Multiple dimensions
 │  │  ├─ Same items, different criteria → multirate
 │  │  ├─ Different criteria, same scales → rubric_eval
-│  │  └─ Bipolar adjective pairs → semantic_differential
+│  │  ├─ Bipolar adjective pairs → semantic_differential
+│  │  └─ Two continuous axes at once (valence × arousal) → affect_grid
 │  └─ Per-rating justification? → Add text schema with target_schema
 │
 ├─ COMPARE items
@@ -73,6 +74,7 @@ What kind of judgment do you need?
 | `likert` | Discrete point scale | `{"label": "3"}` | Agreement, quality rating |
 | `slider` | Numeric slider with steps | `{"label": "75"}` | Bounded numeric judgments |
 | `vas` | Continuous analog scale | `{"label": "67.3"}` | Fine-grained magnitude estimation |
+| `affect_grid` | Two-dimensional pad | `{"affect": "{\"x\":0.4,\"y\":-0.1}"}` | Valence and arousal, continuous emotion tracing |
 | `range_slider` | Dual-thumb range | `{"low": "30", "high": "70"}` | Acceptable range annotation |
 | `text` | Free text input / textarea | `{"text_box": "..."}` | Open-ended responses, rationales |
 | `number` | Numeric input field | `{"label": "42"}` | Count, quantity annotation |
@@ -127,6 +129,7 @@ What kind of judgment do you need?
 | Rate on multiple criteria | `rubric_eval` | Grid layout, ideal for LLM eval |
 | Rate multiple items on one scale | `multirate` | Items × options matrix |
 | Bipolar adjective pairs | `semantic_differential` | Warm-Cold, Good-Bad scales |
+| Two continuous dimensions in one judgment | `affect_grid` | Valence × arousal pad; can trace over audio or video |
 
 ### "I need to compare items"
 

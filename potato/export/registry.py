@@ -157,12 +157,14 @@ def _register_builtin_exporters():
     from .page_xml_exporter import PageXMLExporter
     from .tei_exporter import TEIExporter
     from .cultural_domain_exporter import CulturalDomainExporter
+    from .affect_trace_exporter import AffectTraceExporter
     from .ego_network_exporter import EgoNetworkExporter
     from .incentives_exporter import IncentivesExporter
     from .interlinear_exporter import FlexTextExporter, ToolboxExporter, IGTExporter
     from .survey_experiment_exporter import SurveyExperimentExporter
     from .reliability_exporter import ReliabilityExporter
     from .consensus_exporter import ConsensusExporter
+    from .pre_annotation_exporter import PreAnnotationExporter
     from .lextale_exporter import LexTALEExporter
     from .data_package_exporter import DataPackageExporter, PsychDSExporter
     from .annotation_telemetry_exporter import AnnotationTelemetryExporter
@@ -171,6 +173,7 @@ def _register_builtin_exporters():
     from .labeling_engine_exporter import LabelingEngineExporter
     from .schedule_exporter import ScheduleExporter
     from .segments_exporter import SegmentsExporter
+    from .video_points_exporter import VideoPointsExporter
 
     exporters = [
         COCOExporter(),
@@ -239,6 +242,7 @@ def _register_builtin_exporters():
         RavenExporter(), AudacityLabelsExporter(),
         IIIFAnnotationExporter(), PageXMLExporter(), TEIExporter(),
         CulturalDomainExporter(),
+        AffectTraceExporter(),
         EgoNetworkExporter(),
         IncentivesExporter(),
         FlexTextExporter(), ToolboxExporter(), IGTExporter(),
@@ -246,6 +250,8 @@ def _register_builtin_exporters():
         ReliabilityExporter(),
         # Zooniverse-style consensus: vote fractions, point clusters, box groups.
         ConsensusExporter(),
+        # One study's answers as the next study's pre_annotation file.
+        PreAnnotationExporter(),
         LexTALEExporter(),
         DataPackageExporter(),
         PsychDSExporter(),
@@ -262,6 +268,9 @@ def _register_builtin_exporters():
         # Scheduled sessions, compliance and the notification log.
         ScheduleExporter(),
         SegmentsExporter(),
+        # Points on video frames and point tracks; MOT and the box formats
+        # cannot hold them.
+        VideoPointsExporter(),
     ]
 
     # Optional exporters with external dependencies

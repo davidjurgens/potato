@@ -259,9 +259,14 @@ def _generate_hierarchical_multiselect_layout_internal(annotation_scheme):
 
         function updateTags(selected) {{
             if (!tagsContainer) return;
-            tagsContainer.innerHTML = selected.map(s =>
-                '<span class="hier-tag">' + s + '</span>'
-            ).join('');
+            // textContent: a label is text ("R&D", "<none>"), as the restore
+            // path in annotation.js already draws it.
+            tagsContainer.replaceChildren(...selected.map(s => {{
+                const tag = document.createElement('span');
+                tag.className = 'hier-tag';
+                tag.textContent = s;
+                return tag;
+            }}));
         }}
 
         // Checkbox change handling
@@ -277,6 +282,12 @@ def _generate_hierarchical_multiselect_layout_internal(annotation_scheme):
                     return;
                 }}
             }}
+            // The boxes as they were before this tick, so a tick whose
+            // auto-selected children or parents go past the cap is undone
+            // whole (the server refuses a save past it).
+            const before = maxSelections && cb.checked
+                ? Array.from(tree.querySelectorAll('.hier-checkbox')).map(b => b === cb ? false : b.checked)
+                : null;
 
             // Auto-select children when parent is checked (only if config enabled)
             if (autoChildren && cb.checked) {{
@@ -329,6 +340,11 @@ def _generate_hierarchical_multiselect_layout_internal(annotation_scheme):
                     const anyChecked = Array.from(siblings).some(s => s.checked);
                     if (parentCb && !anyChecked) parentCb.checked = false;
                 }}
+            }}
+
+            if (before && getSelected().length > maxSelections) {{
+                tree.querySelectorAll('.hier-checkbox').forEach((b, i) => {{ b.checked = before[i]; }});
+                return;
             }}
 
             updateHidden();

@@ -61,6 +61,145 @@ VIEWER_KEYS = {
 TRACKING_KEYS = {"t": "new track", "<": "previous keyframe", ">": "next keyframe"}
 
 
+#: Shapes a tracking-mode scheme can draw (`tracking_options.tools`).
+TRACKING_TOOLS = ("bbox", "point")
+#: Modes whose frame classifications or keyframes can carry a clicked point.
+POINT_MARK_MODES = ("frame", "keyframe", "combined")
+#: Modes that make segments, which the speech lane and the fit check work on.
+SEGMENT_MODES = ("segment", "combined")
+DEFAULT_POINT_FADE_FRAMES = 5
+DEFAULT_WORDS_PER_SECOND = 2.5
+
+
+def _scheme_name_of(sub_scheme: Any, index: int) -> str:
+    """The name segment-questions.js keys `segment.annotations` by."""
+    from .segment_questions import segment_scheme_names
+    names = segment_scheme_names([sub_scheme])
+    return names[0] if names else f"segment_question_{index}"
+
+
+def point_and_fit_options(annotation_scheme: Dict[str, Any]) -> Dict[str, Any]:
+    """Validate the point, speech-lane and description-fit keys.
+
+    Returns ``{point_marks, point_fade_frames, tracking_tools,
+    speech_activity_key, description_fit}`` with defaults filled in, or raises
+    ValueError naming the key. Shared by the generator and the config
+    validator so the two cannot disagree about what a config means.
+    """
+    name = annotation_scheme.get("name", "video_annotation")
+    where = f"annotation_schemes[{name}]"
+    mode = annotation_scheme.get("mode", "segment")
+
+    point_marks = annotation_scheme.get("point_marks", False)
+    if not isinstance(point_marks, bool):
+        raise ValueError(f"{where}.point_marks must be true or false (got {point_marks!r})")
+    if point_marks and mode not in POINT_MARK_MODES:
+        raise ValueError(
+            f"{where}.point_marks needs mode frame, keyframe or combined (got {mode!r}); "
+            f"in tracking mode, add point to tracking_options.tools instead")
+
+    tracking_options = annotation_scheme.get("tracking_options") or {}
+    tools = tracking_options.get("tools", ["bbox"]) if isinstance(tracking_options, dict) \
+        else ["bbox"]
+    if isinstance(tools, str):
+        tools = [tools]
+    if (not isinstance(tools, list) or not tools
+            or any(t not in TRACKING_TOOLS for t in tools)):
+        raise ValueError(
+            f"{where}.tracking_options.tools must be a non-empty list drawn from "
+            f"{list(TRACKING_TOOLS)} (got {tools!r})")
+    tools = list(dict.fromkeys(tools))
+    if "point" in tools and mode not in ("tracking", "combined"):
+        raise ValueError(
+            f"{where}.tracking_options.tools: point tracks need mode tracking or combined "
+            f"(got {mode!r}); for points on single frames use point_marks")
+
+    fade = annotation_scheme.get("point_fade_frames", DEFAULT_POINT_FADE_FRAMES)
+    if isinstance(fade, bool) or not isinstance(fade, int) or fade < 0:
+        raise ValueError(
+            f"{where}.point_fade_frames must be a whole number of frames, 0 or more "
+            f"(got {fade!r})")
+
+    speech_key = annotation_scheme.get("speech_activity_key")
+    if speech_key is not None:
+        if not isinstance(speech_key, str) or not speech_key.strip():
+            raise ValueError(f"{where}.speech_activity_key must name an item field")
+        if mode not in SEGMENT_MODES:
+            raise ValueError(
+                f"{where}.speech_activity_key needs mode segment or combined (got {mode!r}): "
+                f"the lane is for placing segments")
+        speech_key = speech_key.strip()
+
+    fit = annotation_scheme.get("description_fit")
+    if fit is not None:
+        if not isinstance(fit, dict):
+            raise ValueError(f"{where}.description_fit must be a mapping")
+        unknown = set(fit) - {"scheme", "words_per_second", "block_on_overflow"}
+        if unknown:
+            raise ValueError(
+                f"{where}.description_fit: unknown key(s) {sorted(unknown)}; expected "
+                f"scheme, words_per_second and block_on_overflow")
+        if mode not in SEGMENT_MODES:
+            raise ValueError(
+                f"{where}.description_fit needs mode segment or combined (got {mode!r})")
+        sub_names = [_scheme_name_of(s, i) for i, s in
+                     enumerate(annotation_scheme.get("segment_schemes") or [])
+                     if isinstance(s, dict)]
+        target = fit.get("scheme")
+        if not isinstance(target, str) or target not in sub_names:
+            raise ValueError(
+                f"{where}.description_fit.scheme must name one of this scheme's "
+                f"segment_schemes {sub_names} (got {target!r})")
+        target_type = next(s.get("annotation_type") for i, s in
+                           enumerate(annotation_scheme["segment_schemes"])
+                           if isinstance(s, dict) and _scheme_name_of(s, i) == target)
+        if target_type != "text":
+            raise ValueError(
+                f"{where}.description_fit.scheme {target!r} is a {target_type!r} question; "
+                f"the fit check counts the words of a text question")
+        wps = fit.get("words_per_second", DEFAULT_WORDS_PER_SECOND)
+        if isinstance(wps, bool) or not isinstance(wps, (int, float)) or not wps > 0:
+            raise ValueError(
+                f"{where}.description_fit.words_per_second must be a positive number "
+                f"(got {wps!r})")
+        block = fit.get("block_on_overflow", False)
+        if not isinstance(block, bool):
+            raise ValueError(
+                f"{where}.description_fit.block_on_overflow must be true or false")
+        # The page checks a widget's own shortfall (data-incomplete-reason)
+        # only on a required question, as it does for min_segments. Without
+        # it the flag would be accepted and block nothing.
+        if block and "required" not in generate_validation_attribute(annotation_scheme):
+            raise ValueError(
+                f"{where}.description_fit.block_on_overflow needs "
+                f"label_requirement: {{required: true}} on the scheme: only a required "
+                f"question is checked before Next")
+        fit = {"scheme": target, "words_per_second": float(wps), "block_on_overflow": block}
+
+    return {
+        "point_marks": point_marks,
+        "point_fade_frames": fade,
+        "tracking_tools": tools,
+        "speech_activity_key": speech_key,
+        "description_fit": fit,
+    }
+
+
+def description_fit(text: str, duration: float, words_per_second: float) -> Dict[str, Any]:
+    """How long a description takes to say, against the gap it has to fit.
+
+    The same sum video-annotation.js shows in each segment header, here so a
+    reader of the saved answer (an export, a check script) gets the number the
+    annotator saw. ``words`` counts whitespace-separated tokens.
+    """
+    words = len(str(text or "").split())
+    speaking = words / words_per_second if words_per_second > 0 else 0.0
+    duration = max(0.0, float(duration or 0.0))
+    return {"words": words, "speaking_seconds": speaking, "segment_seconds": duration,
+            "overflow_seconds": max(0.0, speaking - duration),
+            "fits": speaking <= duration}
+
+
 def page_keys(annotation_scheme: Dict[str, Any]) -> List[str]:
     """The keys this scheme's player handles anywhere on the page."""
     keys = list(VIEWER_KEYS)
@@ -124,9 +263,11 @@ def _generate_video_annotation_layout_internal(annotation_scheme: Dict[str, Any]
             raise ValueError(error_msg)
         labels = _process_labels(annotation_scheme['labels'])
 
-    # Validate segment_schemes for combined mode
+    # Per-segment questions, in either mode that makes segments. Segment mode
+    # used to drop them: the config validated, the browser got an empty list,
+    # and every segment was saved with no answers.
     segment_schemes = []
-    if mode in ['combined'] and 'segment_schemes' in annotation_scheme:
+    if mode in SEGMENT_MODES and 'segment_schemes' in annotation_scheme:
         segment_schemes = annotation_scheme['segment_schemes']
         if not isinstance(segment_schemes, list):
             error_msg = f"segment_schemes must be a list in schema: {schema_name}"
@@ -150,11 +291,12 @@ def _generate_video_annotation_layout_internal(annotation_scheme: Dict[str, Any]
     if not isinstance(tracking_options, dict):
         raise ValueError(
             f"annotation_schemes[{schema_name}].tracking_options must be a mapping")
-    unknown = set(tracking_options) - {'interpolation', 'auto_advance_frames'}
+    unknown = set(tracking_options) - {'interpolation', 'auto_advance_frames', 'tools'}
     if unknown:
         raise ValueError(
             f"annotation_schemes[{schema_name}].tracking_options: unknown key(s) "
-            f"{sorted(unknown)}; expected interpolation and auto_advance_frames")
+            f"{sorted(unknown)}; expected interpolation, auto_advance_frames and tools")
+    extras = point_and_fit_options(annotation_scheme)
     interpolation = tracking_options.get('interpolation', 'linear')
     if interpolation not in TRACKING_INTERPOLATIONS:
         raise ValueError(
@@ -205,6 +347,15 @@ def _generate_video_annotation_layout_internal(annotation_scheme: Dict[str, Any]
         "aiFeatures": ai_support.get("features", {}) if ai_enabled else {},
         "sourceField": source_field,
         "attributes": attributes,
+        "pointMarks": extras["point_marks"],
+        "pointFadeFrames": extras["point_fade_frames"],
+        "trackingTools": extras["tracking_tools"],
+        "speechActivityKey": extras["speech_activity_key"],
+        "descriptionFit": ({
+            "scheme": extras["description_fit"]["scheme"],
+            "wordsPerSecond": extras["description_fit"]["words_per_second"],
+            "blockOnOverflow": extras["description_fit"]["block_on_overflow"],
+        } if extras["description_fit"] else None),
     }
 
     # Generate HTML
@@ -323,24 +474,53 @@ def _generate_html(
         '''
 
     # Generate mode-specific controls
+    point_marks = bool(js_config.get('pointMarks'))
+    # With point_marks a mark is placed by clicking the video, so the buttons
+    # say that. In frame or keyframe mode a click on the picture is enough on
+    # its own; in combined mode the button (or key) says which kind the next
+    # click makes, since a click there otherwise draws a track.
+    if point_marks and mode == 'combined':
+        keyframe_title = "Mark a keyframe: then click the video where it applies (K)"
+        frame_title = "Classify this frame: then click the video where it applies (C)"
+    elif point_marks:
+        keyframe_title = "Click the video to mark a keyframe point here (K shows how)"
+        frame_title = "Click the video to mark a point on this frame (C shows how)"
+    else:
+        keyframe_title = "Mark Keyframe (K)"
+        frame_title = "Classify Current Frame (C)"
     mode_controls_html = ""
     if mode in ['keyframe', 'combined']:
-        mode_controls_html += '''
+        mode_controls_html += f'''
             <div class="keyframe-group">
-                <button type="button" class="keyframe-btn" data-action="mark-keyframe" title="Mark Keyframe (K)">Mark Keyframe</button>
+                <button type="button" class="keyframe-btn" data-action="mark-keyframe" title="{keyframe_title}">Mark Keyframe</button>
             </div>
         '''
     if mode in ['frame', 'combined']:
-        mode_controls_html += '''
+        mode_controls_html += f'''
             <div class="frame-classify-group">
-                <button type="button" class="frame-classify-btn" data-action="classify-frame" title="Classify Current Frame (C)">Classify Frame</button>
+                <button type="button" class="frame-classify-btn" data-action="classify-frame" title="{frame_title}">Classify Frame</button>
             </div>
         '''
+    tools = js_config.get('trackingTools') or ['bbox']
+    tool_toggle_html = ""
+    if mode in ['tracking', 'combined'] and len(tools) > 1:
+        names = {"bbox": "Box", "point": "Point"}
+        tips = {"bbox": "Draw boxes on the active track",
+                "point": "Click points on the active track"}
+        tool_toggle_html = (
+            '<div class="tracking-tool-group" role="group" aria-label="Track shape">'
+            + "".join(
+                f'<button type="button" class="tracking-tool-btn{" active" if i == 0 else ""}" '
+                f'data-tool="{tool}" aria-pressed="{"true" if i == 0 else "false"}" '
+                f'title="{tips[tool]}">{names[tool]}</button>'
+                for i, tool in enumerate(tools))
+            + '</div>')
     if mode in ['tracking', 'combined']:
         mode_controls_html += '''
             <div class="tracking-controls-group">
                 <button type="button" class="tracking-btn" data-action="create-track" title="Create a new object track (T)">+ Track</button>
                 <button type="button" class="tracking-btn delete-btn" data-action="delete-track" title="Delete selected track" disabled>Delete Track</button>
+                __TOOL_TOGGLE__
                 <select class="interpolation-select" title="Interpolation method between keyframes">
                     <option value="linear"__SEL_linear__>Linear</option>
                     <option value="cubic"__SEL_cubic__>Cubic (smooth)</option>
@@ -353,6 +533,7 @@ def _generate_html(
                       aria-live="polite" aria-atomic="true"></span>
             </div>
         '''
+    mode_controls_html = mode_controls_html.replace("__TOOL_TOGGLE__", tool_toggle_html)
     # The selector opens on tracking_options.interpolation, which new tracks use.
     for method in TRACKING_INTERPOLATIONS:
         mode_controls_html = mode_controls_html.replace(
@@ -368,6 +549,26 @@ def _generate_html(
                 <span class="timecode">00:00:00.000</span>
             </div>
         '''
+
+    if tools == ['point']:
+        tracking_instructions = ('Click "+ Track" to create a track, then click the object on the '
+                                 'video. Points move in a straight line between keyframes.')
+    elif 'point' in tools:
+        tracking_instructions = ('Click "+ Track" to create a track, pick Box or Point, then draw '
+                                 'on the video. Shapes are interpolated between keyframes.')
+    else:
+        tracking_instructions = ('Click "+ Track" to create a track, then draw bounding boxes on '
+                                 'the video. Boxes are interpolated between keyframes.')
+
+    speech_legend_html = ""
+    if js_config.get('speechActivityKey'):
+        speech_legend_html = (
+            '<div class="speech-lane-legend" style="font-size: 0.8em; '
+            'color: light-dark(#555, #c2c2c2); margin-top: 4px;">'
+            '<span class="speech-lane-swatch" aria-hidden="true"></span> '
+            'Shaded: speech. Double-click a gap between speech on the timeline '
+            'to make a segment that fills it.'
+            '<span class="speech-lane-status" role="status" aria-live="polite"></span></div>')
 
     # source_field attribute for linking to display fields
     source_field = annotation_scheme.get("source_field", "")
@@ -388,7 +589,8 @@ def _generate_html(
                         {timecode_html}
                     </div>
                     <!-- Tracking canvas overlay (for tracking mode) -->
-                    <canvas id="tracking-canvas-{escaped_name}" class="tracking-overlay" style="display: none;"></canvas>
+                    <canvas id="tracking-canvas-{escaped_name}" class="tracking-overlay{' point-marks' if point_marks else ''}" style="display: none;"
+                            {'aria-label="Video frame: click to mark a point"' if point_marks else ''}></canvas>
                 </div>
 
                 <!-- Instructions panel (collapsible) -->
@@ -459,6 +661,7 @@ def _generate_html(
                     <div id="zoomview-{escaped_name}" class="timeline-container" style="height: {timeline_height}px;"></div>
                     <div class="overview-label" style="font-size: 0.85em; color: light-dark(#666, #c2c2c2); margin: 8px 0 4px;">Full Video Overview <span class="overview-hint">(left-click to navigate · right-click drag to annotate)</span></div>
                     <div id="overview-{escaped_name}" class="overview-container" style="height: {overview_height}px;"></div>
+                    {speech_legend_html}
                 </div>
 
                 <!-- Annotation list -->
@@ -478,7 +681,7 @@ def _generate_html(
                 <div id="tracking-panel-{escaped_name}" class="tracking-panel" style="display: {'block' if mode in ['tracking', 'combined'] else 'none'};">
                     <h4>Object Tracks</h4>
                     <div class="tracking-instructions" style="font-size: 0.8rem; color: light-dark(#666, #c2c2c2); margin-bottom: 0.5rem;">
-                        Click "+ Track" to create a track, then draw bounding boxes on the video. Boxes are interpolated between keyframes.
+                        {tracking_instructions}
                     </div>
                     <div class="tracking-track-list"></div>
                     {attribute_panel}
@@ -615,6 +818,13 @@ def _generate_html(
                                     console.log('[VideoAnnotation DEBUG] Found video URL in text content:', videoUrl);
                                 }}
                             }}
+                        }}
+
+                        // A bare file name (`clip.webm`) resolves against the page
+                        // and 404s; the server maps the ones under media_directory
+                        // to their /media/ URL (instance-fields.js).
+                        if (videoUrl && window.potatoMediaUrl) {{
+                            videoUrl = window.potatoMediaUrl(videoUrl);
                         }}
 
                         // Debug: Log if video URL not found
@@ -757,17 +967,43 @@ def _generate_html(
                                     onChange: function() {{ manager._saveData(); }},
                                     attributePanel: container.querySelector('.object-attribute-panel'),
                                     form: container.closest('.annotation-form'),
+                                    // Combined mode with point_marks: an armed
+                                    // frame/keyframe point needs the canvas
+                                    // to take the click with no track active.
+                                    wantsPointer: function() {{
+                                        return !!(manager.pointMarks && manager.pointMarks.armed);
+                                    }},
                                     config: {{
                                         videoFps: config.videoFps || 30,
                                         interpolation: config.interpolation || 'linear',
                                         autoAdvanceFrames: config.autoAdvanceFrames || 0,
                                         attributes: config.attributes || [],
+                                        tools: config.trackingTools || ['bbox'],
                                         schemaName: config.schemaName
                                     }}
                                 }});
 
                                 // Store reference on manager
                                 manager.trackingManager = trackingManager;
+                                // Frame and keyframe points share this canvas;
+                                // the tracker clears it, so they draw after it.
+                                if (manager.pointMarks) {{
+                                    trackingManager.afterRender = function(ctx) {{
+                                        manager.pointMarks.draw(ctx);
+                                    }};
+                                }}
+
+                                // Box / Point, when tracking_options.tools has both.
+                                container.querySelectorAll('.tracking-tool-btn').forEach(function(btn) {{
+                                    btn.addEventListener('click', function() {{
+                                        trackingManager.setTool(this.dataset.tool);
+                                        container.querySelectorAll('.tracking-tool-btn').forEach(function(b) {{
+                                            var on = b === btn;
+                                            b.classList.toggle('active', on);
+                                            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                                        }});
+                                    }});
+                                }});
 
                                 // Sync canvas size with video
                                 function syncTrackingCanvasSize() {{

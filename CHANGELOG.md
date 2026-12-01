@@ -74,8 +74,94 @@ pip install --upgrade 'potato-annotation[mcp]'
   answer, with what the machine proposed when it was corrected, and CSV and TSV
   exports carry `_review_status` and `_review` columns.
 - The admin dashboard's Annotators table marks machine annotators.
+- New annotation type `affect_grid`: valence and arousal (or any two
+  continuous dimensions) rated with one marker on a square or circular pad,
+  with axis end labels, ranges, quadrant labels and grid lines. Click, drag,
+  touch or use the arrow keys; it stays unanswered until placed, and works on
+  survey pages too. With `continuous: {display_field, sample_hz}` it records
+  a `[t, x, y]` trace while an audio or video field plays, and replaying a
+  stretch replaces it. Agreement scores each axis as interval data, the new
+  `affect_trace` export writes the points and traces, and MCP agents answer it
+  with `{x, y}`. Example: `examples/classification/affect-grid/`.
+- `ranking` takes `top_k`: the annotator orders only their top N, in a "Your
+  top N" box above the unranked labels, and the answer names only those N.
+  Agreement and training read the unranked labels as one tie below them.
+  `allow_ties` now works: `=` ties an item with the one above it, stored as
+  `B,D=A,C`. `/updateinstance` answers a ranking order with an unknown or
+  repeated label, an empty place, a tie the scheme does not allow, or more
+  than `top_k` items with a 400, from any writer. This applies to rankings
+  without `top_k` too; the page drops unknown labels when it restores an
+  order, so re-saving an older answer from the page still works.
+- `multiselect` takes `max_selections`. A tick past the cap is undone with a
+  message saying why, and `/updateinstance` answers an over-cap save with a
+  400 and writes nothing. `hierarchical_multiselect` gets the same server
+  check; its cap was only enforced in the browser.
+- Span schemes take an `attributes:` block, the one image and video objects
+  already use, for values such as a claim's stance. Each span shows a chip
+  with its values that opens an editing panel, a missing required value blocks
+  Next, and adjudication, Parquet and Hugging Face export, agreement, the
+  collaborative merge and MCP carry the values. A value that does not fit
+  the scheme keeps the span's stored one, and MCP refuses a span left without
+  a required value.
+- `triad_test` items can carry an `image`; `show_names: false` hides the
+  caption.
+- Points on video frames: `point_marks: true` in frame, keyframe or combined
+  mode places marks by clicking the picture, several per frame, stored as
+  fractions of the picture. `tracking_options.tools: [bbox, point]` adds
+  point tracks. The new `video_points` export writes them, agreement reports
+  the distance between paired points, and prediction files can suggest them.
+- Audio description: `speech_activity_key` shades speech on the video
+  timeline and a double-click on a gap makes a segment that fills it.
+  `description_fit` shows each segment's estimated speaking time against its
+  length, and `block_on_overflow` blocks Next. `potato transcripts vad DATA`
+  writes the speech regions with faster-whisper's Silero VAD.
+- `pre_annotation` export format for two-stage studies: one study's answers
+  (majority, consensus, or one annotator's) become the next study's
+  `pre_annotation.predictions_file`. The labeling engine's `static` source
+  reads the same file.
+- `trajectory_eval` takes `step_notes: always`, which gives every step a note
+  box that survives re-marking the step.
 
 ### Fixed
+
+- Two spans with the same label and offsets in different `instance_display`
+  fields shared one id. Deleting either removed both from the page, and
+  `span_link` could not link them, since picking the second deselected the
+  first. Span ids in a field now name the field; stored ids are unchanged.
+- A span saved before span ids named their field could not be deleted by
+  the page, which rebuilt it with the new id: the delete answered 200 and the
+  span came back on reload. A delete that names no id, or an id the span was
+  not stored under, now matches the span by label, offsets, field and page.
+  Through the `schema`/`state` format, a delete that sends neither an id nor
+  a `target_field` removes the span at those offsets in every field.
+- Two PDF region anchors with the same label, on different pages or side by
+  side, were one span: every region is stored at offsets 0-0, and saving the
+  second box replaced the first. Each region now keeps its own id.
+- A static labeling-engine source read a one-line JSON Lines predictions file
+  as a map and gave its item nothing.
+- `image_region` resolves a bare file name through `media_directory` like the
+  other image displays, in both its string and object forms.
+- `video_annotation`, `audio_annotation` and `image_annotation` load a bare
+  file name such as `clip.webm` from `media_directory`, whether it is in the
+  item text or in `source_field`; `spectrogram_annotation` and
+  `tiered_annotation` do when it is in `source_field`. The browser used to
+  request `/clip.webm` and leave the player empty, and `tiered_annotation`
+  rejected the name as an invalid URL.
+- `potato label migrate-config` pointed the `static` source at a
+  `pre_annotation.predictions_file` it could not read.
+- A pre-annotation on a likert with no `labels` selected nothing.
+- Adjudication dropped spans' discontinuous parts and entity links, and the
+  Hugging Face spans dataset's `label` column was always empty.
+- `segment_schemes` showed nothing in video `segment` mode; tracking boxes
+  vanished from the overlay when playback paused; K threw on a video with no
+  audio track; segment and keyframe labels in the annotation list were not
+  escaped.
+- `hierarchical_multiselect` could store more labels than its cap when
+  `auto_select_children` ticked a parent, and built its tags as HTML from the
+  label text. A stored ranking put the labels it didn't mention at the top.
+- `trajectory_eval` step cards, buttons and note boxes had no borders or
+  muted backgrounds: their CSS wrapped the hex colour tokens in `hsl()`.
+- Two video toasts in a row drew on top of each other.
 
 - After a restart, decided items dropped out of the adjudication queue, so the
   completed view was empty and a decision on disk could not be opened.

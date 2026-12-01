@@ -50,6 +50,7 @@ Additional fields are specific to each annotation type and may be required or op
 
 | Type | What it does | Details | Example |
 |---|---|---|---|
+| `affect_grid` | Two-dimensional pad (valence by arousal, or any two axes) rated with one marker, optionally traced continuously while audio or video plays | [below](#40-affect-grid-affect_grid) | `examples/classification/affect-grid/` |
 | `agent_interaction_graph` | Clickable agent-interaction graph: mark critical-path nodes + flag problematic edges | [multi agent annotation](../agent-evaluation/multi_agent_annotation.md) | `examples/agent-traces/interaction-graph/` |
 | `agent_scorecard` | Per-agent + per-team scorecard with optional milestones (MultiAgentBench-style) | [multi agent annotation](../agent-evaluation/multi_agent_annotation.md) | `examples/agent-traces/agent-scorecard/` |
 | `audio_annotation` | Audio segmentation and annotation with waveform visualization | [below](#10-audio-annotation-audio_annotation) | `examples/audio/audio-annotation/` |
@@ -190,6 +191,7 @@ Allows annotators to select multiple options from a predefined list.
 - `has_free_response` (boolean): Add optional text input field
 - `video_as_label` (boolean): Use video files as labels
 - `label_requirement` (object): Set completion requirements
+- `max_selections` (integer, at least 1): The most boxes an annotator may tick (default: no limit). A save with more, from the page or any other writer, gets a 400 and stores nothing. If you lower it after annotators have saved answers, an item with more ticks than the new cap cannot be saved, for any of its questions, until the annotator unticks down to the cap.
 
 **Example:**
 ```yaml
@@ -200,6 +202,29 @@ annotation_schemes:
     labels: ["happy", "sad", "angry", "surprised", "neutral"]
     sequential_key_binding: true
 ```
+
+**Capped selection (`max_selections`):**
+```yaml
+annotation_schemes:
+  - annotation_type: "multiselect"
+    name: "main_topics"
+    description: "Pick at most two topics"
+    labels: ["sports", "politics", "science", "arts", "health"]
+    max_selections: 2
+```
+
+The scheme shows "Choose up to 2." above the options. A click or shortcut
+that would tick a third box leaves it unticked, and the line changes to
+"You can choose at most 2. Untick one to choose another." A "None" option is
+never refused, because ticking it unticks the others. The "Other" text box
+(`has_free_response`) does not count as a selection.
+
+The server checks the same limit: an `/updateinstance` save (from the page,
+an MCP agent or a script) that would store more than `max_selections` labels
+for the scheme is refused with HTTP 400, and nothing in that save is
+stored. `potato__get_task_spec` reports the limit as
+`answer.max_selections`. `hierarchical_multiselect` has its own
+`max_selections`, which the server also enforces.
 
 **Video Labels Example:**
 ```yaml
@@ -227,6 +252,8 @@ Allows annotators to highlight and label specific text spans.
 - `sequential_key_binding` (boolean): Enable keyboard shortcuts
 - `bad_text_label` (string or object): Option for marking text as unannotatable.
   Write the text directly, or as `{label_content: <text>}`
+- `attributes` (list): Typed values set on each span, such as a claim's
+  stance. See [Span Attributes](#span-attributes)
 
 **Example:**
 ```yaml
@@ -1068,7 +1095,8 @@ Draggable list for reordering items by preference or quality. Supports mouse dra
 - `labels` (list): Items to rank
 
 **Optional Fields:**
-- `allow_ties` (boolean): Whether ties are allowed (default: false)
+- `allow_ties` (boolean): Let the annotator tie an item with the one above it; stored as `A=B` (default: false)
+- `top_k` (integer, 1 to the number of labels): Rank only the top N; the rest stay unranked (default: rank every label)
 
 **Example:**
 ```yaml
@@ -1077,6 +1105,17 @@ annotation_schemes:
     name: "response_quality"
     description: "Rank responses from best to worst"
     labels: ["Response A", "Response B", "Response C"]
+```
+
+**Top 3 of 7, with ties:**
+```yaml
+annotation_schemes:
+  - annotation_type: "ranking"
+    name: "favourite_features"
+    description: "Pick and order your three most important features"
+    labels: ["Price", "Battery", "Camera", "Screen", "Size", "Weight", "Brand"]
+    top_k: 3
+    allow_ties: true
 ```
 
 See [Ranking](comparison/ranking.md) for detailed documentation.
@@ -1182,6 +1221,23 @@ annotation_schemes:
 
 See [Trajectory Evaluation](../agent-evaluation/trajectory_eval.md) for detailed documentation.
 
+### 40. Affect Grid (`affect_grid`)
+
+Rates two dimensions with one marker on a square or circular pad, such as valence (left to right) and arousal (bottom to top). The annotator clicks, drags or uses the arrow keys. The answer is `{"x": .., "y": ..}`, and the scheme stays unanswered until the marker is placed. With `continuous`, the marker position is also recorded `sample_hz` times a second (10 by default) while an audio or video field plays.
+
+```yaml
+annotation_schemes:
+  - annotation_type: affect_grid
+    name: affect
+    description: "How does this sentence feel?"
+    x_axis: {name: valence, min: -1, max: 1, min_label: Unpleasant, max_label: Pleasant}
+    y_axis: {name: arousal, min: -1, max: 1, min_label: Calm, max_label: Excited}
+    shape: circle
+    quadrant_labels: {top_left: Tense, top_right: Excited, bottom_left: Sad, bottom_right: Relaxed}
+```
+
+See [Affect Grid](measurement/affect_grid.md) for detailed documentation.
+
 ## Advanced Features
 
 ### Discontinuous Span Selection
@@ -1223,6 +1279,73 @@ annotation_schemes:
 ```
 
 See [Entity Linking](text/entity_linking.md) for detailed documentation.
+
+### Span Attributes
+
+A span can carry typed values besides its label, such as the stance of a
+claim or whether a statement is hedged. Declare them in an `attributes`
+block. It is the same block that image shapes, video tracks and point-cloud
+objects use; [Per-Object Attributes](multimedia/object_attributes.md) lists
+every key.
+
+```yaml
+annotation_schemes:
+  - annotation_type: span
+    name: evidence
+    description: Highlight claims and the evidence offered for them
+    labels: [claim, evidence, concession]
+    attributes:
+      - name: stance
+        type: select
+        options: [for, against, neutral]
+        labels: [claim]          # only claims have a stance
+        required: true
+      - name: hedged
+        type: bool
+        default: false
+```
+
+Each span whose label has attributes gets a chip beside the label. The chip
+shows the values set (`against · hedged`). While a required value is unset it
+reads `stance?` in the warning colours. Spans whose label has no attributes
+get no chip.
+
+Click the chip to open the attribute panel for that span. The panel sits
+under the scheme's labels. When you make a span whose label has a required
+attribute, the panel opens at once with focus on its first field. Tab moves
+between the fields. Esc closes the panel and puts focus back on the chip.
+Keys you press in the panel do not trigger label shortcuts.
+
+Next is refused while any span lacks a required value, and the banner says how
+many spans still need one. A required field hidden by `show_if` does not
+count. As with every required question, the page does this check and a save
+to `/updateinstance` is stored without it. `potato__submit_annotation` refuses
+a span that leaves a required attribute unset.
+
+When a save sends a value that does not fit the scheme, such as an option not
+in the list, the span keeps the value it already had for that attribute. A
+value for a field that `show_if` hides is not stored, and a text value holds
+at most 10,000 characters. An `attributes` object replaces the span's values,
+so `{}` clears them. A save that sends no object, or `null`, keeps them.
+
+Changing an attribute updates the span in place. It keeps its id, its links
+and its entity link, and the item still holds one span.
+
+Each stored span keeps its values in an `attributes` object, in the user's
+state file and in `potato export` records. `spans.parquet` and the Hugging Face
+spans dataset write it as a JSON column, and the adjudication view shows it.
+Span pre-annotations can carry `attributes` as well. Over MCP,
+`potato__get_task_spec` lists the attributes, a span sent to
+`potato__submit_annotation` can include `attributes`, and a value that does
+not fit the scheme is refused with the reason.
+
+With two or more annotators, `/admin/iaa` reports agreement on each attribute.
+The units are the spans that both annotators marked in the same place: in the
+same display field, with characters overlapping by at least half of the two
+spans' combined extent. The agreement levels are those in
+[Agreement over attributes](multimedia/object_attributes.md#agreement-over-attributes).
+
+`examples/conversation/threaded-forum/` puts a required `stance` on each claim.
 
 ### Keyboard Shortcuts
 

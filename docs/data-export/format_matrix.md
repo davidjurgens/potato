@@ -100,6 +100,7 @@ the gap, and the import counts such gaps.
 | `qupath_geojson` | ✅ as a 4-corner polygon | ✅ | ❌ | ✅ `Point` | Level-0 slide pixels; labels as QuPath classifications. See [Clinical formats](../annotation-types/science/clinical_formats.md#pathology-regions-qupath-geojson-and-asap-xml) |
 | `asap_xml` | ✅ `Rectangle` | ✅ | ❌ | ✅ `Dot` | Level-0 slide pixels; labels as `PartOfGroup` groups; polylines of 2 points only |
 | `mot` | ✅ | ❌ | ❌ | ❌ | Origin+size; writes `seqinfo.ini` so the size survives. Also video tracks — see [video annotation](../annotation-types/multimedia/video_annotation.md) |
+| `video_points` | ❌ | ❌ | ❌ | ✅ points on video frames | `video_annotation` points: frame and keyframe points and point tracks, as JSON and CSV, `x`/`y` as fractions of the picture. MOT leaves these out and says so. See [video annotation](../annotation-types/multimedia/video_annotation.md#points-on-frames) |
 | `cityscapes` | ✅ as 4-gon | ✅ | ⚠️ traced | ❌ | Painter's order preserved — it **is** the occlusion |
 | `davis` | ✅ rasterized | ✅ rasterized | ✅ | ❌ | Indexed PNG; pixel values are object ids |
 | `mask_png` | — | ✅ | ✅ | — | One RGBA PNG per (image, label): mask pixels in the label's colour at alpha 200, the rest transparent |

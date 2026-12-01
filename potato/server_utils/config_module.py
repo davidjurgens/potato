@@ -4986,6 +4986,31 @@ def _plugin_hint(type_name: Any) -> str:
 PREDEFINED_SELECT_LABELS = ("country", "ethnicity", "religion")
 
 
+def _validate_max_selections(scheme: Dict[str, Any], path: str,
+                             n_labels: Optional[int]) -> None:
+    """``max_selections`` on a multiselect or hierarchical_multiselect.
+
+    The page refuses a tick past the cap and ``/updateinstance`` refuses a
+    save past it, so a cap that is not a whole number of at least 1 would
+    leave the scheme unanswerable. ``null`` means no cap.
+    """
+    cap = scheme.get('max_selections')
+    if cap is None:
+        return
+    if isinstance(cap, bool) or not isinstance(cap, int):
+        raise ConfigValidationError(
+            f"{path}.max_selections must be a whole number of at least 1, not {cap!r}")
+    if cap < 1:
+        raise ConfigValidationError(
+            f"{path}.max_selections is {cap}; it must be at least 1 (a cap of 0 "
+            f"would refuse every selection). Leave it out for no cap")
+    if n_labels and cap >= n_labels and not scheme.get('label_source') \
+            and not scheme.get('dynamic_options'):
+        logger.warning(
+            "%s.max_selections is %s, but the scheme has %s labels, so the cap "
+            "never applies", path, cap, n_labels)
+
+
 def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None:
     """
     Validate a single annotation scheme.
@@ -5042,6 +5067,9 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
 
     if scheme['annotation_type'] in ('free_list', 'triad_test'):
         _validate_cultural_domain_scheme(scheme, path)
+
+    if scheme['annotation_type'] == 'affect_grid':
+        _validate_affect_grid(scheme, path)
 
     if scheme['annotation_type'] == 'ego_network':
         _validate_ego_network(scheme, path)
@@ -5227,6 +5255,8 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             raise ConfigValidationError(f"{path}.labels must be a list")
         if not scheme['labels'] and not ('label_source' in scheme and annotation_type != 'select'):
             raise ConfigValidationError(f"{path}.labels cannot be empty")
+        if annotation_type == 'multiselect':
+            _validate_max_selections(scheme, path, len(scheme['labels']))
 
     elif annotation_type == 'likert':
         # Likert can use labels (falls back to radio) or min_label/max_label/size
@@ -5290,6 +5320,17 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             raise ConfigValidationError(f"{path}.labels must be a list")
         if not scheme['labels'] and 'label_source' not in scheme:
             raise ConfigValidationError(f"{path}.labels cannot be empty")
+        # Per-span attributes (a claim's stance): the same block, and the same
+        # checks, as per-object attributes on image shapes.
+        if scheme.get('attributes') is not None:
+            from potato.server_utils.schemas.object_attributes import (
+                AttributeConfigError, normalize_attributes)
+            label_names = [l if isinstance(l, str) else (l or {}).get('name')
+                           for l in scheme.get('labels') or []]
+            try:
+                normalize_attributes(scheme['attributes'], [str(n) for n in label_names], path)
+            except AttributeConfigError as e:
+                raise ConfigValidationError(str(e)) from e
 
     elif annotation_type == 'multirate':
         # multirate requires 'labels' always, and either 'options' or 'options_from_data'
@@ -5547,6 +5588,15 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             if not isinstance(scheme['video_fps'], (int, float)) or scheme['video_fps'] <= 0:
                 raise ConfigValidationError(f"{path}.video_fps must be a positive number")
 
+        # Points on frames, point tracks, the speech lane and the description
+        # fit check: the generator's own rules, so a config the page would
+        # refuse does not pass validation.
+        from potato.server_utils.schemas.video_annotation import point_and_fit_options
+        try:
+            point_and_fit_options(scheme)
+        except ValueError as e:
+            raise ConfigValidationError(str(e)) from e
+
     elif annotation_type == 'tiered_annotation':
         # Validate required fields
         if 'tiers' not in scheme:
@@ -5736,6 +5786,11 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             raise ConfigValidationError(f"{path} missing 'labels' field for ranking annotation type")
         if not isinstance(scheme['labels'], list) or not scheme['labels']:
             raise ConfigValidationError(f"{path}.labels must be a non-empty list")
+        from potato.server_utils.schemas.ranking import validate_ranking_scheme
+        try:
+            validate_ranking_scheme(scheme)
+        except ValueError as e:
+            raise ConfigValidationError(f"{path}: {e}") from e
 
     elif annotation_type == 'range_slider':
         if 'min_value' in scheme and 'max_value' in scheme:
@@ -5766,6 +5821,7 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
                     f"(available: {', '.join(sorted(TAXONOMY_PRESETS))})")
         elif not isinstance(scheme['taxonomy'], dict) or not scheme['taxonomy']:
             raise ConfigValidationError(f"{path}.taxonomy must be a non-empty dictionary")
+        _validate_max_selections(scheme, path, None)
 
     elif annotation_type == 'vas':
         if 'min_value' in scheme and 'max_value' in scheme:
@@ -5794,6 +5850,16 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
         for i, et in enumerate(scheme['error_types']):
             if not isinstance(et, dict) or 'name' not in et:
                 raise ConfigValidationError(f"{path}.error_types[{i}] must be a dict with 'name'")
+
+    elif annotation_type == 'trajectory_eval':
+        # The generator would turn a bad value into an error card on the page,
+        # which `potato validate` cannot see; refuse it here instead.
+        if scheme.get('step_notes') is not None:
+            from potato.server_utils.schemas.trajectory_eval import step_notes_mode
+            try:
+                step_notes_mode(scheme)
+            except ValueError as exc:
+                raise ConfigValidationError(f"{path}.step_notes: {exc}")
 
     elif annotation_type == 'card_sort':
         mode = scheme.get('mode', 'closed')
@@ -5965,6 +6031,17 @@ def _validate_cultural_domain_scheme(scheme: Dict[str, Any], path: str) -> None:
         validate_scheme(scheme)
     except ValueError as e:
         raise ConfigValidationError(f"{path} ({scheme['annotation_type']}): {e}")
+
+
+def _validate_affect_grid(scheme: Dict[str, Any], path: str) -> None:
+    """affect_grid on its own: axes, shape, labels, steps and `continuous`.
+    That continuous.display_field names an audio or video field is checked
+    with the whole config, in _validate_viewer_displays."""
+    from potato.server_utils.schemas.affect_grid import validate_scheme
+    try:
+        validate_scheme(scheme)
+    except ValueError as e:
+        raise ConfigValidationError(f"{path} (affect_grid): {e}")
 
 
 def _validate_geo_annotation(scheme: Dict[str, Any], path: str) -> None:

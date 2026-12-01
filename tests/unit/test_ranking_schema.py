@@ -279,5 +279,175 @@ class TestRankingConfigModuleValidation:
             validate_single_annotation_scheme(scheme, "test_scheme")
 
 
+# ---------------------------------------------------------------------------
+# top_k and allow_ties
+# ---------------------------------------------------------------------------
+
+LABELS = ["A", "B", "C", "D", "E", "F", "G"]
+TOP3 = {"annotation_type": "ranking", "name": "pick", "description": "Pick",
+        "labels": LABELS, "top_k": 3}
+
+
+class TestTopKAndTiesConfig:
+
+    @pytest.mark.parametrize("extra, message", [
+        ({"top_k": 0}, "between 1 and the number of labels"),
+        ({"top_k": 8}, r"between 1 and the number of labels \(7\)"),
+        ({"top_k": "3"}, "whole number"),
+        ({"top_k": True}, "whole number"),
+        ({"top_k": 2.5}, "whole number"),
+        ({"allow_ties": "yes"}, "allow_ties must be true or false"),
+    ])
+    def test_bad_settings_are_refused(self, extra, message):
+        from potato.server_utils.config_module import (
+            ConfigValidationError, validate_single_annotation_scheme)
+        with pytest.raises(ConfigValidationError, match=message):
+            validate_single_annotation_scheme({**TOP3, **extra}, "annotation_schemes[0]")
+
+    def test_a_label_with_an_equals_sign_cannot_be_tied(self):
+        from potato.server_utils.config_module import (
+            ConfigValidationError, validate_single_annotation_scheme)
+        scheme = {**TOP3, "labels": ["x=y", "z", "w"], "top_k": 2, "allow_ties": True}
+        with pytest.raises(ConfigValidationError, match="'x=y'"):
+            validate_single_annotation_scheme(scheme, "annotation_schemes[0]")
+        # Without ties the label is fine.
+        validate_single_annotation_scheme({**scheme, "allow_ties": False}, "annotation_schemes[0]")
+
+    @pytest.mark.parametrize("top_k", [1, 3, 7])
+    def test_good_settings_pass(self, top_k):
+        from potato.server_utils.config_module import validate_single_annotation_scheme
+        validate_single_annotation_scheme({**TOP3, "top_k": top_k, "allow_ties": True},
+                                          "annotation_schemes[0]")
+
+    def test_both_keys_are_declared(self):
+        from potato.server_utils.schemas.registry import schema_registry
+        fields = schema_registry.get("ranking").optional_fields
+        assert "top_k" in fields and "allow_ties" in fields
+
+
+class TestTopKMarkup:
+
+    def test_every_row_starts_in_the_not_ranked_pool(self):
+        import re
+        html, _ = generate_ranking_layout(dict(TOP3))
+        assert 'data-top-k="3"' in html
+        top = html[html.index('class="ranking-list"'):html.index('class="ranking-zone ranking-zone-pool"')]
+        pool = html[html.index('class="ranking-pool"'):html.index('class="ranking-message"')]
+        assert 'class="ranking-item"' not in top
+        assert re.findall(r'data-value="([^"]+)"', pool) == LABELS
+        assert "Your top 3" in html
+
+    def test_still_opens_unanswered(self):
+        html, _ = generate_ranking_layout({**TOP3, "allow_ties": True})
+        hidden = html[html.index('class="annotation-input ranking-order-input"'):]
+        hidden = hidden[:hidden.index(">")]
+        assert 'value=""' in hidden and "data-modified" not in hidden
+
+    def test_tie_controls_only_with_allow_ties(self):
+        with_ties, _ = generate_ranking_layout({**TOP3, "allow_ties": True})
+        without, _ = generate_ranking_layout(dict(TOP3))
+        assert with_ties.count('class="ranking-tie"') == len(LABELS)
+        assert 'data-allow-ties="true"' in with_ties
+        assert 'class="ranking-tie"' not in without
+
+    def test_a_schema_name_cannot_close_the_script(self):
+        html, _ = generate_ranking_layout({**TOP3, "name": "x</script><b>"})
+        script = html[html.index("<script>") + len("<script>"):]
+        assert "</script><b>" not in script[:script.index("</script>")]
+
+
+class TestTopKReaders:
+    """What the readers make of a top-k answer ("C,A,F") and of a tie."""
+
+    def test_iaa_places_unranked_labels_level_below_the_ranked(self):
+        from potato.server_utils.iaa.dispatcher import packed_answer
+        atoms = packed_answer(TOP3, {"rank_order": "C,A,F"})
+        assert atoms == ["C", "A", "F", "B=D=E=G"]
+
+    def test_iaa_leaves_full_and_empty_answers_alone(self):
+        from potato.server_utils.iaa.dispatcher import packed_answer
+        assert packed_answer(TOP3, {"rank_order": ""}) == []
+        full = ",".join(LABELS)
+        assert packed_answer(TOP3, {"rank_order": full}) == LABELS
+        no_k = {k: v for k, v in TOP3.items() if k != "top_k"}
+        assert packed_answer(no_k, {"rank_order": "C,A,F"}) == ["C", "A", "F"]
+
+    def test_iaa_expansion_keeps_a_tie_in_the_top(self):
+        from potato.server_utils.iaa.dispatcher import packed_answer
+        assert packed_answer({**TOP3, "allow_ties": True}, {"rank_order": "C=A,F"}) == \
+            ["A=C", "F", "B=D=E=G"]
+
+    def test_agreement_on_the_top_k_counts_the_unranked_ones(self):
+        """Same top 3, different order, against same top 3, same order: the
+        unranked labels add agreement (both put them below), so tau is high,
+        and a disjoint top 3 is negative."""
+        from potato.server_utils.iaa import ranking
+        from potato.server_utils.iaa.dispatcher import packed_answer
+        a = packed_answer(TOP3, {"rank_order": "A,B,C"})
+        b = packed_answer(TOP3, {"rank_order": "B,A,C"})
+        c = packed_answer(TOP3, {"rank_order": "E,F,G"})
+        assert ranking.kendall_tau(a, b) > 0.7
+        assert ranking.kendall_tau(a, c) < 0
+        # Read raw, the two disjoint answers shared nothing to compare.
+        assert ranking.kendall_tau(["A", "B", "C"], ["E", "F", "G"]) != \
+            ranking.kendall_tau(["A", "B", "C"], ["E", "F", "G"])   # NaN
+
+    def test_training_target_is_the_expanded_order(self):
+        from potato.training.base import SchemaSpec
+        from potato.training.dataset import _target_for
+        spec = SchemaSpec(name="pick", annotation_type="ranking", kind="ranking",
+                          labels=tuple(LABELS))
+        assert _target_for(spec, {"rank_order": "C,A,F"}, TOP3) == ["C", "A", "F", "B=D=E=G"]
+        # top_k 1: one ranked label is still a ranking, against the rest.
+        assert _target_for(spec, {"rank_order": "C"}, {**TOP3, "top_k": 1}) == \
+            ["C", "A=B=D=E=F=G"]
+
+    def test_training_scores_a_full_prediction_against_a_top_k_answer(self):
+        from potato.server_utils.iaa.dispatcher import packed_answer
+        from potato.training.structured_metrics import score_rankings
+        gold = packed_answer(TOP3, {"rank_order": "C,A,F"})
+        right = {"order": ["C", "A", "F", "B", "D", "E", "G"]}
+        wrong = {"order": list(reversed(right["order"]))}
+        assert score_rankings([gold], [right])["kendall_tau"] == pytest.approx(1.0)
+        assert score_rankings([gold], [wrong])["kendall_tau"] == pytest.approx(-1.0)
+
+    def test_reward_model_pairs_ranked_above_unranked_but_not_unranked_pairs(self):
+        from potato.server_utils.iaa.dispatcher import packed_answer
+        from potato.training.trainers.reward_model import comparisons
+        gold = packed_answer({**TOP3, "top_k": 1}, {"rank_order": "C"})
+        units = comparisons("ranking", {"text": "ctx", "targets": {"pick": gold}}, "pick", LABELS)
+        pairs = {tuple(u["order"]) for u in units}
+        assert pairs == {("C", other) for other in LABELS if other != "C"}
+
+
+class TestTopKPrelabels:
+
+    def test_exactly_top_k_is_accepted(self):
+        from potato.server_utils.prelabel_values import prelabel_values
+        assert prelabel_values(TOP3, {"order": ["C", "A", "F"]}) == {"rank_order": "C,A,F"}
+
+    @pytest.mark.parametrize("order", [["C", "A", "F", "B", "D", "E", "G"],
+                                       ["C", "A", "F", "B"]])
+    def test_a_longer_order_is_cut_to_the_top_k(self, order):
+        from potato.server_utils.prelabel_values import prelabel_values
+        assert prelabel_values(TOP3, {"order": order}) == {"rank_order": "C,A,F"}
+
+    @pytest.mark.parametrize("order", [["C", "A"], ["C", "C", "A"]])
+    def test_a_short_or_repeating_order_is_refused(self, order):
+        from potato.server_utils.prelabel_values import prelabel_values
+        assert prelabel_values(TOP3, {"order": order}) is None
+
+    def test_ties_only_where_the_scheme_allows_them(self):
+        from potato.server_utils.prelabel_values import prelabel_values
+        assert prelabel_values(TOP3, "C=A,F") is None
+        assert prelabel_values({**TOP3, "allow_ties": True}, "C=A,F") == {"rank_order": "C=A,F"}
+
+    def test_without_top_k_every_label_is_still_required(self):
+        from potato.server_utils.prelabel_values import prelabel_values
+        scheme = {k: v for k, v in TOP3.items() if k != "top_k"}
+        assert prelabel_values(scheme, "C,A,F") is None
+        assert prelabel_values(scheme, ",".join(LABELS)) == {"rank_order": ",".join(LABELS)}
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

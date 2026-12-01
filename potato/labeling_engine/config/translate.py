@@ -180,10 +180,13 @@ def translate(cfg: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], List[str]]
     pa = cfg.get("pre_annotation") or {}
     if pa.get("field") or pa.get("predictions_file"):
         s = {"id": "preannotations", "kind": "static"}
+        # pre_annotation reads the item's field and, for an item without
+        # one, the predictions file; the static source reads both shapes of
+        # that file as it is, so it is pointed at the same file rather than
+        # at a converted copy that could drift from it.
+        s["field"] = pa.get("field", "predictions")
         if pa.get("predictions_file"):
             s["predictions_file"] = pa["predictions_file"]
-        else:
-            s["field"] = pa.get("field", "predictions")
         sources.append(s)
         cascade.insert(0, "preannotations")
         notes.append("pre_annotation prefilled the form; as a static source its labels "

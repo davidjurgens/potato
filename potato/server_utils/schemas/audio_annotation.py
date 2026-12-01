@@ -628,6 +628,13 @@ def _generate_html(
                             }}
                         }}
 
+                        // A bare file name (`clip.webm`) resolves against the page
+                        // and 404s; the server maps the ones under media_directory
+                        // to their /media/ URL (instance-fields.js).
+                        if (audioUrl && window.potatoMediaUrl) {{
+                            audioUrl = window.potatoMediaUrl(audioUrl);
+                        }}
+
                         // Initialize manager
                         dlog('[AudioAnnotation] Creating AudioAnnotationManager with audioUrl:', audioUrl);
                         var manager = new AudioAnnotationManager({{

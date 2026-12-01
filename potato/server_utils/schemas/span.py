@@ -240,6 +240,20 @@ def _generate_span_layout_internal(annotation_scheme, horizontal=False):
         el_json = json_module.dumps(el_config)
         entity_linking_attr = f' data-entity-linking=\'{escape_html_content(el_json)}\''
 
+    # Per-span attributes (a claim's stance): the object_attributes block,
+    # normalized here and handed to span-attributes.js as JSON.
+    span_attribute_defs = []
+    span_attributes_attr = ""
+    if annotation_scheme.get("attributes"):
+        from .object_attributes import normalize_attributes
+        attr_label_names = [l if isinstance(l, str) else (l or {}).get("name")
+                            for l in annotation_scheme.get("labels") or []]
+        span_attribute_defs = normalize_attributes(
+            annotation_scheme["attributes"], [str(n) for n in attr_label_names],
+            scheme_name)
+        span_attributes_attr = (f' data-span-attributes="'
+                                f'{escape_html_content(json_module.dumps(span_attribute_defs))}"')
+
     # Check for show_span_labels option (default: true)
     show_span_labels = annotation_scheme.get("show_span_labels", True)
     show_labels_attr = '' if show_span_labels else ' data-show-span-labels="false"'
@@ -248,7 +262,7 @@ def _generate_span_layout_internal(annotation_scheme, horizontal=False):
     layout_attrs = generate_layout_attributes(annotation_scheme)
 
     schematic = f"""
-    <form id="{escape_html_content(scheme_name)}" class="annotation-form span shadcn-span-container" data-annotation-type="span" data-schema-name="{escape_html_content(scheme_name)}" action="javascript:void(0)" data-annotation-id="{escape_html_content(str(annotation_scheme.get("annotation_id", "")))}"{target_field_attr}{discontinuous_attr}{entity_linking_attr}{show_labels_attr} {layout_attrs}>
+    <form id="{escape_html_content(scheme_name)}" class="annotation-form span shadcn-span-container" data-annotation-type="span" data-schema-name="{escape_html_content(scheme_name)}" action="javascript:void(0)" data-annotation-id="{escape_html_content(str(annotation_scheme.get("annotation_id", "")))}"{target_field_attr}{discontinuous_attr}{entity_linking_attr}{span_attributes_attr}{show_labels_attr} {layout_attrs}>
             {get_ai_wrapper()}
         <fieldset schema="{escape_html_content(scheme_name)}">
             <legend class="shadcn-span-title">{escape_html_content(annotation_scheme["description"])}</legend>
@@ -442,6 +456,12 @@ def _generate_span_layout_internal(annotation_scheme, horizontal=False):
     # Ontology-backed labels (label_source): the term search box.
     from potato.ontology.picker import picker_html
     schematic += picker_html(annotation_scheme)
+
+    # The panel that edits the selected span's attributes (span-attributes.js).
+    if span_attribute_defs:
+        from .object_attributes import panel_html
+        schematic += panel_html(escape_html_content(scheme_name), span_attribute_defs, "span",
+                                "Span attributes")
 
     schematic += "</fieldset></form>"
     return schematic, key_bindings

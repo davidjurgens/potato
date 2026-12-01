@@ -897,6 +897,13 @@ class UnifiedPositioningStrategy {
             };
             controlsContainer.appendChild(deleteBtn);
 
+            // Per-span attributes (a claim's stance): the value chip that
+            // opens the attribute panel. span-attributes.js, loaded only
+            // when a span scheme declares `attributes`.
+            if (window.SpanAttributes && span.schema) {
+                window.SpanAttributes.decorate(overlay, span, controlsContainer);
+            }
+
             overlay.appendChild(controlsContainer);
         }
 
@@ -2214,10 +2221,16 @@ class SpanManager {
         span.target_field = targetField;
         span.additional_parts = []; // Initialize for discontinuous support
 
-        // Generate deterministic ID matching server format: {schema}_{label}_{start}_{end}
+        // Generate deterministic ID matching server format: {schema}_{label}_{start}_{end},
+        // with the field inserted when the span sits in an instance_display
+        // field. Without it, the same label at the same offsets in two fields
+        // got one id: deleting either removed both, and span_link could not
+        // pick the second (its toggle saw the first again).
         // This ensures span IDs are stable across page reloads
         const oldId = span.id;
-        span.id = `${this.currentSchema}_${selectedLabel}_${span.start}_${span.end}`;
+        span.id = targetField
+            ? `${this.currentSchema}_${selectedLabel}_${targetField}_${span.start}_${span.end}`
+            : `${this.currentSchema}_${selectedLabel}_${span.start}_${span.end}`;
         console.log(`[SpanManager] Generated deterministic span ID: ${span.id} (was ${oldId})`);
 
         if (overlay) {
@@ -2259,7 +2272,17 @@ class SpanManager {
             this.activeDiscontinuousSpan = null;
         }
 
-        this.saveSpan(span);
+        // A new span starts with its label's declared attribute defaults,
+        // and opens the attribute panel when a required one is still unset.
+        const spanAttributes = window.SpanAttributes;
+        if (spanAttributes) {
+            const defaults = spanAttributes.defaultsFor(span.schema, span.label);
+            if (defaults) span.attributes = defaults;
+        }
+        const saved = this.saveSpan(span);
+        if (spanAttributes) {
+            saved.then(() => spanAttributes.afterCreate(span.id, span.schema));
+        }
         selection.removeAllRanges();
     }
 
@@ -2418,7 +2441,9 @@ class SpanManager {
             (bySchema[schema] = bySchema[schema] || []).push({
                 name: span.label, start: span.start, end: span.end,
                 title: span.title || span.label, value: 1,
-                target_field: span.target_field || '', span_id: span.id
+                target_field: span.target_field || '', span_id: span.id,
+                // A model's proposed attributes go with its span.
+                ...SpanManager.attributesPayload(span)
             });
         }
         for (const [schema, state] of Object.entries(bySchema)) {
@@ -2464,7 +2489,8 @@ class SpanManager {
                     value: 1,
                     target_field: span.target_field || '',
                     additional_parts: span.additional_parts || [],
-                    span_id: span.id  // Send the deterministic ID to server
+                    span_id: span.id,  // Send the deterministic ID to server
+                    ...SpanManager.attributesPayload(span)
                 }],
                 instance_id: this.currentInstanceId
             };
@@ -2513,6 +2539,7 @@ class SpanManager {
             if (span.additional_parts && span.additional_parts.length > 0) {
                 spanState.additional_parts = span.additional_parts;
             }
+            Object.assign(spanState, SpanManager.attributesPayload(span));
 
             const postData = {
                 type: "span",
@@ -2535,6 +2562,63 @@ class SpanManager {
         } catch (error) {
             console.error('[SpanManager] Error saving span:', error);
         }
+    }
+
+    /**
+     * `{attributes}` for a span's save payload, or `{}` when the span has
+     * none to send. Absent means "keep what is stored"; the server replaces
+     * the stored values only when the key is present.
+     */
+    static attributesPayload(span) {
+        const values = span && span.attributes;
+        if (!values || typeof values !== 'object' || Array.isArray(values)) return {};
+        return { attributes: { ...values } };
+    }
+
+    /**
+     * Store an edited span's attributes. The span is resent with the same id
+     * and offsets, so the server updates the span it has rather than adding
+     * one. Not followed by a reload: the panel the annotator is typing in
+     * stays as it is, and the chip was already redrawn locally.
+     *
+     * Saves are chained so that two quick edits arrive in order.
+     */
+    saveSpanAttributes(span) {
+        const post = async () => {
+            // A model's span becomes the annotator's when they edit it, with
+            // the other prelabels on the item, as for any other first edit.
+            await this.takeOverPrelabels();
+            const postData = {
+                type: "span",
+                schema: span.schema || this.currentSchema,
+                state: [{
+                    name: span.label,
+                    start: span.start,
+                    end: span.end,
+                    title: span.label,
+                    value: 1,
+                    target_field: span.target_field || '',
+                    span_id: span.id,
+                    attributes: { ...(span.attributes || {}) },
+                    ...(span.additional_parts && span.additional_parts.length
+                        ? { additional_parts: span.additional_parts } : {})
+                }],
+                instance_id: this.currentInstanceId
+            };
+            const response = await fetch('/updateinstance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            return true;
+        };
+        this.attributeSaves = (this.attributeSaves || Promise.resolve())
+            .catch(() => false)
+            .then(post);
+        return this.attributeSaves;
     }
 
     async deleteSpan(spanId) {

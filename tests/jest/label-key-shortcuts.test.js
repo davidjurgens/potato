@@ -32,6 +32,7 @@ beforeAll(() => {
     const install = new Function(
         'selectPairwiseTile', 'selectPairwiseOption', 'selectBwsTile',
         `${extractFunction(src, 'isEditableElement')}
+         ${extractFunction(src, 'selectionCapRefuses')}
          ${extractFunction(src, 'installLabelKeyShortcuts')}
          return installLabelKeyShortcuts;`)(() => {}, () => {}, () => {});
     install();
@@ -103,4 +104,53 @@ test('typing in a contenteditable region runs no shortcut', () => {
 test('Shift released before the key still pairs by physical key', () => {
     press('!', { code: 'Digit1', up: { key: '1' } });   // Shift+1 down, 1 up
     expect(checked('cb-1')).toBe(true);
+});
+
+describe('max_selections: a shortcut past the cap is refused, with a message', () => {
+    beforeEach(() => {
+        document.body.innerHTML = `
+            <form class="annotation-form multiselect" data-max-selections="2">
+                <p class="shadcn-multiselect-cap" data-cap-hint="Choose up to 2.">Choose up to 2.</p>
+                <input type="checkbox" class="annotation-input" id="m-a" value="a" data-key="a">
+                <input type="checkbox" class="annotation-input" id="m-b" value="b" data-key="b">
+                <input type="checkbox" class="annotation-input" id="m-d" value="d" data-key="d">
+                <input type="checkbox" class="annotation-input" id="m-none" value="None" data-key="n">
+            </form>`;
+        document.body.focus();
+    });
+    const hint = () => document.querySelector('.shadcn-multiselect-cap');
+
+    test('the third tick is refused and says why', () => {
+        press('a');
+        press('b');
+        press('d');
+        expect([checked('m-a'), checked('m-b'), checked('m-d')]).toEqual([true, true, false]);
+        expect(hint().textContent).toMatch(/at most 2/);
+        expect(hint().classList.contains('is-refused')).toBe(true);
+    });
+
+    test('unticking one makes room and puts the hint back', () => {
+        press('a');
+        press('b');
+        press('d');
+        press('a');                                     // untick
+        expect(hint().textContent).toBe('Choose up to 2.');
+        press('d');
+        expect([checked('m-a'), checked('m-b'), checked('m-d')]).toEqual([false, true, true]);
+    });
+
+    test('"None" is never refused', () => {
+        press('a');
+        press('b');
+        press('n');
+        expect(checked('m-none')).toBe(true);
+    });
+
+    test('a form without a cap is untouched', () => {
+        document.querySelector('form').removeAttribute('data-max-selections');
+        press('a');
+        press('b');
+        press('d');
+        expect([checked('m-a'), checked('m-b'), checked('m-d')]).toEqual([true, true, true]);
+    });
 });

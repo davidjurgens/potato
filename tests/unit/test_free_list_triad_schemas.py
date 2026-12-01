@@ -75,3 +75,114 @@ def test_bad_configs_are_refused(scheme, message):
 ])
 def test_good_configs_pass(scheme):
     validate_single_annotation_scheme({"name": "x", "description": "d", **scheme}, "annotation_schemes[0]")
+
+
+# ---------------------------------------------------------------------------
+# triad_test image items
+# ---------------------------------------------------------------------------
+
+from potato.server_utils.schemas import triad_test as TT  # noqa: E402
+
+
+@pytest.mark.parametrize("ref, expected", [
+    ("https://example.org/a.png", "https://example.org/a.png"),
+    ("http://example.org/a.png", "http://example.org/a.png"),
+    ("/media/a.png", "/media/a.png"),
+    ("data:image/png;base64,AAAA", "data:image/png;base64,AAAA"),
+    ("a.png", "a.png"),                       # no config: nothing to resolve against
+    ("javascript:alert(1)", None),
+    ("JaVaScRiPt:alert(1)", None),
+    ("data:text/html,<script>x</script>", None),
+    ("file:///etc/passwd", None),
+    ("//evil.example/a.png", None),
+    ("../outside.png", None),
+    ("img/../../x.png", None),
+    ("a\\b.png", None),
+    ("a\n.png", None),
+    ("https:///nohost.png", None),
+    ("", None),
+    (None, None),
+    (3, None),
+])
+def test_image_url_allows_web_and_server_paths_only(ref, expected):
+    assert TT.image_url(None, ref) == expected
+
+
+def test_a_file_under_media_directory_is_served_from_media():
+    import os
+    from tests.helpers.test_utils import create_test_directory
+    task = os.path.abspath(create_test_directory("triad_images_media"))
+    os.makedirs(os.path.join(task, "media"), exist_ok=True)
+    open(os.path.join(task, "media", "dog.png"), "wb").close()
+    config = {"task_dir": task}
+    assert TT.image_url(config, "dog.png") == "/media/dog.png"
+    assert TT.image_url(config, "media/dog.png") == "/media/dog.png"
+
+
+def test_triad_markup_carries_images_beside_the_names():
+    markup, _ = schema_registry.generate({
+        "annotation_type": "triad_test", "name": "tri", "description": "Triads",
+        "labels": [{"name": "dog", "image": "https://x.org/dog.png"}, "cat",
+                   {"name": "owl", "image": "javascript:alert(1)"}],
+        "show_names": False})
+    cfg = _config(markup, "data-triad-config")
+    # Names stay the identity: the design is seeded by these, unchanged.
+    assert cfg["labels"] == ["dog", "cat", "owl"]
+    # A refused URL is left out, so that item shows its name.
+    assert cfg["images"] == {"dog": "https://x.org/dog.png"}
+    assert cfg["show_names"] is False
+
+
+def test_show_names_defaults_to_true():
+    markup, _ = schema_registry.generate({
+        "annotation_type": "triad_test", "name": "tri", "description": "Triads",
+        "labels": ["a", "b", "c"]})
+    cfg = _config(markup, "data-triad-config")
+    assert cfg["show_names"] is True and cfg["images"] == {}
+
+
+def test_images_do_not_change_the_design():
+    """The seed reads names only, so adding pictures keeps every participant's triads."""
+    from potato.cultural_domain.triads import design_seed, domain_items
+    plain = ["dog", "cat", "owl", "emu"]
+    pictured = [{"name": n, "image": f"/media/{n}.png"} for n in plain]
+    assert domain_items(pictured) == plain
+    assert design_seed("tri", domain_items(pictured)) == design_seed("tri", plain)
+
+
+@pytest.mark.parametrize("scheme, message", [
+    ({"annotation_type": "triad_test", "labels": ["a", "b", {"name": "c", "image": "javascript:x"}]},
+     r"labels\[2\]\.image"),
+    ({"annotation_type": "triad_test", "labels": ["a", "b", "c"], "show_names": "no"}, "show_names"),
+])
+def test_bad_image_configs_are_refused(scheme, message):
+    scheme = {"name": "x", "description": "d", **scheme}
+    with pytest.raises(ConfigValidationError, match=message):
+        validate_single_annotation_scheme(scheme, "annotation_schemes[0]")
+
+
+def test_image_labels_pass_validation_and_the_label_key_check():
+    from potato.server_utils.schemas.registry import LABEL_FIELDS
+    assert "image" in LABEL_FIELDS["triad_test"]
+    validate_single_annotation_scheme({
+        "name": "x", "description": "d", "annotation_type": "triad_test", "show_names": False,
+        "labels": [{"name": n, "image": f"{n}.png"} for n in "abc"]}, "annotation_schemes[0]")
+
+
+def test_items_field_images_are_resolved_for_the_page():
+    config = {"annotation_schemes": [
+        {"annotation_type": "triad_test", "name": "t", "description": "d", "items_field": "things"}]}
+    record = {"id": "1", "things": [{"name": "oak", "image": "https://x.org/oak.jpg"},
+                                   {"name": "elm", "image": "javascript:alert(1)"},
+                                   "ash"]}
+    out = TT.resolve_item_images(config, record)
+    assert out["things"] == [{"name": "oak", "image": "https://x.org/oak.jpg"}, {"name": "elm"}, "ash"]
+    # The stored item is not changed.
+    assert record["things"][1]["image"] == "javascript:alert(1)"
+
+
+def test_a_record_without_images_is_returned_as_it_is():
+    config = {"annotation_schemes": [
+        {"annotation_type": "triad_test", "name": "t", "description": "d"}]}
+    record = {"items": ["a", "b", "c"]}
+    assert TT.resolve_item_images(config, record) is record

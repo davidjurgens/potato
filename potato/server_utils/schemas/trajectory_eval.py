@@ -30,6 +30,25 @@ DEFAULT_SEVERITIES = [
     {"name": "critical", "weight": -10},
 ]
 
+#: ``step_notes`` values. ``errors``: the only free text is the rationale in
+#: the error panel, which opens on a step marked wrong and is cleared when the
+#: step is marked correct. ``always``: every step also gets a note box outside
+#: that panel, stored as the step's ``note`` and kept whatever the step's
+#: correctness becomes.
+STEP_NOTES_MODES = ("errors", "always")
+
+
+def step_notes_mode(annotation_scheme: Dict[str, Any]) -> str:
+    """The scheme's ``step_notes`` value, or ValueError naming the choices."""
+    mode = annotation_scheme.get("step_notes", "errors")
+    if mode is None:
+        return "errors"
+    if not isinstance(mode, str) or mode not in STEP_NOTES_MODES:
+        raise ValueError(
+            f"trajectory_eval step_notes must be one of "
+            f"{', '.join(STEP_NOTES_MODES)}, not {mode!r}")
+    return mode
+
 
 def _normalize_error_types(error_types: Any) -> List[Dict[str, Any]]:
     """Coerce ``error_types`` into a list of ``{"name", "subtypes"}`` dicts.
@@ -87,6 +106,7 @@ def _generate_internal(
     severities = annotation_scheme.get("severities", DEFAULT_SEVERITIES)
     show_score = annotation_scheme.get("show_score", True)
     max_score = annotation_scheme.get("max_score", 100)
+    step_notes = step_notes_mode(annotation_scheme)
 
     layout_attrs = generate_layout_attributes(annotation_scheme)
     validation = generate_validation_attribute(annotation_scheme)
@@ -101,6 +121,7 @@ def _generate_internal(
         "severities": severities,
         "show_score": show_score,
         "max_score": max_score,
+        "step_notes": step_notes,
     })
 
     # Build error type <option> elements
@@ -152,6 +173,19 @@ def _generate_internal(
 
     esc_schema = escape_html_content(schema_name)
 
+    # The per-step note box (step_notes: always). It sits outside the error
+    # panel, so it shows on every step and survives the step being re-marked.
+    note_field_html = ""
+    if step_notes == "always":
+        note_field_html = (
+            '<div class="traj-field traj-note-field">'
+            f'<label for="{esc_schema}-note-STEPIDX">Note:</label>'
+            f'<textarea class="traj-note" id="{esc_schema}-note-STEPIDX" '
+            'data-step="STEPIDX" rows="2" '
+            'placeholder="Anything to note about this step (optional)"></textarea>'
+            '</div>'
+        )
+
     html = f"""
     <form id="{esc_schema}" class="annotation-form trajectory-eval-container"
           action="javascript:void(0)"
@@ -188,6 +222,7 @@ def _generate_internal(
         var TYPE_OPTIONS_HTML = {json.dumps(type_options_html)};
         var SEVERITY_RADIOS_TEMPLATE = {json.dumps(severity_radios_html)};
         var CORRECTNESS_BTNS_TEMPLATE = {json.dumps(correctness_btns)};
+        var NOTE_FIELD_TEMPLATE = {json.dumps(note_field_html)};
 
         function getState() {{
             if (!_trajState[SCHEMA]) {{
@@ -265,6 +300,7 @@ def _generate_internal(
             }}
             var corBtns = CORRECTNESS_BTNS_TEMPLATE.replace(/STEPIDX/g, idx);
             var sevRadios = SEVERITY_RADIOS_TEMPLATE.replace(/STEPIDX/g, idx);
+            var noteField = NOTE_FIELD_TEMPLATE.replace(/STEPIDX/g, idx);
 
             return '<div class="traj-step-card" data-step-index="' + idx + '">' +
                 '<div class="traj-step-header">' +
@@ -274,6 +310,7 @@ def _generate_internal(
                 '<div class="traj-step-text">' + escapeHtml(stepText) + '</div>' +
                 thoughtHtml +
                 '<div class="traj-correctness-row">' + corBtns + '</div>' +
+                noteField +
                 '<div class="traj-error-details" id="' + SCHEMA + '-error-' + idx + '" style="display:none;">' +
                     '<div class="traj-field"><label>Error Type:</label>' +
                         '<select class="traj-error-type" data-step="' + idx + '">' + TYPE_OPTIONS_HTML + '</select>' +
@@ -330,7 +367,12 @@ def _generate_internal(
                     var value = btn.getAttribute('data-value');
                     var state = getState();
                     if (state.steps[idx] && state.steps[idx].correctness === value) {{
+                        /* Un-judging a step drops its error fields but not
+                           its note: the note is about the step, not about
+                           the verdict. */
+                        var keptNote = state.steps[idx].note;
                         state.steps[idx] = {{ step_index: idx, correctness: null }};
+                        if (keptNote) state.steps[idx].note = keptNote;
                     }} else {{
                         if (!state.steps[idx]) state.steps[idx] = {{ step_index: idx }};
                         state.steps[idx].correctness = value;
@@ -384,6 +426,18 @@ def _generate_internal(
                     var state = getState();
                     if (!state.steps[idx]) return;
                     state.steps[idx].rationale = ta.value;
+                    saveState();
+                }});
+            }});
+
+            card.querySelectorAll('.traj-note').forEach(function(ta) {{
+                ta.addEventListener('input', function() {{
+                    /* A note can come before any verdict, so the step's entry
+                       may not exist yet. */
+                    var state = ensureSteps();
+                    if (!state.steps[idx]) state.steps[idx] = {{ step_index: idx, correctness: null }};
+                    if (ta.value) state.steps[idx].note = ta.value;
+                    else delete state.steps[idx].note;
                     saveState();
                 }});
             }});
@@ -588,6 +642,12 @@ def _generate_internal(
                 if (s.rationale) {{
                     var ta = card.querySelector('.traj-rationale');
                     if (ta) ta.value = s.rationale;
+                }}
+
+                // Restore the step note (step_notes: always)
+                if (s.note) {{
+                    var noteTa = card.querySelector('.traj-note');
+                    if (noteTa) noteTa.value = s.note;
                 }}
 
                 updateStepStatus(idx);

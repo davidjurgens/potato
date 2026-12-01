@@ -57,7 +57,7 @@ Every source has an `id` (unique) and a `kind`. Unknown keys are an error.
 | `judge` | `{}` | `judge` only: the same options as `options`, under their own key; `options` wins where both set one. |
 | `members` | none | `jury` only: at least two other source ids. |
 | `aggregation` | `plurality` | `jury` only. Plurality is the one rule. |
-| `field` / `predictions_file` | none | `static` only: where the existing labels are. The field holds `{scheme: label}`, or a bare label when the source labels one scheme. A field of the wrong shape on every item fails the run with a message naming it. |
+| `field` / `predictions_file` | none | `static` only: where the existing labels are. The field holds `{scheme: label}`, or a bare label when the source labels one scheme. A field of the wrong shape on every item fails the run with a message naming it. The file (relative to `task_dir`) is JSON Lines of `{id, schema, label, confidence}`, or either shape `pre_annotation.predictions_file` takes: `{item_id: {scheme: label}}`, or records with an `id` and `{scheme: label}` under `field` or `predictions`. With both set, an item the file does not cover is read from its field. |
 | `error_rate`, `seed` | | `fixture` only: a synthetic source with a known error rate, for tests. |
 | `revision` | none | A model revision to record in the version (for example a checkpoint hash). |
 

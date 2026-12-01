@@ -216,7 +216,7 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 264 examples, generated from the configs themselves.
+All 265 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
 ### advanced/ (80)
@@ -402,10 +402,11 @@ The `Types` column lists the annotation types each one uses.
 | [`tiered-annotation/`](audio/tiered-annotation/) | Tiered Annotation Example | `tiered_annotation` |
 | [`transcript-formats/`](audio/transcript-formats/) | Transcript Formats | `radio`, `span` |
 
-### classification/ (34)
+### classification/ (35)
 
 | Example | Task | Types |
 |---------|------|-------|
+| [`affect-grid/`](classification/affect-grid/) | Affect Grid (valence and arousal) | `affect_grid` |
 | [`best-worst-scaling/`](classification/best-worst-scaling/) | Sentiment Intensity BWS | `bws` |
 | [`card-sort/`](classification/card-sort/) | Topic Card Sorting | `card_sort` |
 | [`check-box/`](classification/check-box/) | Simple Check Box Example | `multiselect` |

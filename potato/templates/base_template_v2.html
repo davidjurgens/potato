@@ -31,10 +31,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=44">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=45">
 
     <!-- Span Annotation Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=5">
 
     {% set frontend_assets = frontend_assets | default({}) %}
 
@@ -71,10 +71,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='image-annotation.css') }}?v=20">
     {% endif %}
 
-    <!-- Per-object attributes: image shapes, video tracks, point-cloud cuboids -->
+    <!-- Per-object attributes: image shapes, video tracks, point-cloud cuboids, text spans -->
     {% if frontend_assets.image_annotation | default(false)
           or frontend_assets.video_annotation | default(false)
-          or frontend_assets.spatial_annotation | default(false) %}
+          or frontend_assets.spatial_annotation | default(false)
+          or frontend_assets.span_attributes | default(false) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/object-attributes.css') }}?v=1">
     <script src="{{ url_for('static', filename='object-attributes.js') }}?v=3"></script>
     {% endif %}
@@ -119,7 +120,7 @@
 
     <!-- Video Annotation Styles -->
     {% if frontend_assets.video_annotation | default(false) %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='video-annotation.css') }}?v=4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='video-annotation.css') }}?v=5">
     {% endif %}
 
     <!-- Span Link Styles -->
@@ -254,7 +255,12 @@
     <!-- Cultural domain analysis: free lists and triad tests -->
     {% if frontend_assets.cultural_domain | default(false) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='free-list.css') }}?v=1">
-    <link rel="stylesheet" href="{{ url_for('static', filename='triad-test.css') }}?v=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='triad-test.css') }}?v=2">
+    {% endif %}
+
+    <!-- Affect grid: two-dimensional rating pad -->
+    {% if frontend_assets.affect_grid | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='affect-grid.css') }}?v=1">
     {% endif %}
 
     <!-- Incentivized elicitation (price_list, bdm, belief_elicitation) -->
@@ -624,7 +630,8 @@
                          tojson escapes single quotes so the single-quoted
                          attribute is safe even when content contains apostrophes. -->
                     <div id="instance-json-data" style="display: none;"
-                         data-instance-json='{{ (instance_record if instance_record is defined and instance_record else {}) | tojson }}'></div>
+                         data-instance-json='{{ (instance_record if instance_record is defined and instance_record else {}) | tojson }}'
+                         data-media-hrefs='{{ (instance_media_hrefs if instance_media_hrefs is defined and instance_media_hrefs else {}) | tojson }}'></div>
 
                     <!-- Signal-based triage flag (why this item was prioritized) -->
                     {% if triage_info is defined and triage_info %}
@@ -892,8 +899,8 @@
          `source_field`. Unconditional and tiny: the `instance_data` block it
          reads is on every annotation page, and the media widgets need it
          whether or not `instance_display` is declared. -->
-    <script src="{{ url_for('static', filename='instance-fields.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='span-core.js') }}?v=29"></script>
+    <script src="{{ url_for('static', filename='instance-fields.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='span-core.js') }}?v=30"></script>
     <!-- Touch path for span highlighting; no-op on a fine pointer. -->
     <script src="{{ url_for('static', filename='span-touch.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=6"></script>
@@ -903,7 +910,7 @@
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=6"></script>
     {% endif %}
-    <script src="{{ url_for('static', filename='annotation.js') }}?v=65"></script>
+    <script src="{{ url_for('static', filename='annotation.js') }}?v=66"></script>
     {% if trial_timing_client_config %}
     <!-- Timed trials: fixation, stimulus duration, deadline, key-to-label RT.
          After annotation.js, whose navigation and save it drives. -->
@@ -1125,7 +1132,7 @@
     {% endif %}
     <!-- Video annotation manager -->
     {% if frontend_assets.video_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=27"></script>
+    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=28"></script>
     {% endif %}
 
     <!-- Span link manager -->
@@ -1148,6 +1155,11 @@
     <script src="{{ url_for('static', filename='entity-linking.js') }}?v=4"></script>
     {% endif %}
 
+    <!-- Per-span attributes (a claim's stance): the chip and panel wiring -->
+    {% if frontend_assets.span_attributes | default(false) %}
+    <script src="{{ url_for('static', filename='span-attributes.js') }}?v=1"></script>
+    {% endif %}
+
     <!-- Ontology-backed labels (label_source): term search picker -->
     {% if frontend_assets.ontology_picker | default(false) %}
     <script src="{{ url_for('static', filename='ontology-picker.js') }}?v=1"></script>
@@ -1165,8 +1177,8 @@
 
     <!-- Video tracking interpolation and UI -->
     {% if frontend_assets.tracking | default(false) %}
-    <script src="{{ url_for('static', filename='tracking-interpolation.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='tracking-ui.js') }}?v=18"></script>
+    <script src="{{ url_for('static', filename='tracking-interpolation.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='tracking-ui.js') }}?v=19"></script>
     {% endif %}
 
     <!-- Triage annotation manager -->
@@ -1222,7 +1234,7 @@
 
     <!-- Spectrogram box annotation (bioacoustics) -->
     {% if frontend_assets.spectrogram_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='spectrogram-annotation.js') }}?v=6"></script>
+    <script src="{{ url_for('static', filename='spectrogram-annotation.js') }}?v=7"></script>
     {% endif %}
 
     <!-- Maps (geo_annotation): OpenLayers, vendored; geotiff.js loads on demand -->
@@ -1248,7 +1260,12 @@
     {% if frontend_assets.cultural_domain | default(false) %}
     <script src="{{ url_for('static', filename='free-list.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='triad-design.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='triad-test.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='triad-test.js') }}?v=4"></script>
+    {% endif %}
+
+    <!-- Affect grid: two-dimensional rating pad -->
+    {% if frontend_assets.affect_grid | default(false) %}
+    <script src="{{ url_for('static', filename='affect-grid.js') }}?v=1"></script>
     {% endif %}
 
     <!-- Incentivized elicitation (price_list, bdm, belief_elicitation) -->
@@ -1261,7 +1278,7 @@
 
     <!-- Tiered annotation manager (ELAN-style hierarchical annotation) -->
     {% if frontend_assets.tiered_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=9"></script>
     {% endif %}
 
     <!-- Document bounding box annotation -->

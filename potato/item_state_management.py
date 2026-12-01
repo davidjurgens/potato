@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 
 from enum import Enum
 from collections import OrderedDict, deque, Counter, defaultdict
+import copy
 import random
 import uuid
 import logging
@@ -436,7 +437,8 @@ class SpanAnnotation:
     def __init__(self, schema: str, name: str, title: str, start: int, end: int,
                  id: str = None, annotation_id: str = None, target_field: str = None,
                  format_coords: dict = None, additional_parts: list = None,
-                 kb_id: str = None, kb_source: str = None, kb_label: str = None):
+                 kb_id: str = None, kb_source: str = None, kb_label: str = None,
+                 attributes: dict = None):
         """
         Initialize a span annotation.
 
@@ -462,6 +464,10 @@ class SpanAnnotation:
             kb_id: Optional knowledge base entity ID (e.g., "Q937" for Wikidata)
             kb_source: Optional knowledge base source name (e.g., "wikidata", "umls")
             kb_label: Optional human-readable label from the knowledge base
+            attributes: Optional per-span attribute values, keyed by the
+                        attribute names the scheme's `attributes:` block
+                        declares (e.g. {"stance": "for"}). Not part of the
+                        span's identity: editing them leaves it the same span.
         """
         self.schema = schema
         self.start = start
@@ -474,6 +480,7 @@ class SpanAnnotation:
         self.kb_id = kb_id  # Knowledge base entity ID
         self.kb_source = kb_source  # Knowledge base source (e.g., "wikidata", "umls")
         self.kb_label = kb_label  # Human-readable KB entity label
+        self.attributes = dict(attributes) if isinstance(attributes, dict) else {}
         # Accept both id and annotation_id for compatibility
         _id = id if id is not None else annotation_id
         if _id is not None:
@@ -635,7 +642,17 @@ class SpanAnnotation:
             result["kb_source"] = self.kb_source
         if self.kb_label:
             result["kb_label"] = self.kb_label
+        if self.attributes:
+            result["attributes"] = copy.deepcopy(self.attributes)
         return result
+
+    def get_attributes(self) -> dict:
+        """The span's attribute values (``{}`` when none are set)."""
+        return self.attributes
+
+    def set_attributes(self, attributes: dict):
+        """Replace the span's attribute values. Identity is unchanged."""
+        self.attributes = dict(attributes or {})
 
     def __str__(self):
         field_str = f", target_field:{self.target_field}" if self.target_field else ""
@@ -659,15 +676,33 @@ class SpanAnnotation:
             and self.end == other.end
             and self.target_field == other.target_field
             and self_parts == other_parts
+            and self._region_identity() == other._region_identity()
             # Note: format_coords not included in equality check
-            # as they are derived from position, not essential identity
+            # as they are derived from position, not essential identity.
+            # Nor are attributes: they are values set on the span, and an
+            # edited stance must not turn it into a second span.
         )
 
     def __hash__(self):
         """Generate hash for span annotation (enables use in sets/dicts)"""
         # Include additional_parts in hash for discontinuous spans
         parts_hash = tuple((p["start"], p["end"]) for p in self.additional_parts)
-        return hash((self.schema, self.name, self.title, self.start, self.end, self.target_field, parts_hash))
+        return hash((self.schema, self.name, self.title, self.start, self.end,
+                     self.target_field, parts_hash, self._region_identity()))
+
+    def _region_identity(self):
+        """The id, for a PDF region anchor; None for every other span.
+
+        A region anchor is a box on a page and is stored at offsets 0-0, so
+        two boxes with one label -- on different pages, or side by side --
+        were equal, and saving the second replaced the first. The id the page
+        gives each box is stable when the box is moved or resized, so it
+        tells them apart without turning an edit into a second span.
+        """
+        fc = self.format_coords
+        if isinstance(fc, dict) and fc.get("anchor_kind") == "region":
+            return self._id
+        return None
 
 
 class SpanLink:

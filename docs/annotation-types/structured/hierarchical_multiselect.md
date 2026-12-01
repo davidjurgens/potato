@@ -30,7 +30,7 @@ Flat multi-label checkboxes become unwieldy when label spaces have hundreds of e
 | `auto_select_children` | `false` | Selecting a parent auto-selects all its children |
 | `auto_select_parent` | `false` | Selecting all children auto-selects the parent |
 | `show_search` | `false` | Show a search/filter input above the tree |
-| `max_selections` | `null` | Maximum number of labels that can be selected (null = unlimited) |
+| `max_selections` | `null` | Maximum number of labels that can be selected (null = unlimited). The page undoes a tick that would go past it, including the children `auto_select_children` would tick with it, and the server refuses a save past it with HTTP 400 |
 | `label_requirement.required` | `false` | Require at least one selection |
 
 Only the boxes an annotator actually ticked are stored. Before v2.8.3 checking

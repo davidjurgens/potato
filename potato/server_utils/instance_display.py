@@ -257,7 +257,18 @@ class InstanceDisplayRenderer:
     #: the value, so a data file can name `shelf_a.png` rather than
     #: `media/shelf_a.png` -- the media directory's name spelled twice.
     MEDIA_REFERENCE_TYPES = {"image", "gallery", "video", "audio", "pdf",
-                             "audio_dialogue", "web_agent_trace"}
+                             "audio_dialogue", "web_agent_trace",
+                             "image_region"}
+
+    #: Keys of a single-dict field value that hold a media reference.
+    #: `image_region` takes either a bare string or ``{"image": ..., "width":
+    #: ..., "height": ..., "region": ...}``; the dict form used its `image`
+    #: verbatim, so a study keeping page scans in `media_directory` had to
+    #: spell out `/media/<file>` where every other image display takes the
+    #: bare name.
+    DICT_MEDIA_KEYS = {
+        "image_region": ("image",),
+    }
 
     #: Keys inside a list-of-dicts field that hold a media reference. A
     #: display cannot resolve these itself: `render(field_config, data)` gets
@@ -292,6 +303,16 @@ class InstanceDisplayRenderer:
 
         if isinstance(data, str):
             return media_href(self.config, data, context=field_type)
+        if isinstance(data, dict):
+            keys = self.DICT_MEDIA_KEYS.get(field_type, ())
+            if not keys:
+                return data
+            item = dict(data)
+            for key in keys:
+                if isinstance(item.get(key), str):
+                    item[key] = media_href(self.config, item[key],
+                                           context=field_type)
+            return item
         if not isinstance(data, list):
             return data
 

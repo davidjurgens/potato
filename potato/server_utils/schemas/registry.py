@@ -117,7 +117,8 @@ LABEL_FIELDS = {
     "soft_label": frozenset({"tooltip_file"}),
     "constant_sum": frozenset({"tooltip_file"}),
     "ranking": frozenset({"tooltip_file"}),
-    "triad_test": frozenset({"text"}),
+    # image: triad_test.domain_images (a picture of the item; the name stays its identity).
+    "triad_test": frozenset({"text", "image"}),
     "microscopy": frozenset(),
     "select": frozenset(),
     "confidence": frozenset(),
@@ -422,6 +423,7 @@ def _register_builtin_schemas():
     from .range_slider import generate_range_slider_layout
     from .hierarchical_multiselect import generate_hierarchical_multiselect_layout
     from .vas import generate_vas_layout
+    from .affect_grid import generate_affect_grid_layout
     from .extractive_qa import generate_extractive_qa_layout
     from .rubric_eval import generate_rubric_eval_layout
     from .text_edit import generate_text_edit_layout
@@ -479,7 +481,7 @@ def _register_builtin_schemas():
             name="multiselect",
             generator=generate_multiselect_layout,
             required_fields=["name", "description", "labels"],
-            optional_fields=["display_config", "label_requirement", "sequential_key_binding", "video_as_label", "has_free_response", "option_randomization", "dynamic_options", "dynamic_options_field", "codebook", "randomize_order", "label_source"],
+            optional_fields=["display_config", "label_requirement", "sequential_key_binding", "video_as_label", "has_free_response", "option_randomization", "dynamic_options", "dynamic_options_field", "codebook", "randomize_order", "label_source", "max_selections"],
             supports_keybindings=True,
             description="Multiple-choice checkbox selection"
         ),
@@ -665,7 +667,7 @@ def _register_builtin_schemas():
             name="triad_test",
             generator=generate_triad_test_layout,
             required_fields=["name", "description"],
-            optional_fields=["labels", "items_field", "design", "max_triads", "question",
+            optional_fields=["labels", "items_field", "design", "max_triads", "question", "show_names",
                              "instructions", "label_requirement"],
             supports_keybindings=False,
             description="Triad test: which of three items is most different, over a balanced set of triads"
@@ -708,7 +710,7 @@ def _register_builtin_schemas():
             name="span",
             generator=generate_span_layout,
             required_fields=["name", "description", "labels"],
-            optional_fields=["sequential_key_binding", "bad_text_label", "title", "allow_discontinuous", "entity_linking", "show_span_labels", "target_field", "columns", "displaying_score", "codebook", "label_source"],
+            optional_fields=["sequential_key_binding", "bad_text_label", "title", "allow_discontinuous", "entity_linking", "show_span_labels", "target_field", "columns", "displaying_score", "codebook", "label_source", "attributes"],
             supports_keybindings=True,
             description="Text span annotation/highlighting with optional entity linking to knowledge bases"
         ),
@@ -813,7 +815,7 @@ def _register_builtin_schemas():
             # generator raises without it -- so declaring it optional meant
             # `validate --strict` passed a config that could not render.
             required_fields=["name", "description", "labels"],
-            optional_fields=["mode", "segment_schemes", "min_segments", "max_segments", "timeline_height", "overview_height", "zoom_enabled", "playback_rate_control", "frame_stepping", "show_timecode", "video_fps", "tracking_options", "ai_support", "source_field", "propagation", "attributes"],
+            optional_fields=["mode", "segment_schemes", "min_segments", "max_segments", "timeline_height", "overview_height", "zoom_enabled", "playback_rate_control", "frame_stepping", "show_timecode", "video_fps", "tracking_options", "ai_support", "source_field", "propagation", "attributes", "point_marks", "point_fade_frames", "speech_activity_key", "description_fit"],
             supports_keybindings=True,
             description="Video annotation with temporal segments, frame classification, keyframes, and object tracking"
         ),
@@ -929,7 +931,7 @@ def _register_builtin_schemas():
             name="ranking",
             generator=generate_ranking_layout,
             required_fields=["name", "description", "labels"],
-            optional_fields=["allow_ties"],
+            optional_fields=["allow_ties", "top_k"],
             supports_keybindings=False,
             description="Drag-and-drop ranking of items by preference or relevance"
         ),
@@ -956,6 +958,17 @@ def _register_builtin_schemas():
             optional_fields=["left_label", "right_label", "min_value", "max_value", "show_value", "precision"],
             supports_keybindings=False,
             description="Continuous visual analog scale for fine-grained magnitude estimation"
+        ),
+        SchemaDefinition(
+            name="affect_grid",
+            generator=generate_affect_grid_layout,
+            required_fields=["name", "description"],
+            optional_fields=["x_axis", "y_axis", "shape", "quadrant_labels", "grid_lines",
+                             "center_marker", "precision", "size", "show_value", "continuous",
+                             "instructions"],
+            supports_keybindings=False,
+            description="Two-dimensional pad (e.g. valence by arousal) rated with one marker, "
+                        "optionally traced continuously while audio or video plays"
         ),
         SchemaDefinition(
             name="extractive_qa",
@@ -1009,7 +1022,7 @@ def _register_builtin_schemas():
             name="trajectory_eval",
             generator=generate_trajectory_eval_layout,
             required_fields=["name", "description"],
-            optional_fields=["steps_key", "step_text_key", "correctness_options", "error_types", "severities", "show_score", "max_score"],
+            optional_fields=["steps_key", "step_text_key", "correctness_options", "error_types", "severities", "show_score", "max_score", "step_notes"],
             supports_keybindings=False,
             description="Per-step trajectory evaluation with error taxonomy and severity scoring"
         ),

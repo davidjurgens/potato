@@ -9,6 +9,9 @@ object: each shape on an `image_annotation` scheme, each track on a
 point on a `spatial_annotation` (point cloud) scheme. Potato then reports
 agreement on each attribute over the objects that two annotators both drew.
 
+Text spans take the same block, for values such as the stance of a claim. See
+[Span Attributes](../schemas_and_templates.md#span-attributes).
+
 ## Configuration
 
 ```yaml

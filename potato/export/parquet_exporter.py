@@ -536,7 +536,7 @@ class ParquetExporter(BaseExporter):
                     }
                     # Structured extras as JSON, so the column is readable
                     # without inventing a nested parquet schema per format.
-                    for key in ("format_coords", "additional_parts"):
+                    for key in ("format_coords", "additional_parts", "attributes"):
                         value = span.get(key)
                         row[key] = _json_dumps(value) if value else ""
                     for key in ("kb_id", "kb_source", "kb_label"):

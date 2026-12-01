@@ -219,16 +219,28 @@ class MOTExporter(BaseExporter):
         schemes = [s for s in context.schemas if _is_tracking_video(s)]
         if not schemes:
             return 0, 0
+        from potato.server_utils.video_points import is_point_keyframe, point_marks
+
         users = {a.get("user_id") for a in context.annotations}
         num_rows = num_sequences = 0
         no_size: List[str] = []
         no_boxes = cubic = 0
+        skipped_point_tracks = skipped_point_marks = 0
         assumed_rate: List[str] = []
         for record in context.annotations:
             instance_id = str(record.get("instance_id", ""))
             item = context.items.get(instance_id, {})
             for scheme in schemes:
-                tracks = track_objects((record.get("labels") or {}).get(scheme.get("name")))
+                stored = (record.get("labels") or {}).get(scheme.get("name"))
+                skipped_point_marks += len(point_marks(stored))
+                tracks = track_objects(stored)
+                # A point has no box for a gt.txt row. Point tracks are left
+                # out and counted, rather than reported as tracks "without a
+                # normalized box", which reads as something gone wrong.
+                points = [t for t in tracks if (t.get("keyframes") or {}) and all(
+                    is_point_keyframe(kf) for kf in (t.get("keyframes") or {}).values())]
+                skipped_point_tracks += len(points)
+                tracks = [t for t in tracks if not any(t is p for p in points)]
                 if not tracks:
                     continue
                 width, height, probed_fps = _video_size(context, item, scheme, options)
@@ -285,6 +297,14 @@ class MOTExporter(BaseExporter):
         if no_boxes:
             warnings.append(f"{no_boxes} track(s) were not written: their keyframes have no "
                             f"normalized box (bboxNorm), so their pixel position is unknown.")
+        if skipped_point_tracks or skipped_point_marks:
+            parts = []
+            if skipped_point_tracks:
+                parts.append(f"{skipped_point_tracks} point track(s)")
+            if skipped_point_marks:
+                parts.append(f"{skipped_point_marks} point(s) marked on frames")
+            warnings.append(f"{' and '.join(parts)} were not written: MOT ground truth holds "
+                            f"boxes only. Export to video_points to keep them.")
         if cubic:
             warnings.append(f"{cubic} track(s) use cubic interpolation; MOT rows between "
                             f"their keyframes were interpolated linearly.")

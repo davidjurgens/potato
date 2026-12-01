@@ -139,7 +139,7 @@ rows = flatten_turn_annotation("turn_errors", stored_json)
 | `per_turn_ratings` (dialogue display option) | legacy numeric-scale-only ratings; still supported |
 | `tool_call_review` schema | structured per-tool-call verdicts with argument inspection |
 | `process_reward` schema | PRM-style per-step reward labels with first-error cascade |
-| `trajectory_eval` schema | per-step error taxonomy + severity + rationale |
+| `trajectory_eval` schema | per-step error taxonomy + severity + rationale, and an optional note on every step |
 
 ## Related Documentation
 

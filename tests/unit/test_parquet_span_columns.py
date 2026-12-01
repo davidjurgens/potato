@@ -99,6 +99,16 @@ class TestTheRestOfTheStoredSpan:
         assert rows[0]["kb_source"] == "wikidata"
         assert rows[0]["kb_label"] == "Douglas Adams"
 
+    def test_span_attributes_survive_as_json(self):
+        rows = _rows([
+            {"schema": "evidence", "name": "claim", "start": 0, "end": 3,
+             "attributes": {"stance": "against", "hedged": True}},
+            {"schema": "evidence", "name": "claim", "start": 5, "end": 9},
+        ])
+        assert json.loads(rows[0]["attributes"]) == {"stance": "against", "hedged": True}
+        # Present on every row, or pyarrow drops the column for the file.
+        assert rows[1]["attributes"] == ""
+
 
 class TestNothingIsDroppedSilently:
     """The guard that survives the next key.
@@ -133,6 +143,9 @@ class TestNothingIsDroppedSilently:
                 kwargs[name] = {"format": "pdf"}
             elif name == "additional_parts":
                 kwargs[name] = [{"start": 2, "end": 3}]
+            elif name == "attributes":
+                # A dict, or the span keeps none and emits no key.
+                kwargs[name] = {"stance": "for"}
             else:
                 kwargs[name] = f"x-{name}"
         keys = set(SpanAnnotation(**kwargs).to_dict())

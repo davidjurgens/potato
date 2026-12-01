@@ -38,6 +38,7 @@ WRITABLE_KINDS = {
     "slider": "number",
     "multirate": "matrix",
     "span": "spans",
+    "affect_grid": "point2d",
 }
 
 
@@ -59,6 +60,12 @@ def _is_required(scheme: Dict[str, Any]) -> bool:
     if isinstance(requirement, dict) and requirement.get("required"):
         return True
     return scheme.get("required") is True
+
+
+def _max_selections(scheme: Dict[str, Any]) -> Optional[int]:
+    """A multiselect's ``max_selections``, as the page and the save check read it."""
+    from potato.server_utils.selection_caps import cap_of
+    return cap_of(scheme)
 
 
 def _kind(scheme: Dict[str, Any]) -> Optional[str]:
@@ -99,8 +106,11 @@ def scheme_spec(scheme: Dict[str, Any]) -> Dict[str, Any]:
                           "example": labels[0] if labels else None}
     elif kind == "choices":
         labels = label_names(scheme)
+        cap = _max_selections(scheme)
         spec["answer"] = {"kind": "list of labels", "labels": labels,
-                          "example": labels[:2]}
+                          "example": labels[:min(2, cap or 2)]}
+        if cap is not None:
+            spec["answer"]["max_selections"] = cap
     elif kind == "scale":
         size = int(scheme.get("size") or 5)
         spec["answer"] = {"kind": "integer", "min": 1, "max": size,
@@ -127,6 +137,22 @@ def scheme_spec(scheme: Dict[str, Any]) -> Dict[str, Any]:
         spec["answer"] = {"kind": "object of row to column", "rows": rows,
                           "columns": columns,
                           "example": {rows[0]: columns[0]} if rows and columns else {}}
+    elif kind == "point2d":
+        from potato.server_utils.schemas.affect_grid import _axis, axis_ranges
+        (x0, x1), (y0, y1) = axis_ranges(scheme)
+        x_axis, y_axis = _axis(scheme, "x_axis"), _axis(scheme, "y_axis")
+        shape = scheme.get("shape", "square")
+        spec["answer"] = {
+            "kind": "point", "shape": shape,
+            "x": {"name": x_axis["name"], "min": x0, "max": x1,
+                  "min_label": x_axis.get("min_label"), "max_label": x_axis.get("max_label")},
+            "y": {"name": y_axis["name"], "min": y0, "max": y1,
+                  "min_label": y_axis.get("min_label"), "max_label": y_axis.get("max_label")},
+            "example": {"x": (x0 + x1) / 2, "y": (y0 + y1) / 2},
+            "note": ("An object {x, y}, each within its axis range; y grows upwards. "
+                     + ("On a circle the point must lie inside the disc. " if shape == "circle" else "")
+                     + "The continuous trace, if the scheme records one, cannot be written over MCP."),
+        }
     elif kind == "spans":
         labels = label_names(scheme)
         spec["answer"] = {
@@ -136,7 +162,36 @@ def scheme_spec(scheme: Dict[str, Any]) -> Dict[str, Any]:
             "note": "Pass spans in the `spans` argument, not `answers`. "
                     "start/end are code-point offsets into the item text, end "
                     "exclusive."}
+        from potato.server_utils.schemas.object_attributes import scheme_definitions
+        definitions = scheme_definitions(scheme)
+        if definitions:
+            # Each span can carry these, as {"attributes": {name: value}}.
+            spec["answer"]["attributes"] = definitions
+            first = definitions[0]
+            example_label = (first.get("labels") or labels or ["LABEL"])[0]
+            spec["answer"]["example"] = [{"label": example_label, "start": 0, "end": 5,
+                                          "attributes": {first["name"]: _example_value(first)}}]
+            spec["answer"]["note"] += (
+                " Each span may carry `attributes`, an object of attribute name "
+                "to value; `attributes` lists them, with the labels each applies "
+                "to. Resubmitting a span with new attributes updates it.")
     return spec
+
+
+def _example_value(definition: Dict[str, Any]) -> Any:
+    """A value that fits one attribute definition, for a spec's example."""
+    if definition.get("default") is not None:
+        return definition["default"]
+    kind = definition["type"]
+    if kind == "select":
+        return definition["options"][0]
+    if kind == "multi":
+        return definition["options"][:1]
+    if kind == "bool":
+        return True
+    if kind == "number":
+        return definition.get("min", 0)
+    return "..."
 
 
 # --------------------------------------------------------------------- write --
@@ -161,6 +216,40 @@ def _number(value: Any, scheme: Dict[str, Any], where: str) -> float:
     if high is not None and number > float(high):
         raise AnswerError(f"{where} is {value}, above the maximum {high}")
     return number
+
+
+def _point_text(scheme: Dict[str, Any], value: Any, where: str) -> str:
+    """An affect_grid answer as the JSON the page stores: {"x":..,"y":..}."""
+    import json
+
+    from potato.server_utils.schemas.affect_grid import (
+        DEFAULT_PRECISION, axis_names, point_problems)
+
+    x_name, y_name = axis_names(scheme)
+    if not isinstance(value, dict):
+        raise AnswerError(f"{where} must be an object {{\"x\": .., \"y\": ..}} "
+                          f"(x is {x_name}, y is {y_name})")
+    # The axis names are accepted as well as x and y.
+    raw_x = value.get("x", value.get(x_name))
+    raw_y = value.get("y", value.get(y_name))
+    if raw_x is None or raw_y is None:
+        raise AnswerError(f"{where} needs both x ({x_name}) and y ({y_name})")
+    unknown = sorted(set(value) - {"x", "y", x_name, y_name})
+    if unknown:
+        raise AnswerError(f"{where} has keys {unknown}; it takes x and y")
+    point = {"x": _number(raw_x, {}, f"{where}.x"), "y": _number(raw_y, {}, f"{where}.y")}
+    problems = point_problems(scheme, point)
+    if problems:
+        raise AnswerError(f"{where}: " + "; ".join(problems))
+    places = scheme.get("precision", DEFAULT_PRECISION)
+    point = {k: round(v, places) + 0.0 for k, v in point.items()}
+    return json.dumps({"x": _plain(point["x"]), "y": _plain(point["y"])},
+                      separators=(",", ":"))
+
+
+def _plain(number: float):
+    """1.0 as 1, as the page's JSON.stringify writes it."""
+    return int(number) if float(number).is_integer() else number
 
 
 def _num_text(number: float) -> str:
@@ -196,7 +285,12 @@ def answer_to_payload(scheme: Dict[str, Any], value: Any) -> Dict[str, str]:
         if bad:
             raise AnswerError(f"{where} has {bad}, which are not labels of "
                               f"{name!r}; choose from {labels}")
-        return {f"{name}{SEP}{v}": str(v) for v in values}
+        chosen = list(dict.fromkeys(str(v) for v in values))
+        cap = _max_selections(scheme)
+        if cap is not None and len(chosen) > cap:
+            raise AnswerError(f"{where} has {len(chosen)} labels; {name!r} "
+                              f"allows at most {cap}")
+        return {f"{name}{SEP}{v}": v for v in chosen}
 
     if kind == "scale":
         size = int(scheme.get("size") or 5)
@@ -243,6 +337,9 @@ def answer_to_payload(scheme: Dict[str, Any], value: Any) -> Dict[str, str]:
                                   f"are {columns}")
             out[f"{name}{SEP}{row}"] = str(column)
         return out
+
+    if kind == "point2d":
+        return {f"{name}{SEP}{name}": _point_text(scheme, value, where)}
 
     raise AnswerError(f"{name!r} cannot be answered over MCP")  # pragma: no cover
 
@@ -296,10 +393,29 @@ def spans_to_payload(schemes: Dict[str, Dict[str, Any]], spans: Any,
             elif text is not None and end > len(text):
                 problems.append(f"{where} ends at {end}, past the item text "
                                 f"({len(text)} code points)")
+        attributes = None
+        # `attributes: null` says nothing, like leaving the key out: the span
+        # keeps its stored values. `{}` is what clears them.
+        if (span.get("attributes") is not None and len(problems) == bad
+                and scheme is not None):
+            from potato.server_utils.schemas.object_attributes import (
+                clean_values, scheme_definitions)
+            definitions = scheme_definitions(scheme)
+            if not definitions and span.get("attributes"):
+                problems.append(f"{where}.attributes: scheme {schema!r} declares "
+                                f"no attributes")
+            else:
+                attributes, bad_values = clean_values(
+                    definitions, str(label), span.get("attributes"),
+                    f"{where}.attributes")
+                problems.extend(bad_values)
         if len(problems) == bad and scheme is not None:
-            out.append({"schema": str(schema), "name": str(label),
-                        "title": str(label), "start": start, "end": end,
-                        "value": 1})
+            entry = {"schema": str(schema), "name": str(label),
+                     "title": str(label), "start": start, "end": end,
+                     "value": 1}
+            if attributes is not None:
+                entry["attributes"] = attributes
+            out.append(entry)
     if problems:
         raise AnswerError("; ".join(problems))
     return out
@@ -389,6 +505,10 @@ def stored_to_answers(schemes: Dict[str, Dict[str, Any]],
                 out[schema] = int(number) if number.is_integer() else number
             except (TypeError, ValueError):
                 out[schema] = value
+        elif kind == "point2d":
+            from potato.server_utils.schemas.affect_grid import parse_point
+            point = parse_point(entries.get(schema))
+            out[schema] = point if point is not None else dict(entries)
         else:
             out[schema] = dict(entries)
     return out

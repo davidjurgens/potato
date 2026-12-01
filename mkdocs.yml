@@ -113,6 +113,7 @@ nav:
             - Robot Dataset Formats: annotation-types/embodied/robot_formats.md
         - Measurement:
             - Visual Analog Scale: annotation-types/measurement/vas.md
+            - Affect Grid: annotation-types/measurement/affect_grid.md
             - Sensitive Questions: annotation-types/measurement/sensitive_questions.md
             - Vocabulary Tests (LexTALE): annotation-types/measurement/vocabulary_test.md
             - Price Lists: annotation-types/measurement/price_list.md

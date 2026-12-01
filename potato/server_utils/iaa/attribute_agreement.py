@@ -375,3 +375,68 @@ def has_normalized_box(track: dict) -> bool:
     """Whether a stored track has a keyframe with a normalized box."""
     canonical = track_canonical(track) if isinstance(track, dict) else None
     return bool(canonical) and any(isinstance(b, dict) for b in canonical["frames"].values())
+
+
+# ---------------------------------------------------------------------------
+# Text spans
+# ---------------------------------------------------------------------------
+
+#: Two spans are the same span when their characters overlap by at least this
+#: share of the characters either covers (Jaccard). Half, as for shapes: the
+#: same claim with or without its final clause is one claim, and two claims
+#: that share a few words are not.
+SPAN_MATCH = 0.5
+
+
+def span_object(span: Any) -> dict:
+    """A stored span (a SpanAnnotation or its dict) as an object to match."""
+    if callable(getattr(span, "to_dict", None)):
+        span = span.to_dict()
+    if not isinstance(span, dict):
+        return {}
+    return {"start": span.get("start"), "end": span.get("end"),
+            "parts": [(p.get("start"), p.get("end"))
+                      for p in span.get("additional_parts") or [] if isinstance(p, dict)],
+            "target_field": span.get("target_field") or "",
+            "label": span.get("name", span.get("label")),
+            "attributes": span.get("attributes") or {}}
+
+
+def span_canonical(obj: dict):
+    """The characters a span covers and its field, or None for an unusable span."""
+    try:
+        ranges = [(int(obj["start"]), int(obj["end"]))]
+        ranges += [(int(s), int(e)) for s, e in obj.get("parts") or []]
+    except (KeyError, TypeError, ValueError):
+        return None
+    chars = frozenset(i for s, e in ranges for i in range(s, e))
+    if not chars:
+        return None
+    return {"field": obj.get("target_field") or "", "chars": chars}
+
+
+def span_similarity(a: dict, b: dict) -> float:
+    """Character Jaccard of two spans in the same field; 0 across fields."""
+    if not a or not b or a["field"] != b["field"]:
+        return 0.0
+    union = len(a["chars"] | b["chars"])
+    return len(a["chars"] & b["chars"]) / union if union else 0.0
+
+
+def span_attribute_report(scheme: Dict[str, Any],
+                          rows: Dict[str, Dict[str, List[Any]]]) -> Dict[str, Dict[str, Any]]:
+    """Attribute agreement for a span scheme.
+
+    ``rows`` is ``{instance_id: {annotator: [stored spans]}}``, the shape the
+    dispatcher's span gathering produces. Spans are matched by character
+    overlap within one display field (`span_similarity` at `SPAN_MATCH`).
+    """
+    from potato.server_utils.schemas.object_attributes import scheme_definitions
+
+    definitions = scheme_definitions(scheme)
+    objects = {iid: {uid: [span_object(s) for s in spans or []]
+                     for uid, spans in (per_user or {}).items()}
+               for iid, per_user in (rows or {}).items()}
+    return attribute_agreement(objects, definitions, SPAN_MATCH,
+                               to_canonical=span_canonical,
+                               similarity=span_similarity)

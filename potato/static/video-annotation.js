@@ -85,6 +85,14 @@ class VideoAnnotationManager {
         this.questionsEl = document.getElementById(this.questionsId);
         this.trackingCanvas = document.getElementById(this.trackingCanvasId);
 
+        // point_marks: frame classifications and keyframes are placed by a
+        // click on the picture. Built before the tracker so its mousedown
+        // listener runs first and can keep an armed click from the tracker.
+        this.pointMarks = (this.config.pointMarks && this.trackingCanvas && this.videoEl)
+            ? new VideoPointMarks({ manager: this, canvas: this.trackingCanvas,
+                                    video: this.videoEl })
+            : null;
+
         // Debug: Log input element state at construction time
         console.log('[VideoAnnotation] Constructor - inputId:', this.inputId);
         console.log('[VideoAnnotation] Constructor - inputEl found:', !!this.inputEl);
@@ -219,6 +227,9 @@ class VideoAnnotationManager {
 
             // Load existing annotations if any
             this._loadExistingAnnotations();
+
+            // speech_activity_key: where people are already talking.
+            this._drawSpeechLane();
 
             // Set up tracking canvas if in tracking mode
             if (this.config.mode === 'tracking' || this.config.mode === 'combined') {
@@ -362,6 +373,13 @@ class VideoAnnotationManager {
             this._selectAnnotation(event.point.id);
         });
 
+        // Double-click in a gap between speech regions makes a segment that
+        // fills the gap (speech_activity_key). Peaks emits view clicks on
+        // the instance as `<view>.dblclick`.
+        this.peaks.on('zoomview.dblclick', (event) => {
+            if (event && typeof event.time === 'number') this._onTimelineDblClick(event.time);
+        });
+
         // Double-click to create segment at position (optional; some Peaks
         // builds don't expose view-level events, so guard against it).
         if (view && typeof view.on === 'function') {
@@ -442,8 +460,12 @@ class VideoAnnotationManager {
             this._updateTimeDisplay();   // Peaks' own timeupdate does it otherwise
         }
 
-        // Update tracking overlay if in tracking mode
-        if (this.config.mode === 'tracking' || this.config.mode === 'combined') {
+        // The legacy overlay, only when the tracker never started. With the
+        // tracker running this cleared the canvas straight after the tracker
+        // drew on it (this listener is added later, so it runs second), and
+        // every box and point vanished on the next timeupdate.
+        if ((this.config.mode === 'tracking' || this.config.mode === 'combined')
+                && !this.trackingManager) {
             this._renderTrackingOverlay();
         }
     }
@@ -727,42 +749,71 @@ class VideoAnnotationManager {
     /**
      * Classify the current frame
      */
-    classifyCurrentFrame(label, color) {
+    classifyCurrentFrame(label, color, point = null) {
         if (!label) {
             this._showToast('Please select a label first');
+            return;
+        }
+        // point_marks: the mark is made by the click on the picture, which
+        // calls back here with the point. The button and the C key only say
+        // so (and, in combined mode, decide what the next click makes).
+        if (this.config.pointMarks && !point) {
+            if (this.pointMarks) this.pointMarks.prompt('frame');
             return;
         }
 
         const frame = this.getCurrentFrame();
         const time = this.videoEl.currentTime;
+        const entryColor = color || this.activeLabelColor || '#4ECDC4';
 
-        this.frameAnnotations[frame] = {
-            id: `frame_${frame}`,
-            frame: frame,
-            time: time,
-            label: label,
-            color: color || this.activeLabelColor || '#4ECDC4',
-            timestamp: Date.now()
-        };
+        let entry;
+        if (point) {
+            // One entry per point, keyed by its own id: a frame can hold
+            // several points, and `frame` inside the entry says which frame.
+            entry = {
+                id: `frame_${frame}_${this.idNonce}_${++this.annotationCounter}`,
+                frame: frame,
+                time: time,
+                label: label,
+                color: entryColor,
+                x: point.xNorm,
+                y: point.yNorm,
+                timestamp: Date.now()
+            };
+            this.frameAnnotations[entry.id] = entry;
+        } else {
+            entry = {
+                id: `frame_${frame}`,
+                frame: frame,
+                time: time,
+                label: label,
+                color: entryColor,
+                timestamp: Date.now()
+            };
+            this.frameAnnotations[frame] = entry;
+        }
 
         // Add visual marker on timeline
-        this._addFrameMarker(frame, label, color);
+        this._addFrameMarker(frame, label, color, entry.id);
 
         this._updateAnnotationList();
         this._saveData();
+        if (this.pointMarks) this.pointMarks.render();
 
-        this._showToast(`Frame ${frame} classified as "${label}"`);
-        videoDebugLog('Classified frame:', this.frameAnnotations[frame]);
+        this._showToast(point ? `Point "${label}" marked on frame ${frame}`
+                              : `Frame ${frame} classified as "${label}"`);
+        videoDebugLog('Classified frame:', entry);
+        return entry;
     }
 
     /**
      * Add frame marker on timeline
      */
-    _addFrameMarker(frame, label, color) {
+    _addFrameMarker(frame, label, color, id = null) {
         if (!this.peaks) return;
 
         const time = frame / this.videoMetadata.fps;
-        const pointId = `frame_${frame}`;
+        const pointId = id || `frame_${frame}`;
 
         // Remove existing marker at this frame if any
         try {
@@ -785,7 +836,11 @@ class VideoAnnotationManager {
     /**
      * Mark current position as keyframe
      */
-    markKeyframe(label = null, note = '') {
+    markKeyframe(label = null, note = '', point = null) {
+        if (this.config.pointMarks && !point) {
+            if (this.pointMarks) this.pointMarks.prompt('keyframe');
+            return null;
+        }
         const frame = this.getCurrentFrame();
         const time = this.videoEl.currentTime;
         const keyframeLabel = label || this.activeLabel || 'keyframe';
@@ -799,20 +854,28 @@ class VideoAnnotationManager {
             color: '#FFD700', // Gold for keyframes
             timestamp: Date.now()
         };
+        if (point) {
+            keyframe.x = point.xNorm;
+            keyframe.y = point.yNorm;
+        }
 
         this.keyframes.push(keyframe);
 
-        // Add point marker on timeline
-        this.peaks.points.add({
-            id: keyframe.id,
-            time: time,
-            labelText: `KF: ${keyframeLabel}`,
-            color: keyframe.color,
-            editable: true
-        });
+        // Add point marker on timeline. Guarded: with no audio track Peaks
+        // does not start, and this threw, so K did nothing on silent video.
+        if (this.peaks) {
+            this.peaks.points.add({
+                id: keyframe.id,
+                time: time,
+                labelText: `KF: ${keyframeLabel}`,
+                color: keyframe.color,
+                editable: true
+            });
+        }
 
         this._updateAnnotationList();
         this._saveData();
+        if (this.pointMarks) this.pointMarks.render();
 
         this._showToast(`Keyframe marked at frame ${frame}`);
         videoDebugLog('Marked keyframe:', keyframe);
@@ -902,6 +965,7 @@ class VideoAnnotationManager {
         this._updateAnnotationList();
         this._updateDeleteButton();
         this._showQuestionsPanel(annotationId);
+        if (this.pointMarks) this.pointMarks.render();
     }
 
     /**
@@ -933,6 +997,16 @@ class VideoAnnotationManager {
         contentEl.innerHTML = '';
         contentEl.appendChild(header);
 
+        // description_fit: how long the description takes to say against
+        // how long the gap is, updated as it is typed.
+        if (this.config.descriptionFit) {
+            const fitLine = document.createElement('p');
+            fitLine.className = 'segment-fit-line';
+            fitLine.setAttribute('role', 'status');
+            fitLine.setAttribute('aria-live', 'polite');
+            contentEl.appendChild(fitLine);
+        }
+
         const fields = document.createElement('div');
         fields.className = 'segment-questions-fields';
         contentEl.appendChild(fields);
@@ -941,8 +1015,13 @@ class VideoAnnotationManager {
             schemaName: this.config.schemaName,
             container: fields,
             segment: segment,
-            onChange: () => this._saveData(),
+            onChange: () => {
+                this._updateFitDisplay(segment);
+                this._saveData();
+                if (this.config.descriptionFit) this._refreshFitBadge(segment);
+            },
         });
+        this._updateFitDisplay(segment);
 
         this.questionsEl.style.display = rendered ? 'block' : 'none';
     }
@@ -969,10 +1048,16 @@ class VideoAnnotationManager {
                 this.peaks.points.removeById(id);
             } catch (e) {}
         }
-        // Check if it's a frame annotation
+        // Check if it's a frame annotation. Found by its id rather than by
+        // parsing a frame number out of it: a point mark is keyed by its own
+        // id, and several can share a frame.
         else if (id.startsWith('frame_')) {
-            const frame = parseInt(id.replace('frame_', ''));
-            delete this.frameAnnotations[frame];
+            for (const key of Object.keys(this.frameAnnotations)) {
+                const entry = this.frameAnnotations[key];
+                if ((entry && entry.id === id) || `frame_${key}` === id) {
+                    delete this.frameAnnotations[key];
+                }
+            }
             try {
                 this.peaks.points.removeById(id);
             } catch (e) {}
@@ -982,6 +1067,7 @@ class VideoAnnotationManager {
         this._updateAnnotationList();
         this._updateDeleteButton();
         this._saveData();
+        if (this.pointMarks) this.pointMarks.render();
     }
 
     // ==================== Keyboard Shortcuts ====================
@@ -1094,6 +1180,13 @@ class VideoAnnotationManager {
                 this.deleteSelectedAnnotation();
                 break;
 
+            case 'escape':
+                // Cancels a frame/keyframe point that C or K armed.
+                if (this.pointMarks && this.pointMarks.armed) {
+                    this.pointMarks.disarm();
+                }
+                break;
+
             case '+':
             case '=':
                 event.preventDefault();
@@ -1202,6 +1295,9 @@ class VideoAnnotationManager {
 
     _onSegmentClick(event) {
         videoDebugLog('Segment clicked:', event.segment);
+        // The speech lane's bands are drawn as Peaks segments, but they are
+        // the item's data, not an annotation: nothing to select or delete.
+        if (String(event.segment.id).startsWith('speech_')) return;
         this._selectAnnotation(event.segment.id);
     }
 
@@ -1215,6 +1311,8 @@ class VideoAnnotationManager {
             storedSegment.endFrame = Math.floor(segment.endTime * this.videoMetadata.fps);
             this._updateAnnotationList();
             this._saveData();
+            // The segment's length changed, so its description's fit did.
+            if (this.activeAnnotationId === storedSegment.id) this._updateFitDisplay(storedSegment);
         }
     }
 
@@ -1298,9 +1396,10 @@ class VideoAnnotationManager {
                 html += `
                     <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${segment.id}">
                         <span class="annotation-color" style="background-color: ${segment.color};"></span>
-                        <span class="annotation-label">${segment.label}</span>
+                        <span class="annotation-label">${this._escape(segment.label)}</span>
                         <span class="annotation-time">${this._formatTime(segment.startTime)} - ${this._formatTime(segment.endTime)}</span>
                         <span class="annotation-frames">(F${segment.startFrame} - F${segment.endFrame})</span>
+                        ${this._fitBadge(segment)}
                         <button class="annotation-play" data-start="${segment.startTime}" title="Play">&#9654;</button>
                         <button class="annotation-delete" data-id="${segment.id}" title="Delete">&times;</button>
                     </div>
@@ -1317,8 +1416,8 @@ class VideoAnnotationManager {
                 html += `
                     <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${kf.id}">
                         <span class="annotation-color" style="background-color: ${kf.color};"></span>
-                        <span class="annotation-label">${kf.label}</span>
-                        <span class="annotation-time">F${kf.frame} (${this._formatTime(kf.time)})</span>
+                        <span class="annotation-label">${this._escape(kf.label)}</span>
+                        <span class="annotation-time">F${kf.frame} (${this._formatTime(kf.time)})${this._pointNote(kf)}</span>
                         <button class="annotation-play" data-start="${kf.time}" title="Jump">&#9654;</button>
                         <button class="annotation-delete" data-id="${kf.id}" title="Delete">&times;</button>
                     </div>
@@ -1327,18 +1426,20 @@ class VideoAnnotationManager {
             html += '</div>';
         }
 
-        // Frame annotations
-        const frameKeys = Object.keys(this.frameAnnotations);
-        if (frameKeys.length > 0) {
-            html += '<div class="annotation-group"><h5>Frame Classifications</h5>';
-            for (const frame of frameKeys.sort((a, b) => parseInt(a) - parseInt(b))) {
-                const fa = this.frameAnnotations[frame];
+        // Frame annotations. Ordered by the frame each entry holds: a point
+        // mark is keyed by its id, not its frame number.
+        const frameEntries = Object.values(this.frameAnnotations)
+            .filter(fa => fa && typeof fa === 'object')
+            .sort((a, b) => (a.frame - b.frame) || String(a.id).localeCompare(String(b.id)));
+        if (frameEntries.length > 0) {
+            html += `<div class="annotation-group"><h5>${this.config.pointMarks ? 'Frame Points' : 'Frame Classifications'}</h5>`;
+            for (const fa of frameEntries) {
                 const isActive = this.activeAnnotationId === fa.id;
                 html += `
                     <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${fa.id}">
                         <span class="annotation-color" style="background-color: ${fa.color};"></span>
-                        <span class="annotation-label">${fa.label}</span>
-                        <span class="annotation-time">F${fa.frame} (${this._formatTime(fa.time)})</span>
+                        <span class="annotation-label">${this._escape(fa.label)}</span>
+                        <span class="annotation-time">F${fa.frame} (${this._formatTime(fa.time)})${this._pointNote(fa)}</span>
                         <button class="annotation-play" data-start="${fa.time}" title="Jump">&#9654;</button>
                         <button class="annotation-delete" data-id="${fa.id}" title="Delete">&times;</button>
                     </div>
@@ -1455,6 +1556,20 @@ class VideoAnnotationManager {
         if (unlabelled) {
             bits.push(`${unlabelled} segment${unlabelled === 1 ? '' : 's'} with no label`);
         }
+        // description_fit.block_on_overflow: a description that takes longer
+        // to say than its segment lasts holds the item back. Without the
+        // flag the overflow is shown on the segment and nothing is blocked.
+        const fit = this.config.descriptionFit;
+        if (fit && fit.blockOnOverflow) {
+            const over = this.segments.filter(s => {
+                const f = this._segmentFit(s);
+                return f && !f.fits;
+            }).length;
+            if (over) {
+                bits.push(`${over} description${over === 1 ? ' is' : 's are'} too long `
+                    + `to say in ${over === 1 ? 'its segment' : 'their segments'}`);
+            }
+        }
         if (bits.length) form.setAttribute('data-incomplete-reason', bits.join('; '));
         else form.removeAttribute('data-incomplete-reason');
     }
@@ -1530,6 +1645,7 @@ class VideoAnnotationManager {
         // The tracker (tracking-ui.js) owns the canvas when it is there, and
         // redrew it when it loaded the tracks; this one would clear its boxes.
         if (!this.trackingManager) this._renderTrackingOverlay();
+        if (this.pointMarks) this.pointMarks.render();
         videoDebugLog('Loaded existing annotations:', data);
     }
 
@@ -1541,7 +1657,10 @@ class VideoAnnotationManager {
             };
             this.segments.forEach(s => drop(this.peaks.segments, s.id));
             this.keyframes.forEach(k => drop(this.peaks.points, k.id));
-            Object.keys(this.frameAnnotations).forEach(f => drop(this.peaks.points, `frame_${f}`));
+            Object.keys(this.frameAnnotations).forEach(f => {
+                const entry = this.frameAnnotations[f];
+                drop(this.peaks.points, (entry && entry.id) || `frame_${f}`);
+            });
         }
         this.segments = [];
         this.keyframes = [];
@@ -1567,10 +1686,12 @@ class VideoAnnotationManager {
         }
 
         const frames = data.frame_annotations || {};
-        for (const frame in frames) {
-            const fa = frames[frame];
-            this.frameAnnotations[frame] = fa;
-            this._addFrameMarker(parseInt(frame, 10), fa.label, fa.color);
+        for (const key in frames) {
+            const fa = frames[key];
+            if (!fa || typeof fa !== 'object') continue;
+            this.frameAnnotations[key] = fa;
+            const frame = Number.isFinite(fa.frame) ? fa.frame : parseInt(key, 10);
+            this._addFrameMarker(frame, fa.label, fa.color, fa.id || `frame_${key}`);
         }
 
         for (const kf of (data.keyframes || [])) {
@@ -1600,6 +1721,179 @@ class VideoAnnotationManager {
         return this.segments.some(s => s.id === id)
             || this.keyframes.some(k => k.id === id)
             || Object.values(this.frameAnnotations).some(f => f && f.id === id);
+    }
+
+    /** Text for HTML: labels can arrive in a teammate's answer. */
+    _escape(value) {
+        return String(value === undefined || value === null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    /** " · point" in the list for a mark that carries one. */
+    _pointNote(entry) {
+        if (!entry || typeof entry.x !== 'number' || typeof entry.y !== 'number') return '';
+        return ` · point (${entry.x.toFixed(2)}, ${entry.y.toFixed(2)})`;
+    }
+
+    // ==================== Audio description support ====================
+
+    /**
+     * Speaking time of a description against its segment's length.
+     *
+     * Words over words-per-second: the rate a describer reads at, 2.5 by
+     * default (about 150 words a minute). The server has the same sum in
+     * schemas/video_annotation.py `description_fit`.
+     */
+    static fitOf(text, duration, wordsPerSecond) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+        const rate = wordsPerSecond > 0 ? wordsPerSecond : 2.5;
+        const speaking = words / rate;
+        const length = Math.max(0, Number(duration) || 0);
+        return { words: words, speaking: speaking, duration: length,
+                 overflow: Math.max(0, speaking - length), fits: speaking <= length };
+    }
+
+    /** The fit of one segment's description, or null with no check set. */
+    _segmentFit(segment) {
+        const fit = this.config.descriptionFit;
+        if (!fit || !segment) return null;
+        const text = (segment.annotations || {})[fit.scheme];
+        if (typeof text !== 'string' || !text.trim()) return null;
+        return VideoAnnotationManager.fitOf(
+            text, segment.endTime - segment.startTime, fit.wordsPerSecond);
+    }
+
+    /** One line saying how long the description takes against the gap. */
+    _fitText(f) {
+        const base = `${f.words} word${f.words === 1 ? '' : 's'}, about `
+            + `${f.speaking.toFixed(1)} s to say in ${f.duration.toFixed(1)} s`;
+        return f.fits ? base : `${base}: ${f.overflow.toFixed(1)} s too long`;
+    }
+
+    _fitBadge(segment) {
+        const f = this._segmentFit(segment);
+        if (!f) return '';
+        return `<span class="segment-fit${f.fits ? '' : ' overflow'}" `
+            + `title="${this._escape(this._fitText(f))}">`
+            + `${f.speaking.toFixed(1)}/${f.duration.toFixed(1)} s${f.fits ? '' : ' (too long)'}</span>`;
+    }
+
+    /** Refresh one segment's badge in the annotation list. */
+    _refreshFitBadge(segment) {
+        if (!this.annotationListEl) return;
+        const row = Array.from(this.annotationListEl.querySelectorAll('.annotation-item'))
+            .find(el => el.dataset.id === segment.id);
+        if (!row) return;
+        const old = row.querySelector('.segment-fit');
+        const html = this._fitBadge(segment);
+        if (old) old.remove();
+        if (html) {
+            const frames = row.querySelector('.annotation-frames');
+            (frames || row.lastElementChild).insertAdjacentHTML('afterend', html);
+        }
+    }
+
+    /** Refresh the fit line in the open questions panel. */
+    _updateFitDisplay(segment) {
+        if (!this.questionsEl) return;
+        const el = this.questionsEl.querySelector('.segment-fit-line');
+        if (!el) return;
+        const f = this._segmentFit(segment);
+        el.textContent = f ? this._fitText(f) : 'No description yet.';
+        el.classList.toggle('overflow', !!(f && !f.fits));
+    }
+
+    /**
+     * [[start, end], ...] (or [{start, end}, ...]) as sorted, clipped,
+     * merged regions in seconds. Anything that is not a pair of numbers with
+     * start < end is dropped.
+     */
+    static parseSpeechRegions(raw, duration) {
+        if (typeof raw === 'string') {
+            try { raw = JSON.parse(raw); } catch (e) { return []; }
+        }
+        if (!Array.isArray(raw)) return [];
+        const limit = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
+        const regions = [];
+        for (const entry of raw) {
+            let start, end;
+            if (Array.isArray(entry)) { start = Number(entry[0]); end = Number(entry[1]); }
+            else if (entry && typeof entry === 'object') { start = Number(entry.start); end = Number(entry.end); }
+            if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+            start = Math.max(0, start);
+            end = Math.min(limit, end);
+            if (end > start) regions.push([start, end]);
+        }
+        regions.sort((a, b) => a[0] - b[0]);
+        const merged = [];
+        for (const r of regions) {
+            const last = merged[merged.length - 1];
+            if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+            else merged.push([r[0], r[1]]);
+        }
+        return merged;
+    }
+
+    /**
+     * The gap between speech regions around `time`, as [start, end], or null
+     * when `time` is inside speech. Gaps run to 0 and to `duration` at the
+     * ends.
+     */
+    static speechGapAt(regions, time, duration) {
+        let start = 0;
+        let end = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
+        for (const [s, e] of regions) {
+            if (time >= s && time <= e) return null;
+            if (e <= time) start = Math.max(start, e);
+            if (s >= time) { end = Math.min(end, s); break; }
+        }
+        return end > start && Number.isFinite(end) ? [start, end] : null;
+    }
+
+    /** Draw the item's speech regions as fixed shaded bands on the timeline. */
+    _drawSpeechLane() {
+        const key = this.config.speechActivityKey;
+        if (!key) return;
+        const fields = (typeof window !== 'undefined' && window.potatoInstanceFields)
+            ? window.potatoInstanceFields() : {};
+        const duration = this.peaks ? this.peaks.player.getDuration() : this.videoMetadata.duration;
+        this.speechRegions = VideoAnnotationManager.parseSpeechRegions(fields[key], duration);
+        const status = this.container.querySelector('.speech-lane-status');
+        if (status) {
+            status.textContent = this.speechRegions.length ? ''
+                : ` (this item has no speech regions under "${key}")`;
+        }
+        if (!this.peaks) return;
+        this.speechRegions.forEach(([start, end], index) => {
+            this.peaks.segments.add({
+                id: `speech_${index}`,
+                startTime: start,
+                endTime: end,
+                labelText: 'speech',
+                color: 'rgba(110, 110, 110, 0.35)',
+                borderColor: 'rgba(110, 110, 110, 0.6)',
+                editable: false
+            });
+        });
+    }
+
+    /** A double-click on the timeline: fill the gap it landed in. */
+    _onTimelineDblClick(time) {
+        if (!this.speechRegions || !this.config.speechActivityKey) return null;
+        if (this.config.mode !== 'segment' && this.config.mode !== 'combined') return null;
+        const duration = this.peaks ? this.peaks.player.getDuration() : this.videoMetadata.duration;
+        const gap = VideoAnnotationManager.speechGapAt(this.speechRegions, time, duration);
+        if (!gap) {
+            this._showToast('That is speech. Double-click a gap between speech.');
+            return null;
+        }
+        if (this.segments.some(s => time >= s.startTime && time <= s.endTime)) {
+            return null;   // a segment is already there
+        }
+        const segment = this.createSegment(gap[0], gap[1]);
+        if (segment) this._selectAnnotation(segment.id);
+        return segment;
     }
 
     /** A label's configured colour; segments are saved without one. */
@@ -1660,9 +1954,13 @@ class VideoAnnotationManager {
     }
 
     _showToast(message) {
-        // Simple toast notification
+        // Simple toast notification. A new one replaces the last: two in a
+        // row (arming a point, then placing it) otherwise drew on top of
+        // each other at the same position and neither was readable.
+        this.container.querySelectorAll('.video-annotation-toast').forEach(t => t.remove());
         const toast = document.createElement('div');
         toast.className = 'video-annotation-toast';
+        toast.setAttribute('role', 'status');
         toast.textContent = message;
         this.container.appendChild(toast);
 
@@ -1704,6 +2002,256 @@ class VideoAnnotationManager {
     }
 }
 
+/**
+ * Points on frames, for `point_marks: true` in frame, keyframe or combined
+ * mode.
+ *
+ * A frame classification or keyframe gains the place on the picture it is
+ * about: {x, y}, fractions of the video picture (not of the canvas, which
+ * includes letterbox bars and depends on the window). The entries live in the
+ * manager's frameAnnotations / keyframes as before; this draws them on the
+ * overlay canvas and turns clicks into them.
+ *
+ * Clicks: in frame or keyframe mode a click on the picture makes a mark with
+ * the active label. In combined mode the canvas belongs to the tracker, so C
+ * or K (or the toolbar button) arms the next click, and Escape disarms it. A
+ * click on an existing point selects it in every mode; Delete removes it.
+ *
+ * A point is drawn on its own frame and, fading, on the `point_fade_frames`
+ * frames either side, so the annotator stepping through can still see what
+ * they marked a frame ago.
+ */
+class VideoPointMarks {
+    constructor(options) {
+        this.manager = options.manager;
+        this.canvas = options.canvas;
+        this.video = options.video;
+        this.ctx = this.canvas && this.canvas.getContext ? this.canvas.getContext('2d') : null;
+        const config = this.manager.config || {};
+        this.fadeFrames = Number.isInteger(config.pointFadeFrames) ? config.pointFadeFrames : 5;
+        // What a plain click makes. Combined mode has none: its clicks draw
+        // tracks unless C or K armed one.
+        this.standing = config.mode === 'frame' ? 'frame'
+            : config.mode === 'keyframe' ? 'keyframe' : null;
+        this.armed = null;
+
+        if (!this.canvas) return;
+        this.canvas.style.display = 'block';
+        if (this.standing) {
+            this.canvas.classList.remove('no-active-track');
+            this.canvas.style.pointerEvents = 'auto';
+        }
+        this._onMouseDown = this._onMouseDown.bind(this);
+        this.canvas.addEventListener('mousedown', this._onMouseDown);
+
+        this._syncSize = this._syncSize.bind(this);
+        this.render = this.render.bind(this);
+        if (this.video && this.video.addEventListener) {
+            ['loadedmetadata', 'loadeddata', 'resize'].forEach(name =>
+                this.video.addEventListener(name, this._syncSize));
+            ['timeupdate', 'seeked'].forEach(name =>
+                this.video.addEventListener(name, this.render));
+        }
+        if (typeof window !== 'undefined' && window.addEventListener) {
+            window.addEventListener('resize', this._syncSize);
+        }
+        setTimeout(this._syncSize, 100);
+    }
+
+    /** The backing store matches the canvas's displayed box (see the init script). */
+    _syncSize() {
+        const c = this.canvas;
+        const w = c.clientWidth || (this.video && this.video.clientWidth) || 0;
+        const h = c.clientHeight || (this.video && this.video.clientHeight) || 0;
+        if (w > 0 && h > 0 && (c.width !== w || c.height !== h)) {
+            c.width = w;
+            c.height = h;
+        }
+        this.render();
+    }
+
+    /** Where the picture sits in the canvas; the tracker's own measure. */
+    contentRect() {
+        const T = typeof window !== 'undefined' ? window.TrackingUIManager : null;
+        if (T && T.prototype && T.prototype.videoContentRect) {
+            return T.prototype.videoContentRect.call({ canvas: this.canvas, video: this.video });
+        }
+        return null;
+    }
+
+    /** What C / K (or their buttons) do when a mark needs a click. */
+    prompt(kind) {
+        if (this.standing) {
+            this.manager._showToast('Click the video where the '
+                + (kind === 'keyframe' ? 'keyframe' : 'label') + ' applies.');
+            return;
+        }
+        this.arm(kind);
+    }
+
+    arm(kind) {
+        this.armed = kind;
+        this.canvas.style.pointerEvents = 'auto';
+        this.canvas.classList.remove('no-active-track');
+        this.canvas.classList.add('point-armed');
+        this._markButtons();
+        this.manager._showToast(`Click the video to place the ${kind === 'keyframe'
+            ? 'keyframe' : 'frame'} point (Esc cancels).`);
+    }
+
+    disarm() {
+        this.armed = null;
+        this.canvas.classList.remove('point-armed');
+        this._markButtons();
+        const tracker = this.manager.trackingManager;
+        if (tracker && tracker._updateCanvasPointerEvents) tracker._updateCanvasPointerEvents();
+    }
+
+    _markButtons() {
+        const root = this.manager.container;
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll('.keyframe-btn').forEach(b =>
+            b.classList.toggle('armed', this.armed === 'keyframe'));
+        root.querySelectorAll('.frame-classify-btn').forEach(b =>
+            b.classList.toggle('armed', this.armed === 'frame'));
+    }
+
+    /** Every mark that carries a point: {id, kind, frame, x, y, label, color}. */
+    marks() {
+        const m = this.manager;
+        const out = [];
+        for (const entry of Object.values(m.frameAnnotations || {})) {
+            if (entry && typeof entry.x === 'number' && typeof entry.y === 'number') {
+                out.push({ id: entry.id, kind: 'frame', frame: entry.frame, x: entry.x,
+                           y: entry.y, label: entry.label, color: entry.color });
+            }
+        }
+        for (const kf of (m.keyframes || [])) {
+            if (kf && typeof kf.x === 'number' && typeof kf.y === 'number') {
+                out.push({ id: kf.id, kind: 'keyframe', frame: kf.frame, x: kf.x, y: kf.y,
+                           label: kf.label,
+                           color: (m._labelColor && m._labelColor(kf.label)) || kf.color });
+            }
+        }
+        return out;
+    }
+
+    /**
+     * How strongly a point `distance` frames from the one showing is drawn:
+     * 1 on its own frame, fading to 0 just past `fade` frames away.
+     */
+    static alphaFor(distance, fade) {
+        const d = Math.abs(distance);
+        if (d === 0) return 1;
+        if (d > fade) return 0;
+        return 0.6 * (1 - d / (fade + 1));
+    }
+
+    /** Marks drawn at `frame`, each with its alpha and frame distance. */
+    visibleAt(frame) {
+        return this.marks().map(mark => Object.assign(mark, {
+            distance: Math.abs(mark.frame - frame),
+            alpha: VideoPointMarks.alphaFor(mark.frame - frame, this.fadeFrames),
+        })).filter(mark => mark.alpha > 0);
+    }
+
+    /**
+     * The drawn mark under canvas point (px, py), or null. Points on the
+     * frame showing win over faded neighbours, then the nearest.
+     */
+    hitTest(px, py, frame) {
+        const content = this.contentRect();
+        const T = typeof window !== 'undefined' ? window.TrackingUIManager : null;
+        if (!content || !T) return null;
+        const radius = T.POINT_HIT_RADIUS || 10;
+        let best = null;
+        for (const mark of this.visibleAt(frame)) {
+            const at = T.normToCanvas(content, mark.x, mark.y);
+            const d = Math.hypot(at.x - px, at.y - py);
+            if (d > radius) continue;
+            if (!best || mark.distance < best.distance
+                    || (mark.distance === best.distance && d < best.pixels)) {
+                best = Object.assign({ pixels: d }, mark);
+            }
+        }
+        return best;
+    }
+
+    _canvasCoords(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+            x: (e.clientX - rect.left) * (this.canvas.width / (rect.width || 1)),
+            y: (e.clientY - rect.top) * (this.canvas.height / (rect.height || 1)),
+        };
+    }
+
+    _onMouseDown(e) {
+        const m = this.manager;
+        const { x, y } = this._canvasCoords(e);
+        const hit = this.hitTest(x, y, m.getCurrentFrame());
+        if (hit) {
+            // Selecting a point is never a track gesture.
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            m._selectAnnotation(hit.id);
+            return;
+        }
+        const kind = this.armed || this.standing;
+        if (!kind) return;   // combined mode, nothing armed: the tracker's click
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        const T = window.TrackingUIManager;
+        const norm = T ? T.canvasToNorm(this.contentRect(), x, y) : null;
+        if (!norm) {
+            m._showToast('Click on the picture itself, not the bars beside it.');
+            return;
+        }
+        if (!m.activeLabel) {
+            m._showToast('Please select a label first');
+            return;
+        }
+        if (kind === 'keyframe') m.markKeyframe(m.activeLabel, '', norm);
+        else m.classifyCurrentFrame(m.activeLabel, m.activeLabelColor, norm);
+        if (this.armed) this.disarm();
+    }
+
+    /** Redraw. The tracker clears the canvas when it is there, then calls draw. */
+    render() {
+        const tracker = this.manager.trackingManager;
+        if (tracker && tracker.renderOverlay) {
+            tracker.renderOverlay();
+            return;
+        }
+        if (!this.ctx) return;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.draw(this.ctx);
+    }
+
+    draw(ctx) {
+        const T = typeof window !== 'undefined' ? window.TrackingUIManager : null;
+        const content = this.contentRect();
+        if (!ctx || !T || !content) return;
+        const frame = this.manager.getCurrentFrame();
+        const selected = this.manager.activeAnnotationId;
+        // Faded ones first so the current frame's points sit on top.
+        const marks = this.visibleAt(frame).sort((a, b) => b.distance - a.distance);
+        for (const mark of marks) {
+            const at = T.normToCanvas(content, mark.x, mark.y);
+            T.drawPoint(ctx, at.x, at.y, {
+                color: mark.color,
+                label: mark.distance === 0 ? mark.label : null,
+                filled: mark.distance === 0,
+                selected: mark.id === selected,
+                alpha: mark.alpha,
+            });
+        }
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.VideoPointMarks = VideoPointMarks;
+}
+
 // Live collaborative sessions: show a teammate's answer without a reload
 // (see collab.js applyWidget). collab.js has already written the answer into
 // the hidden input; the manager redraws from it without saving.
@@ -1724,4 +2272,5 @@ if (typeof window !== 'undefined') {
 // Export for use in modules
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = VideoAnnotationManager;
+    module.exports.VideoPointMarks = VideoPointMarks;
 }

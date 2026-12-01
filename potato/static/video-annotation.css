@@ -77,6 +77,85 @@
     cursor: default;
 }
 
+/* Combined mode: C or K armed the next click as a frame/keyframe point */
+.tracking-overlay.point-armed {
+    pointer-events: auto;
+    cursor: crosshair;
+}
+
+.keyframe-btn.armed,
+.frame-classify-btn.armed,
+.tracking-tool-btn.active {
+    background: var(--primary, #3b82f6);
+    border-color: var(--primary, #3b82f6);
+    color: var(--primary-foreground, #fff);
+}
+
+/* Box / Point for tracks (tracking_options.tools) */
+.tracking-tool-group {
+    display: inline-flex;
+    gap: 0;
+}
+
+.tracking-tool-btn {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border, light-dark(#e5e7eb, #494b50));
+    background: var(--background, light-dark(#fff, #1a1a1a));
+    color: inherit;
+    cursor: pointer;
+    font-size: 0.75rem;
+}
+
+.tracking-tool-btn:first-child {
+    border-radius: var(--radius, 0.375rem) 0 0 var(--radius, 0.375rem);
+}
+
+.tracking-tool-btn:last-child {
+    border-radius: 0 var(--radius, 0.375rem) var(--radius, 0.375rem) 0;
+    border-left: none;
+}
+
+.tracking-tool-btn:focus-visible,
+.keyframe-btn:focus-visible,
+.frame-classify-btn:focus-visible {
+    outline: 2px solid var(--ring, #3b82f6);
+    outline-offset: 2px;
+}
+
+/* speech_activity_key: the legend under the timeline */
+.speech-lane-swatch {
+    display: inline-block;
+    width: 1.5em;
+    height: 0.8em;
+    vertical-align: middle;
+    background: rgba(110, 110, 110, 0.35);
+    border: 1px solid rgba(110, 110, 110, 0.6);
+}
+
+/* description_fit: speaking time against segment length */
+.segment-fit {
+    font-size: 0.75rem;
+    padding: 0 0.35rem;
+    border-radius: var(--radius, 0.375rem);
+    color: light-dark(#166534, #9bd8ad);
+    background: light-dark(#dcfce7, #13321f);
+    white-space: nowrap;
+}
+
+.segment-fit.overflow,
+.segment-fit-line.overflow {
+    color: light-dark(#991b1b, #f2b8b8);
+    background: light-dark(#fee2e2, #3a1414);
+}
+
+.segment-fit-line {
+    font-size: 0.8rem;
+    margin: 0.25rem 0 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius, 0.375rem);
+    color: light-dark(#475569, #bac1cb);
+}
+
 /* When tracking is not active, hide the overlay */
 .tracking-overlay[style*="display: none"] {
     pointer-events: none;

@@ -30,7 +30,7 @@ keyframe that sets it. :mod:`potato.server_utils.track_attributes` reads it.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 TYPES = ("select", "multi", "text", "number", "bool")
 
@@ -185,7 +185,140 @@ def _check_value(value: Any, definition: Dict[str, Any], at: str) -> Any:
         if bad:
             raise AttributeConfigError(f"{at} names {', '.join(bad)}, not among the options")
         return texts
-    return str(value)
+    if isinstance(value, (dict, list)):
+        raise AttributeConfigError(f"{at} must be text, not a "
+                                   f"{'list' if isinstance(value, list) else 'object'}")
+    text = str(value)
+    if len(text) > MAX_TEXT_LENGTH:
+        raise AttributeConfigError(f"{at} is {len(text)} characters; a text "
+                                   f"attribute holds at most {MAX_TEXT_LENGTH}")
+    return text
+
+
+#: Longest value a text attribute stores. A value is copied into the
+#: annotation history on every save, so an unbounded one grows the user's
+#: state file each time.
+MAX_TEXT_LENGTH = 10000
+
+
+def visible(definition: Dict[str, Any], values: Dict[str, Any]) -> bool:
+    """Whether the panel shows this attribute for these values (`show_if`).
+
+    The Python twin of object-attributes.js `visible`.
+    """
+    condition = definition.get("show_if")
+    if not condition:
+        return True
+    actual = (values or {}).get(condition["attribute"])
+    if isinstance(actual, list):
+        return condition["equals"] in actual
+    return actual == condition["equals"]
+
+
+def drop_hidden(definitions: List[Dict[str, Any]],
+                values: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
+    """``values`` without those whose attribute `show_if` hides, and their names.
+
+    The panel never shows a hidden attribute, so a value for one can only
+    come from another writer, or be left over from before the attribute it
+    depends on changed.
+    """
+    by_name = {d["name"]: d for d in definitions or []}
+    kept, hidden = {}, []
+    for name, value in (values or {}).items():
+        definition = by_name.get(name)
+        if definition is not None and not visible(definition, values):
+            hidden.append(name)
+        else:
+            kept[name] = value
+    return kept, hidden
+
+
+def missing_required(definitions: List[Dict[str, Any]], label: Optional[str],
+                     values: Dict[str, Any]) -> List[str]:
+    """Required attributes the panel shows for ``label`` that have no value.
+
+    The Python twin of object-attributes.js `incomplete`, which keeps the
+    annotation page from moving on.
+    """
+    out = []
+    for definition in definitions or []:
+        if not definition.get("required") or not applies_to(definition, label):
+            continue
+        if not visible(definition, values or {}):
+            continue
+        value = (values or {}).get(definition["name"])
+        if value is None or value == "" or value == []:
+            out.append(definition["name"])
+    return out
+
+
+def clean_values(definitions: List[Dict[str, Any]], label: Optional[str],
+                 values: Any, where: str = "attributes") -> Tuple[Dict[str, Any], List[str]]:
+    """Check one object's attribute values against the scheme's definitions.
+
+    Returns ``(cleaned, problems)``. ``cleaned`` holds the values that fit:
+    each named by a declared attribute that applies to ``label``, of the
+    attribute's type, and (for a select or multi) among its options. A blank
+    value (None, "", []) means "not set" and is left out. ``problems`` names
+    each value that did not fit; the caller decides whether to drop them with
+    a warning (a browser save) or refuse (an agent's write).
+    """
+    if values is None:
+        return {}, []
+    if not isinstance(values, dict):
+        return {}, [f"{where} must be an object of attribute name to value"]
+    by_name = {d["name"]: d for d in definitions or []}
+    cleaned: Dict[str, Any] = {}
+    problems: List[str] = []
+    for name, value in values.items():
+        definition = by_name.get(name)
+        if definition is None:
+            declared = ", ".join(by_name) or "none"
+            problems.append(f"{where}.{name} is not a declared attribute "
+                            f"(declared: {declared})")
+            continue
+        if not applies_to(definition, label):
+            problems.append(f"{where}.{name} does not apply to label {label!r} "
+                            f"(only {', '.join(definition['labels'])})")
+            continue
+        if value is None or value == "" or value == []:
+            continue
+        try:
+            checked = _check_value(value, definition, f"{where}.{name}")
+        except AttributeConfigError as e:
+            problems.append(str(e))
+            continue
+        if definition["type"] == "number":
+            low, high = definition.get("min"), definition.get("max")
+            if (low is not None and checked < low) or (high is not None and checked > high):
+                problems.append(f"{where}.{name} {checked} is outside the range "
+                                f"{low if low is not None else '-inf'} to "
+                                f"{high if high is not None else 'inf'}")
+                continue
+        cleaned[name] = checked
+    cleaned, hidden = drop_hidden(definitions, cleaned)
+    problems.extend(f"{where}.{name} is hidden by its show_if condition"
+                    for name in hidden)
+    return cleaned, problems
+
+
+def scheme_definitions(scheme: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The normalized `attributes:` of a span scheme, or [] when it has none.
+
+    Never raises: config validation refuses a bad block at startup, so a
+    failure here means a scheme that was never validated (an injected one),
+    and a save must not fail because of it.
+    """
+    if not scheme or not scheme.get("attributes"):
+        return []
+    labels = [l if isinstance(l, str) else (l or {}).get("name")
+              for l in scheme.get("labels") or []]
+    try:
+        return normalize_attributes(scheme["attributes"], [str(n) for n in labels],
+                                    str(scheme.get("name", "")))
+    except AttributeConfigError:
+        return []
 
 
 def applies_to(definition: Dict[str, Any], label: Optional[str]) -> bool:
@@ -193,7 +326,8 @@ def applies_to(definition: Dict[str, Any], label: Optional[str]) -> bool:
     return labels is None or label in labels
 
 
-def panel_html(escaped_name: str, attributes: List[Dict[str, Any]], noun: str = "shape") -> str:
+def panel_html(escaped_name: str, attributes: List[Dict[str, Any]], noun: str = "shape",
+               title: str = "Object attributes") -> str:
     """The panel that edits the selected object's attributes, filled in by JS.
 
     Empty when the scheme declares none. When any attribute is required, a
@@ -211,7 +345,7 @@ def panel_html(escaped_name: str, attributes: List[Dict[str, Any]], noun: str = 
     return f"""
                 <section class="object-attribute-panel" id="attributes-{escaped_name}"
                          aria-labelledby="attributes-title-{escaped_name}">
-                    <h4 class="attribute-panel-title" id="attributes-title-{escaped_name}">Object attributes</h4>
+                    <h4 class="attribute-panel-title" id="attributes-title-{escaped_name}">{title}</h4>
                     <p class="attribute-panel-hint">Select a {noun} to set its attributes.</p>
                     <div class="attribute-fields"></div>
                     <p class="attribute-panel-status" aria-live="polite"></p>

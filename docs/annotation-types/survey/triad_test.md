@@ -42,15 +42,54 @@ A phase page has no item, so a triad test on a phase page needs `labels`.
 
 | Option | Default | Description |
 |---|---|---|
-| `labels` | none | The domain: a list of names (or `{name: ...}` entries). Give this or `items_field` |
+| `labels` | none | The domain: a list of names (or `{name: ..., image: ...}` entries). Give this or `items_field` |
 | `items_field` | `items` | The item field holding the domain, when `labels` is not given |
 | `design` | `auto` | `auto`, `complete`, `steiner` or `sample` (see below) |
 | `max_triads` | none | The most triads to ask. With `sample`, exactly this many |
 | `question` | "Which is most different?" | The question above each triad |
 | `instructions` | none | Text shown under the heading |
+| `show_names` | `true` | With `false`, an item that has a picture shows only the picture, with no name under it |
 | `label_requirement` | none | `required: true` blocks Next until every triad is answered |
 
 A domain needs at least 3 items and may have at most 60.
+
+### Pictures
+
+A domain item given as a dict may carry an `image`. Each triad then shows the
+three pictures, with the item's name under each:
+
+```yaml
+annotation_schemes:
+  - annotation_type: triad_test
+    name: animals
+    description: Which animal is most different?
+    show_names: false        # pictures only
+    labels:
+      - {name: dog, image: dog.jpg}
+      - {name: wolf, image: wolf.jpg}
+      - {name: cat, image: https://example.org/cat.jpg}
+      - {name: lion, image: /media/lion.jpg}
+```
+
+An `items_field` list takes the same entries:
+
+```json
+{"id": "animals", "items": [{"name": "dog", "image": "dog.jpg"}, {"name": "cat", "image": "cat.jpg"}, "owl"]}
+```
+
+- The name stays the item's identity. The design, the triad order, the stored
+  answer and the export all use names, so adding pictures to a domain does not
+  change which triads anyone sees. Names must still be different from each
+  other.
+- The name is the picture's alt text, and is what a screen reader announces,
+  with or without `show_names`.
+- An image may be an `http(s)` URL, a `data:image/...` URI, a path starting
+  with `/`, or a file name. A file name is looked up in `media_directory`
+  (default `media/` under `task_dir`) and served at `/media/<name>`. Anything
+  else (`javascript:`, `file:`, a path with `..`) is not loaded: in `labels`
+  it fails validation, and in an item it is dropped with a warning in the
+  server log, so that item shows its name instead.
+- Items without a picture show their name, even with `show_names: false`.
 
 ### Designs
 
@@ -131,6 +170,10 @@ what this participant saw.
   ask every triad.
 - **Keys do nothing.** The 1/2/3 keys act only while focus is inside the
   triad widget.
+- **An item shows its name instead of its picture.** Its `image` was refused
+  (see [Pictures](#pictures)); the server log names it. A broken-image icon
+  instead means the URL was accepted but the file is not there: check that
+  it is under `media_directory`.
 
 ## Example
 

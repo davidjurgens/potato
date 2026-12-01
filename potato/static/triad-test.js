@@ -11,6 +11,11 @@
  * the same sequence. Once answered, the stored triads are used as they are,
  * so the record always says what this participant saw.
  *
+ * Items may have pictures: {name: url} from the config (cfg.images) or from
+ * the item's list entries ({"name": ..., "image": ...}). The name stays the
+ * item's identity and is the picture's alt text; cfg.show_names === false
+ * hides the caption under a picture.
+ *
  * The answer is the scheme's hidden input, as JSON:
  *   {"design": "steiner", "triads": [[a, b, c, odd_or_null], ...]}
  */
@@ -66,8 +71,57 @@
             if (!Array.isArray(raw)) {
                 throw new Error('the item has no list under "' + (cfg.items_field || 'items') + '"');
             }
-            return window.PotatoTriadDesign.domainItems(raw);
+            return {items: window.PotatoTriadDesign.domainItems(raw), images: itemImages(raw)};
         });
+    }
+
+    /* An image URL the page will load: http(s), data:image/, or a path on
+       this server. The server already resolved and screened these; this is
+       the second check, at the point the URL becomes a src. */
+    function safeImage(url) {
+        if (typeof url !== 'string') { return null; }
+        url = url.trim();
+        if (!url || url.indexOf('//') === 0 || /[\\\u0000-\u001f]/.test(url)) { return null; }
+        if (/^data:/i.test(url)) { return /^data:image\//i.test(url) ? url : null; }
+        if (/^[a-z][a-z0-9+.\-]*:/i.test(url)) { return /^https?:\/\//i.test(url) ? url : null; }
+        return url;
+    }
+
+    /* {name: url} for the entries of an item's list that carry an image.
+       Names are read as domainItems reads them; the first entry wins. */
+    function itemImages(raw) {
+        var out = {};
+        (raw || []).forEach(function (entry) {
+            if (!entry || typeof entry !== 'object') { return; }
+            var name = entry.name != null ? entry.name : entry.text;
+            if (name == null) { return; }
+            name = String(name).trim();
+            var url = safeImage(entry.image);
+            if (name && url && !Object.prototype.hasOwnProperty.call(out, name)) { out[name] = url; }
+        });
+        return out;
+    }
+
+    function cfgImages(cfg) {
+        var out = {};
+        Object.keys(cfg.images || {}).forEach(function (name) {
+            var url = safeImage(cfg.images[name]);
+            if (url) { out[name] = url; }
+        });
+        return out;
+    }
+
+    /* The domain and its images, fetched once per state. */
+    function domainOf(state) {
+        var cfg = state.cfg;
+        if (!state.domain) {
+            state.domain = cfg.labels
+                ? Promise.resolve({items: cfg.labels, images: cfgImages(cfg)})
+                : domainFromItem(cfg);
+            // A failed read may be asked for again.
+            state.domain.catch(function () { state.domain = null; });
+        }
+        return state.domain;
     }
 
     function setup(form) {
@@ -77,7 +131,8 @@
         var cfg = JSON.parse(form.getAttribute('data-triad-config') || '{}');
         var state = {instance: instanceId(), cfg: cfg, form: form, root: form.querySelector('.tt-root'),
                      triads: null, design: null, current: 0, timer: null,
-                     planned: null, rebuilding: null};
+                     planned: null, rebuilding: null, domain: null,
+                     images: cfg.labels ? cfgImages(cfg) : {}};
         STATES.set(form, state);
         var stored = readStored(form);
         if (stored) {
@@ -87,6 +142,14 @@
             state.design = stored.design || null;
             state.current = firstOpen(state);
             render(state);
+            if (!cfg.labels) {
+                // The stored triads name the items; their images are on the item.
+                Promise.resolve().then(function () { return domainOf(state); }).then(function (d) {
+                    if (STATES.get(form) !== state || !Object.keys(d.images).length) { return; }
+                    state.images = d.images;
+                    if (state.progress) { refresh(state); }
+                }).catch(function (err) { console.warn('[triad-test] item images:', err); });
+            }
             return;
         }
         ownPlan(state).then(function (plan) {
@@ -109,9 +172,9 @@
     function ownPlan(state) {
         var cfg = state.cfg;
         if (!state.planned) {
-            var domain = cfg.labels ? Promise.resolve(cfg.labels) : domainFromItem(cfg);
-            state.planned = domain.then(function (items) {
-                return window.PotatoTriadDesign.plan(items, cfg.schema, userId(), state.instance,
+            state.planned = domainOf(state).then(function (d) {
+                state.images = d.images;
+                return window.PotatoTriadDesign.plan(d.items, cfg.schema, userId(), state.instance,
                                                      cfg.design, cfg.max_triads);
             });
             // A failed build may be asked for again.
@@ -204,6 +267,7 @@
                 'data-position': String(p), 'aria-checked': 'false',
                 onclick: function () { choose(state, p); }},
                 [el('span', {className: 'tt-key', 'aria-hidden': 'true', text: String(p + 1)}),
+                 el('img', {className: 'tt-image', hidden: 'hidden', alt: '', draggable: 'false'}),
                  el('span', {className: 'tt-item'})]));
         });
         root.appendChild(state.options);
@@ -226,7 +290,9 @@
         state.bar.firstChild.style.width = (n ? (100 * k / n) : 0) + '%';
         state.options.querySelectorAll('.tt-option').forEach(function (b) {
             var p = parseInt(b.getAttribute('data-position'), 10);
-            b.querySelector('.tt-item').textContent = t[p];
+            var caption = b.querySelector('.tt-item');
+            caption.textContent = t[p];
+            showImage(state, b, t[p], caption);
             b.setAttribute('aria-checked', t[3] !== null && t[3] === t[p] ? 'true' : 'false');
             b.setAttribute('aria-label', (p + 1) + ': ' + t[p]);
         });
@@ -235,6 +301,28 @@
         var complete = k === n;
         state.done.hidden = !complete;
         state.done.textContent = complete ? 'All ' + n + ' triads answered.' : '';
+    }
+
+    /* The item's picture, when it has one. The name is the alt text; with
+       show_names: false it is not printed under the picture. An item with
+       no picture always shows its name. */
+    function showImage(state, button, name, caption) {
+        var img = button.querySelector('.tt-image');
+        var url = state.images && Object.prototype.hasOwnProperty.call(state.images, name)
+            ? state.images[name] : null;
+        if (url) {
+            if (img.getAttribute('src') !== url) { img.setAttribute('src', url); }
+            img.setAttribute('alt', name);
+            img.hidden = false;
+            button.classList.add('has-image');
+            caption.hidden = state.cfg.show_names === false;
+        } else {
+            img.removeAttribute('src');
+            img.setAttribute('alt', '');
+            img.hidden = true;
+            button.classList.remove('has-image');
+            caption.hidden = false;
+        }
     }
 
     function stateFor(e) {

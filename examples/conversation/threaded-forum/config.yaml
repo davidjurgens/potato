@@ -115,6 +115,15 @@ annotation_schemes:
       - claim
       - evidence
       - concession
+    # Each claim also records its stance on the opening proposal. The chip
+    # beside a claim's label shows the stance; click it to change it.
+    attributes:
+      - name: stance
+        type: select
+        options: [for, against, neutral]
+        labels: [claim]
+        required: true
+        description: "Does this claim argue for or against the opening proposal?"
 
   # --- links between spans in different comments -----------------------------
   # Links join two spans that may sit in DIFFERENT comments: spans are scoped to

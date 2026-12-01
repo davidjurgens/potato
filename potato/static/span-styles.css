@@ -281,6 +281,80 @@
     z-index: 40 !important;
 }
 
+/* --------------------------------------------------------------------------
+   Per-span attributes (span-attributes.js)
+
+   The chip beside the label shows the values set on the span ("for",
+   "hedged · against") and opens the attribute panel. It sits at the label's
+   18px height so the gutter that holds the label holds it too.
+   -------------------------------------------------------------------------- */
+.span-controls .span-attr-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    max-width: 14em;
+    padding: 0 5px;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--background);
+    color: var(--foreground);
+    font: 500 11px/14px var(--font-sans, inherit);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    flex-shrink: 1;
+}
+
+/* A 24px hit area around the 16px chip, as for the delete button. */
+.span-controls .span-attr-btn::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+}
+
+.span-controls .span-attr-btn.is-empty {
+    color: var(--muted-foreground);
+    border-style: dashed;
+}
+
+/* A required attribute is unset: the chip reads "stance?" in the warning
+   colours, so the span that holds up Next is the one that looks unfinished. */
+.span-controls .span-attr-btn.is-missing {
+    color: var(--warning-text);
+    background: var(--warning-tint);
+    border-color: var(--warning-text);
+    border-style: solid;
+}
+
+.span-controls .span-attr-btn:hover {
+    border-color: var(--ring);
+}
+
+.span-controls .span-attr-btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* The span whose attributes the panel is showing. */
+.span-overlay-pure.attributes-open .span-highlight-segment {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+}
+
+/* Collapsed with its label, except while it is the warning that a required
+   value is unset: that one has to stay findable. */
+.span-controls.is-compact .span-attr-btn:not(.is-missing) {
+    display: none;
+}
+
+.span-controls.is-compact:hover .span-attr-btn,
+.span-controls.is-compact:focus-within .span-attr-btn {
+    display: inline-flex;
+}
+
 #instance-text:focus {
     outline: none;
     border-color: var(--ring);

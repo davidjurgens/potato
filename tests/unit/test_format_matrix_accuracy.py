@@ -60,6 +60,11 @@ NON_CV_EXPORTERS = {
     "labeling_engine",
     # Audio and video timeline segments: times, not shapes.
     "segments",
+    # One study's answers as the next study's pre_annotation predictions
+    # file: choices, numbers, text and text spans, no image geometry.
+    "pre_annotation",
+    # affect_grid points and traces as CSV: ratings, not image geometry.
+    "affect_trace",
     # Science and scheduling tables with no image geometry: molecules
     # (molfile/SD), spectrum peaks, signal intervals and BIDS events, ontology
     # term rows, and scheduled-session records.

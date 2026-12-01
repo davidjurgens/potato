@@ -7,8 +7,12 @@ Options:
                     {scheme: {"label": ..., "confidence": ...}}. When the
                     source labels one scheme, a bare label (or
                     {"label", "confidence"}) is accepted too.
-  predictions_file  JSON Lines of {"id", "schema", "label", "confidence"},
-                    relative to task_dir
+  predictions_file  relative to task_dir: JSON Lines of {"id", "schema",
+                    "label", "confidence"}, or either pre_annotation
+                    predictions_file shape ({item_id: {scheme: value}}, or
+                    records with an id and {scheme: value} under `field`
+                    or "predictions"), so the file pre_annotation and the
+                    pre_annotation export use works as it is
   default_confidence  used when a prediction carries none (0.5)
 
 A static source makes no model calls; each prediction is logged as one
@@ -43,18 +47,74 @@ class StaticSource(Source):
             self.app_config.get("task_dir", "."), p)
 
     def _file_rows(self) -> Dict[tuple, Dict[str, Any]]:
+        """``(item id, scheme) -> {"label", "confidence"?}`` from the file.
+
+        Three shapes, so ``pre_annotation.predictions_file`` (and the
+        ``pre_annotation`` export) can be used as it is rather than converted
+        into a second copy that drifts from the first:
+
+        * JSON Lines rows ``{"id", "schema", "label", "confidence"}``;
+        * a JSON object ``{item_id: {scheme: value}}``;
+        * records naming their item with ``id`` (or ``instance_id``) and
+          holding ``{scheme: value}`` under the source's ``field`` or
+          ``predictions``, as a JSON list or one record per line.
+
+        A value that is ``{"label": ..., "confidence": ...}`` keeps its
+        confidence; any other value is the label.
+        """
         path = self._file_path()
         if not path:
             return {}
         if not os.path.exists(path):
             raise SourceError(f"source {self.id!r}: {path} not found")
-        out = {}
         with open(path, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    r = json.loads(line)
-                    out[(str(r.get("id")), r.get("schema"))] = r
+            text = f.read()
+        try:
+            whole = json.loads(text)
+        except ValueError:
+            records = [json.loads(line) for line in text.splitlines() if line.strip()]
+        else:
+            if isinstance(whole, dict) and (self._is_row(whole)
+                                            or self._is_record(whole)):
+                # One row or one record: a one-line JSON Lines file parses
+                # as a single object, and read as a map it named an item
+                # "id" and gave the real item nothing.
+                records = [whole]
+            elif isinstance(whole, dict):
+                records = [{"id": k, "predictions": v} for k, v in whole.items()]
+            elif isinstance(whole, list):
+                records = whole
+            else:
+                records = []
+        out: Dict[tuple, Dict[str, Any]] = {}
+        key = self._opt("field") or "predictions"
+        for r in records:
+            if not isinstance(r, dict):
+                continue
+            if self._is_row(r):
+                out[(str(r.get("id")), r.get("schema"))] = r
+                continue
+            item_id = r.get("id", r.get("instance_id"))
+            preds = r.get(key, r.get("predictions"))
+            if item_id is None or not isinstance(preds, dict):
+                continue
+            for scheme_name, value in preds.items():
+                row = value if isinstance(value, dict) and "label" in value \
+                    else {"label": value}
+                out[(str(item_id), scheme_name)] = row
         return out
+
+    @staticmethod
+    def _is_row(r: Dict[str, Any]) -> bool:
+        # A string schema: a map whose item ids happen to be "schema" and
+        # "label" has dicts there, and used as a key one raised TypeError.
+        return isinstance(r.get("schema"), str) and "label" in r
+
+    def _is_record(self, r: Dict[str, Any]) -> bool:
+        """``{"id": ..., "predictions": {scheme: value}}``, one item's record."""
+        key = self._opt("field") or "predictions"
+        return (("id" in r or "instance_id" in r)
+                and isinstance(r.get(key, r.get("predictions")), dict))
 
     def supports(self, scheme: SchemeSpec) -> bool:
         return True
@@ -69,7 +129,12 @@ class StaticSource(Source):
 
     def _lookup(self, item, scheme, rows) -> Optional[Dict[str, Any]]:
         if rows:
-            return rows.get((item.item_id, scheme.name))
+            row = rows.get((item.item_id, scheme.name))
+            # With a field as well (a translated pre_annotation block has
+            # both), an item the file does not cover is read from its field,
+            # as pre_annotation reads it.
+            if row is not None or not self._opt("field"):
+                return row
         field = self._opt("field")
         if not field:
             return None

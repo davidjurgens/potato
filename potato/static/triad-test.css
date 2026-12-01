@@ -33,6 +33,12 @@ form.triad-test, .triad-test fieldset, .triad-test .tt-root { width: 100%; box-s
 }
 .triad-test .tt-option[aria-checked="true"] .tt-key { border-color: var(--primary); color: var(--foreground); }
 .triad-test .tt-item { overflow-wrap: anywhere; }
+.triad-test .tt-item[hidden], .triad-test .tt-image[hidden] { display: none; }
+.triad-test .tt-option.has-image { flex-direction: column; gap: 0.4rem; padding: 0.75rem; }
+.triad-test .tt-image {
+    display: block; width: 100%; max-width: 14rem; height: 10rem; object-fit: contain;
+    border-radius: 0.35rem; background: var(--muted); pointer-events: none;
+}
 
 .triad-test .tt-nav { display: flex; justify-content: space-between; gap: 0.5rem; }
 .triad-test .tt-nav button {
@@ -48,4 +54,6 @@ form.triad-test, .triad-test fieldset, .triad-test .tt-root { width: 100%; box-s
 @media (max-width: 560px) {
     .triad-test .tt-options { grid-template-columns: 1fr; }
     .triad-test .tt-option { min-height: 3.25rem; justify-content: flex-start; text-align: left; }
+    .triad-test .tt-option.has-image { justify-content: center; text-align: center; }
+    .triad-test .tt-image { height: 7rem; }
 }

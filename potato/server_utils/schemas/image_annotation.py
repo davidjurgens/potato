@@ -740,6 +740,13 @@ def _generate_html(annotation_scheme, js_config, schema_name, labels, tools, ai_
                             }}
                         }}
 
+                        // A bare file name (`shelf_a.png`) resolves against the page
+                        // and 404s; the server maps the ones under media_directory
+                        // to their /media/ URL (instance-fields.js).
+                        if (imageUrl && window.potatoMediaUrl) {{
+                            imageUrl = window.potatoMediaUrl(imageUrl);
+                        }}
+
                         if (!imageUrl) {{
                             console.error('[ImageAnnotation] No image URL found! Check that the instance data contains an image URL.');
                         }}

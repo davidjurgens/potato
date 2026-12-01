@@ -74,6 +74,9 @@ _KIND_BY_TYPE = {
     "semantic_differential": SchemaKind.MATRIX,
     # {"range_low": "20", "range_high": "60"}: two numbers.
     "range_slider": SchemaKind.MATRIX,
+    # {"<schema>": '{"x": 0.4, "y": -0.2}'}: one point, scored per axis as
+    # two interval sub-answers named after the axes (see `_affect_grid_axes`).
+    "affect_grid": SchemaKind.MATRIX,
     # Multi-label
     "multiselect": SchemaKind.MULTILABEL,  # may be downgraded to NOMINAL if max=1
     "hierarchical_multiselect": SchemaKind.MULTILABEL,
@@ -493,7 +496,37 @@ def packed_answer(scheme: Dict[str, Any], values: Any) -> Optional[List[str]]:
     key, unpack = spec
     if key is None:
         key = str(scheme.get("name") or "")
-    return unpack(values, key)
+    atoms = unpack(values, key)
+    if atype == "ranking":
+        atoms = expand_top_k(scheme, atoms)
+    return atoms
+
+
+def expand_top_k(scheme: Dict[str, Any], atoms: List[str]) -> List[str]:
+    """A ``top_k`` ranking with its unranked labels as one tie at the bottom.
+
+    A top-k answer stores only the ranked labels (``"C,A,F"``). Read as it is,
+    the unranked labels drop out of every comparison, so two annotators who
+    agree on what is *not* in their top 3 get no credit for it, and a label
+    one ranked and the other left out is not compared at all. Placing the
+    unranked labels level below the ranked ones (``"C,A,F,B=D=E=G"``) says
+    what the annotator did: each ranked label is above each unranked one,
+    and the unranked ones are not ordered among themselves. The tie machinery
+    (Kendall tau-b, footrule over tiers) then scores it.
+
+    Left as it is: a scheme without ``top_k``, an empty answer (no answer is
+    not "everything unranked"), and an answer that names every label.
+    """
+    top_k = scheme.get("top_k")
+    if not atoms or isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        return atoms
+    labels = [str(l.get("name") if isinstance(l, dict) else l)
+              for l in scheme.get("labels") or []]
+    ranked = {m for atom in atoms for m in str(atom).split("=") if m}
+    rest = sorted(l for l in dict.fromkeys(labels) if l and l not in ranked)
+    if not rest:
+        return atoms
+    return list(atoms) + ["=".join(rest)]
 
 
 def _pairwise_mode(scheme: Dict[str, Any]) -> str:
@@ -552,6 +585,8 @@ def _gather_matrix(
             values = _schema_values(ustate, iid, schema_name, scheme)
             if not isinstance(values, dict) or not values:
                 continue
+            if (scheme or {}).get("annotation_type") == "affect_grid":
+                values = _affect_grid_axes(scheme, schema_name, values)
             answers = {str(k): v for k, v in values.items()
                        if v is not None and str(v) != ""}
             if answers:
@@ -559,6 +594,28 @@ def _gather_matrix(
         if len(per_user) >= 2:
             rows[iid] = per_user
     return rows
+
+
+def _affect_grid_axes(scheme: Dict[str, Any], schema_name: str,
+                      values: Dict[str, Any]) -> Dict[str, float]:
+    """An affect_grid answer as ``{x_axis_name: x, y_axis_name: y}``.
+
+    The point is stored as one JSON value under the scheme's own name. The
+    continuous trace (``_data``) is not compared. Each axis becomes one
+    interval sub-answer, so the report gives valence and arousal an alpha
+    each; the pooled block treats the two axes as one scale.
+    """
+    from potato.server_utils.schemas.affect_grid import axis_names, parse_point
+
+    raw = values.get(schema_name)
+    if raw is None:
+        others = [v for k, v in values.items() if k != "_data"]
+        raw = others[0] if len(others) == 1 else None
+    point = parse_point(raw)
+    if point is None:
+        return {}
+    x_name, y_name = axis_names(scheme)
+    return {x_name: point["x"], y_name: point["y"]}
 
 
 #: Group keys `_aggregate_matrix` reserves for itself, so a sub-answer that
@@ -1180,8 +1237,12 @@ def _object_attribute_report(scheme, raw_rows):
                                     attribute_steps=aa.video_track_steps)
     # Tracks with no normalized box cannot be matched (track_similarity), so
     # they are counted where the reader sees the alpha they are missing from.
+    # Point tracks have no box by design and are scored under "points".
+    from potato.server_utils.video_points import is_point_keyframe
     unboxed = sum(1 for per_user in rows.values() for tracks in per_user.values()
-                  for track in tracks if not aa.has_normalized_box(track))
+                  for track in tracks if not aa.has_normalized_box(track)
+                  and not ((track.get("keyframes") or {}) and all(
+                      is_point_keyframe(kf) for kf in track["keyframes"].values())))
     if unboxed:
         for entry in report.values():
             entry["n_tracks_without_normalized_boxes"] = unboxed
@@ -1502,6 +1563,14 @@ def _schema_reports(overlap_items, user_states, schemes, item_state_manager):
         if kind == SchemaKind.SPAN:
             rows = _gather_spans(overlap_items, user_states, name)
             metrics = _aggregate_span(rows, item_state_manager.find_item)
+            # Per-span attributes (a claim's stance), over the spans two or
+            # more annotators marked in the same place.
+            if scheme.get("attributes"):
+                try:
+                    from potato.server_utils.iaa import attribute_agreement as aa
+                    metrics["attributes"] = aa.span_attribute_report(scheme, rows)
+                except Exception as exc:  # pragma: no cover - defensive
+                    logger.warning("span attribute agreement failed for %s: %s", name, exc)
         elif kind in (SchemaKind.RELATION, SchemaKind.COREFERENCE,
                       SchemaKind.EVENT):
             from potato.server_utils.iaa import links as link_iaa
@@ -1597,6 +1666,16 @@ def _schema_reports(overlap_items, user_states, schemes, item_state_manager):
                 tracks_identity = None
             if tracks_identity is not None:
                 metrics["identity"] = tracks_identity
+            # Points on frames and point tracks: how far apart, not how much
+            # overlap (a point has no area).
+            from potato.server_utils.iaa.video_points import video_point_report
+            try:
+                points = video_point_report(_gather_raw(overlap_items, user_states, name), scheme)
+            except Exception as exc:  # pragma: no cover - defensive
+                logger.warning("point agreement failed for %s: %s", name, exc)
+                points = None
+            if points is not None:
+                metrics["points"] = points
         schema_report[name] = {
             "kind": kind.value,
             "annotation_type": scheme.get("annotation_type"),

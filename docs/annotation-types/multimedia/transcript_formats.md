@@ -208,6 +208,47 @@ potato transcripts ./whisper_out --dry-run
 
 Item ids come from the filename, with a trailing media extension stripped — Whisper's `interview_01.mp3.json` becomes `interview_01`, not `interview_01.mp3`.
 
+### Finding speech: `potato transcripts vad`
+
+`potato transcripts vad` finds where people are speaking in each item's audio
+or video and writes it into an existing data file, as `[[start, end], ...]` in
+seconds. A video scheme's `speech_activity_key` draws these regions on the
+timeline, which is what audio description is written around (see
+[Audio description](video_annotation.md#audio-description)).
+
+```bash
+# Rewrites data/films.json in place, adding speech_activity to each item
+potato transcripts vad data/films.json --media-dir ./media
+
+# Write somewhere else, under another field name
+potato transcripts vad data/films.jsonl --field speech -o data/films_vad.jsonl
+```
+
+It runs the Silero voice-activity model that faster-whisper bundles, on its
+own: no Whisper model is loaded and nothing is transcribed. When
+faster-whisper is not installed it uses the diarization turns from sherpa-onnx
+instead, merged where speakers overlap. Both come with
+`pip install "potato-annotation[transcribe]"`.
+
+| Option | Purpose |
+|--------|---------|
+| `-o`, `--output` | Where to write. Default: rewrite the data file in place, in the same format (JSON list or JSONL). |
+| `--field` | Item field to write (default `speech_activity`). |
+| `--media-key` | Item field holding the media path. Default: the first of `video_url`, `video`, `video_path`, `audio_url`, `audio`, `audio_path`, `url`, `path`, `file_name`, `text` that names a local file. |
+| `--media-dir` | Directory to look for the file in, by name, when the path does not exist as written (a `/media/...` URL, say). |
+| `--backend` | `auto` (default), `silero` or `diarization`. |
+| `--threshold` | Silero speech probability threshold (default `0.5`). Lower finds quieter speech, and more noise. |
+| `--min-speech-ms` | Shortest speech kept (default `250`). |
+| `--min-silence-ms` | Shortest pause that splits speech (default `300`). Raise it to stop breaths between sentences from opening gaps. |
+| `--pad-ms` | Padding added to each side of a region (default `100`). |
+| `--overwrite` | Recompute items that already have the field. Without it they are kept. |
+| `--dry-run` | Report what was found and write nothing. |
+
+Items whose media is a remote URL, or cannot be found, are skipped and listed.
+A file that cannot be read is reported and makes the command exit with status 1.
+A folder of transcripts that is literally named `vad` can still be converted
+as `./vad`.
+
 ## Exporting back out
 
 Annotations export to [ELAN EAF and Praat TextGrid](../../data-export/export_formats.md), so a transcript can round-trip: ingest, annotate in Potato, export, refine in ELAN, and re-ingest.

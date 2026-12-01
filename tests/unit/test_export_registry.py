@@ -173,6 +173,8 @@ class TestBuiltinExportersRegistered:
             "incentives",
             # Consensus across annotators (numpy only).
             "consensus",
+            # One study's answers as the next study's pre_annotation file.
+            "pre_annotation",
             # Science viewers: microscopy, chemistry, spectra, signals; ontology terms.
             "microscopy", "chemistry", "peak_table", "interval_label", "bids_events",
             "ontology_terms",
@@ -180,10 +182,12 @@ class TestBuiltinExportersRegistered:
             "schedule",
             # Audio and video timeline segments (JSONL, RTTM).
             "segments",
+            # Points on video frames and point tracks (JSON, CSV).
+            "video_points",
             # Trial data from runtime phase pages (project SQLite).
             "jspsych", "runtime",
             # Interchange: W3C Web Annotation, Frictionless, Psych-DS.
-            "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "cultural_domain", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
+            "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "cultural_domain", "affect_trace", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
         }
         # HuggingFace exporter is optional (depends on datasets/huggingface_hub)
         optional = {"huggingface"}
@@ -300,9 +304,11 @@ class TestTheFormatListIsPinned:
         # behavioral experiments
         "jspsych", "runtime",
         # interchange and repository packaging
-        "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "cultural_domain", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
+        "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "cultural_domain", "affect_trace", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
         # consensus across annotators (Zooniverse-style aggregation)
         "consensus",
+        # stage-1 answers as a stage-2 pre_annotation predictions_file
+        "pre_annotation",
         # science viewers and ontology terms
         "microscopy", "chemistry", "peak_table", "interval_label", "bids_events",
         "ontology_terms",
@@ -310,6 +316,8 @@ class TestTheFormatListIsPinned:
         "schedule",
         # audio and video timeline segments
         "segments",
+        # points on video frames and point tracks
+        "video_points",
         # adjudication outcome
         "adjudication",
         # labeling engine deliverable

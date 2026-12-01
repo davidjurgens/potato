@@ -299,6 +299,81 @@ class TestMultiSpanAPI:
         assert "hypothesis" in target_fields, \
             f"Should have a span with target_field='hypothesis', got: {target_fields}"
 
+    def test_same_label_and_offsets_in_two_fields_are_two_spans(self):
+        """A span posted without an id gets one that names its field.
+
+        The fallback id was {schema}_{label}_{start}_{end}, so MATCH 0-3 in
+        the premise and MATCH 0-3 in the hypothesis shared an id, and
+        span_link could not tell them apart."""
+        resp = self.session.get(f"{self.base_url}/api/current_instance")
+        instance_id = resp.json()["instance_id"]
+        state = [{"name": "MATCH", "title": "MATCH", "start": 4, "end": 7,
+                  "value": 1, "target_field": field}
+                 for field in ("premise", "hypothesis")]
+        resp = self.session.post(
+            f"{self.base_url}/updateinstance",
+            json={"type": "span", "schema": "alignment", "state": state,
+                  "instance_id": instance_id},
+            headers={"Content-Type": "application/json"})
+        assert resp.status_code == 200
+
+        spans = self.session.get(
+            f"{self.base_url}/api/spans/{instance_id}").json().get("spans", [])
+        ids = {s.get("target_field"): s.get("id") for s in spans
+               if s.get("label", s.get("name")) == "MATCH"
+               and s.get("start") == 4 and s.get("end") == 7}
+        assert set(ids) == {"premise", "hypothesis"}, spans
+        assert ids["premise"] != ids["hypothesis"], ids
+        assert ids["premise"] == "alignment_MATCH_premise_4_7", spans
+
+    def _field_spans(self, instance_id, start, end):
+        spans = self.session.get(
+            f"{self.base_url}/api/spans/{instance_id}").json().get("spans", [])
+        return {s.get("target_field"): s.get("id") for s in spans
+                if s.get("start") == start and s.get("end") == end}
+
+    def _post(self, payload):
+        resp = self.session.post(f"{self.base_url}/updateinstance", json=payload)
+        assert resp.status_code == 200, resp.text
+
+    def test_a_span_stored_under_its_old_id_is_deleted_by_its_new_one(self):
+        """A span saved before ids named the field keeps its old id when the
+        page re-adds it (span equality ignores the id), and the page then
+        deletes it by the new id. That answered 200 and removed nothing."""
+        instance_id = self.session.get(
+            f"{self.base_url}/api/current_instance").json()["instance_id"]
+        old = {"schema": "alignment", "name": "MATCH", "title": "MATCH",
+               "start": 8, "end": 11, "target_field": "premise", "value": 1}
+        self._post({"instance_id": instance_id, "annotations": {},
+                    "span_annotations": [dict(old, id="alignment_MATCH_8_11")]})
+        self._post({"instance_id": instance_id, "annotations": {},
+                    "span_annotations": [dict(old, id="alignment_MATCH_premise_8_11")]})
+        assert self._field_spans(instance_id, 8, 11) == {"premise": "alignment_MATCH_8_11"}
+
+        self._post({"instance_id": instance_id, "annotations": {},
+                    "span_annotations": [dict(old, id="alignment_MATCH_premise_8_11",
+                                              value=None)]})
+        assert self._field_spans(instance_id, 8, 11) == {}
+
+    def test_a_delete_without_an_id_removes_the_span_in_its_field_only(self):
+        """With no id sent, the page-level format rebuilt one the client
+        never stores (`..._premise___12_15`), so the delete matched nothing."""
+        instance_id = self.session.get(
+            f"{self.base_url}/api/current_instance").json()["instance_id"]
+        state = [{"name": "MATCH", "title": "MATCH", "start": 12, "end": 15,
+                  "value": 1, "target_field": field}
+                 for field in ("premise", "hypothesis")]
+        self._post({"type": "span", "schema": "alignment", "state": state,
+                    "instance_id": instance_id})
+        assert set(self._field_spans(instance_id, 12, 15)) == {"premise", "hypothesis"}
+
+        self._post({"instance_id": instance_id, "annotations": {},
+                    "span_annotations": [{"schema": "alignment", "name": "MATCH",
+                                          "title": "MATCH", "start": 12, "end": 15,
+                                          "target_field": "premise", "value": None}]})
+        assert self._field_spans(instance_id, 12, 15) == {
+            "hypothesis": "alignment_MATCH_hypothesis_12_15"}
+
     def test_span_label_checkboxes_have_target_field(self):
         """Test that span label checkboxes include target_field in onclick."""
         resp = self.session.get(f"{self.base_url}/annotate")

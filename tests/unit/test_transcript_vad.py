@@ -1,0 +1,171 @@
+"""
+``potato transcripts vad``: speech regions written into a data file, for a
+video scheme's ``speech_activity_key`` lane.
+
+The backends are replaced here (faster-whisper and sherpa-onnx are optional
+extras); what is tested is the merging, the backend choice and fallback, and
+what the command writes. The real Silero path was run by hand on synthesized
+speech (2 s silence, then speech): it found [[1.916, 4.58]], and the
+diarization fallback [[1.955, 4.52]].
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+from potato import transcript_cli
+from potato.server_utils.transcripts import vad
+from tests.helpers.test_utils import cleanup_test_directory, create_test_directory
+
+
+@pytest.fixture
+def workdir():
+    path = create_test_directory("transcript_vad")
+    yield path
+    cleanup_test_directory(path)
+
+
+def test_merge_regions_sorts_joins_and_rounds():
+    assert vad.merge_regions([(5, 6), (1, 2.00049), (1.9, 3), (4, 4)]) == [[1, 3], [5, 6]]
+    assert vad.merge_regions([(1, 2), (2.2, 3)], gap=0.25) == [[1, 3]]
+    assert vad.merge_regions([]) == []
+
+
+def test_auto_uses_silero_when_it_imports(monkeypatch):
+    monkeypatch.setattr(vad, "silero_available", lambda: True)
+    monkeypatch.setattr(vad, "silero_regions", lambda path, **o: [[1.0, 2.0]])
+    monkeypatch.setattr(vad, "diarization_regions",
+                        lambda path, **o: pytest.fail("diarization should not run"))
+    assert vad.speech_regions("x.wav") == ([[1.0, 2.0]], "silero")
+
+
+def test_auto_falls_back_to_diarization(monkeypatch):
+    monkeypatch.setattr(vad, "silero_available", lambda: False)
+    monkeypatch.setattr(vad, "diarization_regions", lambda path, **o: [[0.5, 1.5]])
+    assert vad.speech_regions("x.wav") == ([[0.5, 1.5]], "diarization")
+
+
+def test_diarization_turns_are_merged_whoever_spoke(monkeypatch):
+    from potato.server_utils.transcripts import diarize
+    monkeypatch.setattr(diarize, "is_available", lambda: True)
+    monkeypatch.setattr(diarize, "diarize_file", lambda path, **o: [
+        {"start": 0.0, "end": 2.0, "speaker": "A"}, {"start": 1.5, "end": 3.0, "speaker": "B"},
+        {"start": 5.0, "end": 6.0, "speaker": "A"}])
+    assert vad.diarization_regions("x.wav") == [[0.0, 3.0], [5.0, 6.0]]
+
+
+def test_no_backend_says_what_to_install(monkeypatch):
+    from potato.server_utils.transcripts import diarize
+    monkeypatch.setattr(vad, "silero_available", lambda: False)
+    monkeypatch.setattr(diarize, "is_available", lambda: False)
+    with pytest.raises(vad.VadError, match="potato-annotation\\[transcribe\\]"):
+        vad.speech_regions("x.wav")
+    with pytest.raises(vad.VadError, match="backend must be"):
+        vad.speech_regions("x.wav", backend="webrtc")
+
+
+def _data(workdir, items, name="data.json"):
+    path = os.path.join(workdir, name)
+    with open(path, "w") as fh:
+        if name.endswith(".jsonl"):
+            fh.write("\n".join(json.dumps(i) for i in items) + "\n")
+        else:
+            json.dump(items, fh)
+    return path
+
+
+def _media(workdir, name="clip.mp4"):
+    os.makedirs(os.path.join(workdir, "media"), exist_ok=True)
+    path = os.path.join(workdir, "media", name)
+    open(path, "wb").close()
+    return path
+
+
+class TestCommand:
+    @pytest.fixture(autouse=True)
+    def fake_backend(self, monkeypatch):
+        self.calls = []
+
+        def regions(path, backend="auto", **options):
+            self.calls.append((os.path.basename(path), backend, options))
+            return [[1.0, 2.5], [4.0, 6.0]], "silero"
+        monkeypatch.setattr(vad, "speech_regions", regions)
+        monkeypatch.setattr(vad, "silero_available", lambda: True)
+
+    def test_writes_the_field_and_skips_what_it_cannot_read(self, workdir, capsys):
+        _media(workdir)
+        data = _data(workdir, [{"id": "a", "video_url": "/media/clip.mp4"},
+                               {"id": "b", "video_url": "https://cdn.example.org/b.mp4"},
+                               {"id": "c", "text": "no media here"}])
+        assert transcript_cli.main(["vad", data, "--field", "speech",
+                                    "--min-silence-ms", "500"]) == 0
+        items = json.load(open(data))
+        assert items[0]["speech"] == [[1.0, 2.5], [4.0, 6.0]]
+        assert "speech" not in items[1] and "speech" not in items[2]
+        assert self.calls == [("clip.mp4", "auto", {"threshold": 0.5, "min_speech_ms": 250,
+                                                     "min_silence_ms": 500, "pad_ms": 100})]
+        out = capsys.readouterr().out
+        assert "2 region(s)" in out and "SKIPPED" in out
+        assert "speech_activity_key: speech" in out
+
+    def test_jsonl_stays_jsonl_and_output_can_go_elsewhere(self, workdir):
+        _media(workdir)
+        data = _data(workdir, [{"id": "a", "video": "media/clip.mp4"}], "data.jsonl")
+        out = os.path.join(workdir, "out.jsonl")
+        assert transcript_cli.main(["vad", data, "-o", out]) == 0
+        assert json.loads(open(out).read().splitlines()[0])["speech_activity"] == \
+            [[1.0, 2.5], [4.0, 6.0]]
+        assert "speech_activity" not in open(data).read()
+
+    def test_media_dir_finds_files_by_name(self, workdir):
+        _media(workdir, "talk.wav")
+        data = _data(workdir, [{"id": "a", "audio_url": "/somewhere/else/talk.wav"}])
+        assert transcript_cli.main(["vad", data, "--media-dir",
+                                    os.path.join(workdir, "media")]) == 0
+        assert json.load(open(data))[0]["speech_activity"]
+
+    def test_existing_regions_are_kept_unless_overwrite(self, workdir):
+        _media(workdir)
+        data = _data(workdir, [{"id": "a", "video_url": "/media/clip.mp4",
+                                "speech_activity": [[0, 1]]}])
+        transcript_cli.main(["vad", data])
+        assert json.load(open(data))[0]["speech_activity"] == [[0, 1]]
+        assert self.calls == []
+        transcript_cli.main(["vad", data, "--overwrite"])
+        assert json.load(open(data))[0]["speech_activity"] == [[1.0, 2.5], [4.0, 6.0]]
+
+    def test_dry_run_writes_nothing(self, workdir):
+        _media(workdir)
+        data = _data(workdir, [{"id": "a", "video_url": "/media/clip.mp4"}])
+        before = open(data).read()
+        assert transcript_cli.main(["vad", data, "--dry-run"]) == 0
+        assert open(data).read() == before
+
+    def test_a_failed_file_is_reported_and_fails_the_run(self, workdir, monkeypatch):
+        _media(workdir)
+        data = _data(workdir, [{"id": "a", "video_url": "/media/clip.mp4"}])
+
+        def broken(path, **o):
+            raise vad.VadError("Could not read audio")
+        monkeypatch.setattr(vad, "speech_regions", broken)
+        assert transcript_cli.main(["vad", data]) == 1
+
+
+def test_silero_backend_refused_without_faster_whisper(workdir, monkeypatch, capsys):
+    monkeypatch.setattr(vad, "silero_available", lambda: False)
+    data = _data(workdir, [{"id": "a"}])
+    assert transcript_cli.main(["vad", data, "--backend", "silero"]) == 1
+    assert "faster-whisper" in capsys.readouterr().err
+
+
+def test_importing_the_cli_loads_no_audio_stack():
+    """The command is on the `potato` entry point; nothing heavy at import."""
+    code = ("import sys, potato.transcript_cli, potato.server_utils.transcripts.vad; "
+            "print(any(m.split('.')[0] in ('faster_whisper', 'sherpa_onnx', 'ctranslate2', "
+            "'onnxruntime') for m in sys.modules))")
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                            cwd=os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+    assert result.stdout.strip() == "False", result.stderr

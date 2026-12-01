@@ -10,7 +10,8 @@ The `trajectory_eval` schema displays each step of an agent's trajectory as a ca
 2. **Classify the error type** from a configurable taxonomy (with optional subtypes)
 3. **Assign severity** with configurable weights
 4. **Write a rationale** explaining the error
-5. View an auto-computed **quality score** based on severity penalties
+5. Optionally **write a note** on any step, right or wrong (`step_notes: always`)
+6. View an auto-computed **quality score** based on severity penalties
 
 ## Configuration
 
@@ -50,7 +51,30 @@ annotation_schemes:
         weight: -10
     show_score: true           # show computed quality score
     max_score: 100             # maximum quality score
+    step_notes: errors         # or "always": a note box on every step
 ```
+
+## Step notes
+
+The rationale box sits in the error panel, which opens only on a step marked
+incorrect or partially correct. Marking the step correct again clears the
+rationale along with the error type and severity. So by default
+(`step_notes: errors`) a correct step has no text box.
+
+With `step_notes: always`, every step also gets a **Note** box below its
+correctness buttons, outside the error panel. Annotators can write a note
+before or after judging the step, and it stays when the step is re-marked,
+including when it is marked correct or its correctness mark is cleared. The note is
+optional: it does not count toward the "steps judged" check that gates Next.
+It is stored as the step's `note`; `rationale` is unchanged, so anything
+reading the rationale still works.
+
+| Value | Free text per step |
+|-------|--------------------|
+| `errors` (default) | `rationale` only, in the error panel of a step marked wrong |
+| `always` | `rationale` as above, plus a `note` on every step |
+
+Any other value is refused when the config loads.
 
 ## Data Format
 
@@ -75,7 +99,8 @@ Annotations are stored as JSON in a hidden input:
 ```json
 {
   "steps": [
-    {"step_index": 0, "correctness": "correct"},
+    {"step_index": 0, "correctness": "correct",
+     "note": "Right result, but it searched twice"},
     {
       "step_index": 1,
       "correctness": "incorrect",
@@ -85,9 +110,14 @@ Annotations are stored as JSON in a hidden input:
       "rationale": "Should have used a more specific selector"
     }
   ],
-  "score": 95
+  "score": 95,
+  "score_complete": true
 }
 ```
+
+`note` appears only with `step_notes: always`, and only on steps that have
+one. `score` is `null` and `score_complete` is `false` while a step is
+unjudged or a step marked wrong has no severity.
 
 ## Why Not `per_turn_ratings`?
 

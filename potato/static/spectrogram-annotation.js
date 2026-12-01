@@ -794,7 +794,10 @@
             var raw = text ? (text.textContent || '').trim() : '';
             if (/^(https?:\/\/|\/)\S+\.(wav|mp3|flac|ogg|m4a|aac|opus|webm)(\?\S*)?$/i.test(raw)) { url = raw; }
         }
-        return url;
+        // A bare `source_field` value such as `call.wav` resolves against the
+        // page and 404s; the server maps the ones under media_directory to
+        // their /media/ URL (instance-fields.js).
+        return (url && window.potatoMediaUrl) ? window.potatoMediaUrl(url) : url;
     }
 
     function build(state) {

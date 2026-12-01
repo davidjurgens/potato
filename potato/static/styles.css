@@ -1169,6 +1169,18 @@ input[type="range"]::-moz-range-thumb {
   gap: 0.25rem;
 }
 
+/* max_selections: "Choose up to N.", and the refusal when a tick goes past it. */
+.shadcn-multiselect-cap {
+  margin: 0 0 0.4rem;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted-foreground);
+}
+
+.shadcn-multiselect-cap.is-refused {
+  color: var(--destructive-text, var(--destructive));
+  font-weight: 500;
+}
+
 .shadcn-multiselect-item {
   display: flex;
   align-items: center;
@@ -5675,6 +5687,110 @@ body > .container-fluid {
 .ranking-up:hover, .ranking-down:hover {
   color: var(--foreground);
 }
+.ranking-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ranking-keys {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+/* top_k: a "Your top N" drop box above the pool of unranked items. */
+.ranking-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.ranking-zone-top {
+  padding: 0.75rem;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+.ranking-zone-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground);
+}
+.ranking-count {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.ranking-empty {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+.ranking-pool {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.ranking-buttons:has(.ranking-add, .ranking-remove, .ranking-tie) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ranking-add, .ranking-remove, .ranking-tie {
+  min-width: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  cursor: pointer;
+}
+.ranking-add:hover, .ranking-remove:hover, .ranking-tie:hover {
+  background: var(--secondary);
+}
+.ranking-add:focus-visible, .ranking-remove:focus-visible, .ranking-tie:focus-visible,
+.ranking-up:focus-visible, .ranking-down:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.ranking-add:disabled, .ranking-remove:disabled, .ranking-tie:disabled,
+.ranking-up:disabled, .ranking-down:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.ranking-tie[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.ranking-tie-mark {
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+.ranking-message {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+.ranking-message:empty {
+  display: none;
+}
+.ranking-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .ranking-item {
+    gap: 0.4rem;
+    padding: 0.5rem;
+  }
+  .ranking-add, .ranking-remove, .ranking-tie {
+    min-width: 1.75rem;
+    padding: 0.2rem 0.4rem;
+  }
+}
 
 /* ==========================================
    Range Slider / Dual-Thumb
@@ -7276,7 +7392,7 @@ body > .container-fluid {
   margin-bottom: 1rem;
   font-size: 0.95rem;
   padding: 0.5rem 0.75rem;
-  background: hsl(var(--muted, 210 40% 96%));
+  background: var(--muted);
   border-radius: 0.375rem;
   display: inline-block;
 }
@@ -7301,10 +7417,10 @@ body > .container-fluid {
 }
 
 .traj-step-card {
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
-  background: hsl(var(--card, 0 0% 100%));
+  background: var(--card);
 }
 
 .traj-step-header {
@@ -7317,7 +7433,7 @@ body > .container-fluid {
 .traj-step-number {
   font-weight: 600;
   font-size: 0.85rem;
-  color: hsl(var(--muted-foreground, 215 16% 47%));
+  color: var(--muted-foreground);
 }
 
 .traj-step-status {
@@ -7359,7 +7475,7 @@ body > .container-fluid {
 
 .traj-correctness-btn {
   padding: 0.35rem 0.75rem;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid var(--border);
   border-radius: 0.375rem;
   background: transparent;
   cursor: pointer;
@@ -7368,7 +7484,7 @@ body > .container-fluid {
 }
 
 .traj-correctness-btn:hover {
-  background: hsl(var(--accent, 210 40% 96%));
+  background: var(--accent);
 }
 
 .traj-correctness-btn.selected {
@@ -7396,7 +7512,7 @@ body > .container-fluid {
 .traj-error-details {
   margin-top: 0.5rem;
   padding: 0.75rem;
-  border-top: 1px solid hsl(var(--border, 214 32% 91%));
+  border-top: 1px solid var(--border);
 }
 
 .traj-field {
@@ -7408,13 +7524,13 @@ body > .container-fluid {
   font-size: 0.8rem;
   font-weight: 500;
   margin-bottom: 0.25rem;
-  color: hsl(var(--muted-foreground, 215 16% 47%));
+  color: var(--muted-foreground);
 }
 
 .traj-error-type {
   width: 100%;
   padding: 0.35rem;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid var(--border);
   border-radius: 0.375rem;
   font-size: 0.85rem;
 }
@@ -7433,10 +7549,11 @@ body > .container-fluid {
   cursor: pointer;
 }
 
-.traj-rationale {
+.traj-rationale,
+.traj-note {
   width: 100%;
   padding: 0.35rem;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid var(--border);
   border-radius: 0.375rem;
   font-size: 0.85rem;
   resize: vertical;
@@ -7444,7 +7561,7 @@ body > .container-fluid {
 }
 
 .traj-no-steps {
-  color: hsl(var(--muted-foreground, 215 16% 47%));
+  color: var(--muted-foreground);
   font-style: italic;
   padding: 1rem;
   text-align: center;
@@ -7452,7 +7569,7 @@ body > .container-fluid {
 
 .traj-step-thought {
   font-size: 0.82rem;
-  color: hsl(var(--muted-foreground, 215 16% 47%));
+  color: var(--muted-foreground);
   margin-bottom: 0.5rem;
   line-height: 1.4;
   white-space: pre-wrap;
@@ -7469,7 +7586,7 @@ body > .container-fluid {
 .pairwise-multi-dimension .pairwise-dimension-row {
   margin-bottom: 1rem;
   padding: 0.75rem;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
 }
 
@@ -7481,7 +7598,7 @@ body > .container-fluid {
 
 .pairwise-dimension-description {
   font-size: 0.8rem;
-  color: hsl(var(--muted-foreground, 215 16% 47%));
+  color: var(--muted-foreground);
   margin-bottom: 0.5rem;
 }
 
@@ -7505,9 +7622,9 @@ body > .container-fluid {
 .pairwise-justification {
   margin-top: 1rem;
   padding: 0.75rem;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
-  background: hsl(var(--muted, 210 40% 96%) / 0.5);
+  background: color-mix(in srgb, var(--muted) 50%, transparent);
 }
 
 .pairwise-justification-title {
@@ -7535,7 +7652,7 @@ body > .container-fluid {
   width: 100%;
   min-height: 3rem;
   padding: 0.5rem;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid var(--border);
   border-radius: 0.375rem;
   font-size: 0.85rem;
   resize: vertical;
@@ -7544,7 +7661,7 @@ body > .container-fluid {
 
 .pairwise-rationale-counter {
   font-size: var(--text-xs);
-  color: hsl(var(--muted-foreground, 215 16% 47%));
+  color: var(--muted-foreground);
   margin-top: 0.25rem;
 }
 

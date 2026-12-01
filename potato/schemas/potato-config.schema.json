@@ -1121,6 +1121,10 @@
             "description": "Annotation type, as registered in the schema registry.",
             "oneOf": [
               {
+                "const": "affect_grid",
+                "description": "Two-dimensional pad (e.g. valence by arousal) rated with one marker, optionally traced continuously while audio or video plays"
+              },
+              {
                 "const": "agent_interaction_graph",
                 "description": "Clickable agent-interaction graph: mark critical-path nodes + flag problematic edges"
               },
@@ -1466,6 +1470,7 @@
           "carry_over": {},
           "cell_labels": {},
           "center": {},
+          "center_marker": {},
           "cf_verdicts": {},
           "channel_scope": {},
           "channels": {},
@@ -1480,6 +1485,7 @@
           "comment_categories": {},
           "condition_field": {},
           "contention_labels": {},
+          "continuous": {},
           "controls": {},
           "coord_space": {},
           "coordinate_order": {},
@@ -1497,6 +1503,7 @@
             "description": "Prompt shown to the annotator.",
             "type": "string"
           },
+          "description_fit": {},
           "design": {},
           "dimensions": {},
           "display_config": {},
@@ -1535,6 +1542,7 @@
           "freeform_brush_size": {},
           "freeform_simplify": {},
           "gloss_field": {},
+          "grid_lines": {},
           "groups": {},
           "has_free_response": {},
           "height": {},
@@ -1655,6 +1663,8 @@
           "placeholder": {},
           "playback_rate_control": {},
           "point_budget": {},
+          "point_fade_frames": {},
+          "point_marks": {},
           "point_size": {},
           "pre_annotations": {},
           "preannotation_field": {},
@@ -1671,6 +1681,7 @@
           "projection": {},
           "prompt_field": {},
           "propagation": {},
+          "quadrant_labels": {},
           "quality_scale": {},
           "question": {},
           "question_field": {},
@@ -1718,6 +1729,7 @@
           "series_shown": {},
           "session_level": {},
           "severities": {},
+          "shape": {},
           "show_char_count": {},
           "show_codes": {},
           "show_diff": {},
@@ -1725,6 +1737,7 @@
           "show_edit_distance": {},
           "show_identifiers": {},
           "show_labels": {},
+          "show_names": {},
           "show_none_option": {},
           "show_overall": {},
           "show_progress": {},
@@ -1751,10 +1764,12 @@
           "speaker_key": {},
           "spectrogram": {},
           "spectrogram_options": {},
+          "speech_activity_key": {},
           "stage_layout": {},
           "stages": {},
           "starting_value": {},
           "step": {},
+          "step_notes": {},
           "step_text_key": {},
           "steps_key": {},
           "stimuli_field": {},
@@ -1784,6 +1799,7 @@
           "tooltip": {},
           "tooltip_file": {},
           "tooltips": {},
+          "top_k": {},
           "total": {},
           "total_points": {},
           "tracking_options": {},
@@ -1813,6 +1829,8 @@
           "waveform": {},
           "window_presets": {},
           "worst_description": {},
+          "x_axis": {},
+          "y_axis": {},
           "zoom": {},
           "zoom_enabled": {}
         },
@@ -1825,6 +1843,42 @@
       },
       "type": "array",
       "x-potato-examples": {
+        "affect_grid": {
+          "scheme": {
+            "annotation_type": "affect_grid",
+            "center_marker": "Neutral",
+            "description": "How does this sentence feel?",
+            "grid_lines": 4,
+            "label_requirement": {
+              "required": true
+            },
+            "name": "affect",
+            "quadrant_labels": {
+              "bottom_left": "Sad",
+              "bottom_right": "Relaxed",
+              "top_left": "Tense",
+              "top_right": "Elated"
+            },
+            "shape": "circle",
+            "x_axis": {
+              "label": "Valence",
+              "max": 1,
+              "max_label": "Pleasant",
+              "min": -1,
+              "min_label": "Unpleasant",
+              "name": "valence"
+            },
+            "y_axis": {
+              "label": "Arousal",
+              "max": 1,
+              "max_label": "Excited",
+              "min": -1,
+              "min_label": "Calm",
+              "name": "arousal"
+            }
+          },
+          "source": "examples/classification/affect-grid/config.yaml"
+        },
         "agent_interaction_graph": {
           "scheme": {
             "agent_key": "agent",

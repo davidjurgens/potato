@@ -576,7 +576,17 @@ class AdjudicationManager:
         """Convert span annotation data to serializable list."""
         spans = []
         for key, value in span_data.items():
-            if hasattr(key, 'get_schema'):
+            entry = key.to_dict() if callable(getattr(key, 'to_dict', None)) else None
+            if isinstance(entry, dict):
+                # The stored span's own serialization, so the adjudicator sees
+                # everything the annotator set: its other parts, its entity
+                # link and its attributes. A hand-picked subset dropped all
+                # three. `target_field` stays present (None when unset), as
+                # the adjudication page reads it on every span.
+                entry.setdefault("target_field", None)
+                entry.setdefault("title", "")
+                spans.append(entry)
+            elif hasattr(key, 'get_schema'):
                 spans.append({
                     "schema": key.get_schema(),
                     "name": key.get_name(),

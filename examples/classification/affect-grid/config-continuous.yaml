@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# Affect grid, traced while the audio plays
+#
+# The annotator places the marker, presses play, and keeps the marker on how
+# the recording feels as it goes. The position is sampled ten times a second
+# of playback into a (time, valence, arousal) trace; the final position is
+# the item's answer. Sampling stops while the audio is paused, and playing a
+# stretch again replaces what was recorded for it the first time.
+#
+# The recordings are the two consultation clips from
+# examples/audio/segment-questions (media_directory points there).
+#
+# Run from the repo root:
+#   python potato/flask_server.py start examples/classification/affect-grid/config-continuous.yaml -p 8000
+#
+# Export the traces:
+#   python -m potato.export --config examples/classification/affect-grid/config-continuous.yaml --format affect_trace --output affect_out/
+
+annotation_task_name: Affect Grid (continuous, audio)
+task_dir: .
+output_annotation_dir: annotation_output/affect-grid-continuous/
+export_annotation_format: jsonl
+media_directory: ../../audio/segment-questions/media
+
+data_files:
+  - data/affect-grid-audio.json
+
+item_properties:
+  id_key: id
+  text_key: notes
+
+user_config:
+  allow_all_users: true
+  users: []
+
+instance_display:
+  fields:
+    - key: audio_url
+      type: audio
+      label: Recording
+      display_options:
+        controls: true
+    - key: notes
+      type: text
+      label: Notes
+
+annotation_schemes:
+  - annotation_type: affect_grid
+    name: affect_trace
+    description: "Keep the marker on how the speaker sounds while the recording plays."
+    shape: circle
+    center_marker: true
+    continuous:
+      display_field: audio_url
+      sample_hz: 10
+    label_requirement:
+      required: true

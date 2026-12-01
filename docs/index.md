@@ -55,7 +55,7 @@ Generated, machine-checkable specs built from the running code — prefer these
 over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
-- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 80 annotation types and 31 display types
+- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 81 annotation types and 31 display types
 - [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 573 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
@@ -96,6 +96,7 @@ over prose when writing a config or calling the API.
 - [Range Slider](annotation-types/measurement/range_slider.md) - Dual-thumb slider for selecting an acceptable min-max range
 - [Hierarchical Multi-Label Selection](annotation-types/structured/hierarchical_multiselect.md) - Select labels from an expandable tree taxonomy
 - [Visual Analog Scale (VAS)](annotation-types/measurement/vas.md) - Continuous analog scale for fine-grained magnitude estimation
+- [Affect Grid](annotation-types/measurement/affect_grid.md) - Valence and arousal (or any two axes) on one pad, optionally traced while audio or video plays
 - [Sensitive Questions](annotation-types/measurement/sensitive_questions.md) - List experiments and randomized response, with prevalence estimates in the export
 - [Vocabulary Tests (LexTALE)](annotation-types/measurement/vocabulary_test.md) - Word/nonword decision scored per participant
 - [Price Lists](annotation-types/measurement/price_list.md), [BDM Bids](annotation-types/measurement/bdm.md) and [Belief Elicitation](annotation-types/measurement/belief_elicitation.md) - Incentive-compatible elicitation; see [Incentive Payments](advanced/incentives.md)

@@ -59,6 +59,14 @@ annotation_schemes:
 ]
 ```
 
+The video can also be a local file. Put it in the task's `media_directory`
+(`media/` by default) and give its name relative to that directory, such as
+`"video_url": "clip.mp4"` or `"clips/clip.mp4"`. Potato serves it at
+`/media/clip.mp4`; writing `/media/clip.mp4` yourself works as well. The name
+can be in `source_field` or the item text. `audio_annotation` and
+`image_annotation` read local files the same way, and `spectrogram_annotation`
+and `tiered_annotation` do when the name is in `source_field`.
+
 ### Running the Example
 
 ```bash
@@ -84,7 +92,11 @@ Then open http://localhost:8000 in your browser.
 | `mode` | string | `"segment"` | Annotation mode (see Annotation Modes) |
 | `min_segments` | integer | `0` | Fewest segments the annotator must mark. Blocks Next until they have, and says how many are still missing. Needs `label_requirement.required: true` to take effect. |
 | `max_segments` | integer | `null` | Maximum allowed segments (null = unlimited) |
-| `segment_schemes` | list | `[]` | Per-segment annotation schemes (see [Per-segment questions](#per-segment-questions)). Read only when `mode: combined`. |
+| `segment_schemes` | list | `[]` | Per-segment annotation schemes (see [Per-segment questions](#per-segment-questions)). Read in `segment` and `combined` mode. |
+| `point_marks` | boolean | `false` | Frame classifications and keyframes are placed by clicking the video, and store where on the picture they apply. `frame`, `keyframe` and `combined` mode. See [Points on frames](#points-on-frames) |
+| `point_fade_frames` | integer | `5` | Frames before and after its own on which a point stays drawn, fading out |
+| `speech_activity_key` | string | none | Item field holding `[[start, end], ...]` speech regions in seconds, drawn as shaded bands on the timeline. `segment` and `combined` mode. See [Audio description](#audio-description) |
+| `description_fit` | mapping | none | Compares how long a segment's description takes to say with how long the segment lasts. See [Audio description](#audio-description) |
 | `timeline_height` | integer | `70` | Height of timeline in pixels |
 | `overview_height` | integer | `40` | Height of overview bar in pixels |
 | `zoom_enabled` | boolean | `true` | Enable timeline zoom controls |
@@ -132,6 +144,8 @@ For classifying individual frames.
 - Use `,` and `.` to step through frames
 - Use `C` or the "Classify Frame" button to classify the current frame
 - Select a label before classifying
+- With `point_marks: true`, click the video instead: each click puts a labelled
+  point on the current frame (see [Points on frames](#points-on-frames))
 
 ### Keyframe Mode (`keyframe`)
 
@@ -139,6 +153,8 @@ For marking important moments in the video.
 
 - Use `K` to mark the current position as a keyframe
 - Keyframes can have labels and optional notes
+- With `point_marks: true`, a click on the video marks the keyframe and records
+  the point clicked
 
 ### Tracking Mode (`tracking`)
 
@@ -156,6 +172,7 @@ For object tracking across video frames with keyframe-based bounding box annotat
 |-------|------|---------|-------------|
 | `tracking_options.interpolation` | string | `"linear"` | How a new track fills frames between keyframes: `linear`, `cubic` (Catmull-Rom) or `constant` (hold the last keyframe) |
 | `tracking_options.auto_advance_frames` | integer | `0` | Frames to step forward after you draw a box, so the next keyframe is one drag away. `0` stays on the frame |
+| `tracking_options.tools` | list | `[bbox]` | What a track can be: `bbox`, `point`, or both. With both, a Box / Point switch appears beside **+ Track**. See [Point tracks](#point-tracks) |
 | `attributes` | list | none | Typed fields for each track (occlusion, ...), edited in a panel under the track list; `per_keyframe: true` lets one change along the track. See [Per-Object Attributes](object_attributes.md) |
 
 **Model-assisted tracking**
@@ -202,6 +219,7 @@ A track is not always a box.
 | Box | Interpolated, by the method above |
 | Polygon | Interpolated by **arc-length resampling** (see below) |
 | Mask | **Held** from the nearest keyframe, and marked as held |
+| Point | Moves in a straight line (`cubic` is treated as `linear`; `constant` holds). See [Point tracks](#point-tracks) |
 
 Polygon tracks cannot simply interpolate vertex-to-vertex. Two outlines of the
 same object rarely have the same vertex count, and even when they do, an
@@ -379,8 +397,8 @@ Enables all annotation types in one interface.
 
 #### Per-segment questions
 
-In `combined` mode, `segment_schemes` asks the annotator a set of questions
-about each segment. The annotator marks a segment, selects it, and answers the
+In `segment` and `combined` mode, `segment_schemes` asks the annotator a set of
+questions about each segment. The annotator marks a segment, selects it, and answers the
 questions in the panel that opens for it:
 
 ```yaml
@@ -402,8 +420,8 @@ annotation_schemes:
         labels: ["people", "text on screen", "animals"]
 ```
 
-`segment_schemes` is read only when `mode` is `combined`. In the other modes
-the validator still accepts it, but no questions appear.
+`segment_schemes` is read in `segment` and `combined` mode. In `frame`,
+`keyframe` and `tracking` mode there are no segments, so no questions appear.
 
 Each entry is an ordinary annotation scheme, rendered by the same generator as
 a top-level one, so any annotation type works inside a segment. Media types
@@ -421,6 +439,205 @@ segment, keyed by the sub-scheme's `name`:
 As with [audio segment questions](audio_annotation.md), keybindings are not
 bound to segment fields, and `label_requirement` is not enforced on a
 sub-scheme. Use `min_segments` to require segments.
+
+## Points on frames
+
+Some tasks need to say where on a frame something is, as well as when. A
+deepfake reviewer clicks the blur at the jawline on frame 212; a gaze study
+marks what a speaker looks at. `point_marks: true` adds that to frame and
+keyframe annotation.
+
+```yaml
+annotation_schemes:
+  - annotation_type: video_annotation
+    name: artifacts
+    description: "Click each visible manipulation artifact"
+    mode: frame
+    point_marks: true
+    point_fade_frames: 5
+    labels:
+      - name: blur
+        color: "#FF6B6B"
+      - name: warping
+        color: "#4ECDC4"
+```
+
+**Marking points**
+
+- In `frame` mode, pick a label and click the video. The point goes on the
+  current frame with that label. A frame can hold several points.
+- In `keyframe` mode the same click marks a keyframe at that spot.
+- In `combined` mode a click on the video draws a track, so press `C` (frame
+  point) or `K` (keyframe point), or use the toolbar button, and then click.
+  `Escape` cancels.
+- `C` and `K` never make a mark without a click when `point_marks` is on.
+- Click a point to select it, and press `Delete` to remove it. Its row in the
+  annotation list is selected too.
+- A point is drawn filled on its own frame. On the `point_fade_frames` frames
+  either side it is drawn hollow and fades out, so you can see what you marked
+  while you step through the clip.
+- Each point also gets a marker on the timeline, as frame classifications
+  already do.
+
+Clicks on the black bars beside a letterboxed picture are ignored.
+
+**Stored values.** Each point is stored as `x` and `y`, fractions of the video
+picture from its top-left corner (the same convention as the image `landmark`
+tool), so the window size does not change them. In `frame` mode there is one
+entry per point in `frame_annotations`, keyed by the point's own id. In
+`keyframe` mode each keyframe gets `x` and `y`:
+
+```json
+{
+  "frame_annotations": {
+    "frame_212_k3x9q1_4": {"id": "frame_212_k3x9q1_4", "frame": 212,
+                           "time": 7.07, "label": "blur", "x": 0.41, "y": 0.63}
+  },
+  "keyframes": [
+    {"id": "keyframe_k3x9q1_5", "frame": 230, "time": 7.67, "label": "warping",
+     "x": 0.52, "y": 0.31}
+  ]
+}
+```
+
+Without `point_marks`, `frame_annotations` stays keyed by frame number with
+one label per frame, as before.
+
+### Point tracks
+
+To follow a point across frames, use a track. Add `point` to
+`tracking_options.tools`:
+
+```yaml
+annotation_schemes:
+  - annotation_type: video_annotation
+    name: gaze
+    description: "Follow the gaze target"
+    mode: tracking
+    labels:
+      - name: target
+        color: "#45B7D1"
+    tracking_options:
+      tools: [bbox, point]
+      interpolation: linear
+```
+
+With both tools a Box / Point switch appears next to **+ Track**. With
+`tools: [point]` every track is a point track. Create a track, click the
+object, step forward and click it again. Between keyframes the point moves in
+a straight line and is drawn hollow; keyframes are drawn filled. Drag a
+keyframe point to move it, or click near an interpolated point to pin a
+keyframe there. A track holds one kind of shape: a box track refuses points
+and a point track refuses boxes, with a message under the toolbar. **Track
+forward** (SAM 2) starts from a box, so it does not apply to point tracks.
+
+A point keyframe is stored as fractions of the picture, with no pixel box:
+
+```json
+{"frame": 30, "time": 1.0, "type": "point", "xNorm": 0.44, "yNorm": 0.27}
+```
+
+### Exporting points
+
+The `video_points` export writes every frame point, keyframe point and
+point-track keyframe:
+
+```bash
+python -m potato.export --config config.yaml --format video_points --output ./points
+```
+
+`video_points.json` and `video_points.csv` have one row per point with
+`instance_id`, `user_id`, `schema`, `source` (`frame`, `keyframe` or `track`),
+`mark_id`, `frame`, `time`, `x`, `y`, `label`, `keyframe` and `media`. Add
+`--option interpolate=true` to get a track row on every frame between its
+first and last keyframe, worked out as the page draws it, with `keyframe`
+false on those rows.
+
+MOT holds boxes only. The `mot` export leaves points out and says how many it
+left out.
+
+### Agreement on points
+
+A point has no area, so overlap measures do not apply. The agreement report
+gives a video scheme with points a `points` group, with `marks` and `tracks`
+parts, each giving the **distance** between paired points in fractions of the
+picture: `mean_pairwise_distance`, `median_pairwise_distance`,
+`n_pairs_compared`, and `n_unmatched` for points nobody else marked. 0 means
+the same spot. Two marks can pair when they have the same label and lie
+within `point_fade_frames` frames of each other (`tolerance_frames` in the
+report). Two point tracks can pair when they have the same label and their
+frame spans overlap, and their distance is the mean over the shared frames.
+Pairs are chosen to give the least total distance.
+
+### Predictions
+
+A `predictions_file` can suggest points. For a point track, give keyframes as
+`{"frame": 30, "type": "point", "xNorm": 0.44, "yNorm": 0.27}`. For a scheme
+with `point_marks`, give `frame_annotations` and `keyframes` as lists of
+`{"frame": 212, "x": 0.41, "y": 0.63, "label": "blur"}`. A point off the
+picture (outside 0 to 1), with a label the scheme does not have, or of a kind
+the mode does not make, is left out with a warning, and so is a track that
+mixes boxes and points.
+
+## Audio description
+
+Audio description is written into the gaps between dialogue, and each
+description has to be short enough to say in its gap. Two options help with
+both, in `segment` and `combined` mode.
+
+```yaml
+annotation_schemes:
+  - annotation_type: video_annotation
+    name: description
+    description: "Describe what happens in each gap"
+    mode: segment
+    labels:
+      - name: AD
+    label_requirement:
+      required: true
+    speech_activity_key: speech_activity
+    segment_schemes:
+      - annotation_type: text
+        name: text
+        description: "Description"
+    description_fit:
+      scheme: text
+      words_per_second: 2.5
+      block_on_overflow: true
+```
+
+**The speech lane.** `speech_activity_key` names an item field holding the
+speech regions as `[[start, end], ...]` in seconds (`{"start", "end"}` objects
+work too). They are drawn as grey bands on the timeline, which cannot be
+selected or moved. Double-click a gap between bands to make a segment that
+fills it; the segment is selected so you can write the description straight
+away. A double-click on a band does nothing. An item without the field gets a
+note under the timeline. The lane needs the timeline, which needs an audio
+track the browser can decode.
+
+To fill the field, run `potato transcripts vad` over the data file (see
+[Finding speech](transcript_formats.md#finding-speech-potato-transcripts-vad)):
+
+```bash
+potato transcripts vad data/films.json --media-dir ./media
+```
+
+**The fit check.** `description_fit.scheme` names a `text` question in
+`segment_schemes`. The panel for the selected segment shows the word count,
+how long that takes to say at `words_per_second` (2.5 by default, about 150
+words a minute), and the segment's length, and marks it red when the text
+does not fit. Each segment in the annotation list also gets a badge such as
+`4.8/3.0 s (too long)`. By default this is a warning. With
+`block_on_overflow: true`, Next is blocked until every description fits, and
+the page says how many do not. Blocking needs `label_requirement: {required:
+true}` on the scheme, as `min_segments` does, because the page checks only
+required questions before Next; the config is refused without it.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `description_fit.scheme` | string | required | The `text` question in `segment_schemes` holding the description |
+| `description_fit.words_per_second` | number | `2.5` | Speaking rate used for the estimate |
+| `description_fit.block_on_overflow` | boolean | `false` | Block Next while a description is too long for its segment. Needs `label_requirement.required: true` |
 
 ## Showing and Hiding Classes
 
@@ -448,7 +665,8 @@ Nothing needs to be configured; the toggles appear automatically.
 | `]` | Set segment end |
 | `Enter` | Create segment |
 | `K` | Mark keyframe (keyframe/combined mode) |
-| `C` | Classify current frame (frame/combined mode) |
+| `C` | Classify current frame (frame/combined mode). With `point_marks`, the next click on the video places the point |
+| `Escape` | Cancel a frame or keyframe point that `C` or `K` started (combined mode) |
 | `Delete` | Delete selected annotation |
 | `+` | Zoom in on timeline |
 | `-` | Zoom out on timeline |

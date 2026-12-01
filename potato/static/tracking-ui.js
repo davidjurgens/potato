@@ -10,6 +10,9 @@
  * - Moving boxes (drag)
  * - Resizing boxes (corner handles)
  * - Deleting keyframes (Delete key)
+ * - Point tracks (`tracking_options.tools: [bbox, point]`): a click places a
+ *   point keyframe, stored as `xNorm`/`yNorm` fractions of the picture; a
+ *   drag moves it
  */
 
 (function() {
@@ -17,6 +20,73 @@
 
     var HANDLE_SIZE = 10;  // Size of resize handles
     var HANDLE_HIT_RADIUS = 12;  // Hit detection radius (larger for easier grabbing)
+    var POINT_RADIUS = 6;  // Drawn radius of a point, canvas pixels
+    var POINT_HIT_RADIUS = 10;  // How near a click must land to pick a point
+
+    /**
+     * Draw one point marker. Shared with the frame/keyframe point marks in
+     * video-annotation.js, so a point reads the same whichever mode made it.
+     *
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {number} x - canvas pixels
+     * @param {number} y - canvas pixels
+     * @param {Object} opts - {color, label, filled, selected, alpha}
+     */
+    function drawPoint(ctx, x, y, opts) {
+        opts = opts || {};
+        var color = opts.color || '#FF6B6B';
+        ctx.save();
+        ctx.globalAlpha = opts.alpha === undefined ? 1 : opts.alpha;
+        ctx.setLineDash([]);
+        // A dark ring under the colour keeps the point visible on a light and
+        // on a dark picture alike.
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.beginPath();
+        ctx.arc(x, y, POINT_RADIUS, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        if (opts.filled) {
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+        if (opts.selected) {
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(x, y, POINT_RADIUS + 4, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        if (opts.label) {
+            ctx.font = '11px Arial';
+            var width = ctx.measureText(opts.label).width;
+            ctx.fillStyle = opts.selected ? '#FFD700' : color;
+            ctx.fillRect(x + POINT_RADIUS + 3, y - 8, width + 6, 16);
+            ctx.fillStyle = opts.selected ? '#000' : '#fff';
+            ctx.fillText(opts.label, x + POINT_RADIUS + 6, y + 4);
+        }
+        ctx.restore();
+    }
+
+    /** Fractions of the picture -> canvas pixels, given videoContentRect(). */
+    function normToCanvas(content, xNorm, yNorm) {
+        return { x: content.left + xNorm * content.width,
+                 y: content.top + yNorm * content.height };
+    }
+
+    /**
+     * Canvas pixels -> fractions of the picture, or null when the click
+     * landed on the letterbox bars beside it rather than on the picture.
+     */
+    function canvasToNorm(content, x, y) {
+        if (!content || !content.width || !content.height) return null;
+        var xNorm = (x - content.left) / content.width;
+        var yNorm = (y - content.top) / content.height;
+        if (xNorm < 0 || xNorm > 1 || yNorm < 0 || yNorm > 1) return null;
+        return { xNorm: xNorm, yNorm: yNorm };
+    }
 
     class TrackingUIManager {
         /**
@@ -42,6 +112,16 @@
             // manager can save them. It was missing: tracks lived only here
             // and nothing ever put them in the saved annotation.
             this.onChange = options.onChange || null;
+            // Asked before the canvas stops taking clicks for want of an
+            // active track (combined mode's armed frame/keyframe points).
+            this.wantsPointer = options.wantsPointer || null;
+            // Called with the 2D context after each redraw, for anything else
+            // that draws on this canvas.
+            this.afterRender = options.afterRender || null;
+            // tracking_options.tools: what a click or drag on the video makes.
+            this.tools = (Array.isArray(this.config.tools) && this.config.tools.length)
+                ? this.config.tools.slice() : ['bbox'];
+            this.tool = this.tools[0];
             // Per-track attributes (schemas/object_attributes.py), edited in
             // the panel the generator renders under the track list.
             this.attributeDefs = Array.isArray(this.config.attributes) ? this.config.attributes : [];
@@ -102,11 +182,39 @@
         }
 
         /**
+         * Pick what a click on the video draws: 'bbox' or 'point'. Only the
+         * tools the scheme allows.
+         */
+        setTool(tool) {
+            if (this.tools.indexOf(tool) === -1) return false;
+            this.tool = tool;
+            if (this.canvas) this.canvas.dataset.tool = tool;
+            return true;
+        }
+
+        /**
+         * The kind a track already holds ('bbox', 'point', ...), or null for
+         * a track with no keyframes yet.
+         */
+        _trackKind(track) {
+            var engine = window.TrackingInterpolationEngine;
+            return engine && track ? engine.getTrackKind(track) : null;
+        }
+
+        /**
+         * Add a point keyframe to the active track at the current frame.
+         * Coordinates are fractions of the video picture.
+         */
+        addPointKeyframe(xNorm, yNorm, atFrame) {
+            this.addShapeKeyframe({ type: 'point', xNorm: xNorm, yNorm: yNorm }, atFrame);
+        }
+
+        /**
          * Update canvas pointer-events based on active track.
          */
         _updateCanvasPointerEvents() {
             if (this.canvas) {
-                if (this.activeTrackId) {
+                if (this.activeTrackId || (this.wantsPointer && this.wantsPointer())) {
                     this.canvas.classList.remove('no-active-track');
                     this.canvas.style.pointerEvents = 'auto';
                 } else {
@@ -170,6 +278,10 @@
             if (shape.bbox) keyframe.bbox = shape.bbox;
             if (shape.points) keyframe.points = shape.points;
             if (shape.rle) keyframe.rle = shape.rle;
+            if (keyframe.type === 'point') {
+                keyframe.xNorm = shape.xNorm;
+                keyframe.yNorm = shape.yNorm;
+            }
             var previousKeyframe = track.keyframes[frame];
             if (previousKeyframe && previousKeyframe.attributes) {
                 keyframe.attributes = previousKeyframe.attributes;
@@ -221,6 +333,12 @@
             var track = this.tracks[this.activeTrackId];
             var frame = this._getCurrentFrame();
             var keyframe = track && track.keyframes[frame];
+            if (keyframe && keyframe.type === 'point') {
+                this._propagationStatus(
+                    'Tracking forward starts from a box. Draw a box track to '
+                    + 'use it.', 'warn');
+                return null;
+            }
             if (!keyframe || !keyframe.bbox) {
                 this._propagationStatus(
                     'Draw the object on this frame first — propagation needs '
@@ -671,6 +789,22 @@
                                 this.selectedKeyframe.trackId === trackId &&
                                 this.selectedKeyframe.frame === currentFrame;
 
+                if (shape.type === 'point') {
+                    var content = this.videoContentRect();
+                    if (content) {
+                        var at = normToCanvas(content, shape.xNorm, shape.yNorm);
+                        // Filled on a keyframe, hollow where interpolated, so
+                        // the annotator can tell what they placed from what
+                        // was worked out between their clicks.
+                        drawPoint(this.ctx, at.x, at.y, {
+                            color: track.color, label: track.label,
+                            filled: isKeyframe, selected: isSelected,
+                            alpha: isActive || isSelected ? 1 : 0.8,
+                        });
+                    }
+                    continue;
+                }
+
                 if (shape.type === 'polygon' && shape.points) {
                     this._drawPolygon(shape.points, track.color, track.label,
                                       isActive, isSelected);
@@ -704,6 +838,12 @@
             // The panel shows values at this frame when they can change per
             // keyframe; it re-renders only when the frame changed.
             if (this._hasKeyframeAttributes()) this._renderAttributePanel();
+
+            if (this.afterRender) {
+                try { this.afterRender(this.ctx); } catch (e) {
+                    console.error('[Tracking] afterRender failed', e);
+                }
+            }
         }
 
         /**
@@ -1090,6 +1230,29 @@
             return null;
         }
 
+        /**
+         * The point keyframe under (x, y) on this frame, nearest first, or
+         * null. Only keyframes: a click by an interpolated point places a
+         * keyframe there instead, which is the same as moving it.
+         */
+        _findPointAt(x, y) {
+            var content = this.videoContentRect();
+            if (!content) return null;
+            var currentFrame = this._getCurrentFrame();
+            var best = null;
+            for (var trackId in this.tracks) {
+                var kf = (this.tracks[trackId].keyframes || {})[currentFrame];
+                if (!kf || kf.type !== 'point') continue;
+                var at = normToCanvas(content, kf.xNorm, kf.yNorm);
+                var d = Math.hypot(at.x - x, at.y - y);
+                if (d <= POINT_HIT_RADIUS && (!best || d < best.distance
+                        || (d === best.distance && trackId === this.activeTrackId))) {
+                    best = { trackId: trackId, frame: currentFrame, distance: d };
+                }
+            }
+            return best;
+        }
+
         _findBboxAtPoint(x, y) {
             var currentFrame = this._getCurrentFrame();
 
@@ -1098,7 +1261,7 @@
                 var track = this.tracks[this.activeTrackId];
                 if (track && track.keyframes[currentFrame]) {
                     var bbox = track.keyframes[currentFrame].bbox;
-                    if (this._hitTestBbox(x, y, bbox)) {
+                    if (bbox && this._hitTestBbox(x, y, bbox)) {
                         return { trackId: this.activeTrackId, frame: currentFrame, bbox: bbox };
                     }
                 }
@@ -1110,7 +1273,7 @@
                 var track = this.tracks[trackId];
                 if (track.keyframes[currentFrame]) {
                     var bbox = track.keyframes[currentFrame].bbox;
-                    if (this._hitTestBbox(x, y, bbox)) {
+                    if (bbox && this._hitTestBbox(x, y, bbox)) {
                         return { trackId: trackId, frame: currentFrame, bbox: bbox };
                     }
                 }
@@ -1145,10 +1308,51 @@
                 var y = coords.y;
                 var currentFrame = self._getCurrentFrame();
 
+                // A point keyframe under the click: select it, and a drag
+                // moves it. Checked before boxes so a point inside a box can
+                // still be picked.
+                var pointHit = self._findPointAt(x, y);
+                if (pointHit) {
+                    var hitKf = self.tracks[pointHit.trackId].keyframes[pointHit.frame];
+                    self.selectedKeyframe = { trackId: pointHit.trackId, frame: pointHit.frame };
+                    self.activeTrackId = pointHit.trackId;
+                    self._updateCanvasPointerEvents();
+                    self._renderTrackPanel();
+                    self.mode = 'moving-point';
+                    self.originalPoint = { xNorm: hitKf.xNorm, yNorm: hitKf.yNorm };
+                    self.renderOverlay();
+                    return;
+                }
+
+                var activeTrack = self.tracks[self.activeTrackId];
+                var kind = self._trackKind(activeTrack);
+                if (self.tool === 'point') {
+                    if (kind && kind !== 'point') {
+                        self._propagationStatus('This track holds boxes. Start a new '
+                            + 'track (+ Track) for points.', 'warn');
+                        return;
+                    }
+                    var norm = canvasToNorm(self.videoContentRect(), x, y);
+                    if (!norm) {
+                        self._propagationStatus('Click on the picture itself, not the '
+                            + 'bars beside it.', 'warn');
+                        return;
+                    }
+                    self.addPointKeyframe(norm.xNorm, norm.yNorm);
+                    self._autoAdvance();
+                    return;
+                }
+                if (kind === 'point') {
+                    self._propagationStatus('This track holds points. Pick the Point '
+                        + 'tool, or start a new track for boxes.', 'warn');
+                    return;
+                }
+
                 // Check if clicking on a resize handle of selected keyframe
                 if (self.selectedKeyframe && self.selectedKeyframe.frame === currentFrame) {
                     var track = self.tracks[self.selectedKeyframe.trackId];
-                    if (track && track.keyframes[currentFrame]) {
+                    if (track && track.keyframes[currentFrame]
+                            && track.keyframes[currentFrame].bbox) {
                         var bbox = track.keyframes[currentFrame].bbox;
                         var handle = self._hitTestHandle(x, y, bbox);
                         if (handle) {
@@ -1196,6 +1400,18 @@
                 if (self.mode === 'drawing') {
                     self.drawCurrent = { x: x, y: y };
                     self.renderOverlay();
+                } else if (self.mode === 'moving-point' && self.selectedKeyframe) {
+                    var moving = (self.tracks[self.selectedKeyframe.trackId] || {}).keyframes;
+                    var kfMove = moving && moving[self.selectedKeyframe.frame];
+                    var content = self.videoContentRect();
+                    if (kfMove && content) {
+                        // Kept on the picture: a point dragged past its edge
+                        // stops there rather than leaving the frame.
+                        kfMove.xNorm = Math.min(1, Math.max(0, (x - content.left) / content.width));
+                        kfMove.yNorm = Math.min(1, Math.max(0, (y - content.top) / content.height));
+                        self.pointMoved = true;
+                        self.renderOverlay();
+                    }
                 } else if (self.mode === 'moving' && self.selectedKeyframe) {
                     // Move the bbox
                     var track = self.tracks[self.selectedKeyframe.trackId];
@@ -1219,7 +1435,8 @@
                 var y = coords.y;
 
                 // A drag or resize edits a keyframe in place; it is saved here.
-                var edited = self.mode === 'moving' || self.mode === 'resizing';
+                var edited = self.mode === 'moving' || self.mode === 'resizing'
+                    || (self.mode === 'moving-point' && self.pointMoved);
                 if (self.mode === 'drawing') {
                     var bbox = {
                         x: Math.min(self.drawStart.x, x),
@@ -1242,6 +1459,8 @@
                 self.dragOffset = null;
                 self.resizeHandle = null;
                 self.originalBbox = null;
+                self.originalPoint = null;
+                self.pointMoved = false;
                 self.canvas.style.cursor = 'default';
 
                 self._renderTrackPanel();
@@ -1252,6 +1471,16 @@
             this.canvas.addEventListener('mouseleave', function() {
                 if (self.mode !== 'idle') {
                     // Cancel current operation
+                    if (self.mode === 'moving-point' && self.selectedKeyframe && self.originalPoint) {
+                        var left = (self.tracks[self.selectedKeyframe.trackId] || {}).keyframes;
+                        var kfBack = left && left[self.selectedKeyframe.frame];
+                        if (kfBack) {
+                            kfBack.xNorm = self.originalPoint.xNorm;
+                            kfBack.yNorm = self.originalPoint.yNorm;
+                        }
+                        self.originalPoint = null;
+                        self.pointMoved = false;
+                    }
                     if (self.mode === 'moving' || self.mode === 'resizing') {
                         // Restore original bbox
                         if (self.selectedKeyframe && self.originalBbox) {
@@ -1314,9 +1543,13 @@
             var currentFrame = this._getCurrentFrame();
 
             // Check for resize handles on selected keyframe
+            if (this._findPointAt(x, y)) {
+                this.canvas.style.cursor = 'move';
+                return;
+            }
             if (this.selectedKeyframe && this.selectedKeyframe.frame === currentFrame) {
                 var track = this.tracks[this.selectedKeyframe.trackId];
-                if (track && track.keyframes[currentFrame]) {
+                if (track && track.keyframes[currentFrame] && track.keyframes[currentFrame].bbox) {
                     var bbox = track.keyframes[currentFrame].bbox;
                     var handle = this._hitTestHandle(x, y, bbox);
                     if (handle) {
@@ -1459,7 +1692,9 @@
                 html += '<span class="tracking-track-color" style="background:' + track.color + '"></span>';
                 html += '<span class="tracking-track-label">' + String(track.label)
                     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>';
-                html += '<span class="tracking-track-info">' + kfCount + ' kf, ' + track.interpolation + '</span>';
+                var shapeNote = this._trackKind(track) === 'point' ? 'point, ' : '';
+                html += '<span class="tracking-track-info">' + kfCount + ' kf, ' + shapeNote
+                    + track.interpolation + '</span>';
                 html += '<button class="tracking-track-delete" data-track-id="' + track.id + '">&times;</button>';
                 html += '</div>';
             }
@@ -1486,6 +1721,11 @@
             });
         }
     }
+
+    TrackingUIManager.drawPoint = drawPoint;
+    TrackingUIManager.normToCanvas = normToCanvas;
+    TrackingUIManager.canvasToNorm = canvasToNorm;
+    TrackingUIManager.POINT_HIT_RADIUS = POINT_HIT_RADIUS;
 
     // Expose globally
     window.TrackingUIManager = TrackingUIManager;

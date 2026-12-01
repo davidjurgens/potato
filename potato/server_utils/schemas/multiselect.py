@@ -28,6 +28,20 @@ from .identifier_utils import (
 
 logger = logging.getLogger(__name__)
 
+
+def selection_cap(annotation_scheme):
+    """The scheme's ``max_selections`` as a positive int, or None for no cap.
+
+    Read the same way as the save check reads it
+    (``potato.server_utils.selection_caps.cap_of``), so the page and the
+    server agree on the number.
+    """
+    cap = annotation_scheme.get("max_selections") if isinstance(annotation_scheme, Mapping) else None
+    if isinstance(cap, bool) or not isinstance(cap, int) or cap < 1:
+        return None
+    return cap
+
+
 def generate_multiselect_layout(annotation_scheme):
     """
     Generate HTML for a multiple-choice selection interface.
@@ -53,6 +67,8 @@ def generate_multiselect_layout(annotation_scheme):
             - video_as_label (bool): Use videos instead of text for labels
             - has_free_response (dict): Optional free text input configuration
                 - instruction: Label for free response field
+            - max_selections (int): The most boxes that may be ticked
+              (default: no cap)
 
     Returns:
         tuple: (html_string, key_bindings)
@@ -70,13 +86,22 @@ def _generate_multiselect_layout_internal(annotation_scheme):
     # Get layout attributes for grid positioning
     layout_attrs = generate_layout_attributes(annotation_scheme)
 
+    # max_selections: the page refuses a tick past it (annotation.js
+    # selectionCapRefuses) and /updateinstance refuses a save past it.
+    cap = selection_cap(annotation_scheme)
+    cap_attr = f' data-max-selections="{cap}"' if cap else ''
+
     # Initialize form wrapper
     schematic = f"""
-    <form id="{escape_html_content(annotation_scheme['name'])}" class="annotation-form multiselect shadcn-multiselect-container" action="javascript:void(0)" data-annotation-id="{escape_html_content(str(annotation_scheme.get("annotation_id", "")))}" data-annotation-type="multiselect" data-schema-name="{escape_html_content(annotation_scheme['name'])}" {layout_attrs}>
+    <form id="{escape_html_content(annotation_scheme['name'])}" class="annotation-form multiselect shadcn-multiselect-container" action="javascript:void(0)" data-annotation-id="{escape_html_content(str(annotation_scheme.get("annotation_id", "")))}" data-annotation-type="multiselect" data-schema-name="{escape_html_content(annotation_scheme['name'])}"{cap_attr} {layout_attrs}>
         {get_ai_wrapper()}
         <fieldset schema="{escape_html_content(annotation_scheme['name'])}">
             <legend class="shadcn-multiselect-title">{escape_html_content(annotation_scheme['description'])}</legend>
     """
+    if cap:
+        schematic += (
+            f'<p class="shadcn-multiselect-cap" aria-live="polite" '
+            f'data-cap-hint="Choose up to {cap}.">Choose up to {cap}.</p>')
 
     # Initialize keyboard shortcut mappings
     key2label = {}

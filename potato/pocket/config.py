@@ -54,6 +54,8 @@ TOUCH_USABLE_TYPES = POCKET_CAPABLE_TYPES | {
     "geo_annotation",
     "list_experiment",
     "randomized_response",
+    # Touch drag across the pad: tests/playwright/test_affect_grid_ui.py.
+    "affect_grid",
 }
 
 

@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# Affect grid: valence and arousal on one pad
+#
+# Each sentence is rated for how it feels (unpleasant to pleasant) and how
+# activated it is (calm to excited) with one marker on a circumplex disc.
+# Click or drag on the disc, or focus it and use the arrow keys.
+#
+# Run from the repo root:
+#   python potato/flask_server.py start examples/classification/affect-grid/config.yaml -p 8000
+#
+# config-continuous.yaml traces the marker while an audio clip plays.
+
+annotation_task_name: Affect Grid (valence and arousal)
+task_dir: .
+output_annotation_dir: annotation_output/affect-grid/
+export_annotation_format: jsonl
+
+data_files:
+  - data/affect-grid-example.json
+
+item_properties:
+  id_key: id
+  text_key: text
+
+user_config:
+  allow_all_users: true
+  users: []
+
+annotation_schemes:
+  - annotation_type: affect_grid
+    name: affect
+    description: "How does this sentence feel?"
+    x_axis:
+      name: valence
+      label: Valence
+      min: -1
+      max: 1
+      min_label: Unpleasant
+      max_label: Pleasant
+    y_axis:
+      name: arousal
+      label: Arousal
+      min: -1
+      max: 1
+      min_label: Calm
+      max_label: Excited
+    shape: circle
+    grid_lines: 4
+    center_marker: Neutral
+    quadrant_labels:
+      top_left: Tense
+      top_right: Elated
+      bottom_left: Sad
+      bottom_right: Relaxed
+    label_requirement:
+      required: true

@@ -427,6 +427,12 @@ holds the predictions under the configured `field`, falling back to
 `predictions`. A missing or unreadable file, or one with no usable records,
 logs a warning and seeds nothing.
 
+To seed a review stage with another study's answers, the
+[`pre_annotation` export format](../data-export/export_formats.md#pre-annotation-pre_annotation)
+writes this file from that study's `annotation_output`, by majority,
+consensus or one named annotator. See
+[Carrying answers into the next stage](annotation_filtering.md#carrying-answers-into-the-next-stage).
+
 ### When predictions are applied
 
 1. When an item is loaded, the predictions field is extracted

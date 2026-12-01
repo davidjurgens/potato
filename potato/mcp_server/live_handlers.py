@@ -673,7 +673,9 @@ def _answers_of(username: str, instance_id: str) -> Dict[str, Any]:
     return {
         "answers": answer_shapes.stored_to_answers(_schemes(), labels),
         "spans": [{"schema": s.get_schema(), "label": s.get_name(),
-                   "start": s.get_start(), "end": s.get_end()}
+                   "start": s.get_start(), "end": s.get_end(),
+                   **({"attributes": dict(s.attributes)}
+                      if getattr(s, "attributes", None) else {})}
                   for s in spans],
     }
 
@@ -728,6 +730,36 @@ def _validated_item(entry: Dict[str, Any]) -> Dict[str, Any]:
             "span_annotations": spans,
             "missing_required": answer_shapes.missing_required(
                 _schemes(), annotations, spans)}
+
+
+def _spans_missing_attributes(spans: List[Dict[str, Any]],
+                              stored: Dict[Any, Any]) -> List[str]:
+    """One message per written span left without a required attribute.
+
+    A span sent without `attributes` keeps the values stored on it, so those
+    are the ones checked.
+    """
+    from potato.server_utils.schemas.object_attributes import (
+        missing_required, scheme_definitions)
+    schemes = _schemes()
+    out = []
+    for span in spans or []:
+        definitions = scheme_definitions(schemes.get(span.get("schema")))
+        if not definitions or span.get("value") is None:
+            continue
+        values = span.get("attributes")
+        if values is None:
+            values = next((dict(k.get_attributes() or {}) for k in stored
+                           if k.get_schema() == span.get("schema")
+                           and k.get_name() == span.get("name")
+                           and k.get_start() == span.get("start")
+                           and k.get_end() == span.get("end")), {})
+        names = missing_required(definitions, span.get("name"), values)
+        if names:
+            out.append(f"{span.get('schema')} span {span.get('name')!r} at "
+                       f"{span.get('start')}-{span.get('end')} needs "
+                       f"{', '.join(names)}")
+    return out
 
 
 REVIEW_STATUSES = ("confirmed", "corrected")
@@ -828,6 +860,13 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
         if missing:
             incomplete.append({"index": index, "instance_id": payload["instance_id"],
                                "error": f"required schemes unanswered: {missing}"})
+        # A span whose required attribute is unset (a claim with no stance).
+        # The page will not move on from one either.
+        for problem in _spans_missing_attributes(
+                payload["span_annotations"],
+                state.instance_id_to_span_to_value.get(payload["instance_id"], {})):
+            incomplete.append({"index": index, "instance_id": payload["instance_id"],
+                               "error": problem})
     if incomplete:
         raise Refusal(400, "Nothing was written: required schemes are "
                            "unanswered. Answer them and resend.",
