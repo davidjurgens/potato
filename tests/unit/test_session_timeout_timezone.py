@@ -48,11 +48,15 @@ class TestTheServedAppTimesSessionsOut:
     @pytest.fixture(scope="class")
     def app(self):
         from potato.server_utils import config_module
-        saved = dict(config_module.config)
-        app = flask_server.create_app("examples/classification/single-choice/config.yaml")
-        yield app
         from potato.item_state_management import clear_item_state_manager
         from potato.user_state_management import clear_user_state_manager
+        saved = dict(config_module.config)
+        # Start from empty managers: an earlier test in the same worker can
+        # leave items behind, and loading item_1 again is a duplicate-ID error.
+        clear_item_state_manager()
+        clear_user_state_manager()
+        app = flask_server.create_app("examples/classification/single-choice/config.yaml")
+        yield app
         clear_item_state_manager()
         clear_user_state_manager()
         config_module.config.clear()
