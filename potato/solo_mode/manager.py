@@ -232,6 +232,9 @@ class SoloModeManager:
         self._on_demand_active = 0
         self._on_demand_idle = threading.Event()
         self._on_demand_idle.set()
+        # Bumped by full_reset(); a model call that started under an older
+        # generation discards its result (see _is_stale_generation).
+        self._labeling_generation = 0
         # Human labels still waiting for an LLM prediction to be compared
         # against; set_llm_prediction() compares them as soon as one lands.
         # {instance_id: {schema_name: {label, user_id, suggestion_visible}}}
@@ -3475,7 +3478,17 @@ class SoloModeManager:
         """
         reviewed = getattr(self, '_reviewed_disagreements', set())
         return {iid for iid in self.disagreement_ids
-                if iid in all_ids and self._revisit_key(iid) not in reviewed}
+                if iid in all_ids and self._revisit_key(iid) not in reviewed
+                and not self._disagreement_resolved_now(iid)}
+
+    def _disagreement_resolved_now(self, instance_id: str) -> bool:
+        """True when every disagreeing prediction for the instance was already
+        resolved on the disagreement page. Resolving IS the re-review, so it
+        is not offered again; a newer prompt's prediction starts unresolved
+        and brings it back."""
+        preds = [p for p in (self.predictions.get(instance_id) or {}).values()
+                 if p.agrees_with_human is False]
+        return bool(preds) and all(p.disagreement_resolved for p in preds)
 
     # === Disagreement Resolution ===
 
@@ -4673,6 +4686,12 @@ class SoloModeManager:
         self.stop_background_labeling()
 
         with self._lock:
+            # Model calls already in flight (a background item whose join
+            # timed out, an on-demand prefetch) finish after this and would
+            # write their stale answers into the fresh state. Bumping the
+            # generation makes them drop their results instead.
+            self._labeling_generation += 1
+
             # --- Wipe the codebook, then reseed it from the config file ---
             #
             # Deletes every code in a single bulk statement rather than
@@ -4924,6 +4943,7 @@ class SoloModeManager:
         Tries labeling functions first (cheap, no API calls), then
         falls through to LLM labeling for remaining instances.
         """
+        generation = self._labeling_generation
         instances = self._get_instances_for_labeling(batch_size)
         if not instances:
             return 0
@@ -4990,6 +5010,8 @@ class SoloModeManager:
                         inst['instance_id'], inst['text'], inst['schema_name']
                     )
                     routing_results.append(result)
+                    if generation != self._labeling_generation:
+                        break       # reset mid-batch: drop, don't write stale
                     tier_confidences = [a['confidence'] for a in result.attempts
                                         if 'confidence' in a]
                     if tier_confidences:
@@ -5013,6 +5035,8 @@ class SoloModeManager:
                     result = self.llm_labeling_thread._label_instance(
                         inst['instance_id'], inst['text'], inst['schema_name']
                     )
+                    if generation != self._labeling_generation:
+                        break       # reset mid-batch: drop, don't write stale
                     if result and not result.error:
                         self._handle_labeling_result(result)
                         labeled += 1
@@ -5537,6 +5561,7 @@ class SoloModeManager:
             return self.get_llm_prediction_for_instance(instance_id)
 
         try:
+            generation = self._labeling_generation
             text = self._get_instance_text(instance_id)
             if not text:
                 return None
@@ -5555,6 +5580,10 @@ class SoloModeManager:
 
             if (result is None or getattr(result, 'error', None)
                     or result.label is None):
+                return None
+            if generation != self._labeling_generation:
+                logger.info(f"Dropping on-demand label for {instance_id}: "
+                            "state was reset while the model was answering")
                 return None
 
             self.set_llm_prediction(instance_id, schema_name, LLMPrediction(
@@ -5722,6 +5751,13 @@ class SoloModeManager:
         schema_name = schemes[0].get('name', 'default') if schemes else 'default'
         prediction = self.get_llm_prediction(instance_id, schema_name)
         if prediction is not None and prediction.human_label is not None:
+            # A resolved disagreement's final label is the resolution (e.g. the
+            # human accepted the model's label), not the first answer, which
+            # stays on human_label only so blind agreement keeps measuring
+            # the independent judgment.
+            if (prediction.disagreement_resolved
+                    and prediction.resolution_label is not None):
+                return prediction.resolution_label
             return prediction.human_label
         # No prediction yet (or it was replaced): fall back to the stored value.
         return self.human_label_values.get(instance_id, {}).get(schema_name)

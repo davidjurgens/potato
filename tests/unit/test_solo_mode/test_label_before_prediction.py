@@ -90,3 +90,46 @@ def test_waiting_label_skipped_once_instance_flagged_for_relabel():
     m.human_labeled_ids.discard("i1")          # as a relabel flag does
     m.set_llm_prediction("i1", "frame", _pred("i1", "Thematic"))
     assert m.agreement_metrics.total_compared == 0
+
+
+def test_resolved_disagreement_is_not_offered_again():
+    """Accepting the model's label resolves the disagreement; the item must
+    not come back as a 'revisit' under the same prediction."""
+    m = _manager()
+    m.set_llm_prediction("i1", "frame", _pred("i1", "Thematic"))
+    m.record_human_label("i1", "frame", "Episodic", "u")
+    assert m._disagreements_to_revisit({"i1"}) == {"i1"}
+    m.resolve_disagreement("i1", "frame", "Thematic", resolved_by="human")
+    assert m._disagreements_to_revisit({"i1"}) == set()
+    # A newer prompt's answer starts unresolved and is offered again.
+    p2 = _pred("i1", "Thematic")
+    p2.prompt_version = 2
+    m.set_llm_prediction("i1", "frame", p2)
+    m.record_human_label("i1", "frame", "Episodic", "u")
+    assert m._disagreements_to_revisit({"i1"}) == {"i1"}
+
+
+def test_revisit_shows_the_resolved_label_but_agreement_keeps_first_answer():
+    m = _manager()
+    m.set_llm_prediction("i1", "frame", _pred("i1", "Thematic"))
+    m.record_human_label("i1", "frame", "Episodic", "u")
+    m.resolve_disagreement("i1", "frame", "Thematic", resolved_by="human")
+    assert m.get_human_label_for_instance("i1") == "Thematic"
+    assert m.get_llm_prediction("i1", "frame").human_label == "Episodic"
+    assert m.agreement_metrics.disagreements == 1
+
+
+def test_on_demand_result_from_before_a_reset_is_dropped():
+    from potato.solo_mode.llm_labeler import LabelingResult
+    m = _manager()
+    m._get_instance_text = lambda iid: "text"
+
+    class Labeler:
+        def _label_instance(self, iid, text, schema):
+            m._labeling_generation += 1          # a reset lands mid-call
+            return LabelingResult(instance_id=iid, schema_name=schema,
+                                  label="Thematic", confidence=0.9, uncertainty=0.1,
+                                  reasoning="", prompt_version=1, model_name="m")
+    m._llm_labeling_thread = Labeler()
+    assert m.get_or_create_llm_suggestion("i1") is None
+    assert m.get_llm_prediction("i1", "frame") is None

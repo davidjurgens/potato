@@ -323,6 +323,15 @@ class LLMLabelingThread(threading.Thread):
         if not prompt:
             logger.warning("No prompt available for labeling")
             return None
+        # The version of the prompt actually sent, read now rather than after
+        # the (slow) model call: a revision or a reset landing mid-call used
+        # to tag a v1 answer as v2, or as v0 after a reset.
+        started_version = 0
+        if self.prompt_version_getter:
+            try:
+                started_version = self.prompt_version_getter()
+            except Exception:
+                pass
 
         try:
             # Get schema info
@@ -501,12 +510,7 @@ class LLMLabelingThread(threading.Thread):
                         self._parse_edge_case_rule(raw_rule)
                     )
 
-            prompt_version = 0
-            if self.prompt_version_getter:
-                try:
-                    prompt_version = self.prompt_version_getter()
-                except Exception:
-                    pass
+            prompt_version = started_version
 
             return LabelingResult(
                 instance_id=instance_id,

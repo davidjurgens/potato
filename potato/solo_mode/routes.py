@@ -1423,6 +1423,15 @@ def entry():
     annotation page, so a new user starts at Setup and a returning one
     resumes where they left off."""
     manager = get_solo_mode_manager()
+
+    # Debug configs (local testing / demos) always land on Setup after
+    # login, so a walkthrough starts from the first screen. From there the
+    # Debug Tools reset on the dashboard, or the links Setup shows once the
+    # task is configured, lead on.
+    from potato.flask_server import config as _config
+    if _config.get('debug', False):
+        return redirect(url_for('solo_mode.setup'))
+
     phase = manager.get_current_phase()
     by_phase = {
         SoloPhase.SETUP: 'solo_mode.setup',

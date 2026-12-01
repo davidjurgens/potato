@@ -202,3 +202,7 @@ user_config.jsonl
 
 # Derived media made on first request (listening-test anchors, ...).
 .potato_cache/
+
+# solo-narrative-frames: local walkthrough server (test state, test login)
+examples/advanced/solo-narrative-frames/walkthrough/
+examples/advanced/solo-narrative-frames/walkthrough_config.yaml

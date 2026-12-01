@@ -12,7 +12,9 @@
 task_dir: .
 port: 8011
 verbose: false
-debug: false
+# Local testing: shows Debug Tools (reset) on the dashboard and sends users
+# to Solo Setup after login. Turn off for a deployed server.
+debug: true
 
 annotation_task_name: "solo-narrative-frames"
 
