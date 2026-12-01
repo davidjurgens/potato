@@ -98,17 +98,50 @@ def generate_keypair(comment: str = "potato-deploy") -> tuple:
     return private, f"{public_blob} {comment}"
 
 
+class HostKeyMismatch(ProviderError):
+    """The host presented a different SSH host key from the one recorded."""
+
+
+def host_key_text(key) -> str:
+    """A paramiko host key as ``"<type> <base64>"``, the known_hosts form."""
+    return f"{key.get_name()} {key.get_base64()}"
+
+
+def host_key_fingerprint(text: str) -> str:
+    """``SHA256:...``, as ``ssh-keygen -lf`` and the ssh client print it."""
+    import base64
+    import hashlib
+    blob = base64.b64decode(text.split(" ", 1)[1])
+    digest = base64.b64encode(hashlib.sha256(blob).digest()).decode("ascii")
+    return "SHA256:" + digest.rstrip("=")
+
+
 class SSHSession:
-    """A connection to one host, opened lazily and reused."""
+    """A connection to one host, opened lazily and reused.
+
+    The host key is trusted on first use. A deployment's first connection
+    records the key the host presents (``on_new_host_key``), and every later
+    connection must present the same key (``host_key``) or nothing is sent.
+    The first connection cannot be checked against anything, because the
+    machine was created moments before and its key exists nowhere else.
+    Later connections carry the environment file with the study's secrets, so
+    a changed key stops them.
+    """
 
     def __init__(self, host: str, *, username: str = "root",
                  private_key_pem: Optional[str] = None,
-                 port: int = 22, console=None):
+                 port: int = 22, console=None,
+                 host_key: Optional[str] = None,
+                 on_new_host_key=None,
+                 host_key_reset_hint: str = ""):
         self.host = host
         self.username = username
         self.private_key_pem = private_key_pem
         self.port = port
         self.console = console or logger.info
+        self.host_key = host_key or None
+        self.on_new_host_key = on_new_host_key
+        self.host_key_reset_hint = host_key_reset_hint
         self._client = None
 
     # -- connection ----------------------------------------------------
@@ -128,16 +161,68 @@ class SSHSession:
         if self._client is not None:
             return self._client
         paramiko = _paramiko()
+        session = self
+
+        class TrustOnFirstUse(paramiko.MissingHostKeyPolicy):
+            # Paramiko asks this policy only when it knows no key for the
+            # host: the first connection. Later connections register the
+            # recorded key below, and paramiko compares the two itself.
+            def missing_host_key(self, client, hostname, key):
+                seen = host_key_text(key)
+                if session.host_key is None:
+                    session.host_key = seen
+                    if session.on_new_host_key is not None:
+                        session.on_new_host_key(seen)
+                    return
+                if seen != session.host_key:
+                    raise HostKeyMismatch(session._mismatch_message(seen))
+
         client = paramiko.SSHClient()
-        # The host key is unknown by construction: the machine was created
-        # seconds ago and has no entry anywhere. Pinning it would mean trusting
-        # a fingerprint fetched over the same channel, which buys nothing.
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        client.connect(hostname=self.host, port=self.port, username=self.username,
-                       pkey=self._load_key(), timeout=timeout,
-                       allow_agent=False, look_for_keys=False)
+        client.set_missing_host_key_policy(TrustOnFirstUse())
+        if self.host_key:
+            # A known key also fixes the key type paramiko asks the host for.
+            # Without it the host offers whichever type paramiko prefers, and
+            # a change in that order would read as a changed key.
+            name = (self.host if self.port == 22
+                    else f"[{self.host}]:{self.port}")
+            try:
+                entry = paramiko.hostkeys.HostKeyEntry.from_line(
+                    f"{name} {self.host_key}")
+            except Exception:       # InvalidHostKey, or a key type it lacks
+                entry = None
+            if entry is None or entry.key is None:
+                raise ProviderError(
+                    f"The recorded SSH host key for {self.host} cannot be read."
+                    + ("\n" + self.host_key_reset_hint
+                       if self.host_key_reset_hint else ""))
+            client.get_host_keys().add(name, entry.key.get_name(), entry.key)
+        try:
+            client.connect(hostname=self.host, port=self.port,
+                           username=self.username, pkey=self._load_key(),
+                           timeout=timeout, allow_agent=False,
+                           look_for_keys=False)
+        except paramiko.BadHostKeyException as exc:
+            client.close()
+            raise HostKeyMismatch(
+                self._mismatch_message(host_key_text(exc.key))) from None
+        except BaseException:
+            client.close()
+            raise
         self._client = client
         return client
+
+    def _mismatch_message(self, seen: str) -> str:
+        message = (
+            f"The SSH host key of {self.host} is not the one recorded when "
+            f"Potato first connected to it, so nothing was sent.\n"
+            f"    recorded: {host_key_fingerprint(self.host_key)}\n"
+            f"    now:      {host_key_fingerprint(seen)}\n"
+            "The key changes when the server is rebuilt or reinstalled. If "
+            "nothing like that happened, something between you and the host "
+            "may be intercepting the connection.")
+        if self.host_key_reset_hint:
+            message += "\n" + self.host_key_reset_hint
+        return message
 
     def close(self) -> None:
         if self._client is not None:
@@ -165,6 +250,9 @@ class SSHSession:
             try:
                 self.connect(timeout=10)
                 return
+            except HostKeyMismatch:
+                # Retrying cannot change the key, and the message says what to do.
+                raise
             except Exception as exc:
                 last_error = exc
                 self._client = None

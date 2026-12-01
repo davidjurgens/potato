@@ -129,6 +129,24 @@ pip install --upgrade 'potato-annotation[mcp]'
 
 ### Fixed
 
+- `POST /submit_annotation` stored every bare value under the label
+  `text_box`, whatever the scheme type. A bare value is an answer sent
+  without a label (`{"pick": "C,A,B"}` rather than
+  `{"pick": {"rank_order": "C,A,B"}}`). Because the ranking widget and the
+  exporters read a ranking from `rank_order`, a ranking order sent as a bare
+  value never appeared on the page or in an export. The route also stored
+  ranking orders that `/updateinstance` rejects, because the route applied
+  no ranking checks to a bare value. Now a bare value goes under the label
+  the annotation page saves for the scheme type. For example, a ranking
+  order goes under `rank_order` and a radio answer under the chosen option,
+  while a text box answer stays under `text_box`. When a value is not a
+  valid answer for the scheme, or the scheme type has no bare form, the
+  route returns a 400 error and stores nothing from the save. A bare number
+  or list for a scheme the config does not define also gets a 400, where the
+  route used to drop the value and return 200. No Potato page calls the
+  deprecated route, and the change affects only scripts that post to
+  `/submit_annotation` directly.
+
 - `potato start` with a config outside the folder it was started from now
   says to start it from the config's folder, with the `cd` command to run.
   The old message gave the resolved paths and no remedy.
@@ -263,6 +281,14 @@ From GitHub code scanning. All of these affect 2.14.x.
   moved to `span-core.js`. `customjs`, `customjs_hostname`,
   `--with-custom-js` and `--custom-js-hostname` are now ignored, and
   `potato validate` reports the two keys when they are set.
+- **`potato deploy` checks the server's SSH host key after the first
+  connection.** The SSH client accepted any host key on every connection, so
+  a machine between you and a deployed server could pose as the server and
+  receive the environment file with the admin API key. The first connection
+  to a new server now records the server's host key in
+  `.potato/secrets.json`, and a later connection that presents a different
+  key stops before Potato sends anything. Deployments made before this
+  release record the key on their next connection.
 
 ## [2.14.2] - MCP SDK Version Fix
 

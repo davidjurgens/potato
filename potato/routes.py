@@ -1669,6 +1669,57 @@ def _preclear_exclusive_schemas(user_state, username, instance_id, schema_names,
                 f"(user={username}, instance={instance_id})")
 
 
+def _submit_annotation_rows(annotations: dict, user_id: str):
+    """``/submit_annotation``'s payload as ``{schema: {label: value}}``.
+
+    Returns ``(rows, None)``, or ``(None, message)`` when an entry cannot be
+    stored. A nested entry passes through. A bare value is stored under the
+    label the annotation page saves for that scheme type: ``rank_order`` for a
+    ranking, the option name for a radio, ``text_box`` for a text box, and so
+    on. This route used to file every bare string under ``text_box``, so a
+    ranking order landed where the page, the exporters and the ranking checks
+    never looked. A bare string for a scheme the config does not define keeps
+    the old ``text_box`` row. Any other bare value for such a scheme is
+    refused; the route used to drop it and answer 200.
+    """
+    from potato.mcp_server.answer_shapes import (
+        SEP, WRITABLE_KINDS, AnswerError, answer_to_payload)
+    from potato.server_utils.schema_exclusivity import _find_scheme
+
+    rows: dict = {}
+    for schema_name, label_data in annotations.items():
+        if isinstance(label_data, dict):
+            rows[schema_name] = label_data
+            continue
+        if isinstance(label_data, bool) or not isinstance(
+                label_data, (str, int, float, list)):
+            return None, (f"'{schema_name}' is a {type(label_data).__name__}; "
+                          f"send a value or an object of label to value")
+        scheme = _find_scheme(schema_name, user_id)
+        if scheme is None:
+            if not isinstance(label_data, str):
+                return None, f"'{schema_name}' is not a scheme of this task"
+            rows[schema_name] = {"text_box": label_data}
+            continue
+        atype = scheme.get("annotation_type")
+        if atype == "ranking":
+            if isinstance(label_data, list):
+                label_data = ",".join(str(v) for v in label_data)
+            rows[schema_name] = {"rank_order": str(label_data)}
+            continue
+        if atype not in WRITABLE_KINDS or atype == "span":
+            return None, (f"'{schema_name}' is a {atype} scheme; send it as an "
+                          f"object of label to value, or save it through "
+                          f"/updateinstance")
+        try:
+            payload = answer_to_payload(scheme, label_data)
+        except AnswerError as e:
+            return None, str(e).replace("answers[", "annotations[")
+        rows[schema_name] = {key.split(SEP, 1)[1]: value
+                             for key, value in payload.items()}
+    return rows, None
+
+
 @app.route("/submit_annotation", methods=["POST"])
 def submit_annotation():
     """
@@ -1690,7 +1741,9 @@ def submit_annotation():
 
     Args (from form or JSON):
         instance_id: ID of annotated instance
-        annotations: annotation data (either JSON string or dict) - LABEL ANNOTATIONS ONLY
+        annotations: ``{schema: {label: value}}``, or ``{schema: value}`` for
+            a type with a bare form (see ``_submit_annotation_rows``) -
+            LABEL ANNOTATIONS ONLY
         user_id: user ID (optional, defaults to session)
 
     Returns:
@@ -1744,11 +1797,21 @@ def submit_annotation():
         logger.debug(f"User state phase: {user_state.get_phase() if user_state else 'No user state'}")
 
 
-        # max_selections, checked as /updateinstance checks it: the payload is
-        # each scheme's complete set. Refused before anything is cleared.
+        if not isinstance(annotations, dict):
+            return jsonify({"status": "error",
+                            "message": "annotations must be an object of scheme to answer"}), 400
+        # A bare value ({'schema': 'value'}) is turned into the label the page
+        # itself saves for that scheme type, so it is stored, restored and
+        # checked like a browser save. Nothing is written if any is refused.
+        annotations, _bad = _submit_annotation_rows(annotations, user_id)
+        if _bad:
+            return jsonify({"status": "error", "message": _bad}), 400
+
+        # max_selections and ranking orders, checked as /updateinstance checks
+        # them: the payload is each scheme's complete set. Refused before
+        # anything is cleared.
         from potato.server_utils.selection_caps import refusal_for_complete_sets
-        _over_cap = refusal_for_complete_sets(
-            {s: v for s, v in annotations.items() if isinstance(v, dict)}, user_id)
+        _over_cap = refusal_for_complete_sets(annotations, user_id)
         if _over_cap:
             return jsonify({"status": "error", "message": _over_cap}), 400
 
@@ -1757,27 +1820,14 @@ def submit_annotation():
         _preclear_exclusive_schemas(
             user_state, user_id, instance_id, set(annotations), complete_set=True)
 
-        # Process the annotations
+        # Process the annotations: every entry is {'schema': {'label': 'value'}} now
         annotations_processed = 0
         for schema_name, label_data in annotations.items():
-            logger.debug("Processing schema: %s, label_data type: %s", schema_name, type(label_data).__name__)
-
-            if isinstance(label_data, dict):
-                # Nested structure: {'schema': {'label': 'value'}}
-                for label_name, value in label_data.items():
-                    label = Label(schema_name, label_name)
-                    logger.debug("Adding annotation: %s:%s", schema_name, label_name)
-                    user_state.add_label_annotation(instance_id, label, value)
-                    annotations_processed += 1
-            elif isinstance(label_data, str):
-                # Direct string value for text annotations: {'schema': 'value'}
-                # For text annotations, we need to create a label with a default name
-                label = Label(schema_name, "text_box")
-                logger.debug("Adding text annotation: %s:text_box", schema_name)
-                user_state.add_label_annotation(instance_id, label, label_data)
+            for label_name, value in label_data.items():
+                label = Label(schema_name, label_name)
+                logger.debug("Adding annotation: %s:%s", schema_name, label_name)
+                user_state.add_label_annotation(instance_id, label, value)
                 annotations_processed += 1
-            else:
-                logger.warning(f"Unexpected label_data type: {type(label_data)} for schema {schema_name}")
 
         logger.debug(f"Processed {annotations_processed} annotations")
 

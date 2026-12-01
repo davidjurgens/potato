@@ -472,6 +472,9 @@ class VMProvider(Provider):
         self.console("Generating a deploy key...")
         private_pem, public_key = generate_keypair(f"potato-{spec.name}")
         secrets.put(spec.name, "ssh_private_key", private_pem)
+        # A new server has a new host key. A key recorded for an earlier
+        # server under this name would stop the first connection.
+        secrets.put(spec.name, "ssh_host_key", None)
 
         def user_data_for(volume_device: Optional[str]) -> str:
             rendered = build_cloud_init(
@@ -543,8 +546,8 @@ class VMProvider(Provider):
                         *, skip_cloud_init: bool = False) -> None:
         """Upload the bundle, write the environment, start the services."""
         app_dir = record_app_dir(record)
-        session = SSHSession(self._ssh_host(record), username=self.ssh_user,
-                             private_key_pem=private_pem, console=self.console)
+        session = self._ssh_session(record.name, spec.config_path,
+                                    self._ssh_host(record), private_pem)
         try:
             self.console("Waiting for SSH...")
             session.wait_for_ssh(timeout=420)
@@ -776,5 +779,22 @@ class VMProvider(Provider):
                 "time and never leaves that file. If it was deleted, add your own "
                 f"key to the {self.server_noun} from {self.console_name}, or pull "
                 "the data through the admin export API instead.")
-        return SSHSession(host, username=self.ssh_user, private_key_pem=private_pem,
-                          console=self.console)
+        return self._ssh_session(record.name, config_path, host, private_pem)
+
+    def _ssh_session(self, name: str, config_path: str, host: str,
+                     private_pem: str) -> SSHSession:
+        """An SSH session that checks the host key recorded for ``name``.
+
+        The key is recorded on the deployment's first connection and kept in
+        the project's secret store beside the deploy key, so `logs`, `pull`
+        and redeploys from the same project all check it.
+        """
+        secrets = SecretStore(config_path)
+        return SSHSession(
+            host, username=self.ssh_user, private_key_pem=private_pem,
+            console=self.console,
+            host_key=secrets.get(name, "ssh_host_key"),
+            on_new_host_key=lambda key: secrets.put(name, "ssh_host_key", key),
+            host_key_reset_hint=(
+                f"If the server was rebuilt on purpose, delete \"ssh_host_key\" "
+                f"under \"{name}\" in {secrets.path} and run the command again."))

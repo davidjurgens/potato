@@ -205,6 +205,15 @@ variable, and stored locally in `.potato/secrets.json` at mode 0600. It never
 enters the bundle. Keep `.potato/` out of version control — Potato's own
 `.gitignore` already does.
 
+The first SSH connection to a new droplet records the droplet's host key in
+`.potato/secrets.json`. Every later SSH connection checks that the droplet
+presents the same key, and Potato sends nothing to a droplet whose key has
+changed. Potato cannot check the first connection, because the droplet was
+created moments before and the droplet's key exists nowhere else. The same
+check applies to every provider that deploys over SSH. Each copy of the
+project records its own key, so a teammate who runs `potato deploy` from
+another clone has a first connection of their own.
+
 ## Managing a deployment
 
 ```bash
@@ -274,6 +283,14 @@ record must resolve before Caddy can validate. Without one, check
 **`No deploy key for '<name>'`** — `.potato/secrets.json` was deleted. The key
 exists nowhere else. Add your own key to the droplet from the DigitalOcean
 console to reach it.
+
+**`The SSH host key of <address> is not the one recorded`** — the droplet
+presented a different host key from the one recorded on the first
+connection, and Potato sent nothing. Rebuilding or reinstalling a droplet
+changes the host key. If you rebuilt the droplet, delete `ssh_host_key` under
+the deployment's name in `.potato/secrets.json` and run the command again. If
+you didn't, something between you and the droplet may be intercepting the
+connection. Check the network before you delete the recorded key.
 
 ## Related
 
