@@ -23,6 +23,11 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.chrome.options import Options as ChromeOptions
+from selenium.common.exceptions import (
+    ElementClickInterceptedException,
+    NoSuchElementException,
+    StaleElementReferenceException,
+)
 
 from tests.helpers.flask_test_setup import FlaskTestServer
 from tests.helpers.port_manager import find_free_port
@@ -401,15 +406,23 @@ site_dir: default
         # Find and click delete button on the segment. The timeline now renders
         # above the annotation list, so the button can sit low on tall pages;
         # scroll it to center before clicking so a native click isn't intercepted.
-        delete_btn = self.wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".annotation-delete"))
-        )
-        self.driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center', inline: 'center'});", delete_btn
-        )
-        time.sleep(0.1)
-        self.wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, ".annotation-delete")))
-        delete_btn.click()
+        # The list re-renders as the player updates, so a handle found before
+        # the scroll can be stale by the click. Find, scroll and click in one
+        # attempt, and retry the whole attempt.
+        def _click_delete(d):
+            btn = d.find_element(By.CSS_SELECTOR, ".annotation-delete")
+            d.execute_script(
+                "arguments[0].scrollIntoView({block: 'center', inline: 'center'});", btn
+            )
+            btn.click()
+            return True
+
+        WebDriverWait(
+            self.driver, 10,
+            ignored_exceptions=(NoSuchElementException,
+                                StaleElementReferenceException,
+                                ElementClickInterceptedException),
+        ).until(_click_delete)
         time.sleep(0.1)
 
         # Verify segment was deleted
