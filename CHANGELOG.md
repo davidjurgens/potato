@@ -30,6 +30,10 @@ pip install --upgrade 'potato-annotation[mcp]'
   (`annotator_3f9a12c4`) unless `mcp.expose_usernames: true`.
 - **`mcp.tools` refuses at startup** a renamed tool, and a tool that records
   annotations when no machine annotator is declared.
+- **In a study with MCP on, a declared machine annotator's id no longer signs
+  in on the web.** The simulator's `llm` and `agent` strategies sign in
+  through `/register` and `/auth`, so against such a study their declared ids
+  need `web_login: true` on the entry. Studies without MCP are unchanged.
 
 ### Added
 
@@ -66,16 +70,23 @@ pip install --upgrade 'potato-annotation[mcp]'
   instructions tell the model to treat it as data.
 - Destructive tools ask for confirmation through the client's prompt where it
   has one, and still accept `"confirm": true`.
+- A person's review from the MCP review form is stored beside the machine's
+  answer, with what the machine proposed when it was corrected, and CSV and TSV
+  exports carry `_review_status` and `_review` columns.
+- The admin dashboard's Annotators table marks machine annotators.
 
 ### Fixed
+
+- After a restart, decided items dropped out of the adjudication queue, so the
+  completed view was empty and a decision on disk could not be opened.
 
 - `add_items` with an id the study already had added the items before it and
   then answered 500. It now checks every id first and adds nothing.
 
 ### Security
 
-Found by an audit of the MCP surfaces before release. The first four affect
-2.14.x.
+Found by an audit of the MCP surfaces and an end-to-end run with real
+clients before release. The first four affect 2.14.x.
 
 - **Attention-check and gold items no longer carry their answer to the
   annotation page.** The expected answer was copied into the item store with
@@ -94,6 +105,13 @@ Found by an audit of the MCP surfaces before release. The first four affect
   or read outside it. Those are refused, and so is publishing to the Hugging
   Face Hub. The reply lists files relative to the exports folder, with
   annotators pseudonymized.
+- In a study with MCP on, a person can no longer sign in under a declared
+  machine annotator's id. With `require_password: false` the sign-in form
+  accepted it, and single sign-on and crowd links never checked, so a person
+  shared the agent token's state and their answers and adjudications counted
+  as the machine's. Every way of starting a web session now refuses the id
+  unless its entry sets `web_login: true`; `web_login: false` does the same
+  in a study without MCP.
 - `validate_config` at `/mcp` checks the YAML with the server's environment
   sealed and without reading files it names. Expanding `${VAR}` would have
   quoted the admin key back to any credential.
@@ -106,7 +124,10 @@ Found by an audit of the MCP surfaces before release. The first four affect
 - The OAuth consent page offers a signed-in user only roles whose permissions
   they hold. Refresh requires `client_id`, a lowered `max_role` lowers live
   grants, and `allowed_client_hosts` also closes dynamic registration.
-- A declared machine annotator's id cannot be registered as an account.
+- `potato mcp connect` lists only the tools the credential can call, as `/mcp`
+  does. It listed the token's tool set without the role's limits.
+- `export_data` returns `output` as the caller wrote it. Pseudonymizing it
+  confirmed a guessed username.
 - `/mcp` answers POST only; an open event stream held a server thread.
 - `potato deploy` leaves the MCP pseudonym key, agent tokens and call log
   (`.mcp_state_key`, `mcp_tokens.json`, `mcp_audit.jsonl`) out of bundles,
@@ -116,7 +137,7 @@ Found by an audit of the MCP surfaces before release. The first four affect
   Nested aliases a few hundred bytes long ran the server out of memory.
 - The OAuth sign-in slows repeated wrong admin keys, client metadata fetches
   have a 10 second wall clock, dynamic registration is capped per address, and
-  6to4, Teredo and site-local IPv6 forms of blocked addresses are blocked.
+  6to4, Teredo and site-local IPv6 addresses are blocked.
 
 ## [2.14.2] - MCP SDK Version Fix
 

@@ -542,6 +542,8 @@ def test_screenshot_returns_an_image_block(tmp_path):
 
     image = next(b for b in result.content if b.type == "image")
     assert image.mime_type == "image/png"
+    # Nothing is left in the user's root; it was .potato-preview.png.
+    assert not [p for p in os.listdir(tmp_path) if p.endswith(".png")]
 
     import base64
 

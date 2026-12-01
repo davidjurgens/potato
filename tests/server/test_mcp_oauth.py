@@ -8,7 +8,9 @@ code or refresh token ends the whole grant), not just its status code.
 """
 
 import base64
+import json
 import hashlib
+import os
 import re
 import secrets
 from urllib.parse import parse_qs, urlsplit
@@ -72,6 +74,7 @@ def server():
         srv = FlaskTestServer(port=9746, config_file=cfg.config_path)
         if not srv.start():
             pytest.fail("server did not start")
+        srv.audit_path = os.path.join(os.path.dirname(cfg.config_path), "mcp_audit.jsonl")
         yield srv
         srv.stop()
         oauth.DYNAMIC_CLIENTS_PER_ADDRESS_PER_HOUR = cap
@@ -196,6 +199,8 @@ class TestTheFullFlow:
         assert _call(server, tokens["access_token"], "get_status").status_code == 401
 
     def test_the_access_token_works_on_the_mcp_endpoint(self, server):
+        pytest.importorskip("mcp.server.mcpserver")
+        pytest.importorskip("a2wsgi")
         client_id = _register(server)
         verifier, challenge = _pkce()
         _, query = _approve(server, client_id, challenge)
@@ -468,6 +473,9 @@ class TestKeyGuessing:
                               data={**params, "admin_key": ADMIN_KEY}, timeout=10)
             assert r.status_code == 429
             assert "Try again in" in r.text
+            # The wait in a header too, for a client that reads no HTML.
+            assert int(r.headers["Retry-After"]) >= 1
+            assert "1 seconds" not in r.text
         finally:
             oauth._SIGN_IN_FAILURES.clear()
 
@@ -497,6 +505,21 @@ class TestRefreshRequests:
             "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"],
             "client_id": "\u00e9"}, timeout=10)
         assert r.status_code == 400
+
+
+    def test_a_refresh_and_a_replay_are_audited(self, server):
+        """Rotations went unrecorded, so a grant ended by a replay left no
+        line saying why."""
+        client_id, tokens = self._tokens(server)
+        for _ in range(2):
+            requests.post(f"{server.base_url}/mcp-oauth/token", data={
+                "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"],
+                "client_id": client_id}, timeout=10)
+        events = [json.loads(line) for line in open(server.audit_path)]
+        mine = [e for e in events if e.get("client_id") == client_id]
+        assert any(e["event"] == "oauth_token_refreshed" for e in mine), mine
+        assert any(e["event"] == "oauth_refresh_refused" and e.get("reason") == "replayed"
+                   for e in mine), mine
 
 
 class TestGrantsPage:

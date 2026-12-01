@@ -106,6 +106,10 @@ class MachineAnnotator:
     database_version: Optional[str] = None
     run_date: Optional[str] = None
     description: Optional[str] = None
+    # Whether this id may also sign in through the web pages (/register,
+    # /auth, SSO, crowd links). None means the study's default; see
+    # web_login_refused.
+    web_login: Optional[bool] = None
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> Optional["MachineAnnotator"]:
@@ -143,6 +147,8 @@ class MachineAnnotator:
         return cls(
             id=str(raw_id).strip(),
             kind=kind,
+            web_login=(raw["web_login"] if isinstance(raw.get("web_login"), bool)
+                       else None),
             **{name: _opt(name) for name in _OPTIONAL_ORIGIN_FIELDS},
         )
 
@@ -211,6 +217,33 @@ def parse_machine_annotators(
         roster[annotator.id] = annotator
 
     return roster
+
+
+def web_login_refused(config: Optional[Mapping[str, Any]], username: Any) -> bool:
+    """Whether `username` is a declared machine that may not sign in on the web.
+
+    Every page that starts a session checks this. In a study with MCP on, a
+    declared id is reserved by default: an agent token is bound to it, and a
+    person signed in under it shares the token's state, answers its consent
+    and records work the study counts as the machine's. Without MCP, machine
+    pipelines (a tool posting through the web routes, the simulator) sign in
+    under their declared ids, so the id stays usable. `web_login` on the
+    entry overrides either default.
+    """
+    if username is None:
+        return False
+    # Compared case-folded: on macOS and Windows "Claude-Labeller" and
+    # "claude-labeller" are one annotation_output folder, so a person signed
+    # in under the first shared the machine's state file.
+    wanted = str(username).strip().casefold()
+    declared = next((a for i, a in parse_machine_annotators(config).items()
+                     if i.strip().casefold() == wanted), None)
+    if declared is None:
+        return False
+    if declared.web_login is not None:
+        return not declared.web_login
+    mcp = (config or {}).get("mcp") if isinstance(config, Mapping) else None
+    return bool(isinstance(mcp, Mapping) and mcp.get("enabled"))
 
 
 def origin_of(subject: Any) -> Dict[str, Any]:

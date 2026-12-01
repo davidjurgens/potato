@@ -6581,7 +6581,7 @@
       "description": "Declare raters that are tools or models rather than people, so agreement, adjudication and the IRT engine can separate them from human annotators instead of counting them as people",
       "properties": {
         "annotators": {
-          "description": "One entry per machine rater: `id` (the user id it annotates under), `kind` (tool or llm), and optionally `tool`, `model`, `endpoint_type`, `version`, `database_version` and `run_date`. The version fields are what let a later re-run be told apart from a reference database that changed underneath it",
+          "description": "One entry per machine rater: `id` (the user id it annotates under), `kind` (tool or llm), and optionally `tool`, `model`, `endpoint_type`, `version`, `database_version` and `run_date`. The version fields are what let a later re-run be told apart from a reference database that changed underneath it. With mcp.enabled a declared id is reserved: no web sign-in may use it unless the entry sets `web_login: true`, which the simulator's llm and agent strategies need. `web_login: false` reserves it in any study",
           "examples": [
             [
               {

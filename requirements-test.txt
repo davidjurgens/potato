@@ -17,3 +17,7 @@ pytest-timeout>=2.1.0
 # tests/unit/test_openapi_drift.py). Both tests skip if these are absent.
 jsonschema>=4.0.0
 openapi-spec-validator>=0.7.0
+# The MCP server (the `mcp` extra). Without it every MCP test skips in CI,
+# including the /mcp endpoint, the OAuth flow and the sealed validate_config.
+mcp>=2.3,<3; python_version >= "3.10"
+a2wsgi>=1.10; python_version >= "3.10"

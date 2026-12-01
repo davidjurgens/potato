@@ -920,6 +920,17 @@ def auth():
                                   title=config.get("annotation_task_name", "Annotation Platform"),
                                   require_password=require_password)
 
+        # A declared machine's id is not a sign-in a person may use, with a
+        # password or without one (see /register).
+        from potato.annotator_origin import web_login_refused
+        if web_login_refused(config, user_id):
+            logger.warning("Refused sign-in as '%s': it is a declared machine "
+                           "annotator", user_id)
+            return render_template("home.html",
+                                   login_error="That username is reserved on this task.",
+                                   title=config.get("annotation_task_name", "Annotation Platform"),
+                                   require_password=require_password), 403
+
         # In passwordless mode, auto-register new users
         if not require_password:
             user_authenticator = UserAuthenticator.get_instance()
@@ -1872,8 +1883,8 @@ def register():
     # person may claim. Registering it would let that person record answers,
     # and adjudications, that the study counts as the machine's, and share
     # the state the machine's MCP token writes to.
-    from potato.annotator_origin import parse_machine_annotators
-    if username in parse_machine_annotators(config):
+    from potato.annotator_origin import web_login_refused
+    if web_login_refused(config, username):
         logger.warning("Refused registration for '%s': it is a declared "
                        "machine annotator", username)
         return _register_error("That username is reserved on this task.")
@@ -11874,6 +11885,33 @@ def _warn_if_span_exceeds_text(instance_id, span_data):
         end, field, len(source))
 
 
+def _end_machine_id_sessions():
+    """End a web session under a declared machine's id.
+
+    /register and /auth refuse the id by name. This catches every other way
+    in: single sign-on, crowd links, an account made before the declaration.
+    The MCP handlers act as the machine through in-process requests marked in
+    the WSGI environ, which no client header can set.
+    """
+    username = session.get("username")
+    if username is None or request.environ.get("potato.mcp_internal"):
+        return None
+    if request.path.startswith("/static/"):
+        return None
+    from potato.annotator_origin import web_login_refused
+    if not web_login_refused(config, username):
+        return None
+    logger.warning("Ended a web session as '%s': it is a declared machine "
+                   "annotator", username)
+    session.clear()
+    if request.path in ("/", "/auth", "/register"):
+        return render_template(
+            "home.html", login_error="That username is reserved on this task.",
+            title=config.get("annotation_task_name", "Annotation Platform"),
+            require_password=config.get("require_password", True)), 403
+    return redirect(url_for("home"))
+
+
 def configure_routes(flask_app, app_config):
     """
     Initialize the Flask routes with the given Flask app instance
@@ -11892,6 +11930,13 @@ def configure_routes(flask_app, app_config):
     # Set up session configuration
     from potato.server_utils.session_config import configure_session
     configure_session(app, config)
+
+    # No session under a declared machine's id, however it started. Here
+    # rather than in flask_server's idle gate so the test harness, which
+    # builds its app through this function only, runs it too.
+    if not getattr(app, "_potato_machine_session_gate", False):
+        app.before_request(_end_machine_id_sessions)
+        app._potato_machine_session_gate = True
 
     # Content-hashed static URLs + immutable caching for them. Here rather than
     # in configure_app so the in-process test harness gets it too.

@@ -156,8 +156,9 @@ class SimulatorManager:
             logger.warning(
                 "Strategy %r produces model-generated labels. Declare these "
                 "user ids under machine_annotators in the target study's "
-                "config, or their annotations will be counted as human work "
-                "in every agreement statistic: %s",
+                "config (with web_login: true if that study has MCP on, so "
+                "they can sign in), or their annotations will be counted as "
+                "human work in every agreement statistic: %s",
                 self.config.strategy,
                 ", ".join(u.user_id for u in users),
             )

@@ -230,12 +230,26 @@ def record_skip(user_state, phase, page: str,
     skipped.append(entry)
 
 
-def machine_skips_phase(config: dict, user_state, phase) -> bool:
+def _targets_participant_kind(config: dict, page: Optional[str]) -> bool:
+    """Whether the page's show_when names participant.kind."""
+    import json
+
+    entry = phase_entry(config, page) if page else None
+    rule = (entry or {}).get("show_when")
+    return bool(rule) and "participant.kind" in json.dumps(rule, default=str)
+
+
+def machine_skips_phase(config: dict, user_state, phase,
+                        page: Optional[str] = None) -> bool:
     """Whether `machine_annotators.phases` turns this phase off for a machine.
 
     Machines see every phase a person sees unless the admin switches one off,
     e.g. ``machine_annotators: {phases: {consent: false}}``. People are never
     affected, and annotation cannot be switched off.
+
+    A page whose show_when names ``participant.kind`` is left to that rule:
+    it was written for a kind of participant, so switching the phase off for
+    machines should not also remove a briefing written for them.
     """
     block = config.get("machine_annotators") if isinstance(config, dict) else None
     switches = (block or {}).get("phases") if isinstance(block, dict) else None
@@ -243,6 +257,8 @@ def machine_skips_phase(config: dict, user_state, phase) -> bool:
         return False
     name = _phase_name(phase)
     if name in ("annotation", "done", "login") or switches.get(name, True):
+        return False
+    if _targets_participant_kind(config, page):
         return False
     from potato.annotator_origin import is_machine
     return is_machine(user_state)

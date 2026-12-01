@@ -1028,7 +1028,11 @@
           .map(
             (annotator) => `
                 <tr>
-                    <td>${escapeHtml(annotator.user_id)}</td>
+                    <td>${escapeHtml(annotator.user_id)}${
+                      annotator.origin_kind && annotator.origin_kind !== "human"
+                        ? ` <span class="annotator-kind-badge" title="${escapeHtml(L.admin_machine_annotator_title || "A declared machine annotator, kept apart from people in agreement and quality reports")}">${escapeHtml(L.admin_machine_annotator || "machine")} · ${escapeHtml(annotator.origin_kind)}</span>`
+                        : ""
+                    }</td>
                     <td><span class="status-badge status-${annotator.phase.toLowerCase()}">${
               annotator.phase
             }</span></td>

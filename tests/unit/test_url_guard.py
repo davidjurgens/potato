@@ -260,7 +260,14 @@ def test_v6_forms_of_blocked_addresses_are_blocked(address):
     assert _ip_is_blocked(address)
 
 
-def test_a_6to4_public_address_is_allowed():
+@pytest.mark.parametrize("address", [
+    "2002:0808:0808::",                         # 6to4 for 8.8.8.8
+    "2001:0:4136:e378:8000:63bf:3fff:fdd2",     # Teredo, public server and client
+])
+def test_tunnel_forms_are_refused_whatever_they_embed(address):
+    """The same answer on every Python patch release: 3.11.10 and 3.12.4
+    began calling 2002::/16 private, so relying on is_private made this pass
+    on a 3.11.5 laptop and fail on CI's 3.11.18."""
     from potato.server_utils.url_guard import _ip_is_blocked
 
-    assert _ip_is_blocked("2002:0808:0808::") is None  # 8.8.8.8
+    assert _ip_is_blocked(address)

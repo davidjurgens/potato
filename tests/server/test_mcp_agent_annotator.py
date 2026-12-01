@@ -305,18 +305,36 @@ class TestAdminsCanSwitchPhasesOffForMachines:
         server.stop()
         manager.__exit__(None, None, None)
 
-    def test_the_machine_starts_in_annotation_and_the_skips_are_recorded(self, server):
+    def test_the_switched_off_phases_are_skipped_and_recorded(self, server):
         from potato.server_utils.phase_flow import flow_record
         from potato.user_state_management import get_user_state_manager
 
+        page = requests.post(f"{server.base_url}/api/mcp/tools/get_current_page",
+                             json={}, headers={"Authorization": f"Bearer {self.token}"},
+                             timeout=30).json()
+        # The machine's own briefing stays: its show_when names
+        # participant.kind, so `instructions: false` does not remove it.
+        assert page["page"] == "machine_notes", page
+        skipped = flow_record(get_user_state_manager().get_user_state(MACHINE)) \
+            .get("skipped_pages", [])
+        assert {s["page"] for s in skipped} >= {"consent"}
+        assert "machine_notes" not in {s["page"] for s in skipped}
+        assert all(s.get("reason") == "machine_annotator" for s in skipped)
+
+    def test_after_its_briefing_the_machine_goes_to_annotation(self, server):
+        from potato.server_utils.phase_flow import flow_record
+        from potato.user_state_management import get_user_state_manager
+
+        headers = {"Authorization": f"Bearer {self.token}"}
+        requests.post(f"{server.base_url}/api/mcp/tools/submit_page",
+                      json={"answers": {}, "page": "machine_notes"},
+                      headers=headers, timeout=30)
         r = requests.post(f"{server.base_url}/api/mcp/tools/get_next_item",
-                          json={}, headers={"Authorization": f"Bearer {self.token}"},
-                          timeout=30)
+                          json={}, headers=headers, timeout=30)
         assert r.json().get("instance_id"), r.text
         skipped = flow_record(get_user_state_manager().get_user_state(MACHINE)) \
             .get("skipped_pages", [])
-        assert {s["page"] for s in skipped} >= {"consent", "machine_notes", "training"}
-        assert all(s.get("reason") == "machine_annotator" for s in skipped)
+        assert {s["page"] for s in skipped} >= {"consent", "training"}
 
     def test_people_still_see_every_phase(self, server):
         s = requests.Session()

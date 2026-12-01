@@ -69,6 +69,9 @@ class LiveTool:
         writes_annotations: Records work as the caller's machine annotator,
             so the credential must be bound to a declared `machine_annotators`
             id. There is no way to record work as a person.
+        needs_machine: Acts as the caller's machine annotator without writing
+            work (its pages, its next item, a proposal for its item). Not
+            listed to a credential with no machine id.
         group: ``annotator`` (an agent doing the task) or ``operator`` (an
             agent running the study). Documentation and manifest grouping.
     """
@@ -81,6 +84,7 @@ class LiveTool:
     parameters: Tuple[LiveParam, ...] = ()
     read_only: bool = False
     writes_annotations: bool = False
+    needs_machine: bool = False
     group: str = "operator"
 
 
@@ -107,12 +111,12 @@ _TOOLS: List[LiveTool] = [
     LiveTool("get_current_page", "Where this machine annotator is in the "
              "study: the consent, instructions, training or survey page in "
              "front of it, with its text and questions, or the annotation phase",
-             Permission.ANNOTATE, handler="get_current_page", read_only=True,
+             Permission.ANNOTATE, handler="get_current_page", needs_machine=True, read_only=True,
              writes_annotations=True, group="annotator"),
     LiveTool("submit_page", "Answer the current consent, instructions, "
              "training or survey page and move on, exactly as a person "
              "submitting it would. Training answers are graded",
-             Permission.ANNOTATE, handler="submit_page",
+             Permission.ANNOTATE, handler="submit_page", needs_machine=True,
              writes_annotations=True, group="annotator",
              parameters=(
                  LiveParam("answers", "object", False,
@@ -123,7 +127,7 @@ _TOOLS: List[LiveTool] = [
              )),
     LiveTool("get_next_item", "The item this machine annotator should label "
              "next, assigned the way a person's next item is",
-             Permission.ANNOTATE, handler="get_next_item",
+             Permission.ANNOTATE, handler="get_next_item", needs_machine=True,
              writes_annotations=True, group="annotator",
              parameters=(
                  LiveParam("skip_current", "boolean", False,
@@ -166,7 +170,7 @@ _TOOLS: List[LiveTool] = [
     LiveTool("propose_annotation", "Show a person the machine's proposed "
              "answer in an inline form to confirm or correct before it is "
              "recorded. Falls back to text in clients without app support",
-             Permission.ANNOTATE, handler="propose_annotation", read_only=True,
+             Permission.ANNOTATE, handler="propose_annotation", needs_machine=True, read_only=True,
              group="annotator",
              parameters=(
                  LiveParam("instance_id", "string", True, "The item's id"),

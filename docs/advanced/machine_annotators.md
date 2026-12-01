@@ -58,9 +58,24 @@ machine_annotators:
 | `tool`, `model`, `endpoint_type` | Which program produced the answers. |
 | `version`, `database_version`, `run_date` | Which *version* of it, and when. |
 
-A declared id is reserved: the registration page refuses it, so a person
-cannot create an account under a machine's id and have their answers counted
-as the machine's.
+In a study with `mcp.enabled`, a declared id is reserved. Registration, the
+sign-in form (with or without `require_password`), single sign-on and crowd
+links all refuse it, because an agent token is bound to the id and a person
+signed in under it would share the token's state and have their answers
+counted as the machine's. The match ignores letter case and surrounding
+spaces, since `Claude-Labeller` and `claude-labeller` share a folder on macOS
+and Windows. A program that signs in through those pages instead,
+such as the simulator, needs `web_login: true` on its entry:
+
+```yaml
+    - {id: sim_user_0000, kind: llm, model: my-model, web_login: true}
+```
+
+Without MCP, declared ids sign in through the web pages as any account does,
+which is how a pipeline posting its output through `/updateinstance` works.
+`web_login: false` reserves an id there too. An id that signs in is an
+ordinary account as far as signing in goes: with `require_password: false`
+anyone who types it signs in as it.
 
 Fill in the version fields. A benchmark of four genome annotation
 tools could not analyse how annotations drifted between releases because the
@@ -238,9 +253,13 @@ user ids it will use:
 machine_annotators:
   enabled: true
   annotators:
-    - {id: sim_user_0000, kind: llm, model: my-model}
-    - {id: sim_user_0001, kind: llm, model: my-model}
+    - {id: sim_user_0000, kind: llm, model: my-model, web_login: true}
+    - {id: sim_user_0001, kind: llm, model: my-model, web_login: true}
 ```
+
+`web_login: true` is needed when the target study has MCP on, because the
+simulator registers and signs in through the web pages, which then refuse a
+declared id.
 
 The simulator warns at startup when a model-backed strategy is selected,
 naming the ids that should be declared. It cannot fix the problem itself — the

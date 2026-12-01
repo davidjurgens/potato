@@ -185,22 +185,33 @@
     return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
   }
 
-  async function submit(asProposed) {
+  async function submit() {
     const buttons = document.querySelectorAll("button");
     buttons.forEach((b) => { b.disabled = true; });
     setStatus("Saving...");
-    const answers = asProposed ? proposal.proposal : readAnswers();
-    // Corrected means the answer differs from the proposal, not that a box
-    // was touched: changing a choice and changing it back is a confirmation.
-    const status = asProposed || same(answers, proposal.proposal || {}) ? "confirmed" : "corrected";
+    // What the form shows is what is saved, whichever button was pressed.
+    // Confirm used to send the proposal itself, so an edit made before
+    // pressing it was dropped and recorded as confirmed. Corrected means the
+    // answer differs from the proposal, not that a box was touched: changing
+    // a choice and changing it back is a confirmation.
+    const answers = readAnswers();
+    const status = same(answers, proposal.proposal || {}) ? "confirmed" : "corrected";
     try {
       const result = await send("tools/call", {
         name: "potato__submit_annotation",
         arguments: {
           instance_id: proposal.instance_id,
           answers,
-          rationale: proposal.rationale || undefined,
-          review: { status },
+          // The machine's rationale explains the machine's answer. After a
+          // correction it travels with the proposal in the review, not with
+          // the person's answer.
+          rationale: status === "confirmed" ? (proposal.rationale || undefined) : undefined,
+          // A correction carries what was proposed, so the stored record
+          // keeps the machine's answer beside the person's.
+          review: status === "corrected"
+            ? { status, proposed: proposal.proposal,
+                proposed_rationale: proposal.rationale || undefined }
+            : { status },
         },
       });
       const text = ((result && result.content) || []).map((c) => c.text || "").join(" ");
@@ -224,7 +235,7 @@
     root.appendChild(el("div", { class: "item" }, text == null ? "(no text)" : text));
     if (data.rationale) root.appendChild(el("p", { class: "rationale" }, data.rationale));
     const form = el("form");
-    form.addEventListener("submit", (e) => { e.preventDefault(); submit(false); });
+    form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
     for (const scheme of data.schemes || []) {
       if (scheme.display_only) continue;
       const value = (data.proposal || {})[scheme.name];
@@ -233,11 +244,25 @@
     }
     const actions = el("div", { class: "actions" });
     const confirm = el("button", { type: "button", class: "primary" }, "Confirm");
-    confirm.addEventListener("click", () => submit(true));
+    confirm.addEventListener("click", () => submit());
     const save = el("button", { type: "submit" }, "Save my correction");
     actions.appendChild(confirm);
     actions.appendChild(save);
     form.appendChild(actions);
+    const changed = el("p", { class: "note", id: "changed-note", hidden: true },
+      "You changed an answer, so this saves as a correction.");
+    form.appendChild(changed);
+    // Confirm is for the proposal as it stands. Once an answer differs it
+    // is turned off and the correction button becomes the primary one.
+    const sync = () => {
+      const edited = !same(readAnswers(), proposal.proposal || {});
+      confirm.disabled = edited;
+      confirm.classList.toggle("primary", !edited);
+      save.classList.toggle("primary", edited);
+      changed.hidden = !edited;
+    };
+    form.addEventListener("input", sync);
+    form.addEventListener("change", sync);
     root.appendChild(form);
     root.appendChild(el("div", { id: "status", role: "status" }));
     reportSize();

@@ -915,3 +915,31 @@ class TestConnectSendsTheTokenOnlyToTheStudy:
         from potato.mcp_server.connect import PotatoClient
 
         PotatoClient(url, "tok")
+
+
+@pytest.mark.skipif(sdk_problem() is not None, reason="needs the mcp SDK")
+def test_a_refused_bridge_says_why_instead_of_closing(tmp_path):
+    """Under an MCP client, a bridge that exited on a revoked token showed
+    only "Connection closed". It now serves the local tools and a status tool
+    carrying the study's reason."""
+    import asyncio
+
+    from mcp.client import Client
+
+    from potato.mcp_server.connect import build_unconnected_server
+
+    problem = "https://study.example refused the token: revoked"
+    server = build_unconnected_server("https://study.example", problem,
+                                      root=str(tmp_path))
+
+    async def drive():
+        async with Client(server) as c:
+            names = [t.name for t in (await c.list_tools()).tools]
+            result = await c.call_tool("potato__connection_status", {})
+            return names, result
+    names, result = asyncio.run(drive())
+    assert "potato__connection_status" in names
+    assert "potato__validate_config" in names
+    status = json.loads(result.content[0].text)
+    assert status == {"connected": False, "url": "https://study.example",
+                      "problem": problem}

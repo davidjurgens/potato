@@ -81,3 +81,15 @@ def test_the_machine_may_revise_its_own_decision(submit):
     manager = Manager(queue=["q1"],
                       decisions={"q1": SimpleNamespace(adjudicator_id="bot")})
     assert submit(manager, "q1")["status"] == "ok"
+
+
+def test_the_rationale_is_sent_as_the_decisions_notes(submit, monkeypatch):
+    manager = Manager(queue=["q1"])
+    monkeypatch.setattr("potato.adjudication.get_adjudication_manager",
+                        lambda: manager)
+    app = Flask(__name__)
+    app.config["mcp_task_config"] = CONFIG
+    with app.app_context():
+        adjudication_submit(BOT, {"instance_id": "q1", "answers": {"s": "a"},
+                                  "rationale": "both readings fit; a is literal"})
+    assert submit.posted[-1]["notes"] == "both readings fit; a is literal"

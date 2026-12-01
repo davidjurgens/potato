@@ -29,6 +29,7 @@
             padding: .6rem .7rem; border: 1px solid var(--border); border-radius: var(--radius);
             font: inherit; font-size: var(--text-dense); background: var(--background, #fff);
             color: inherit; }
+        .consent-title:focus { outline: none; }
         .consent-input:focus-visible, .consent-select:focus-visible,
         .consent-tool input:focus-visible, .consent-actions button:focus-visible {
             outline: 2px solid var(--ring); outline-offset: 2px; }
@@ -76,7 +77,10 @@
     <p class="consent-lede">{{ message }}</p>
     <p class="consent-help">Nothing was granted. Close this window and try connecting again from the assistant.</p>
 {% else %}
-    <h1>Connect {{ client.client_name }} to {{ task }}?</h1>
+    {# After signing in, focus starts at the question rather than on <body>,
+       so the next Tab reaches the first choice and a screen reader reads
+       which connector is asking before the choices. #}
+    <h1 {% if mode != "signin" %}tabindex="-1" autofocus{% endif %} class="consent-title">Connect {{ client.client_name }} to {{ task }}?</h1>
     <p class="consent-lede">An assistant is asking for access to this study's MCP tools. Only an admin can approve it, and you choose what it may do.</p>
     <dl class="consent-facts">
         <dt>Connector</dt><dd>{{ client.client_name }}</dd>

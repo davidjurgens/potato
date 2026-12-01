@@ -338,3 +338,35 @@ class TestAutoRouteFilters:
                   "bob": FakeUserState({"i1": {("other", "y"): True}})}
         mgr, queued = _enqueue(_config(), states)
         assert queued and mgr.queue["i1"].overall_agreement is None
+
+
+class TestDecisionsSurviveARestart:
+    """The queue lives in memory and decisions.json on disk. A decided item
+    not already in the queue was skipped, so after a restart the "completed"
+    view was empty and the decision could no longer be opened."""
+
+    def _restarted(self, show_all_items):
+        states = _people()
+        ism = FakeISM(["i1"], list(states))
+        usm = FakeUSM(states)
+        with patch("potato.user_state_management.get_user_state_manager",
+                   return_value=usm), \
+             patch("potato.item_state_management.get_item_state_manager",
+                   return_value=ism):
+            mgr = AdjudicationManager(_config(show_all_items=show_all_items))
+            # As a fresh process finds it: the decision loaded, no queue yet.
+            mgr.decisions["i1"] = AdjudicationDecision(
+                instance_id="i1", adjudicator_id="dana", timestamp="t",
+                label_decisions={"sentiment": "positive"}, span_decisions=[],
+                source={}, confidence="high", notes="", error_taxonomy=[],
+                guideline_update_flag=False, guideline_update_notes="",
+                time_spent_ms=0)
+            mgr.queue.clear()
+            mgr.build_queue()
+            return mgr
+
+    @pytest.mark.parametrize("show_all_items", [True, False])
+    def test_a_decided_item_is_queued_as_completed(self, show_all_items):
+        mgr = self._restarted(show_all_items)
+        assert "i1" in mgr.queue
+        assert mgr.queue["i1"].status == "completed"

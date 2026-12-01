@@ -280,6 +280,10 @@ def build_server(root: Optional[str] = None, *, filesystem: bool = True,
     """
     from mcp.server.mcpserver import MCPServer
 
+    from potato import __version__
+
+    # serverInfo.version was "": a client could not say which Potato it spoke to.
+    server_kwargs.setdefault("version", __version__)
     mcp_server = MCPServer(
         SERVER_NAME,
         title="Potato",
@@ -509,10 +513,23 @@ def register_authoring_tools(mcp_server, root: Optional[str] = None,
             # Booting a task takes several seconds. Say so, for clients that
             # show progress, rather than sitting silent.
             await _progress(ctx, 0, 2, "Booting the task")
-            out_path = os.path.join(root_dir, ".potato-preview.png")
-            result = await anyio.to_thread.run_sync(lambda: capture_task(
-                resolved, phase=phase, out_path=out_path, width=width,
-                height=height, instance_id=instance_id))
+            # A scratch directory, not the user's --root: a capture that
+            # failed after writing left .potato-preview.png behind there.
+            import shutil
+            import tempfile
+
+            scratch = tempfile.mkdtemp(prefix="potato-preview-")
+            out_path = os.path.join(scratch, "preview.png")
+            try:
+                result = await anyio.to_thread.run_sync(lambda: capture_task(
+                    resolved, phase=phase, out_path=out_path, width=width,
+                    height=height, instance_id=instance_id))
+                png = None
+                if result.png_path and os.path.isfile(result.png_path):
+                    with open(result.png_path, "rb") as f:
+                        png = f.read()
+            finally:
+                shutil.rmtree(scratch, ignore_errors=True)
             await _progress(ctx, 2, 2, "Captured")
 
             blocks: List[Any] = [_json_block({
@@ -525,10 +542,8 @@ def register_authoring_tools(mcp_server, root: Optional[str] = None,
                 "message": result.message,
             })]
 
-            if result.png_path and os.path.isfile(result.png_path):
-                with open(result.png_path, "rb") as f:
-                    blocks.append(Image(data=f.read(), format="png"))
-                os.unlink(result.png_path)
+            if png is not None:
+                blocks.append(Image(data=png, format="png"))
             return blocks
 
     # ------------------------------------------------------------- resources --

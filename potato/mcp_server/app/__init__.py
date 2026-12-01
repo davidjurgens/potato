@@ -12,7 +12,9 @@ the review outcome. A person correcting a machine's proposal in a chat window
 has not annotated the item under the study's protocol (no consent, no
 training, no assignment), so the correction is not counted as a human
 annotation. Clients without app support get the proposal as text, with a note
-telling the model to ask the person in the conversation.
+telling the model to ask the person in the conversation. A client whose
+support the server cannot see (the older handshake over stateless HTTP) gets a
+note that covers both cases.
 
 Only radio, select, likert, multiselect, number, slider and text are editable
 in the form. Other schemes show the proposed value and point to Potato.
@@ -26,12 +28,34 @@ from typing import Any, Callable
 
 APP_URI = "ui://potato/review.html"
 
-_FALLBACK = (
-    "This client cannot show Potato's review form. Show the person the item "
-    "and the proposed answers, ask them to confirm or correct them, then call "
+# What the model is told unless the client declared it renders apps. Always
+# conditional: over stateless HTTP a client on the older `initialize`
+# handshake states its capabilities in a request no later call can see, and
+# some hosts render apps without declaring the capability at all.
+_MAYBE = (
+    "If the person can see Potato's review form, they confirm or correct "
+    "there; wait for them. If not, show them the item and the proposed "
+    "answers, ask them to confirm or correct them, then call "
     "potato__submit_annotation with the final answers and review "
     "{\"status\": \"confirmed\"} or {\"status\": \"corrected\"}."
 )
+
+
+def apps_support(ctx: Any):
+    """True or False when the client said whether it renders apps, else None."""
+    if ctx is None:
+        return None
+    try:
+        from mcp.server.apps import client_supports_apps
+
+        caps = getattr(ctx, "client_capabilities", None)
+        if caps is None and getattr(ctx, "session", None) is not None:
+            caps = getattr(ctx.session, "client_capabilities", None)
+        if caps is None:
+            return None
+        return bool(client_supports_apps(ctx))
+    except Exception:  # noqa: BLE001 - no answer is "unknown", not "no"
+        return None
 
 
 def review_html() -> str:
@@ -60,21 +84,17 @@ def with_fallback(call: Callable) -> Callable:
 
     def wrapped(name: str, payload: dict, ctx: Any = None):
         text = call(name, payload, ctx)
-        supported = False
-        if ctx is not None:
-            try:
-                from mcp.server.apps import client_supports_apps
-
-                supported = client_supports_apps(ctx)
-            except Exception:  # noqa: BLE001
-                supported = False
+        supported = apps_support(ctx)
         if supported:
             return text
         try:
             body = json.loads(text)
         except (TypeError, ValueError):
             return text
-        body["review_by_person"] = _FALLBACK
+        # Conditional either way: a host may render apps without declaring
+        # the capability (the ext-apps basic-host sends capabilities {}), and
+        # a definite "cannot show" contradicted the form on screen.
+        body["review_by_person"] = _MAYBE
         return json.dumps(body, ensure_ascii=False, separators=(",", ":"))
 
     return wrapped

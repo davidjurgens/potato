@@ -167,3 +167,34 @@ def test_a_number_answer_must_be_finite(value):
 
     with pytest.raises(AnswerError, match="finite"):
         _number(value, {"min_value": 1, "max_value": 10}, "score")
+
+
+class TestEverySpanProblemAtOnce:
+    """Label answers named every problem together; spans stopped at the
+    first, so three bad spans took three round trips."""
+
+    SCHEMES = {"ner": {"annotation_type": "span", "name": "ner",
+                       "labels": ["PER", "ORG"]},
+               "s": {"annotation_type": "radio", "name": "s", "labels": ["a", "b"]}}
+
+    def test_three_bad_spans_are_named_together(self):
+        from potato.mcp_server.answer_shapes import AnswerError, build_payload
+
+        with pytest.raises(AnswerError) as e:
+            build_payload(self.SCHEMES, {"s": "zzz"}, spans=[
+                {"schema": "nope", "label": "PER", "start": 0, "end": 2},
+                {"schema": "ner", "label": "zzz", "start": 0, "end": 2},
+                {"schema": "ner", "label": "PER", "start": 0, "end": 99},
+            ], text="Ada Lovelace")
+        message = str(e.value)
+        for part in ("spans[0].schema 'nope'", "spans[1].label 'zzz'",
+                     "spans[2] ends at 99", "'zzz'"):
+            assert part in message, message
+
+    def test_good_spans_still_come_through(self):
+        from potato.mcp_server.answer_shapes import spans_to_payload
+
+        out = spans_to_payload(self.SCHEMES, [
+            {"schema": "ner", "label": "PER", "start": 0, "end": 3}], "Ada Lovelace")
+        assert out == [{"schema": "ner", "name": "PER", "title": "PER",
+                        "start": 0, "end": 3, "value": 1}]

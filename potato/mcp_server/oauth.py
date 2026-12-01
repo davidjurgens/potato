@@ -532,9 +532,12 @@ def authorize():
         who = request.remote_addr or "?"
         wait = _sign_in_wait(who)
         if wait:
-            return _render_consent(
+            unit = "second" if wait == 1 else "seconds"
+            response = _render_consent(
                 params, client, status=429,
-                error=f"Too many wrong admin keys. Try again in {wait} seconds.")
+                error=f"Too many wrong admin keys. Try again in {wait} {unit}.")
+            response.headers["Retry-After"] = str(int(wait))
+            return response
         expected = get_admin_api_key(_config())
         presented = request.form.get("admin_key") or ""
         if expected and _same(presented, expected):
@@ -676,14 +679,22 @@ def token():
         # Without it the binding check below had nothing to compare.
         if not client_id:
             return _oauth_error("invalid_request", "client_id is required")
-        tokens = oauth_store.rotate_refresh(config, form.get("refresh_token") or "")
+        outcome: Dict[str, Any] = {}
+        tokens = oauth_store.rotate_refresh(config, form.get("refresh_token") or "",
+                                            outcome)
         if tokens is None:
+            # A replay ends the grant, which an admin will want to find.
+            _audit("oauth_refresh_refused", client_id=client_id, **outcome)
             return _oauth_error("invalid_grant", "The refresh token is unknown, "
                                 "used, revoked or expired")
         grant = oauth_store.get_grant(config, tokens.pop("_grant_id"))
         if grant and not _same(grant["client_id"], client_id):
             oauth_store.revoke_grant(config, grant["grant_id"])
+            _audit("oauth_refresh_refused", client_id=client_id,
+                   grant_id=grant["grant_id"], reason="another_client")
             return _oauth_error("invalid_grant", "The refresh token belongs to another client")
+        _audit("oauth_token_refreshed", client_id=client_id,
+               grant_id=grant["grant_id"] if grant else None)
         return _no_store(make_response(jsonify(tokens)))
 
     return _oauth_error("unsupported_grant_type",

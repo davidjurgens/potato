@@ -20,3 +20,6 @@ global-exclude .DS_Store
 recursive-include potato/ai/prompt *.json *.py
 include potato/survey_instruments/registry.json
 recursive-include potato/survey_instruments/instruments *.json
+# The MCP App's review form. Served from the installed package as a ui://
+# resource, so without this the App was missing from every wheel.
+include potato/mcp_server/app/review.html

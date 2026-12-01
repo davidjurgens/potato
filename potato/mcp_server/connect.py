@@ -182,6 +182,33 @@ def build_connected_server(url: str, token: str, root: Optional[str] = None):
     return mcp_server, manifest
 
 
+def build_unconnected_server(url: str, problem: str, root: Optional[str] = None):
+    """The local tools and one that says why the study refused the bridge.
+
+    Under an MCP client a bridge that exits shows only "Connection closed",
+    and the reason goes to a log nobody opens. Serving keeps the client
+    connected, the model reads the reason in the instructions, and the
+    person asking why the study's tools are missing gets an answer.
+    """
+    import os
+
+    from potato.mcp_server.server import INSTRUCTIONS, build_server, tool_name
+
+    note = (f"The study at {url} refused this connection, so none of its "
+            f"tools are available: {problem} Tell the person; the local "
+            f"authoring tools still work.")
+    server = build_server(root=root or os.getcwd(),
+                          instructions=note + "\n\n" + INSTRUCTIONS)
+
+    @server.tool(name=tool_name("connection_status"),
+                 description="Why the study's tools are missing from this "
+                             "connection, and how to fix it.")
+    def connection_status() -> str:
+        return json.dumps({"connected": False, "url": url, "problem": problem})
+
+    return server
+
+
 def _raise_if_refused(result: Any) -> str:
     """A refused call becomes a tool error, so the agent's client sees
     ``isError: true``. Returned as an ordinary result, a 403 read as a

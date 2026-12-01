@@ -2949,7 +2949,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "`kind` (tool or llm), and optionally `tool`, `model`, "
         "`endpoint_type`, `version`, `database_version` and `run_date`. The "
         "version fields are what let a later re-run be told apart from a "
-        "reference database that changed underneath it",
+        "reference database that changed underneath it. With mcp.enabled a "
+        "declared id is reserved: no web sign-in may use it unless the entry "
+        "sets `web_login: true`, which the simulator's llm and agent "
+        "strategies need. `web_login: false` reserves it in any study",
         type="array", category=QC,
         example=[{"id": "prokka", "kind": "tool", "version": "1.14.6",
                   "database_version": "2023-05", "run_date": "2024-11-03"}],

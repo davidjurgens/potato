@@ -17,6 +17,7 @@ from tests.helpers.flask_test_setup import FlaskTestServer
 from tests.helpers.test_utils import TestConfigManager
 
 MACHINE = "leak-bot"
+FRESH = "fresh-labeller"
 SCHEMES = [{"annotation_type": "radio", "name": "sentiment",
             "description": "Sentiment?", "labels": ["positive", "negative"]}]
 TRAINING = {"training_instances": [
@@ -56,7 +57,7 @@ def server():
             "max_annotations_per_user": 2,
             "adjudication": {"enabled": True, "adjudicator_users": ["dana"]},
             "machine_annotators": {"enabled": True, "annotators": [
-                {"id": MACHINE, "kind": "llm"}]},
+                {"id": MACHINE, "kind": "llm"}, {"id": FRESH, "kind": "llm"}]},
             "mcp": {"enabled": True, "allow_debug": True, "tools": TOOLS},
         },
     ) as cfg:
@@ -70,6 +71,10 @@ def server():
             pytest.fail("server did not start")
         srv.machine = _issue(cfg.config_path, name="labeller", role="annotator",
                              machine_id=MACHINE)
+        # A second machine that never leaves training, for the test that
+        # reads a training page whatever order the tests run in.
+        srv.fresh = _issue(cfg.config_path, name="fresh", role="annotator",
+                           machine_id=FRESH)
         srv.namesake = _issue(cfg.config_path, name="dana", role="annotator")
         srv.operator = _issue(cfg.config_path, name="ops", role="admin")
         yield srv
@@ -81,9 +86,25 @@ def _call(server, token, tool, **payload):
                          headers={"Authorization": f"Bearer {token}"}, timeout=30)
 
 
+def _pass_training(server):
+    """Answer the training pages until the machine reaches annotation.
+
+    Safe to repeat, so a test that needs the annotation phase does not depend
+    on another test having run first.
+    """
+    for _ in range(4):
+        page = _call(server, server.machine, "get_current_page").json()
+        if page["phase"] != "training":
+            return
+        label = "positive" if page["untrusted_item"]["text"] == "Loved it." \
+            else "negative"
+        _call(server, server.machine, "submit_page",
+              answers={"sentiment": label}, page=page.get("page"))
+
+
 class TestAnswersStayOnTheServer:
     def test_a_training_question_comes_without_its_answer(self, server):
-        page = _call(server, server.machine, "get_current_page").json()
+        page = _call(server, server.fresh, "get_current_page").json()
         assert page["phase"] == "training", page
         text = json.dumps(page)
         assert "correct_answers" not in text
@@ -92,14 +113,7 @@ class TestAnswersStayOnTheServer:
 
     def test_an_attention_check_comes_without_its_answer(self, server):
         # Pass training, then walk the items until a check is served.
-        for _ in range(4):
-            page = _call(server, server.machine, "get_current_page").json()
-            if page["phase"] != "training":
-                break
-            label = "positive" if page["untrusted_item"]["text"] == "Loved it." \
-                else "negative"
-            _call(server, server.machine, "submit_page",
-                  answers={"sentiment": label}, page=page.get("page"))
+        _pass_training(server)
         seen = []
         for _ in range(8):
             item = _call(server, server.machine, "get_next_item").json()
@@ -142,6 +156,7 @@ class TestProposalsStayOnAssignedItems:
         assert "untrusted_item" not in r.text
 
     def test_a_machine_can_propose_for_its_own_item(self, server):
+        _pass_training(server)
         item = _call(server, server.machine, "get_next_item").json()
         if item.get("done"):
             pytest.skip("nothing left to assign")
@@ -191,6 +206,12 @@ class TestExportsStayInTheExportsFolder:
         assert r.status_code == 403, r.text
 
     def test_an_export_reports_paths_inside_the_exports_folder(self, server):
+        # An export needs at least one annotation to write.
+        _pass_training(server)
+        item = _call(server, server.machine, "get_next_item").json()
+        if "instance_id" in item:
+            _call(server, server.machine, "submit_annotation",
+                  instance_id=item["instance_id"], answers={"sentiment": "positive"})
         r = _call(server, server.operator, "export_data", format="jsonl")
         assert r.status_code == 200, r.text
         body = r.json()
@@ -214,3 +235,60 @@ class TestIdsAreNotProbed:
             assert real.status_code == fake.status_code, (tool, real.text, fake.text)
             assert real.json()["error"].replace(other, "ID") == \
                 fake.json()["error"].replace("no-such-item", "ID")
+
+
+class TestTheBridgeListsWhatMcpLists:
+    """`potato mcp connect` lists the manifest's tools. It listed every tool
+    the token's own set allowed, so an annotator saw the operator tools and
+    got 403 calling them."""
+
+    def _listed(self, server, token):
+        r = requests.get(f"{server.base_url}/api/mcp/manifest", timeout=10,
+                         headers={"Authorization": f"Bearer {token}"})
+        assert r.status_code == 200, r.text
+        return sorted(t["name"] for t in r.json()["tools"])
+
+    def test_an_annotator_machine_is_not_listed_operator_tools(self, server):
+        listed = self._listed(server, server.machine)
+        assert "submit_annotation" in listed
+        for operator_tool in ("export_data", "get_item", "search_items"):
+            assert operator_tool not in listed, listed
+
+    def test_a_token_without_a_machine_is_not_listed_writing_tools(self, server):
+        listed = self._listed(server, server.namesake)
+        assert "submit_annotation" not in listed
+        assert "propose_annotation" not in listed
+
+    def test_the_operator_is_listed_its_tools(self, server):
+        listed = self._listed(server, server.operator)
+        assert {"export_data", "get_item", "search_items"} <= set(listed)
+
+
+class TestExportAnswers:
+    def test_output_comes_back_as_written_for_a_real_name_and_an_unknown_one(self, server):
+        """Scrubbing `output` turned a real username into its pseudonym and
+        left an unknown one alone, which confirmed a guessed username."""
+        s = requests.Session()
+        s.post(f"{server.base_url}/register",
+               data={"email": "alice_real", "pass": "pw"}, timeout=10)
+        _pass_training(server)
+        item = _call(server, server.machine, "get_next_item").json()
+        if "instance_id" in item:
+            _call(server, server.machine, "submit_annotation",
+                  instance_id=item["instance_id"], answers={"sentiment": "positive"})
+        answers = {}
+        for guess in ("alice_real", "zzz_nobody"):
+            r = _call(server, server.operator, "export_data", format="jsonl",
+                      output=guess)
+            assert r.status_code == 200, r.text
+            body = r.json()
+            assert body["output"] == guess
+            assert all(guess not in f for f in body["files"]), body["files"]
+            answers[guess] = body["files"]
+        assert answers["alice_real"] == answers["zzz_nobody"]
+
+    def test_an_unknown_format_is_a_400_naming_the_formats(self, server):
+        r = _call(server, server.operator, "export_data", format="no-such-format")
+        assert r.status_code == 400, r.text
+        assert "jsonl" in r.json()["available"]
+        assert "huggingface" not in r.json()["available"]

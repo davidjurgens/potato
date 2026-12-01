@@ -16,7 +16,10 @@
         .grants-table th { font-weight: 600; background: var(--light-bg); }
         .grants-table tr:last-child td { border-bottom: 0; }
         .grants-muted { color: var(--muted-foreground, #6b7280); }
-        .grants-tools { max-width: 280px; overflow-wrap: anywhere; }
+        /* Break between tool names, not inside them: overflow-wrap:anywhere
+           broke names letter by letter at narrow widths. */
+        .grants-tools { min-width: 190px; max-width: 320px; overflow-wrap: normal; word-break: normal; }
+        .grants-tools code { font-size: .85em; }
         .grants-nowrap { white-space: nowrap; }
         .grants-revoke { font: inherit; font-size: .85rem; padding: .35rem .8rem; cursor: pointer;
             border-radius: var(--radius); border: 1px solid var(--destructive, #b91c1c);
@@ -48,7 +51,7 @@
             <td>{{ g.client_name }}<div class="grants-muted">{{ g.grant_id }}</div></td>
             <td class="grants-nowrap">{{ g.machine_id or "nobody" }}</td>
             <td>{{ g.role }}</td>
-            <td class="grants-tools">{{ (g.tools or [])|join(", ") }}</td>
+            <td class="grants-tools">{% for t in (g.tools or []) %}<code>{{ t }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</td>
             <td class="grants-nowrap">{{ g.created_display }}</td>
             <td class="grants-nowrap">{{ g.last_used_display }}</td>
             <td class="grants-nowrap">{{ g.expires_display }}</td>

@@ -278,6 +278,11 @@ def load_annotations_from_output_dir(output_dir: str, schemas: list,
                 # and who on the team changed it how many times.
                 "_collab": (user_state.get("instance_id_to_collab_provenance")
                             or {}).get(instance_id) or {},
+                # A person's review of a machine annotator's answer through
+                # the MCP review form: confirmed, or corrected with what was
+                # proposed. The row stays the machine's either way.
+                "_review": (user_state.get("instance_id_to_review")
+                            or {}).get(instance_id) or {},
                 # Whether this rater was a person or a declared tool or model,
                 # with its version. An agreement number computed over a mix of
                 # the two measures neither group, and nothing else in the

@@ -1779,6 +1779,10 @@ def validate_machine_annotators_config(config_data: Dict[str, Any]) -> None:
                 )
                 continue
             entry_id = str(entry_id).strip()
+            if "web_login" in entry and not isinstance(entry["web_login"], bool):
+                errors.append(
+                    f"{where}.web_login must be true or false, got "
+                    f"{entry['web_login']!r}")
             if entry_id in seen:
                 errors.append(
                     f"{where} repeats id {entry_id!r}; one participant cannot "
@@ -7863,6 +7867,13 @@ def validate_file_paths(config_data: Dict[str, Any], project_dir: str, config_fi
     base_dir = validated_task_dir
 
     # Validate data files
+    # A sealed validation (a config sent over /mcp) is checked in an empty
+    # scratch directory, so no data path in it exists there. Saying "not
+    # found" for each one failed every ordinary config; the path rules still
+    # apply, and the note on the report says data files were not looked for.
+    from potato.data_sources.credentials import environment_sealed
+    sealed = environment_sealed()
+
     data_files = config_data.get('data_files', [])
     for i, data_file in enumerate(data_files):
         # Skip validation for special values
@@ -7892,7 +7903,7 @@ def validate_file_paths(config_data: Dict[str, Any], project_dir: str, config_fi
 
         try:
             validated_path = validate_path_security(file_path, base_dir, project_dir)
-            if not os.path.exists(validated_path):
+            if not sealed and not os.path.exists(validated_path):
                 raise ConfigValidationError(f"Data file not found: {file_path} (resolved to: {validated_path})")
         except ConfigSecurityError as e:
             raise ConfigSecurityError(f"Data file {i}: {str(e)}")
@@ -7917,7 +7928,7 @@ def validate_file_paths(config_data: Dict[str, Any], project_dir: str, config_fi
 
                 try:
                     validated_path = validate_path_security(file_path, base_dir, project_dir)
-                    if not os.path.exists(validated_path):
+                    if not sealed and not os.path.exists(validated_path):
                         raise ConfigValidationError(
                             f"batch_assignment.groups[{i}] file not found: "
                             f"{file_path} (resolved to: {validated_path})"
@@ -7934,9 +7945,11 @@ def validate_file_paths(config_data: Dict[str, Any], project_dir: str, config_fi
         if data_directory not in [None, "null", "default"]:
             try:
                 validated_dir = validate_path_security(data_directory, base_dir, project_dir)
-                if not os.path.exists(validated_dir):
+                if sealed:
+                    pass
+                elif not os.path.exists(validated_dir):
                     raise ConfigValidationError(f"data_directory not found: {data_directory} (resolved to: {validated_dir})")
-                if not os.path.isdir(validated_dir):
+                elif not os.path.isdir(validated_dir):
                     raise ConfigValidationError(f"data_directory is not a directory: {data_directory} (resolved to: {validated_dir})")
             except ConfigSecurityError as e:
                 raise ConfigSecurityError(f"data_directory: {str(e)}")

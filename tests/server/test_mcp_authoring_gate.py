@@ -74,6 +74,10 @@ def server():
         "mcp_authoring_gate", SCHEMES, num_items=2,
         additional_config={
             "admin_api_key": "authoring-gate-admin",
+            # propose_annotation, and so the review form, is listed only to a
+            # credential with a machine of its own.
+            "machine_annotators": {"enabled": True, "annotators": [
+                {"id": "gate-bot", "kind": "llm"}]},
             "mcp": {"enabled": True, "allow_debug": True,
                     "tools": ["get_task_spec", "validate_config", "list_examples",
                               "propose_annotation"],
@@ -83,7 +87,8 @@ def server():
         srv = FlaskTestServer(port=9749, config_file=cfg.config_path)
         if not srv.start():
             pytest.fail("server did not start")
-        srv.open_token = _issue(cfg.config_path, name="author", role="annotator")
+        srv.open_token = _issue(cfg.config_path, name="author", role="annotator",
+                                machine_id="gate-bot")
         srv.narrow_token = _issue(cfg.config_path, name="narrow", role="annotator",
                                   tools=["get_task_spec"])
         srv.audit_path = os.path.join(os.path.dirname(cfg.config_path), "mcp_audit.jsonl")

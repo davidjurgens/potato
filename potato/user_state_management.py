@@ -883,7 +883,7 @@ class UserStateManager:
             for skipped_phase, skipped_page in skipped:
                 reason = ("machine_annotator"
                           if phase_flow.machine_skips_phase(
-                              self.config, user_state, skipped_phase)
+                              self.config, user_state, skipped_phase, skipped_page)
                           else None)
                 phase_flow.record_skip(user_state, skipped_phase, skipped_page,
                                        reason=reason)
@@ -1067,7 +1067,7 @@ class UserStateManager:
         phase, page = step
         if phase == UserPhase.ANNOTATION or page is None:
             return True
-        if machine_skips_phase(self.config, user_state, phase):
+        if machine_skips_phase(self.config, user_state, phase, page):
             return False
         return page_visible(self.config, user_state, page, answers)
 
@@ -1742,6 +1742,8 @@ class UserState:
         # Who in a live collaborative session contributed to a team answer.
         d['instance_id_to_collab_provenance'] = getattr(
             self, 'instance_id_to_collab_provenance', {})
+        # A person's review of a machine's answer, from the MCP review form.
+        d['instance_id_to_review'] = getattr(self, 'instance_id_to_review', {})
 
         # Save crowdsourcing platform metadata (provider, study/session IDs)
         d['crowd_metadata'] = getattr(self, 'crowd_metadata', {})
@@ -1891,6 +1893,8 @@ class UserState:
             user_state.instance_id_to_room_provenance = j['instance_id_to_room_provenance']
         if 'instance_id_to_collab_provenance' in j:
             user_state.instance_id_to_collab_provenance = j['instance_id_to_collab_provenance']
+        if 'instance_id_to_review' in j:
+            user_state.instance_id_to_review = j['instance_id_to_review']
 
         # Restore span link annotations if present
         if 'instance_id_to_link_to_value' in j:
@@ -3464,6 +3468,8 @@ class InMemoryUserState(UserState):
         # Who in a live collaborative session contributed to a team answer.
         d['instance_id_to_collab_provenance'] = getattr(
             self, 'instance_id_to_collab_provenance', {})
+        # A person's review of a machine's answer, from the MCP review form.
+        d['instance_id_to_review'] = getattr(self, 'instance_id_to_review', {})
 
         # Save span link annotations
         d['instance_id_to_link_to_value'] = {}
@@ -3689,6 +3695,8 @@ class InMemoryUserState(UserState):
             user_state.instance_id_to_room_provenance = j['instance_id_to_room_provenance']
         if 'instance_id_to_collab_provenance' in j:
             user_state.instance_id_to_collab_provenance = j['instance_id_to_collab_provenance']
+        if 'instance_id_to_review' in j:
+            user_state.instance_id_to_review = j['instance_id_to_review']
 
         # Restore span link annotations if present
         if 'instance_id_to_link_to_value' in j:

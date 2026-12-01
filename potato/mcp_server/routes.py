@@ -87,7 +87,10 @@ def manifest():
                  "`potato mcp issue-token --config <config.yaml> --name "
                  "<agent>`; it is what creates mcp_tokens.json in the task "
                  "directory."))
-    granted = [t for t in (settings.get("tools") or []) if principal.may_use(t)]
+    # The bridge lists exactly these, so they are what /mcp would list: not
+    # the token's tool set alone, which left a role's refusals listed.
+    from potato.mcp_server.live_handlers import visible_tools
+    granted = visible_tools(principal, task_config())
     return jsonify({
         "task": task_config().get("annotation_task_name", ""),
         "agent": principal.name,

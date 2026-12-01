@@ -205,6 +205,13 @@ def cmd_connect(args) -> int:
         server, manifest = build_connected_server(args.url, token, root=args.root)
     except RemoteError as e:
         print(str(e), file=sys.stderr)
+        if sys.stdin.isatty():
+            return 1
+        # Under an MCP client, exiting shows only "Connection closed". Serve
+        # the local tools and say why the study's are missing.
+        from potato.mcp_server.connect import build_unconnected_server
+
+        build_unconnected_server(args.url, str(e), root=args.root).run(transport="stdio")
         return 1
 
     print(summarize(manifest), file=sys.stderr)

@@ -304,11 +304,13 @@ class AdjudicationManager:
             for instance_id, item in ism.iter_items():
                 instance_id_str = str(instance_id)
 
-                # Skip if already decided
-                if instance_id_str in self.decisions:
-                    if instance_id_str not in self.queue:
-                        continue
-                    # Mark as completed if decision exists
+                # A decided item already queued is marked completed. One that
+                # is not, because the queue lives in memory and the server
+                # restarted, is rebuilt below as completed: skipping it emptied
+                # the "completed" view after every restart, and an adjudicator
+                # could no longer open a decision decisions.json still held.
+                decided = instance_id_str in self.decisions
+                if decided and instance_id_str in self.queue:
                     self.queue[instance_id_str].status = "completed"
                     continue
 
@@ -397,7 +399,9 @@ class AdjudicationManager:
 
                 # Filter by agreement threshold. An item with no score is
                 # queued: nothing shows its annotators agreed.
-                if not self.adj_config.show_all_items:
+                # A decided item was queued once; it stays, whatever the
+                # threshold says now.
+                if not self.adj_config.show_all_items and not decided:
                     if (overall is not None
                             and overall >= self.adj_config.agreement_threshold):
                         continue
@@ -405,6 +409,8 @@ class AdjudicationManager:
                 # Preserve existing status if already in queue
                 existing = self.queue.get(instance_id_str)
                 status = existing.status if existing else "pending"
+                if decided:
+                    status = "completed"
                 assigned = existing.assigned_adjudicator if existing else None
 
                 # Enrich with MACE predictions if available

@@ -114,7 +114,11 @@ def internal(method: str, path: str, *, username: Optional[str] = None,
     this dispatch; nothing is sent to the agent's client.
     """
     app = current_app._get_current_object()
-    kwargs: Dict[str, Any] = {"method": method}
+    # Marks the request as the MCP server acting for its machine, so the
+    # session gate does not end it (flask_server.before_request). A WSGI
+    # environ key, which no header from a client can set.
+    kwargs: Dict[str, Any] = {"method": method,
+                              "environ_overrides": {"potato.mcp_internal": True}}
     if payload is not None:
         kwargs["json"] = payload
     if query:
@@ -385,7 +389,17 @@ def invoke(principal: Optional[Principal], tool_name: str,
     except Exception as e:
         audit("error", tool=tool_name, error=f"{type(e).__name__}: {e}", **who)
         raise
-    return _scrub(_json_safe(result), _pseudonyms())
+    # Fields a handler returns exactly as the caller sent them. Scrubbing
+    # them would answer a guessed username with its pseudonym and an unknown
+    # one unchanged, which confirms the guess.
+    as_given = result.pop(AS_GIVEN, None) if isinstance(result, dict) else None
+    shown = _scrub(_json_safe(result), _pseudonyms())
+    if as_given and isinstance(shown, dict):
+        shown.update(as_given)
+    return shown
+
+
+AS_GIVEN = "_as_given"
 
 
 # -------------------------------------------------------- machine annotators --
@@ -586,12 +600,20 @@ def get_next_item(principal: Principal, args: dict) -> Dict[str, Any]:
     state = ensure_machine(principal)
     machine = principal.machine_id
     if state.get_phase() != UserPhase.ANNOTATION:
-        return {**_where(state), "item": None,
-                "next": ("The machine is not in the annotation phase yet. "
-                         "Call potato__get_current_page and submit each page, "
-                         "as a person would.")
-                if state.get_phase() != UserPhase.DONE else
-                "This machine annotator has finished the study."}
+        if state.get_phase() != UserPhase.DONE:
+            return {**_where(state), "item": None,
+                    "next": "The machine is not in the annotation phase yet. "
+                            "Call potato__get_current_page and submit each "
+                            "page, as a person would."}
+        # Said "finished the study" to a machine that failed training,
+        # which reads as success; get_current_page said training_failed.
+        if getattr(state.get_training_state(), "failed", False):
+            return {**_where(state), "item": None, "done": True,
+                    "training_failed": True,
+                    "next": "This machine annotator failed training and "
+                            "annotates no items. An admin can reset it."}
+        return {**_where(state), "item": None, "done": True,
+                "next": "This machine annotator has finished the study."}
 
     current = state.get_current_instance()
     if current is not None and (args.get("skip_current")
@@ -708,6 +730,45 @@ def _validated_item(entry: Dict[str, Any]) -> Dict[str, Any]:
                 _schemes(), annotations, spans)}
 
 
+REVIEW_STATUSES = ("confirmed", "corrected")
+MAX_REVIEW_BYTES = 16 * 1024
+
+
+def _review_record(review: Any) -> Optional[Dict[str, Any]]:
+    """The review to store beside the machine's answer, or None.
+
+    From the review form: `{"status": "confirmed"}`, or `{"status":
+    "corrected", "proposed": <the machine's answers>}`. The write stays the
+    machine's either way; this records that a person looked.
+    """
+    if review is None:
+        return None
+    if not isinstance(review, dict) or review.get("status") not in REVIEW_STATUSES:
+        raise Refusal(400, "review must be {\"status\": \"confirmed\"} or "
+                           "{\"status\": \"corrected\", \"proposed\": {...}, \"proposed_rationale\": \"...\"}")
+    record: Dict[str, Any] = {
+        "status": review["status"],
+        "reviewed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    proposed = review.get("proposed")
+    if proposed is not None:
+        if review["status"] != "corrected" or not isinstance(proposed, dict):
+            raise Refusal(400, "review.proposed is the machine's answers before "
+                               "a correction: an object, with status corrected")
+        if len(json.dumps(proposed, default=str)) > MAX_REVIEW_BYTES:
+            raise Refusal(400, "review.proposed is too large")
+        record["proposed"] = proposed
+    why = review.get("proposed_rationale")
+    if why is not None:
+        # The machine's reason for what it proposed, kept with the proposal
+        # rather than with the person's corrected answer.
+        if review["status"] != "corrected" or not isinstance(why, str):
+            raise Refusal(400, "review.proposed_rationale is the machine's "
+                               "reason for a corrected proposal: a string")
+        record["proposed_rationale"] = why[:2000]
+    return record
+
+
 def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
     from potato.phase import UserPhase
 
@@ -737,6 +798,8 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
         raise Refusal(400, "Nothing was written: some answers do not fit the "
                            "task. Fix these and resend.", problems=problems)
 
+    review = _review_record(args.get("review"))
+
     if args.get("dry_run") is True:
         return {"dry_run": True, "would_write": payloads}
 
@@ -747,14 +810,50 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
                            f"phase, not annotation. Call potato__get_current_page "
                            f"and work through it first.", **_where(state))
 
+    # A required scheme left unanswered, counting what the machine already
+    # stored on the item. The annotation page will not move on without it;
+    # an agent got `written: true` and a partial row.
+    incomplete = []
+    for index, payload in enumerate(payloads):
+        stored = {getattr(label, "get_schema", lambda: None)()
+                  for label in state.instance_id_to_label_to_value.get(
+                      payload["instance_id"], {})}
+        stored |= {getattr(span, "get_schema", lambda: None)()
+                   for span in state.instance_id_to_span_to_value.get(
+                       payload["instance_id"], {})}
+        missing = [n for n in payload["missing_required"] if n not in stored]
+        # What the success result reports, too: a scheme already stored on
+        # the item is not missing, whatever this write leaves out.
+        payload["missing_required"] = missing
+        if missing:
+            incomplete.append({"index": index, "instance_id": payload["instance_id"],
+                               "error": f"required schemes unanswered: {missing}"})
+    if incomplete:
+        raise Refusal(400, "Nothing was written: required schemes are "
+                           "unanswered. Answer them and resend.",
+                      problems=incomplete)
+
+    reviews = getattr(state, "instance_id_to_review", None)
+    if reviews is None:
+        reviews = {}
+        state.instance_id_to_review = reviews
     results = []
     for payload in payloads:
         iid = payload["instance_id"]
+        # Set before the write, which saves the state; a later write without
+        # a review clears it, because the stored answer is no longer the one
+        # a person looked at.
+        previous = reviews.pop(iid, None)
+        if review is not None:
+            reviews[iid] = review
         status, body = internal("POST", "/updateinstance", username=machine,
                                 payload={"instance_id": iid,
                                          "annotations": payload["annotations"],
                                          "span_annotations": payload["span_annotations"]})
         if status >= 400:
+            reviews.pop(iid, None)
+            if previous is not None:
+                reviews[iid] = previous
             message = (body or {}).get("message") or (body or {}).get("error") or ""
             if status in (403, 409) or "assign" in message.lower():
                 message += (" Items are answered in the order they are "
@@ -770,7 +869,7 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
               labels=len(payload["annotations"]),
               spans=len(payload["span_annotations"]),
               rationale=(args.get("rationale") or "")[:500] or None,
-              review=args.get("review"), origin_kind="machine",
+              review=review, origin_kind="machine",
               **principal.audit_fields())
 
     written = sum(1 for r in results if r["written"])
@@ -1394,10 +1493,12 @@ def export_data(principal, args):
     from potato.export import export_registry
 
     fmt = args.get("format")
+    available = sorted({e["format_name"] for e in export_registry.list_exporters()}
+                       - set(MCP_REFUSED_EXPORTS))
     if not fmt:
-        raise Refusal(400, "format is required",
-                      available=sorted(set(export_registry.list_exporters())
-                                       - set(MCP_REFUSED_EXPORTS)))
+        raise Refusal(400, "format is required", available=available)
+    if fmt not in MCP_REFUSED_EXPORTS and export_registry.get(str(fmt)) is None:
+        raise Refusal(400, f"There is no export format {fmt!r}.", available=available)
     if fmt in MCP_REFUSED_EXPORTS:
         raise Refusal(403, f"'{fmt}' can't be run over MCP: "
                            f"{MCP_REFUSED_EXPORTS[fmt]}. Run `potato export` "
@@ -1431,6 +1532,9 @@ def export_data(principal, args):
 
     ps = _pseudonyms()
     written = []
+    # Files are named relative to `output`, and `output` comes back exactly as
+    # the caller wrote it. Scrubbing it answered a guessed username with its
+    # pseudonym and an unknown one unchanged, which confirmed the guess.
     for path in field("files_written", []) or []:
         real = os.path.realpath(str(path))
         if real != exports_root and not real.startswith(exports_root + os.sep):
@@ -1440,18 +1544,30 @@ def export_data(principal, args):
             audit("export_outside_exports_dir", format=fmt, path=real,
                   **principal.audit_fields())
             continue
-        written.append(_scrub_names_in(os.path.relpath(real, exports_root), ps))
+        inside = real == output or real.startswith(output + os.sep)
+        written.append(_scrub_names_in(
+            os.path.relpath(real, output if inside else exports_root), ps))
     summary = {
         "format": fmt,
-        "output": _scrub_names_in(os.path.relpath(output, exports_root), ps),
         "exports_dir": "the study's exports directory",
+        "files_relative_to": "output",
         "files": written,
         "warnings": [_scrub_names_in(str(w), ps) for w in field("warnings", []) or []],
         "errors": [_scrub_names_in(str(e), ps) for e in field("errors", []) or []],
         "stats": _json_safe(field("stats", {}) or {}),
     }
+    summary[AS_GIVEN] = {"output": os.path.relpath(output, exports_root)}
+    if ps.enabled:
+        # The tool's answer names annotators by pseudonym. The files are the
+        # same files a web export writes, for the people who run the study.
+        summary["file_contents"] = ("The files name annotators by their real "
+                                    "usernames, as a web export does.")
     if not field("success", True):
-        raise Refusal(500, "The export failed", **{k: summary[k] for k in ("errors", "warnings")})
+        errors = [str(e) for e in field("errors", []) or []]
+        # A format that does not fit this study is the caller's choice, not a
+        # server fault.
+        status = 400 if errors and all(e.startswith("Cannot export:") for e in errors) else 500
+        raise Refusal(status, "The export failed", **{k: summary[k] for k in ("errors", "warnings")})
     return summary
 
 
@@ -1480,3 +1596,40 @@ def delete_annotations(principal, args):
 HANDLERS: Dict[str, Callable[[Principal, dict], Any]] = {
     name: globals()[tool.handler] for name, tool in TOOLS.items()
 }
+
+
+def visible_tools(principal, config) -> List[str]:
+    """The tools this principal would not be refused outright.
+
+    One filter for /mcp's tools/list and /api/mcp/manifest, which the
+    `potato mcp connect` bridge lists from: the token's own tool set, the
+    role's permissions, and a machine id for the tools that write.
+    """
+    from potato.mcp_server.live_tools import AUTHORING_TOOLS, TOOLS
+    from potato.server_utils.rbac import Permission
+
+    if principal is None:
+        return []
+    granted = (config.get("mcp") or {}).get("tools") or []
+    out = []
+    for name in granted:
+        if name in AUTHORING_TOOLS:
+            if principal.may_use(name):
+                out.append(name)
+            continue
+        tool = TOOLS.get(name)
+        if tool is None or not principal.may_use(name):
+            continue
+        if not principal.machine_id:
+            if tool.writes_annotations:
+                continue
+            # An operator may propose for any item; anyone else only for
+            # their machine's (see propose_annotation).
+            if tool.needs_machine and not (
+                    name == "propose_annotation"
+                    and has_permission(principal, Permission.VIEW_ADMIN_DASHBOARD)):
+                continue
+        if not has_permission(principal, tool.permission):
+            continue
+        out.append(name)
+    return out

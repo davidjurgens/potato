@@ -322,7 +322,10 @@ machine_annotators:
 
 `consent`, `prestudy`, `instructions`, `training` and `poststudy` can be
 switched; annotation cannot. Each skipped page is recorded in the
-participant's flow record with the reason `machine_annotator`.
+participant's flow record with the reason `machine_annotator`. A page whose
+`show_when` names `participant.kind` is not switched off with its phase: it
+was written for a kind of participant, so `instructions: false` drops the
+generic instructions and keeps a briefing written for machines.
 
 To give machines their own page, use `show_when` on a phase with
 `participant.kind`, which is `human`, `llm` or `tool`:
@@ -359,7 +362,13 @@ answer them on the annotation page.
 Every answer is checked before anything is written, and every problem is
 returned at once, naming the valid labels or range. `dry_run: true` validates
 without writing. `items` submits up to 50 items in one call. All of them are
-validated before any is written. `rationale` is stored in the audit log.
+validated before any is written. A write that leaves a required scheme
+unanswered is refused; answers the machine already stored on the item count.
+The annotation page does not let a person move on without them either. `rationale` is stored in
+the audit log.
+
+A machine that fails training gets `done: true` and `training_failed: true`
+from `get_next_item`, and annotates no items.
 
 `get_annotations` returns stored answers in the shape `submit_annotation`
 accepts. A machine reads its own. An operator with `view_admin_dashboard` can
@@ -377,11 +386,17 @@ expected answer.
 `propose_annotation` shows a person the machine's proposed answer in an inline
 form, in clients that support MCP Apps. The person confirms or corrects it, and
 the form calls `submit_annotation` with `review: {status: confirmed}` or
-`{status: corrected}`. The answer is still recorded as the machine's, with the
-review noted in the audit log. A correction is never recorded as a person's
-annotation. A machine proposes only for an item it was given; an operator with
-`view_admin_dashboard` may propose for any. In clients without app support, the tool returns text asking the
-model to check with the person in chat. `mcp.app.enabled: false` turns the form
+`{status: corrected, proposed: {...}}`. Confirm saves what the form shows,
+and turns off once an answer is changed. The answer is still recorded as the
+machine's. The review is stored beside it, with the time and, for a
+correction, what the machine had proposed and its rationale, and exports carry it: CSV and TSV
+add `_review_status` and `_review` columns. A later write without a review
+clears it. A correction is never recorded as a person's annotation. A machine proposes only for an item it was given; an operator with
+`view_admin_dashboard` may propose for any. Unless the client declared that it renders apps, the result also tells the
+model what to do either way: wait for the person if they can see the form, and
+otherwise ask them in chat. The note is conditional because some hosts render
+apps without declaring it, and over HTTP a client on the older `initialize`
+handshake declares its capabilities in a request the server no longer sees. `mcp.app.enabled: false` turns the form
 off.
 
 ### Operator tools
@@ -429,12 +444,17 @@ a deployed study makes its own and its pseudonyms differ from a local copy's.
   does not keep it out of the config, because Potato expands the variable when
   it loads the file.
 
-`export_data` reports the files it wrote relative to the exports folder, with
-annotators named by their pseudonyms. Options that name a path or a credential
-(`corpus_dir`, `write_into_corpus`, `synonyms`, `token`, and any option starting
-with `_`) are refused, `filename` must be a bare file name, and the
-`huggingface` format, which publishes to the Hub, does not run over MCP. Run
-`potato export` on the server for those.
+`export_data` writes to a folder inside the exports directory. It returns
+`output` exactly as the caller wrote it, and the files it wrote relative to
+`output`, with annotators in file names shown by their pseudonyms. The files
+themselves are the same files a web export writes, for the people who run the
+study, and name annotators by their real usernames. Options that name a path or
+a credential (`corpus_dir`, `write_into_corpus`, `synonyms`, `token`, and any
+option starting with `_`) are refused, and `filename` must be a bare file name;
+it is read only by exporters that take one. The `huggingface` format, which
+publishes to the Hub, does not run over MCP. Run `potato export` on the server
+for those. An unknown format, or one that does not fit the study, is a 400
+listing the formats.
 
 Items added with `add_items` are recorded in
 `<output_annotation_dir>/runtime_items.jsonl` and loaded again after a restart.
@@ -521,7 +541,7 @@ One address may register 10 clients an hour, and all together 500, and a
 client no admin approves within a day is dropped. `allowed_client_hosts`
 closes registration: with it set, only the listed connectors can sign in.
 After five wrong admin keys from one address the sign-in form makes it wait,
-twice as long after each further miss. Behind a reverse proxy, set
+twice as long after each further miss, and answers 429 with `Retry-After`. Behind a reverse proxy, set
 `POTATO_PROXY_FIX=1` ([Reverse Proxy](../deployment/reverse-proxy.md)) so
 these limits see each caller's address. Without it
 every request carries the proxy's address, so a stranger's wrong guesses make
@@ -532,10 +552,25 @@ because two parties holding the same refresh token means one of them copied it.
 Replaying an authorization code does the same. Codes last 60 seconds, PKCE S256
 is required, a refresh names its `client_id`, and everything is stored as a
 SHA-256 digest in `{task_dir}/mcp_oauth.sqlite`. Lowering `max_role` lowers the
-role of every grant already made.
+role of every grant already made. Each refresh, and each refused one with its
+reason (`replayed`, `expired`, `revoked`, `unknown`), is written to the audit
+log.
+
+The endpoints, all on the study's own origin:
+
+| Path | What it does |
+|---|---|
+| `/.well-known/oauth-protected-resource/mcp` | Resource metadata (RFC 9728) |
+| `/.well-known/oauth-authorization-server` | Server metadata (RFC 8414) |
+| `/mcp-oauth/authorize` | The sign-in and consent page |
+| `/mcp-oauth/token` | Code and refresh exchanges |
+| `/mcp-oauth/register` | Dynamic registration, when allowed |
+| `/mcp-oauth/revoke` | Token revocation (RFC 7009) |
 
 See and end connections at **`/admin/mcp/grants`**, or from a shell. Revoking
-a grant stops its tokens immediately.
+a grant stops its tokens immediately. The page takes the same sign-in as the
+consent page (the admin key entered there, or an RBAC role with
+`manage_users`). An `X-API-Key` header is not accepted there.
 
 ```bash
 potato mcp grants --config config.yaml
@@ -611,6 +646,16 @@ uses dynamic registration, set `mcp.oauth.allow_dynamic_registration: true`.
 with a redirect, often to a sign-in gateway, and the token is not sent on.
 Pass the address the redirect leads to if it is the study's own, or put the
 study's `/api/mcp/` and `/mcp` paths outside the gateway.
+
+**Only local tools, plus `potato__connection_status`.** The study refused the
+`potato mcp connect` bridge, for example because the token was revoked or has
+expired. The status tool, and the server's instructions, give the study's
+reason. Run `potato mcp connect` in a terminal to see it directly.
+
+**The OAuth sign-in page says the connector could not be identified, and the
+fetch looked fine.** Addresses that resolve to loopback or private networks
+are refused the same way a failed fetch is, so the page does not tell a caller
+what the server can reach. The server log has the reason.
 
 **The server never starts in a client.** The stdio server writes protocol
 traffic to stdout and everything else to stderr. A stray `print()` in a plugin

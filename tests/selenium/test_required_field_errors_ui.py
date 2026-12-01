@@ -235,8 +235,12 @@ class TestRequiredFieldErrorsUI(unittest.TestCase):
             "The error should hide once every required field is filled")
 
         self.driver.find_element(By.ID, "next-btn").click()
+        # Read the id in one script call: an element handle races the page
+        # swap and went stale on CI (see conftest.current_instance_id).
         WebDriverWait(self.driver, 10).until(
-            lambda d: d.find_element(By.ID, "instance_id").get_attribute("value") != instance_id,
+            lambda d: d.execute_script(
+                "var e = document.getElementById('instance_id'); return e ? e.value : null;"
+            ) not in (None, instance_id),
             "Next should navigate once every required field is filled")
 
 if __name__ == "__main__":

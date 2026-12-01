@@ -154,7 +154,10 @@ class TestTheDiskStaysUnseen:
         after = set(os.listdir(tempfile.gettempdir()))
         assert not [d for d in after - before if d.startswith("potato-validate-")]
         assert "potato-validate-" not in out
-        assert "<config dir>" in out
+        # Messages that resolve a path name the scratch directory as
+        # <config dir>; none of a valid config's do.
+        refused = _sealed(BASE + "data_files: [/abs/elsewhere.json]\n")
+        assert "potato-validate-" not in refused
 
     def test_a_refused_path_is_echoed_as_written(self):
         import tempfile
@@ -240,3 +243,24 @@ class TestTheParserIsBounded:
         out = tools_local.validate_config(yaml_text=BASE + "data_files: [x.json]\n",
                                           sealed=True)
         assert "anchors" not in json.dumps(out)
+
+
+class TestAnOrdinaryConfigPasses:
+    """Sealed validation runs in an empty scratch directory, so no data path
+    in the config exists there. Each one was "not found", and almost no real
+    config came back ok."""
+
+    @pytest.mark.parametrize("data", [
+        "data_files: [data/items.json]\n",
+        "data_files: [{path: data/items.csv, encoding: utf-8}]\n",
+        "data_directory: data/incoming\n",
+    ])
+    def test_a_config_with_data_comes_back_ok(self, data):
+        out = tools_local.validate_config(yaml_text=BASE + data, sealed=True)
+        assert out["ok"] is True, out
+        assert "not found" not in json.dumps(out)
+
+    def test_a_traversing_data_path_is_still_refused(self):
+        out = tools_local.validate_config(
+            yaml_text=BASE + "data_files: [../../etc/passwd]\n", sealed=True)
+        assert out["ok"] is False

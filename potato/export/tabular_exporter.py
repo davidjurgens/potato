@@ -141,6 +141,14 @@ def _flatten_annotation(ann: dict, single_select: Optional[set] = None,
         row["_collab_session"] = collab.get("session_id", "")
         row["_collab"] = json.dumps(collab)
 
+    # A machine's answer a person confirmed or corrected in the MCP review
+    # form. The status gets its own column so reviewed rows can be filtered
+    # without parsing; the record carries what the machine had proposed.
+    review = ann.get("_review")
+    if isinstance(review, dict) and review:
+        row["_review_status"] = review.get("status", "")
+        row["_review"] = json.dumps(review)
+
     # Cloze answers scored against the key in the config, which never went to
     # the browser: one 0/1 column per keyed blank and a total.
     if context is not None:
@@ -283,6 +291,10 @@ class JSONLExporter(BaseExporter):
                 if ann.get("_agent_chat"):
                     # This annotator's own finished interactive_chat.
                     record["agent_chat"] = ann["_agent_chat"]
+                if ann.get("_review"):
+                    # A person's review of this machine answer (MCP review
+                    # form), as the CSV's _review column carries it.
+                    record["review"] = ann["_review"]
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
         files_written = [out_file] if context.annotations else []

@@ -175,10 +175,12 @@ def test_navigation_with_multiple_instances(flask_server, browser):
         # Click next and wait for the next instance to load
         instance_id = browser.find_element(By.ID, "instance_id").get_attribute("value")
         browser.find_element(By.ID, "next-btn").click()
-        WebDriverWait(
-            browser, 10, ignored_exceptions=(StaleElementReferenceException,)
-        ).until(
-            lambda d: d.find_element(By.ID, "instance_id").get_attribute("value") != instance_id
+        # Read the id in one script call: an element handle races the page
+        # swap (see conftest.current_instance_id).
+        WebDriverWait(browser, 10).until(
+            lambda d: d.execute_script(
+                "var e = document.getElementById('instance_id'); return e ? e.value : null;"
+            ) not in (None, instance_id)
         )
 
         print(f"   Navigated to instance {i+2}")

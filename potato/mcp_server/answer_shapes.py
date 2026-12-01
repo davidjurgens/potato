@@ -249,16 +249,23 @@ def answer_to_payload(scheme: Dict[str, Any], value: Any) -> Dict[str, str]:
 
 def spans_to_payload(schemes: Dict[str, Dict[str, Any]], spans: Any,
                      text: Optional[str]) -> List[Dict[str, Any]]:
-    """`span_annotations` entries in the browser's shape."""
+    """`span_annotations` entries in the browser's shape.
+
+    Every bad span, and every bad field in a span, is named in one error, as
+    label answers are: one round trip per mistake made an agent with three
+    bad spans call three times.
+    """
     if spans in (None, []):
         return []
     if not isinstance(spans, list):
         raise AnswerError("spans must be a list of {schema, label, start, end}")
     out = []
+    problems: List[str] = []
     for index, span in enumerate(spans):
         where = f"spans[{index}]"
         if not isinstance(span, dict):
-            raise AnswerError(f"{where} must be an object")
+            problems.append(f"{where} must be an object")
+            continue
         schema = span.get("schema")
         if schema is None:
             span_schemes = [n for n, s in schemes.items()
@@ -266,27 +273,35 @@ def spans_to_payload(schemes: Dict[str, Dict[str, Any]], spans: Any,
             if len(span_schemes) == 1:
                 schema = span_schemes[0]
             else:
-                raise AnswerError(f"{where} needs `schema`; span schemes are "
-                                  f"{span_schemes}")
-        scheme = schemes.get(str(schema))
-        if scheme is None or scheme.get("annotation_type") != "span":
-            raise AnswerError(f"{where}.schema {schema!r} is not a span scheme")
+                problems.append(f"{where} needs `schema`; span schemes are "
+                                f"{span_schemes}")
+                schema = None
+        scheme = schemes.get(str(schema)) if schema is not None else None
+        bad = len(problems)
         label = span.get("label", span.get("name"))
-        labels = label_names(scheme)
-        if str(label) not in labels:
-            raise AnswerError(f"{where}.label {label!r} is not one of {labels}")
+        if schema is not None and (scheme is None
+                                   or scheme.get("annotation_type") != "span"):
+            problems.append(f"{where}.schema {schema!r} is not a span scheme")
+        elif scheme is not None:
+            labels = label_names(scheme)
+            if str(label) not in labels:
+                problems.append(f"{where}.label {label!r} is not one of {labels}")
         try:
             start, end = int(span["start"]), int(span["end"])
         except (KeyError, TypeError, ValueError):
-            raise AnswerError(f"{where} needs integer start and end")
-        if start < 0 or end <= start:
-            raise AnswerError(f"{where}: need 0 <= start < end, got {start}, {end}")
-        if text is not None and end > len(text):
-            raise AnswerError(f"{where} ends at {end}, past the item text "
-                              f"({len(text)} code points)")
-        out.append({"schema": str(schema), "name": str(label),
-                    "title": str(label), "start": start, "end": end,
-                    "value": 1})
+            problems.append(f"{where} needs integer start and end")
+        else:
+            if start < 0 or end <= start:
+                problems.append(f"{where}: need 0 <= start < end, got {start}, {end}")
+            elif text is not None and end > len(text):
+                problems.append(f"{where} ends at {end}, past the item text "
+                                f"({len(text)} code points)")
+        if len(problems) == bad and scheme is not None:
+            out.append({"schema": str(schema), "name": str(label),
+                        "title": str(label), "start": start, "end": end,
+                        "value": 1})
+    if problems:
+        raise AnswerError("; ".join(problems))
     return out
 
 

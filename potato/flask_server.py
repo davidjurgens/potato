@@ -3010,15 +3010,15 @@ def before_request():
     has not. Applies only to requests that already carry a signed-in user;
     anonymous requests are the login flow's business, not this gate's.
     """
-    # Skip session validation in debug mode
-    if config.get("debug", False):
-        return None
-
     path = request.path
     if path in _UNAUTHENTICATED_PATHS or path.startswith(_UNAUTHENTICATED_PREFIXES):
         return None
 
     if 'username' not in session:
+        return None
+
+    # Skip session validation in debug mode
+    if config.get("debug", False):
         return None
 
     if not is_session_valid():

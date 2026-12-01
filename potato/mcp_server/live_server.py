@@ -25,6 +25,7 @@ try:
 except Exception:  # noqa: BLE001 - optional SDK
     Context = Any  # type: ignore[misc,assignment]
 
+from potato.mcp_server.live_handlers import visible_tools  # noqa: F401 - one filter for /mcp and the manifest
 from potato.mcp_server.server import TOOL_PREFIX, tool_name
 
 logger = logging.getLogger(__name__)
@@ -294,31 +295,6 @@ def strip_prefix(name: str) -> str:
 
 
 # ------------------------------------------------------------ HTTP endpoint --
-
-def visible_tools(principal, config) -> List[str]:
-    """The tools this principal would not be refused outright."""
-    from potato.mcp_server.live_handlers import has_permission
-    from potato.mcp_server.live_tools import AUTHORING_TOOLS, TOOLS
-
-    if principal is None:
-        return []
-    granted = (config.get("mcp") or {}).get("tools") or []
-    out = []
-    for name in granted:
-        if name in AUTHORING_TOOLS:
-            if principal.may_use(name):
-                out.append(name)
-            continue
-        tool = TOOLS.get(name)
-        if tool is None or not principal.may_use(name):
-            continue
-        if tool.writes_annotations and not principal.machine_id:
-            continue
-        if not has_permission(principal, tool.permission):
-            continue
-        out.append(name)
-    return out
-
 
 def _bearer_from(headers) -> Optional[str]:
     if not headers:

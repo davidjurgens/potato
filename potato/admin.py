@@ -298,8 +298,13 @@ class AdminDashboard:
                 if user_state:
                     timing_data = self._get_annotator_timing_data(username)
                     if timing_data:
+                        from potato.annotator_origin import origin_of
+                        origin = origin_of(user_state)
                         annotators_data.append({
                             "user_id": timing_data.user_id,
+                            # human, llm or tool. Without it a machine's row
+                            # read as a person working at machine speed.
+                            "origin_kind": origin.get("kind", "human"),
                             "total_annotations": timing_data.total_annotations,
                             "completion_percentage": self._calculate_completion_percentage(timing_data.user_id),
                             "total_seconds": timing_data.total_seconds,

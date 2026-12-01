@@ -251,13 +251,18 @@ def issue_tokens(config, grant_id: str) -> Dict[str, Any]:
             "scope": "mcp"}
 
 
-def rotate_refresh(config, refresh: str) -> Optional[Dict[str, Any]]:
+def rotate_refresh(config, refresh: str,
+                   outcome: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
     """Spend a refresh token for a new pair. Reuse revokes the whole grant.
 
     Refresh tokens rotate on every use (OAuth 2.1 §4.3.1), so a token
     presented twice was copied: the legitimate client and the copier cannot
     both be the owner, and the grant ends for both.
+
+    `outcome`, when given, gets `reason` (unknown, replayed, revoked or
+    expired) and `grant_id` on a refusal, for the audit log.
     """
+    outcome = outcome if outcome is not None else {}
     db = _db(config)
     key = digest(refresh)
     spent = db.execute("UPDATE oauth_tokens SET used_at = ? WHERE token_hash = ? "
@@ -266,12 +271,16 @@ def rotate_refresh(config, refresh: str) -> Optional[Dict[str, Any]]:
     row = db.execute("SELECT * FROM oauth_tokens WHERE token_hash = ? AND kind = 'refresh'",
                      (key,)).fetchone()
     if row is None:
+        outcome["reason"] = "unknown"
         return None
     record = dict(row)
+    outcome["grant_id"] = record["grant_id"]
     if not spent:
+        outcome["reason"] = "replayed"
         revoke_grant(config, record["grant_id"])
         return None
     if record["revoked_at"] is not None or record["expires_at"] < _now():
+        outcome["reason"] = "revoked" if record["revoked_at"] is not None else "expired"
         return None
     try:
         return {**issue_tokens(config, record["grant_id"]), "_grant_id": record["grant_id"]}

@@ -281,10 +281,22 @@ def wait_for_checkbox_state(driver, schema, label, checked, timeout=DEFAULT_WAIT
     )
 
 
+def current_instance_id(driver):
+    """The page's instance id, read in one script call.
+
+    Reading it through an element handle races Next: the page replaces the
+    node between find_element and get_attribute, and Chrome answers "stale
+    element" or "Node with given id does not belong to the document". None
+    while the new page has no #instance_id yet.
+    """
+    return driver.execute_script(
+        "var e = document.getElementById('instance_id'); return e ? e.value : null;")
+
+
 def wait_for_instance_change(driver, old_instance_id, timeout=DEFAULT_WAIT):
     """Wait for instance ID to change from the old value."""
     WebDriverWait(driver, timeout).until(
-        lambda d: d.find_element(By.ID, "instance_id").get_attribute("value") != old_instance_id
+        lambda d: current_instance_id(d) not in (None, old_instance_id)
     )
 
 

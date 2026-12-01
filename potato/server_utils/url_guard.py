@@ -68,17 +68,15 @@ def _ip_is_blocked(ip_str: str) -> Optional[str]:
     # own terms; ::ffff:127.0.0.1 is loopback however it is spelled.
     if getattr(ip, "ipv4_mapped", None) is not None:
         ip = ip.ipv4_mapped
-    # 6to4 (2002::/16) and Teredo (2001::/32) also carry a v4 address, and a
-    # host that routes them reaches it: 2002:7f00:1:: is 127.0.0.1.
+    # 6to4 (2002::/16) and Teredo (2001::/32) carry a v4 address, and a host
+    # that routes them reaches it: 2002:7f00:1:: is 127.0.0.1. Both are
+    # refused whole, whatever they embed. Python's own answer differs by patch
+    # release (3.11.10 and 3.12.4 began counting 2002::/16 as private), and
+    # both mechanisms are deprecated, so no real endpoint needs them.
     if getattr(ip, "sixtofour", None) is not None:
-        embedded = _ip_is_blocked(str(ip.sixtofour))
-        if embedded:
-            return "6to4 address for a " + embedded
+        return "6to4 address (%s embedded)" % ip.sixtofour
     if getattr(ip, "teredo", None) is not None:
-        for part in ip.teredo:
-            embedded = _ip_is_blocked(str(part))
-            if embedded:
-                return "Teredo address for a " + embedded
+        return "Teredo address"
     if ip.version == 6 and ip in ipaddress.ip_network("fec0::/10"):
         # Deprecated site-local, still routed inside some networks.
         return "site-local address"
