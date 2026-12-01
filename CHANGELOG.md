@@ -114,8 +114,11 @@ pip install --upgrade 'potato-annotation[mcp]'
   timeline and a double-click on a gap makes a segment that fills it.
   `description_fit` shows each segment's estimated speaking time against its
   length, and `block_on_overflow` blocks Next. `potato transcripts vad DATA`
-  writes the speech regions with faster-whisper's Silero VAD;
-  `--fetch-remote` downloads media given as a URL to a temporary file for it.
+  writes the speech regions with faster-whisper's Silero VAD. Hotlinked
+  media (an `http(s)` URL) is downloaded to a temporary file for it and
+  deleted after; `--no-fetch-remote` skips those items. Downloads from
+  loopback and private-network hosts are refused unless
+  `--allow-private-hosts` is given.
 - `pre_annotation` export format for two-stage studies: one study's answers
   (majority, consensus, or one annotator's) become the next study's
   `pre_annotation.predictions_file`, span attributes included when the

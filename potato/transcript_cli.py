@@ -716,14 +716,19 @@ def build_vad_parser() -> argparse.ArgumentParser:
     parser.add_argument("--overwrite", action="store_true",
                         help="Recompute items that already have the field.")
     parser.add_argument("--dry-run", action="store_true",
-                        help="Report what would be found; write nothing.")
-    parser.add_argument("--fetch-remote", action="store_true",
-                        help="Download http(s) media to a temporary file, analyse it, "
-                             "and delete it. The item keeps its URL. Without this, "
-                             "items whose media is a URL are skipped.")
+                        help="Report what would be found; write nothing. Remote media "
+                             "is still downloaded, to analyse it.")
+    parser.add_argument("--fetch-remote", action=argparse.BooleanOptionalAction,
+                        default=True,
+                        help="Media given as an http(s) URL is downloaded to a temporary "
+                             "file, analysed, and deleted; the item keeps its URL "
+                             "(default). --no-fetch-remote skips those items instead.")
     parser.add_argument("--max-download-mb", type=int, default=500,
-                        help="With --fetch-remote, the largest file to download, in MB "
-                             "(default: 500).")
+                        help="The largest file to download, in MB (default: 500).")
+    parser.add_argument("--allow-private-hosts", action="store_true",
+                        help="Also download from loopback and private-network hosts, "
+                             "for a media server on your LAN. Off by default: a data "
+                             "file can name any URL.")
     return parser
 
 
@@ -731,10 +736,19 @@ class _DownloadError(Exception):
     pass
 
 
-def _download(url: str, folder: str, max_bytes: int) -> str:
-    """Fetch ``url`` into ``folder`` and return the file's path."""
+def _download(url: str, folder: str, max_bytes: int,
+              allow_private: bool = False) -> str:
+    """Fetch ``url`` into ``folder`` and return the file's path.
+
+    Fetching is on by default, so the URLs come from a data file that may be
+    someone else's. They go through the server's URL guard: loopback, LAN and
+    link-local hosts (a cloud machine's metadata address among them) are
+    refused, and so is a redirect to one. Hotlinked media is on public hosts,
+    so this costs nothing there; ``allow_private`` is for a LAN media server.
+    """
     import requests
     from urllib.parse import urlparse
+    from potato.server_utils.url_guard import URLNotAllowed, fetch
 
     # A fixed name with the URL's extension (the decoder reads it): the
     # basename of a path such as "/.." is not a file name.
@@ -742,9 +756,14 @@ def _download(url: str, folder: str, max_bytes: int) -> str:
     if not (suffix[1:].isalnum() and len(suffix) <= 6):
         suffix = ""
     path = os.path.join(folder, "media" + suffix)
+    headers = {"User-Agent": "potato-annotation"}
     try:
-        with requests.get(url, stream=True, timeout=(10, 60),
-                          headers={"User-Agent": "potato-annotation"}) as response:
+        if allow_private:
+            response = requests.get(url, stream=True, timeout=(10, 60), headers=headers)
+        else:
+            response = fetch(url, headers=headers, timeout=60, max_bytes=max_bytes,
+                             stream=True)
+        with response:
             response.raise_for_status()
             size = 0
             with open(path, "wb") as handle:
@@ -754,6 +773,12 @@ def _download(url: str, folder: str, max_bytes: int) -> str:
                         raise _DownloadError(
                             f"larger than --max-download-mb ({max_bytes >> 20} MB)")
                     handle.write(chunk)
+    except URLNotAllowed as e:
+        if "byte limit" in str(e):      # a declared size over the cap
+            raise _DownloadError(f"larger than --max-download-mb "
+                                 f"({max_bytes >> 20} MB): {e}") from None
+        raise _DownloadError(f"refused {urlparse(url).hostname}: {e} "
+                             "(--allow-private-hosts for a LAN server)") from None
     except requests.RequestException as e:
         raise _DownloadError(str(e)) from None
     except OSError as e:
@@ -835,13 +860,17 @@ def vad_main(argv: Optional[Sequence[str]] = None) -> int:
                                remote=args.fetch_remote)
         if not media:
             skipped += 1
-            print(f"  {label:<30} SKIPPED (no local media file; --media-key / "
-                  "--media-dir, or --fetch-remote for a URL)")
+            print(f"  {label:<30} SKIPPED (no media file; --media-key / --media-dir"
+                  + ("" if args.fetch_remote else ", or drop --no-fetch-remote for a URL")
+                  + ")")
             continue
         try:
             with tempfile.TemporaryDirectory(prefix="potato-vad-") as scratch:
                 if media.startswith(("http://", "https://")):
-                    media = _download(media, scratch, args.max_download_mb << 20)
+                    from urllib.parse import urlparse
+                    print(f"  {label:<30} downloading from {urlparse(media).hostname}")
+                    media = _download(media, scratch, args.max_download_mb << 20,
+                                      allow_private=args.allow_private_hosts)
                 regions, backend = speech_regions(
                     media, backend=args.backend, threshold=args.threshold,
                     min_speech_ms=args.min_speech_ms,

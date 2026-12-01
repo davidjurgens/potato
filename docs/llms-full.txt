@@ -23214,8 +23214,9 @@ instead, merged where speakers overlap. Both come with
 | `--pad-ms` | Padding added to each side of a region (default `100`). |
 | `--overwrite` | Recompute items that already have the field. Without it they are kept. |
 | `--dry-run` | Report what was found and write nothing. |
-| `--fetch-remote` | Download media given as an `http(s)` URL to a temporary file, analyse it, and delete it; the item keeps its URL. Without it, those items are skipped. |
-| `--max-download-mb` | With `--fetch-remote`, the largest file to download (default `500`). A larger one fails that item. |
+| `--no-fetch-remote` | Skip items whose media is an `http(s)` URL. By default such media (a hotlinked Wikimedia Commons clip, say) is downloaded to a temporary file, analysed and deleted, and the item keeps its URL. |
+| `--max-download-mb` | The largest file to download (default `500`). A larger one fails that item. |
+| `--allow-private-hosts` | Also download from loopback and private-network addresses, for a media server on your LAN. By default those are refused, redirects included, because a data file can name any URL. |
 
 Check the regions before annotators rely on them. The model scores how much
 a sound resembles a voice, so loud vocal sounds that are not speech, such as

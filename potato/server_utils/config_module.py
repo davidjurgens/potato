@@ -9517,7 +9517,11 @@ def init_config(args):
                 # an invalid path) keep their own message.
                 cwd = os.path.realpath(os.getcwd())
                 real = os.path.realpath(config_file)
-                if os.path.commonpath([cwd, real]) != cwd:
+                try:
+                    outside = os.path.commonpath([cwd, real]) != cwd
+                except ValueError:      # another drive, on Windows
+                    outside = True
+                if outside:
                     raise ConfigValidationError(
                         config_outside_cwd_message(config_file, os.getcwd())) from None
                 raise ConfigValidationError(

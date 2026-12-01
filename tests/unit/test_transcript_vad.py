@@ -101,7 +101,8 @@ class TestCommand:
                                {"id": "b", "video_url": "https://cdn.example.org/b.mp4"},
                                {"id": "c", "text": "no media here"}])
         assert transcript_cli.main(["vad", data, "--field", "speech",
-                                    "--min-silence-ms", "500"]) == 0
+                                    "--min-silence-ms", "500",
+                                    "--no-fetch-remote"]) == 0
         items = json.load(open(data))
         assert items[0]["speech"] == [[1.0, 2.5], [4.0, 6.0]]
         assert "speech" not in items[1] and "speech" not in items[2]
@@ -175,7 +176,7 @@ class _FakeResponse:
 class TestFetchRemote:
     @pytest.fixture(autouse=True)
     def fake_network(self, monkeypatch):
-        import requests
+        from potato.server_utils import url_guard
         self.seen = []
         self.fetched = []
 
@@ -184,7 +185,7 @@ class TestFetchRemote:
             return [[0.5, 1.0]], "silero"
         monkeypatch.setattr(vad, "speech_regions", regions)
         monkeypatch.setattr(vad, "silero_available", lambda: True)
-        monkeypatch.setattr(requests, "get", lambda url, **kw: (
+        monkeypatch.setattr(url_guard, "fetch", lambda url, **kw: (
             self.fetched.append(url) or _FakeResponse(b"x" * 3000)))
 
     def test_a_url_is_fetched_analysed_and_the_copy_deleted(self, workdir, capsys):
@@ -220,15 +221,61 @@ class TestFetchRemote:
         assert code == 1
         assert "could not save the download" in capsys.readouterr().out
 
-    def test_without_the_flag_urls_are_skipped_with_a_hint(self, workdir, capsys):
-        data = _data(workdir, [{"id": "a", "video_url": "https://commons.example/clip.webm"}])
+    def test_hotlinked_media_is_fetched_by_default(self, workdir):
+        data = _data(workdir, [{"id": "a", "audio_url": "https://commons.example/a.ogg"}])
         assert transcript_cli.main(["vad", data]) == 0
+        assert self.fetched == ["https://commons.example/a.ogg"]
+        assert json.load(open(data))[0]["speech_activity"] == [[0.5, 1.0]]
+
+    def test_private_and_metadata_hosts_are_refused(self, workdir, capsys, monkeypatch):
+        """A data file can name any URL, and fetching is on by default."""
+        from potato.server_utils import url_guard
+        monkeypatch.undo()          # the real guard, no network needed to refuse
+        monkeypatch.setattr(vad, "speech_regions",
+                            lambda path, **o: ([[0.5, 1.0]], "silero"))
+        monkeypatch.setattr(vad, "silero_available", lambda: True)
+        data = _data(workdir, [
+            {"id": "a", "video_url": "http://127.0.0.1:8000/x.mp4"},
+            {"id": "b", "video_url": "http://169.254.169.254/latest/meta-data"},
+            {"id": "c", "video_url": "http://192.168.1.5/clip.webm"}])
+        assert transcript_cli.main(["vad", data]) == 1
+        out = capsys.readouterr().out
+        assert out.count("FAILED (refused") == 3
+        assert "--allow-private-hosts" in out
+        assert all("speech_activity" not in i for i in json.load(open(data)))
+        assert url_guard.fetch is not None
+
+    def test_a_declared_size_over_the_cap_names_the_size_option(self, workdir, capsys,
+                                                                monkeypatch):
+        from potato.server_utils import url_guard
+
+        def too_big(url, **kw):
+            raise url_guard.URLNotAllowed("response is 999999999 bytes, over the "
+                                          "524288000 byte limit")
+        monkeypatch.setattr(url_guard, "fetch", too_big)
+        data = _data(workdir, [{"id": "a", "video_url": "https://cdn.example.org/a.mp4"}])
+        assert transcript_cli.main(["vad", data]) == 1
+        out = capsys.readouterr().out
+        assert "--max-download-mb" in out and "--allow-private-hosts" not in out
+
+    def test_allow_private_hosts_skips_the_guard(self, workdir, monkeypatch):
+        import requests
+        got = []
+        monkeypatch.setattr(requests, "get", lambda url, **kw: (
+            got.append(url) or _FakeResponse(b"x" * 10)))
+        data = _data(workdir, [{"id": "a", "video_url": "http://192.168.1.5/clip.webm"}])
+        assert transcript_cli.main(["vad", data, "--allow-private-hosts"]) == 0
+        assert got == ["http://192.168.1.5/clip.webm"] and self.fetched == []
+
+    def test_no_fetch_remote_skips_urls_with_a_hint(self, workdir, capsys):
+        data = _data(workdir, [{"id": "a", "video_url": "https://commons.example/clip.webm"}])
+        assert transcript_cli.main(["vad", data, "--no-fetch-remote"]) == 0
         assert self.fetched == []
-        assert "--fetch-remote" in capsys.readouterr().out
+        assert "--no-fetch-remote" in capsys.readouterr().out
 
     def test_a_file_over_the_cap_fails_that_item(self, workdir, capsys, monkeypatch):
-        import requests
-        monkeypatch.setattr(requests, "get",
+        from potato.server_utils import url_guard
+        monkeypatch.setattr(url_guard, "fetch",
                             lambda url, **kw: _FakeResponse(b"x" * (2 << 20)))
         data = _data(workdir, [{"id": "a", "video_url": "https://commons.example/big.webm"}])
         assert transcript_cli.main(["vad", data, "--fetch-remote",
