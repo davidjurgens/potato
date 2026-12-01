@@ -124,19 +124,47 @@ class TestSpanIdsPerField:
                     Math.round(w.top + w.height / 2 - (b.top + b.height / 2))];
         """, field)
 
+    def _wait(self, condition, message, timeout=10):
+        return WebDriverWait(self.driver, timeout).until(
+            lambda d: condition(), message)
+
+    def _settled(self, el):
+        """Wait until ``el`` stops moving: a slot filling above it shifts the
+        text, and a click aimed before the shift lands on the wrong word."""
+        last = [None]
+
+        def still():
+            rect = self.driver.execute_script(
+                "const r = arguments[0].getBoundingClientRect();"
+                "return [r.left, r.top, r.width, r.height];", el)
+            same = rect == last[0]
+            last[0] = rect
+            return same
+        self._wait(still, "the field kept moving")
+
     def _at_first_word(self, field):
         el = self.driver.find_element(By.ID, f"text-content-{field}")
         self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", el)
+        self._settled(el)
         dx, dy = self._first_word_offset(field)
         return ActionChains(self.driver).move_to_element_with_offset(el, dx, dy)
 
     def _highlight_first_word(self, field):
+        before = len(self._overlay_ids())
         self._at_first_word(field).double_click().perform()
-        time.sleep(1)
+        self._wait(lambda: len(self._overlay_ids()) > before,
+                   f"double-clicking the first word of {field} made no span")
+
+    def _picked_count(self):
+        return (self.driver.execute_script(
+            "const e = document.getElementById('alignment_selected_spans');"
+            "return e ? e.textContent : '';") or "").count("Budget")
 
     def _pick_first_word(self, field):
+        before = self._picked_count()
         self._at_first_word(field).click().perform()
-        time.sleep(0.4)
+        self._wait(lambda: self._picked_count() > before,
+                   f"clicking the first word of {field} filled no link slot")
 
     def _choose_label(self):
         box = self.driver.find_element(
@@ -154,6 +182,19 @@ class TestSpanIdsPerField:
             f"{self.server.base_url}/api/spans/pair_0").json().get("spans", [])
         return {s.get("target_field"): s.get("id") for s in spans}
 
+    def _links_on_server(self):
+        session = requests.Session()
+        for c in self.driver.get_cookies():
+            session.cookies.set(c["name"], c["value"])
+        return session.get(
+            f"{self.server.base_url}/api/links/pair_0").json().get("links", [])
+
+    def _instance_id(self):
+        # One script call: an element handle races the page swap.
+        return self.driver.execute_script(
+            "const e = document.getElementById('instance_id');"
+            "return e ? e.value : null;")
+
     def _overlay_ids(self):
         return self.driver.execute_script(
             "return [...document.querySelectorAll('.span-overlay-pure')]"
@@ -168,11 +209,15 @@ class TestSpanIdsPerField:
 
         overlay_ids = self._overlay_ids()
         assert len(overlay_ids) == 2 and len(set(overlay_ids)) == 2, overlay_ids
-        stored = self._spans_on_server()
-        assert stored == {
+        both = {
             "source_doc": "segments_SEGMENT_source_doc_0_6",
             "target_doc": "segments_SEGMENT_target_doc_0_6",
-        }, stored
+        }
+        try:
+            self._wait(lambda: self._spans_on_server() == both,
+                       "the two spans did not reach the server")
+        except Exception:
+            raise AssertionError(self._spans_on_server())
 
     def test_the_two_spans_can_be_linked_and_the_link_survives_navigation(self):
         self._choose_label()
@@ -183,7 +228,9 @@ class TestSpanIdsPerField:
             By.CSS_SELECTOR, "label.span-link-type-label")
         self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", radio_label)
         radio_label.click()
-        time.sleep(0.3)
+        self._wait(lambda: self.driver.find_element(
+            By.ID, "alignment_selected_spans").is_displayed(),
+            "choosing the link type did not open the link picker")
         self._pick_first_word("source_doc")
         self._pick_first_word("target_doc")
 
@@ -195,34 +242,50 @@ class TestSpanIdsPerField:
                       "//button[contains(normalize-space(.),'Create Link')]")
         self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", create)
         create.click()
-        time.sleep(1.5)
+        self._wait(lambda: self._links_on_server(),
+                   "Create Link stored no link on the server")
 
         # Leave link mode the way an annotator does, then Next and Previous.
         ActionChains(self.driver).send_keys(Keys.ESCAPE).perform()
-        time.sleep(0.3)
         # Navigation is not under test here; click it the way the other
         # persistence tests do.
         for button_id in ("next-btn", "prev-btn"):
+            shown = self._instance_id()
             self.driver.execute_script(
                 "document.getElementById(arguments[0]).click()", button_id)
-            time.sleep(2)
+            self._wait(lambda: self._instance_id() not in (None, shown),
+                       f"{button_id} did not change the instance")
 
-        listed = self.driver.find_element(
-            By.CSS_SELECTOR, ".span-link-container").text
-        assert "ALIGNED" in listed and listed.count("Budget") >= 2, listed
+        def listed():
+            return self.driver.execute_script(
+                "const e = document.querySelector('.span-link-container');"
+                "return e ? e.innerText : '';") or ""
+        try:
+            self._wait(lambda: "ALIGNED" in listed()
+                       and listed().count("Budget") >= 2,
+                       "the link was not listed after Next and Previous")
+        except Exception:
+            raise AssertionError(listed())
 
     def test_deleting_one_leaves_the_other(self):
         self._choose_label()
         self._highlight_first_word("source_doc")
         self._highlight_first_word("target_doc")
 
-        delete = self.driver.find_element(
-            By.CSS_SELECTOR,
-            '.span-overlay-pure[data-annotation-id="segments_SEGMENT_source_doc_0_6"] '
-            '.span-delete-btn')
-        self.driver.execute_script("arguments[0].click()", delete)
-        time.sleep(1.5)
+        self._wait(lambda: len(self._spans_on_server()) == 2,
+                   "the two spans did not reach the server")
+        # Find and click in one script call: the overlays are redrawn when a
+        # save returns, and a handle found before the redraw goes stale.
+        self._wait(lambda: self.driver.execute_script(
+            "const b = document.querySelector('.span-overlay-pure"
+            "[data-annotation-id=\"segments_SEGMENT_source_doc_0_6\"] "
+            ".span-delete-btn'); if (!b) return false; b.click(); return true;"),
+            "the source span has no delete button")
+        target_only = {"target_doc": "segments_SEGMENT_target_doc_0_6"}
+        try:
+            self._wait(lambda: self._spans_on_server() == target_only,
+                       "the delete did not reach the server")
+        except Exception:
+            raise AssertionError(self._spans_on_server())
 
         assert self._overlay_ids() == ["segments_SEGMENT_target_doc_0_6"]
-        assert self._spans_on_server() == {
-            "target_doc": "segments_SEGMENT_target_doc_0_6"}

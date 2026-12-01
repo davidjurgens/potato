@@ -57,9 +57,40 @@ FAST_MODE = os.environ.get('FAST_TESTS', '').lower() in ('1', 'true', 'yes')
 DEFAULT_WAIT = 5 if FAST_MODE else 10
 
 
+def _throttle_chrome_from_env():
+    """With POTATO_SELENIUM_CPU_THROTTLE=N, every Chrome these tests start
+    runs its page N times slower (DevTools CPU throttling).
+
+    A CI runner is much slower than a laptop. A browser test that clicks or
+    reads before the page settles passes here and fails in the nightly run:
+    test_span_ids_per_field.py did, the night after it was added. The
+    preflight runs new and changed browser tests this way, so a step that
+    races the page fails before the push. Most tests start Chrome
+    themselves, so the hook is on the driver class, not on a fixture.
+    DevTools throttles one tab, so a window or tab a test opens later runs
+    at full speed.
+    """
+    rate = os.environ.get("POTATO_SELENIUM_CPU_THROTTLE", "").strip()
+    if not rate:
+        return
+    from selenium.webdriver.chrome.webdriver import WebDriver
+    if getattr(WebDriver.__init__, "_potato_throttle", None):
+        return
+    original = WebDriver.__init__
+
+    def init(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        self.execute_cdp_cmd("Emulation.setCPUThrottlingRate",
+                             {"rate": float(rate)})
+
+    init._potato_throttle = rate
+    WebDriver.__init__ = init
+
+
 def pytest_configure(config):
     # So a teardown hang's stack dump survives pytest's fd-level capture.
     use_capture_manager(config.pluginmanager.getplugin("capturemanager"))
+    _throttle_chrome_from_env()
 
 
 def pytest_collection_modifyitems(config, items):
