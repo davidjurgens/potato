@@ -38,6 +38,7 @@ import argparse
 import glob
 import json
 import os
+import tempfile
 import sys
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -716,7 +717,48 @@ def build_vad_parser() -> argparse.ArgumentParser:
                         help="Recompute items that already have the field.")
     parser.add_argument("--dry-run", action="store_true",
                         help="Report what would be found; write nothing.")
+    parser.add_argument("--fetch-remote", action="store_true",
+                        help="Download http(s) media to a temporary file, analyse it, "
+                             "and delete it. The item keeps its URL. Without this, "
+                             "items whose media is a URL are skipped.")
+    parser.add_argument("--max-download-mb", type=int, default=500,
+                        help="With --fetch-remote, the largest file to download, in MB "
+                             "(default: 500).")
     return parser
+
+
+class _DownloadError(Exception):
+    pass
+
+
+def _download(url: str, folder: str, max_bytes: int) -> str:
+    """Fetch ``url`` into ``folder`` and return the file's path."""
+    import requests
+    from urllib.parse import urlparse
+
+    # A fixed name with the URL's extension (the decoder reads it): the
+    # basename of a path such as "/.." is not a file name.
+    suffix = os.path.splitext(urlparse(url).path)[1]
+    if not (suffix[1:].isalnum() and len(suffix) <= 6):
+        suffix = ""
+    path = os.path.join(folder, "media" + suffix)
+    try:
+        with requests.get(url, stream=True, timeout=(10, 60),
+                          headers={"User-Agent": "potato-annotation"}) as response:
+            response.raise_for_status()
+            size = 0
+            with open(path, "wb") as handle:
+                for chunk in response.iter_content(chunk_size=1 << 16):
+                    size += len(chunk)
+                    if size > max_bytes:
+                        raise _DownloadError(
+                            f"larger than --max-download-mb ({max_bytes >> 20} MB)")
+                    handle.write(chunk)
+    except requests.RequestException as e:
+        raise _DownloadError(str(e)) from None
+    except OSError as e:
+        raise _DownloadError(f"could not save the download: {e}") from None
+    return path
 
 
 def _read_items(path: str) -> Tuple[List[Dict[str, Any]], str]:
@@ -736,8 +778,13 @@ def _read_items(path: str) -> Tuple[List[Dict[str, Any]], str]:
 
 
 def vad_media_path(item: Dict[str, Any], media_key: Optional[str],
-                   media_dir: Optional[str], base_dir: str) -> Optional[str]:
-    """The local file an item's media is in, or None (a remote URL, or no file)."""
+                   media_dir: Optional[str], base_dir: str,
+                   remote: bool = False) -> Optional[str]:
+    """The local file an item's media is in, or None (no file).
+
+    An http(s) URL is returned as it is when ``remote`` is set (the caller
+    downloads it), and passed over otherwise.
+    """
     keys = [media_key] if media_key else list(VAD_MEDIA_KEYS)
     for key in keys:
         value = item.get(key)
@@ -745,6 +792,8 @@ def vad_media_path(item: Dict[str, Any], media_key: Optional[str],
             continue
         value = value.strip()
         if value.startswith(("http://", "https://")):
+            if remote:
+                return value
             # Served by someone else: there is no local file to read.
             continue
         candidates = [value, os.path.join(base_dir, value)]
@@ -782,17 +831,22 @@ def vad_main(argv: Optional[Sequence[str]] = None) -> int:
             skipped += 1
             print(f"  {label:<30} kept (already has {args.field}; --overwrite to redo)")
             continue
-        media = vad_media_path(item, args.media_key, args.media_dir, base_dir)
+        media = vad_media_path(item, args.media_key, args.media_dir, base_dir,
+                               remote=args.fetch_remote)
         if not media:
             skipped += 1
-            print(f"  {label:<30} SKIPPED (no local media file; --media-key / --media-dir)")
+            print(f"  {label:<30} SKIPPED (no local media file; --media-key / "
+                  "--media-dir, or --fetch-remote for a URL)")
             continue
         try:
-            regions, backend = speech_regions(
-                media, backend=args.backend, threshold=args.threshold,
-                min_speech_ms=args.min_speech_ms, min_silence_ms=args.min_silence_ms,
-                pad_ms=args.pad_ms)
-        except VadError as e:
+            with tempfile.TemporaryDirectory(prefix="potato-vad-") as scratch:
+                if media.startswith(("http://", "https://")):
+                    media = _download(media, scratch, args.max_download_mb << 20)
+                regions, backend = speech_regions(
+                    media, backend=args.backend, threshold=args.threshold,
+                    min_speech_ms=args.min_speech_ms,
+                    min_silence_ms=args.min_silence_ms, pad_ms=args.pad_ms)
+        except (VadError, _DownloadError) as e:
             failed += 1
             print(f"  {label:<30} FAILED ({e})")
             continue

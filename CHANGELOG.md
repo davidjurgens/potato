@@ -114,15 +114,21 @@ pip install --upgrade 'potato-annotation[mcp]'
   timeline and a double-click on a gap makes a segment that fills it.
   `description_fit` shows each segment's estimated speaking time against its
   length, and `block_on_overflow` blocks Next. `potato transcripts vad DATA`
-  writes the speech regions with faster-whisper's Silero VAD.
+  writes the speech regions with faster-whisper's Silero VAD;
+  `--fetch-remote` downloads media given as a URL to a temporary file for it.
 - `pre_annotation` export format for two-stage studies: one study's answers
   (majority, consensus, or one annotator's) become the next study's
-  `pre_annotation.predictions_file`. The labeling engine's `static` source
-  reads the same file.
+  `pre_annotation.predictions_file`, span attributes included when the
+  annotators agree on them. The labeling engine's `static` source reads the
+  same file.
 - `trajectory_eval` takes `step_notes: always`, which gives every step a note
   box that survives re-marking the step.
 
 ### Fixed
+
+- `potato start` with a config outside the folder it was started from now
+  says to start it from the config's folder, with the `cd` command to run.
+  The old message gave the resolved paths and no remedy.
 
 - Two spans with the same label and offsets in different `instance_display`
   fields shared one id. Deleting either removed both from the page, and

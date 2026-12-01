@@ -847,7 +847,16 @@ Each value is written in the shape the stage-2 form is seeded from:
 | `multiselect` | a list of option names |
 | `slider`, `number` | the number |
 | `text` (one box, no `labels`) | the text |
-| `span` | a list of `{start, end, name}`, plus `target_field` and `additional_parts` when the span has them |
+| `span` | a list of `{start, end, name}`, plus `target_field` and `additional_parts` when the span has them, and `attributes` (see below) |
+
+A span scheme with [attributes](../annotation-types/schemas_and_templates.md#span-attributes),
+such as a claim's stance, writes them on each span, so stage 2 opens with the
+values filled in. Each attribute takes the value the annotators who marked
+that span agree on, by the same rule as `source`: more than half of them for
+`majority` (half with `ties=first`), `agreement_threshold` of them for
+`consensus`, and the annotator's own values for `annotator:<user id>`. An
+attribute without that agreement is left off the span, and the span is still
+written.
 
 Other scheme types are left out and named in a warning. Each answer that is
 not written (a tie, too few annotators, below the threshold) is counted by

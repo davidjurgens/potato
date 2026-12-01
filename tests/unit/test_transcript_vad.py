@@ -154,6 +154,89 @@ class TestCommand:
         assert transcript_cli.main(["vad", data]) == 1
 
 
+class _FakeResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def raise_for_status(self):
+        pass
+
+    def iter_content(self, chunk_size):
+        for i in range(0, len(self.body), chunk_size):
+            yield self.body[i:i + chunk_size]
+
+
+class TestFetchRemote:
+    @pytest.fixture(autouse=True)
+    def fake_network(self, monkeypatch):
+        import requests
+        self.seen = []
+        self.fetched = []
+
+        def regions(path, backend="auto", **options):
+            self.seen.append((os.path.basename(path), os.path.exists(path)))
+            return [[0.5, 1.0]], "silero"
+        monkeypatch.setattr(vad, "speech_regions", regions)
+        monkeypatch.setattr(vad, "silero_available", lambda: True)
+        monkeypatch.setattr(requests, "get", lambda url, **kw: (
+            self.fetched.append(url) or _FakeResponse(b"x" * 3000)))
+
+    def test_a_url_is_fetched_analysed_and_the_copy_deleted(self, workdir, capsys):
+        data = _data(workdir, [{"id": "a", "video_url": "https://commons.example/clip.webm"}])
+        assert transcript_cli.main(["vad", data, "--fetch-remote"]) == 0
+        items = json.load(open(data))
+        assert items[0]["speech_activity"] == [[0.5, 1.0]]
+        assert items[0]["video_url"] == "https://commons.example/clip.webm"
+        assert self.fetched == ["https://commons.example/clip.webm"]
+        assert self.seen == [("media.webm", True)]
+
+    def test_a_url_with_no_file_name_fails_that_item_only(self, workdir, capsys):
+        data = _data(workdir, [{"id": "a", "video_url": "https://h.example/.."},
+                               {"id": "b", "video_url": "https://h.example/b.mp4"}])
+        transcript_cli.main(["vad", data, "--fetch-remote"])
+        items = json.load(open(data))
+        # "/.." has no extension: saved as "media" and analysed, not a crash.
+        assert [s for s, _ in self.seen] == ["media", "media.mp4"]
+        assert items[1]["speech_activity"] == [[0.5, 1.0]]
+
+    def test_a_disk_error_is_a_failed_item_not_a_crash(self, workdir, capsys, monkeypatch):
+        import builtins
+        real_open = builtins.open
+
+        def full_disk(path, mode="r", *a, **k):
+            if "potato-vad-" in str(path) and "w" in mode:
+                raise OSError(28, "No space left on device")
+            return real_open(path, mode, *a, **k)
+        data = _data(workdir, [{"id": "a", "video_url": "https://h.example/a.wav"}])
+        monkeypatch.setattr(builtins, "open", full_disk)
+        code = transcript_cli.main(["vad", data, "--fetch-remote", "--dry-run"])
+        monkeypatch.setattr(builtins, "open", real_open)
+        assert code == 1
+        assert "could not save the download" in capsys.readouterr().out
+
+    def test_without_the_flag_urls_are_skipped_with_a_hint(self, workdir, capsys):
+        data = _data(workdir, [{"id": "a", "video_url": "https://commons.example/clip.webm"}])
+        assert transcript_cli.main(["vad", data]) == 0
+        assert self.fetched == []
+        assert "--fetch-remote" in capsys.readouterr().out
+
+    def test_a_file_over_the_cap_fails_that_item(self, workdir, capsys, monkeypatch):
+        import requests
+        monkeypatch.setattr(requests, "get",
+                            lambda url, **kw: _FakeResponse(b"x" * (2 << 20)))
+        data = _data(workdir, [{"id": "a", "video_url": "https://commons.example/big.webm"}])
+        assert transcript_cli.main(["vad", data, "--fetch-remote",
+                                    "--max-download-mb", "1"]) == 1
+        assert "larger than --max-download-mb" in capsys.readouterr().out
+        assert self.seen == []
+
+
 def test_silero_backend_refused_without_faster_whisper(workdir, monkeypatch, capsys):
     monkeypatch.setattr(vad, "silero_available", lambda: False)
     data = _data(workdir, [{"id": "a"}])

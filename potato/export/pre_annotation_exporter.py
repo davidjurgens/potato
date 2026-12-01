@@ -23,6 +23,10 @@ form from (``render_page_with_annotations`` and
     span                 the spans                             [{"start": 0, "end": 5,
                                                                  "name": "ORG"}]
 
+A span carries ``attributes`` (a claim's stance) when the annotators who
+marked it agree on them, by the same rule as ``source`` below; an attribute
+they do not agree on is left off the span, and the span is still written.
+
 Any other scheme is left out with a warning naming it.
 
 Options (``--option key=value``):
@@ -258,6 +262,57 @@ def _multi_or_span(answers: List[frozenset], order: List[str], source: str,
     return [_span_out(k) for k in sorted(kept, key=lambda k: (k[3] or "", k[0], k[1], k[2]))], ""
 
 
+def _span_attributes(records: List[Mapping[str, Any]], name: str, key: tuple,
+                     source: str, ties: str, threshold: float) -> Dict[str, Any]:
+    """The attribute values written on one exported span.
+
+    Read from the annotators who marked that span, with the export's rule:
+    for each attribute, the value more than half of them gave (majority; with
+    ``ties=first``, half is enough and the first of them wins), or at least
+    ``agreement_threshold`` of them (consensus). One annotator's span keeps
+    that annotator's values.
+    """
+    given: List[Dict[str, Any]] = []
+    for record in records:
+        for span in (record.get("spans") or {}).get(name) or []:
+            if isinstance(span, Mapping) and _span_key(span) == key:
+                attrs = span.get("attributes")
+                given.append(dict(attrs) if isinstance(attrs, Mapping) else {})
+                break
+    if not given:
+        return {}
+    if source == "annotator":
+        return given[0]
+    n = len(given)
+    out: Dict[str, Any] = {}
+    for attr in sorted({a for g in given for a in g}):
+        counts: Counter = Counter()
+        first: Dict[str, Any] = {}
+        for g in given:
+            if attr in g:
+                token = json.dumps(g[attr], sort_keys=True, default=str)
+                counts[token] += 1
+                first.setdefault(token, g[attr])
+        top = max(counts.values())
+        leaders = [t for t, c in counts.items() if c == top]
+        if source == "consensus":
+            if len(leaders) == 1 and top / n >= threshold - 1e-9:
+                out[attr] = first[leaders[0]]
+        elif 2 * top > n or (ties == "first" and 2 * top == n):
+            out[attr] = first[leaders[0]]
+    return out
+
+
+def _with_span_attributes(spans: List[Dict[str, Any]], records: List[Mapping[str, Any]],
+                          name: str, source: str, ties: str,
+                          threshold: float) -> List[Dict[str, Any]]:
+    for span in spans:
+        attrs = _span_attributes(records, name, _span_key(span), source, ties, threshold)
+        if attrs:
+            span["attributes"] = attrs
+    return spans
+
+
 def _value_for_annotator(kind: str, answer: Any, order: List[str]):
     if kind == "multi":
         rank = {a: i for i, a in enumerate(order)}
@@ -426,6 +481,9 @@ class PreAnnotationExporter(BaseExporter):
                 if reason:
                     skips.add(name, reason)
                     continue
+                if kind == "span":
+                    value = _with_span_attributes(value, by_item[item_id], name,
+                                                  source, ties, threshold)
                 predictions.setdefault(item_id, {})[name] = value
                 written[name] += 1
 

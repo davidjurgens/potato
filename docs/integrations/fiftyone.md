@@ -243,9 +243,9 @@ results.agreement()
 
 ## Troubleshooting
 
-**`Path ... is outside the project directory` when starting Potato.** Start
-Potato from the folder that contains `project_dir`, with a relative path to
-the config, as above.
+**`... is outside the folder Potato was started from` or `Path ... is outside
+the project directory` when starting Potato.** Start Potato from the folder
+that contains `project_dir`, with a relative path to the config, as above.
 
 **`fiftyone_run.json is missing`.** The folder passed to the run was not
 written by this backend, or it was moved after `annotate`. The run keeps the

@@ -4,6 +4,7 @@ Config module with enhanced security validation and error handling.
 
 import yaml
 import os
+import shlex
 import sys
 import logging
 import re
@@ -1231,6 +1232,16 @@ def validate_unknown_keys(config_data, schema=None, path=""):
                         validate_unknown_keys(
                             value, {k: None for k in sub_schema}, child_path
                         )
+
+
+def config_outside_cwd_message(config_file: str, cwd: str) -> str:
+    """What to do when the config is outside the folder Potato started in."""
+    folder = os.path.dirname(os.path.abspath(config_file)) or "."
+    return (f"{config_file} is outside the folder Potato was started from "
+            f"({cwd}). Potato reads files only from inside that folder, so "
+            "start it from the config's own folder, or from a folder that "
+            f"contains it:\n  cd {shlex.quote(folder)}\n  potato start "
+            f"{shlex.quote(os.path.basename(config_file))}")
 
 
 def _outside_message(path: str, real_path: str, project: str) -> str:
@@ -9498,6 +9509,19 @@ def init_config(args):
                 validated_config_path = validate_path_security(config_file, os.getcwd())
                 with open(validated_config_path, 'r', encoding='utf-8') as file_p:
                     temp_config_data = yaml.safe_load(file_p)
+            except ConfigSecurityError as e:
+                # Potato reads only files under the folder it is started
+                # from. Someone who cloned a project and ran it from
+                # elsewhere got a resolved-path message that did not say
+                # what to do about it. Other refusals (an encoded traversal,
+                # an invalid path) keep their own message.
+                cwd = os.path.realpath(os.getcwd())
+                real = os.path.realpath(config_file)
+                if os.path.commonpath([cwd, real]) != cwd:
+                    raise ConfigValidationError(
+                        config_outside_cwd_message(config_file, os.getcwd())) from None
+                raise ConfigValidationError(
+                    f"Error loading configuration file: {e}") from None
             except Exception as e:
                 raise ConfigValidationError(f"Error loading configuration file: {str(e)}")
 
@@ -9639,9 +9663,13 @@ def init_config(args):
         os.chdir(project_dir)
 
     except (ConfigSecurityError, ConfigValidationError, FileNotFoundError) as e:
-        logger.error(f"Configuration error: {str(e)}")
+        # Printed once for the person at the terminal; at debug level in the
+        # log, which goes to the same terminal and showed it twice.
+        logger.debug(f"Configuration error: {str(e)}")
         print(f"❌ Configuration error: {str(e)}")
         print("Please check your configuration file and try again.")
+        # `potato start` exits quietly on an error already shown here.
+        e._potato_reported = True
         raise
     except Exception as e:
         logger.error(f"Unexpected error during configuration initialization: {str(e)}")

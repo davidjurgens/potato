@@ -379,3 +379,63 @@ class TestRoundTrip:
             assert seeded.target_field == "right"
         finally:
             shutil.rmtree(root, ignore_errors=True)
+
+
+# ------------------------------------------------------------ span attributes
+
+def _claim(start, end, **attributes):
+    span, value = _span("args", "claim", start, end)
+    if attributes:
+        span["attributes"] = attributes
+    return [span, value]
+
+
+@pytest.fixture
+def attributed():
+    """Three annotators mark the same claim; two say `for`, one `against`."""
+    schemes = [{"annotation_type": "span", "name": "args", "description": "d",
+                "labels": ["claim"],
+                "attributes": [{"name": "stance", "type": "select",
+                                "options": ["for", "against"]},
+                               {"name": "hedged", "type": "bool"}]}]
+    root = create_test_directory("pre_annotation_export_attrs")
+    out_dir = os.path.join(root, "annotation_output")
+    write_annotation_output(out_dir, {
+        "alice": {"i1": ([], [_claim(0, 4, stance="for", hedged=True)])},
+        "bob": {"i1": ([], [_claim(0, 4, stance="for", hedged=False)])},
+        "carol": {"i1": ([], [_claim(0, 4, stance="against")])},
+    })
+    config = {"annotation_schemes": schemes, "task_dir": root,
+              "item_properties": {"id_key": "id", "text_key": "text"}}
+    annotations = load_annotations_from_output_dir(out_dir, schemes, config)
+    context = ExportContext(config=config, annotations=annotations, items=dict(ITEMS),
+                            schemas=schemes, output_dir=out_dir)
+    yield root, context
+    shutil.rmtree(root, ignore_errors=True)
+
+
+class TestSpanAttributes:
+    def test_the_majority_value_of_each_attribute_rides_on_the_span(self, attributed):
+        result, predictions = run(attributed)
+        assert result.success, result.errors
+        # stance: 2 of 3 say for. hedged: one true, one false, one unset --
+        # no majority, so it is left off.
+        assert predictions["i1"]["args"] == [
+            {"start": 0, "end": 4, "name": "claim", "attributes": {"stance": "for"}}]
+
+    def test_consensus_needs_the_threshold(self, attributed):
+        _, predictions = run(attributed, source="consensus", agreement_threshold=1.0,
+                             min_classifiers=1)
+        assert predictions["i1"]["args"] == [{"start": 0, "end": 4, "name": "claim"}]
+
+    def test_one_annotator_keeps_their_values(self, attributed):
+        _, predictions = run(attributed, source="annotator:carol")
+        assert predictions["i1"]["args"][0]["attributes"] == {"stance": "against"}
+
+    def test_the_stage_two_page_seeds_them(self, attributed):
+        from potato.flask_server import _span_annotations_from_pre_annotations
+        root, context = attributed
+        _, predictions = run(attributed)
+        spans = _span_annotations_from_pre_annotations(
+            predictions["i1"], {"annotation_schemes": context.schemas})
+        assert [s.get_attributes() for s in spans] == [{"stance": "for"}]

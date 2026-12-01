@@ -7499,7 +7499,16 @@ def main():
 
     if args.mode == 'start':
         logger.info("Starting server mode")
-        run_server(args)
+        from potato.server_utils.config_module import (
+            ConfigSecurityError, ConfigValidationError)
+        try:
+            run_server(args)
+        except (ConfigSecurityError, ConfigValidationError, FileNotFoundError) as e:
+            # init_config has already printed the message. A traceback after
+            # it pushed the part that says what to do off the screen.
+            if getattr(e, "_potato_reported", False):
+                sys.exit(1)
+            raise
     elif args.mode == 'reset-password':
         logger.info("Starting password reset")
         from potato.password_reset import cli_reset_password

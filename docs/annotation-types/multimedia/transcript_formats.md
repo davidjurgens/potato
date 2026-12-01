@@ -243,6 +243,15 @@ instead, merged where speakers overlap. Both come with
 | `--pad-ms` | Padding added to each side of a region (default `100`). |
 | `--overwrite` | Recompute items that already have the field. Without it they are kept. |
 | `--dry-run` | Report what was found and write nothing. |
+| `--fetch-remote` | Download media given as an `http(s)` URL to a temporary file, analyse it, and delete it; the item keeps its URL. Without it, those items are skipped. |
+| `--max-download-mb` | With `--fetch-remote`, the largest file to download (default `500`). A larger one fails that item. |
+
+Check the regions before annotators rely on them. The model scores how much
+a sound resembles a voice, so loud vocal sounds that are not speech, such as
+an animal call or singing, can come through as speech. A clip with no
+dialogue can still get regions. Raising `--threshold` or `--min-speech-ms`
+removes short or faint ones, and `--dry-run` shows what each setting finds
+without writing.
 
 Items whose media is a remote URL, or cannot be found, are skipped and listed.
 A file that cannot be read is reported and makes the command exit with status 1.

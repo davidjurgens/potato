@@ -23214,6 +23214,15 @@ instead, merged where speakers overlap. Both come with
 | `--pad-ms` | Padding added to each side of a region (default `100`). |
 | `--overwrite` | Recompute items that already have the field. Without it they are kept. |
 | `--dry-run` | Report what was found and write nothing. |
+| `--fetch-remote` | Download media given as an `http(s)` URL to a temporary file, analyse it, and delete it; the item keeps its URL. Without it, those items are skipped. |
+| `--max-download-mb` | With `--fetch-remote`, the largest file to download (default `500`). A larger one fails that item. |
+
+Check the regions before annotators rely on them. The model scores how much
+a sound resembles a voice, so loud vocal sounds that are not speech, such as
+an animal call or singing, can come through as speech. A clip with no
+dialogue can still get regions. Raising `--threshold` or `--min-speech-ms`
+removes short or faint ones, and `--dry-run` shows what each setting finds
+without writing.
 
 Items whose media is a remote URL, or cannot be found, are skipped and listed.
 A file that cannot be read is reported and makes the command exit with status 1.
@@ -65188,7 +65197,16 @@ Each value is written in the shape the stage-2 form is seeded from:
 | `multiselect` | a list of option names |
 | `slider`, `number` | the number |
 | `text` (one box, no `labels`) | the text |
-| `span` | a list of `{start, end, name}`, plus `target_field` and `additional_parts` when the span has them |
+| `span` | a list of `{start, end, name}`, plus `target_field` and `additional_parts` when the span has them, and `attributes` (see below) |
+
+A span scheme with [attributes](../annotation-types/schemas_and_templates.md#span-attributes),
+such as a claim's stance, writes them on each span, so stage 2 opens with the
+values filled in. Each attribute takes the value the annotators who marked
+that span agree on, by the same rule as `source`: more than half of them for
+`majority` (half with `ties=first`), `agreement_threshold` of them for
+`consensus`, and the annotator's own values for `annotator:<user id>`. An
+attribute without that agreement is left off the span, and the span is still
+written.
 
 Other scheme types are left out and named in a warning. Each answer that is
 not written (a tie, too few annotators, below the threshold) is counted by
@@ -71133,9 +71151,9 @@ results.agreement()
 
 ## Troubleshooting
 
-**`Path ... is outside the project directory` when starting Potato.** Start
-Potato from the folder that contains `project_dir`, with a relative path to
-the config, as above.
+**`... is outside the folder Potato was started from` or `Path ... is outside
+the project directory` when starting Potato.** Start Potato from the folder
+that contains `project_dir`, with a relative path to the config, as above.
 
 **`fiftyone_run.json is missing`.** The folder passed to the run was not
 written by this backend, or it was moved after `annotate`. The run keeps the
