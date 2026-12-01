@@ -97,9 +97,10 @@ def test_login_ui_loads(flask_server, browser):
     # Navigate to home page
     browser.get(f"{base_url}/")
 
-    # Wait for page to load
+    # Wait until the form is shown, not merely in the DOM: under a loaded
+    # preflight the email field was present but not yet displayed.
     WebDriverWait(browser, 10).until(
-        EC.presence_of_element_located((By.ID, "login-tab"))
+        EC.visibility_of_element_located((By.ID, "login-email"))
     )
 
     print(f"   Current URL: {browser.current_url}")
