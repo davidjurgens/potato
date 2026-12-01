@@ -13703,12 +13703,17 @@ def admin_api_export():
             base_out = getattr(context, "output_dir", "") or os.getcwd()
             exports_root = os.path.realpath(os.path.join(base_out, "exports"))
             target = os.path.realpath(os.path.join(exports_root, str(output or fmt)))
-            if target != exports_root and not target.startswith(exports_root + os.sep):
+            # Two separate tests, as in media/paths.py: CodeQL cannot read the
+            # fall-through of `!= root and not startswith`.
+            if target == exports_root:
+                output = exports_root
+            elif not target.startswith(exports_root + os.sep):
                 return jsonify({
                     "error": "output must be a folder inside the study's "
                              "exports directory",
                 }), 400
-            output = target
+            else:
+                output = target
             os.makedirs(output, exist_ok=True)
         result = export_registry.export(fmt, context, output, options)
 
