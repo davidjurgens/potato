@@ -138,6 +138,32 @@ class TestTapAlongUI(unittest.TestCase):
         self._wait(lambda: len(self.driver.find_elements(By.CSS_SELECTOR, ".tap-along-mark")) == 3,
                    "the taps did not come back")
 
+    def test_zz_play_again_keeps_the_taps_in_time_order(self):
+        """A second hearing starts from 0, so its taps come before the first
+        hearing's last ones. They were appended, the save was refused as out
+        of time order, and the second hearing was lost. Runs after the test
+        above, on the same item and its three stored taps."""
+        self._wait(lambda: self._instance() == "m1", "not on m1")
+        self._wait(lambda: (self._stored() or {}).get("plays") == 1,
+                   "the first hearing is not stored")
+        before = self._stored()["taps"]
+        self._press(self.driver.find_element(By.CSS_SELECTOR, ".tap-along-play"))
+        self._wait(lambda: self.driver.execute_script(
+            "const a = document.querySelector('.tap-along-audio'); return !a.paused && a.currentTime > 0.1;"),
+            "the audio did not play again")
+        ActionChains(self.driver).send_keys(Keys.SPACE).perform()   # before the first hearing's last tap
+        self._wait(lambda: self.driver.execute_script(
+            "return document.querySelector('.tap-along-audio').ended;"), "the clip did not end", timeout=20)
+
+        self._wait(lambda: (self._stored() or {}).get("plays") == 2,
+                   "the second hearing was not saved")
+        stored = self._stored()
+        times = [t["t"] for t in stored["taps"]]
+        self.assertEqual(len(times), len(before) + 1)
+        self.assertEqual(times, sorted(times))
+        self.assertLess(min(t for t in times if t not in [b["t"] for b in before]),
+                        before[-1]["t"])
+
 
 if __name__ == "__main__":
     unittest.main()

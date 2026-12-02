@@ -25,8 +25,8 @@ annotation_schemes:
 |---|---|---|
 | `source_field` | `audio` | Item field holding the audio URL: an `http`/`https` URL, a path rooted at `/`, or a file name under `media_directory` |
 | `tap_types` | one type, `tap`, on the space bar | The kinds of tap, each `{name, key}`. A key is one character, `space` or `enter`, and each type needs its own key |
-| `min_taps` | `0` | Taps needed before the scheme counts as answered |
-| `allow_restart` | `true` | Whether **Start over** clears the taps |
+| `min_taps` | `0` | Taps needed before the scheme counts as answered. With `0`, one tap is still needed: a clip played with no taps is unanswered |
+| `allow_restart` | `true` | Whether the **Start over** button, which clears the taps, is shown |
 
 ## Tapping
 
@@ -38,7 +38,8 @@ annotation_schemes:
    on a strip under the buttons, one row per tap type.
 
 **Play again** adds taps to the same list, for protocols where the listener
-taps along again on a second hearing. **Start over** clears them.
+taps along again on a second hearing. The list is kept in time order, so a
+second hearing's taps fall between the first's. **Start over** clears them.
 
 While a clip plays, the tap keys reach only this scheme. The page's own
 keyboard shortcuts and the space bar's scrolling do not see them.

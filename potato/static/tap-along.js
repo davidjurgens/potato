@@ -89,7 +89,12 @@
         const s = state.get(form.getAttribute('data-schema-name'));
         if (!s || !playing(form)) return;
         const t = Math.round(parts(form).audio.currentTime * 1000) / 1000;
-        s.taps.push({ t, type });
+        // Insert in time order. Play again starts the clip from 0, so a second
+        // hearing's taps come earlier than the first's last ones, and the
+        // server refuses a save whose taps are out of order.
+        let at = s.taps.length;
+        while (at > 0 && s.taps[at - 1].t > t) at -= 1;
+        s.taps.splice(at, 0, { t, type });
         const pad = parts(form).pads.find(b => b.dataset.type === type);
         if (pad) {
             pad.classList.add('tap-along-hit');

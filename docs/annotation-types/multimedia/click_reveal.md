@@ -30,7 +30,7 @@ annotation_schemes:
 
 | Option | Default | Description |
 |---|---|---|
-| `source_field` | `image` | Item field holding the image URL: an `http`/`https` URL, a path such as `/media/scene.png`, or a `data:image/` URL |
+| `source_field` | `image` | Item field holding the image URL: an `http`/`https` URL, a path such as `/media/scene.png`, a `data:image/` URL, or a file name under `media_directory` |
 | `blur` | `24` | Blur of the hidden image, in CSS pixels at its displayed size (0 to 200) |
 | `radius` | `0.05` | Radius of each revealed circle, as a fraction of the image width (0.005 to 0.5) |
 | `max_clicks` | `10` | Clicks allowed per item. Clicks past the limit do nothing |
