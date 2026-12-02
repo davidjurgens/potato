@@ -320,3 +320,50 @@ class TestMcpShape:
         stored = {Label("affect", "affect"): '{"x":0.25,"y":-1}',
                   Label("affect", "_data"): '{"trace":[]}'}
         assert stored_to_answers({"affect": scheme()}, stored) == {"affect": {"x": 0.25, "y": -1.0}}
+
+
+class TestRoundingStaysOnThePad:
+    """A point that passes the answer check must still pass it after rounding
+    to `precision`: the save path checks the stored point. Rounding carried
+    rim points out of a circle whose centre is off the precision grid."""
+
+    @staticmethod
+    def _scheme(lo, hi, precision, shape="circle"):
+        return {"annotation_type": "affect_grid", "name": "a", "description": "d",
+                "shape": shape, "precision": precision,
+                "x_axis": {"name": "valence", "min": lo[0], "max": hi[0],
+                           "min_label": "l", "max_label": "h"},
+                "y_axis": {"name": "arousal", "min": lo[1], "max": hi[1],
+                           "min_label": "l", "max_label": "h"}}
+
+    def test_the_reported_point_on_a_1_to_10_circle(self):
+        from potato.server_utils.schemas.affect_grid import answer_problem, round_on_pad
+        scheme = self._scheme((1, 1), (10, 10), 0)
+        point = round_on_pad(scheme, {"x": 9.896427716905862, "y": 5.296270050197778})
+        assert point == {"x": 9.0, "y": 5.0}
+        assert answer_problem(scheme, "a", point) is None
+
+    @pytest.mark.parametrize("lo, hi, precision", [
+        ((-1, -1), (1, 1), 3), ((1, 1), (10, 10), 0), ((0, 0), (0.5, 0.5), 1),
+        ((-3, 0), (4, 7), 0), ((1, 1), (10, 10), 1), ((0.05, 0), (0.95, 1), 1)])
+    @pytest.mark.parametrize("shape", ["circle", "square"])
+    def test_points_near_the_rim_round_onto_the_pad(self, lo, hi, precision, shape):
+        import math
+        from potato.server_utils.schemas.affect_grid import answer_problem, round_on_pad
+        scheme = self._scheme(lo, hi, precision, shape)
+        cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+        ax, ay = (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2
+        for i in range(720):
+            a = 2 * math.pi * i / 720
+            r = 1 if shape == "circle" else 1 / max(abs(math.cos(a)), abs(math.sin(a)))
+            point = {"x": cx + ax * r * math.cos(a), "y": cy + ay * r * math.sin(a)}
+            point = {k: min(max(v, lo[0] if k == "x" else lo[1]), hi[0] if k == "x" else hi[1])
+                     for k, v in point.items()}
+            assert answer_problem(scheme, "a", round_on_pad(scheme, point)) is None, point
+
+    def test_a_circle_with_no_grid_point_near_its_centre_is_refused(self):
+        from potato.server_utils.schemas.affect_grid import validate_scheme
+        with pytest.raises(ValueError, match="precision 0"):
+            validate_scheme(self._scheme((0, 0), (1, 1), 0))
+        validate_scheme(self._scheme((0, 0), (1, 1), 0, shape="square"))
+        validate_scheme(self._scheme((0, 0), (1, 1), 1))

@@ -241,8 +241,9 @@ def _point_text(scheme: Dict[str, Any], value: Any, where: str) -> str:
     problems = point_problems(scheme, point)
     if problems:
         raise AnswerError(f"{where}: " + "; ".join(problems))
-    places = scheme.get("precision", DEFAULT_PRECISION)
-    point = {k: round(v, places) + 0.0 for k, v in point.items()}
+    # Rounded without leaving the pad: the save path checks the stored point.
+    from potato.server_utils.schemas.affect_grid import round_on_pad
+    point = round_on_pad(scheme, point)
     return json.dumps({"x": _plain(point["x"]), "y": _plain(point["y"])},
                       separators=(",", ":"))
 

@@ -244,6 +244,10 @@ custom connector in Claude.ai or Claude Desktop. See
 
 ### Connecting a client
 
+The study server answers at `/mcp` whenever `mcp.enabled` is set. Set
+`mcp.http.enabled: false` to serve only the `/api/mcp/*` JSON routes, which
+the `potato mcp connect` bridge below uses.
+
 ```bash
 potato mcp config --client claude-code --url https://study.example.org
 ```
@@ -276,7 +280,8 @@ address the study answers on. Keep the token in `POTATO_AGENT_TOKEN` rather than
 
 Either way, `tools/list` shows only the tools this credential can call. The
 list comes from the server, filtered by `mcp.tools`, the token's tool subset,
-its role and whether it has a machine id.
+its role and whether it has a machine id. A destructive tool also has to be
+in `mcp.destructive`.
 
 ### Who an agent records as
 
@@ -353,6 +358,7 @@ phases:
 | text | text: `"looks fine"`, or `{field: text}` for a scheme with several boxes |
 | number, slider | a number within the scheme's range: `72.5` |
 | multirate | `{row: column}`: `{"grammar": "good"}` |
+| affect_grid | a point on the pad, in the axes' ranges (`-1` to `1` by default): `{"x": 0.4, "y": -0.2}`. The axes' configured names work in place of `x` and `y`. With `shape: circle` the point must lie inside the circle. The continuous trace cannot be written over MCP |
 | span | in `spans`, not `answers`: `[{"schema": "entities", "label": "PER", "start": 0, "end": 4}]` |
 
 Span offsets count code points in the item text that `get_next_item` returned.

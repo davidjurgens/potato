@@ -79,6 +79,44 @@ describe('pad maths', () => {
     });
 });
 
+describe('rounding stays on the pad', () => {
+    // A circle whose centre is off the precision grid: 1..10 at whole
+    // numbers has its centre at 5.5. Rounding the centre plus a truncated
+    // offset still carried rim points outside (9.896, 5.296 -> 10, 6), and
+    // the server refuses a stored point outside the circle.
+    const pad = (lo, hi, precision, shape) => ({
+        x: { min: lo[0], max: hi[0], step: 1 }, y: { min: lo[1], max: hi[1], step: 1 },
+        shape, precision });
+    const onDisc = (p, c) => {
+        const n = M.valueToNorm(p, c);
+        return p.x >= c.x.min && p.x <= c.x.max && p.y >= c.y.min && p.y <= c.y.max
+            && (c.shape !== 'circle' || n.u * n.u + n.v * n.v <= 1);
+    };
+
+    test('the reported point on a 1..10 circle at precision 0', () => {
+        const c = pad([1, 1], [10, 10], 0, 'circle');
+        const p = M.roundPoint({ x: 9.896427716905862, y: 5.296270050197778 }, c);
+        expect(onDisc(p, c)).toBe(true);
+        expect(p).toEqual({ x: 9, y: 5 });
+    });
+
+    test.each([
+        [[-1, -1], [1, 1], 3], [[1, 1], [10, 10], 0], [[0, 0], [0.5, 0.5], 1],
+        [[-3, 0], [4, 7], 0], [[1, 1], [9, 9], 0], [[1, 1], [10, 10], 1],
+        [[0.05, 0], [0.95, 1], 1],
+    ])('every click near the rim of %j..%j at precision %i stays on the pad', (lo, hi, prec) => {
+        for (const shape of ['circle', 'square']) {
+            const c = pad(lo, hi, prec, shape);
+            for (let i = 0; i < 400; i += 1) {
+                const a = (2 * Math.PI * i) / 400;
+                const px = 100 + 100 * Math.cos(a), py = 100 - 100 * Math.sin(a);
+                const p = M.pixelToValue(px, py, 200, 200, c);
+                expect(onDisc(p, c)).toBe(true);
+            }
+        }
+    });
+});
+
 describe('trace sampling', () => {
     function play(trace, times, xy, hz) {
         let run = null;

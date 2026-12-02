@@ -104,6 +104,7 @@ class TestBwsServer:
 
         request.cls.server = server
         request.cls.test_dir = test_dir
+        request.cls.config_path = config_path
         yield server
 
         server.stop()
@@ -180,6 +181,26 @@ class TestBwsServer:
             response = self._submit_annotation(session, instance_id, "B", "D")
             assert response.status_code == 200
 
+    def test_zz_the_scoring_cli_reads_what_the_server_saved(self, tmp_path):
+        """`python -m potato.bws_scoring` read files Potato does not write and
+        found nothing. It now rebuilds the tuples from bws_config's seed and
+        reads each annotator's user_state.json, and agrees with the admin tab."""
+        session = self._get_session()
+        for _ in range(3):
+            instance_id = extract_instance_id(
+                session.get(f"{self.server.base_url}/annotate").text)
+            assert self._submit_annotation(session, instance_id, "A", "D").status_code == 200
+            session.post(f"{self.server.base_url}/annotate",
+                         json={"action": "next_instance", "instance_id": instance_id})
+        r = requests.post(f"{self.server.base_url}/admin/api/bws_scoring/generate",
+                          headers={"X-API-Key": "test-admin-key"})
+        assert r.status_code == 200, r.text
+        admin = {row["item_id"]: row["score"] for row in r.json()["scores"]}
+        cli = _cli_scores(self.config_path, str(tmp_path / "scores.tsv"))
+        assert admin and set(cli) == set(admin)
+        for item_id, score in admin.items():
+            assert cli[item_id] == pytest.approx(score, abs=1e-6)
+
     def test_annotate_page_reloads(self):
         """Annotation page can be reloaded after submission."""
         session = self._get_session()
@@ -235,3 +256,16 @@ class TestBwsServer:
         data = response.json()
         assert data.get("status") == "success"
         assert "scores" in data
+
+def _cli_scores(config_path, out_path):
+    """Run `python -m potato.bws_scoring` from another directory, as a person
+    would, and read the TSV it writes."""
+    import csv
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-m", "potato.bws_scoring", "--config",
+                        os.path.abspath(config_path), "--output", out_path],
+                       capture_output=True, text=True, timeout=120, cwd="/")
+    assert r.returncode == 0, r.stdout + r.stderr
+    with open(out_path, newline="") as f:
+        return {row["item_id"]: float(row["score"]) for row in csv.DictReader(f, delimiter="\t")}

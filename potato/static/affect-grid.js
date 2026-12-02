@@ -27,12 +27,6 @@
         return r === 0 ? 0 : r;     // no -0 in the stored JSON
     }
 
-    function truncTo(v, places) {
-        var f = Math.pow(10, places);
-        var r = Math.trunc(v * f) / f;
-        return r === 0 ? 0 : r;
-    }
-
     /* Normalized coordinates: u and v in [-1, 1], v growing upwards. */
     function clampNorm(u, v, shape) {
         u = clamp(u, -1, 1);
@@ -62,21 +56,49 @@
         return roundPoint(normToValue({u: 0, v: 0}, cfg), cfg);
     }
 
-    /* Rounded to the scheme's precision without leaving the circle: a point
-       on the rim can round outwards, so on a disc that overshoots, the
-       coordinates are cut towards the centre instead. */
+    /* Whether a value point lies on the pad (inside the disc for a circle). */
+    function onPad(point, cfg) {
+        if (point.x < cfg.x.min || point.x > cfg.x.max ||
+            point.y < cfg.y.min || point.y > cfg.y.max) { return false; }
+        if (cfg.shape !== 'circle') { return true; }
+        var n = valueToNorm(point, cfg);
+        return n.u * n.u + n.v * n.v <= 1;
+    }
+
+    /* The grid points either side of v at this precision. */
+    function gridAround(v, places) {
+        var f = Math.pow(10, places);
+        return [roundTo(Math.floor(v * f) / f, places), roundTo(Math.ceil(v * f) / f, places)];
+    }
+
+    /* Of the four grid points around `point`, the nearest that is on the pad
+       (nearest in pad fractions), or null. */
+    function nearestOnPad(point, places, cfg) {
+        var sx = (cfg.x.max - cfg.x.min) || 1, sy = (cfg.y.max - cfg.y.min) || 1;
+        var best = null, bestD = Infinity;
+        gridAround(point.x, places).forEach(function (x) {
+            gridAround(point.y, places).forEach(function (y) {
+                var c = {x: x, y: y};
+                if (!onPad(c, cfg)) { return; }
+                var d = Math.pow((x - point.x) / sx, 2) + Math.pow((y - point.y) / sy, 2);
+                if (d < bestD) { best = c; bestD = d; }
+            });
+        });
+        return best;
+    }
+
+    /* Rounded to the scheme's precision without leaving the pad. Plain
+       rounding can carry a point near a circle's rim, or near an axis end
+       that is off the grid, just outside, and the server refuses that save;
+       the nearest grid point on the pad is used instead, and failing that
+       the grid point nearest the centre. The server's
+       affect_grid.round_on_pad does the same for MCP answers. */
     function roundPoint(point, cfg) {
         var p = cfg.precision == null ? 3 : cfg.precision;
         var out = {x: roundTo(point.x, p), y: roundTo(point.y, p)};
-        if (cfg.shape === 'circle') {
-            var n = valueToNorm(out, cfg);
-            if (n.u * n.u + n.v * n.v > 1) {
-                var c = normToValue({u: 0, v: 0}, cfg);
-                out = {x: roundTo(c.x + truncTo(point.x - c.x, p), p),
-                       y: roundTo(c.y + truncTo(point.y - c.y, p), p)};
-            }
-        }
-        return out;
+        if (onPad(out, cfg)) { return out; }
+        return nearestOnPad(point, p, cfg) ||
+            nearestOnPad(normToValue({u: 0, v: 0}, cfg), p, cfg) || out;
     }
 
     /* A position on the pad (pixels from its top-left corner) as a value. */

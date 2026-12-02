@@ -27837,7 +27837,7 @@ With no `x_axis` or `y_axis`, the grid is valence by arousal from -1 to 1 with t
 | `quadrant_labels` | mapping | none | Text shown in each quadrant: `top_left`, `top_right`, `bottom_left`, `bottom_right` |
 | `grid_lines` | boolean or 2 to 20 | `true` (4 divisions) | Dashed grid lines; `false` leaves only the two axes |
 | `center_marker` | boolean or text | `false` | A dot at the centre; text replaces the "Neutral" caption under it |
-| `precision` | 0 to 6 | `3` | Decimal places stored for each coordinate |
+| `precision` | 0 to 6 | `3` | Decimal places stored for each coordinate. A point is stored at the nearest value with that many places that still lies on the pad. On a circle, the server refuses at startup a precision that leaves no such value near the centre, such as `0` on a 0 to 1 range |
 | `size` | 160 to 800 | `320` | Largest width of the pad in pixels. It shrinks to fit narrow screens |
 | `show_value` | boolean | `true` | Show the coordinates under the pad |
 | `continuous` | mapping | none | Record the marker while media plays; see below |
@@ -69554,6 +69554,10 @@ custom connector in Claude.ai or Claude Desktop. See
 
 ### Connecting a client
 
+The study server answers at `/mcp` whenever `mcp.enabled` is set. Set
+`mcp.http.enabled: false` to serve only the `/api/mcp/*` JSON routes, which
+the `potato mcp connect` bridge below uses.
+
 ```bash
 potato mcp config --client claude-code --url https://study.example.org
 ```
@@ -69586,7 +69590,8 @@ address the study answers on. Keep the token in `POTATO_AGENT_TOKEN` rather than
 
 Either way, `tools/list` shows only the tools this credential can call. The
 list comes from the server, filtered by `mcp.tools`, the token's tool subset,
-its role and whether it has a machine id.
+its role and whether it has a machine id. A destructive tool also has to be
+in `mcp.destructive`.
 
 ### Who an agent records as
 
@@ -69663,6 +69668,7 @@ phases:
 | text | text: `"looks fine"`, or `{field: text}` for a scheme with several boxes |
 | number, slider | a number within the scheme's range: `72.5` |
 | multirate | `{row: column}`: `{"grammar": "good"}` |
+| affect_grid | a point on the pad, in the axes' ranges (`-1` to `1` by default): `{"x": 0.4, "y": -0.2}`. The axes' configured names work in place of `x` and `y`. With `shape: circle` the point must lie inside the circle. The continuous trace cannot be written over MCP |
 | span | in `spans`, not `answers`: `[{"schema": "entities", "label": "PER", "start": 0, "end": 4}]` |
 
 Span offsets count code points in the item text that `get_next_item` returned.
@@ -79760,6 +79766,8 @@ that each needed a workaround. Each now has a direct form:
   value.
 - `/updateinstance` runs the same answer checks in every payload format.
 - Adjudication keeps spans' discontinuous parts and entity links.
+- `python -m potato.bws_scoring` finds the saved annotations. It read files
+  Potato does not write and reported none.
 - `potato start` from the wrong folder says which `cd` to run.
 
 ## Security

@@ -138,6 +138,13 @@ def validate_scheme(scheme: Dict[str, Any]) -> None:
     if precision is not None and (isinstance(precision, bool) or not isinstance(precision, int)
                                   or not 0 <= precision <= 6):
         raise ValueError("precision must be a whole number of decimal places from 0 to 6")
+    if grid_centre(scheme) is None:
+        places = scheme.get("precision", DEFAULT_PRECISION)
+        raise ValueError(
+            f"with precision {places}, no point that can be stored lies on the "
+            f"pad near its centre, so most clicks could not be saved. Set a "
+            f"larger precision, or axis ranges whose centre is a multiple of "
+            f"{10 ** -places:g}")
 
     size = scheme.get("size")
     if size is not None and (isinstance(size, bool) or not isinstance(size, int)
@@ -274,6 +281,50 @@ def point_problems(scheme: Dict[str, Any], point: Dict[str, float]) -> List[str]
         if math.hypot(u, v) > 1 + 1e-6:
             problems.append(f"({point['x']}, {point['y']}) lies outside the circle")
     return problems
+
+
+def _grid_candidates(value: float, places: int) -> List[float]:
+    f = 10 ** places
+    return sorted({round(math.floor(value * f) / f, places) + 0.0,
+                   round(math.ceil(value * f) / f, places) + 0.0})
+
+
+def grid_centre(scheme: Dict[str, Any]) -> Optional[Dict[str, float]]:
+    """The point on the scheme's precision grid nearest the pad's centre that
+    lies on the pad, or None when no grid point near the centre does (a
+    circle on 0..1 at precision 0, whose nearest grid points are corners)."""
+    (x0, x1), (y0, y1) = axis_ranges(scheme)
+    places = scheme.get("precision", DEFAULT_PRECISION)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    inside = [{"x": x, "y": y}
+              for x in _grid_candidates(cx, places) for y in _grid_candidates(cy, places)
+              if not point_problems(scheme, {"x": x, "y": y})]
+    if not inside:
+        return None
+    return min(inside, key=lambda p: (p["x"] - cx) ** 2 + (p["y"] - cy) ** 2)
+
+
+def round_on_pad(scheme: Dict[str, Any], point: Dict[str, float]) -> Dict[str, float]:
+    """``point``, which lies on the pad, rounded to the scheme's precision
+    without leaving it. Plain rounding can carry a point near a circle's rim,
+    or near an axis end that is off the grid, just outside, and the save path
+    refuses that. The nearest of the four surrounding grid points that is on
+    the pad is used instead, and failing that the grid point nearest the
+    centre. affect-grid.js roundPoint does the same."""
+    places = scheme.get("precision", DEFAULT_PRECISION)
+    rounded = {k: round(v, places) + 0.0 for k, v in point.items()}
+    if not point_problems(scheme, rounded):
+        return rounded
+    (x0, x1), (y0, y1) = axis_ranges(scheme)
+    sx, sy = (x1 - x0) or 1.0, (y1 - y0) or 1.0
+    inside = [{"x": x, "y": y}
+              for x in _grid_candidates(point["x"], places)
+              for y in _grid_candidates(point["y"], places)
+              if not point_problems(scheme, {"x": x, "y": y})]
+    if inside:
+        return min(inside, key=lambda p: ((p["x"] - point["x"]) / sx) ** 2
+                   + ((p["y"] - point["y"]) / sy) ** 2)
+    return grid_centre(scheme) or rounded
 
 
 def answer_problem(scheme: Dict[str, Any], label: str, value: Any) -> Optional[str]:

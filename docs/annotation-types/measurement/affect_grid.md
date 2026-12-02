@@ -59,7 +59,7 @@ With no `x_axis` or `y_axis`, the grid is valence by arousal from -1 to 1 with t
 | `quadrant_labels` | mapping | none | Text shown in each quadrant: `top_left`, `top_right`, `bottom_left`, `bottom_right` |
 | `grid_lines` | boolean or 2 to 20 | `true` (4 divisions) | Dashed grid lines; `false` leaves only the two axes |
 | `center_marker` | boolean or text | `false` | A dot at the centre; text replaces the "Neutral" caption under it |
-| `precision` | 0 to 6 | `3` | Decimal places stored for each coordinate |
+| `precision` | 0 to 6 | `3` | Decimal places stored for each coordinate. A point is stored at the nearest value with that many places that still lies on the pad. On a circle, the server refuses at startup a precision that leaves no such value near the centre, such as `0` on a 0 to 1 range |
 | `size` | 160 to 800 | `320` | Largest width of the pad in pixels. It shrinks to fit narrow screens |
 | `show_value` | boolean | `true` | Show the coordinates under the pad |
 | `continuous` | mapping | none | Record the marker while media plays; see below |

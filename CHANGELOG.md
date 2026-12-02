@@ -213,6 +213,12 @@ pip install --upgrade 'potato-annotation[mcp]'
 
 ### Fixed
 
+- `python -m potato.bws_scoring` found no annotations. It read
+  `{output_dir}/{annotator}.jsonl`, which Potato does not write. It now reads
+  each annotator's saved state the way `potato export` does, resolves paths
+  against the config's folder, and rebuilds `bws_config` tuples from their
+  seed, so its scores match the admin scoring tab. It also scores a scheme
+  with `options_field`.
 - An `affect_grid` save from the web is checked as an MCP save is. A point off
   the pad, an axis that is not a number, or a value that is not a point was
   stored with 200, and "hello" made the `affect_points` export come out

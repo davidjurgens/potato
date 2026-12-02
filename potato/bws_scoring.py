@@ -17,7 +17,6 @@ Usage as CLI:
 
 import argparse
 import csv
-import json
 import logging
 import os
 import sys
@@ -308,74 +307,30 @@ def write_scores(
     logger.info(f"Wrote BWS scores to {output_path}")
 
 
-def collect_annotations_from_output(
-    output_dir: str, bws_schema_name: str, config: dict,
-    tuples_by_id: Optional[Dict[str, List[Dict[str, Any]]]] = None,
-) -> List[Dict[str, Any]]:
-    """Collect BWS annotations from Potato's output directory.
+def annotations_from_records(records: List[Dict[str, Any]], bws_schema_name: str,
+                             tuples_by_id: Dict[str, List[Dict[str, Any]]]
+                             ) -> List[Dict[str, Any]]:
+    """BWS annotation records from the export loader's per-annotator records.
 
-    Reads annotation files and reconstructs BWS annotation records.
+    ``records`` is what ``potato.export.cli.load_annotations_from_output_dir``
+    reads from each annotator's ``user_state.json``; ``tuples_by_id`` maps an
+    instance id to its tuple (``[{source_id, text, position}]``).
     """
-    annotations = []
-    pool_items_by_tuple = {}
-
-    # Get pool items from config
-    bws_pool = config.get("_bws_pool_items", [])
-    id_key = config["item_properties"]["id_key"]
-
-    # We need to read the saved annotations from the output dir
-    # Potato saves annotations as {output_dir}/{annotator}.jsonl
-    if not os.path.isdir(output_dir):
-        logger.warning(f"Output directory not found: {output_dir}")
-        return annotations
-
-    for fname in os.listdir(output_dir):
-        if not fname.endswith(".jsonl"):
+    out = []
+    for record in records:
+        answer = (record.get("labels") or {}).get(bws_schema_name) or {}
+        best, worst = answer.get("best"), answer.get("worst")
+        bws_items = tuples_by_id.get(str(record.get("instance_id")), [])
+        if not best or not worst or not bws_items:
             continue
-
-        annotator = fname.replace(".jsonl", "")
-        fpath = os.path.join(output_dir, fname)
-
-        with open(fpath, "r") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-
-                instance_id = record.get("id")
-                ann_data = record.get("annotation", {})
-
-                # Look for BWS schema annotations
-                best_val = None
-                worst_val = None
-                for schema_name, schema_ann in ann_data.items():
-                    if schema_name == bws_schema_name:
-                        best_val = schema_ann.get("best")
-                        worst_val = schema_ann.get("worst")
-                        break
-
-                if not best_val or not worst_val:
-                    continue
-
-                # Get BWS items from the instance data
-                # A scheme with options_field has no _bws_items on the record;
-                # its tuple is built from the item's options (tuples_by_id).
-                bws_items = (record.get("_bws_items")
-                             or (tuples_by_id or {}).get(str(instance_id), []))
-
-                annotations.append({
-                    "instance_id": instance_id,
-                    "bws_items": bws_items,
-                    "best": best_val,
-                    "worst": worst_val,
-                    "annotator": annotator,
-                })
-
-    return annotations
+        out.append({
+            "instance_id": record.get("instance_id"),
+            "bws_items": bws_items,
+            "best": best,
+            "worst": worst,
+            "annotator": record.get("user_id"),
+        })
+    return out
 
 
 def main():
@@ -401,59 +356,66 @@ def main():
 
     logging.basicConfig(level=logging.INFO)
 
-    # Load config
-    import yaml
+    # The export CLI's loader: paths resolved against the config's folder,
+    # and each annotator's user_state.json read the way the server writes it.
+    # This used to read {output_dir}/{annotator}.jsonl, which Potato does not
+    # write, so it never found an annotation.
+    from potato.export.cli import build_export_context
+    from potato.server_utils.bws_options import bws_items_of, options_scheme
+    from potato.server_utils.bws_options import pool_items as options_pool
 
-    with open(args.config, "r") as f:
-        config = yaml.safe_load(f)
-
-    output_dir = config.get("output_annotation_dir", "annotation_output")
+    context = build_export_context(args.config)
+    config = context.config
+    output_dir = context.output_dir
     id_key = config["item_properties"]["id_key"]
     text_key = config["item_properties"]["text_key"]
 
-    # Find BWS schema name
-    bws_schema_name = None
-    for scheme in config.get("annotation_schemes", []):
-        if scheme.get("annotation_type") == "bws":
-            bws_schema_name = scheme["name"]
-            break
-
+    bws_schema_name = next((scheme["name"] for scheme in config.get("annotation_schemes", [])
+                            if scheme.get("annotation_type") == "bws"), None)
     if not bws_schema_name:
         print("Error: No BWS annotation scheme found in config", file=sys.stderr)
         sys.exit(1)
 
-    # Load pool items from data files
-    pool_items = []
-    for data_file in config.get("data_files", []):
-        if isinstance(data_file, dict):
-            data_file = data_file.get("path")
-        if not data_file:
-            continue
+    data_items = [item for item in context.items.values() if isinstance(item, dict)]
+    bws_config = config.get("bws_config")
+    if bws_config:
+        # The server replaces the pool with tuples generated from a seed at
+        # boot; the same generator over the same items gives the same tuples.
+        from potato.bws_tuple_generator import BwsTupleGenerator
 
-        with open(data_file, "r") as f:
-            if data_file.endswith(".json"):
-                pool_items.extend(json.load(f))
-            else:
-                for line in f:
-                    line = line.strip()
-                    if line:
-                        pool_items.append(json.loads(line))
-
-    # A bws scheme with options_field: each item carries its own options.
-    from potato.server_utils.bws_options import bws_items_of, options_scheme
-    from potato.server_utils.bws_options import pool_items as options_pool
-    tuples_by_id = None
-    if options_scheme(config) is not None:
+        pool_items = [dict(item) for item in data_items]
+        tuples = BwsTupleGenerator(
+            pool_items=[dict(item) for item in data_items],
+            id_key=id_key,
+            text_key=text_key,
+            tuple_size=bws_config.get("tuple_size", 4),
+            num_tuples=bws_config.get("num_tuples"),
+            seed=bws_config.get("seed", 42),
+            min_item_appearances=bws_config.get("min_item_appearances"),
+        ).generate()
+        tuples_by_id = {str(t[id_key]): t["_bws_items"] for t in tuples}
+    elif options_scheme(config) is not None:
+        # A bws scheme with options_field: each item carries its own options.
         tuples_by_id = {str(item.get(id_key)): bws_items_of(item, config)
-                        for item in pool_items if isinstance(item, dict)}
-        pool_items = options_pool(pool_items, config)
+                        for item in data_items}
+        pool_items = options_pool(data_items, config)
+    elif config.get("ibws_config"):
+        # Iterative BWS builds each round's tuples from the previous round's
+        # answers while the study runs, so they cannot be rebuilt from files.
+        print("Error: iterative BWS (ibws_config) generates its rounds while the "
+              "study runs. Read its ranking from the running server: "
+              "GET /admin/api/ibws_ranking with the admin API key.",
+              file=sys.stderr)
+        sys.exit(1)
+    else:
+        print("Error: the bws scheme needs bws_config or options_field",
+              file=sys.stderr)
+        sys.exit(1)
 
-    # Collect annotations
-    annotations = collect_annotations_from_output(output_dir, bws_schema_name, config,
-                                                  tuples_by_id)
-
+    annotations = annotations_from_records(context.annotations, bws_schema_name,
+                                           tuples_by_id)
     if not annotations:
-        print("No BWS annotations found in output directory", file=sys.stderr)
+        print(f"No BWS annotations found in {output_dir}", file=sys.stderr)
         sys.exit(1)
 
     print(f"Found {len(annotations)} BWS annotations for {len(pool_items)} pool items")
