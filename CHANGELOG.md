@@ -183,6 +183,9 @@ pip install --upgrade 'potato-annotation[mcp]'
 - An `event_annotation` argument with `multiple: true` takes several spans,
   for a participant written in separate places. The event stores one
   argument per span.
+- An `instance_display` field takes `display_logic`: it stays hidden until
+  annotations meet the rule, as a scheme does. A per-item comprehension
+  question can then appear only after a `cursor_reveal` reading.
 - `cursor_reveal` takes `finish_button`: the reading is stored when the
   reader presses it, so questions gated by `display_logic` `not_empty` on the
   reading appear only after the passage has been read. `hide_after_finish`

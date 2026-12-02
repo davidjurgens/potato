@@ -321,6 +321,31 @@ instance_display:
     gap: 24px              # Space between fields
 ```
 
+## Showing a field after an answer
+
+A field takes `display_logic`, the same block an annotation scheme takes. The
+field is hidden until the rule holds, and hidden again if it stops holding.
+For example, a per-item comprehension question can stay off the screen until
+the reader has finished a `cursor_reveal` reading:
+
+```yaml
+instance_display:
+  fields:
+    - key: question
+      type: text
+      label: Question
+      display_logic:
+        show_when:
+          - {schema: reading, operator: not_empty}
+```
+
+The field is hidden in the page as sent, so it does not show before the rule
+is checked. Its text is still in the page source, so it hides the field from
+the reader's view but not from someone reading the HTML. The rule's `schema`
+must name an annotation scheme; the server refuses one that does not at
+startup. Behavioral tracking records the field's showing and hiding under the
+name `display_field:<key>`, next to the schemes' own display-logic changes.
+
 ## Span Annotation Support
 
 Text-based display types (`text`, `dialogue`) can be targets for span annotation. Mark a field as a span target:

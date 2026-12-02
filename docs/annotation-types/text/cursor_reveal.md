@@ -65,6 +65,22 @@ annotation_schemes:
         - {schema: reading, operator: not_empty}
 ```
 
+When each item has its own question, keep the question text in an item field
+and give that field the same rule in `instance_display`, so the text appears
+with the answers:
+
+```yaml
+instance_display:
+  fields:
+    - key: question
+      type: text
+      display_logic:
+        show_when:
+          - {schema: reading, operator: not_empty}
+```
+
+See [Showing a field after an answer](../instance_display.md#showing-a-field-after-an-answer).
+
 Pressing the button before the pointer has crossed the text asks the reader
 to read it first. A finished item shows the question, and the text stays hidden, when the
 reader comes back to it; the reading is not added to. A reading left before

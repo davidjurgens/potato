@@ -380,11 +380,32 @@ class InstanceDisplayRenderer:
             if field_resizable:
                 rendered = self._wrap_resizable(rendered, field)
 
+            if field.get("display_logic"):
+                rendered = self._wrap_display_logic(rendered, field)
+
             return rendered
         except ValueError as e:
             logger.error(f"Error rendering field '{key}': {e}")
             return (f'<div class="display-error">Error rendering field '
                     f'"{html_module.escape(str(key))}": {html_module.escape(public_error(e))}</div>')
+
+    @staticmethod
+    def _wrap_display_logic(inner_html: str, field: Dict[str, Any]) -> str:
+        """Hide a field until its ``display_logic`` holds, as a scheme's is.
+
+        The container starts hidden in the HTML, so the field is never on
+        screen before the page has checked the rule (a comprehension question
+        must not show while the passage is read). display-logic.js finds it
+        by ``data-display-logic-target`` and names it ``display_field:<key>``;
+        config validation refuses a scheme of that name, which would share
+        the page's entry for the field.
+        """
+        import json
+        rule = html_module.escape(json.dumps(field["display_logic"]), quote=True)
+        name = html_module.escape(f"display_field:{field['key']}", quote=True)
+        return (f'<div class="display-logic-container display-logic-hidden display-field-gated" '
+                f'data-display-logic="{rule}" data-schema-name="{name}" '
+                f'data-display-logic-target="true">{inner_html}</div>')
 
     def _with_turn_schemes(self, field: Dict[str, Any]) -> Dict[str, Any]:
         """Return a field config copy carrying its bound turn-level schemes.

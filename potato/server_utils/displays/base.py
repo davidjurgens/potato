@@ -211,7 +211,7 @@ class BaseDisplay(ABC):
     #: options. Excluded from the top-level pull-up below so a structural key
     #: can never be mistaken for a setting.
     STRUCTURAL_FIELD_KEYS = frozenset({
-        "key", "type", "label", "span_target", "display_options",
+        "key", "type", "label", "span_target", "display_options", "display_logic",
         "_turn_schemes", "_run_tree",
     })
 

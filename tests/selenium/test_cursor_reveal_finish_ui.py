@@ -43,13 +43,17 @@ class TestCursorRevealFinishUI(unittest.TestCase):
              "display_logic": {"show_when": [{"schema": "reading", "operator": "not_empty"}]}},
         ]
         port = find_free_port(preferred_port=9419)
-        data_file = create_test_data_file(cls.test_dir, [{"id": "r1", "text": TEXT},
-                                                         {"id": "r2", "text": "Another short text."}])
+        data_file = create_test_data_file(cls.test_dir, [
+            {"id": "r1", "text": TEXT, "question": "Did the committee vote at once?"},
+            {"id": "r2", "text": "Another short text.", "question": "Second question?"}])
         cls.config_file = create_test_config(
             cls.test_dir, schemes, data_files=[data_file], port=port,
             annotation_task_name="test_cursor_reveal_finish_ui",
             item_properties={"id_key": "id", "text_key": "text"},
-            user_config={"allow_all_users": True, "users": []})
+            user_config={"allow_all_users": True, "users": []},
+            additional_config={"instance_display": {"fields": [
+                {"key": "question", "type": "text", "label": "Question",
+                 "display_logic": {"show_when": [{"schema": "reading", "operator": "not_empty"}]}}]}})
         cls.server = FlaskTestServer(port=port, debug=False, config_file=cls.config_file)
         assert cls.server.start_server(), "Failed to start Flask server"
         cls.server._wait_for_server_ready(timeout=15)
@@ -91,8 +95,21 @@ class TestCursorRevealFinishUI(unittest.TestCase):
         r = session.get(f"{self.server.base_url}/get_annotations", params={"instance_id": "r1"})
         return r.json().get("label_values") or {}
 
+    def _shown(self):
+        """(answer buttons shown, the item's question text shown)."""
+        answers = self.driver.find_element(By.CSS_SELECTOR, "input[value='yes']").is_displayed()
+        text = self.driver.execute_script(
+            "const f = document.querySelector('.display-field-gated');"
+            "return !!(f && f.offsetParent !== null && f.getBoundingClientRect().height > 0"
+            " && f.textContent.includes('?'));")
+        return answers, text
+
     def _question_visible(self):
-        return self.driver.find_element(By.CSS_SELECTOR, "input[value='yes']").is_displayed()
+        """Both shown. Waits use this; the two may appear a frame apart."""
+        return self._shown() == (True, True)
+
+    def _question_hidden(self):
+        return self._shown() == (False, False)
 
     def _center(self, element):
         self.driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'})", element)
@@ -100,7 +117,7 @@ class TestCursorRevealFinishUI(unittest.TestCase):
 
     def test_questions_after_the_reading(self):
         self._wait(lambda: self._instance() == "r1", "not on r1")
-        self.assertFalse(self._question_visible(), "the question shows before the reading")
+        self.assertTrue(self._question_hidden(), f"the question shows before the reading: {self._shown()}")
         words = self.driver.find_elements(By.CSS_SELECTOR, ".cursor-reveal-word")
         self._center(words[0])
         chain = ActionChains(self.driver)
@@ -113,7 +130,7 @@ class TestCursorRevealFinishUI(unittest.TestCase):
         ActionChains(self.driver).move_to_element(finish).perform()
         time.sleep(1.5)
         self.assertNotIn("reading", self._stored())
-        self.assertFalse(self._question_visible())
+        self.assertTrue(self._question_hidden(), f"the question shows before finishing: {self._shown()}")
 
         finish.click()
         self._wait(self._question_visible, "the question did not appear after finishing")
@@ -130,7 +147,7 @@ class TestCursorRevealFinishUI(unittest.TestCase):
 
         self._center(self.driver.find_element(By.ID, "next-btn")).click()
         self._wait(lambda: self._instance() == "r2", "Next did not move")
-        self.assertFalse(self._question_visible(), "the question shows on the next item before reading")
+        self.assertTrue(self._question_hidden(), f"the question shows on the next item: {self._shown()}")
         self.assertEqual(self.driver.find_element(By.CSS_SELECTOR, ".cursor-reveal-finish").text,
                          "I've finished reading")
         self.assertTrue(self.driver.find_element(By.CSS_SELECTOR, ".cursor-reveal-text").is_displayed())

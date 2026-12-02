@@ -10848,6 +10848,24 @@ def validate_instance_display_config(config_data: Dict[str, Any]) -> None:
                 )
             span_targets.append(key)
 
+        # display_logic: the field is shown once annotations meet the rule,
+        # the same block a scheme takes.
+        if "display_logic" in field:
+            where = f"instance_display.fields[{i}]"
+            validate_display_logic_structure(field["display_logic"], where)
+            from potato.server_utils.display_logic import iter_leaf_conditions
+            scheme_names = {s.get("name") for s in _collect_all_annotation_schemes(config_data)
+                            if isinstance(s, dict)}
+            if f"display_field:{key}" in scheme_names:
+                raise ConfigValidationError(
+                    f"{where}: an annotation scheme is named 'display_field:{key}', which is "
+                    f"the name the page gives this gated field; rename the scheme")
+            for path, condition in iter_leaf_conditions(field["display_logic"].get("show_when")):
+                if condition.get("schema") not in scheme_names:
+                    raise ConfigValidationError(
+                        f"{where}.display_logic.{path} names schema "
+                        f"'{condition.get('schema')}', which is not an annotation scheme")
+
         # Validate display_options if present
         if "display_options" in field:
             options = field["display_options"]
