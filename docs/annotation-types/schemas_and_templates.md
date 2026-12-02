@@ -148,6 +148,7 @@ Allows annotators to select exactly one option from a predefined list.
 **Optional Fields:**
 - `sequential_key_binding` (boolean): Enable keyboard shortcuts (1, 2, 3...)
 - `horizontal` (boolean): Display options horizontally
+- `display_config.num_columns` (integer, 1 to 12): Lay the options out in a grid with this many columns, filled row by row (default 1). On a screen narrower than 640 px the grid uses two columns. It can't be combined with `horizontal`.
 
 **Example:**
 ```yaml
@@ -157,6 +158,19 @@ annotation_schemes:
     description: "What is the main topic of this text?"
     labels: ["politics", "sports", "technology", "entertainment", "other"]
     sequential_key_binding: true
+```
+
+A long list reads better in columns:
+
+```yaml
+annotation_schemes:
+  - annotation_type: "radio"
+    name: "material"
+    description: "What material is the object made of?"
+    labels: [wood, metal, glass, plastic, fabric, leather, paper, rubber,
+             ceramic, stone, foam, cork, sponge, felt, silicone, cardboard]
+    display_config:
+      num_columns: 4
 ```
 
 ### 2. Likert Scale (`likert`)

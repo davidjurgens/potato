@@ -34,6 +34,10 @@ pip install --upgrade 'potato-annotation[mcp]'
   in on the web.** The simulator's `llm` and `agent` strategies sign in
   through `/register` and `/auth`, so against such a study their declared ids
   need `web_login: true` on the entry. Studies without MCP are unchanged.
+- **`multiselect` checks `display_config` at startup.** It must be a mapping,
+  and `num_columns` a whole number from 1 to 12. A config with
+  `num_columns: "3"` or `0` used to boot and produce a broken grid; it now
+  stops with an error naming the scheme.
 
 ### Added
 
@@ -179,6 +183,9 @@ pip install --upgrade 'potato-annotation[mcp]'
 - An `event_annotation` argument with `multiple: true` takes several spans,
   for a participant written in separate places. The event stores one
   argument per span.
+- `radio` takes `display_config.num_columns`, as `multiselect` does, to lay
+  a long list of options out in a grid instead of one column or one
+  wrapping row.
 - `video_annotation` tracking schemes take `relations`: predicates between
   two tracks over a frame range, for scene graphs. A panel under the video
   adds them, and they are saved with the tracks.

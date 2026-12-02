@@ -5317,6 +5317,18 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             raise ConfigValidationError(f"{path}.labels must be a list")
         if not scheme['labels'] and not ('label_source' in scheme and annotation_type != 'select'):
             raise ConfigValidationError(f"{path}.labels cannot be empty")
+        if annotation_type in ('radio', 'multiselect') and 'display_config' in scheme:
+            display = scheme['display_config']
+            if not isinstance(display, dict):
+                raise ConfigValidationError(f"{path}.display_config must be a mapping")
+            columns = display.get('num_columns', 1)
+            if isinstance(columns, bool) or not isinstance(columns, int) or not 1 <= columns <= 12:
+                raise ConfigValidationError(
+                    f"{path}.display_config.num_columns must be a whole number from 1 to 12")
+            if annotation_type == 'radio' and columns > 1 and scheme.get('horizontal'):
+                raise ConfigValidationError(
+                    f"{path}: horizontal puts the options in one wrapping row and "
+                    f"display_config.num_columns in a grid; set one of them")
         if annotation_type == 'multiselect':
             _validate_max_selections(scheme, path, len(scheme['labels']))
 

@@ -71,6 +71,16 @@ def _generate_radio_layout_internal(annotation_scheme, horizontal=False):
     # Get layout attributes for grid positioning
     layout_attrs = generate_layout_attributes(annotation_scheme)
 
+    # display_config.num_columns lays the options out in a grid, filled row
+    # by row, as multiselect does. On a phone the stylesheet caps it at two.
+    columns = (annotation_scheme.get("display_config") or {}).get("num_columns", 1)
+    if isinstance(columns, bool) or not isinstance(columns, int) or columns < 1:
+        columns = 1
+    columns = min(columns, 12)
+    grid_attrs = (f' style="--radio-columns: {columns}"'
+                  if columns > 1 and not horizontal else "")
+    grid_class = " columns" if grid_attrs else ""
+
     # Initialize form wrapper
     schema_name = annotation_scheme["name"]
     schematic = f"""
@@ -78,7 +88,7 @@ def _generate_radio_layout_internal(annotation_scheme, horizontal=False):
         {get_ai_wrapper()}
         <fieldset schema="{escape_html_content(schema_name)}">
             <legend class="shadcn-radio-title">{escape_html_content(annotation_scheme['description'])}</legend>
-            <div class="shadcn-radio-options{' horizontal' if horizontal else ''}">
+            <div class="shadcn-radio-options{' horizontal' if horizontal else ''}{grid_class}"{grid_attrs}>
     """
 
     # Initialize keyboard shortcut mappings

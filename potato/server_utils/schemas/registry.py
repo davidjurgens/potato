@@ -492,7 +492,7 @@ def _register_builtin_schemas():
             name="radio",
             generator=generate_radio_layout,
             required_fields=["name", "description", "labels"],
-            optional_fields=["horizontal", "label_requirement", "sequential_key_binding", "has_free_response", "option_randomization", "dynamic_options", "dynamic_options_field", "codebook", "randomize_order", "lextale", "label_source"],
+            optional_fields=["horizontal", "display_config", "label_requirement", "sequential_key_binding", "has_free_response", "option_randomization", "dynamic_options", "dynamic_options_field", "codebook", "randomize_order", "lextale", "label_source"],
             supports_keybindings=True,
             single_select=True,
             description="Single-choice radio button selection"
