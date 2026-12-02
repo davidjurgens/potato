@@ -175,6 +175,7 @@ def _register_builtin_exporters():
     from .schedule_exporter import ScheduleExporter
     from .segments_exporter import SegmentsExporter
     from .video_points_exporter import VideoPointsExporter
+    from .scene_graph_exporter import SceneGraphExporter
 
     exporters = [
         COCOExporter(),
@@ -274,6 +275,8 @@ def _register_builtin_exporters():
         # Points on video frames and point tracks; MOT and the box formats
         # cannot hold them.
         VideoPointsExporter(),
+        # Relations between video tracks; MOT has no place for them.
+        SceneGraphExporter(),
     ]
 
     # Optional exporters with external dependencies

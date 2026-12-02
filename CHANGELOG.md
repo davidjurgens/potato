@@ -183,6 +183,19 @@ pip install --upgrade 'potato-annotation[mcp]'
 - An `event_annotation` argument with `multiple: true` takes several spans,
   for a participant written in separate places. The event stores one
   argument per span.
+- `cursor_reveal` takes `finish_button`: the reading is stored when the
+  reader presses it, so questions gated by `display_logic` `not_empty` on the
+  reading appear only after the passage has been read. `hide_after_finish`
+  (on by default) hides the text then.
+- Relations between video tracks are scored in the agreement report
+  (`relation_f1`, with and without frame ranges, and per relation), over
+  tracks matched across annotators by position. The new `scene_graph` export
+  writes them as scene-graph JSON, a CSV table and, optionally, one line per
+  frame.
+- Clicking a slider's handle in place, or pressing Enter or Space on it,
+  answers with the starting value. An untouched `slider`, `vas`,
+  `confidence` or `soft_label` stores nothing, so agreeing with the start
+  used to need a drag away and back.
 - `radio` takes `display_config.num_columns`, as `multiselect` does, to lay
   a long list of options out in a grid instead of one column or one
   wrapping row.
@@ -192,6 +205,12 @@ pip install --upgrade 'potato-annotation[mcp]'
 
 ### Fixed
 
+- A `symbolic_association` tier's child kept the times it was drawn with,
+  anywhere inside its parent, and a parent could have several. The docs and
+  ELAN give the child the parent's span, one per parent. The page now
+  stores it on the parent's span, moves it with the parent, and refuses a
+  second child; the server refuses a save with two children on one parent
+  or a child off its parent's span.
 - EAF and TextGrid exports wrote a tier value as stored. A number or list
   value stopped the whole export with a TypeError, and a control character
   made an EAF file that XML parsers reject. Values are now written as text

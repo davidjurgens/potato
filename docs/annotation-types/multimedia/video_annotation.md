@@ -426,10 +426,53 @@ Each relation is stored in the scheme's answer next to the tracks:
 ```
 
 The server refuses a relation that names a relation the scheme does not
-declare, a track the answer does not have, the same track on both sides, or a
-start frame after its end frame. Relations travel in the native JSON export;
-the MOT and other track formats leave them out, and agreement does not score
-them.
+declare, a track the answer does not have, the same track on both sides, a
+track whose label the relation does not allow, or a start frame after its end
+frame. Deleting a track deletes the relations that name it.
+
+#### Exporting relations
+
+The `scene_graph` export writes the relations of every scheme that declares
+them:
+
+```bash
+python -m potato.export --config config.yaml --format scene_graph --output ./graphs
+```
+
+- `scene_graphs.json` has one entry per item, annotator and scheme, with the
+  tracks a relation names as `objects` (`id`, `label`, `start_frame`,
+  `end_frame`) and the `relations`, each with its subject's and object's
+  label.
+- `relations.csv` has one row per relation. A text cell that a spreadsheet
+  would run as a formula (starting with `=`, `+`, `-` or `@`) is written with
+  a leading apostrophe.
+- `--option per_frame=true` also writes `scene_graph_frames.jsonl`, one line
+  per frame on which a relation holds, listing the relations in force on that
+  frame as `[subject, predicate, object]` triples.
+
+Track ids belong to each annotator, so the same grasper has a different id
+under each annotator. The MOT and other track formats carry the boxes and
+leave the relations out.
+
+#### Agreement on relations
+
+The agreement report (`/admin/iaa`) scores relations under the scheme's
+`relations` entry. Each annotator's tracks are first matched to the others'
+by position over time (temporal overlap times box IoU, at 0.5), so a relation
+compares the objects rather than the ids. Two annotators' relations then
+match when the subject, relation and object match and their frame ranges
+overlap by a temporal IoU of at least 0.5.
+
+| Measure | What it is |
+|---|---|
+| `relation_f1` | Mean over annotator pairs of 2 × matched relations / both annotators' relations |
+| `relation_f1_ignoring_time` | The same with any frame ranges matching. A gap between the two is disagreement about when, not about what |
+| `mean_matched_temporal_iou` | Mean frame-range overlap of the relations matched ignoring time |
+| `per_predicate` | `relation_f1` for each relation name |
+
+A relation on a track no other annotator drew can only count as unmatched.
+Tracks without normalized boxes cannot be matched, and are counted in
+`n_tracks_unmatchable`.
 
 ### Combined Mode (`combined`)
 

@@ -23,6 +23,8 @@ annotation_schemes:
 | `radius` | `40` | How far from the pointer, in pixels, words on the pointer's line are shown sharp (5 to 400) |
 | `blur` | `4` | Blur of the other words, in pixels (0 to 40) |
 | `sample_ms` | `20` | Shortest interval between two recorded pointer samples, in milliseconds (5 to 1000) |
+| `finish_button` | `false` | `true`, or the button's text, to end the reading with a button. See [Questions after the reading](#questions-after-the-reading) |
+| `hide_after_finish` | `true` | Hide the text once the reader presses the finish button (needs `finish_button`) |
 
 The text is split into words at whitespace and shown as plain text. When the
 scheme reads the main text field, the page hides its usual sharp display of
@@ -40,6 +42,35 @@ new samples are added to the stored ones and continue their timeline.
 The scheme needs a mouse or trackpad. A touch screen has no hover, and on a
 phone the text stays blurred.
 
+## Questions after the reading
+
+Reading studies often show comprehension questions only once the passage has
+been read. With `finish_button`, a button under the text ends the reading:
+the reading is stored only when the reader presses it, recording stops, and
+the text is hidden (unless `hide_after_finish: false`). A question gated with
+`display_logic` on the reading being `not_empty` stays hidden until then:
+
+```yaml
+annotation_schemes:
+  - annotation_type: cursor_reveal
+    name: reading
+    description: "Read the passage with the mouse pointer"
+    finish_button: "I've finished reading"
+  - annotation_type: radio
+    name: comprehension
+    description: "Was the vote held?"
+    labels: ["yes", "no"]
+    display_logic:
+      show_when:
+        - {schema: reading, operator: not_empty}
+```
+
+Pressing the button before the pointer has crossed the text asks the reader
+to read it first. A finished item shows the question, and the text stays hidden, when the
+reader comes back to it; the reading is not added to. A reading left before
+the button is pressed is not stored, and the server refuses an answer without
+`"finished": true` on a scheme with a finish button.
+
 ## What is stored
 
 ```json
@@ -51,6 +82,8 @@ phone the text stays blurred.
   was shown, `x` and `y` are the pointer's position as fractions of the text
   box, and `word` is the index of the word under the pointer, or `-1`.
 - `dwell`: the total time, in milliseconds, the pointer spent on each word.
+- `finished`: `true` when the reader pressed the finish button. Only present
+  with `finish_button`.
 
 From `samples` you can compute first-pass reading time, regressions (a later
 sample on an earlier word) and total reading time per word, as eye-tracking

@@ -102,6 +102,7 @@ the gap, and the import counts such gaps.
 | `asap_xml` | ✅ `Rectangle` | ✅ | ❌ | ✅ `Dot` | Level-0 slide pixels; labels as `PartOfGroup` groups; polylines of 2 points only |
 | `mot` | ✅ | ❌ | ❌ | ❌ | Origin+size; writes `seqinfo.ini` so the size survives. Also video tracks — see [video annotation](../annotation-types/multimedia/video_annotation.md) |
 | `video_points` | ❌ | ❌ | ❌ | ✅ points on video frames | `video_annotation` points: frame and keyframe points and point tracks, as JSON and CSV, `x`/`y` as fractions of the picture. MOT leaves these out and says so. See [video annotation](../annotation-types/multimedia/video_annotation.md#points-on-frames) |
+| `scene_graph` | ❌ | ❌ | ❌ | ❌ | `video_annotation` relations between tracks, with frame ranges, as scene-graph JSON and a CSV table; optionally one line per frame. The boxes are in `mot`. See [video annotation](../annotation-types/multimedia/video_annotation.md#exporting-relations) |
 | `cityscapes` | ✅ as 4-gon | ✅ | ⚠️ traced | ❌ | Painter's order preserved — it **is** the occlusion |
 | `davis` | ✅ rasterized | ✅ rasterized | ✅ | ❌ | Indexed PNG; pixel values are object ids |
 | `mask_png` | — | ✅ | ✅ | — | One RGBA PNG per (image, label): mask pixels in the label's colour at alpha 200, the rest transparent |

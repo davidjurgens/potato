@@ -95,6 +95,11 @@ The selected Likert point is stored as its 1-based position string:
 
 ### Slider Scale Output
 
+The slider starts at the middle of the scale, and an untouched slider stores
+nothing: opening an item is not an answer. To keep the starting value, the
+annotator clicks the handle where it is, or presses Enter or Space with the
+handle focused. Moving it stores the new value as usual.
+
 ```json
 {
   "sentiment_confidence": {

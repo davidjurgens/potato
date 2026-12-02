@@ -114,3 +114,60 @@ def answer_problem(scheme: Dict[str, Any], value: Any) -> Optional[str]:
         if rel["subject"] == rel["object"]:
             return f"{where} joins a track to itself"
     return None
+
+
+def stored_answer(stored: Any) -> Dict[str, Any]:
+    """The parsed answer blob from a stored video_annotation value, or {}.
+
+    The value is stored as ``{"_data": "<json>"}`` (or another label key
+    holding the JSON string), or as the JSON string itself.
+    """
+    raw = stored.get("_data") if isinstance(stored, dict) and "_data" in stored else stored
+    if isinstance(raw, dict) and "tracks" not in raw and "relations" not in raw:
+        raw = next((v for v in raw.values()
+                    if isinstance(v, str) and ("tracks" in v or "relations" in v)), raw)
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def track_frame_range(track: Dict[str, Any]) -> Optional[tuple]:
+    """(first, last) keyframe of a stored track, or None when it has none."""
+    frames = []
+    for key, kf in (track.get("keyframes") or {}).items():
+        try:
+            frames.append(int(kf.get("frame", key)) if isinstance(kf, dict) else int(key))
+        except (TypeError, ValueError):
+            continue
+    return (min(frames), max(frames)) if frames else None
+
+
+def relations_of(stored: Any) -> List[Dict[str, Any]]:
+    """The well-formed relations in a stored answer, with each side's label.
+
+    Each is ``{id, subject, subject_label, predicate, object, object_label,
+    start_frame, end_frame}``. A relation naming a track the answer does not
+    have is left out.
+    """
+    answer = stored_answer(stored)
+    tracks = answer.get("tracks") if isinstance(answer.get("tracks"), dict) else {}
+    out = []
+    for rel in answer.get("relations") or []:
+        if not isinstance(rel, dict):
+            continue
+        subject, obj = rel.get("subject"), rel.get("object")
+        if not (isinstance(subject, str) and isinstance(obj, str)
+                and isinstance(tracks.get(subject), dict) and isinstance(tracks.get(obj), dict)):
+            continue
+        start, end = rel.get("start_frame"), rel.get("end_frame")
+        if not all(isinstance(v, int) and not isinstance(v, bool) for v in (start, end)):
+            continue
+        out.append({"id": rel.get("id"), "subject": subject,
+                    "subject_label": tracks[subject].get("label"),
+                    "predicate": rel.get("predicate"), "object": obj,
+                    "object_label": tracks[obj].get("label"),
+                    "start_frame": start, "end_frame": end})
+    return out

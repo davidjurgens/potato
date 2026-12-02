@@ -76,7 +76,9 @@ _RAW = {"percent_agreement", "mean_jaccard", "mean_agreement",
         "mota", "idf1",
         # Links, chains and events (iaa/links.py): mean pairwise F1.
         "link_f1", "mention_f1", "conll_f1", "muc_f1", "b3_f1", "ceafe_f1",
-        "trigger_f1", "argument_f1"}
+        "trigger_f1", "argument_f1",
+        # Relations between video tracks (iaa/relations.py).
+        "relation_f1", "relation_f1_ignoring_time", "mean_matched_temporal_iou"}
 _COVERAGE = {"reward_coverage", "answered_fraction"}
 _SPAN = {"span_f1_exact", "span_f1_partial", "token_level_kappa"}
 _LOWER = {"mae", "rmse", "spearman_footrule", "mean_offset", "median_offset",
@@ -92,7 +94,8 @@ _COUNT_NAMES = {"fps", "tolerance", "tolerance_frames", "headline_tolerance",
                 "possible_stream_responses",
                 # Parameters of the grounding sweep, not measurements taken
                 # from it.
-                "iou_threshold", "headline_iou_threshold", "match_iou"}
+                "iou_threshold", "headline_iou_threshold", "match_iou",
+                "track_match_threshold", "time_match_threshold"}
 
 #: alpha and kappa appear as a whole underscore-separated token in every name
 #: this codebase produces — `alpha`, `detection_alpha`, `alpha_masi`,

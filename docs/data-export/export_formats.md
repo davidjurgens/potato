@@ -1108,6 +1108,28 @@ python -m potato.export --config config.yaml --format video_points --output ./ex
 - `frame` counts at the scheme's `video_fps` (30 when unset); `time` does not
   depend on it.
 
+### Relations between video tracks (scene_graph)
+
+This format exports the relations of a
+[video_annotation](../annotation-types/multimedia/video_annotation.md#exporting-relations)
+scheme that declares `relations`.
+
+```bash
+python -m potato.export --config config.yaml --format scene_graph --output ./export/
+```
+
+- `scene_graphs.json` has one entry per item, annotator and scheme: the
+  tracks a relation names as `objects` and the `relations` between them,
+  with frame ranges.
+- `relations.csv` has one row per relation: `instance_id`, `user_id`,
+  `schema`, `relation_id`, `subject`, `subject_label`, `predicate`, `object`,
+  `object_label`, `start_frame`, `end_frame` and `media`. Track and relation
+  ids are text an annotator's answer sets, so a cell starting with `=`, `+`,
+  `-` or `@` gets a leading apostrophe and a spreadsheet does not run it.
+- `--option per_frame=true` adds `scene_graph_frames.jsonl`, with one line per
+  frame on which a relation holds. It is skipped, with a warning, when the
+  relations cover more than 2,000,000 frames in all.
+
 ### Agent Evaluation (agent_eval)
 
 Export agent trace evaluation results with aggregated scores, step-level ratings, and error taxonomies.

@@ -676,4 +676,32 @@ def answer_problem(scheme: Dict[str, Any], value: Any) -> Optional[str]:
                 return f"a value on tier '{tier_name}' contains control characters"
             if tier.get("suggestions_only") and text not in tier.get("suggestions", []):
                 return f"'{text}' is not one of the values tier '{tier_name}' allows"
+    return _symbolic_association_problem(tiers, annotations)
+
+
+def _symbolic_association_problem(tiers: Dict[str, Any], annotations: Dict[str, Any]) -> Optional[str]:
+    """A symbolic_association tier holds at most one child per parent, on the
+    parent's time span (ELAN's Symbolic_Association, which the EAF export
+    writes as a reference annotation with no times of its own)."""
+    for tier_name, tier in tiers.items():
+        if tier.get("constraint_type") != "symbolic_association":
+            continue
+        parents = {a.get("id"): a for a in annotations.get(tier.get("parent_tier")) or []
+                   if isinstance(a, dict)}
+        seen = set()
+        for child in annotations.get(tier_name) or []:
+            if not isinstance(child, dict):
+                continue
+            parent_id = child.get("parent_id")
+            if not isinstance(parent_id, str) or parent_id not in parents:
+                return f"an annotation on tier '{tier_name}' needs a parent on tier '{tier.get('parent_tier')}'"
+            if parent_id in seen:
+                return (f"a '{tier.get('parent_tier')}' annotation has two '{tier_name}' annotations; "
+                        f"symbolic_association allows one")
+            seen.add(parent_id)
+            parent = parents[parent_id]
+            if (child.get("start_time"), child.get("end_time")) != (
+                    parent.get("start_time"), parent.get("end_time")):
+                return (f"an annotation on tier '{tier_name}' must share its parent's time span "
+                        f"(symbolic_association)")
     return None

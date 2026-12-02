@@ -3092,6 +3092,25 @@ function setupInputEventListeners() {
                 markSliderSchemeTouched(event.target);
                 handleInputChange(event.target);
             });
+            // An annotator who agrees with the starting value answers by
+            // clicking the handle, or pressing Enter or Space on it: neither
+            // moves the value, so no input event fires. Only an unanswered
+            // slider is affected; a drag ends with a click too, already
+            // recorded by the input event.
+            const keepStartingValue = function (target) {
+                if (target.hasAttribute('data-modified') || target.hasAttribute('data-server-set')) return;
+                markSliderSchemeTouched(target);
+                handleInputChange(target);
+            };
+            input.addEventListener('click', function (event) {
+                keepStartingValue(event.target);
+            });
+            input.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    keepStartingValue(event.target);
+                }
+            });
         } else if (tagName === 'select') {
             // Select inputs - immediate saving
             input.addEventListener('change', function (event) {

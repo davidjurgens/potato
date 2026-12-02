@@ -170,7 +170,7 @@ Children must be within parent bounds but may have gaps between them.
 
 ### `symbolic_association`
 
-Children are linked to parent without independent time alignment. The child shares the parent's time span.
+Each parent annotation has at most one child on this tier, and the child takes the parent's time span: drawn anywhere inside the parent, it is stored with the parent's start and end, and it moves with the parent when the parent is moved or resized. A second child on the same parent is refused, on the page and by the server, which also refuses a saved child whose times differ from its parent's. In the EAF export it is a reference annotation with no times of its own, as ELAN's Symbolic_Association is.
 
 **Use case:** Glosses or translations that apply to the whole parent segment
 

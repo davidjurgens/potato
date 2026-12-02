@@ -8622,3 +8622,27 @@ body > .container-fluid {
   display: none;
 }
 
+
+/* cursor_reveal finish_button */
+.annotation-form .cursor-reveal-finish {
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+  font: inherit;
+  cursor: pointer;
+}
+
+.annotation-form .cursor-reveal-finish:disabled {
+  background: var(--muted);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  cursor: default;
+}
+
+.annotation-form .cursor-reveal-finish:focus-visible {
+  outline: 2px solid var(--ring, var(--primary));
+  outline-offset: 2px;
+}

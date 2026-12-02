@@ -52,7 +52,8 @@ class TestTierTextValues(unittest.TestCase):
             "tiers": [
                 {"name": "gloss", "value_type": "text",
                  "suggestions": ["HOUSE", "GO", "WHERE"], "suggestions_only": True},
-                {"name": "hamnosys", "value_type": "text"},
+                {"name": "hamnosys", "value_type": "text", "tier_type": "dependent",
+                 "parent_tier": "gloss", "constraint_type": "symbolic_association"},
             ],
         }]
         port = find_free_port(preferred_port=9407)
@@ -141,7 +142,7 @@ class TestTierTextValues(unittest.TestCase):
         self.assertIn("not in the gloss list", self.driver.find_element(
             By.CSS_SELECTOR, "#value-signs .tier-value-message").text)
         self._type("HOUSE")
-        self._wait(lambda: (self._stored() or {}).get("annotations", {}).get("gloss", [{}])[0].get("value")
+        self._wait(lambda: ((self._stored() or {}).get("annotations", {}).get("gloss") or [{}])[0].get("value")
                    == "HOUSE", "the gloss was not saved")
         self.assertIn("HOUSE", self.driver.find_element(By.ID, "annotation-list-signs").get_attribute("textContent"))
 
@@ -151,6 +152,35 @@ class TestTierTextValues(unittest.TestCase):
         self._wait(lambda: self._instance() == "s1", "Prev did not move")
         self._wait(lambda: "HOUSE" in (self.driver.find_element(By.ID, "annotation-list-signs").get_attribute("textContent") or ""),
                    "the gloss did not come back in the list")
+
+    def test_a_symbolic_association_child_shares_its_parents_span(self):
+        """ELAN's Symbolic_Association: one child per parent, on the parent's
+        time span, which it keeps when the parent moves."""
+        self._wait(lambda: self._manager("return !!(m && m.mediaElement && m.mediaElement.duration > 0);"),
+                   "the tiered manager or its audio did not load")
+        self._manager("m.createAnnotation('gloss', 1.5, 2.5, 'gloss');")
+        child = self._manager("const c = m.createAnnotation('hamnosys', 1.8, 2.0, 'hamnosys');"
+                              "return c && [c.start_time, c.end_time];")
+        self.assertEqual(child, [1500, 2500])
+        # _showError alerts; keep the message instead of blocking the driver.
+        refused = self._manager("let said = null; const show = m._showError;"
+                                "m._showError = (e) => { said = e; };"
+                                "const second = m.createAnnotation('hamnosys', 1.6, 1.7, 'hamnosys');"
+                                "m._showError = show; return [second, said];")
+        self.assertIsNone(refused[0], "a second child on one parent was allowed")
+        self.assertIn("already has a 'hamnosys' annotation", refused[1])
+        self._manager("const p = m.annotations.gloss.find(a => a.start_time === 1500);"
+                      "p.start_time = 1400; p.end_time = 2600; m._saveData();")
+        self._wait(lambda: any(
+            a.get("start_time") == 1400 and a.get("end_time") == 2600
+            for a in ((self._stored() or {}).get("annotations") or {}).get("hamnosys", [])),
+            "the child did not follow its parent")
+        # Leave the item as it was for the other test: deleting the parent
+        # deletes its child.
+        self._manager("const p = m.annotations.gloss.find(a => a.start_time === 1400);"
+                      "m.deleteAnnotation(p.id); m._saveData();")
+        self._wait(lambda: not any(((self._stored() or {}).get("annotations") or {}).values()),
+                   "the annotations were not removed")
 
 
 if __name__ == "__main__":

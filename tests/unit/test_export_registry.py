@@ -184,6 +184,8 @@ class TestBuiltinExportersRegistered:
             "segments",
             # Points on video frames and point tracks (JSON, CSV).
             "video_points",
+            # Relations between video tracks (scene-graph JSON, CSV).
+            "scene_graph",
             # Trial data from runtime phase pages (project SQLite).
             "jspsych", "runtime",
             # Interchange: W3C Web Annotation, Frictionless, Psych-DS.
@@ -318,6 +320,8 @@ class TestTheFormatListIsPinned:
         "segments",
         # points on video frames and point tracks
         "video_points",
+        # relations between video tracks
+        "scene_graph",
         # adjudication outcome
         "adjudication",
         # labeling engine deliverable

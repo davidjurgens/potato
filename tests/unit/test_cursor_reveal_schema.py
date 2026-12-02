@@ -78,3 +78,30 @@ def test_the_server_splits_words_as_the_page_does(text):
                   samples=[[0, 0.5, 0.5, -1]])
     assert answer_problem(SCHEME, json.dumps(answer), {"text": text}, "text") is None
     assert WORD_SEPARATORS
+
+
+class TestFinishButton:
+    SCHEME = dict(SCHEME, finish_button=True)
+
+    def test_the_button_renders_with_its_text(self):
+        from potato.server_utils.schemas.cursor_reveal import generate_cursor_reveal_layout
+        html, _ = generate_cursor_reveal_layout(dict(self.SCHEME, finish_button="Done <reading>"))
+        assert 'class="cursor-reveal-finish">Done &lt;reading&gt;</button>' in html
+        plain, _ = generate_cursor_reveal_layout(SCHEME)
+        assert "cursor-reveal-finish" not in plain
+
+    def test_an_unfinished_reading_is_refused(self):
+        assert answer_problem(self.SCHEME, json.dumps(GOOD))
+        assert answer_problem(self.SCHEME, json.dumps(dict(GOOD, finished=True))) is None
+        assert answer_problem(SCHEME, json.dumps(dict(GOOD, finished=False)))
+
+    @pytest.mark.parametrize("extra", [{"finish_button": 1}, {"finish_button": "  "},
+                                       {"hide_after_finish": True},
+                                       {"finish_button": True, "hide_after_finish": "no"}])
+    def test_settings_are_checked(self, extra):
+        from potato.server_utils.schemas.cursor_reveal import settings_problem
+        assert settings_problem(dict(SCHEME, **extra))
+
+
+def test_finished_needs_a_finish_button():
+    assert answer_problem(SCHEME, json.dumps(dict(GOOD, finished=True)))

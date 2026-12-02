@@ -63,3 +63,28 @@ def test_exports_survive_odd_values():
     assert annotation_text({"value": "x\x01y"}, {}) == "xy"
     assert annotation_text({"label": "gloss", "value": ""}, {"value_type": "text"}) == ""
     assert annotation_text({"label": "H*"}, {}) == "H*"
+
+
+class TestSymbolicAssociation:
+    SCHEME = {"tiers": [{"name": "gloss"},
+                        {"name": "ham", "tier_type": "dependent", "parent_tier": "gloss",
+                         "constraint_type": "symbolic_association", "value_type": "text"}]}
+    PARENT = {"id": "g1", "start_time": 500, "end_time": 1200, "label": "gloss"}
+
+    def _check(self, children):
+        import json
+        return ta.answer_problem(self.SCHEME, json.dumps(
+            {"annotations": {"gloss": [self.PARENT], "ham": children}}))
+
+    def test_one_child_on_the_parents_span_is_stored(self):
+        assert self._check([{"id": "h1", "parent_id": "g1", "start_time": 500, "end_time": 1200}]) is None
+
+    def test_a_second_child_is_refused(self):
+        child = {"parent_id": "g1", "start_time": 500, "end_time": 1200}
+        assert "allows one" in self._check([dict(child, id="h1"), dict(child, id="h2")])
+
+    def test_a_child_off_the_parents_span_is_refused(self):
+        assert "time span" in self._check([{"id": "h1", "parent_id": "g1", "start_time": 600, "end_time": 700}])
+
+    def test_a_child_without_its_parent_is_refused(self):
+        assert self._check([{"id": "h1", "parent_id": "nope", "start_time": 500, "end_time": 1200}])

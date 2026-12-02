@@ -16,8 +16,8 @@
     "version": "6"
   },
   "annotation.js": {
-    "sha256": "b595dd217a3e3d15",
-    "version": "68"
+    "sha256": "56d554a3f318316e",
+    "version": "69"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -168,8 +168,8 @@
     "version": "1"
   },
   "cursor-reveal.js": {
-    "sha256": "74385b17ad817a7f",
-    "version": "2"
+    "sha256": "c2870bc2fa48c2dd",
+    "version": "3"
   },
   "deepzoom-viewer.js": {
     "sha256": "0a1d929044b5af5d",
@@ -540,8 +540,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "9098d0addf123597",
-    "version": "48"
+    "sha256": "bbce92cda43e7078",
+    "version": "49"
   },
   "tap-along.js": {
     "sha256": "d94bd6da56507a84",
@@ -552,8 +552,8 @@
     "version": "2"
   },
   "tiered-annotation.js": {
-    "sha256": "c26b31d1133cc1ca",
-    "version": "10"
+    "sha256": "f2725fc61ee74e3b",
+    "version": "11"
   },
   "time-series.css": {
     "sha256": "9388df58cfa8a1ed",

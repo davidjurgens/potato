@@ -1677,6 +1677,17 @@ def _schema_reports(overlap_items, user_states, schemes, item_state_manager):
                 points = None
             if points is not None:
                 metrics["points"] = points
+            # Relations between tracks (scene graphs), over tracks matched
+            # across annotators.
+            if scheme.get("relations"):
+                from potato.server_utils.iaa.relations import relation_agreement
+                try:
+                    relations = relation_agreement(_gather_raw(overlap_items, user_states, name))
+                except Exception as exc:  # pragma: no cover - defensive
+                    logger.warning("relation agreement failed for %s: %s", name, exc)
+                    relations = None
+                if relations is not None:
+                    metrics["relations"] = relations
         schema_report[name] = {
             "kind": kind.value,
             "annotation_type": scheme.get("annotation_type"),

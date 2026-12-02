@@ -33,6 +33,10 @@ annotation_schemes:
 | `max_value` | number | `100` | Maximum value of the scale |
 | `show_value` | boolean | `false` | Whether to display the numeric value after selection |
 
+An untouched scale stores nothing: opening an item is not an answer. To keep
+the marker where it starts, the annotator clicks it in place, or presses Enter
+or Space with it focused.
+
 ## Data Format
 
 The annotation is stored as a float string:

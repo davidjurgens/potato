@@ -1564,6 +1564,17 @@ class TieredAnnotationManager {
                 this._showError(`No parent annotation in '${tier.parent_tier}' covers this time range`);
                 return null;
             }
+            // symbolic_association (ELAN's Symbolic_Association): one child
+            // per parent, sharing the parent's time span.
+            if (tier.constraint_type === 'symbolic_association') {
+                const taken = (this.annotations[tierName] || []).some(a => a.parent_id === parentAnnotation.id);
+                if (taken) {
+                    this._showError(`This '${tier.parent_tier}' annotation already has a '${tierName}' annotation`);
+                    return null;
+                }
+                startTime = parentAnnotation.start_time / 1000;
+                endTime = parentAnnotation.end_time / 1000;
+            }
         }
 
         // Validate constraints
@@ -1918,8 +1929,26 @@ class TieredAnnotationManager {
     /**
      * Save data to hidden input
      */
+    /**
+     * Keep every symbolic_association child on its parent's time span, so a
+     * parent moved or resized carries its child along.
+     */
+    _syncSymbolicChildren() {
+        for (const tier of this.config.tiers || []) {
+            if (tier.constraint_type !== 'symbolic_association') continue;
+            const parents = new Map((this.annotations[tier.parent_tier] || []).map(a => [a.id, a]));
+            for (const child of this.annotations[tier.name] || []) {
+                const parent = parents.get(child.parent_id);
+                if (!parent) continue;
+                child.start_time = parent.start_time;
+                child.end_time = parent.end_time;
+            }
+        }
+    }
+
     _saveData() {
         if (!this.inputEl) return;
+        this._syncSymbolicChildren();
 
         const data = this.serialize();
         this.inputEl.value = JSON.stringify(data);

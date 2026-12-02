@@ -35,6 +35,8 @@ SCHEMES = [
      "min_value": 0, "max_value": 100},
     {"annotation_type": "soft_label", "name": "s_soft", "description": "Split?",
      "labels": ["x", "y"], "total": 100},
+    {"annotation_type": "confidence", "name": "s_conf", "description": "Sure?",
+     "scale_type": "slider"},
 ]
 
 
@@ -89,6 +91,33 @@ class TestSliderDefaults(BasePlaywrightTest):
         self._open(page, slider_server)
         self._drag(page, schema)
         assert schema in self._stored(page, slider_server)
+
+    @pytest.mark.parametrize("schema", ["s_conf", "s_vas", "s_slider"])
+    def test_clicking_the_handle_keeps_the_starting_value(self, page, slider_server, schema):
+        """Agreeing with the starting value must not need a drag away and back.
+
+        A real click on the handle: it moves nothing, so no input event fires.
+        """
+        self._open(page, slider_server)
+        handle = self._ranges(page, schema).first
+        handle.scroll_into_view_if_needed()
+        box = handle.bounding_box()
+        start = handle.input_value()
+        lo, hi = float(handle.get_attribute("min")), float(handle.get_attribute("max"))
+        fraction = (float(start) - lo) / (hi - lo)
+        page.mouse.click(box["x"] + 8 + fraction * (box["width"] - 16), box["y"] + box["height"] / 2)
+        self.wait_for_debounce(page, 2000)
+        assert set(self._stored(page, slider_server)) == {schema}
+        values = self.verify_server_annotations(
+            page, slider_server, self._instance(page)).get("label_values", {})[schema]
+        assert float(next(iter(values.values()))) == float(start)
+
+    def test_enter_on_the_handle_keeps_the_starting_value(self, page, slider_server):
+        self._open(page, slider_server)
+        self._ranges(page, "s_conf").first.focus()
+        page.keyboard.press("Enter")
+        self.wait_for_debounce(page, 2000)
+        assert set(self._stored(page, slider_server)) == {"s_conf"}
 
     def test_dragging_one_scheme_does_not_answer_the_others(self, page, slider_server):
         """Scheme-wide marking must stay inside the scheme."""

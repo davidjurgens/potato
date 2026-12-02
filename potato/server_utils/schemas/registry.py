@@ -1034,7 +1034,7 @@ def _register_builtin_schemas():
             name="cursor_reveal",
             generator=generate_cursor_reveal_layout,
             required_fields=["name", "description"],
-            optional_fields=["source_field", "radius", "blur", "sample_ms"],
+            optional_fields=["source_field", "radius", "blur", "sample_ms", "finish_button", "hide_after_finish"],
             supports_keybindings=False,
             description="Cursor-contingent reading: text blurred except near the mouse, with the pointer path recorded (MoTR)"
         ),

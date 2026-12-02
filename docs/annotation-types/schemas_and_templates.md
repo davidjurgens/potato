@@ -314,6 +314,10 @@ Provides a continuous range for numerical ratings.
 **Optional Fields:**
 - `step` (number): Increment size (default: 1)
 
+An untouched slider stores nothing, so an item the annotator only opened has
+no answer. To answer with the starting value, the annotator clicks the handle
+in place, or presses Enter or Space with it focused.
+
 **Example:**
 ```yaml
 annotation_schemes:

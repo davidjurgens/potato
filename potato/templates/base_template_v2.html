@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=48">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=49">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=5">
@@ -910,12 +910,12 @@
     <script src="{{ url_for('static', filename='record-audio.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='click-reveal.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='tap-along.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='cursor-reveal.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='cursor-reveal.js') }}?v=3"></script>
     <!-- Instance display manager (for new instance_display configuration) -->
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=6"></script>
     {% endif %}
-    <script src="{{ url_for('static', filename='annotation.js') }}?v=68"></script>
+    <script src="{{ url_for('static', filename='annotation.js') }}?v=69"></script>
     {% if trial_timing_client_config %}
     <!-- Timed trials: fixation, stimulus duration, deadline, key-to-label RT.
          After annotation.js, whose navigation and save it drives. -->
@@ -1284,7 +1284,7 @@
 
     <!-- Tiered annotation manager (ELAN-style hierarchical annotation) -->
     {% if frontend_assets.tiered_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=10"></script>
+    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=11"></script>
     {% endif %}
 
     <!-- Document bounding box annotation -->

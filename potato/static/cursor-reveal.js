@@ -8,6 +8,11 @@
  * are kept at most every `sample_ms`, and each word's dwell time adds up the
  * time the pointer sat on it. The answer is saved when the pointer leaves the
  * text and before the page saves.
+ *
+ * With a finish button (`finish_button` in the scheme) the answer is saved
+ * only when the reader presses it, with `finished: true`, and recording stops
+ * there. Questions gated by display_logic `not_empty` on this scheme then
+ * appear; with `hide_after_finish` the text is hidden as well.
  */
 (function () {
     'use strict';
@@ -23,9 +28,13 @@
     function store(form) {
         const s = state.get(form.getAttribute('data-schema-name'));
         if (!s || !s.samples.length) return;
+        // With a finish button nothing is an answer until it is pressed.
+        if (s.needsFinish && !s.finished) return;
         const input = form.querySelector('.cursor-reveal-input');
-        const value = JSON.stringify({ words: s.words, samples: s.samples,
-                                       dwell: s.dwell.map(v => Math.round(v)) });
+        const answer = { words: s.words, samples: s.samples,
+                         dwell: s.dwell.map(v => Math.round(v)) };
+        if (s.finished) answer.finished = true;
+        const value = JSON.stringify(answer);
         if (input.value === value) return;
         input.value = value;
         input.setAttribute('data-modified', 'true');
@@ -61,6 +70,12 @@
             return i ? [document.createTextNode(' '), span] : [span];
         }));
         const spans = Array.from(box.querySelectorAll('.cursor-reveal-word'));
+        const finishBtn = form.querySelector('.cursor-reveal-finish');
+        if (finishBtn) {
+            // The next item starts with the configured text, not "Finished".
+            if (!finishBtn.dataset.label) finishBtn.dataset.label = finishBtn.textContent;
+            finishBtn.textContent = finishBtn.dataset.label;
+        }
         let s = { words, samples: [], dwell: words.map(() => 0), shownAt: performance.now() };
         const raw = (typeof currentAnnotations !== 'undefined' && currentAnnotations
                      && currentAnnotations[schema]) ? currentAnnotations[schema].reading : null;
@@ -73,14 +88,17 @@
                     // continuing after the last sample stored.
                     const offset = value.samples.length ? value.samples[value.samples.length - 1][0] + 1 : 0;
                     s = { words, samples: value.samples.slice(), dwell: (value.dwell || s.dwell).slice(),
-                          shownAt: performance.now() - offset };
+                          shownAt: performance.now() - offset, finished: value.finished === true };
                     input.value = typeof raw === 'string' ? raw : JSON.stringify(raw);
                     input.setAttribute('data-server-set', 'true');
                 }
             } catch (e) { /* an unreadable answer starts again */ }
         }
+        s.needsFinish = !!(settings.finish && finishBtn);
         state.set(schema, s);
-        status.textContent = words.length ? 'Move the mouse pointer along the text to read it.' : 'This item has no text.';
+        status.textContent = !words.length ? 'This item has no text.'
+            : s.needsFinish ? `Move the mouse pointer along the text to read it, then press "${finishBtn.textContent}".`
+            : 'Move the mouse pointer along the text to read it.';
 
         let rects = null;
         const measure = () => { rects = spans.map(sp => sp.getBoundingClientRect()); };
@@ -130,7 +148,44 @@
             window.removeEventListener('scroll', box._revealHandlers.reset);
         }
         const reset = () => { rects = null; };
+        const detach = () => {
+            box.removeEventListener('mousemove', onMove);
+            box.removeEventListener('mouseleave', onLeave);
+            window.removeEventListener('resize', reset);
+            window.removeEventListener('scroll', reset);
+        };
+        const showFinished = () => {
+            spans.forEach(sp => sp.classList.remove('cursor-reveal-sharp'));
+            if (finishBtn) {
+                finishBtn.disabled = true;
+                finishBtn.textContent = 'Finished';
+            }
+            box.hidden = !!settings.hide_after_finish;
+            status.textContent = 'Reading finished.';
+        };
+        box.hidden = false;
         box._revealHandlers = { move: onMove, leave: onLeave, reset };
+        if (finishBtn) {
+            finishBtn.disabled = !words.length;
+            finishBtn.onclick = () => {
+                if (s.finished) return;
+                if (!s.samples.length) {
+                    status.textContent = 'Move the mouse pointer along the text to read it first.';
+                    return;
+                }
+                if (lastTime !== null && lastWord >= 0) s.dwell[lastWord] += performance.now() - lastTime;
+                lastTime = null;
+                s.finished = true;
+                detach();
+                showFinished();
+                store(form);
+            };
+        }
+        if (s.finished) {
+            // A finished reading is not added to on a return visit.
+            showFinished();
+            return;
+        }
         box.addEventListener('mousemove', onMove);
         box.addEventListener('mouseleave', onLeave);
         window.addEventListener('resize', reset);

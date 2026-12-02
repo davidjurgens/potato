@@ -13,8 +13,15 @@ Config keys:
     - radius: how far from the pointer words are shown sharp, in pixels (default 40)
     - blur: blur of the other words, in pixels (default 4)
     - sample_ms: shortest interval between two recorded samples (default 20)
+    - finish_button: true, or the button's text, to end the reading with a
+      button (default off). The answer is stored only when the reader presses
+      it, so ``display_logic`` with ``not_empty`` on this scheme can hold
+      comprehension questions back until the text has been read.
+    - hide_after_finish: hide the text once the reader has finished (default
+      true; needs finish_button)
 
 Stored as ``{"words": [...], "samples": [[t, x, y, word], ...], "dwell": [ms, ...]}``:
+With ``finish_button`` the answer also holds ``"finished": true``.
 ``t`` in milliseconds since the text was shown, ``x`` and ``y`` as fractions
 of the text box, ``word`` the index of the word under the pointer (-1 for
 none), and ``dwell`` the total time the pointer spent on each word.
@@ -35,6 +42,7 @@ from .identifier_utils import (
 logger = logging.getLogger(__name__)
 
 DEFAULTS = {"radius": 40, "blur": 4, "sample_ms": 20}
+FINISH_TEXT = "I've finished reading"
 #: Samples kept per item: a long read at 20 ms is a few thousand.
 MAX_SAMPLES = 50000
 #: Limits on the words an answer repeats, and on times (24 hours, in ms).
@@ -62,7 +70,23 @@ def settings_problem(scheme):
     field = scheme.get("source_field")
     if field is not None and (not isinstance(field, str) or not field):
         return "source_field must name an item field"
+    finish = scheme.get("finish_button", False)
+    if not (isinstance(finish, bool) or (isinstance(finish, str) and 0 < len(finish.strip()) <= 80)):
+        return "finish_button must be true, false, or the button's text (at most 80 characters)"
+    if "hide_after_finish" in scheme:
+        if not isinstance(scheme["hide_after_finish"], bool):
+            return "hide_after_finish must be true or false"
+        if not finish:
+            return "hide_after_finish needs finish_button"
     return None
+
+
+def finish_text(scheme):
+    """The finish button's text, or None when the scheme has no button."""
+    finish = scheme.get("finish_button", False)
+    if finish is True:
+        return FINISH_TEXT
+    return finish.strip() if isinstance(finish, str) and finish.strip() else None
 
 
 def item_words(scheme, item_data, text_key=None):
@@ -84,9 +108,15 @@ def answer_problem(scheme, value, item_data=None, text_key=None):
     if not isinstance(answer, dict) or not isinstance(answer.get("samples"), list) \
             or not isinstance(answer.get("words"), list):
         return "a cursor_reveal answer must have words and a list of samples"
-    extra = sorted(set(answer) - {"words", "samples", "dwell"})
+    extra = sorted(set(answer) - {"words", "samples", "dwell", "finished"})
     if extra:
         return f"a cursor_reveal answer has unknown keys {extra}"
+    if "finished" in answer and answer["finished"] is not True:
+        return "finished must be true when given"
+    if "finished" in answer and not finish_text(scheme):
+        return "finished is only stored by a scheme with finish_button"
+    if finish_text(scheme) and answer.get("finished") is not True:
+        return "the reading is stored when the reader presses the finish button"
     if not answer["samples"]:
         return "a cursor_reveal answer needs at least one sample"
     if len(answer["samples"]) > MAX_SAMPLES:
@@ -131,6 +161,11 @@ def _generate_internal(annotation_scheme):
     name = annotation_scheme["name"]
     escaped = escape_html_content(name)
     settings = {key: annotation_scheme.get(key, default) for key, default in DEFAULTS.items()}
+    finish = finish_text(annotation_scheme)
+    settings["finish"] = bool(finish)
+    settings["hide_after_finish"] = bool(finish) and annotation_scheme.get("hide_after_finish", True)
+    finish_html = (f'<button type="button" class="cursor-reveal-finish">{escape_html_content(finish)}</button>'
+                   if finish else "")
     identifiers = generate_element_identifier(name, "reading", "hidden")
     html = f"""
     <form id="{escaped}" class="annotation-form cursor-reveal" action="javascript:void(0)"
@@ -141,6 +176,7 @@ def _generate_internal(annotation_scheme):
         <fieldset schema="{escaped}">
             <legend class="cursor-reveal-description">{escape_html_content(annotation_scheme.get('description', ''))}</legend>
             <div class="cursor-reveal-text" aria-label="Text shown sharp near the mouse pointer"></div>
+            {finish_html}
             <p class="cursor-reveal-status" role="status" aria-live="polite"></p>
             <input type="hidden" class="annotation-input cursor-reveal-input"
                    id="{identifiers['id']}" name="{identifiers['name']}"
