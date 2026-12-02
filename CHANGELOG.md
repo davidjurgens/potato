@@ -294,6 +294,14 @@ pip install --upgrade 'potato-annotation[mcp]'
 
 ### Security
 
+- **A sign-in that leaves out the password no longer succeeds**
+  (GHSA-w8g6-25f8-rx4h, affects 2.14.2 and earlier). With `require_password`
+  on, which is the default, `POST /auth` without a `pass` field signed in as
+  any registered user. Both password backends treated a missing password as
+  a passwordless sign-in, and OAuth and SAML tasks with `allow_local_login`
+  were affected through their local accounts. A missing, empty or non-text password is now
+  refused before the backend is asked. Reported by Hinoki Security.
+
 Found by an audit of the MCP surfaces and an end-to-end run with real
 clients before release. The first four affect 2.14.x.
 

@@ -75,7 +75,7 @@ def _hash_password_with_salt(password: str, salt: str = None) -> str:
 
 def _verify_password(password: str, stored: str) -> bool:
     """Verify a password against a stored salt$hash value using constant-time comparison."""
-    if not password or not stored:
+    if not isinstance(password, str) or not password or not stored:
         return False
     if not _is_salted_hash(stored):
         return False
@@ -686,6 +686,14 @@ class UserAuthenticator:
         if not authenticator.require_password:
             logger.debug(f"Passwordless authentication for user: {username}")
             return authenticator.auth_backend.authenticate(username, None)
+
+        # The backends read a None password as a passwordless sign-in. With
+        # passwords required, a missing one (POST /auth without a "pass"
+        # field) must fail here, or the username alone signs in
+        # (GHSA-w8g6-25f8-rx4h). Clerk's token arrives in the same argument.
+        if not isinstance(password, str) or not password:
+            logger.debug("Authentication failed: no password given for %r", username)
+            return False
 
         return authenticator.auth_backend.authenticate(username, password)
 
