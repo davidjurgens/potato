@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=46">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=47">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=5">
@@ -909,11 +909,13 @@
     <script src="{{ url_for('static', filename='answer-lock.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='record-audio.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='click-reveal.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='tap-along.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='cursor-reveal.js') }}?v=2"></script>
     <!-- Instance display manager (for new instance_display configuration) -->
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=6"></script>
     {% endif %}
-    <script src="{{ url_for('static', filename='annotation.js') }}?v=67"></script>
+    <script src="{{ url_for('static', filename='annotation.js') }}?v=68"></script>
     {% if trial_timing_client_config %}
     <!-- Timed trials: fixation, stimulus duration, deadline, key-to-label RT.
          After annotation.js, whose navigation and save it drives. -->
@@ -1135,7 +1137,7 @@
     {% endif %}
     <!-- Video annotation manager -->
     {% if frontend_assets.video_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=28"></script>
+    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=29"></script>
     {% endif %}
 
     <!-- Span link manager -->
@@ -1145,7 +1147,7 @@
 
     <!-- Event annotation manager -->
     {% if frontend_assets.event_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='event-annotation.js') }}?v=7"></script>
+    <script src="{{ url_for('static', filename='event-annotation.js') }}?v=8"></script>
     {% endif %}
 
     <!-- Multi-document event annotation manager -->
@@ -1182,6 +1184,7 @@
     {% if frontend_assets.tracking | default(false) %}
     <script src="{{ url_for('static', filename='tracking-interpolation.js') }}?v=3"></script>
     <script src="{{ url_for('static', filename='tracking-ui.js') }}?v=19"></script>
+    <script src="{{ url_for('static', filename='track-relations.js') }}?v=1"></script>
     {% endif %}
 
     <!-- Triage annotation manager -->
@@ -1281,7 +1284,7 @@
 
     <!-- Tiered annotation manager (ELAN-style hierarchical annotation) -->
     {% if frontend_assets.tiered_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=9"></script>
+    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=10"></script>
     {% endif %}
 
     <!-- Document bounding box annotation -->

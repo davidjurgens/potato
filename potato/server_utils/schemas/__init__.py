@@ -50,6 +50,8 @@ from .text_edit import generate_text_edit_layout
 from .error_span import generate_error_span_layout
 from .record_audio import generate_record_audio_layout
 from .click_reveal import generate_click_reveal_layout
+from .tap_along import generate_tap_along_layout
+from .cursor_reveal import generate_cursor_reveal_layout
 from .card_sort import generate_card_sort_layout
 from .conjoint import generate_conjoint_layout
 from .trajectory_eval import generate_trajectory_eval_layout

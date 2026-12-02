@@ -1094,6 +1094,7 @@
           "allow_replay": {},
           "allow_rerecord": {},
           "allow_reset": {},
+          "allow_restart": {},
           "allow_singletons": {},
           "allow_tie": {},
           "allow_ties": {},
@@ -1175,6 +1176,10 @@
               {
                 "const": "coreference",
                 "description": "Coreference chain annotation for grouping mentions of the same entity"
+              },
+              {
+                "const": "cursor_reveal",
+                "description": "Cursor-contingent reading: text blurred except near the mouse, with the pointer path recorded (MoTR)"
               },
               {
                 "const": "ego_network",
@@ -1367,6 +1372,10 @@
               {
                 "const": "table_grid",
                 "description": "Table-cell structure annotation: rows x cols grid + per-cell role (header/data/empty)"
+              },
+              {
+                "const": "tap_along",
+                "description": "Tap-along: taps recorded with their audio time while a clip plays (beat and downbeat tapping)"
               },
               {
                 "const": "temporal_grounding",
@@ -1626,6 +1635,7 @@
           "min_seconds": {},
           "min_segments": {},
           "min_selections": {},
+          "min_taps": {},
           "min_value": {},
           "mode": {},
           "morphemes_field": {},
@@ -1695,6 +1705,7 @@
           "region_type": {},
           "reject_key": {},
           "reject_label": {},
+          "relations": {},
           "require_all": {},
           "require_all_epochs": {},
           "require_all_played": {},
@@ -1715,6 +1726,7 @@
           "rows": {},
           "rows_key": {},
           "rubric": {},
+          "sample_ms": {},
           "scale": {},
           "scale_labels": {},
           "scale_points": {},
@@ -1776,6 +1788,7 @@
           "steps_key": {},
           "stimuli_field": {},
           "streams": {},
+          "tap_types": {},
           "target_field": {},
           "target_schema": {},
           "task": {},
@@ -2209,6 +2222,19 @@
             }
           },
           "source": "examples/span/coreference/config.yaml"
+        },
+        "cursor_reveal": {
+          "scheme": {
+            "annotation_type": "cursor_reveal",
+            "blur": 4,
+            "description": "Move the mouse pointer along the sentence to read it",
+            "label_requirement": {
+              "required": true
+            },
+            "name": "reading",
+            "radius": 40
+          },
+          "source": "examples/advanced/mouse-tracking-reading/config.yaml"
         },
         "ego_network": {
           "scheme": {
@@ -3572,6 +3598,29 @@
             "rows_key": "rows"
           },
           "source": "examples/agent-traces/table-grid/config.yaml"
+        },
+        "tap_along": {
+          "scheme": {
+            "annotation_type": "tap_along",
+            "description": "Tap the space bar on every beat, and d on the first beat of each bar",
+            "label_requirement": {
+              "required": true
+            },
+            "min_taps": 4,
+            "name": "beats",
+            "source_field": "audio",
+            "tap_types": [
+              {
+                "key": "space",
+                "name": "beat"
+              },
+              {
+                "key": "d",
+                "name": "downbeat"
+              }
+            ]
+          },
+          "source": "examples/audio/tap-along/config.yaml"
         },
         "temporal_grounding": {
           "scheme": {

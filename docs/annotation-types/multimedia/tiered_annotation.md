@@ -80,6 +80,9 @@ Each tier in the `tiers` list can have:
 | `description` | string | No | Tier description/tooltip |
 | `labels` | list | No | Available annotation labels |
 | `linguistic_type` | string | No | ELAN linguistic type (for export) |
+| `value_type` | string | No | `label` (default) or `text`: each annotation's content is typed text. See [Text Tiers](#text-tiers) |
+| `suggestions` | list | No | Values offered as the annotator types, on a `text` tier |
+| `suggestions_only` | boolean | No | On a `text` tier, refuse a value that is not in `suggestions` (default: false) |
 
 ### Label Definition
 
@@ -107,6 +110,33 @@ A point's `start_time` and `end_time` are the same. `potato import` turns a
 TextGrid point tier into a `point: true` tier, and the `textgrid` export writes
 it back as one. EAF has no point tiers, so the `eaf` export writes each point as
 an annotation that starts and ends on one time slot and says so in its warnings.
+
+## Text Tiers
+
+Some tiers hold free text rather than one of a few labels. Examples are a
+gloss, a transcription, and a HamNoSys string for a sign. For such a tier,
+set `value_type: text`.
+
+```yaml
+tiers:
+  - name: gloss
+    value_type: text
+    suggestions: [HOUSE, GO, WHERE]      # a lexicon to choose from
+    suggestions_only: true
+  - name: hamnosys
+    value_type: text
+```
+
+Draw an annotation on a text tier as on any tier. A **Value** box under the
+label buttons is enabled for the selected annotation of the active tier, and a
+new annotation is selected with the box focused. Type the value and press
+Enter. The timeline and the annotation list show the value. The box offers the
+tier's `suggestions` as the annotator types; with `suggestions_only: true` a
+value outside them is refused with a message, and the stored value stays.
+
+A text tier needs no `labels`. Without them, its annotations get one label
+named after the tier. The value is stored in each annotation's `value`, which
+the EAF and TextGrid exports write as the annotation's text.
 
 ## Constraint Types
 

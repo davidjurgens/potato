@@ -324,7 +324,8 @@ class EAFExporter(BaseExporter):
         for ann in sorted(tier_annotations, key=lambda a: a.get("start_time", 0)):
             ann_id = eaf_ids[ann["id"]]
             annotation_el = ET.SubElement(tier_el, "ANNOTATION")
-            value = ann.get("value") or ann.get("label", "")
+            from .tier_text import annotation_text
+            value = annotation_text(ann, tier_def)
 
             if not symbolic:
                 alignable = ET.SubElement(annotation_el, "ALIGNABLE_ANNOTATION")

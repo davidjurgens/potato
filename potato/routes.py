@@ -1611,6 +1611,19 @@ def _incoming_schema_names(annotations: dict) -> set:
     return names
 
 
+def _item_data_of(instance_id):
+    """The item's fields, or {} for an id the study does not have."""
+    try:
+        ism = get_item_state_manager()
+        if instance_id is not None and ism.has_item(str(instance_id)):
+            item = ism.get_item(str(instance_id))
+            data = item.get_data() if hasattr(item, "get_data") else None
+            return data if isinstance(data, dict) else {}
+    except Exception:  # pragma: no cover - defensive: a lookup never fails a save
+        logger.debug("item lookup failed for %r", instance_id, exc_info=True)
+    return {}
+
+
 def _annotation_owner(instance_id=None, write=False):
     """``(owner, collab_session, refusal)``: whose annotations this request is about.
 
@@ -1772,6 +1785,12 @@ def submit_annotation():
         instance_id = data.get("instance_id")
         annotations = data.get("annotations", {})
         logger.debug("Received JSON keys: %s", _logged_keys(data))
+        if "annotations" not in data and ("state" in data or "schema" in data):
+            # The /updateinstance shape stores nothing here; a 200 with
+            # annotations_processed 0 read as a save.
+            return jsonify({"status": "error",
+                            "message": "/submit_annotation takes {instance_id, annotations}; "
+                                       "send {schema, state, type} to /updateinstance"}), 400
     else:
         instance_id = request.form.get("instance_id")
         annotation_data = request.form.get("annotation_data")
@@ -1811,7 +1830,7 @@ def submit_annotation():
         # them: the payload is each scheme's complete set. Refused before
         # anything is cleared.
         from potato.server_utils.selection_caps import refusal_for_complete_sets
-        _over_cap = refusal_for_complete_sets(annotations, user_id)
+        _over_cap = refusal_for_complete_sets(annotations, user_id, _item_data_of(instance_id))
         if _over_cap:
             return jsonify({"status": "error", "message": _over_cap}), 400
         from potato.server_utils.answer_lock import refusal as _lock_refusal
@@ -7653,7 +7672,8 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
         # half-written. Phase-page bare keys name no label and are skipped.
         from potato.server_utils.selection_caps import (
             group_by_schema, refusal_for_complete_sets)
-        _over_cap = refusal_for_complete_sets(group_by_schema(annotations), username)
+        _over_cap = refusal_for_complete_sets(group_by_schema(annotations), username,
+                                              _item_data_of(instance_id))
         if _over_cap:
             return jsonify({"status": "error", "message": _over_cap}), 400
         # lock_after_answer: a locked answer is never changed, by any writer.
@@ -8064,6 +8084,19 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                 _stored_here, username)
             if _over_cap:
                 return jsonify({"status": "error", "message": _over_cap}), 400
+            # JSON answers (tap_along, cursor_reveal, recordings, relations,
+            # tier values) are checked in this format too.
+            from potato.server_utils.selection_caps import JSON_ANSWER_TYPES, json_answer_problem
+            from potato.server_utils.schema_exclusivity import _find_scheme as _scheme_of
+            _scheme = _scheme_of(schema_name, username)
+            if isinstance(_scheme, dict) and _scheme.get("annotation_type") in JSON_ANSWER_TYPES:
+                _bad_json = json_answer_problem(
+                    _scheme, {sv.get("name"): sv.get("value") for sv in (schema_state or [])
+                              if isinstance(sv, dict)},
+                    username, _item_data_of(instance_id))
+                if _bad_json:
+                    return jsonify({"status": "error",
+                                    "message": f"'{schema_name}': {_bad_json}"}), 400
             from potato.server_utils.answer_lock import refusal as _lock_refusal
             _locked = _lock_refusal(
                 user_state, instance_id,

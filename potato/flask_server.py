@@ -3901,6 +3901,23 @@ def _json_script_elements(values: dict) -> str:
         for key, value in values.items())
 
 
+def _empty_prelabel(value) -> bool:
+    """Whether a prediction suggests nothing: None, an empty string, list or
+    object, an empty ``{"errors": []}``, or a JSON string of any of these."""
+    if value is None or value == "":
+        return True
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return False
+    if value is None or value == {}:
+        return True
+    if isinstance(value, dict) and set(value) <= {"errors", "score"}:
+        value = value.get("errors")
+    return isinstance(value, list) and not value
+
+
 def visible_pre_annotations(username: str, instance_id: str, item):
     """``(pre_annotation_data, engine_request, held_out)``: the machine
     answers this person may see on this item.
@@ -4743,7 +4760,9 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
                                           config)
                 if values:
                     annotations[schema_name].update(values)
-                else:
+                elif not _empty_prelabel(predicted_value):
+                    # An empty prediction (no earlier errors, no shapes) is a
+                    # valid "nothing to suggest", not a misfit.
                     logger.warning(
                         f"Pre-annotation for {scheme['annotation_type']} schema "
                         f"'{schema_name}' does not fit the scheme; nothing will "
@@ -4998,6 +5017,10 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
     # click_reveal: this item's image URL on each such scheme.
     from potato.server_utils.schemas.click_reveal import mark_click_reveal
     mark_click_reveal(soup, config, item_data)
+    from potato.server_utils.schemas.tap_along import mark_tap_along
+    mark_tap_along(soup, config, item_data)
+    from potato.server_utils.schemas.cursor_reveal import mark_cursor_reveal
+    mark_cursor_reveal(soup, config, item_data)
     mark_arrival_values(soup)
     if collab:
         # A browser restores form fields when a page is reloaded, hidden

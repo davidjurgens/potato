@@ -50,6 +50,7 @@ def _generate_event_annotation_layout_internal(annotation_scheme, horizontal=Fal
                     - role: Role name (e.g., "attacker", "target")
                     - entity_types: Optional list of allowed entity types
                     - required: Whether this argument is required (default: false)
+                    - multiple: Whether the role takes several spans (default: false)
         horizontal: Whether to display horizontally (not used for events)
 
     Returns:
@@ -80,7 +81,10 @@ def _generate_event_annotation_layout_internal(annotation_scheme, horizontal=Fal
             args_data.append({
                 "role": arg.get("role", ""),
                 "entity_types": arg.get("entity_types", []),
-                "required": arg.get("required", False)
+                "required": arg.get("required", False),
+                # multiple: the role takes several spans (an obligation's
+                # actor written in two separate places).
+                "multiple": arg.get("multiple", False) is True,
             })
 
         import json

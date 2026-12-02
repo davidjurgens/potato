@@ -1,10 +1,10 @@
 {
   "categories": {
-    "advanced": 80,
+    "advanced": 81,
     "agent-testing": 3,
     "agent-traces": 56,
     "ai-assisted": 8,
-    "audio": 12,
+    "audio": 13,
     "classification": 35,
     "conversation": 4,
     "crowdsourcing": 6,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 267,
+  "count": 269,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -1076,6 +1076,27 @@
       "path": "examples/advanced/memos-example/config.yaml",
       "run": "potato start examples/advanced/memos-example/config.yaml -p 8000",
       "task_name": "Memos Example"
+    },
+    {
+      "annotation_types": [
+        "cursor_reveal",
+        "radio"
+      ],
+      "category": "advanced",
+      "config_keys": [],
+      "data_files": [
+        "data/sentences.jsonl"
+      ],
+      "description": "",
+      "dir": "examples/advanced/mouse-tracking-reading",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "mouse-tracking-reading",
+      "path": "examples/advanced/mouse-tracking-reading/config.yaml",
+      "run": "potato start examples/advanced/mouse-tracking-reading/config.yaml -p 8000",
+      "task_name": "Read with the mouse"
     },
     {
       "annotation_types": [
@@ -3639,6 +3660,26 @@
       "path": "examples/audio/segment-questions/config.yaml",
       "run": "potato start examples/audio/segment-questions/config.yaml -p 8000",
       "task_name": "Interruptions in Consultations"
+    },
+    {
+      "annotation_types": [
+        "tap_along"
+      ],
+      "category": "audio",
+      "config_keys": [],
+      "data_files": [
+        "data/clips.jsonl"
+      ],
+      "description": "",
+      "dir": "examples/audio/tap-along",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "tap-along",
+      "path": "examples/audio/tap-along/config.yaml",
+      "run": "potato start examples/audio/tap-along/config.yaml -p 8000",
+      "task_name": "Tap along"
     },
     {
       "annotation_types": [

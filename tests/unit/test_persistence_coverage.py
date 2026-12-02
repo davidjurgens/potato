@@ -88,6 +88,8 @@ PERSISTENCE_TEST_MAP = {
     "error_span": "tests/selenium/test_error_span_ui.py",
     "record_audio": "tests/selenium/test_record_audio_ui.py",
     "click_reveal": "tests/selenium/test_click_reveal_ui.py",
+    "tap_along": "tests/selenium/test_tap_along_ui.py",
+    "cursor_reveal": "tests/selenium/test_cursor_reveal_ui.py",
     "card_sort": "tests/selenium/test_card_sort_ui.py",
     "conjoint": "tests/selenium/test_conjoint_ui.py",
     "trajectory_eval": "tests/playwright/test_trajectory_eval.py",

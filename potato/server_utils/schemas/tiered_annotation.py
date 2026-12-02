@@ -43,7 +43,7 @@ Example configuration:
 
 import json
 import logging
-from typing import Dict, Any, Tuple, List
+from typing import Dict, Any, Tuple, List, Optional
 
 from .identifier_utils import safe_generate_layout, escape_html_content, generate_layout_attributes
 
@@ -211,6 +211,13 @@ def _generate_tiered_annotation_layout_internal(
             <div class="tier-toolbar-center">
                 <div class="label-buttons-container" id="labels-{escape_html_content(schema_name)}">
                     <!-- Label buttons populated by JavaScript -->
+                </div>
+                <div class="tier-value-editor" id="value-{escape_html_content(schema_name)}" hidden>
+                    <label for="value-input-{escape_html_content(schema_name)}">Value</label>
+                    <input type="text" class="tier-value-input" id="value-input-{escape_html_content(schema_name)}"
+                           list="value-options-{escape_html_content(schema_name)}" autocomplete="off" disabled>
+                    <datalist id="value-options-{escape_html_content(schema_name)}"></datalist>
+                    <span class="tier-value-message" role="status" aria-live="polite"></span>
                 </div>
             </div>
 
@@ -402,6 +409,36 @@ def _process_tiers(tiers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
             if label_data["name"]:
                 tier_data["labels"].append(label_data)
+
+        # value_type: text -- each annotation's content is typed text (a
+        # gloss, a HamNoSys string), entered in a box for the selected
+        # annotation, with optional suggestions from a lexicon. Labels are
+        # optional; a text tier without them gets one, named after the tier,
+        # so the annotation still has a colour and a label to export.
+        value_type = tier.get("value_type", "label")
+        if value_type not in ("label", "text"):
+            raise ValueError(
+                f"Tier '{tier_data['name']}' has value_type: {value_type!r}; use label or text")
+        tier_data["value_type"] = value_type
+        suggestions = tier.get("suggestions")
+        if suggestions is not None:
+            if value_type != "text":
+                raise ValueError(f"Tier '{tier_data['name']}': suggestions need value_type: text")
+            if not isinstance(suggestions, list) or not all(
+                    isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in suggestions):
+                raise ValueError(f"Tier '{tier_data['name']}': suggestions must be a list of strings")
+            tier_data["suggestions"] = [str(v) for v in suggestions]
+        only = tier.get("suggestions_only", False)
+        if not isinstance(only, bool):
+            raise ValueError(f"Tier '{tier_data['name']}': suggestions_only must be true or false")
+        if only and not tier_data.get("suggestions"):
+            raise ValueError(f"Tier '{tier_data['name']}': suggestions_only needs a suggestions list")
+        tier_data["suggestions_only"] = only
+        if value_type == "text" and not tier_data["labels"]:
+            tier_data["labels"].append({
+                "name": tier_data["name"],
+                "color": DEFAULT_COLORS[color_index % len(DEFAULT_COLORS)]})
+            color_index += 1
 
         processed.append(tier_data)
 
@@ -599,3 +636,44 @@ def _generate_playback_controls(
 ''')
 
     return "\n".join(controls)
+
+
+#: The longest typed value a tier annotation keeps.
+MAX_VALUE_CHARS = 10000
+
+
+def answer_problem(scheme: Dict[str, Any], value: Any) -> Optional[str]:
+    """Why a saved tiered_annotation answer's typed values cannot be stored,
+    or None: a value must be text of at most ``MAX_VALUE_CHARS`` characters
+    without control characters, and on a ``suggestions_only`` tier one of
+    the tier's suggestions."""
+    import json as _json
+    import re as _re
+    try:
+        answer = _json.loads(value) if isinstance(value, str) else value
+    except ValueError:
+        return None          # not JSON: the widget's own format checks own it
+    annotations = answer.get("annotations") if isinstance(answer, dict) else None
+    if not isinstance(annotations, dict):
+        return None
+    try:
+        tiers = {t["name"]: t for t in _process_tiers(
+            [t for t in scheme.get("tiers") or [] if isinstance(t, dict)])}
+    except ValueError:
+        return None
+    control = _re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+    for tier_name, anns in annotations.items():
+        tier = tiers.get(tier_name, {})
+        for ann in anns if isinstance(anns, list) else []:
+            if not isinstance(ann, dict) or ann.get("value") in (None, ""):
+                continue
+            text = ann["value"]
+            if not isinstance(text, str):
+                return f"a value on tier '{tier_name}' must be text"
+            if len(text) > MAX_VALUE_CHARS:
+                return f"a value on tier '{tier_name}' is longer than {MAX_VALUE_CHARS} characters"
+            if control.search(text):
+                return f"a value on tier '{tier_name}' contains control characters"
+            if tier.get("suggestions_only") and text not in tier.get("suggestions", []):
+                return f"'{text}' is not one of the values tier '{tier_name}' allows"
+    return None

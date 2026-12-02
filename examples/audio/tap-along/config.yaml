@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# Beat and downbeat tapping: press Play, then tap the space bar on every beat
+# and d on every downbeat (the first beat of each bar) while the clip plays.
+# Each tap is stored with its time in the audio.
+#
+# Run from repository root:
+#   python potato/flask_server.py start examples/audio/tap-along/config.yaml -p 8000
+#
+# The clip is a 120 bpm click track with an accent every four beats. See
+# docs/annotation-types/multimedia/tap_along.md.
+
+annotation_task_name: "Tap along"
+
+data_files:
+  - data/clips.jsonl
+
+item_properties:
+  id_key: id
+  text_key: text
+
+task_dir: .
+output_annotation_dir: annotation_output
+media_directory: media
+
+user_config:
+  allow_all_users: true
+  users: []
+
+annotation_schemes:
+  - annotation_type: tap_along
+    name: beats
+    description: "Tap the space bar on every beat, and d on the first beat of each bar"
+    source_field: audio
+    tap_types:
+      - name: beat
+        key: space
+      - name: downbeat
+        key: d
+    min_taps: 4
+    label_requirement:
+      required: true

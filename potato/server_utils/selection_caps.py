@@ -200,33 +200,73 @@ def _message(scheme: Dict[str, Any], cap: int, count: int) -> str:
             f"selection{'s' if cap != 1 else ''}, and this save has {count}.")
 
 
-def refusal_for_complete_sets(per_schema: Dict[str, Dict[str, Any]],
-                              username: Optional[str] = None) -> Optional[str]:
-    """The refusal message for a save that sends each scheme's complete set,
-    or None when every capped scheme in it is within its cap.
+#: Types whose answer is a JSON value the page builds, checked on every save
+#: path by :func:`json_answer_problem`.
+JSON_ANSWER_TYPES = ("record_audio", "click_reveal", "tap_along", "cursor_reveal",
+                     "video_annotation", "tiered_annotation")
 
-    ``per_schema`` is ``{schema_name: {label_name: value}}``.
+#: The largest JSON answer of those types stored; a value is copied into the
+#: annotation history on every save.
+MAX_JSON_ANSWER_CHARS = 2_000_000
+
+
+def json_answer_problem(scheme: Dict[str, Any], labels: Dict[str, Any],
+                        username: Optional[str] = None,
+                        item_data: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    """Why one of a JSON-answer scheme's stored values cannot be kept, or
+    None. ``labels`` is ``{label_name: value}`` as the save would store it."""
+    kind = scheme.get("annotation_type")
+    for value in labels.values():
+        if value in (None, ""):
+            continue
+        if isinstance(value, str) and len(value) > MAX_JSON_ANSWER_CHARS:
+            return f"the answer is {len(value)} characters; at most {MAX_JSON_ANSWER_CHARS} are kept"
+        if kind == "record_audio":
+            from potato.recordings import answer_problem
+            problem = answer_problem(value, username or "")
+        elif kind == "tap_along":
+            from potato.server_utils.schemas.tap_along import answer_problem
+            problem = answer_problem(scheme, value)
+        elif kind == "cursor_reveal":
+            from potato.server_utils.schemas.cursor_reveal import answer_problem
+            problem = answer_problem(scheme, value, item_data)
+        elif kind == "click_reveal":
+            from potato.server_utils.schemas.click_reveal import answer_problem
+            problem = answer_problem(scheme, value)
+        elif kind == "video_annotation":
+            if not scheme.get("relations"):
+                continue
+            from potato.server_utils.schemas.track_relations import answer_problem
+            problem = answer_problem(scheme, value)
+        elif kind == "tiered_annotation":
+            from potato.server_utils.schemas.tiered_annotation import answer_problem
+            problem = answer_problem(scheme, value)
+        else:
+            problem = None
+        if problem:
+            return problem
+    return None
+
+
+def refusal_for_complete_sets(per_schema: Dict[str, Dict[str, Any]],
+                              username: Optional[str] = None,
+                              item_data: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    """The refusal message for a save that sends each scheme's complete set,
+    or None when every capped scheme in it is within its cap and every
+    JSON answer fits its scheme.
+
+    ``per_schema`` is ``{schema_name: {label_name: value}}``; ``item_data``
+    the item's fields, for checks against its text.
     """
     from potato.server_utils.schema_exclusivity import _find_scheme
     for schema_name, labels in per_schema.items():
         scheme = _find_scheme(schema_name, username)
-        # record_audio and click_reveal answers are JSON the page builds;
-        # anything else (another annotator's recording, a click outside the
-        # image, more clicks than max_clicks) is refused.
         if isinstance(labels, dict) and isinstance(scheme, dict) \
-                and scheme.get("annotation_type") in ("record_audio", "click_reveal"):
-            for value in labels.values():
-                if value in (None, ""):
-                    continue
-                if scheme["annotation_type"] == "record_audio":
-                    from potato.recordings import answer_problem
-                    problem = answer_problem(value, username or "")
-                else:
-                    from potato.server_utils.schemas.click_reveal import answer_problem
-                    problem = answer_problem(scheme, value)
-                if problem:
-                    logger.warning("Refused a save for '%s': %s", schema_name, problem)
-                    return f"'{schema_name}': {problem}"
+                and scheme.get("annotation_type") in JSON_ANSWER_TYPES:
+            problem = json_answer_problem(scheme, labels, username, item_data)
+            if problem:
+                logger.warning("Refused a save for '%s': %s", schema_name, problem)
+                return f"'{schema_name}': {problem}"
             continue
         if isinstance(labels, dict) and isinstance(scheme, dict) \
                 and scheme.get("annotation_type") == "ranking":

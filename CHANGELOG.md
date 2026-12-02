@@ -165,9 +165,37 @@ pip install --upgrade 'potato-annotation[mcp]'
   branching structures as nodes with a label, a radius and a parent. The new
   `swc` export writes each traced skeleton as an SWC file in the volume's
   units, and a label's `swc_type` sets its nodes' SWC structure type.
+- `tap_along`, a new annotation type. While a clip plays, each key press (or
+  tap on a button) is stored with its time in the audio, with a key per tap
+  type, such as `beat` on the space bar and `downbeat` on `d`.
+- `cursor_reveal`, a new annotation type for mouse-tracking reading. The text
+  is blurred except for the words near the pointer, and the pointer path is
+  stored with timestamps, the word under it and each word's dwell time.
+- `tiered_annotation` tiers with `value_type: text` hold typed text, such as
+  a gloss or a HamNoSys string, entered in a box for the selected
+  annotation. `suggestions` offers values from a lexicon, and with
+  `suggestions_only` the server refuses a save whose value is not one of
+  them.
+- An `event_annotation` argument with `multiple: true` takes several spans,
+  for a participant written in separate places. The event stores one
+  argument per span.
+- `video_annotation` tracking schemes take `relations`: predicates between
+  two tracks over a frame range, for scene graphs. A panel under the video
+  adds them, and they are saved with the tracks.
 
 ### Fixed
 
+- EAF and TextGrid exports wrote a tier value as stored. A number or list
+  value stopped the whole export with a TypeError, and a control character
+  made an EAF file that XML parsers reject. Values are now written as text
+  with those characters removed. A text tier's empty value exports empty
+  instead of the tier's name.
+- The one-input `/updateinstance` format (`schema`, `type: label`, `state`)
+  skipped the answer checks the other save formats run for `record_audio`
+  and `click_reveal`, so a recording another annotator owned or a click
+  outside the image was stored with 200. It now runs the same checks.
+- The `confidence` docs named `slider_min` and `slider_max`; the scheme reads
+  `min_value`, `max_value`, `step`, `left_label` and `right_label`.
 - `POST /submit_annotation` stored every bare value under the label
   `text_box`, whatever the scheme type. A bare value is an answer sent
   without a label (`{"pick": "C,A,B"}` rather than

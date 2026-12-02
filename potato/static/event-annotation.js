@@ -17,7 +17,7 @@ class EventAnnotationManager {
         this.currentEventType = null;
         this.currentEventConfig = null;
         this.triggerSpan = null;
-        this.arguments = {}; // Maps role -> span data
+        this.arguments = {}; // Maps role -> span data, or a list of spans for a `multiple` role
         this.currentRole = null;
 
         // DOM element references
@@ -347,29 +347,47 @@ class EventAnnotationManager {
             return;
         }
 
-        // Store argument
-        this.arguments[this.currentRole] = spanData;
+        // Store argument. A `multiple` role keeps a list and stays selected,
+        // so each further span clicked joins it; click the role again (or
+        // another one) to stop.
+        if (roleConfig && roleConfig.multiple) {
+            const list = this._argList(this.currentRole);
+            if (!list.some(s => s.id === spanData.id)) list.push(spanData);
+            this.arguments[this.currentRole] = list;
+        } else {
+            this.arguments[this.currentRole] = spanData;
+            this.currentRole = null;
+        }
         spanOverlay.classList.add('event-argument-selected');
-        this.currentRole = null;
         this.updateUI();
         this.checkCanCreate();
     }
 
+    /** The spans filling a role, as a list whatever the role's kind. */
+    _argList(role) {
+        const value = this.arguments[role];
+        if (!value) return [];
+        return Array.isArray(value) ? value : [value];
+    }
+
     selectRole(role) {
-        this.currentRole = role;
+        // Clicking the active role again ends adding spans to it.
+        this.currentRole = (this.currentRole === role) ? null : role;
         this.updateUI();
     }
 
-    removeArgument(role) {
-        // Find and unmark the span
-        const spanData = this.arguments[role];
-        if (spanData) {
+    /** Remove a role's span (the given one, or all of them). */
+    removeArgument(role, spanId) {
+        const remove = this._argList(role).filter(s => spanId === undefined || s.id === spanId);
+        for (const spanData of remove) {
             const overlay = document.querySelector(`[data-annotation-id="${CSS.escape(spanData.id)}"]`);
             if (overlay) {
                 overlay.classList.remove('event-argument-selected');
             }
         }
-        delete this.arguments[role];
+        const keep = this._argList(role).filter(s => !remove.includes(s));
+        if (keep.length && Array.isArray(this.arguments[role])) this.arguments[role] = keep;
+        else delete this.arguments[role];
         this.updateUI();
         this.checkCanCreate();
     }
@@ -378,7 +396,7 @@ class EventAnnotationManager {
         // Check if all required arguments are filled
         const args = this.currentEventConfig?.arguments || [];
         const requiredRoles = args.filter(a => a.required).map(a => a.role);
-        const filledRoles = Object.keys(this.arguments);
+        const filledRoles = Object.keys(this.arguments).filter(role => this._argList(role).length);
 
         const canCreate = this.triggerSpan &&
                          requiredRoles.every(role => filledRoles.includes(role));
@@ -411,11 +429,12 @@ class EventAnnotationManager {
             // stored below: the list is rendered before the span overlays are
             // restored, so looking the text up by span id at render time
             // returns null on every revisit and the row reads "intervention: ?".
-            arguments: Object.entries(this.arguments).map(([role, span]) => ({
-                role: role,
-                span_id: span.id,
-                text: span.text
-            })),
+            arguments: Object.keys(this.arguments).flatMap(role =>
+                this._argList(role).map(span => ({
+                    role: role,
+                    span_id: span.id,
+                    text: span.text
+                }))),
             properties: {
                 color: this.currentEventConfig?.color || '#dc2626',
                 trigger_text: this.triggerSpan.text,
@@ -889,7 +908,8 @@ class EventAnnotationManager {
             const role = arg.role;
             const required = arg.required;
             const entityTypes = arg.entity_types || [];
-            const filledSpan = this.arguments[role];
+            const filledSpans = this._argList(role);
+            const filledSpan = filledSpans[0];
             const isActive = this.currentRole === role;
 
             html += `<div class="event-argument-row ${filledSpan ? 'filled' : ''} ${isActive ? 'active' : ''}"
@@ -902,12 +922,17 @@ class EventAnnotationManager {
                 </div>`;
 
             if (filledSpan) {
-                html += `
+                for (const span of filledSpans) {
+                    html += `
                     <div class="event-argument-chip" style="--event-color: ${color}">
-                        <span class="argument-text">${this.escapeHtml(filledSpan.text)}</span>
-                        <span class="argument-label">${this.escapeHtml(filledSpan.label)}</span>
-                        <button class="argument-remove-btn" onclick="window.eventAnnotationManagers['${this.schemaName}'].removeArgument('${this.escapeHtml(role)}')">x</button>
+                        <span class="argument-text">${this.escapeHtml(span.text)}</span>
+                        <span class="argument-label">${this.escapeHtml(span.label)}</span>
+                        <button class="argument-remove-btn" data-role="${this.escapeHtml(role)}" data-span-id="${this.escapeHtml(span.id)}" aria-label="Remove ${this.escapeHtml(span.text)}">x</button>
                     </div>`;
+                }
+                if (arg.multiple && isActive) {
+                    html += `<span class="entity-type-hint">Click more spans for ${this.escapeHtml(role)}, then click the role to finish</span>`;
+                }
             } else if (entityTypes.length > 0) {
                 html += `<span class="entity-type-hint">(${entityTypes.join(', ')})</span>`;
             }
@@ -916,6 +941,9 @@ class EventAnnotationManager {
         }
 
         this.argumentsPanel.innerHTML = html;
+        this.argumentsPanel.querySelectorAll('.argument-remove-btn[data-role]').forEach(btn => {
+            btn.addEventListener('click', () => this.removeArgument(btn.dataset.role, btn.dataset.spanId));
+        });
     }
 
     updateEventList() {

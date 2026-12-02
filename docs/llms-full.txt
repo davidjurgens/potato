@@ -73,7 +73,7 @@ Generated, machine-checkable specs built from the running code — prefer these
 over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
-- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 83 annotation types and 31 display types
+- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 85 annotation types and 31 display types
 - [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 576 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
@@ -795,7 +795,7 @@ detectors or segmenters, and it does not serve models. See
 
 ## What annotation types does Potato support?
 
-83 schemes: radio/checkbox/Likert, span/NER, spans linking, coreference, ranking,
+85 schemes: radio/checkbox/Likert, span/NER, spans linking, coreference, ranking,
 best-worst scaling, pairwise/conjoint comparison, sliders, soft labels, rubric
 grids, and agent-specific schemes (trajectory eval, process-reward, code review).
 See the [Schema Gallery](annotation-types/schemas_and_templates.md).
@@ -1025,7 +1025,7 @@ Most annotation platforms report agreement as raw IoU, exact match, or percent a
 
 ### Breadth of Annotation Types
 
-Potato has 83 annotation schemas and 31 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
+Potato has 85 annotation schemas and 31 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
 
 ### AI and LLM Integration
 
@@ -1378,7 +1378,7 @@ AWS-integrated annotation with built-in active learning and workforce management
 
 | Feature Category | Potato |
 |-----------------|:---:|
-| Annotation schemas | 83 |
+| Annotation schemas | 85 |
 | Display types | 31 |
 | Export formats | 76 |
 | Import formats (16 CV, 6 text, 19 whole-project) | 41 |
@@ -1470,7 +1470,7 @@ See [Configuration Reference](../configuration/configuration.md) for all options
 
 ## Choosing an Annotation Type
 
-Potato has 83 annotation types. Start with the decision guide:
+Potato has 85 annotation types. Start with the decision guide:
 
 - **[Choosing the Right Annotation Type](../annotation-types/choosing_annotation_types.md)** - Interactive decision tree
 - **[Schema Gallery](../annotation-types/schemas_and_templates.md)** - Visual gallery of all types with examples
@@ -7566,6 +7566,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `constant_sum` | `labels` | `total_points`, `min_per_item`, `input_type` | Allocate a fixed budget of points across categories | `examples/classification/constant-sum/config.yaml` |
 | `context_attribution` | (none beyond name/description) | `turns_key`, `acts`, `linked_acts`, `hint` | Tag how each turn uses earlier context (used correctly / hallucinated / ignored) with links to the source turn | `examples/agent-traces/context-attribution/config.yaml` |
 | `coreference` | `span_schema` | `entity_types`, `allow_singletons`, `visual_display` | Coreference chain annotation for grouping mentions of the same entity | `examples/span/coreference/config.yaml` |
+| `cursor_reveal` | (none beyond name/description) | `source_field`, `radius`, `blur`, `sample_ms` | Cursor-contingent reading: text blurred except near the mouse, with the pointer path recorded (MoTR) | `examples/advanced/mouse-tracking-reading/config.yaml` |
 | `ego_network` | `stages` | `stage_layout`, `label_requirement` | Personal (ego) network: name generators, per-person questions, dyad census and a sociogram | `examples/advanced/ego-network/config.yaml` |
 | `emergent_behavior` | (none beyond name/description) | `steps_key`, `agent_key`, `behaviors`, `allow_note` | Cross-lane emergent-behavior tagging: mark turn-sets for collusion/groupthink/cascade/role-drift | `examples/agent-traces/emergent-behavior/config.yaml` |
 | `episode_annotation` | (none beyond name/description) | `source_field`, `episode_field`, `layers`, `phases`, `outcomes`, `failure_causes`, `reward_range`, `series_shown`, `max_lanes`, `min_phases`, `max_phases` | Embodied robot episode: synchronized video streams and time-series lanes with phase, outcome and dense-reward annotation | `examples/embodied/lerobot-episode/config.yaml` |
@@ -7614,6 +7615,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `spectrogram_annotation` | `labels` | `source_field`, `min_freq`, `max_freq`, `fft_size`, `colormap`, `height`, `min_boxes`, `max_boxes`, `instructions`, `label_requirement` | Time-frequency boxes drawn on a spectrogram of the item's audio (bioacoustics) | `examples/audio/bioacoustics-boxes/config.yaml` |
 | `speech_transcript` | (none beyond name/description) | `segments_key`, `audio_key`, `error_types`, `allow_correction`, `turns_key`, `speaker_key`, `text_key` | Aligned-transcript speech-error annotation: per-segment ASR/TTS error tags + correction | `examples/agent-traces/speech-transcript/config.yaml` |
 | `table_grid` | (none beyond name/description) | `image_key`, `rows_key`, `cols_key`, `default_rows`, `default_cols`, `roles` | Table-cell structure annotation: rows x cols grid + per-cell role (header/data/empty) | `examples/agent-traces/table-grid/config.yaml` |
+| `tap_along` | (none beyond name/description) | `source_field`, `tap_types`, `min_taps`, `allow_restart` | Tap-along: taps recorded with their audio time while a clip plays (beat and downbeat tapping) | `examples/audio/tap-along/config.yaml` |
 | `temporal_grounding` | (none beyond name/description) | `video_key`, `events_key`, `duration` | Video temporal grounding: mark gold event intervals with live IoU vs predicted | `examples/agent-traces/temporal-grounding/config.yaml` |
 | `text` | (none beyond name/description) | `label_requirement`, `placeholder`, `rows`, `labels`, `multiline`, `textarea`, `cols`, `min_chars`, `show_char_count`, `collapsible`, `target_schema`, `display_config`, `allow_paste` | Free-form text input | `examples/classification/text-box/config.yaml` |
 | `text_edit` | (none beyond name/description) | `source_field`, `show_diff`, `show_edit_distance`, `allow_reset` | Inline text editing with diff tracking for post-editing and correction tasks | `examples/classification/text-edit/config.yaml` |
@@ -7627,7 +7629,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `triage` | (none beyond name/description) | `accept_label`, `reject_label`, `skip_label`, `auto_advance`, `show_progress`, `accept_key`, `reject_key`, `skip_key` | Binary accept/reject triage for rapid data curation | `examples/advanced/triage/config.yaml` |
 | `vas` | (none beyond name/description) | `left_label`, `right_label`, `min_value`, `max_value`, `show_value`, `precision` | Continuous visual analog scale for fine-grained magnitude estimation | `examples/classification/vas/config.yaml` |
 | `video` | `video_path` | `autoplay`, `loop`, `muted`, `controls`, `custom_css`, `fallback_text`, `additional_sources` | Video player display | `examples/video/video-player/config.yaml` |
-| `video_annotation` | `labels` | `mode`, `segment_schemes`, `min_segments`, `max_segments`, `timeline_height`, `overview_height`, `zoom_enabled`, `playback_rate_control`, `frame_stepping`, `show_timecode`, `video_fps`, `tracking_options`, `ai_support`, `source_field`, `propagation`, `attributes`, `point_marks`, `point_fade_frames`, `speech_activity_key`, `description_fit` | Video annotation with temporal segments, frame classification, keyframes, and object tracking | `examples/video/video-frame-annotation/config.yaml` |
+| `video_annotation` | `labels` | `mode`, `segment_schemes`, `min_segments`, `max_segments`, `timeline_height`, `overview_height`, `zoom_enabled`, `playback_rate_control`, `frame_stepping`, `show_timecode`, `video_fps`, `tracking_options`, `ai_support`, `source_field`, `propagation`, `attributes`, `point_marks`, `point_fade_frames`, `speech_activity_key`, `description_fit`, `relations` | Video annotation with temporal segments, frame classification, keyframes, and object tracking | `examples/video/video-frame-annotation/config.yaml` |
 | `viewer_selection` | `viewer_field` | `labels`, `min_selections`, `max_selections`, `instructions`, `label_requirement` | Selection made in a viewer display (residues in a protein_structure, features and locus in a genome_locus), with optional labels | `examples/advanced/protein-binding-site/config.yaml` |
 | `voice_interaction` | (none beyond name/description) | `turns_key`, `audio_key`, `speaker_key`, `user_speakers`, `overlap_labels`, `rating_scale`, `text_key` | Voice/full-duplex turn-taking: dual-track timeline + barge-in/overlap classification | `examples/agent-traces/voice-interaction/config.yaml` |
 | `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
@@ -7692,7 +7694,7 @@ read them for any scheme, even where the annotation page does not show them.
 | `spectrogram_annotation` | `key_value` |
 | `triad_test` | `image`, `text` |
 | `video_annotation` | `key_value` |
-| `volume_annotation` | `dicom`, `key_value` |
+| `volume_annotation` | `dicom`, `key_value`, `swc_type` |
 
 Labels on `multirate`, `pairwise`, `pure_display`, `text` must be plain strings; a structured label there is refused.
 `geo_annotation`, `interval_label`, `viewer_selection` check their own label keys and refuse unknown ones.
@@ -11244,6 +11246,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `audio_annotation` | Audio segmentation and annotation with waveform visualization | [below](#10-audio-annotation-audio_annotation) | `examples/audio/audio-annotation/` |
 | `bws` | Best-Worst Scaling: select the best and worst item from a set | [below](#31-best-worst-scaling-bws) | `examples/classification/iterative-bws/` |
 | `click_reveal` | Click-to-reveal attention: the image starts blurred and each click shows a sharp circle, recorded with its position and time | [Click-to-reveal](multimedia/click_reveal.md) | `examples/image/click-reveal/` |
+| `cursor_reveal` | Mouse-tracking reading (MoTR): text blurred except near the pointer, with the pointer path and per-word reading time recorded | [Mouse-tracking reading](text/cursor_reveal.md) | `examples/advanced/mouse-tracking-reading/` |
 | `card_sort` | Drag-and-drop card sorting into predefined or user-created groups | [below](#21-card-sorting-card_sort) | `examples/classification/card-sort/` |
 | `free_list` | Free listing: the participant lists items in a domain, in order, with per-item timing; the export computes salience (Smith's S, CSI) | [Free list](survey/free_list.md) | `examples/advanced/cultural-domain/` |
 | `triad_test` | Triad test: pick the item most unlike the other two, with complete, balanced or sampled designs; the export builds the similarity matrix | [Triad test](survey/triad_test.md) | `examples/advanced/cultural-domain/` |
@@ -11294,6 +11297,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `range_slider` | Dual-thumb slider for selecting an acceptable range | [below](#37-range-slider-dual-thumb-range_slider) | `examples/classification/range-slider/` |
 | `ranking` | Drag-and-drop ranking of items by preference or relevance | [below](#36-ranking-drag-and-drop-ranking) | `examples/classification/ranking/` |
 | `record_audio` | Record a spoken clip for each item, listen back and record again; the clips can be exported as items for a rating task | [Recording audio](multimedia/record_audio.md) | `examples/audio/record-audio/` |
+| `tap_along` | Taps recorded with their audio time while a clip plays, with a key per tap type (beat and downbeat tapping) | [Tap-along](multimedia/tap_along.md) | `examples/audio/tap-along/` |
 | `region_caption` | Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions | [vlm grounding](../agent-evaluation/vlm_grounding.md) | `examples/image/region-captioning/` |
 | `rollout_evaluation` | World-model rollout evaluation: frame-locked video panels with temporal violation localization, preference and counterfactual plausibility | [world model eval](../agent-evaluation/world_model_eval.md) | `examples/agent-traces/world-model-rollouts/` |
 | `rubric_eval` | Multi-criteria rubric evaluation grid for LLM and text quality assessment | [below](#18-rubric-evaluation-rubric_eval) | `examples/classification/rubric-eval/` |
@@ -12703,7 +12707,7 @@ URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/choosing_
 
 # Choosing the Right Annotation Type
 
-Potato has 83 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
+Potato has 85 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
 
 ## Decision Flowchart
 
@@ -17605,6 +17609,83 @@ python potato/flask_server.py start examples/classification/error-span/config.ya
 
 ---
 
+<!-- source: docs/annotation-types/text/cursor_reveal.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/text/cursor_reveal/
+
+# Mouse-Tracking Reading
+
+The `cursor_reveal` scheme shows the item's text blurred except for the words
+near the mouse pointer. The reader moves the pointer along the line to read,
+and the pointer path is recorded with timestamps and the word under it. This
+is mouse tracking for reading (MoTR). MoTR measures reading times per word
+without an eye tracker.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: cursor_reveal
+    name: reading
+    description: "Move the mouse pointer along the sentence to read it"
+    radius: 40
+    blur: 4
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `source_field` | the configured `text_key` | Item field holding the text |
+| `radius` | `40` | How far from the pointer, in pixels, words on the pointer's line are shown sharp (5 to 400) |
+| `blur` | `4` | Blur of the other words, in pixels (0 to 40) |
+| `sample_ms` | `20` | Shortest interval between two recorded pointer samples, in milliseconds (5 to 1000) |
+
+The text is split into words at whitespace and shown as plain text. When the
+scheme reads the main text field, the page hides its usual sharp display of
+that text above the schemes, which would otherwise let the reader skip the
+blur. A scheme that reads another field with `source_field` leaves the main
+text on screen.
+
+## Reading
+
+Words on the pointer's line within `radius` pixels of it are shown sharp; the
+rest stay blurred. The reading is saved when the pointer leaves the text, and
+before the page saves for any other reason. On a return visit to the item,
+new samples are added to the stored ones and continue their timeline.
+
+The scheme needs a mouse or trackpad. A touch screen has no hover, and on a
+phone the text stays blurred.
+
+## What is stored
+
+```json
+{"reading": {"reading": "{\"words\": [\"The\", \"black\", \"cat\"], \"samples\": [[0, 0.02, 0.4, 0], [20, 0.05, 0.4, 0], [40, 0.11, 0.4, 1]], \"dwell\": [40, 20, 0]}"}}
+```
+
+- `words`: the text's words, in order.
+- `samples`: `[t, x, y, word]` each, where `t` is milliseconds since the text
+  was shown, `x` and `y` are the pointer's position as fractions of the text
+  box, and `word` is the index of the word under the pointer, or `-1`.
+- `dwell`: the total time, in milliseconds, the pointer spent on each word.
+
+From `samples` you can compute first-pass reading time, regressions (a later
+sample on an earlier word) and total reading time per word, as eye-tracking
+studies do with fixations. The server refuses samples out of time order,
+outside the text box, or naming a word the text does not have, and keeps at
+most 50,000 samples per item.
+
+## Example
+
+```bash
+python potato/flask_server.py start examples/advanced/mouse-tracking-reading/config.yaml -p 8000
+```
+
+## Related
+
+- [Click-to-Reveal Images](../multimedia/click_reveal.md): the same idea for an image, driven by clicks
+- [Text Annotation](text_annotation.md)
+
+
+---
+
 <!-- source: docs/annotation-types/text/text_edit.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/text/text_edit/
 
@@ -18129,6 +18210,7 @@ Each argument defines:
 | `role` | string | Yes | Semantic role name (e.g., "attacker", "target") |
 | `entity_types` | list | No | Span labels allowed for this role (empty = any span) |
 | `required` | boolean | No | Whether this argument must be filled (default: false) |
+| `multiple` | boolean | No | Whether the role takes several spans, for a participant written in separate places (default: false) |
 
 !!! warning "These names must match the span schema"
     `trigger_labels` and `entity_types` name labels in the scheme `span_schema`
@@ -18155,6 +18237,13 @@ visual_display:
 3. **Select trigger**: Click on a span to set it as the event trigger. If `trigger_labels` is configured, only spans with matching labels can be selected.
 
 4. **Assign arguments**: For each argument role, click the role button to activate it, then click on a span to assign it to that role. Required arguments must be filled before the event can be created.
+
+   A role with `multiple: true` stays active after a span is assigned, and
+   each further span clicked joins it. Click the role again, or another role, to
+   stop. Each span shows as its own chip with its own remove button, and the
+   saved event has one argument per span, all with the same `role`. Use this
+   when a participant is written in separate places, such as an obligation
+   whose actor is "the operator" in one clause and "the importer" in the next.
 
 5. **Create event**: Once all required arguments are filled, click "Create Event" to save the event.
 
@@ -20597,6 +20686,88 @@ study's output.
 
 ---
 
+<!-- source: docs/annotation-types/multimedia/tap_along.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/multimedia/tap_along/
+
+# Tap-Along
+
+The `tap_along` scheme records taps in time with audio as it plays. The
+annotator presses Play and taps a key, or a button on a touch screen, along
+with the music. Each tap is stored with its time in the audio. Beat and
+downbeat tapping studies use it, with a separate key for each kind of tap.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: tap_along
+    name: beats
+    description: "Tap the space bar on every beat, and d on the first beat of each bar"
+    source_field: audio
+    tap_types:
+      - name: beat
+        key: space
+      - name: downbeat
+        key: d
+    min_taps: 4
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `source_field` | `audio` | Item field holding the audio URL: an `http`/`https` URL, a path rooted at `/`, or a file name under `media_directory` |
+| `tap_types` | one type, `tap`, on the space bar | The kinds of tap, each `{name, key}`. A key is one character, `space` or `enter`, and each type needs its own key |
+| `min_taps` | `0` | Taps needed before the scheme counts as answered |
+| `allow_restart` | `true` | Whether **Start over** clears the taps |
+
+## Tapping
+
+1. Press **Play and tap**. The clip plays from the start.
+2. Press a tap type's key, or press its button, in time with the audio. A tap
+   is taken when the key goes down; holding the key does not repeat it. Keys
+   pressed while nothing plays are not taps.
+3. When the clip ends (or **Stop** is pressed), the taps are saved and drawn
+   on a strip under the buttons, one row per tap type.
+
+**Play again** adds taps to the same list, for protocols where the listener
+taps along again on a second hearing. **Start over** clears them.
+
+While a clip plays, the tap keys reach only this scheme. The page's own
+keyboard shortcuts and the space bar's scrolling do not see them.
+
+## What is stored
+
+```json
+{"beats": {"taps": "{\"taps\": [{\"t\": 0.512, \"type\": \"downbeat\"}, {\"t\": 1.004, \"type\": \"beat\"}], \"duration\": 6.0, \"plays\": 1}"}}
+```
+
+`t` is the audio's playback position in seconds when the key went down,
+`duration` the clip's length and `plays` how many times the clip was
+started. The server refuses a saved answer with a tap type the scheme does
+not have, a negative time, a tap after the end of the clip, or fewer than
+`min_taps` taps.
+
+Taps are timed against the audio element's position. Browsers report it to
+the millisecond but update it in steps of a few milliseconds that depend on
+the browser and the audio output. Output latency (Bluetooth
+headphones in particular) also delays what the listener hears. For timing
+studies, ask annotators to use wired headphones and measure the offset with a
+calibration clip.
+
+## Example
+
+```bash
+python potato/flask_server.py start examples/audio/tap-along/config.yaml -p 8000
+```
+
+## Related
+
+- [Recording Audio](record_audio.md): record a spoken clip per item
+- [Listening Tests](listening_tests.md): MUSHRA and P.808 ratings of audio clips
+- [Audio Annotation](audio_annotation.md): segment and label existing audio
+
+
+---
+
 <!-- source: docs/annotation-types/multimedia/spectrogram_annotation.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/multimedia/spectrogram_annotation/
 
@@ -21131,6 +21302,7 @@ Then open http://localhost:8000 in your browser.
 | `point_fade_frames` | integer | `5` | Frames before and after its own on which a point stays drawn, fading out |
 | `speech_activity_key` | string | none | Item field holding `[[start, end], ...]` speech regions in seconds, drawn as shaded bands on the timeline. `segment` and `combined` mode. See [Audio description](#audio-description) |
 | `description_fit` | mapping | none | Compares how long a segment's description takes to say with how long the segment lasts. See [Audio description](#audio-description) |
+| `relations` | list | none | Predicates between two tracks over a frame range, for scene graphs. `tracking` and `combined` mode. See [Relations between tracks](#relations-between-tracks) |
 | `timeline_height` | integer | `70` | Height of timeline in pixels |
 | `overview_height` | integer | `40` | Height of overview bar in pixels |
 | `zoom_enabled` | boolean | `true` | Enable timeline zoom controls |
@@ -21421,6 +21593,48 @@ for line in open("export/annotations.jsonl"):
         print(row["instance_id"], track["label"], track["attributes"],
               [kf["bboxNorm"] for kf in track["keyframes"].values()])
 ```
+
+### Relations between tracks
+
+A scene graph records which object acts on which, and when. For example, a
+grasper retracts the gallbladder from frame 120 to frame 310. Declare the
+relations on a tracking scheme.
+
+```yaml
+annotation_schemes:
+  - annotation_type: video_annotation
+    name: scene
+    description: Track each tool and structure, then relate them
+    mode: tracking
+    labels: [grasper, hook, gallbladder, cystic_duct]
+    relations:
+      - name: retracts
+        subject_labels: [grasper]          # omit to allow any track
+        object_labels: [gallbladder]
+      - name: dissects
+        subject_labels: [hook]
+```
+
+A **Relations between tracks** panel appears under the video. Choose the
+subject track, the relation and the object track; the track lists offer only
+tracks whose label the relation allows, named by label and place (`grasper 1`,
+`grasper 2`). The frame range starts and ends at the current frame; **Now**
+sets either end to the frame on screen. **Add relation** adds it to the list,
+where a click on a relation jumps to its first frame and × removes it.
+
+Each relation is stored in the scheme's answer next to the tracks:
+
+```json
+{"tracks": {"track_k3_1": {"label": "grasper", "...": "..."}, "track_k3_2": {"label": "gallbladder", "...": "..."}},
+ "relations": [{"id": "rel_9a_1", "subject": "track_k3_1", "predicate": "retracts",
+                "object": "track_k3_2", "start_frame": 120, "end_frame": 310}]}
+```
+
+The server refuses a relation that names a relation the scheme does not
+declare, a track the answer does not have, the same track on both sides, or a
+start frame after its end frame. Relations travel in the native JSON export;
+the MOT and other track formats leave them out, and agreement does not score
+them.
 
 ### Combined Mode (`combined`)
 
@@ -22144,6 +22358,9 @@ Each tier in the `tiers` list can have:
 | `description` | string | No | Tier description/tooltip |
 | `labels` | list | No | Available annotation labels |
 | `linguistic_type` | string | No | ELAN linguistic type (for export) |
+| `value_type` | string | No | `label` (default) or `text`: each annotation's content is typed text. See [Text Tiers](#text-tiers) |
+| `suggestions` | list | No | Values offered as the annotator types, on a `text` tier |
+| `suggestions_only` | boolean | No | On a `text` tier, refuse a value that is not in `suggestions` (default: false) |
 
 ### Label Definition
 
@@ -22171,6 +22388,33 @@ A point's `start_time` and `end_time` are the same. `potato import` turns a
 TextGrid point tier into a `point: true` tier, and the `textgrid` export writes
 it back as one. EAF has no point tiers, so the `eaf` export writes each point as
 an annotation that starts and ends on one time slot and says so in its warnings.
+
+## Text Tiers
+
+Some tiers hold free text rather than one of a few labels. Examples are a
+gloss, a transcription, and a HamNoSys string for a sign. For such a tier,
+set `value_type: text`.
+
+```yaml
+tiers:
+  - name: gloss
+    value_type: text
+    suggestions: [HOUSE, GO, WHERE]      # a lexicon to choose from
+    suggestions_only: true
+  - name: hamnosys
+    value_type: text
+```
+
+Draw an annotation on a text tier as on any tier. A **Value** box under the
+label buttons is enabled for the selected annotation of the active tier, and a
+new annotation is selected with the box focused. Type the value and press
+Enter. The timeline and the annotation list show the value. The box offers the
+tier's `suggestions` as the annotator types; with `suggestions_only: true` a
+value outside them is refused with a message, and the stored value stays.
+
+A text tier needs no `labels`. Without them, its annotations get one label
+named after the tier. The value is stored in each annotation's `value`, which
+the EAF and TextGrid exports write as the annotation's text.
 
 ## Constraint Types
 
@@ -28608,9 +28852,11 @@ The confidence schema is a lightweight add-on: it contributes a single additiona
 | `scale_type` | `"likert"` | Rating input type: `likert` or `slider` |
 | `scale_points` | `5` | Number of Likert points (ignored when `scale_type` is `slider`) |
 | `labels` | see below | Label text for Likert options (auto-generated if omitted) |
-| `slider_min` | `0` | Minimum value for slider mode |
-| `slider_max` | `100` | Maximum value for slider mode |
+| `min_value` | `0` | Minimum value for slider mode |
+| `max_value` | `100` | Maximum value for slider mode |
 | `step` | `1` | Step increment for slider mode |
+| `left_label` | `"Not confident"` | Text at the slider's left end |
+| `right_label` | `"Very confident"` | Text at the slider's right end |
 | `label_requirement.required` | `false` | Require a confidence rating before proceeding |
 
 Default Likert labels (5-point):
@@ -78908,7 +79154,7 @@ Validates a task `config.yaml` before you ever start the server. It is generated
 from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
-It currently covers **185 top-level config keys**, **83 annotation types**, and
+It currently covers **185 top-level config keys**, **85 annotation types**, and
 **31 display types**.
 
 ### Editor validation
@@ -79003,7 +79249,7 @@ Most endpoints are session-authenticated: `POST /auth` with `username` and
 
 ## Examples catalog
 
-A derived index of the **267 example projects** in the repository, across 18
+A derived index of the **269 example projects** in the repository, across 18
 categories. Each entry records the annotation types and display types the config
 uses, the subsystems it switches on, whether it ships data and a README, and the
 command that runs it.

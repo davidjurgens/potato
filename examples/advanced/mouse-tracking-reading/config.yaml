@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# Mouse tracking for reading (MoTR): each sentence is blurred except near the
+# mouse pointer, so the reader moves the pointer along the line to read it.
+# The pointer path is stored with timestamps and the word under it, which
+# gives reading times per word without an eye tracker. A question after each
+# sentence asks how well it was understood.
+#
+# Run from repository root:
+#   python potato/flask_server.py start examples/advanced/mouse-tracking-reading/config.yaml -p 8000
+#
+# See docs/annotation-types/text/cursor_reveal.md.
+
+annotation_task_name: "Read with the mouse"
+
+data_files:
+  - data/sentences.jsonl
+
+item_properties:
+  id_key: id
+  text_key: text
+
+task_dir: .
+output_annotation_dir: annotation_output
+
+user_config:
+  allow_all_users: true
+  users: []
+
+annotation_schemes:
+  - annotation_type: cursor_reveal
+    name: reading
+    description: "Move the mouse pointer along the sentence to read it"
+    radius: 40
+    blur: 4
+    label_requirement:
+      required: true
+
+  - annotation_type: radio
+    name: comprehension
+    description: "How well did you understand the sentence?"
+    labels: ["Fully", "Partly", "Not at all"]

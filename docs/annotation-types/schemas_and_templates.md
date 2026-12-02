@@ -56,6 +56,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `audio_annotation` | Audio segmentation and annotation with waveform visualization | [below](#10-audio-annotation-audio_annotation) | `examples/audio/audio-annotation/` |
 | `bws` | Best-Worst Scaling: select the best and worst item from a set | [below](#31-best-worst-scaling-bws) | `examples/classification/iterative-bws/` |
 | `click_reveal` | Click-to-reveal attention: the image starts blurred and each click shows a sharp circle, recorded with its position and time | [Click-to-reveal](multimedia/click_reveal.md) | `examples/image/click-reveal/` |
+| `cursor_reveal` | Mouse-tracking reading (MoTR): text blurred except near the pointer, with the pointer path and per-word reading time recorded | [Mouse-tracking reading](text/cursor_reveal.md) | `examples/advanced/mouse-tracking-reading/` |
 | `card_sort` | Drag-and-drop card sorting into predefined or user-created groups | [below](#21-card-sorting-card_sort) | `examples/classification/card-sort/` |
 | `free_list` | Free listing: the participant lists items in a domain, in order, with per-item timing; the export computes salience (Smith's S, CSI) | [Free list](survey/free_list.md) | `examples/advanced/cultural-domain/` |
 | `triad_test` | Triad test: pick the item most unlike the other two, with complete, balanced or sampled designs; the export builds the similarity matrix | [Triad test](survey/triad_test.md) | `examples/advanced/cultural-domain/` |
@@ -106,6 +107,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `range_slider` | Dual-thumb slider for selecting an acceptable range | [below](#37-range-slider-dual-thumb-range_slider) | `examples/classification/range-slider/` |
 | `ranking` | Drag-and-drop ranking of items by preference or relevance | [below](#36-ranking-drag-and-drop-ranking) | `examples/classification/ranking/` |
 | `record_audio` | Record a spoken clip for each item, listen back and record again; the clips can be exported as items for a rating task | [Recording audio](multimedia/record_audio.md) | `examples/audio/record-audio/` |
+| `tap_along` | Taps recorded with their audio time while a clip plays, with a key per tap type (beat and downbeat tapping) | [Tap-along](multimedia/tap_along.md) | `examples/audio/tap-along/` |
 | `region_caption` | Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions | [vlm grounding](../agent-evaluation/vlm_grounding.md) | `examples/image/region-captioning/` |
 | `rollout_evaluation` | World-model rollout evaluation: frame-locked video panels with temporal violation localization, preference and counterfactual plausibility | [world model eval](../agent-evaluation/world_model_eval.md) | `examples/agent-traces/world-model-rollouts/` |
 | `rubric_eval` | Multi-criteria rubric evaluation grid for LLM and text quality assessment | [below](#18-rubric-evaluation-rubric_eval) | `examples/classification/rubric-eval/` |

@@ -119,3 +119,14 @@ def test_users_whose_names_clean_alike_get_separate_files():
         assert len(set(result.files_written)) == 2
     finally:
         cleanup_test_directory(tmp)
+
+
+def test_swc_type_is_a_known_label_key(caplog):
+    """validate --strict failed on every warning, and the documented key
+    drew one: LABEL_FIELDS omitted it."""
+    from potato.server_utils.config_module import _check_label_keys
+    _check_label_keys(dict(SCHEME), "volume_annotation", "annotation_schemes[0]")
+    assert caplog.text == ""
+    _check_label_keys(dict(SCHEME, labels=[{"name": "soma", "swc_typ": 1}]),
+                      "volume_annotation", "annotation_schemes[0]")
+    assert "swc_typ" in caplog.text           # a misspelling still warns

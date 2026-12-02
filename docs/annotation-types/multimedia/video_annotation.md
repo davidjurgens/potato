@@ -97,6 +97,7 @@ Then open http://localhost:8000 in your browser.
 | `point_fade_frames` | integer | `5` | Frames before and after its own on which a point stays drawn, fading out |
 | `speech_activity_key` | string | none | Item field holding `[[start, end], ...]` speech regions in seconds, drawn as shaded bands on the timeline. `segment` and `combined` mode. See [Audio description](#audio-description) |
 | `description_fit` | mapping | none | Compares how long a segment's description takes to say with how long the segment lasts. See [Audio description](#audio-description) |
+| `relations` | list | none | Predicates between two tracks over a frame range, for scene graphs. `tracking` and `combined` mode. See [Relations between tracks](#relations-between-tracks) |
 | `timeline_height` | integer | `70` | Height of timeline in pixels |
 | `overview_height` | integer | `40` | Height of overview bar in pixels |
 | `zoom_enabled` | boolean | `true` | Enable timeline zoom controls |
@@ -387,6 +388,48 @@ for line in open("export/annotations.jsonl"):
         print(row["instance_id"], track["label"], track["attributes"],
               [kf["bboxNorm"] for kf in track["keyframes"].values()])
 ```
+
+### Relations between tracks
+
+A scene graph records which object acts on which, and when. For example, a
+grasper retracts the gallbladder from frame 120 to frame 310. Declare the
+relations on a tracking scheme.
+
+```yaml
+annotation_schemes:
+  - annotation_type: video_annotation
+    name: scene
+    description: Track each tool and structure, then relate them
+    mode: tracking
+    labels: [grasper, hook, gallbladder, cystic_duct]
+    relations:
+      - name: retracts
+        subject_labels: [grasper]          # omit to allow any track
+        object_labels: [gallbladder]
+      - name: dissects
+        subject_labels: [hook]
+```
+
+A **Relations between tracks** panel appears under the video. Choose the
+subject track, the relation and the object track; the track lists offer only
+tracks whose label the relation allows, named by label and place (`grasper 1`,
+`grasper 2`). The frame range starts and ends at the current frame; **Now**
+sets either end to the frame on screen. **Add relation** adds it to the list,
+where a click on a relation jumps to its first frame and × removes it.
+
+Each relation is stored in the scheme's answer next to the tracks:
+
+```json
+{"tracks": {"track_k3_1": {"label": "grasper", "...": "..."}, "track_k3_2": {"label": "gallbladder", "...": "..."}},
+ "relations": [{"id": "rel_9a_1", "subject": "track_k3_1", "predicate": "retracts",
+                "object": "track_k3_2", "start_frame": 120, "end_frame": 310}]}
+```
+
+The server refuses a relation that names a relation the scheme does not
+declare, a track the answer does not have, the same track on both sides, or a
+start frame after its end frame. Relations travel in the native JSON export;
+the MOT and other track formats leave them out, and agreement does not score
+them.
 
 ### Combined Mode (`combined`)
 

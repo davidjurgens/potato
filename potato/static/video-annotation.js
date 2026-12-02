@@ -1508,7 +1508,10 @@ class VideoAnnotationManager {
             // the tracker existed (or when it never loads) the tracks that
             // came with the item are kept, so a save cannot drop them.
             tracks: this.trackingManager ? this.trackingManager.getTrackingData()
-                                         : (this.loadedTracks || {})
+                                         : (this.loadedTracks || {}),
+            // Relations between two tracks (track-relations.js), without any
+            // whose track has been deleted.
+            relations: this._liveRelations()
         };
 
         // Always log save operations for debugging
@@ -1710,6 +1713,8 @@ class VideoAnnotationManager {
         if (data.tracking && typeof data.tracking === 'object') {
             this.trackingData = data.tracking;
         }
+        this.relations = Array.isArray(data.relations) ? data.relations : [];
+        if (this.relationsPanel) this.relationsPanel.render();
         // Object tracks, handed to TrackingUIManager when it starts.
         if (data.tracks && typeof data.tracks === 'object') {
             this.loadedTracks = data.tracks;
@@ -1920,6 +1925,24 @@ class VideoAnnotationManager {
         return true;
     }
 
+    /**
+     * The relations whose subject and object tracks still exist. Deleting a
+     * track drops its relations here, and the panel redraws, so a save never
+     * names a track the answer no longer has.
+     */
+    _liveRelations() {
+        const relations = this.relations || [];
+        if (!relations.length) return relations;
+        const tracks = this.trackingManager ? this.trackingManager.getTrackingData()
+                                            : (this.loadedTracks || {});
+        const live = relations.filter(r => tracks && tracks[r.subject] && tracks[r.object]);
+        if (live.length !== relations.length) {
+            this.relations = live;
+            if (this.relationsPanel) this.relationsPanel.render();
+        }
+        return live;
+    }
+
     serialize() {
         return {
             video_metadata: this.videoMetadata,
@@ -1931,7 +1954,10 @@ class VideoAnnotationManager {
             // the tracker existed (or when it never loads) the tracks that
             // came with the item are kept, so a save cannot drop them.
             tracks: this.trackingManager ? this.trackingManager.getTrackingData()
-                                         : (this.loadedTracks || {})
+                                         : (this.loadedTracks || {}),
+            // Relations between two tracks (track-relations.js), without any
+            // whose track has been deleted.
+            relations: this._liveRelations()
         };
     }
 

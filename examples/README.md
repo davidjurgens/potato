@@ -216,10 +216,10 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 267 examples, generated from the configs themselves.
+All 269 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
-### advanced/ (80)
+### advanced/ (81)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -270,6 +270,7 @@ The `Types` column lists the annotation types each one uses.
 | [`maze-task/`](advanced/maze-task/) | Maze task | `pure_display` |
 | [`mcp-agent-annotator/`](advanced/mcp-agent-annotator/) | Product Review Sentiment (MCP agent demo) | `multiselect`, `radio` |
 | [`memos-example/`](advanced/memos-example/) | Memos Example | `radio`, `span` |
+| [`mouse-tracking-reading/`](advanced/mouse-tracking-reading/) | Read with the mouse | `cursor_reveal`, `radio` |
 | [`mturk-example/`](advanced/mturk-example/) | MTurk Annotation Task | `radio` |
 | [`multi-document-events/`](advanced/multi-document-events/) | Cross-Document Disaster Events | `multi_document_event` |
 | [`multi-modal/`](advanced/multi-modal/) | Video + Transcript Analysis | `radio`, `span` |
@@ -386,7 +387,7 @@ The `Types` column lists the annotation types each one uses.
 | [`ollama-ai-demo/`](ai-assisted/ollama-ai-demo/) | AI-Assisted Product Review Analysis | `radio` |
 | [`span-ai-keywords-demo/`](ai-assisted/span-ai-keywords-demo/) | Span Annotation with AI & Admin Keywords | `span` |
 
-### audio/ (12)
+### audio/ (13)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -400,6 +401,7 @@ The `Types` column lists the annotation types each one uses.
 | [`listening-test-p808/`](audio/listening-test-p808/) | Speech quality (ACR) | `listening_test` |
 | [`record-audio/`](audio/record-audio/) | Say it in context | `record_audio` |
 | [`segment-questions/`](audio/segment-questions/) | Interruptions in Consultations | `audio_annotation` |
+| [`tap-along/`](audio/tap-along/) | Tap along | `tap_along` |
 | [`tiered-annotation/`](audio/tiered-annotation/) | Tiered Annotation Example | `tiered_annotation` |
 | [`transcript-formats/`](audio/transcript-formats/) | Transcript Formats | `radio`, `span` |
 

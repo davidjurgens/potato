@@ -326,6 +326,16 @@ def _generate_video_annotation_layout_internal(annotation_scheme: Dict[str, Any]
             f"annotation_schemes[{schema_name}].attributes: attributes belong to object "
             f"tracks, so they need mode 'tracking' or 'combined' (got {mode!r})")
 
+    # Relations between two tracks (scene graphs), tracking modes only.
+    from .track_relations import normalize_relations
+    relations = normalize_relations(annotation_scheme.get("relations"),
+                                    [label["name"] for label in labels],
+                                    f"annotation_schemes[{schema_name}]")
+    if relations and mode not in ("tracking", "combined"):
+        raise ValueError(
+            f"annotation_schemes[{schema_name}].relations: relations join object tracks, "
+            f"so they need mode 'tracking' or 'combined' (got {mode!r})")
+
     # Build config object for JavaScript
     js_config = {
         "schemaName": schema_name,
@@ -347,6 +357,7 @@ def _generate_video_annotation_layout_internal(annotation_scheme: Dict[str, Any]
         "aiFeatures": ai_support.get("features", {}) if ai_enabled else {},
         "sourceField": source_field,
         "attributes": attributes,
+        "relations": relations,
         "pointMarks": extras["point_marks"],
         "pointFadeFrames": extras["point_fade_frames"],
         "trackingTools": extras["tracking_tools"],
@@ -985,6 +996,10 @@ def _generate_html(
 
                                 // Store reference on manager
                                 manager.trackingManager = trackingManager;
+                                // Relations between tracks (scene graphs).
+                                if (config.relations && config.relations.length && window.TrackRelations) {{
+                                    window.TrackRelations.attach(manager, container, config.relations);
+                                }}
                                 // Frame and keyframe points share this canvas;
                                 // the tracker clears it, so they draw after it.
                                 if (manager.pointMarks) {{

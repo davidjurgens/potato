@@ -110,7 +110,8 @@ LABEL_FIELDS = {
     "span": frozenset({"key_value", "tooltip_file", "abbreviation"}) | _LABEL_DISPLAY_FIELDS,
     # label_id and supercategory: export/cv_utils.py (COCO categories).
     "image_annotation": frozenset({"key_value", "label_id", "supercategory"}),
-    "volume_annotation": frozenset({"key_value", "dicom"}),
+    # swc_type: volume_annotation._labels and export/swc_exporter.py (skeleton nodes).
+    "volume_annotation": frozenset({"key_value", "dicom", "swc_type"}),
     "audio_annotation": frozenset({"key_value"}),
     "video_annotation": frozenset({"key_value"}),
     "spectrogram_annotation": frozenset({"key_value"}),
@@ -462,6 +463,8 @@ def _register_builtin_schemas():
     from .error_span import generate_error_span_layout
     from .record_audio import generate_record_audio_layout
     from .click_reveal import generate_click_reveal_layout
+    from .tap_along import generate_tap_along_layout
+    from .cursor_reveal import generate_cursor_reveal_layout
     from .card_sort import generate_card_sort_layout
     from .conjoint import generate_conjoint_layout
     from .trajectory_eval import generate_trajectory_eval_layout
@@ -832,7 +835,7 @@ def _register_builtin_schemas():
             # generator raises without it -- so declaring it optional meant
             # `validate --strict` passed a config that could not render.
             required_fields=["name", "description", "labels"],
-            optional_fields=["mode", "segment_schemes", "min_segments", "max_segments", "timeline_height", "overview_height", "zoom_enabled", "playback_rate_control", "frame_stepping", "show_timecode", "video_fps", "tracking_options", "ai_support", "source_field", "propagation", "attributes", "point_marks", "point_fade_frames", "speech_activity_key", "description_fit"],
+            optional_fields=["mode", "segment_schemes", "min_segments", "max_segments", "timeline_height", "overview_height", "zoom_enabled", "playback_rate_control", "frame_stepping", "show_timecode", "video_fps", "tracking_options", "ai_support", "source_field", "propagation", "attributes", "point_marks", "point_fade_frames", "speech_activity_key", "description_fit", "relations"],
             supports_keybindings=True,
             description="Video annotation with temporal segments, frame classification, keyframes, and object tracking"
         ),
@@ -1026,6 +1029,22 @@ def _register_builtin_schemas():
             optional_fields=["max_seconds", "min_seconds", "allow_rerecord"],
             supports_keybindings=False,
             description="Record a spoken clip per item, listen back and record again"
+        ),
+        SchemaDefinition(
+            name="cursor_reveal",
+            generator=generate_cursor_reveal_layout,
+            required_fields=["name", "description"],
+            optional_fields=["source_field", "radius", "blur", "sample_ms"],
+            supports_keybindings=False,
+            description="Cursor-contingent reading: text blurred except near the mouse, with the pointer path recorded (MoTR)"
+        ),
+        SchemaDefinition(
+            name="tap_along",
+            generator=generate_tap_along_layout,
+            required_fields=["name", "description"],
+            optional_fields=["source_field", "tap_types", "min_taps", "allow_restart"],
+            supports_keybindings=False,
+            description="Tap-along: taps recorded with their audio time while a clip plays (beat and downbeat tapping)"
         ),
         SchemaDefinition(
             name="click_reveal",

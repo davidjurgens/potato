@@ -32,9 +32,11 @@ The confidence schema is a lightweight add-on: it contributes a single additiona
 | `scale_type` | `"likert"` | Rating input type: `likert` or `slider` |
 | `scale_points` | `5` | Number of Likert points (ignored when `scale_type` is `slider`) |
 | `labels` | see below | Label text for Likert options (auto-generated if omitted) |
-| `slider_min` | `0` | Minimum value for slider mode |
-| `slider_max` | `100` | Maximum value for slider mode |
+| `min_value` | `0` | Minimum value for slider mode |
+| `max_value` | `100` | Maximum value for slider mode |
 | `step` | `1` | Step increment for slider mode |
+| `left_label` | `"Not confident"` | Text at the slider's left end |
+| `right_label` | `"Very confident"` | Text at the slider's right end |
 | `label_requirement.required` | `false` | Require a confidence rating before proceeding |
 
 Default Likert labels (5-point):

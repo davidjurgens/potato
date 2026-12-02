@@ -4418,6 +4418,11 @@ def _validate_event_annotation_labels(config_data: Dict[str, Any]) -> None:
             for argument in event_type.get('arguments') or []:
                 if not isinstance(argument, dict):
                     continue
+                if 'multiple' in argument and not isinstance(argument['multiple'], bool):
+                    raise ConfigValidationError(
+                        f"event_annotation scheme '{scheme.get('name', '<unnamed>')}', "
+                        f"event type '{type_name}', argument "
+                        f"'{argument.get('role', '<unnamed>')}': multiple must be true or false")
                 unknown = [
                     label for label in (argument.get('entity_types') or [])
                     if isinstance(label, str) and label not in available
@@ -5621,6 +5626,19 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
         if mode not in valid_modes:
             raise ConfigValidationError(f"{path}.mode must be one of: {valid_modes}")
 
+        # relations: predicates between two tracks (scene graphs).
+        if scheme.get('relations') is not None:
+            from potato.server_utils.schemas.track_relations import normalize_relations
+            label_names = [l if isinstance(l, str) else (l or {}).get('name')
+                           for l in scheme.get('labels') or []]
+            try:
+                normalize_relations(scheme['relations'], [str(n) for n in label_names], path)
+            except ValueError as e:
+                raise ConfigValidationError(str(e))
+            if mode not in ('tracking', 'combined'):
+                raise ConfigValidationError(
+                    f"{path}.relations join object tracks, so they need mode tracking or combined")
+
         # Validate labels for segment/frame/keyframe/combined modes
         if mode in ['segment', 'frame', 'keyframe', 'combined']:
             if 'labels' not in scheme:
@@ -5718,6 +5736,13 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
                 raise ConfigValidationError(
                     f"{tier_path} is a point tier, so it must be independent: a point has "
                     f"no duration to fit inside a parent annotation")
+
+        # value_type / suggestions / suggestions_only: the generator's own checks.
+        from potato.server_utils.schemas.tiered_annotation import _process_tiers
+        try:
+            _process_tiers([t for t in scheme['tiers'] if isinstance(t, dict)])
+        except ValueError as e:
+            raise ConfigValidationError(f"{path}.tiers: {e}")
 
         # Validate parent_tier references (second pass)
         for i, tier in enumerate(scheme['tiers']):
@@ -5913,6 +5938,18 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
         if 'scale_points' in scheme:
             if not isinstance(scheme['scale_points'], int) or scheme['scale_points'] < 2:
                 raise ConfigValidationError(f"{path}.scale_points must be an integer >= 2")
+
+    elif annotation_type == 'cursor_reveal':
+        from potato.server_utils.schemas.cursor_reveal import settings_problem as _cr_problem
+        problem = _cr_problem(scheme)
+        if problem:
+            raise ConfigValidationError(f"{path}: {problem}")
+
+    elif annotation_type == 'tap_along':
+        from potato.server_utils.schemas.tap_along import settings_problem as _tap_problem
+        problem = _tap_problem(scheme)
+        if problem:
+            raise ConfigValidationError(f"{path}: {problem}")
 
     elif annotation_type == 'click_reveal':
         from potato.server_utils.schemas.click_reveal import settings_problem

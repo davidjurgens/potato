@@ -1287,6 +1287,8 @@ async function loadCurrentInstance() {
             populateInputValues();
             if (window.RecordAudio) window.RecordAudio.restore();
             if (window.ClickReveal) window.ClickReveal.restore();
+            if (window.TapAlong) window.TapAlong.restore();
+            if (window.CursorReveal) window.CursorReveal.restore();
             if (window.AnswerLock) window.AnswerLock.refresh(currentInstance && currentInstance.id);
         }, 0);
 
@@ -1856,6 +1858,9 @@ async function saveAnnotations({ background = false } = {}) {
             clearTimeout(textSaveTimer);
             textSaveTimer = null;
         }
+        // A cursor_reveal reading in progress is stored when the pointer
+        // leaves the text; a save while it is still on the text stores it now.
+        if (window.CursorReveal) window.CursorReveal.flush();
         // Sync currentAnnotations from DOM to ensure we have the latest state
         // This handles cases where change events may not have fired (e.g., JS clicks)
         syncAnnotationsFromDOM();

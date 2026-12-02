@@ -242,7 +242,7 @@ class TextGridExporter(BaseExporter):
             sorted_anns = sorted(tier_anns, key=lambda a: a.get("start_time", 0))
 
             if tier_def.get("point"):
-                points = self._points(sorted_anns)
+                points = self._points(sorted_anns, tier_def)
                 lines.append(f'    item [{i}]:')
                 lines.append('        class = "TextTier"')
                 lines.append(f'        name = "{self._escape_text(tier_name)}"')
@@ -256,7 +256,7 @@ class TextGridExporter(BaseExporter):
                 continue
 
             # Fill gaps to create complete intervals
-            intervals = self._create_intervals(sorted_anns, min_time, max_time)
+            intervals = self._create_intervals(sorted_anns, min_time, max_time, tier_def)
 
             lines.append(f'    item [{i}]:')
             lines.append('        class = "IntervalTier"')
@@ -300,7 +300,7 @@ class TextGridExporter(BaseExporter):
             sorted_anns = sorted(tier_anns, key=lambda a: a.get("start_time", 0))
 
             if tier_def.get("point"):
-                points = self._points(sorted_anns)
+                points = self._points(sorted_anns, tier_def)
                 lines.append('"TextTier"')
                 lines.append(f'"{self._escape_text(tier_name)}"')
                 lines.append(str(min_time))
@@ -311,7 +311,7 @@ class TextGridExporter(BaseExporter):
                     lines.append(f'"{self._escape_text(point["text"])}"')
                 continue
 
-            intervals = self._create_intervals(sorted_anns, min_time, max_time)
+            intervals = self._create_intervals(sorted_anns, min_time, max_time, tier_def)
 
             lines.append('"IntervalTier"')
             lines.append(f'"{self._escape_text(tier_name)}"')
@@ -345,17 +345,19 @@ class TextGridExporter(BaseExporter):
         return out
 
     @staticmethod
-    def _points(annotations: List[dict]) -> List[dict]:
+    def _points(annotations: List[dict], tier_def: dict = None) -> List[dict]:
         """A point tier's marks, in time order, in seconds."""
+        from .tier_text import annotation_text
         return [{"time": a.get("start_time", 0) / 1000.0,
-                 "text": a.get("value") or a.get("label", "")}
+                 "text": annotation_text(a, tier_def)}
                 for a in annotations]
 
     def _create_intervals(
         self,
         annotations: List[dict],
         min_time: float,
-        max_time: float
+        max_time: float,
+        tier_def: dict = None
     ) -> List[dict]:
         """
         Create a complete list of intervals, filling gaps with empty intervals.
@@ -374,7 +376,8 @@ class TextGridExporter(BaseExporter):
         for ann in annotations:
             start_sec = ann.get("start_time", 0) / 1000.0  # Convert ms to seconds
             end_sec = ann.get("end_time", 0) / 1000.0
-            text = ann.get("value") or ann.get("label", "")
+            from .tier_text import annotation_text
+            text = annotation_text(ann, tier_def)
 
             # Add empty interval for gap
             if start_sec > current_time + 0.0001:  # Small tolerance
@@ -431,7 +434,8 @@ class TextGridExporter(BaseExporter):
         """
         if not text:
             return ""
-        text = text.replace('"', '""')
+        from .tier_text import clean
+        text = clean(text).replace('"', '""')
         # Remove or replace newlines
         text = text.replace('\n', ' ').replace('\r', '')
         return text

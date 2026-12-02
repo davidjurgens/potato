@@ -16,8 +16,8 @@
     "version": "6"
   },
   "annotation.js": {
-    "sha256": "0b85e66414ab4a2f",
-    "version": "67"
+    "sha256": "b595dd217a3e3d15",
+    "version": "68"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -167,6 +167,10 @@
     "sha256": "02c79d937977c083",
     "version": "1"
   },
+  "cursor-reveal.js": {
+    "sha256": "74385b17ad817a7f",
+    "version": "2"
+  },
   "deepzoom-viewer.js": {
     "sha256": "0a1d929044b5af5d",
     "version": "2"
@@ -224,8 +228,8 @@
     "version": "2"
   },
   "event-annotation.js": {
-    "sha256": "4d39acc143ac5bf1",
-    "version": "7"
+    "sha256": "5b3eaebbee1ce9be",
+    "version": "8"
   },
   "floating-panel-utils.js": {
     "sha256": "16e0b90c890792b8",
@@ -536,20 +540,28 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "f9041767863a3a43",
-    "version": "46"
+    "sha256": "6fae1f99dfdea202",
+    "version": "47"
+  },
+  "tap-along.js": {
+    "sha256": "d94bd6da56507a84",
+    "version": "1"
   },
   "thinkaloud.js": {
     "sha256": "cfad75fe88b69eb4",
     "version": "2"
   },
   "tiered-annotation.js": {
-    "sha256": "44112d4f895c1dd4",
-    "version": "9"
+    "sha256": "c26b31d1133cc1ca",
+    "version": "10"
   },
   "time-series.css": {
     "sha256": "9388df58cfa8a1ed",
     "version": "2"
+  },
+  "track-relations.js": {
+    "sha256": "2e370eaab7cd6461",
+    "version": "1"
   },
   "tracking-interpolation.js": {
     "sha256": "d88999be1052dfc5",
@@ -600,8 +612,8 @@
     "version": "5"
   },
   "video-annotation.js": {
-    "sha256": "fde64670ab973bb6",
-    "version": "28"
+    "sha256": "9450cea4c38c2fce",
+    "version": "29"
   },
   "viewers/fits-cutout.css": {
     "sha256": "f3e20dfd67fa36ca",

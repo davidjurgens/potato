@@ -71,6 +71,7 @@ nav:
             - Span Linking: annotation-types/text/span_linking.md
             - Interlinear Glossed Text: annotation-types/text/interlinear_gloss.md
             - Error Span: annotation-types/text/error_span.md
+            - Mouse-Tracking Reading: annotation-types/text/cursor_reveal.md
             - Text Edit: annotation-types/text/text_edit.md
             - Cloze (Fill in the Blank): annotation-types/text/cloze.md
             - Math Rendering and Grading: annotation-types/text/math.md
@@ -85,6 +86,7 @@ nav:
             - Audio Annotation: annotation-types/multimedia/audio_annotation.md
             - Listening Tests: annotation-types/multimedia/listening_tests.md
             - Recording Audio: annotation-types/multimedia/record_audio.md
+            - Tap-Along: annotation-types/multimedia/tap_along.md
             - Spectrogram Annotation: annotation-types/multimedia/spectrogram_annotation.md
             - Audio Dialogue: annotation-types/multimedia/audio_dialogue.md
             - Video Annotation: annotation-types/multimedia/video_annotation.md

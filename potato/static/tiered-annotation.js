@@ -98,6 +98,7 @@ class TieredAnnotationManager {
         this.mediaElement = document.getElementById(`media-${this.schemaName}`);
         this.tierSelectEl = document.getElementById(`tier-select-${this.schemaName}`);
         this.labelsEl = document.getElementById(`labels-${this.schemaName}`);
+        this.valueEditorEl = document.getElementById(`value-${this.schemaName}`);
         this.timeDisplayEl = document.getElementById(`time-display-${this.schemaName}`);
         this.overviewEl = document.getElementById(`overview-${this.schemaName}`);
         this.zoomviewEl = document.getElementById(`zoomview-${this.schemaName}`);
@@ -558,6 +559,7 @@ class TieredAnnotationManager {
      * Set up label buttons for current tier
      */
     _setupLabelButtons() {
+        this._renderValueEditor();
         if (!this.labelsEl) return;
 
         const tier = this.config.tiers.find(t => t.name === this.activeTier);
@@ -1273,7 +1275,7 @@ class TieredAnnotationManager {
             this.peaks.points.add({
                 id: annotation.id,
                 time: annotation.start_time / 1000,
-                labelText: annotation.label,
+                labelText: this.displayText(annotation),
                 color: annotation.color || '#4ECDC4',
                 editable: true
             });
@@ -1284,7 +1286,7 @@ class TieredAnnotationManager {
             id: annotation.id,
             startTime: annotation.start_time / 1000,  // Convert ms to seconds
             endTime: annotation.end_time / 1000,
-            labelText: annotation.label,
+            labelText: this.displayText(annotation),
             color: annotation.color || '#4ECDC4',
             editable: true  // Allow dragging/resizing
         });
@@ -1605,8 +1607,82 @@ class TieredAnnotationManager {
         this._saveData();
 
         tieredDebugLog('Created annotation:', annotation);
+        // A new annotation on a text tier is selected, with its value box
+        // focused, so the annotator can type it straight away.
+        if (this.isTextTier(tierName)) {
+            this.selectAnnotation(annotation.id);
+            const input = this.valueEditorEl && this.valueEditorEl.querySelector('.tier-value-input');
+            if (input) input.focus();
+        }
         return annotation;
     }
+
+    /** Whether a tier's annotations are typed text (value_type: text). */
+    isTextTier(tierName) {
+        const tier = this.config.tiers.find(t => t.name === tierName);
+        return !!(tier && tier.value_type === 'text');
+    }
+
+    /** What an annotation shows: its typed value on a text tier, else its label. */
+    displayText(ann) {
+        return (this.isTextTier(ann.tier) && ann.value) ? String(ann.value) : (ann.label || '');
+    }
+
+    /**
+     * The value box: shown while the active tier is a text tier, enabled for
+     * a selected annotation of that tier, with the tier's suggestions.
+     */
+    _renderValueEditor() {
+        const editor = this.valueEditorEl;
+        if (!editor) return;
+        const tier = this.config.tiers.find(t => t.name === this.activeTier);
+        const textTier = !!(tier && tier.value_type === 'text');
+        editor.hidden = !textTier;
+        if (!textTier) return;
+        const input = editor.querySelector('.tier-value-input');
+        const list = editor.querySelector('datalist');
+        const message = editor.querySelector('.tier-value-message');
+        if (list && list.dataset.tier !== tier.name) {
+            list.replaceChildren(...(tier.suggestions || []).map(v => {
+                const option = document.createElement('option');
+                option.value = v;
+                return option;
+            }));
+            list.dataset.tier = tier.name;
+        }
+        const selected = this.selectedAnnotation && this.selectedAnnotation.tier === tier.name
+            ? this.selectedAnnotation : null;
+        input.disabled = !selected;
+        input.value = selected ? (selected.value || '') : '';
+        input.placeholder = selected ? `Type the ${tier.name} value` : 'Select or draw an annotation';
+        if (message) message.textContent = '';
+        if (!input.dataset.bound) {
+            input.dataset.bound = '1';
+            input.addEventListener('change', () => {
+                const current = this.selectedAnnotation;
+                const activeTier = this.config.tiers.find(t => t.name === this.activeTier);
+                if (!current || !activeTier || current.tier !== activeTier.name) return;
+                const value = input.value.trim();
+                if (value && activeTier.suggestions_only
+                        && !(activeTier.suggestions || []).includes(value)) {
+                    if (message) message.textContent = `"${value}" is not in the ${activeTier.name} list.`;
+                    input.value = current.value || '';
+                    return;
+                }
+                if (message) message.textContent = '';
+                this.updateAnnotation(current.id, { value });
+                const segment = this.peaks && this.peaks.segments && this.peaks.segments.getSegment
+                    ? this.peaks.segments.getSegment(current.id) : null;
+                if (segment && segment.update) segment.update({ labelText: this.displayText(current) });
+            });
+            input.addEventListener('keydown', e => {
+                // Typing must not reach the tier's keyboard shortcuts.
+                e.stopPropagation();
+                if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+            });
+        }
+    }
+
 
     /**
      * Find parent annotation that contains the given time range
@@ -1740,6 +1816,7 @@ class TieredAnnotationManager {
 
         this.selectedAnnotation = annotation;
         this._renderAllTiers();
+        this._renderValueEditor();
 
         // Seek to annotation start
         this.mediaElement.currentTime = annotation.start_time / 1000;
@@ -1753,6 +1830,7 @@ class TieredAnnotationManager {
     deselectAnnotation() {
         this.selectedAnnotation = null;
         this._renderAllTiers();
+        this._renderValueEditor();
     }
 
     /**
@@ -1810,7 +1888,7 @@ class TieredAnnotationManager {
 
                 item.innerHTML = `
                     <span class="annotation-color" style="background-color: ${ann.color}"></span>
-                    <span class="annotation-label">${this._escapeHtml(ann.label)}</span>
+                    <span class="annotation-label">${this._escapeHtml(this.displayText(ann))}</span>
                     <span class="annotation-time">
                         ${tier.point
                             ? this._formatTime(ann.start_time / 1000)
@@ -2477,14 +2555,15 @@ class TierView {
             this.ctx.textBaseline = 'middle';
 
             // Truncate text if needed
-            let label = ann.label;
+            const full = this.manager.displayText(ann);
+            let label = full;
             const maxWidth = textX2 - textX1;
             let textWidth = this.ctx.measureText(label).width;
             while (textWidth > maxWidth && label.length > 3) {
                 label = label.slice(0, -1);
                 textWidth = this.ctx.measureText(label + '…').width;
             }
-            if (label !== ann.label) label += '…';
+            if (label !== full) label += '…';
 
             this.ctx.fillText(label, textX1, this.canvas.height / 2);
         }
@@ -3039,11 +3118,12 @@ class ZoomedTimelineView {
             ctx.font = '10px sans-serif';
             ctx.textBaseline = 'middle';
 
-            let label = ann.label;
+            const full = this.manager.displayText(ann);
+            let label = full;
             while (ctx.measureText(label).width > maxWidth && label.length > 2) {
                 label = label.slice(0, -1);
             }
-            if (label !== ann.label) label += '…';
+            if (label !== full) label += '…';
 
             ctx.fillText(label, textX, y + height / 2);
         }

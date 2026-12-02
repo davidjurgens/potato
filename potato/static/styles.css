@@ -8398,3 +8398,215 @@ body > .container-fluid {
   margin: 0.4rem 0 0;
 }
 
+/* tiered_annotation text tiers (value_type: text) */
+.tier-value-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+.tier-value-editor[hidden] {
+  display: none;
+}
+.tier-value-input {
+  min-width: 12rem;
+  flex: 1 1 12rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.tier-value-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.tier-value-input:disabled {
+  opacity: 0.6;
+}
+.annotation-form .tier-value-message {
+  font-size: var(--text-sm);
+  color: hsl(0 72% 45%);
+}
+
+/* tap_along (tap-along.js) */
+.tap-along-controls,
+.tap-along-pads {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+.annotation-form .tap-along-play,
+.annotation-form .tap-along-restart {
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  border-radius: 6px;
+  padding: 0.4rem 0.9rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.annotation-form .tap-along-play {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.annotation-form .tap-along-tap {
+  min-width: 7rem;
+  min-height: 3rem;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
+  touch-action: manipulation;
+  user-select: none;
+}
+.annotation-form .tap-along-tap:not(:disabled) {
+  border-color: var(--primary);
+  cursor: pointer;
+}
+.annotation-form .tap-along-tap.tap-along-hit {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.annotation-form .tap-along-tap:disabled {
+  opacity: 0.5;
+}
+.tap-along-play:focus-visible,
+.tap-along-restart:focus-visible,
+.tap-along-tap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tap-along-track {
+  position: relative;
+  height: 2.2rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.tap-along-mark {
+  position: absolute;
+  top: calc(0.2rem + var(--tap-row, 0) * 0.9rem);
+  width: 2px;
+  height: 0.8rem;
+  background: var(--primary);
+}
+.tap-along-mark[data-type]:nth-child(odd) {
+  opacity: 0.9;
+}
+.annotation-form .tap-along-time,
+.annotation-form .tap-along-status {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.tap-along-pads kbd {
+  font-size: var(--text-xs);
+  margin-left: 0.3rem;
+}
+
+/* cursor_reveal (cursor-reveal.js) */
+.cursor-reveal-text {
+  font-size: var(--text-lg, 1.15rem);
+  line-height: 2.2;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: crosshair;
+  user-select: none;
+}
+.cursor-reveal-word {
+  filter: blur(var(--reveal-blur, 4px));
+}
+.cursor-reveal-word.cursor-reveal-sharp {
+  filter: none;
+}
+.annotation-form .cursor-reveal-status {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  margin-top: 0.4rem;
+}
+
+/* video_annotation relations between tracks (track-relations.js) */
+.track-relations {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.track-relations-title {
+  font-size: var(--text-md);
+  margin: 0 0 0.5rem;
+}
+.track-relations-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: flex-end;
+}
+.track-relations-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--text-sm);
+}
+.track-relations-field input[type="number"] {
+  width: 6rem;
+}
+.track-relations-field select,
+.track-relations-field input {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.annotation-form .track-relations-add,
+.annotation-form .track-relations-now,
+.annotation-form .track-relations-go,
+.annotation-form .track-relations-remove {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.25rem 0.6rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.annotation-form .track-relations-add {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.track-relations-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.track-relations-item {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.annotation-form .track-relations-go {
+  flex: 1;
+  text-align: left;
+}
+.annotation-form .track-relations-message {
+  font-size: var(--text-sm);
+  color: hsl(0 72% 45%);
+  margin: 0.3rem 0 0;
+}
+.annotation-form .track-relations-message:empty {
+  display: none;
+}
+

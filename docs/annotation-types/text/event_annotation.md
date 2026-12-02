@@ -79,6 +79,7 @@ Each argument defines:
 | `role` | string | Yes | Semantic role name (e.g., "attacker", "target") |
 | `entity_types` | list | No | Span labels allowed for this role (empty = any span) |
 | `required` | boolean | No | Whether this argument must be filled (default: false) |
+| `multiple` | boolean | No | Whether the role takes several spans, for a participant written in separate places (default: false) |
 
 !!! warning "These names must match the span schema"
     `trigger_labels` and `entity_types` name labels in the scheme `span_schema`
@@ -105,6 +106,13 @@ visual_display:
 3. **Select trigger**: Click on a span to set it as the event trigger. If `trigger_labels` is configured, only spans with matching labels can be selected.
 
 4. **Assign arguments**: For each argument role, click the role button to activate it, then click on a span to assign it to that role. Required arguments must be filled before the event can be created.
+
+   A role with `multiple: true` stays active after a span is assigned, and
+   each further span clicked joins it. Click the role again, or another role, to
+   stop. Each span shows as its own chip with its own remove button, and the
+   saved event has one argument per span, all with the same `role`. Use this
+   when a participant is written in separate places, such as an obligation
+   whose actor is "the operator" in one clause and "the importer" in the next.
 
 5. **Create event**: Once all required arguments are filled, click "Create Event" to save the event.
 
