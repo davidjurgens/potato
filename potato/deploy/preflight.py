@@ -220,11 +220,14 @@ def _check_mcp_surface(ctx: CheckContext) -> List[Finding]:
     from potato.server_utils.agent_tokens import list_tokens
 
     active = [t for t in list_tokens(ctx.config) if not t.get("revoked")]
-    if not active:
+    # With OAuth on, connectors get their credentials from the consent page
+    # after deployment, so a study with no agent tokens is not inert.
+    oauth_on = bool((mcp_config.get("oauth") or {}).get("enabled"))
+    if not active and not oauth_on:
         findings.append(Finding(
             "D018", "error",
-            "mcp.enabled is set but no agent tokens have been issued, so every "
-            "call will be refused. The surface is inert rather than open, but "
+            "mcp.enabled is set but no agent tokens have been issued and "
+            "mcp.oauth is off, so every call will be refused. The surface is inert rather than open, but "
             "it is not doing what the config says it does.",
             "Issue one: potato mcp issue-token --config config.yaml "
             "--name <agent> --role <role>",

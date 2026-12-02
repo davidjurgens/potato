@@ -505,3 +505,20 @@ class TestAIKeyCheck:
                               {"model": "claude", "api_key": "${ANTHROPIC_API_KEY}"})
         finding = next(f for f in report.findings if f.code == "D014")
         assert "ANTHROPIC_API_KEY" in finding.remedy and "OPENAI" not in finding.remedy
+
+
+class TestMcpWithoutAgentTokens:
+    """D018: MCP on with no agent token is inert, unless OAuth hands out
+    credentials. An OAuth-only study gets its connections from the consent
+    page after it is deployed, so it has no tokens yet and is not inert."""
+
+    def test_no_tokens_and_no_oauth_is_an_error(self, tmp_path):
+        report = run_preflight(write_config(
+            tmp_path, mcp={"enabled": True, "tools": ["get_status"]}))
+        assert "D018" in codes(report)
+
+    def test_oauth_only_is_not_flagged(self, tmp_path):
+        report = run_preflight(write_config(
+            tmp_path, mcp={"enabled": True, "tools": ["get_status"],
+                           "oauth": {"enabled": True}}))
+        assert "D018" not in codes(report)
