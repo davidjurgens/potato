@@ -522,9 +522,13 @@ class TestGuidelineGeneration:
                     "endpoint_type": "vllm",
                     "model": vllm_model(),
                     "base_url": VLLM_URL,
-                    "max_tokens": 7000,
+                    # Without thinking, and with room for the rewrite only:
+                    # 7000 thinking tokens on the 12B model took longer than
+                    # the 180 s timeout while other solo-mode files used
+                    # burger in parallel, and the test failed on load alone.
+                    "max_tokens": 2000,
                     "temperature": 0.3,
-                    "think": True,
+                    "think": False,
                     "timeout": 180,
                 }],
             },
