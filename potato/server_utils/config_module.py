@@ -10712,6 +10712,13 @@ def validate_mcp_config(config_data: Dict[str, Any]) -> None:
             f"not grant. A destructive tool must appear in both."
         )
 
+    unopted = [t for t in tools if t in DESTRUCTIVE_TOOL_NAMES and t not in destructive]
+    if unopted:
+        logger.warning(
+            f"mcp.tools grants {', '.join(unopted)}, which destroys work, but "
+            f"mcp.destructive does not list it. It is not offered to any "
+            f"credential until mcp.destructive lists it as well.")
+
     engine_block = config_data.get("labeling_engine")
     engine_tools = [t for t in tools if str(t).startswith("engine_")]
     if engine_tools and not (isinstance(engine_block, dict)

@@ -157,7 +157,8 @@ def build_connected_server(url: str, token: str, root: Optional[str] = None):
 
     # Start from the local server so authoring tools stay available, then add a
     # forwarder per granted remote tool.
-    from potato.mcp_server.live_server import LIVE_INSTRUCTIONS, register_live_tools
+    from potato.mcp_server.live_server import (
+        LIVE_INSTRUCTIONS, _RemovedArguments, register_live_tools)
     from potato.mcp_server.server import INSTRUCTIONS
 
     def call(name: str, payload: dict, ctx=None) -> str:
@@ -170,6 +171,7 @@ def build_connected_server(url: str, token: str, root: Optional[str] = None):
     def build(**extra):
         return build_server(root=root or os.getcwd(),
                             instructions=INSTRUCTIONS + "\n" + LIVE_INSTRUCTIONS,
+                            middleware=[_RemovedArguments()],
                             **extra)
 
     destructive_enabled = manifest.get("destructive_enabled") or []

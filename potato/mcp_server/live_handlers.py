@@ -801,14 +801,35 @@ def _review_record(review: Any) -> Optional[Dict[str, Any]]:
     return record
 
 
+#: Arguments a tool used to take and now refuses, with the reason. A client
+#: speaking MCP drops an argument its tool schema does not list, so the MCP
+#: servers check these before the SDK does (live_server._RemovedArguments);
+#: otherwise `username` on submit_annotation was dropped without a word.
+REMOVED_ARGUMENTS = {
+    "submit_annotation": {
+        "username": "submit_annotation no longer takes `username`. Work is "
+                    "recorded as the machine annotator this credential is "
+                    "bound to, and can never be recorded as a person.",
+    },
+}
+
+
+def removed_argument_problem(tool: str, args: Any) -> Optional[str]:
+    """The refusal for an argument `tool` no longer takes, or None."""
+    removed = REMOVED_ARGUMENTS.get(tool) or {}
+    if isinstance(args, dict):
+        for name, message in removed.items():
+            if name in args:
+                return message
+    return None
+
+
 def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
     from potato.phase import UserPhase
 
-    if "username" in args:
-        raise Refusal(
-            400, "submit_annotation no longer takes `username`. Work is "
-                 "recorded as the machine annotator this credential is bound "
-                 "to, and can never be recorded as a person.")
+    problem = removed_argument_problem("submit_annotation", args)
+    if problem:
+        raise Refusal(400, problem)
     entries = args.get("items")
     if entries is None:
         entries = [{"instance_id": args.get("instance_id"),
@@ -1658,6 +1679,12 @@ def visible_tools(principal, config) -> List[str]:
             continue
         tool = TOOLS.get(name)
         if tool is None or not principal.may_use(name):
+            continue
+        # authorize() refuses every call to a destructive tool the task has
+        # not also listed in mcp.destructive, so listing it would offer a
+        # tool that cannot be called.
+        if tool.destructive and name not in (
+                (config.get("mcp") or {}).get("destructive") or []):
             continue
         if not principal.machine_id:
             if tool.writes_annotations:

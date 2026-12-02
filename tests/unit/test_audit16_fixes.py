@@ -250,11 +250,30 @@ class TestExampleLookupJoin:
         assert "error" not in get_example(dir=entry["dir"])
 
     def test_a_bad_lookup_says_what_shape_to_pass(self):
-        from potato.mcp_server.tools_local import get_example
-        result = get_example("check-box")
+        from potato.mcp_server.tools_local import get_example, list_examples
+        result = get_example("check")
         assert "error" in result
         assert "list_examples" in result["hint"]
         assert result["did_you_mean"], "near matches make the join obvious"
+        # The shape the hint shows is the shape list_examples returns.
+        shown = result["hint"].split("'")[1]
+        assert shown.startswith("examples/")
+        assert list_examples(limit=1)["examples"][0]["dir"].startswith("examples/")
+
+    def test_a_unique_directory_name_is_accepted(self):
+        from potato.mcp_server.tools_local import get_example
+        result = get_example("check-box")
+        assert "error" not in result
+        assert result["dir"].endswith("/check-box")
+
+    def test_get_example_returns_a_name_it_accepts(self):
+        """The result's `name` was the catalog's basename, which an earlier
+        version refused as input."""
+        from potato.mcp_server.tools_local import get_example
+        first = get_example("classification/check-box")
+        again = get_example(first["name"])
+        assert "error" not in again
+        assert again["dir"] == first["dir"]
 
     def test_calling_it_with_nothing_explains_itself(self):
         from potato.mcp_server.tools_local import get_example

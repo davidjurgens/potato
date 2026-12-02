@@ -414,6 +414,30 @@ class _ToolListFilter:
         raise MCPError(code=INVALID_PARAMS, message=message)
 
 
+class _RemovedArguments:
+    """Refuse an argument a tool no longer takes, before the SDK drops it.
+
+    The SDK validates arguments against the tool's signature and ignores
+    names it does not list, so `username` on submit_annotation reached the
+    study without it and the call succeeded. Both the `/mcp` server and the
+    `connect` bridge run this.
+    """
+
+    async def __call__(self, ctx, call_next):
+        if getattr(ctx, "method", None) == "tools/call":
+            from potato.mcp_server.live_handlers import removed_argument_problem
+
+            params = getattr(ctx, "params", None) or {}
+            name = strip_prefix(str(params.get("name") or ""))
+            problem = removed_argument_problem(name, params.get("arguments"))
+            if problem:
+                from mcp.shared.exceptions import MCPError
+                from mcp.types import INVALID_PARAMS
+
+                raise MCPError(code=INVALID_PARAMS, message=problem)
+        return await call_next(ctx)
+
+
 def build_live_server(flask_app, config):
     """The MCP server `/mcp` serves: authoring tools plus the study's tools."""
     from mcp.server.mcpserver import RequestStateSecurity
@@ -449,7 +473,7 @@ def build_live_server(flask_app, config):
             filesystem=False,
             authoring=[t for t in (settings.get("tools") or []) if t in AUTHORING_TOOLS],
             instructions=INSTRUCTIONS + "\n" + LIVE_INSTRUCTIONS,
-            middleware=[_ToolListFilter(flask_app, config)],
+            middleware=[_RemovedArguments(), _ToolListFilter(flask_app, config)],
             # Every worker seals multi-round-trip state with the same key, so
             # a retry that lands on another worker still opens.
             request_state_security=RequestStateSecurity(

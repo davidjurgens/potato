@@ -409,3 +409,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("No recordings found. Check that the config's output_annotation_dir is the "
               "one the study wrote to.", file=sys.stderr)
     return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

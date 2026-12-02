@@ -203,7 +203,7 @@ def _message(scheme: Dict[str, Any], cap: int, count: int) -> str:
 #: Types whose answer is a JSON value the page builds, checked on every save
 #: path by :func:`json_answer_problem`.
 JSON_ANSWER_TYPES = ("record_audio", "click_reveal", "tap_along", "cursor_reveal",
-                     "video_annotation", "tiered_annotation")
+                     "video_annotation", "tiered_annotation", "affect_grid")
 
 #: The largest JSON answer of those types stored; a value is copied into the
 #: annotation history on every save.
@@ -216,7 +216,7 @@ def json_answer_problem(scheme: Dict[str, Any], labels: Dict[str, Any],
     """Why one of a JSON-answer scheme's stored values cannot be kept, or
     None. ``labels`` is ``{label_name: value}`` as the save would store it."""
     kind = scheme.get("annotation_type")
-    for value in labels.values():
+    for label, value in labels.items():
         if value in (None, ""):
             continue
         if isinstance(value, str) and len(value) > MAX_JSON_ANSWER_CHARS:
@@ -238,6 +238,9 @@ def json_answer_problem(scheme: Dict[str, Any], labels: Dict[str, Any],
                 continue
             from potato.server_utils.schemas.track_relations import answer_problem
             problem = answer_problem(scheme, value)
+        elif kind == "affect_grid":
+            from potato.server_utils.schemas.affect_grid import answer_problem
+            problem = answer_problem(scheme, label, value)
         elif kind == "tiered_annotation":
             from potato.server_utils.schemas.tiered_annotation import answer_problem
             problem = answer_problem(scheme, value)

@@ -24,6 +24,7 @@ STAGE1_COMMANDS = {
     "plugins": "list installed plugins, or load one to check what it adds",
     "transcripts": "convert transcripts into annotation data",
     "convokit": "build a project from a ConvoKit corpus",
+    "export": "write a study's annotations in another format (COCO, CoNLL, ...)",
     "recordings": "copy audio recorded in a record_audio scheme into another task",
     "deploy": "put a task on a host, and take it down again",
     "share": "serve a task on a temporary public URL",

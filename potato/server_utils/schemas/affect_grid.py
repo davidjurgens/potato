@@ -276,6 +276,51 @@ def point_problems(scheme: Dict[str, Any], point: Dict[str, float]) -> List[str]
     return problems
 
 
+def answer_problem(scheme: Dict[str, Any], label: str, value: Any) -> Optional[str]:
+    """Why a value saved for this scheme cannot be kept, or None.
+
+    ``label`` is ``_data`` for the continuous trace blob; any other label is
+    the marker's point. The web save path runs this as MCP's answer check
+    does, so a point off the pad or a value that is not a point is refused
+    rather than stored and dropped by the exports."""
+    if label == "_data":
+        blob = value
+        if isinstance(blob, str):
+            try:
+                blob = json.loads(blob)
+            except ValueError:
+                return "the trace is not JSON"
+        if not isinstance(blob, dict):
+            return "the trace must be an object with a \"trace\" list"
+        rows = blob.get("trace") or []
+        if not isinstance(rows, list):
+            return "\"trace\" must be a list of [time, x, y] rows"
+        for row in rows:
+            if (not isinstance(row, (list, tuple)) or len(row) != 3
+                    or any(isinstance(v, bool) or not isinstance(v, (int, float))
+                           or not math.isfinite(v) for v in row)):
+                return "each trace row must be [time, x, y] with three numbers"
+            problems = point_problems(scheme, {"x": float(row[1]), "y": float(row[2])})
+            if problems:
+                return "a trace row is off the pad: " + "; ".join(problems)
+        return None
+    point = parse_point(value)
+    raw = value
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = None
+    # parse_point casts, so it reads true as 1 and "0.5" as 0.5; the page
+    # and MCP store numbers, and a save must too.
+    if point is None or not isinstance(raw, dict) or any(
+            isinstance(raw.get(k), bool) or not isinstance(raw.get(k), (int, float))
+            for k in ("x", "y")):
+        return 'the answer must be a point {"x": number, "y": number}'
+    problems = point_problems(scheme, point)
+    return "; ".join(problems) if problems else None
+
+
 def generate_affect_grid_layout(annotation_scheme: Dict[str, Any]) -> Tuple[str, List[Tuple[str, str]]]:
     return safe_generate_layout(annotation_scheme, _generate_internal)
 

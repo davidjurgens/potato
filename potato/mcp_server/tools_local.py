@@ -445,6 +445,13 @@ def get_example(name: Optional[str] = None,
                 break
         if entry:
             break
+    if entry is None and "/" not in wanted:
+        # A bare directory name such as "likert", which is also the catalog
+        # entry's own `name`: take it when exactly one example has it.
+        matches = [e for e in manifest["examples"]
+                   if e["dir"].rsplit("/", 1)[-1] == wanted]
+        if len(matches) == 1:
+            entry = matches[0]
 
     if entry is None:
         # Name the shape that works. "No example named 'check-box'" left a
@@ -455,7 +462,7 @@ def get_example(name: Optional[str] = None,
         return {
             "error": f"No example named {wanted_name!r}",
             "hint": "Pass the `dir` value from list_examples(), which looks "
-                    "like 'classification/check-box'.",
+                    "like 'examples/classification/check-box'.",
             "did_you_mean": near,
         }
 
@@ -471,6 +478,7 @@ def get_example(name: Optional[str] = None,
         # catalog knows the example exists but the file is not on disk.
         return {
             **entry,
+            "name": entry["dir"],
             "config_text": None,
             "note": (
                 "The catalog entry is packaged but the example files are not. "
@@ -479,7 +487,9 @@ def get_example(name: Optional[str] = None,
             ),
         }
 
-    return {**entry, "config_text": config_text}
+    # `name` is the value get_example takes, as in list_examples. The
+    # catalog's own `name` is the directory's last part.
+    return {**entry, "name": entry["dir"], "config_text": config_text}
 
 
 # ------------------------------------------------------------------ validation --

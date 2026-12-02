@@ -206,8 +206,28 @@ pip install --upgrade 'potato-annotation[mcp]'
 - `video_annotation` tracking schemes take `relations`: predicates between
   two tracks over a frame range, for scene graphs. A panel under the video
   adds them, and they are saved with the tracks.
+- `potato export` runs the export CLI (`python -m potato.export` still
+  works). Error messages and docs already named it, and the CLI rejected it
+  as an invalid choice. `python -m potato.recordings` runs its CLI too; it
+  printed nothing and wrote nothing.
 
 ### Fixed
+
+- An `affect_grid` save from the web is checked as an MCP save is. A point off
+  the pad, an axis that is not a number, or a value that is not a point was
+  stored with 200, and "hello" made the `affect_points` export come out
+  empty. Such a save now gets a 400 and nothing is written, in every
+  `/updateinstance` format; the continuous trace is checked the same way.
+- `username` on `submit_annotation` is refused over `/mcp` and through
+  `potato mcp connect`, as it was on `/api/mcp/tools/submit_annotation`. The
+  MCP SDK dropped the argument the tool no longer lists, so the call
+  succeeded and recorded the work as the machine id.
+- A destructive tool granted in `mcp.tools` but not in `mcp.destructive` is no
+  longer listed to any credential, since every call to it is refused. The
+  server warns at startup that it is missing.
+- `get_example` returns its `name` as the directory it accepts, takes a bare
+  directory name such as `likert` when one example has it, and its hint
+  shows the `examples/...` form `list_examples` returns.
 
 - A `symbolic_association` tier's child kept the times it was drawn with,
   anywhere inside its parent, and a parent could have several. The docs and

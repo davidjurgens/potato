@@ -7500,6 +7500,15 @@ def main():
     # ``deploy`` puts a task on a host and takes it down again. It has its own
     # subcommands and flag set, so it does not fit the mode + config_file
     # positional shape the server parser uses.
+    # ``export`` writes a study's annotations in another format. Error
+    # messages and docs have long told people to run `potato export`, but
+    # only `python -m potato.export` existed.
+    if len(sys.argv) > 1 and sys.argv[1] == 'export':
+        from potato.export.cli import main as export_main
+        sys.argv = ["potato export"] + sys.argv[2:]
+        export_main()
+        sys.exit(0)
+
     if len(sys.argv) > 1 and sys.argv[1] == 'recordings':
         from potato.recordings import main as recordings_main
         sys.exit(recordings_main(sys.argv[2:]))

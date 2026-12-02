@@ -458,6 +458,20 @@ class TestManifest:
         assert body["destructive_enabled"] == ["delete_annotations"]
         assert body["agent"] == "test-agent"
 
+    def test_a_destructive_tool_not_opted_in_is_not_offered(self, tmp_path):
+        """Every call to it is refused, so listing it offered a tool the
+        credential could not call. tools/list on /mcp reads the same filter."""
+        config = _base_config(tmp_path, tools=["get_status", "delete_annotations"],
+                              audit_log=str(tmp_path / "audit.jsonl"))
+        flask_app = Flask(__name__)
+        flask_app.config["mcp_task_config"] = config
+        flask_app.register_blueprint(mcp_bp)
+        token = issue_token("agent", role="admin", config=config)
+        response = flask_app.test_client().get(
+            "/api/mcp/manifest", headers={"Authorization": f"Bearer {token}"})
+        assert response.status_code == 200
+        assert {t["name"] for t in response.get_json()["tools"]} == {"get_status"}
+
 
 class TestGetConfigRedaction:
     def test_secrets_are_not_returned(self, tmp_path):
