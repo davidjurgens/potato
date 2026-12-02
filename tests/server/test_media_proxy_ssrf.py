@@ -22,6 +22,14 @@ def client():
     from potato.server_utils.config_module import config
 
     config.setdefault("task_dir", ".")
+    # `config` is the process-wide dict every in-process server test writes
+    # to. Debug lets a local request through without a login
+    # (media_login_required), so a debug=True left by an earlier file on the
+    # same worker turned every 401 here into a 403, 503 or 200. CI shards
+    # files by sorted position, so adding any server test file can move this
+    # one behind such a file.
+    saved_debug = config.get("debug")
+    config["debug"] = False
     # A fresh app rather than the module-level `potato.flask_server.app`.
     # That one is shared by the whole server suite, and once any earlier test
     # has served a request through it Flask refuses every later
@@ -35,8 +43,14 @@ def client():
     configure_routes(app, config)
     app.config["TESTING"] = True
     app.secret_key = "test-secret-for-media-proxy"
-    with app.test_client() as c:
-        yield c
+    try:
+        with app.test_client() as c:
+            yield c
+    finally:
+        if saved_debug is None:
+            config.pop("debug", None)
+        else:
+            config["debug"] = saved_debug
 
 
 def _login(client):
