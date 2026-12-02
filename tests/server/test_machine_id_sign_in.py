@@ -27,7 +27,10 @@ def server():
         "machine_id_sign_in", SCHEMES, num_items=3,
         require_password=False,
         additional_config={
-            "login": {"type": "url_direct", "url_argument": "PROLIFIC_PID"},
+            # Registration is on so the /register refusals for machine ids
+            # are reachable; a crowd study refuses /register by default.
+            "login": {"type": "url_direct", "url_argument": "PROLIFIC_PID",
+                      "allow_registration": True},
             # With MCP on, a declared id is reserved unless its entry says
             # otherwise (tests/unit/test_machine_web_login.py has the matrix).
             "mcp": {"enabled": True, "allow_debug": True, "tools": ["get_task_spec"]},

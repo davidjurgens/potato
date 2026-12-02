@@ -26,7 +26,10 @@ def server():
         "crowd_link_password_account", SCHEMES, num_items=3,
         require_password=True,
         additional_config={
-            "login": {"type": "url_direct", "url_argument": "PROLIFIC_PID"},
+            # The researcher account below is registered through /register,
+            # which a crowd study refuses unless the config opts in.
+            "login": {"type": "url_direct", "url_argument": "PROLIFIC_PID",
+                      "allow_registration": True},
         },
     ) as cfg:
         srv = FlaskTestServer(config_file=cfg.config_path)

@@ -706,13 +706,7 @@ def home():
         login_config = config.get('login', {})
         login_type = login_config.get('type', 'standard')
 
-        from potato.crowdsourcing import get_crowd_provider
-        provider = get_crowd_provider()
-        if provider is None and login_type in ['url_direct', 'prolific']:
-            # Server started via a path that skipped init (e.g. some tests):
-            # resolve the provider on first use.
-            from potato.crowdsourcing import init_crowd_provider
-            provider = init_crowd_provider(config)
+        provider = _link_login_provider()
 
         if provider is not None:
             # Handle platform preview mode (e.g. MTurk worker hasn't accepted the HIT)
@@ -1900,6 +1894,20 @@ def submit_annotation():
         logger.error(f"Error saving annotation: {type(e).__name__}: {str(e)}", exc_info=True)
         return jsonify({"status": "error", "message": "Failed to save annotation"}), 500
 
+def _link_login_provider():
+    """The crowd provider when the home page signs people in from a study
+    link, else None. home() and /register must agree on this."""
+    from potato.crowdsourcing import get_crowd_provider
+    provider = get_crowd_provider()
+    login_type = (config.get("login") or {}).get("type", "standard")
+    if provider is None and login_type in ("url_direct", "prolific"):
+        # Server started via a path that skipped init (e.g. some tests):
+        # resolve the provider on first use.
+        from potato.crowdsourcing import init_crowd_provider
+        provider = init_crowd_provider(config)
+    return provider
+
+
 def _register_error(message: str):
     """The login page with a registration error, in the task's own form.
 
@@ -1977,6 +1985,20 @@ def register():
             title=config.get("annotation_task_name", "Annotation Platform"),
             require_password=config.get("require_password", True),
             **sso_context), 403
+
+    # A study that signs workers in from their study link takes the worker id
+    # from the link with no password. Registering that id first with a
+    # password used to make the link land in the registrant's account; since
+    # a link no longer enters an account with a password, it locks the worker
+    # out instead. Nobody sees a registration form on these studies (the home
+    # page asks for the link), so refuse it unless the config opts in.
+    if (_link_login_provider() is not None
+            and (config.get("login") or {}).get("allow_registration") is not True):
+        logger.warning("Refused registration for %r: this study signs workers "
+                       "in from their study link", username)
+        return _register_error(
+            "This study signs you in from your study link. Use the link "
+            "you were given."), 403
 
     if not username or not password:
         logger.warning("Missing username or password")

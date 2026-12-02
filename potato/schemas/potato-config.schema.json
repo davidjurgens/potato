@@ -6658,6 +6658,11 @@
       "additionalProperties": true,
       "description": "Login mode. type: password, url_direct, or none",
       "properties": {
+        "allow_registration": {
+          "default": false,
+          "description": "Accept username/password registration on a study that signs workers in from their study link (url_direct login or a crowdsourcing provider). Off by default there, because registering a worker's id first locks that worker out of the study; set it for a simulator or a researcher account",
+          "type": "boolean"
+        },
         "type": {
           "description": "How annotators identify themselves",
           "examples": [

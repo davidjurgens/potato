@@ -307,6 +307,15 @@ pip install --upgrade 'potato-annotation[mcp]'
   account, so `?PROLIFIC_PID=<a researcher's or admin's username>` signed
   in as them with no password. The link now works only for passwordless
   worker accounts.
+- **A study that signs workers in from their link no longer accepts
+  `/register`.**
+  Anyone who knew a worker's id could register it with a password before the
+  worker arrived. The worker's link then opened that account, so the
+  registrant could read and change the worker's answers. With the link fix
+  above, the worker would have been locked out instead. These studies show no
+  registration form, so only a direct POST reached it. Set
+  `login.allow_registration: true` to accept registration on such a study,
+  for example to run the simulator against it.
 
 Found by an audit of the MCP surfaces and an end-to-end run with real
 clients before release. The first four affect 2.14.x.

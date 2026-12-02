@@ -36,7 +36,10 @@ def _run(tag, crowd_config):
     annotator try to add a code. Returns the HTTP status."""
     test_dir = create_test_directory("cb_lock_" + tag)
     data_file = create_test_data_file(test_dir, [{"id": "i1", "text": "x"}])
-    additional = {"codebook_mode": "open"}
+    # The worker signs up through /register, which a crowd study refuses
+    # unless the config opts in.
+    additional = {"codebook_mode": "open",
+                  "login": {"allow_registration": True}}
     additional.update(crowd_config)
     config_file = create_test_config(
         test_dir, _CB, data_files=[data_file], require_password=False,

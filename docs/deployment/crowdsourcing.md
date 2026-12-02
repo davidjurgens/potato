@@ -100,7 +100,22 @@ login:
   type: url_direct           # or "prolific" for full API integration
   url_argument: PROLIFIC_PID # URL parameter name to extract username from
                              # Can be customized for MTurk (workerId) etc.
+  allow_registration: false  # default; see below
 ```
+
+A study that signs workers in from their link does not accept username/password
+registration (`POST /register`), with any `crowdsourcing.provider` as well as
+with `url_direct`. Otherwise anyone who knew a worker's id could register it
+first with a password, and that worker's link would then be refused. Set
+`allow_registration: true` to accept registration anyway, for example to run
+the [simulator](../tools/simulator.md) against the study or to give a
+researcher a password account on it. A link never signs in to an account that
+has a password.
+
+If the study also offers SSO, an SSO sign-in creates an account named by
+`user_identity_field`, and a link will not sign in to that account either.
+Use a field the identity provider controls, such as `email`, so nobody can
+sign in under a name that matches a worker's id.
 
 #### Supported Login Types
 

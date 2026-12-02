@@ -7302,7 +7302,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 |-----|----------|------|---------|-------------|----------|
 | `admin_api_key` |  | string |  | Shared key for the admin API, sent as the X-API-Key header. Generated and persisted to {task_dir}/admin_api_key.txt when unset |  |
 | `authentication` |  | object |  | Identity provider settings for SSO and database-backed accounts | `allow_local_login`, `allowed_domain`, `allowed_domains`, `allowed_org`, `auto_register`, `database_url`, `method`, `providers`, `saml`, `user_config_path`, `user_identity_field` |
-| `login` |  | object |  | Login mode. type: password, url_direct, or none | `type`, `url_argument` |
+| `login` |  | object |  | Login mode. type: password, url_direct, or none | `allow_registration`, `type`, `url_argument` |
 | `rbac` |  | object |  | Role assignments and SSO role mapping | `enabled`, `roles`, `sso_role_mapping`, `user_role_assignments` |
 | `require_no_password` |  | boolean |  | Accept a username with no password |  |
 | `require_password` |  | boolean |  | Require a password at login |  |
@@ -70814,6 +70814,9 @@ See example configuration files in:
 
 ### Login failures
 - Ensure the server allows anonymous registration or has `require_password: false`
+- The simulator signs up through `/register`. A crowd study (`login.type: url_direct`
+  or a `crowdsourcing.provider`) does not accept it unless the config sets
+  `login.allow_registration: true`.
 - Check server logs for authentication errors
 
 ### No instances available
@@ -72565,7 +72568,22 @@ login:
   type: url_direct           # or "prolific" for full API integration
   url_argument: PROLIFIC_PID # URL parameter name to extract username from
                              # Can be customized for MTurk (workerId) etc.
+  allow_registration: false  # default; see below
 ```
+
+A study that signs workers in from their link does not accept username/password
+registration (`POST /register`), with any `crowdsourcing.provider` as well as
+with `url_direct`. Otherwise anyone who knew a worker's id could register it
+first with a password, and that worker's link would then be refused. Set
+`allow_registration: true` to accept registration anyway, for example to run
+the [simulator](../tools/simulator.md) against the study or to give a
+researcher a password account on it. A link never signs in to an account that
+has a password.
+
+If the study also offers SSO, an SSO sign-in creates an account named by
+`user_identity_field`, and a link will not sign in to that account either.
+Use a field the identity provider controls, such as `email`, so nobody can
+sign in under a name that matches a worker's id.
 
 #### Supported Login Types
 

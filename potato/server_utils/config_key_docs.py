@@ -387,6 +387,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Query parameter carrying the user id under url_direct login",
         type="string", category=AUTH, example="PROLIFIC_PID",
     ),
+    "login.allow_registration": _D(
+        "Accept username/password registration on a study that signs workers "
+        "in from their study link (url_direct login or a crowdsourcing "
+        "provider). Off by default there, because registering a worker's id "
+        "first locks that worker out of the study; set it for a simulator or "
+        "a researcher account",
+        type="boolean", category=AUTH, default=False,
+    ),
     "require_password": _D(
         "Require a password at login", type="boolean", category=AUTH,
     ),

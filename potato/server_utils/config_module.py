@@ -95,7 +95,7 @@ KNOWN_CONFIG_KEYS = {
         "user_config_path", "auto_register", "allow_local_login",
         "allowed_domain", "allowed_domains", "allowed_org", "saml",
     },
-    "login": {"type", "url_argument"},
+    "login": {"type", "url_argument", "allow_registration"},
     # Read at top level by routes.py and every crowd provider, never under
     # `login` — they sat in that block for releases, so a config that put them
     # where the allowlist implied got no warning and no redirect.
@@ -3071,6 +3071,15 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     missing_fields = [field for field in required_fields if field not in config_data]
     if missing_fields:
         raise ConfigValidationError(f"Missing required configuration fields: {', '.join(missing_fields)}")
+
+    # /register reads this with `is True`, so a quoted "true" would leave
+    # registration refused with nothing pointing at the cause.
+    _login = config_data.get("login")
+    if isinstance(_login, dict) and "allow_registration" in _login \
+            and not isinstance(_login["allow_registration"], bool):
+        raise ConfigValidationError(
+            "login.allow_registration must be true or false, got "
+            f"{_login['allow_registration']!r}")
 
     # Validate item_properties
     item_properties = config_data.get('item_properties', {})

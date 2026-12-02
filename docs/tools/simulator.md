@@ -328,6 +328,9 @@ See example configuration files in:
 
 ### Login failures
 - Ensure the server allows anonymous registration or has `require_password: false`
+- The simulator signs up through `/register`. A crowd study (`login.type: url_direct`
+  or a `crowdsourcing.provider`) does not accept it unless the config sets
+  `login.allow_registration: true`.
 - Check server logs for authentication errors
 
 ### No instances available
