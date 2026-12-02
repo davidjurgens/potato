@@ -126,6 +126,45 @@ pip install --upgrade 'potato-annotation[mcp]'
   same file.
 - `trajectory_eval` takes `step_notes: always`, which gives every step a note
   box that survives re-marking the step.
+- `bws` over each item's own options. `options_field` names an item field
+  that lists 2 to `tuple_size` options, and the item stays on the page while
+  the annotator picks the best and worst of them. Options can be text or
+  images (`option_type: image`). Scoring counts options that share an `id`
+  as one across items, and a translation study gets one score per system.
+  The admin scoring tab, `python -m potato.bws_scoring` and the training
+  export read these options.
+- `error_span` loads earlier errors through `pre_annotation`, for studies
+  where raters correct an earlier MQM annotation. A click on a highlight or
+  its Edit button reopens the error with its type and severity, and selecting
+  other text moves it. Earlier errors are stored with `prior: true`, and the
+  ones a rater changed also get `revised: true`.
+- `error_span` no longer needs `error_types`. A scheme without them asks for
+  a severity only, as Contrastive ESA does.
+- `span_units` on a span scheme snaps each selection to whole units. The
+  units are words (`span_units: words`) or the clauses or tokens listed in
+  an item field, as strings or offsets. A click inside a unit marks that unit.
+- Parent shapes on `image_annotation`. An attribute with `type: shape` names
+  another shape on the same image as the shape's parent, chosen from a list
+  or by clicking it. `contained: true` blocks Next while a child lies outside
+  its parent, and `ordered: true` numbers each parent's children 1, 2, 3.
+  While a drawing tool is armed with a child label, a drag that starts on a
+  possible parent draws a new shape instead of moving the parent.
+- `lock_after_answer` on any scheme adds a **Lock in answer** button.
+  Questions whose `display_logic` reads the scheme stay hidden until the
+  annotator locks the answer. From then on the server refuses, with a 409,
+  any save that would change or clear it.
+- `record_audio`, a new annotation type. The annotator records a clip for
+  each item, listens back, and can record again. Clips are stored under the
+  output directory and played only to the annotator who made them and to
+  admins. `potato recordings export` copies them into another task as items
+  for other people to rate.
+- `click_reveal`, a new annotation type. The item's image starts blurred, and
+  each click shows a sharp circle around the point clicked, up to
+  `max_clicks`. Each click is stored with its position and time.
+- The `skeleton` tool on `volume_annotation` traces neurons and other
+  branching structures as nodes with a label, a radius and a parent. The new
+  `swc` export writes each traced skeleton as an SWC file in the volume's
+  units, and a label's `swc_type` sets its nodes' SWC structure type.
 
 ### Fixed
 

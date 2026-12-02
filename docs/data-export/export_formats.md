@@ -962,6 +962,18 @@ Each segment carries the label's coded concepts (`dicom:` on the label; SNOMED
 CT "Tissue" by default). See
 [Clinical and Pathology Formats](../annotation-types/science/clinical_formats.md).
 
+### Skeletons as SWC (swc)
+
+For `volume_annotation` schemes with the `skeleton` tool, the export writes
+one SWC file per annotator and item with a traced skeleton. neuTube, Vaa3D,
+NEURON, the Allen SDK and navis read SWC. Coordinates are in the volume's units; node types
+come from each label's `swc_type`. See
+[3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#tracing-skeletons).
+
+```bash
+python -m potato.export --config config.yaml --format swc --output ./skeletons/
+```
+
 ### DICOM SEG with measurement report (dicom_sr)
 
 The `dicom_seg` SEG plus `<item>__<schema>__sr.dcm`: a Comprehensive 3D SR

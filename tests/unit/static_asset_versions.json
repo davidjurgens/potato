@@ -16,8 +16,8 @@
     "version": "6"
   },
   "annotation.js": {
-    "sha256": "92eb1f1d2ca12c30",
-    "version": "66"
+    "sha256": "0b85e66414ab4a2f",
+    "version": "67"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -26,6 +26,10 @@
   "annotation_telemetry.js": {
     "sha256": "4f6d34d46702ff1f",
     "version": "2"
+  },
+  "answer-lock.js": {
+    "sha256": "9ed3e99c597b76a7",
+    "version": "1"
   },
   "audio-annotation.css": {
     "sha256": "f81f3a2e240ff3ea",
@@ -65,6 +69,10 @@
   },
   "chemistry/molecule-viewer.js": {
     "sha256": "a32462a437505afc",
+    "version": "1"
+  },
+  "click-reveal.js": {
+    "sha256": "2e8aa56f8ab134ea",
     "version": "1"
   },
   "codebook.js": {
@@ -180,8 +188,8 @@
     "version": "1"
   },
   "display-logic.js": {
-    "sha256": "2920a731dbc5cea9",
-    "version": "7"
+    "sha256": "de0943b8dfc8f797",
+    "version": "8"
   },
   "document-bbox.css": {
     "sha256": "d8710e81e67457ae",
@@ -252,8 +260,8 @@
     "version": "20"
   },
   "image-annotation.js": {
-    "sha256": "a71c089967180248",
-    "version": "64"
+    "sha256": "5a0c4036dad55c24",
+    "version": "65"
   },
   "incentive-elicitation.css": {
     "sha256": "20183e12b6f6efa0",
@@ -431,6 +439,10 @@
     "sha256": "1d95906e01c0a56c",
     "version": "1"
   },
+  "record-audio.js": {
+    "sha256": "c60c17c69717297b",
+    "version": "1"
+  },
   "region-caption.css": {
     "sha256": "c151ae630d94fed9",
     "version": "2"
@@ -492,8 +504,8 @@
     "version": "1"
   },
   "span-core.js": {
-    "sha256": "d72c32d245d4d478",
-    "version": "30"
+    "sha256": "b21cc8d667b36c33",
+    "version": "31"
   },
   "span-link-manager.js": {
     "sha256": "88486d857b704d5f",
@@ -524,8 +536,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "ef0ffbc2567b18c1",
-    "version": "45"
+    "sha256": "f9041767863a3a43",
+    "version": "46"
   },
   "thinkaloud.js": {
     "sha256": "cfad75fe88b69eb4",
@@ -644,8 +656,8 @@
     "version": "1"
   },
   "volume-annotation.js": {
-    "sha256": "49720b1be8c4e320",
-    "version": "5"
+    "sha256": "2789c4ea6d9666b4",
+    "version": "6"
   },
   "web-agent-overlays.js": {
     "sha256": "ba2cd17c89c458af",

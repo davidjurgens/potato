@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# Click-contingent captioning: the image starts blurred, each click shows a
+# sharp circle around it (up to ten), and the annotator then writes a
+# caption. The clicks, with their times, record where people looked for the
+# information they used.
+#
+# Run from repository root:
+#   python potato/flask_server.py start examples/image/click-reveal/config.yaml -p 8000
+#
+# See docs/annotation-types/multimedia/click_reveal.md.
+
+annotation_task_name: "Look, then describe"
+
+data_files:
+  - data/scenes.jsonl
+
+item_properties:
+  id_key: id
+  text_key: text
+
+task_dir: .
+output_annotation_dir: annotation_output
+
+user_config:
+  allow_all_users: true
+  users: []
+
+annotation_schemes:
+  - annotation_type: click_reveal
+    name: attention
+    description: "Click the places you want to see clearly (up to 10)"
+    source_field: image_url
+    blur: 24
+    radius: 0.05
+    max_clicks: 10
+    min_clicks: 1
+    label_requirement:
+      required: true
+
+  - annotation_type: text
+    name: caption
+    description: "Describe the image in one sentence"
+    label_requirement:
+      required: true

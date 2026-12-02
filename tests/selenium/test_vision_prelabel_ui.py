@@ -33,12 +33,21 @@ BOX = {"type": "bbox", "label": "damaged",
        "coordinates": {"x": 0.1, "y": 0.1, "width": 0.3, "height": 0.3}}
 
 
-def _write_media(test_dir):
+def _write_media(test_dir, tiff=True):
     from PIL import Image
     media = os.path.join(test_dir, "media")
     os.makedirs(media, exist_ok=True)
     Image.new("RGB", (120, 60), (40, 90, 40)).save(os.path.join(media, "map.png"))
     Image.new("RGB", (160, 120), (200, 200, 200)).save(os.path.join(media, "photo.png"))
+    if not tiff:
+        return
+    # The microscopy stack needs tifffile, which CI's browser environment
+    # does not install: skip the class there rather than error in setup.
+    try:
+        import tifffile  # noqa: F401
+    except ImportError:
+        import unittest
+        raise unittest.SkipTest("needs tifffile for the microscopy stack")
     spec = importlib.util.spec_from_file_location(
         "mic_gen", os.path.join(os.path.dirname(__file__), "..", "..", "examples",
                                 "image", "multichannel-microscopy", "generate_data.py"))
@@ -62,15 +71,23 @@ class _Base(unittest.TestCase):
     #: A second item keeps the study open once the first is answered.
     more_items = []
     preferred_port = 9861
+    needs_tiff = True   # the microscopy stack; volume tests set False
 
     @classmethod
     def setUpClass(cls):
         cls.test_dir = create_test_directory(cls.__name__.lower())
-        _write_media(cls.test_dir)
+        try:
+            _write_media(cls.test_dir, tiff=cls.needs_tiff)
+        except Exception:
+            cleanup_test_directory(cls.test_dir)   # tearDownClass does not run
+            raise
         data_file = create_test_data_file(cls.test_dir, [cls.item] + cls.more_items)
         port = find_free_port(preferred_port=cls.preferred_port)
         cls.config_file = create_test_config(
             cls.test_dir, cls.schemes, data_files=[data_file], port=port,
+            # One task name per class: the generated page template is a file
+            # named after the task, which parallel workers shared.
+            annotation_task_name=cls.__name__,
             item_properties={"id_key": "id", "text_key": "text"},
             user_config={"allow_all_users": True, "users": []},
             additional_config={"media_directory": "media",

@@ -59,6 +59,10 @@ class TestObjectAttributesUI(unittest.TestCase):
             [{"id": f"img_{n}", "image": "/media/street.png"} for n in range(1, 5)])
         cls.config_file = create_test_config(
             cls.test_dir, schemes, data_files=[data_file], port=port,
+            # A name of its own: the generated page template is a file named
+            # after the task, and parallel workers with the default name
+            # overwrote each other's.
+            annotation_task_name="test_object_attributes_ui",
             item_properties={"id_key": "id", "text_key": "image"},
             user_config={"allow_all_users": True, "users": []},
             additional_config={"media_directory": "media"},
@@ -99,7 +103,8 @@ class TestObjectAttributesUI(unittest.TestCase):
             "return !!(c && c.annotationManager && c.annotationManager.image);"))
 
     def _instance(self):
-        return self.driver.execute_script("return document.getElementById('instance_id').value")
+        return self.driver.execute_script(
+            "const e = document.getElementById('instance_id'); return e ? e.value : null;")
 
     def _image_centre_offset(self, dx=0, dy=0):
         """Offset of a point on the image from the upper canvas's centre."""
@@ -120,7 +125,12 @@ class TestObjectAttributesUI(unittest.TestCase):
             .move_to_element_with_offset(upper, int(x0), int(y0))
             .click_and_hold().move_by_offset(30, 20).move_by_offset(40, 30)
             .release().perform())
-        time.sleep(0.5)
+        # Wait for the shape and the panel that follows it, not a fixed time:
+        # under CPU throttling half a second is not enough.
+        WebDriverWait(self.driver, 15).until(lambda d: d.execute_script(
+            "const m = document.querySelector('.image-annotation-container').annotationManager;"
+            "return m.canvas.getObjects().filter(o => o.annotationData).length === 1"
+            " && document.querySelectorAll('.attribute-field').length > 0;"))
         state = self.driver.execute_script("""
             const m = document.querySelector('.image-annotation-container').annotationManager;
             const a = m.canvas.getActiveObject();
@@ -136,16 +146,17 @@ class TestObjectAttributesUI(unittest.TestCase):
         time.sleep(0.3)
 
     def _panel_select(self):
-        return self.driver.find_element(By.CSS_SELECTOR, ".object-attribute-panel select")
+        return WebDriverWait(self.driver, 15).until(EC.presence_of_element_located(
+            (By.CSS_SELECTOR, ".object-attribute-panel select")))
 
     def _stored(self, instance_id):
         raw = self.driver.execute_async_script(
             "const done = arguments[arguments.length - 1];"
             "fetch('/get_annotations?instance_id=' + encodeURIComponent(arguments[0]))"
             ".then(r => r.json()).then(done).catch(e => done({error: String(e)}));", instance_id)
-        blob = json.dumps(raw)
-        start = blob.find('[{\\"type\\"')
-        return json.loads(json.loads('"' + blob[start:blob.find(']"', start) + 1] + '"')) if start >= 0 else []
+        # The scheme's stored answer is the JSON list of shapes under `_data`.
+        value = (((raw or {}).get("label_values") or {}).get("objects") or {}).get("_data")
+        return json.loads(value) if value else []
 
     def _click_next(self):
         button = self.driver.find_element(By.ID, "next-btn")

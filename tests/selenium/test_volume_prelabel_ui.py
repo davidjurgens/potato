@@ -33,6 +33,7 @@ def _block():
 
 class TestVolumePrelabel(_Base):
     preferred_port = 9875
+    needs_tiff = False
     schemes = [{"annotation_type": "volume_annotation", "name": "seg",
                 "description": "Paint the lesion", "source_field": "volume",
                 "labels": [{"name": "Lesion"}], "tools": ["navigate", "brush", "eraser"]}]

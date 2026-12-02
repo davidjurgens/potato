@@ -142,7 +142,10 @@ def attribute_agreement(rows: Dict[str, Dict[str, List[dict]]],
         name = definition["name"]
         if definition.get("type") not in LEVELS:
             report[name] = {"level": "not scored",
-                            "note": "free-text attributes are not scored"}
+                            "note": ("a parent shape is a reference to another annotator's "
+                                     "own shape, which is not scored"
+                                     if definition.get("type") == "shape"
+                                     else "free-text attributes are not scored")}
             continue
         rows_for = long_format[name]
         level = LEVELS[definition["type"]]

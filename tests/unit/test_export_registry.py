@@ -140,7 +140,7 @@ class TestBuiltinExportersRegistered:
             # still on it.
             "cvat", "labelme", "darwin", "kitti", "kitti_3d", "mot", "cityscapes", "davis",
             # Medical volumes: NIfTI label volumes and DICOM SEG
-            "volume_nifti", "dicom_seg",
+            "volume_nifti", "dicom_seg", "swc",
             # DICOM SR measurement report; pathology regions (QuPath, ASAP)
             "dicom_sr", "qupath_geojson", "asap_xml",
             # Trajectory correction → SFT/DPO
@@ -296,7 +296,7 @@ class TestTheFormatListIsPinned:
         "coco", "yolo", "pascal_voc", "mask_png", "cvat", "labelme",
         "darwin", "cityscapes", "kitti", "kitti_3d", "mot", "davis",
         # medical volumes
-        "volume_nifti", "dicom_seg",
+        "volume_nifti", "dicom_seg", "swc",
         "dicom_sr", "qupath_geojson", "asap_xml",
         # agent evaluation and behaviour
         "agent_eval", "coding_eval", "episode_jsonl",

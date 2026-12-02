@@ -480,6 +480,11 @@ class ImageAnnotationManager {
         // Mouse down - start drawing
         this.canvas.on('mouse:down', (opt) => {
             const evt = opt.e;
+            // A parent pick takes this click, whatever is under it.
+            if (this._parentPick) {
+                this._finishParentPick(opt.target && opt.target !== this.image ? opt.target : null);
+                return;
+            }
             const pointer = this.canvas.getPointer(evt);
             // Kept so tool handlers can read modifiers; fabric's pointer
             // carries coordinates only, and shift-to-subtract needs the event.
@@ -584,11 +589,19 @@ class ImageAnnotationManager {
             }
             this._saveState();
             this._updateAnnotationData();
+            // A moved shape may now be inside (or outside) its parent.
+            if ((this.attributeDefs || []).some(d => d.type === 'shape' && d.contained)) {
+                this._renderAttributePanel();
+            }
         });
 
         // Object removed
         this.canvas.on('object:removed', (opt) => {
             if (opt.target && opt.target.annotationData) {
+                // A deleted child leaves no gap in its siblings' numbers.
+                // Not while the canvas is being rebuilt (reload, undo), when
+                // every shape is removed and drawn again.
+                if (!this._hydrating) this._closeOrderGap(opt.target);
                 this._updateAnnotationData();
             }
         });
@@ -850,7 +863,238 @@ class ImageAnnotationManager {
     _attributeMissing(def, values) {
         const v = (values || {})[def.name];
         if (v === undefined || v === null || v === '') return true;
+        // A parent that has since been deleted is no parent.
+        if (def.type === 'shape') return !this._objectById(v);
         return Array.isArray(v) && v.length === 0;
+    }
+
+    // ------------------------------------------------------------------
+    // Parent shapes (attributes of type: shape)
+    // ------------------------------------------------------------------
+
+    _shapeObjects() {
+        if (!this.canvas || typeof this.canvas.getObjects !== 'function') return [];
+        return this.canvas.getObjects().filter(o => o.annotationData && o.annotationData.type !== 'mask');
+    }
+
+    _ensureShapeId(obj) {
+        if (!obj.annotationData.id) obj.annotationData.id = this._newElementId();
+        return obj.annotationData.id;
+    }
+
+    _objectById(id) {
+        if (id === undefined || id === null || id === '') return null;
+        return this._shapeObjects().find(o => o.annotationData.id === String(id)) || null;
+    }
+
+    /** A shape's extent on the image, whatever the zoom. */
+    _imageRect(obj) {
+        return obj.getBoundingRect(true, true);
+    }
+
+    /** "question 2": the label and the shape's place among that label's shapes, top to bottom. */
+    _shapeName(obj) {
+        const label = obj.annotationData.label;
+        const same = this._shapeObjects().filter(o => o.annotationData.label === label)
+            .sort((a, b) => {
+                const ra = this._imageRect(a), rb = this._imageRect(b);
+                return (ra.top - rb.top) || (ra.left - rb.left);
+            });
+        return `${label} ${same.indexOf(obj) + 1}`;
+    }
+
+    /** Shapes that may be this shape's parent under `def`: an allowed label, not itself, not one of its own descendants. */
+    _parentCandidates(def, childObj) {
+        const childId = childObj.annotationData.id;
+        const isDescendant = (obj) => {
+            const seen = new Set();
+            let current = obj;
+            while (current && !seen.has(current)) {
+                seen.add(current);
+                const parentId = (current.annotationData.attributes || {})[def.name];
+                if (childId && parentId === childId) return true;
+                current = this._objectById(parentId);
+            }
+            return false;
+        };
+        return this._shapeObjects().filter(o => o !== childObj
+            && (!Array.isArray(def.parent_labels) || def.parent_labels.includes(o.annotationData.label))
+            && !isDescendant(o));
+    }
+
+    /** Set (or clear, with null) a shape's parent, keeping sibling order numbers 1..n. */
+    _setParent(def, childObj, parentObj) {
+        const data = childObj.annotationData;
+        data.attributes = data.attributes || {};
+        const orderKey = def.name + '_order';
+        const oldParent = data.attributes[def.name];
+        const oldOrder = data.attributes[orderKey];
+        if (parentObj) {
+            const parentId = this._ensureShapeId(parentObj);
+            this._ensureShapeId(childObj);
+            if (parentId === oldParent) return;
+            data.attributes[def.name] = parentId;
+            if (def.ordered) {
+                const siblings = this._childrenOf(def, parentId).filter(o => o !== childObj);
+                const orders = siblings.map(o => Number(o.annotationData.attributes[orderKey]) || 0);
+                data.attributes[orderKey] = (orders.length ? Math.max(...orders) : 0) + 1;
+            }
+        } else {
+            delete data.attributes[def.name];
+            delete data.attributes[orderKey];
+        }
+        // Close the gap the shape left among its former siblings.
+        if (def.ordered && oldParent && typeof oldOrder === 'number') {
+            this._childrenOf(def, oldParent).forEach(o => {
+                const n = o.annotationData.attributes[orderKey];
+                if (o !== childObj && typeof n === 'number' && n > oldOrder) {
+                    o.annotationData.attributes[orderKey] = n - 1;
+                }
+            });
+        }
+        if (data.source && data.source !== 'human') data.edited = true;
+    }
+
+    /**
+     * With a drawing tool and a label whose shapes take a parent, a press on a
+     * possible parent starts a new shape instead of selecting the parent, so
+     * a step can be drawn inside its question. Those shapes stop taking
+     * clicks until the label, the tool or a parent pick changes; select the
+     * select tool (or the parent's label) to move them.
+     */
+    _refreshNestingTargets() {
+        // Only schemes with parent-shape attributes have anything to do.
+        if (!this.canvas || !(this.attributeDefs || []).some(d => d.type === 'shape')) return;
+        const childDefs = (this.currentTool && this.currentLabel && !this._parentPick)
+            ? this._attributeDefsFor(this.currentLabel).filter(d => d.type === 'shape') : [];
+        const anyParent = childDefs.some(d => !Array.isArray(d.parent_labels));
+        const parents = new Set(childDefs.flatMap(d => d.parent_labels || []));
+        this._shapeObjects().forEach(obj => {
+            const passThrough = childDefs.length > 0
+                && (anyParent || parents.has(obj.annotationData.label));
+            if (passThrough) {
+                if (obj._potatoEvented === undefined) obj._potatoEvented = obj.evented;
+                obj.evented = false;
+            } else if (obj._potatoEvented !== undefined) {
+                obj.evented = obj._potatoEvented;
+                delete obj._potatoEvented;
+            }
+        });
+    }
+
+    _closeOrderGap(removed) {
+        const values = removed.annotationData.attributes || {};
+        (this.attributeDefs || []).filter(d => d.type === 'shape' && d.ordered).forEach(def => {
+            const parentId = values[def.name];
+            const gone = values[def.name + '_order'];
+            if (!parentId || typeof gone !== 'number') return;
+            this._childrenOf(def, parentId).forEach(o => {
+                const n = o.annotationData.attributes[def.name + '_order'];
+                if (o !== removed && typeof n === 'number' && n > gone) {
+                    o.annotationData.attributes[def.name + '_order'] = n - 1;
+                }
+            });
+        });
+    }
+
+    _childrenOf(def, parentId) {
+        return this._shapeObjects().filter(o =>
+            (o.annotationData.attributes || {})[def.name] === parentId);
+    }
+
+    /** Whether `child` lies inside `parent` on the image (a pixel of slack). */
+    _insideParent(child, parent) {
+        const c = this._imageRect(child), p = this._imageRect(parent);
+        const slack = 1;
+        return c.left >= p.left - slack && c.top >= p.top - slack
+            && c.left + c.width <= p.left + p.width + slack
+            && c.top + c.height <= p.top + p.height + slack;
+    }
+
+    /**
+     * Shapes that break a contained or ordered rule: outside their parent, or
+     * among children of one parent not numbered 1..n.
+     */
+    _relationProblems() {
+        const outside = new Set(), order = new Set();
+        (this.attributeDefs || []).filter(d => d.type === 'shape').forEach(def => {
+            const groups = new Map();
+            this._shapeObjects().forEach(obj => {
+                const values = obj.annotationData.attributes || {};
+                const parent = this._objectById(values[def.name]);
+                if (!parent || !this._attributeDefsFor(obj.annotationData.label).includes(def)) return;
+                if (def.contained && !this._insideParent(obj, parent)) outside.add(obj);
+                if (def.ordered) {
+                    if (!groups.has(parent)) groups.set(parent, []);
+                    groups.get(parent).push(obj);
+                }
+            });
+            groups.forEach(children => {
+                const numbers = children.map(o => o.annotationData.attributes[def.name + '_order']);
+                const expected = children.map((_, i) => i + 1);
+                const sorted = numbers.slice().sort((a, b) => a - b);
+                if (sorted.some((n, i) => n !== expected[i])) children.forEach(o => order.add(o));
+            });
+        });
+        return { outside, order };
+    }
+
+    /** Outline the selected shape's parents with a dashed line. */
+    _highlightParents(obj) {
+        if (!(this.attributeDefs || []).some(d => d.type === 'shape')) return;
+        (this._highlightedParents || []).forEach(({ target, dash }) => {
+            target.set('strokeDashArray', dash);
+        });
+        this._highlightedParents = [];
+        if (obj && obj.annotationData) {
+            const values = obj.annotationData.attributes || {};
+            this._attributeDefsFor(obj.annotationData.label)
+                .filter(d => d.type === 'shape')
+                .forEach(def => {
+                    const parent = this._objectById(values[def.name]);
+                    if (parent && parent !== obj) {
+                        this._highlightedParents.push({ target: parent, dash: parent.strokeDashArray || null });
+                        parent.set('strokeDashArray', [8, 5]);
+                    }
+                });
+        }
+        if (this.canvas && typeof this.canvas.requestRenderAll === 'function') this.canvas.requestRenderAll();
+    }
+
+    /** Start or cancel "pick the parent on the image" for the selected shape. */
+    _toggleParentPick(def, childObj, button) {
+        if (this._parentPick) {
+            this._parentPick = null;
+            this._refreshNestingTargets();
+            if (button) button.setAttribute('aria-pressed', 'false');
+            this.canvas.defaultCursor = this._parentPickCursor || 'default';
+            return;
+        }
+        this._parentPick = { def, childObj };
+        this._refreshNestingTargets();   // a pick needs the parents to take the click
+        if (button) button.setAttribute('aria-pressed', 'true');
+        this._parentPickCursor = this.canvas.defaultCursor;
+        this.canvas.defaultCursor = 'crosshair';
+    }
+
+    /** The click that ends a pick: set the parent if the shape is allowed, then return to the child. */
+    _finishParentPick(target) {
+        const { def, childObj } = this._parentPick;
+        this._parentPick = null;
+        this._refreshNestingTargets();
+        this.canvas.defaultCursor = this._parentPickCursor || 'default';
+        if (target && target.annotationData && this._parentCandidates(def, childObj).includes(target)) {
+            this._setParent(def, childObj, target);
+            this._saveState();
+            this._updateAnnotationData();
+        }
+        // The click also selected what was under it; select the child again.
+        setTimeout(() => {
+            this.canvas.setActiveObject(childObj);
+            this._relabelTarget = childObj;
+            this._renderAttributePanel();
+            this._updateAttributeRequirement();
+        }, 0);
     }
 
     /**
@@ -915,12 +1159,22 @@ class ImageAnnotationManager {
         const status = container.querySelector('.attribute-panel-status');
         const missing = this._shapesMissingAttributes().length;
         const form = container.closest('.annotation-form');
-        const reason = missing
-            ? `${missing} object${missing === 1 ? '' : 's'} still need${missing === 1 ? 's' : ''} required attributes`
-            : '';
+        const problems = this._relationProblems();
+        const reasons = [];
+        if (missing) {
+            reasons.push(`${missing} object${missing === 1 ? '' : 's'} still need${missing === 1 ? 's' : ''} required attributes`);
+        }
+        if (problems.outside.size) {
+            const n = problems.outside.size;
+            reasons.push(`${n} shape${n === 1 ? ' lies' : 's lie'} outside ${n === 1 ? 'its' : 'their'} parent`);
+        }
+        if (problems.order.size) {
+            reasons.push('the children of a parent must be numbered 1, 2, 3 ... with no gaps or repeats');
+        }
+        const reason = reasons.join('; ');
         if (input) input.value = 'ok';
         if (form) {
-            if (missing) form.setAttribute('data-incomplete-reason', reason);
+            if (reason) form.setAttribute('data-incomplete-reason', reason);
             else form.removeAttribute('data-incomplete-reason');
         }
         if (status) status.textContent = reason;
@@ -965,6 +1219,7 @@ class ImageAnnotationManager {
 
         const active = this.canvas && this.canvas.getActiveObject();
         this._attributePanelTarget = active || null;
+        this._highlightParents(active && active.annotationData ? active : null);
         const data = active && active.annotationData;
         this._attributePanelLabel = data ? data.label : null;
         const defs = data ? this._attributeDefsFor(data.label) : [];
@@ -1003,7 +1258,14 @@ class ImageAnnotationManager {
                 });
             };
 
-            if (def.type === 'multi') {
+            if (def.type === 'shape') {
+                this._renderShapeAttribute(row, def, active, id, caption, () => {
+                    this._saveState();
+                    this._updateAnnotationData();
+                    this._renderAttributePanel();
+                    this._updateAttributeRequirement();
+                });
+            } else if (def.type === 'multi') {
                 const group = document.createElement('fieldset');
                 group.className = 'attribute-multi';
                 const legend = document.createElement('legend');
@@ -1080,6 +1342,86 @@ class ImageAnnotationManager {
             }
             fields.appendChild(row);
         });
+    }
+
+    /** The controls for a parent-shape attribute: a list of candidates, a pick button, and the order. */
+    _renderShapeAttribute(row, def, childObj, id, caption, changed) {
+        const data = childObj.annotationData;
+        const values = data.attributes || {};
+        const label = document.createElement('label');
+        label.setAttribute('for', id);
+        label.textContent = caption;
+        row.appendChild(label);
+
+        const line = document.createElement('div');
+        line.className = 'attribute-shape-line';
+        const select = document.createElement('select');
+        select.id = id;
+        select.className = 'attribute-control';
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = '—';
+        select.appendChild(blank);
+        const current = values[def.name];
+        const candidates = this._parentCandidates(def, childObj);
+        candidates.forEach(obj => {
+            const opt = document.createElement('option');
+            opt.value = this._ensureShapeId(obj);
+            opt.textContent = this._shapeName(obj);
+            select.appendChild(opt);
+        });
+        if (current && !this._objectById(current)) {
+            const gone = document.createElement('option');
+            gone.value = current;
+            gone.textContent = '(deleted shape)';
+            select.appendChild(gone);
+        }
+        select.value = current || '';
+        select.addEventListener('change', () => {
+            this._setParent(def, childObj, this._objectById(select.value));
+            changed();
+        });
+        line.appendChild(select);
+
+        const pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'attribute-pick-btn';
+        pick.textContent = 'Pick on image';
+        pick.setAttribute('aria-pressed', this._parentPick ? 'true' : 'false');
+        pick.disabled = candidates.length === 0;
+        pick.addEventListener('click', () => this._toggleParentPick(def, childObj, pick));
+        line.appendChild(pick);
+        row.appendChild(line);
+
+        const parent = this._objectById(current);
+        if (def.ordered && parent) {
+            const orderId = id + '_order';
+            const orderLabel = document.createElement('label');
+            orderLabel.setAttribute('for', orderId);
+            orderLabel.textContent = `Order within ${this._shapeName(parent)}`;
+            const order = document.createElement('input');
+            order.type = 'number';
+            order.min = 1;
+            order.step = 1;
+            order.id = orderId;
+            order.className = 'attribute-control attribute-order';
+            order.value = values[def.name + '_order'] || '';
+            order.addEventListener('change', () => {
+                const n = parseInt(order.value, 10);
+                if (Number.isFinite(n) && n >= 1) values[def.name + '_order'] = n;
+                else delete values[def.name + '_order'];
+                if (data.source && data.source !== 'human') data.edited = true;
+                changed();
+            });
+            row.appendChild(orderLabel);
+            row.appendChild(order);
+        }
+        if (def.contained && parent && !this._insideParent(childObj, parent)) {
+            const warn = document.createElement('small');
+            warn.className = 'attribute-shape-warning';
+            warn.textContent = `This shape is not inside ${this._shapeName(parent)}.`;
+            row.appendChild(warn);
+        }
     }
 
     _updateDeleteButtonState() {
@@ -1532,6 +1874,7 @@ class ImageAnnotationManager {
         // on release it selected every shape the drag crossed -- the new box
         // and any imported region it was drawn over -- into one group.
         this.canvas.selection = !tool;
+        this._refreshNestingTargets();
 
         this.isDrawing = false;
         this.drawingObject = null;
@@ -2569,6 +2912,7 @@ class ImageAnnotationManager {
             const index = this.getAnnotationHandles().findIndex(h => h.object === target);
             if (index >= 0) this.relabelAnnotation(index, label);
         }
+        this._refreshNestingTargets();
     }
 
     /**
@@ -2667,6 +3011,7 @@ class ImageAnnotationManager {
      * Finish drawing based on current tool.
      */
     _finishDrawing() {
+        const before = new Set(this._shapeObjects());
         switch (this.currentTool) {
             case 'bbox':
                 this._finishBbox();
@@ -2677,6 +3022,17 @@ class ImageAnnotationManager {
             case 'cuboid_2d':
                 this._finishCuboidFront();
                 break;
+        }
+        // A new shape with attributes is selected, so the attribute panel
+        // follows it and asks for its values (and its parent) straight away.
+        // Nothing else selected it: fabric leaves a shape drawn on the empty
+        // canvas, or over a possible parent (_refreshNestingTargets), inactive.
+        const drawn = this._shapeObjects().find(o => !before.has(o));
+        if (drawn && this._attributeDefsFor(drawn.annotationData.label).length
+                && this.canvas.getActiveObject() !== drawn) {
+            this.canvas.setActiveObject(drawn);
+            this._renderAttributePanel();
+            this.canvas.requestRenderAll();
         }
     }
 
@@ -4708,6 +5064,7 @@ class ImageAnnotationManager {
      */
     _updateAnnotationData() {
         if (!this._hydrating) this._applyAttributeDefaults();
+        this._refreshNestingTargets();
         this._updateAttributeRequirement();
         // A shape made active by code (a finished drawing, an undo) fires no
         // selection event, so the panel follows the active object from here

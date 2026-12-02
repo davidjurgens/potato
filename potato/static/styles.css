@@ -1544,7 +1544,7 @@ input[type="range"]::-moz-range-thumb {
 
 .shadcn-span-options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 0.75rem;
   width: 100%;
 }
@@ -4301,6 +4301,27 @@ body.has-pairwise-display #instance-text {
   line-height: 1.5;
 }
 
+/* options_field with option_type: image -- a grid of image options. */
+.bws-items-list.bws-items-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+.bws-items-images .bws-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+.bws-item-image {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--muted);
+}
+.bws-tile[hidden] {
+  display: none;
+}
+
 .bws-description {
   font-size: 1rem;
   font-weight: 600;
@@ -6855,6 +6876,42 @@ body > .container-fluid {
   cursor: pointer;
   padding: 0 0.25rem;
 }
+.annotation-form .error-span-edit-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  padding: 0.1rem 0.4rem;
+}
+.error-span-marked:focus-visible,
+.error-span-edit-btn:focus-visible,
+.error-span-remove-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.error-span-marked.error-span-prior {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.annotation-form .error-span-list-origin {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.annotation-form .error-span-popup-hint {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  margin-bottom: 0.5rem;
+}
+.annotation-form .error-span-popup-message {
+  font-size: var(--text-sm);
+  color: hsl(0 72% 45%);
+  min-height: 0;
+}
+.error-span-popup-message:empty {
+  display: none;
+}
 
 /* ============================================================
    Card Sort / Grouping
@@ -8181,3 +8238,163 @@ body > .container-fluid {
 .survey-experiment-list li { margin: 0.2rem 0; }
 .survey-experiment-note, .survey-experiment-randomizer { color: var(--muted-foreground); }
 .survey-experiment-randomizer { border-left: 3px solid var(--border); padding-left: 0.75rem; }
+
+/* ============================================================
+   lock_after_answer (answer-lock.js)
+   ============================================================ */
+.answer-lock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 1rem;
+}
+.answer-lock-btn {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.9rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.answer-lock-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.answer-lock-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.answer-lock-status {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+.answer-locked > form {
+  opacity: 0.75;
+}
+
+/* Parent-shape attributes (image-annotation.js _renderShapeAttribute) */
+.attribute-shape-line {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.attribute-shape-line select {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.annotation-form .attribute-pick-btn {
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.annotation-form .attribute-pick-btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.attribute-pick-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.attribute-pick-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.annotation-form .attribute-shape-warning {
+  display: block;
+  color: hsl(0 72% 45%);
+  font-size: var(--text-sm);
+}
+
+/* record_audio (record-audio.js) */
+.record-audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+.annotation-form .record-audio-btn {
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  border-radius: 6px;
+  padding: 0.4rem 0.9rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.annotation-form .record-audio-start {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.annotation-form .record-audio-stop {
+  background: hsl(0 72% 45%);
+  color: #fff;
+  border-color: hsl(0 72% 45%);
+}
+.record-audio-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.annotation-form .record-audio-timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+.record-audio-playback {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.25rem 0;
+}
+.record-audio-playback[hidden],
+.record-audio-btn[hidden] {
+  display: none;
+}
+.annotation-form .record-audio-status {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  min-height: 1.25em;
+  margin: 0.25rem 0 0;
+}
+
+/* click_reveal (click-reveal.js) */
+.click-reveal-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  cursor: crosshair;
+  line-height: 0;
+  border-radius: 6px;
+}
+.click-reveal-stage.click-reveal-done {
+  cursor: default;
+}
+.click-reveal-blurred {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  user-select: none;
+}
+.click-reveal-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.annotation-form .click-reveal-status {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  margin: 0.4rem 0 0;
+}
+

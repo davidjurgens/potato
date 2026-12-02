@@ -1814,6 +1814,14 @@ def submit_annotation():
         _over_cap = refusal_for_complete_sets(annotations, user_id)
         if _over_cap:
             return jsonify({"status": "error", "message": _over_cap}), 400
+        from potato.server_utils.answer_lock import refusal as _lock_refusal
+        _locked = _lock_refusal(user_state, instance_id, annotations)
+        if _locked:
+            return jsonify({"status": "error", "message": _locked}), 409
+        from potato.server_utils.bws_options import save_refusal as _bws_refusal
+        _bad_bws = _bws_refusal(config, instance_id, annotations)
+        if _bad_bws:
+            return jsonify({"status": "error", "message": _bad_bws}), 400
 
         # Payload is {schema: {label: value}}, i.e. the complete state per schema, so
         # stale labels can be cleared the same way /updateinstance does (GH #167).
@@ -7648,6 +7656,29 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
         _over_cap = refusal_for_complete_sets(group_by_schema(annotations), username)
         if _over_cap:
             return jsonify({"status": "error", "message": _over_cap}), 400
+        # lock_after_answer: a locked answer is never changed, by any writer.
+        from potato.server_utils.answer_lock import refusal as _lock_refusal
+        cleared_for_lock = data.get("cleared_schemas") or []
+        _locked = _lock_refusal(
+            user_state, instance_id, group_by_schema(annotations),
+            [c for c in cleared_for_lock if isinstance(c, str)]
+            if isinstance(cleared_for_lock, list) else [])
+        if _locked:
+            return jsonify({"status": "error", "message": _locked}), 409
+        # bws: best and worst must name options of this item's tuple.
+        from potato.server_utils.bws_options import save_refusal as _bws_refusal
+        _bad_bws = _bws_refusal(config, instance_id, group_by_schema(annotations))
+        if _bad_bws:
+            return jsonify({"status": "error", "message": _bad_bws}), 400
+        # Span offsets, and span_units boundaries, checked before anything is written.
+        if data.get("span_annotations"):
+            from potato.server_utils.span_units import save_problem as _span_problem
+            _item = get_item_state_manager().get_item(instance_id) \
+                if get_item_state_manager().has_item(instance_id) else None
+            _bad_span = _span_problem(config, _item.get_data() if _item is not None else {},
+                                      data.get("span_annotations"))
+            if _bad_span:
+                return jsonify({"status": "error", "message": _bad_span}), 400
 
         # Pre-clear stale labels before re-writing. The client sends the COMPLETE
         # current state for these schemas, so any label not in the incoming set
@@ -8033,6 +8064,22 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                 _stored_here, username)
             if _over_cap:
                 return jsonify({"status": "error", "message": _over_cap}), 400
+            from potato.server_utils.answer_lock import refusal as _lock_refusal
+            _locked = _lock_refusal(
+                user_state, instance_id,
+                {schema_name: {sv.get("name"): sv.get("value") for sv in (schema_state or [])
+                               if isinstance(sv, dict)}},
+                complete_set=False)
+            if _locked:
+                return jsonify({"status": "error", "message": _locked}), 409
+            from potato.server_utils.bws_options import save_refusal as _bws_refusal
+            _bad_bws = _bws_refusal(
+                config, instance_id,
+                {schema_name: {sv.get("name"): sv.get("value") for sv in (schema_state or [])
+                               if isinstance(sv, dict)}},
+                {schema_name: dict(_stored_here)})
+            if _bad_bws:
+                return jsonify({"status": "error", "message": _bad_bws}), 400
             _preclear_exclusive_schemas(
                 user_state, username, instance_id, {schema_name},
                 complete_set=False)
@@ -9111,7 +9158,9 @@ def admin():
         "admin_api_key": (get_admin_api_key() or "") if _caller_presented_admin_key() else "",
         "mace_enabled": config.get("mace", {}).get("enabled", False),
         "ai_influence_enabled": _ai_holdout_fraction() > 0,
-        "bws_enabled": bool(config.get("bws_config")),
+        "bws_enabled": bool(config.get("bws_config")) or any(
+            isinstance(s, dict) and s.get("annotation_type") == "bws" and s.get("options_field")
+            for s in config.get("annotation_schemes", [])),
         "embedding_viz_enabled": embedding_viz_enabled,
         "datasets_enabled": config.get("datasets", {}).get("enabled", False),
         "judge_calibration_enabled": config.get("judge_calibration", {}).get("enabled", False),
@@ -11038,6 +11087,49 @@ def _structure_prelabels(username, user_state, instance_id, which):
         return []
 
 
+@app.route("/api/answer_locks", methods=["GET", "POST"])
+def answer_locks():
+    """The schemes whose answer the annotator locked in on an item
+    (``lock_after_answer``).
+
+    GET ``?instance_id=`` lists them. POST ``{"instance_id", "schema"}`` locks
+    one: the scheme must set ``lock_after_answer`` and have a stored answer
+    on the item. A lock cannot be undone.
+    """
+    from potato.server_utils import answer_lock
+    from potato.server_utils.schema_exclusivity import _find_scheme
+    if 'username' not in session:
+        return jsonify({"error": "No active session"}), 401
+    body = (request.get_json(silent=True) or {}) if request.method == "POST" else {}
+    if not isinstance(body, dict):
+        body = {}
+    instance_id = (body.get("instance_id") if request.method == "POST"
+                   else request.args.get("instance_id"))
+    if not isinstance(instance_id, str) or not instance_id:
+        return jsonify({"error": "instance_id is required"}), 400
+    owner, _collab, _refusal = _annotation_owner(instance_id, write=request.method == "POST")
+    if _refusal is not None:
+        return _refusal
+    user_state = get_user_state_manager().get_user_state(owner)
+    if user_state is None:
+        return jsonify({"error": "No user state"}), 404
+    if request.method == "GET":
+        return jsonify({"instance_id": instance_id,
+                        "locked": answer_lock.locked_schemes(user_state, instance_id)})
+
+    schema_name = body.get("schema")
+    scheme = _find_scheme(schema_name, owner) if isinstance(schema_name, str) else None
+    if not answer_lock.locks_answer(scheme):
+        return jsonify({"error": f"'{schema_name}' is not a scheme with lock_after_answer"}), 400
+    if not answer_lock.has_stored_answer(user_state, instance_id, schema_name):
+        return jsonify({"error": f"'{schema_name}' has no saved answer on this item to lock"}), 409
+    if not hasattr(user_state, "add_answer_lock"):
+        return jsonify({"error": "This storage backend cannot keep answer locks"}), 501
+    locked = answer_lock.lock_scheme(user_state, instance_id, schema_name)
+    get_user_state_manager().save_user_state(user_state)
+    return jsonify({"instance_id": instance_id, "locked": locked})
+
+
 @app.route("/api/links/<instance_id>")
 def get_link_annotations(instance_id):
     """
@@ -12349,6 +12441,7 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/api/keyword_highlights/<instance_id>", "get_keyword_highlights", get_keyword_highlights, methods=["GET"])
     app.add_url_rule("/test-span-colors", "test_span_colors", test_span_colors, methods=["GET"])
     app.add_url_rule("/api/spans/<instance_id>/clear", "clear_span_annotations", clear_span_annotations, methods=["POST"])
+    app.add_url_rule("/api/answer_locks", "answer_locks", answer_locks, methods=["GET", "POST"])
     app.add_url_rule("/api/links/<instance_id>", "get_link_annotations", get_link_annotations, methods=["GET"])
     app.add_url_rule("/api/links/<instance_id>/<link_id>", "delete_link_annotation", delete_link_annotation, methods=["DELETE"])
 
@@ -12689,6 +12782,11 @@ def configure_routes(flask_app, app_config):
             app.register_blueprint(thinkaloud_bp)
         except ImportError:
             pass
+
+    # Recordings made in record_audio schemes: upload and playback.
+    if 'recordings' not in app.blueprints:
+        from potato.recordings import recordings_bp
+        app.register_blueprint(recordings_bp)
 
     # Register Pocket Mode blueprint (mobile-first annotation PWA) if not
     # already registered
@@ -13119,11 +13217,14 @@ def admin_api_bws_scoring():
     if not admin_dashboard.check_admin_access():
         return jsonify({"error": "Admin access required"}), 403
 
-    if not config.get("bws_config"):
+    from potato.server_utils.bws_options import options_scheme
+    from potato.server_utils.bws_options import pool_items as _options_pool
+    if not config.get("bws_config") and options_scheme(config) is None:
         return jsonify({"error": "BWS not configured"}), 400
 
     return jsonify({
-        "total_items": len(config.get("_bws_pool_items", [])),
+        "total_items": len(config.get("_bws_pool_items")
+                           or _options_pool(get_item_state_manager().items(), config)),
         "total_annotations": 0,
         "method": config.get("bws_config", {}).get("scoring", {}).get("method", "counting"),
         "scores": [],
@@ -13137,7 +13238,9 @@ def admin_api_bws_scoring_generate():
     if not admin_dashboard.check_admin_access():
         return jsonify({"error": "Admin access required"}), 403
 
-    if not config.get("bws_config"):
+    from potato.server_utils.bws_options import bws_items_of, options_scheme
+    from potato.server_utils.bws_options import pool_items as _options_pool
+    if not config.get("bws_config") and options_scheme(config) is None:
         return jsonify({"error": "BWS not configured"}), 400
 
     method = request.args.get("method", "counting")
@@ -13145,7 +13248,8 @@ def admin_api_bws_scoring_generate():
     from potato.bws_scoring import BwsScorer, write_scores
 
     # Collect annotations from all users
-    pool_items = config.get("_bws_pool_items", [])
+    pool_items = config.get("_bws_pool_items") or _options_pool(
+        get_item_state_manager().items(), config)
     id_key = config["item_properties"]["id_key"]
     text_key = config["item_properties"]["text_key"]
 
@@ -13168,7 +13272,7 @@ def admin_api_bws_scoring_generate():
     instance_bws_items = {}
     for item in ism.items():
         item_data = item.get_data()
-        bws_items = item_data.get("_bws_items", [])
+        bws_items = bws_items_of(item_data, config, item.get_id())
         if bws_items:
             instance_bws_items[item.get_id()] = bws_items
 

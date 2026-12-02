@@ -216,7 +216,7 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 265 examples, generated from the configs themselves.
+All 267 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
 ### advanced/ (80)
@@ -386,7 +386,7 @@ The `Types` column lists the annotation types each one uses.
 | [`ollama-ai-demo/`](ai-assisted/ollama-ai-demo/) | AI-Assisted Product Review Analysis | `radio` |
 | [`span-ai-keywords-demo/`](ai-assisted/span-ai-keywords-demo/) | Span Annotation with AI & Admin Keywords | `span` |
 
-### audio/ (11)
+### audio/ (12)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -398,6 +398,7 @@ The `Types` column lists the annotation types each one uses.
 | [`bioacoustics-boxes/`](audio/bioacoustics-boxes/) | Bioacoustics: call boxes | `spectrogram_annotation` |
 | [`listening-test-mushra/`](audio/listening-test-mushra/) | MUSHRA listening test | `listening_test` |
 | [`listening-test-p808/`](audio/listening-test-p808/) | Speech quality (ACR) | `listening_test` |
+| [`record-audio/`](audio/record-audio/) | Say it in context | `record_audio` |
 | [`segment-questions/`](audio/segment-questions/) | Interruptions in Consultations | `audio_annotation` |
 | [`tiered-annotation/`](audio/tiered-annotation/) | Tiered Annotation Example | `tiered_annotation` |
 | [`transcript-formats/`](audio/transcript-formats/) | Transcript Formats | `radio`, `span` |
@@ -479,13 +480,14 @@ The `Types` column lists the annotation types each one uses.
 |---------|------|-------|
 | [`lerobot-episode/`](embodied/lerobot-episode/) | Robot episode review | `episode_annotation`, `text` |
 
-### image/ (24)
+### image/ (25)
 
 | Example | Task | Types |
 |---------|------|-------|
 | [`annotation-critique/`](image/annotation-critique/) | Annotation review (VLM as judge) | `image_annotation` |
 | [`astronomy-real-bogus/`](image/astronomy-real-bogus/) | Transient candidate vetting | `multiselect`, `radio` |
 | [`camera-trap-review/`](image/camera-trap-review/) | Camera-trap review | `image_annotation`, `multiselect`, `radio` |
+| [`click-reveal/`](image/click-reveal/) | Look, then describe | `click_reveal`, `text` |
 | [`coco-import/`](image/coco-import/) | object_detection (imported) | `image_annotation` |
 | [`ct-volume/`](image/ct-volume/) | CT volume segmentation | `radio`, `volume_annotation` |
 | [`deep-zoom/`](image/deep-zoom/) | Deep-zoom survey annotation | `image_annotation` |

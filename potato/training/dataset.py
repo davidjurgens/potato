@@ -667,12 +667,15 @@ def _conversation_tree(config: Dict[str, Any], item_data: Dict[str, Any]
     return None
 
 
-def _bws_candidates(item_data: Dict[str, Any]) -> List[str]:
+def _bws_candidates(item_data: Dict[str, Any],
+                    config: Optional[Dict[str, Any]] = None) -> List[str]:
     """The items of a BWS tuple in position order, so ``A`` is the first.
-    A tuple is a synthetic item the server builds; its answer is letters."""
-    entries = [e for e in item_data.get("_bws_items") or [] if isinstance(e, dict)]
+    A tuple is a synthetic item the server builds, or the item's own options
+    (``options_field``); its answer is letters."""
+    from potato.server_utils.bws_options import bws_items_of
+    entries = [e for e in bws_items_of(item_data, config or {}) if isinstance(e, dict)]
     entries.sort(key=lambda e: e.get("position", 0))
-    return [_as_text(e.get("text")) for e in entries]
+    return [_as_text(e.get("text") or e.get("image")) for e in entries]
 
 
 #: Kinds that get a soft target beside the voted one when two or more
@@ -1080,7 +1083,7 @@ def build_bundle(
         # What a preference or reward model compares. An unlabelled row
         # needs them most: without them nothing could be predicted on the
         # items still waiting for an annotator.
-        candidates = (_bws_candidates(item_data)
+        candidates = (_bws_candidates(item_data, config)
                       if kinds.get(schema_names[0]) == "bws"
                       else _candidates(primary, item_data))
         if candidates:

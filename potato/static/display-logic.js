@@ -188,11 +188,15 @@ class DisplayLogicManager {
         // Current-page answers (set by annotation.js)
         if (typeof currentAnnotations !== 'undefined' && currentAnnotations) {
             Object.assign(result, this.transformRawAnnotations(currentAnnotations));
-            return result;
+        } else {
+            // Fallback: scan DOM for current-page values, still layered over prior answers
+            Object.assign(result, this.getAnnotationsFromDOM());
         }
-
-        // Fallback: scan DOM for current-page values, still layered over prior answers
-        Object.assign(result, this.getAnnotationsFromDOM());
+        // A lock_after_answer scheme counts as unanswered until it is locked
+        // in, so what depends on it appears only once the answer is final.
+        if (typeof window !== 'undefined' && window.AnswerLock) {
+            window.AnswerLock.pendingSchemes().forEach(schema => { delete result[schema]; });
+        }
         return result;
     }
 

@@ -13,7 +13,7 @@ over attributes in :mod:`potato.server_utils.iaa.attribute_agreement`.
 
     attributes:
       - name: occluded
-        type: select            # select | multi | text | number | bool
+        type: select            # select | multi | text | number | bool | shape
         options: [none, partial, heavy]
         labels: [car, pedestrian]   # omit = every label
         required: true
@@ -26,18 +26,29 @@ the whole track. ``per_keyframe: true`` lets the value change along the track
 (occluded from frame 40 to 90): it is stored on keyframes and holds from one
 keyframe to the next, starting from the track's own value before the first
 keyframe that sets it. :mod:`potato.server_utils.track_attributes` reads it.
+
+On an image scheme, ``type: shape`` makes the attribute a reference to another
+shape on the same image, its parent: the value is that shape's ``id``. It
+takes ``parent_labels`` (the labels a parent may have; omit for any),
+``contained: true`` (the shape must lie inside its parent) and
+``ordered: true`` (children of one parent are numbered 1, 2, 3 ... in
+``<name>_order``). The page checks both before the item can be submitted.
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
 
-TYPES = ("select", "multi", "text", "number", "bool")
+TYPES = ("select", "multi", "text", "number", "bool", "shape")
 
 #: Keys an attribute definition may carry. Anything else is a typo, and a
 #: typo here (`option:` for `options:`) would otherwise render an empty select.
 KEYS = {"name", "type", "options", "labels", "required", "default", "show_if",
-        "description", "min", "max", "per_keyframe"}
+        "description", "min", "max", "per_keyframe",
+        "parent_labels", "contained", "ordered"}
+
+#: Keys only a ``shape`` attribute takes.
+SHAPE_KEYS = ("parent_labels", "contained", "ordered")
 
 
 class AttributeConfigError(ValueError):
@@ -45,11 +56,13 @@ class AttributeConfigError(ValueError):
 
 
 def normalize_attributes(raw: Any, label_names: List[str],
-                         where: str, keyframes: bool = False) -> List[Dict[str, Any]]:
+                         where: str, keyframes: bool = False,
+                         shape_refs: bool = False) -> List[Dict[str, Any]]:
     """Validate an `attributes:` block and return the normalized definitions.
 
     ``keyframes``: whether the scheme's objects have keyframes (video tracks,
-    point-cloud sequences), which ``per_keyframe`` needs.
+    point-cloud sequences), which ``per_keyframe`` needs. ``shape_refs``:
+    whether the objects are image shapes, which ``type: shape`` needs.
 
     Raises AttributeConfigError with a message naming the scheme and the
     attribute, so a config error points at the line to fix.
@@ -109,6 +122,38 @@ def normalize_attributes(raw: Any, label_names: List[str],
         elif entry.get("options") is not None:
             raise AttributeConfigError(f"{at}: options only apply to select and multi attributes")
 
+        if kind == "shape":
+            if not shape_refs:
+                raise AttributeConfigError(
+                    f"{at}.type: a shape attribute refers to another shape on the same "
+                    f"image, and is supported on image_annotation schemes only")
+            if entry.get("default") is not None:
+                raise AttributeConfigError(f"{at}: a shape attribute has no default")
+            if entry.get("show_if") is not None:
+                raise AttributeConfigError(f"{at}: a shape attribute cannot take show_if")
+            parents = entry.get("parent_labels")
+            if parents is not None:
+                if not isinstance(parents, list) or not parents:
+                    raise AttributeConfigError(f"{at}.parent_labels must be a non-empty list of label names")
+                parents = [str(p) for p in parents]
+                unknown_parents = [p for p in parents if p not in label_names]
+                if unknown_parents:
+                    raise AttributeConfigError(
+                        f"{at}.parent_labels names {', '.join(unknown_parents)}, not among the "
+                        f"scheme's labels ({', '.join(label_names)})")
+                out["parent_labels"] = parents
+            for flag in ("contained", "ordered"):
+                if entry.get(flag) is not None:
+                    if not isinstance(entry[flag], bool):
+                        raise AttributeConfigError(f"{at}.{flag} must be true or false")
+                    if entry[flag]:
+                        out[flag] = True
+        else:
+            extra = [k for k in SHAPE_KEYS if entry.get(k) is not None]
+            if extra:
+                raise AttributeConfigError(
+                    f"{at}: {', '.join(extra)} only apply to a shape attribute")
+
         if kind == "number":
             for bound in ("min", "max"):
                 if entry.get(bound) is not None:
@@ -135,8 +180,15 @@ def normalize_attributes(raw: Any, label_names: List[str],
         out["_show_if"] = entry.get("show_if")
         defs.append(out)
 
-    # show_if refers to another attribute, so it is checked once all are known.
+    # An ordered shape attribute stores its order under <name>_order.
     by_name = {d["name"]: d for d in defs}
+    for d in defs:
+        if d.get("ordered") and f"{d['name']}_order" in by_name:
+            raise AttributeConfigError(
+                f"{where}.attributes[{d['name']}_order]: the ordered shape attribute "
+                f"'{d['name']}' stores its order under that name; rename this attribute")
+
+    # show_if refers to another attribute, so it is checked once all are known.
     for d in defs:
         condition = d.pop("_show_if")
         if condition is None:
@@ -338,7 +390,7 @@ def panel_html(escaped_name: str, attributes: List[Dict[str, Any]], noun: str = 
     if not attributes:
         return ""
     requirement = ""
-    if any(a.get("required") for a in attributes):
+    if any(a.get("required") or a.get("contained") or a.get("ordered") for a in attributes):
         requirement = (f'<input type="hidden" class="attribute-requirement" '
                        f'id="attribute-requirement-{escaped_name}" '
                        f'validation="required" value="ok">')

@@ -124,6 +124,7 @@ def _register_builtin_exporters():
     from .kitti_exporter import KITTIExporter
     from .kitti3d_exporter import KITTI3DExporter
     from .volume_exporter import DicomSegExporter, DicomSrExporter, VolumeNiftiExporter
+    from .swc_exporter import SwcExporter
     from .pathology_exporter import AsapXmlExporter, QuPathGeoJSONExporter
     from .labelme_exporter import LabelMeExporter
     from .mot_exporter import MOTExporter
@@ -193,6 +194,8 @@ def _register_builtin_exporters():
         VolumeNiftiExporter(),
         DicomSegExporter(),
         DicomSrExporter(),
+        # Skeletons traced in a volume (neurons), for morphology tools.
+        SwcExporter(),
         # Pathology regions on whole-slide images, in slide pixels at level 0.
         QuPathGeoJSONExporter(),
         AsapXmlExporter(),

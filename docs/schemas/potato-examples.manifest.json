@@ -4,13 +4,13 @@
     "agent-testing": 3,
     "agent-traces": 56,
     "ai-assisted": 8,
-    "audio": 11,
+    "audio": 12,
     "classification": 35,
     "conversation": 4,
     "crowdsourcing": 6,
     "custom-layouts": 6,
     "embodied": 1,
-    "image": 24,
+    "image": 25,
     "labeling-engine": 3,
     "plugins": 1,
     "span": 12,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 265,
+  "count": 267,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -3602,6 +3602,26 @@
     },
     {
       "annotation_types": [
+        "record_audio"
+      ],
+      "category": "audio",
+      "config_keys": [],
+      "data_files": [
+        "data/phrases.jsonl"
+      ],
+      "description": "",
+      "dir": "examples/audio/record-audio",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "record-audio",
+      "path": "examples/audio/record-audio/config.yaml",
+      "run": "potato start examples/audio/record-audio/config.yaml -p 8000",
+      "task_name": "Say it in context"
+    },
+    {
+      "annotation_types": [
         "audio_annotation"
       ],
       "category": "audio",
@@ -4857,6 +4877,27 @@
       "path": "examples/image/camera-trap-review/config.yaml",
       "run": "potato start examples/image/camera-trap-review/config.yaml -p 8000",
       "task_name": "Camera-trap review"
+    },
+    {
+      "annotation_types": [
+        "click_reveal",
+        "text"
+      ],
+      "category": "image",
+      "config_keys": [],
+      "data_files": [
+        "data/scenes.jsonl"
+      ],
+      "description": "",
+      "dir": "examples/image/click-reveal",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "click-reveal",
+      "path": "examples/image/click-reveal/config.yaml",
+      "run": "potato start examples/image/click-reveal/config.yaml -p 8000",
+      "task_name": "Look, then describe"
     },
     {
       "annotation_types": [

@@ -44,9 +44,9 @@ NIfTI plus an RTSTRUCT:
 |---|---|---|
 | `name` | required | Scheme name |
 | `description` | required | The question shown above the viewer |
-| `labels` | required | Names, or `{name, color, key_value}` |
+| `labels` | required | Names, or `{name, color, key_value, swc_type}`. `swc_type` is the SWC structure type of a label's skeleton nodes (see [Tracing skeletons](#tracing-skeletons)) |
 | `source_field` | `volume` | Item field holding the volume path |
-| `tools` | all | Any of `navigate`, `brush`, `eraser`, `box`, `polygon` (`navigate` is always added) |
+| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton` (`navigate` is always added; `skeleton` only when listed) |
 | `views` | all three | Any of `axial`, `coronal`, `sagittal` |
 | `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, or a built-in CT preset (Soft tissue, Lung, Bone, Brain) |
 | `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so CT or MR presets for NIfTI data come from here |
@@ -105,6 +105,8 @@ images, as DICOM requires; a NIfTI export carries none.
 - **Box** (<kbd>x</kbd>): drag a box. Boxes are not mask voxels: they are
   listed under the views, where a click jumps to the slice and **Remove**
   deletes one, and they export to `__shapes.json`.
+- **Skeleton** (<kbd>k</kbd>): trace a branching structure. See
+  [Tracing skeletons](#tracing-skeletons).
 - **Labels**: click one, or press its `key_value`.
 - **Window**: pick a preset, or right-drag on an image (left and right
   change the width, up and down the centre).
@@ -122,6 +124,42 @@ viewer's left. Every volume is put in one orientation (RAS) when read, so
 the views are anatomical whatever order the scanner wrote the slices in. For
 an oblique acquisition the three views are the planes of the nearest
 orthogonal grid, not true axial, coronal and sagittal planes.
+
+## Tracing skeletons
+
+The **Skeleton** tool traces neurons and other branching structures as nodes
+joined by edges, the model the SWC format stores. List it in `tools`:
+
+```yaml
+annotation_schemes:
+  - annotation_type: volume_annotation
+    name: trace
+    description: Trace the neuron from the soma along each dendrite
+    source_field: volume
+    tools: [navigate, skeleton]
+    labels:
+      - name: soma
+      - name: dendrite
+      - name: axon
+      - name: spine
+        swc_type: 7
+```
+
+- A click adds a node of the selected label at that voxel, joined to the
+  selected node, and the new node becomes the selected one. Clicking along a
+  process therefore traces a path; change slices between clicks to follow it
+  through the volume.
+- A click on an existing node (on the slice shown) selects it. The next node
+  joins it and starts a branch.
+- <kbd>Esc</kbd> clears the selection. The next node then starts a new tree.
+- <kbd>Delete</kbd> removes the selected node. Its children join its parent,
+  or become roots if it had none. **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>)
+  brings it back.
+- The **Size** slider sets the radius of the next node, in voxels.
+
+Nodes within three slices of the one shown are drawn on each view, fainter
+with distance, and the selected node has a white ring. The list under the
+views counts the nodes and trees.
 
 ## Inputs
 
@@ -157,6 +195,10 @@ One JSON value per item:
              "points": [[201.5, 310.0, 57], [240.0, 280.25, 57]]}]}
 ```
 
+A traced skeleton adds `"skeleton": {"nodes": [{"id", "label", "position":
+[i, j, k], "radius", "parent"}], "spacing": [di, dj, dk]}`, where `parent` is
+another node's `id` or `null` for a root, and `spacing` is the voxel size.
+
 Coordinates are voxel indices `(i, j, k)` in the volume's canonical RAS
 orientation. Each mask slice is an axial slice `k`, flattened row by row (row
 `j`, column `i`) and run-length encoded as alternating counts of 0s and 1s,
@@ -168,6 +210,7 @@ starting with 0s.
 python -m potato.export -c config.yaml -f volume_nifti -o out/
 python -m potato.export -c config.yaml -f dicom_seg -o out/
 python -m potato.export -c config.yaml -f dicom_sr -o out/
+python -m potato.export -c config.yaml -f swc -o out/
 ```
 
 - `volume_nifti`: per annotator, `<item>__<schema>.nii.gz`, a uint8 label
@@ -184,6 +227,19 @@ python -m potato.export -c config.yaml -f dicom_sr -o out/
   measurement report with each segment's volume in mm³ and the annotator as
   observer.
 
+- `swc`: per annotator, `<item>__<schema>.swc` for each item with a traced
+  skeleton. Each node is one `n T x y z R P` line, every parent before its
+  children, a root's parent `-1`. `x y z` and `R` are the voxel position and
+  radius times the voxel spacing, in the volume's units (millimetres for
+  NIfTI and DICOM). `T` is the label's `swc_type`, else 1 for a label named
+  `soma`, 2 for `axon`, 3 for `dendrite` or `basal dendrite`, 4 for
+  `apical dendrite`, and 0 otherwise. The header comments name the source
+  volume and the label types. A node is left out if it lacks three numeric
+  coordinates, has an id another node already has, or lies more than a
+  million voxels from the origin. A radius that is not a number of 0 or more
+  is written as 1. The export's warnings list each node it changed. The
+  export needs no extra packages.
+
 Label codes, the SR's exact contents and how to read both back are in
 [Clinical and Pathology Formats](../science/clinical_formats.md).
 
@@ -192,7 +248,7 @@ Label codes, the SR's exact contents and how to read both back are in
 The agreement report scores `volume_annotation` by 3D Dice per label between
 each pair of annotators of an item: 2|A∩B| / (|A| + |B|). A pair where
 neither painted a label is left out for that label rather than counted as
-agreeing. Boxes are not scored.
+agreeing. Boxes and skeletons are not scored.
 
 ## Limits
 

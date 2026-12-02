@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# Recorded productions: each item gives a phrase and a context, and the
+# annotator records the phrase as they would say it there. They can listen
+# back and record again before moving on.
+#
+# Run from repository root:
+#   python potato/flask_server.py start examples/audio/record-audio/config.yaml -p 8000
+#
+# The browser asks for the microphone the first time Record is pressed, and
+# only allows it on https or on localhost. To have other people rate the
+# recordings, copy them into a rating task:
+#   potato recordings export examples/audio/record-audio/config.yaml --to <rating task dir>
+# See docs/annotation-types/multimedia/record_audio.md.
+
+annotation_task_name: "Say it in context"
+
+data_files:
+  - data/phrases.jsonl
+
+item_properties:
+  id_key: id
+  text_key: text
+
+task_dir: .
+output_annotation_dir: annotation_output
+
+user_config:
+  allow_all_users: true
+  users: []
+
+annotation_schemes:
+  - annotation_type: record_audio
+    name: production
+    description: "Record the phrase above as you would say it in this situation"
+    max_seconds: 15
+    min_seconds: 0.5
+    label_requirement:
+      required: true

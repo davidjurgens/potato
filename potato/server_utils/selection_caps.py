@@ -210,6 +210,24 @@ def refusal_for_complete_sets(per_schema: Dict[str, Dict[str, Any]],
     from potato.server_utils.schema_exclusivity import _find_scheme
     for schema_name, labels in per_schema.items():
         scheme = _find_scheme(schema_name, username)
+        # record_audio and click_reveal answers are JSON the page builds;
+        # anything else (another annotator's recording, a click outside the
+        # image, more clicks than max_clicks) is refused.
+        if isinstance(labels, dict) and isinstance(scheme, dict) \
+                and scheme.get("annotation_type") in ("record_audio", "click_reveal"):
+            for value in labels.values():
+                if value in (None, ""):
+                    continue
+                if scheme["annotation_type"] == "record_audio":
+                    from potato.recordings import answer_problem
+                    problem = answer_problem(value, username or "")
+                else:
+                    from potato.server_utils.schemas.click_reveal import answer_problem
+                    problem = answer_problem(scheme, value)
+                if problem:
+                    logger.warning("Refused a save for '%s': %s", schema_name, problem)
+                    return f"'{schema_name}': {problem}"
+            continue
         if isinstance(labels, dict) and isinstance(scheme, dict) \
                 and scheme.get("annotation_type") == "ranking":
             for value in labels.values():

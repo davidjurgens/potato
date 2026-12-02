@@ -55,6 +55,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `agent_scorecard` | Per-agent + per-team scorecard with optional milestones (MultiAgentBench-style) | [multi agent annotation](../agent-evaluation/multi_agent_annotation.md) | `examples/agent-traces/agent-scorecard/` |
 | `audio_annotation` | Audio segmentation and annotation with waveform visualization | [below](#10-audio-annotation-audio_annotation) | `examples/audio/audio-annotation/` |
 | `bws` | Best-Worst Scaling: select the best and worst item from a set | [below](#31-best-worst-scaling-bws) | `examples/classification/iterative-bws/` |
+| `click_reveal` | Click-to-reveal attention: the image starts blurred and each click shows a sharp circle, recorded with its position and time | [Click-to-reveal](multimedia/click_reveal.md) | `examples/image/click-reveal/` |
 | `card_sort` | Drag-and-drop card sorting into predefined or user-created groups | [below](#21-card-sorting-card_sort) | `examples/classification/card-sort/` |
 | `free_list` | Free listing: the participant lists items in a domain, in order, with per-item timing; the export computes salience (Smith's S, CSI) | [Free list](survey/free_list.md) | `examples/advanced/cultural-domain/` |
 | `triad_test` | Triad test: pick the item most unlike the other two, with complete, balanced or sampled designs; the export builds the similarity matrix | [Triad test](survey/triad_test.md) | `examples/advanced/cultural-domain/` |
@@ -104,6 +105,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `radio` | Single-choice radio button selection | [below](#1-single-choice-radio) | `examples/classification/single-choice/` |
 | `range_slider` | Dual-thumb slider for selecting an acceptable range | [below](#37-range-slider-dual-thumb-range_slider) | `examples/classification/range-slider/` |
 | `ranking` | Drag-and-drop ranking of items by preference or relevance | [below](#36-ranking-drag-and-drop-ranking) | `examples/classification/ranking/` |
+| `record_audio` | Record a spoken clip for each item, listen back and record again; the clips can be exported as items for a rating task | [Recording audio](multimedia/record_audio.md) | `examples/audio/record-audio/` |
 | `region_caption` | Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions | [vlm grounding](../agent-evaluation/vlm_grounding.md) | `examples/image/region-captioning/` |
 | `rollout_evaluation` | World-model rollout evaluation: frame-locked video panels with temporal violation localization, preference and counterfactual plausibility | [world model eval](../agent-evaluation/world_model_eval.md) | `examples/agent-traces/world-model-rollouts/` |
 | `rubric_eval` | Multi-criteria rubric evaluation grid for LLM and text quality assessment | [below](#18-rubric-evaluation-rubric_eval) | `examples/classification/rubric-eval/` |
@@ -1257,6 +1259,43 @@ When enabled:
 - Hold **Ctrl** (Windows/Linux) or **Cmd** (Mac) while selecting text to add additional ranges
 - All selected ranges are stored as part of the same annotation
 - Useful for split antecedents, discontinuous constituents, or multi-part expressions
+
+### Snapping Spans to Units
+
+Some protocols mark whole tokens or clauses rather than character ranges.
+Give the span scheme `span_units`, and a selection grows to cover every unit
+it touches. A plain click inside a unit marks that whole unit.
+
+```yaml
+annotation_schemes:
+  - annotation_type: span
+    name: propositions
+    description: "Click each salient proposition"
+    labels: [salient]
+    span_units:
+      field: clauses          # the item's own units
+```
+
+`span_units: words` uses words (runs of letters and digits, with an
+apostrophe inside a word kept) and single punctuation marks, computed on the
+page. `span_units: {field: <name>}` reads the units from that item field,
+either as a list of strings found in the text in order or as a list of
+`[start, end]` character offsets (end exclusive, in the same basis as span
+offsets):
+
+```json
+{"id": "p1",
+ "text": "The committee approved the budget after a long debate, but the mayor vetoed it.",
+ "clauses": ["The committee approved the budget", "after a long debate,", "but the mayor vetoed it."]}
+```
+
+When an item's field is missing, or its units do not fit the text, the server
+log names the item and that item's spans are not snapped. Units given as
+offsets are also checked when a span is saved: a span that does not start and
+end at unit boundaries is refused, from the page or from any other writer.
+Words and units given as strings are snapped on the page only. Ctrl/Cmd selections on a
+discontinuous scheme snap the same way. Units mark where a span may start and
+end; they do not stop two spans from overlapping.
 
 ### Entity Linking
 

@@ -309,7 +309,8 @@ def write_scores(
 
 
 def collect_annotations_from_output(
-    output_dir: str, bws_schema_name: str, config: dict
+    output_dir: str, bws_schema_name: str, config: dict,
+    tuples_by_id: Optional[Dict[str, List[Dict[str, Any]]]] = None,
 ) -> List[Dict[str, Any]]:
     """Collect BWS annotations from Potato's output directory.
 
@@ -361,7 +362,10 @@ def collect_annotations_from_output(
                     continue
 
                 # Get BWS items from the instance data
-                bws_items = record.get("_bws_items", [])
+                # A scheme with options_field has no _bws_items on the record;
+                # its tuple is built from the item's options (tuples_by_id).
+                bws_items = (record.get("_bws_items")
+                             or (tuples_by_id or {}).get(str(instance_id), []))
 
                 annotations.append({
                     "instance_id": instance_id,
@@ -435,8 +439,18 @@ def main():
                     if line:
                         pool_items.append(json.loads(line))
 
+    # A bws scheme with options_field: each item carries its own options.
+    from potato.server_utils.bws_options import bws_items_of, options_scheme
+    from potato.server_utils.bws_options import pool_items as options_pool
+    tuples_by_id = None
+    if options_scheme(config) is not None:
+        tuples_by_id = {str(item.get(id_key)): bws_items_of(item, config)
+                        for item in pool_items if isinstance(item, dict)}
+        pool_items = options_pool(pool_items, config)
+
     # Collect annotations
-    annotations = collect_annotations_from_output(output_dir, bws_schema_name, config)
+    annotations = collect_annotations_from_output(output_dir, bws_schema_name, config,
+                                                  tuples_by_id)
 
     if not annotations:
         print("No BWS annotations found in output directory", file=sys.stderr)

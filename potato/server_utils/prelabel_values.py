@@ -28,7 +28,8 @@ __all__ = ["PRELABEL_TYPES", "prelabel_values", "valid_shape", "client_shapes",
 PRELABEL_TYPES = ("ranking", "bws", "soft_label", "interlinear_gloss",
                   "tree_annotation", "microscopy", "gui_trajectory",
                   "grounding_eval", "region_caption", "speech_transcript",
-                  "volume_annotation", "video_annotation", "episode_annotation")
+                  "volume_annotation", "video_annotation", "episode_annotation",
+                  "error_span")
 
 
 def _label_names(scheme: Dict[str, Any]) -> List[str]:
@@ -338,6 +339,10 @@ def prelabel_values(scheme: Dict[str, Any], payload: Any,
                            "does not allow ties; not shown", name)
             return None
         return {"rank_order": ",".join("=".join(tier) for tier in tiers)}
+    if atype == "error_span":
+        from potato.server_utils.schemas.error_span import prior_errors_value
+        value = prior_errors_value(scheme, payload, item, config)
+        return {name: value} if value else None
     if atype == "bws":
         if not isinstance(payload, dict):
             return None

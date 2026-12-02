@@ -8,6 +8,13 @@ to a NIfTI label volume or a DICOM SEG; boxes and polygons are stored as voxel
 coordinates. Masks between painted slices can be interpolated, and an
 RTSTRUCT on the item can seed the masks.
 
+The ``skeleton`` tool (opt in through ``tools``) traces branching structures
+such as neurons: each click adds a node joined to the selected one, and
+selecting an earlier node starts a branch. Nodes are stored in voxel
+coordinates with a radius and a parent, and the ``swc`` export writes them as
+SWC files (potato/export/swc_exporter.py). A label's optional ``swc_type``
+sets the SWC structure type of its nodes.
+
 DICOM headers carry patient information: only ``display_tags`` reach the
 annotator, and identifying ones only if also in ``allow_identifying_tags``.
 """
@@ -23,11 +30,12 @@ from .identifier_utils import (escape_html_content, generate_layout_attributes,
 
 logger = logging.getLogger(__name__)
 
-VALID_TOOLS = ("navigate", "brush", "eraser", "box", "polygon")
+VALID_TOOLS = ("navigate", "brush", "eraser", "box", "polygon", "skeleton")
 DEFAULT_TOOLS = ["navigate", "brush", "eraser", "box", "polygon"]
-TOOL_KEYS = {"navigate": "n", "brush": "b", "eraser": "e", "box": "x", "polygon": "p"}
+TOOL_KEYS = {"navigate": "n", "brush": "b", "eraser": "e", "box": "x", "polygon": "p",
+             "skeleton": "k"}
 TOOL_LABELS = {"navigate": "Navigate", "brush": "Brush", "eraser": "Eraser",
-               "box": "Box", "polygon": "Polygon"}
+               "box": "Box", "polygon": "Polygon", "skeleton": "Skeleton"}
 VIEWS = ("axial", "coronal", "sagittal")
 PALETTE = ["#e6553a", "#3a8ee6", "#2bb673", "#e6b93a", "#a35ce6", "#e63a9b",
            "#3ad4e6", "#8bc34a"]
@@ -114,6 +122,12 @@ def _labels(raw) -> List[Dict[str, Any]]:
             raise ValueError("each volume_annotation label needs a name")
         if "dicom" in item:
             dicom_codes(item)       # raises on a malformed code
+        swc_type = item.get("swc_type")
+        if swc_type is not None and (not isinstance(swc_type, int) or isinstance(swc_type, bool)
+                                     or not 0 <= swc_type <= 255):
+            raise ValueError(f"volume_annotation label '{item['name']}': swc_type must be a "
+                             f"whole number from 0 to 255 (1 soma, 2 axon, 3 basal dendrite, "
+                             f"4 apical dendrite)")
         out.append({"name": str(item["name"]),
                     "color": item.get("color") or PALETTE[index % len(PALETTE)],
                     "key_value": item.get("key_value")})
@@ -184,6 +198,9 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
     }
     layout_attrs = generate_layout_attributes(annotation_scheme)
     description = escape_html_content(annotation_scheme.get("description", ""))
+    # The skeleton tool takes its node radius from the same slider.
+    size_caption, size_aria = (("Size", "Brush size and skeleton node radius in voxels")
+                               if "skeleton" in tools else ("Brush", "Brush size in voxels"))
 
     tool_buttons = "".join(
         f'<button type="button" class="tool-btn" data-tool="{t}" aria-pressed="false" '
@@ -213,9 +230,9 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
             <legend>{description}</legend>
             <div class="vol-toolbar" role="toolbar" aria-label="Volume tools">
                 {tool_buttons}
-                <label class="vol-brush">Brush
+                <label class="vol-brush">{size_caption}
                     <input type="range" class="vol-brush-size" min="1" max="15" step="0.5"
-                           value="{config['brushSize']}" aria-label="Brush size in voxels">
+                           value="{config['brushSize']}" aria-label="{size_aria}">
                 </label>
                 <label class="vol-window">Window
                     <select class="vol-window-select" aria-label="Window preset"></select>

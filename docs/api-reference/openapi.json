@@ -4656,6 +4656,44 @@
         ]
       }
     },
+    "/api/answer_locks": {
+      "get": {
+        "operationId": "get_answer_locks",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The schemes whose answer the annotator locked in on an item",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      },
+      "post": {
+        "operationId": "post_answer_locks",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The schemes whose answer the annotator locked in on an item",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/api/audio/proxy": {
       "get": {
         "operationId": "get_audio_proxy",
@@ -12175,6 +12213,62 @@
         "summary": "Report whether QDA Mode is enabled and the resolved config summary.",
         "tags": [
           "qda_mode"
+        ]
+      }
+    },
+    "/recordings/api/upload": {
+      "post": {
+        "operationId": "post_recordings_upload",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Store one take of a record_audio scheme and return its answer.",
+        "tags": [
+          "recordings"
+        ],
+        "x-potato-auth": [
+          "same_origin_required",
+          "inline:session_username"
+        ]
+      }
+    },
+    "/recordings/file/{relative}": {
+      "get": {
+        "operationId": "get_recordings_serve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "relative",
+            "required": true,
+            "schema": {
+              "format": "path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "A stored recording, to the annotator who made it or an admin.",
+        "tags": [
+          "recordings"
+        ],
+        "x-potato-auth": [
+          "inline:session_username",
+          "inline:admin_access"
         ]
       }
     },

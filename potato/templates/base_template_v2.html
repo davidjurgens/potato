@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=45">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=46">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=5">
@@ -900,17 +900,20 @@
          reads is on every annotation page, and the media widgets need it
          whether or not `instance_display` is declared. -->
     <script src="{{ url_for('static', filename='instance-fields.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='span-core.js') }}?v=30"></script>
+    <script src="{{ url_for('static', filename='span-core.js') }}?v=31"></script>
     <!-- Touch path for span highlighting; no-op on a fine pointer. -->
     <script src="{{ url_for('static', filename='span-touch.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=6"></script>
     <!-- Display Logic Manager (conditional schema branching) - must load before annotation.js -->
-    <script src="{{ url_for('static', filename='display-logic.js') }}?v=7"></script>
+    <script src="{{ url_for('static', filename='display-logic.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='answer-lock.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='record-audio.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='click-reveal.js') }}?v=1"></script>
     <!-- Instance display manager (for new instance_display configuration) -->
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=6"></script>
     {% endif %}
-    <script src="{{ url_for('static', filename='annotation.js') }}?v=66"></script>
+    <script src="{{ url_for('static', filename='annotation.js') }}?v=67"></script>
     {% if trial_timing_client_config %}
     <!-- Timed trials: fixation, stimulus duration, deadline, key-to-label RT.
          After annotation.js, whose navigation and save it drives. -->
@@ -985,7 +988,7 @@
          restore of a saved mask. -->
     <script src="{{ url_for('static', filename='mask-buffer.js') }}?v=1"></script>
     <!-- Image annotation manager -->
-    <script src="{{ url_for('static', filename='image-annotation.js') }}?v=64"></script>
+    <script src="{{ url_for('static', filename='image-annotation.js') }}?v=65"></script>
     {% endif %}
 
     <!-- Deep zoom, for images too large to send to a browser as one file.
@@ -1048,7 +1051,7 @@
          last UMD global build: 0.161+ ships ES modules only, which would need
          an import map and would not work from a file:// mirror. -->
     {% if frontend_assets.volume_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=5"></script>
+    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=6"></script>
     {% endif %}
     {% if frontend_assets.spatial_annotation | default(false) %}
     <script src="{{ url_for('static', filename='vendor/three-0.160.0.min.js') }}"></script>

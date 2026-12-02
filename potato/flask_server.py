@@ -886,6 +886,10 @@ def load_instance_data(config: dict):
 
         logger.info(f"BWS: Replaced {len(pool_items)} pool items with {len(tuples)} tuples")
 
+    # A bws scheme with options_field: say once which items have nothing to show.
+    from potato.server_utils.bws_options import check_items as _check_bws_items
+    _check_bws_items(config, ism.items())
+
     # If IBWS config is present, initialize iterative BWS manager and generate round 1 tuples
     ibws_config = config.get("ibws_config")
     if ibws_config:
@@ -4140,6 +4144,12 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
     # Pass BWS items data to frontend JS
     if config.get("bws_config") or config.get("ibws_config"):
         var_elems["bws_items"] = item.get_data().get("_bws_items", [])
+    else:
+        # A bws scheme with options_field: best and worst of the item's own options.
+        from potato.server_utils.bws_options import bws_items_of, options_scheme
+        if options_scheme(config) is not None:
+            var_elems["bws_items"] = bws_items_of(item.get_data(), config,
+                                                  str(instance_id))
     # Fill in the kwargs that the user wanted us to include when rendering the page
     kwargs = {}
     for kw in config["item_properties"].get("kwargs", []):
@@ -4982,6 +4992,12 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
 
     # If the admin has turned on AI hints, add them to the page
     soup = add_ai_hints(soup, instance_id)
+    # span_units: this item's units for each span scheme that snaps to them.
+    from potato.server_utils.span_units import mark_span_units
+    mark_span_units(soup, config, item_data)
+    # click_reveal: this item's image URL on each such scheme.
+    from potato.server_utils.schemas.click_reveal import mark_click_reveal
+    mark_click_reveal(soup, config, item_data)
     mark_arrival_values(soup)
     if collab:
         # A browser restores form fields when a page is reloaded, hidden
@@ -7461,6 +7477,10 @@ def main():
     # ``deploy`` puts a task on a host and takes it down again. It has its own
     # subcommands and flag set, so it does not fit the mode + config_file
     # positional shape the server parser uses.
+    if len(sys.argv) > 1 and sys.argv[1] == 'recordings':
+        from potato.recordings import main as recordings_main
+        sys.exit(recordings_main(sys.argv[2:]))
+
     if len(sys.argv) > 1 and sys.argv[1] == 'deploy':
         from potato.deploy.cli import main as deploy_main
         sys.exit(deploy_main(sys.argv[2:]))

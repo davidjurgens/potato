@@ -1205,7 +1205,8 @@ def _aggregate_blobs(rows, scheme: Dict[str, Any], match_threshold: float = 0.5)
             labels = [l if isinstance(l, str) else (l or {}).get("name")
                       for l in scheme.get("labels") or []]
             definitions = normalize_attributes(
-                scheme["attributes"], [str(n) for n in labels], scheme.get("name", ""))
+                scheme["attributes"], [str(n) for n in labels], scheme.get("name", ""),
+                shape_refs=scheme.get("annotation_type") == "image_annotation")
             result["attributes"] = attribute_agreement(rows, definitions, match_threshold)
         except Exception as exc:  # pragma: no cover - defensive
             logger.warning("attribute agreement failed: %s", exc)

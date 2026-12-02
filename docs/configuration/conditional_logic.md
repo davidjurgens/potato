@@ -335,6 +335,63 @@ dropped when the participant leaves the page, and are left out of the phase
 data the server exports unless `exclude_hidden_survey_answers: false` (see
 [Server-side enforcement](#server-side-enforcement)).
 
+### Locking an answer before the next question
+
+Changing an answer hides and shows the questions that depend on it. Some
+protocols need the first answer to be final before the second phase is
+revealed. Set `lock_after_answer: true` on the first scheme:
+
+```yaml
+annotation_schemes:
+  - annotation_type: radio
+    name: overall
+    description: "Which clip sounds better overall?"
+    labels: [A, B, Tie]
+    lock_after_answer: true
+
+  - annotation_type: multiselect
+    name: reasons
+    description: "What made the difference?"
+    labels: [clarity, naturalness, prosody]
+    display_logic:
+      show_when:
+        - schema: overall
+          operator: not_empty
+```
+
+The scheme gets a **Lock in answer** button. The button is enabled once the
+scheme has an answer, and pressing it saves the page and locks that answer
+on the item. Until then, `display_logic` treats the scheme as unanswered, so
+`reasons` stays hidden while the annotator can still change their choice.
+
+After the lock:
+
+- The scheme's controls are disabled, and its keyboard shortcuts do nothing.
+- The page leaves the scheme out of later saves.
+- The server refuses (409) any save that would change or clear the answer,
+  whether it comes from the page, a script posting to `/updateinstance` or
+  `/submit_annotation`, or the legacy one-input format. A save that sends the
+  same answer is accepted.
+- The lock holds on that item after navigating away and back, and after a
+  server restart. Each item is locked separately.
+
+An answer is locked only when the annotator presses the button; a script
+that saves answers locks one by posting to `/api/answer_locks` (below).
+Nothing on the page removes a lock. Locks are stored with each annotator's
+state in the output directory (`instance_id_to_answer_locks` in
+`user_state.json`). With `database.type: mysql` they are kept in memory
+only, like the presentation order, and are lost when the server restarts.
+
+`GET /api/answer_locks?instance_id=<id>` lists the locked schemes on an item,
+and `POST /api/answer_locks` with `{"instance_id": ..., "schema": ...}` locks
+one. A scheme with no saved answer on the item cannot be locked (409).
+
+`lock_after_answer` is not available on `span`, `span_link`, `coreference`,
+`event_annotation` and `multi_document_event` schemes, whose answers are
+saved by the span routes, or together with `collab.enabled`, where a
+collaborative session's shared answer is written by its own merge.
+`potato validate` refuses both.
+
 ### Smooth Animations
 
 Show/hide transitions use smooth CSS animations (300ms). Users who prefer reduced motion will see instant transitions.

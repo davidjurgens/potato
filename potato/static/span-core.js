@@ -81,6 +81,59 @@ function spanCodePointLength(text) {
     return cp;
 }
 
+/**
+ * span_units: the units a span scheme snaps to, as sorted [start, end] code
+ * point pairs into `text`, or null. `spec` is what the server put in the
+ * form's data-span-units (server_utils/span_units.py): "words", a list of
+ * [start, end] pairs, or a list of strings found in `text` in order.
+ */
+function spanResolveUnits(spec, text) {
+    if (!spec || typeof text !== 'string' || !text) return null;
+    const out = [];
+    if (spec === 'words') {
+        const re = /[\p{L}\p{N}\p{M}]+(?:['\u2019][\p{L}\p{N}\p{M}]+)*|[^\s\p{L}\p{N}\p{M}]/gu;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+            out.push([spanUtf16ToCodePoint(text, m.index),
+                      spanUtf16ToCodePoint(text, m.index + m[0].length)]);
+        }
+    } else if (Array.isArray(spec)) {
+        const length = spanCodePointLength(text);
+        let cursor = 0;
+        for (const unit of spec) {
+            if (typeof unit === 'string') {
+                const needle = unit.trim();
+                const at = text.indexOf(needle, cursor);
+                if (!needle || at < 0) return null;
+                out.push([spanUtf16ToCodePoint(text, at),
+                          spanUtf16ToCodePoint(text, at + needle.length)]);
+                cursor = at + needle.length;
+            } else if (Array.isArray(unit) && unit[0] >= 0 && unit[0] < unit[1] && unit[1] <= length) {
+                out.push([unit[0], unit[1]]);
+            } else {
+                return null;
+            }
+        }
+    }
+    out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return out.length ? out : null;
+}
+
+/**
+ * Grow [start, end) to cover every unit it touches. A caret (start === end)
+ * picks the unit it sits in. Null when it touches none.
+ */
+function spanSnapToUnits(units, start, end) {
+    const hit = units.filter(([s, e]) => (start === end
+        ? (s <= start && start < e)
+        : (s < end && e > start)));
+    if (!hit.length) return null;
+    return {
+        start: Math.min(...hit.map(u => u[0])),
+        end: Math.max(...hit.map(u => u[1])),
+    };
+}
+
 /** Slice `text` by code point offsets, the way Python's `text[start:end]` does. */
 function spanSliceByCodePoints(text, start, end) {
     if (!spanTextHasAstral(text)) return String(text || '').substring(start, end);
@@ -312,17 +365,27 @@ class UnifiedPositioningStrategy {
             return null;
         }
 
-        const selectedText = selection.toString().trim();
-        if (!selectedText) {
+        // span_units: a selection (or a click) grows to the units it touches.
+        const snapUnits = options.snapUnits;
+        let selectedText = selection.toString().trim();
+        if (!selectedText && !snapUnits) {
             return null;
         }
 
         // Calculate offset directly from the selection range by walking the DOM
         // This avoids text normalization mismatches between indexOf and DOM text
-        const offsets = this.getOffsetsFromSelection(selection);
+        let offsets = this.getOffsetsFromSelection(selection);
         if (!offsets) {
             console.warn('[SpanCore] Could not calculate offsets from selection');
             return null;
+        }
+        if (snapUnits) {
+            const snapped = spanSnapToUnits(snapUnits, offsets.start, offsets.end);
+            if (!snapped) return null;
+            offsets = snapped;
+            const basis = this.getCanonicalText();
+            selectedText = basis.slice(spanCodePointToUtf16(basis, offsets.start),
+                                       spanCodePointToUtf16(basis, offsets.end));
         }
 
         console.log('[SpanCore] createSpanFromSelection: container=' + (this.container ? this.container.id : 'NULL') + ' start=' + offsets.start + ' end=' + offsets.end + ' selected="' + selectedText + '"');
@@ -2123,12 +2186,46 @@ class SpanManager {
         return container ? container.id.replace('text-content-', '') : '';
     }
 
+    /**
+     * span_units: the units the scheme's selections snap to on the text the
+     * strategy indexes, or null. Resolved once per item text.
+     */
+    unitsFor(schema, strategy) {
+        if (!schema || !strategy || typeof strategy.getCanonicalText !== 'function') return null;
+        const form = Array.from(document.querySelectorAll('form.annotation-form.span[data-span-units]'))
+            .find(f => f.getAttribute('data-schema-name') === schema);
+        const raw = form && form.getAttribute('data-span-units');
+        if (!raw) return null;
+        const text = strategy.getCanonicalText();
+        const key = raw + '\u0000' + text;
+        if (!this._spanUnitCache) this._spanUnitCache = new Map();
+        if (!this._spanUnitCache.has(key)) {
+            let spec = null;
+            try { spec = JSON.parse(raw); } catch (e) { spec = null; }
+            const units = spanResolveUnits(spec, text);
+            if (!units) {
+                console.warn('[SpanManager] span_units for ' + schema +
+                    ' do not fit the text on this item; selections are not snapped');
+            }
+            if (this._spanUnitCache.size > 50) this._spanUnitCache.clear();
+            this._spanUnitCache.set(key, units);
+        }
+        return this._spanUnitCache.get(key);
+    }
+
     handleTextSelection(event) {
         const selection = window.getSelection();
 
         spanCoreDebugWarn('[SpanManager] handleTextSelection ENTRY: rangeCount=' + selection.rangeCount + ' isCollapsed=' + selection.isCollapsed + ' selectedLabel=' + this.selectedLabel + ' currentSchema=' + this.currentSchema);
 
-        if (!selection.rangeCount || selection.isCollapsed) {
+        if (!selection.rangeCount) {
+            return;
+        }
+        // A click with no drag selects nothing, except on a scheme with
+        // span_units, where it picks the unit under the pointer (checked
+        // once the scheme and field are known, below).
+        const isClick = selection.isCollapsed;
+        if (isClick && !(event && event.type === 'mouseup')) {
             return;
         }
 
@@ -2179,6 +2276,17 @@ class SpanManager {
             return;
         }
 
+        const snapUnits = this.unitsFor(this.currentSchema, strategy);
+        if (isClick) {
+            const target = event && event.target;
+            const onOverlay = target && target.closest &&
+                target.closest('.span-overlay, .span-overlay-pure, .span-delete, .span-delete-btn, .span-label');
+            if (!snapUnits || onOverlay ||
+                    !(strategy.container && strategy.container.contains(selection.anchorNode))) {
+                return;
+            }
+        }
+
         spanCoreDebugWarn('[SpanManager] handleTextSelection: using strategy for field=' + targetField + ' container=' + (strategy.container ? strategy.container.id : 'NULL') + ' overlays=' + (overlaysContainer ? overlaysContainer.id : 'NULL'));
 
         // Handle discontinuous span extension (Ctrl/Cmd+click with existing active span)
@@ -2197,7 +2305,8 @@ class SpanManager {
 
         // Pass color to createSpanFromSelection so overlay is created with correct color
         const result = strategy.createSpanFromSelection(selection, {
-            color: color
+            color: color,
+            snapUnits: snapUnits
         });
         if (!result) {
             // Warn, not debug-warn. A refused selection produces no span and
@@ -2299,13 +2408,22 @@ class SpanManager {
         }
 
         // Get the offsets for the new selection
-        const offsets = strategy.getOffsetsFromSelection(selection);
+        let offsets = strategy.getOffsetsFromSelection(selection);
         if (!offsets) {
             console.warn('[SpanManager] addDiscontinuousPart: could not get offsets');
             return;
         }
 
-        const selectedText = selection.toString().trim();
+        let selectedText = selection.toString().trim();
+        const snapUnits = this.unitsFor(this.activeDiscontinuousSpan.schema, strategy);
+        if (snapUnits) {
+            const snapped = spanSnapToUnits(snapUnits, offsets.start, offsets.end);
+            if (!snapped) return;
+            offsets = snapped;
+            const basis = strategy.getCanonicalText();
+            selectedText = basis.slice(spanCodePointToUtf16(basis, offsets.start),
+                                       spanCodePointToUtf16(basis, offsets.end));
+        }
         const newPart = {
             start: offsets.start,
             end: offsets.end,

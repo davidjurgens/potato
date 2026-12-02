@@ -79,10 +79,12 @@ nav:
         - Multimedia:
             - Image Annotation: annotation-types/multimedia/image_annotation.md
             - Per-Object Attributes: annotation-types/multimedia/object_attributes.md
+            - Click-to-Reveal Images: annotation-types/multimedia/click_reveal.md
             - Interactive Segmentation: annotation-types/multimedia/segmentation.md
             - Text Prompting: annotation-types/multimedia/text_prompting.md
             - Audio Annotation: annotation-types/multimedia/audio_annotation.md
             - Listening Tests: annotation-types/multimedia/listening_tests.md
+            - Recording Audio: annotation-types/multimedia/record_audio.md
             - Spectrogram Annotation: annotation-types/multimedia/spectrogram_annotation.md
             - Audio Dialogue: annotation-types/multimedia/audio_dialogue.md
             - Video Annotation: annotation-types/multimedia/video_annotation.md

@@ -564,23 +564,6 @@
             "if": {
               "properties": {
                 "annotation_type": {
-                  "const": "error_span"
-                }
-              },
-              "required": [
-                "annotation_type"
-              ]
-            },
-            "then": {
-              "required": [
-                "error_types"
-              ]
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "annotation_type": {
                   "const": "event_annotation"
                 }
               },
@@ -1109,6 +1092,7 @@
           "allow_overlap": {},
           "allow_paste": {},
           "allow_replay": {},
+          "allow_rerecord": {},
           "allow_reset": {},
           "allow_singletons": {},
           "allow_tie": {},
@@ -1155,6 +1139,10 @@
               {
                 "const": "chemical_structure",
                 "description": "Draw or correct a chemical structure (OpenChemLib editor); stores molfile V3000, canonical SMILES and, with RDKit.js, the InChIKey"
+              },
+              {
+                "const": "click_reveal",
+                "description": "Click-to-reveal attention: a blurred image where each click shows a sharp circle, recorded with its time"
               },
               {
                 "const": "cloze",
@@ -1325,6 +1313,10 @@
                 "description": "Drag-and-drop ranking of items by preference or relevance"
               },
               {
+                "const": "record_audio",
+                "description": "Record a spoken clip per item, listen back and record again"
+              },
+              {
                 "const": "region_caption",
                 "description": "Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions"
               },
@@ -1462,6 +1454,7 @@
           "bid_label": {},
           "bins": {},
           "blind": {},
+          "blur": {},
           "branch_comparison": {},
           "brush_size": {},
           "calibration_field": {},
@@ -1580,6 +1573,7 @@
           "lextale": {},
           "link_types": {},
           "linked_acts": {},
+          "lock_after_answer": {},
           "lod": {},
           "loop": {},
           "manifest_field": {},
@@ -1589,6 +1583,7 @@
           "maxTick": {},
           "max_annotations": {},
           "max_boxes": {},
+          "max_clicks": {},
           "max_features": {},
           "max_freq": {},
           "max_items": {},
@@ -1601,6 +1596,7 @@
           "max_pixels": {},
           "max_points": {},
           "max_score": {},
+          "max_seconds": {},
           "max_segments": {},
           "max_selections": {},
           "max_triads": {},
@@ -1615,6 +1611,7 @@
           "min_boxes": {},
           "min_cells": {},
           "min_chars": {},
+          "min_clicks": {},
           "min_features": {},
           "min_freq": {},
           "min_items": {},
@@ -1626,6 +1623,7 @@
           "min_phases": {},
           "min_rois": {},
           "min_screen_size": {},
+          "min_seconds": {},
           "min_segments": {},
           "min_selections": {},
           "min_value": {},
@@ -1646,7 +1644,9 @@
           "now_label": {},
           "option_labels": {},
           "option_randomization": {},
+          "option_type": {},
           "options": {},
+          "options_field": {},
           "options_from_data": {},
           "outcomes": {},
           "overlap_labels": {},
@@ -1685,6 +1685,7 @@
           "quality_scale": {},
           "question": {},
           "question_field": {},
+          "radius": {},
           "randomize_order": {},
           "randomizer": {},
           "rating_scale": {},
@@ -1761,6 +1762,7 @@
           "snapping": {},
           "source_field": {},
           "span_schema": {},
+          "span_units": {},
           "speaker_key": {},
           "spectrogram": {},
           "spectrogram_options": {},
@@ -2026,6 +2028,22 @@
             "rdkit": "auto"
           },
           "source": "examples/advanced/chemical-structure-correction/config.yaml"
+        },
+        "click_reveal": {
+          "scheme": {
+            "annotation_type": "click_reveal",
+            "blur": 24,
+            "description": "Click the places you want to see clearly (up to 10)",
+            "label_requirement": {
+              "required": true
+            },
+            "max_clicks": 10,
+            "min_clicks": 1,
+            "name": "attention",
+            "radius": 0.05,
+            "source_field": "image_url"
+          },
+          "source": "examples/image/click-reveal/config.yaml"
         },
         "cloze": {
           "scheme": {
@@ -3124,6 +3142,19 @@
             "name": "response_quality"
           },
           "source": "examples/classification/ranking/config.yaml"
+        },
+        "record_audio": {
+          "scheme": {
+            "annotation_type": "record_audio",
+            "description": "Record the phrase above as you would say it in this situation",
+            "label_requirement": {
+              "required": true
+            },
+            "max_seconds": 15,
+            "min_seconds": 0.5,
+            "name": "production"
+          },
+          "source": "examples/audio/record-audio/config.yaml"
         },
         "region_caption": {
           "scheme": {

@@ -62,6 +62,7 @@ UNIVERSAL_OPTIONAL_FIELDS = frozenset({
     "session_level",
     "ai_support",
     "keybinding_strategy",
+    "lock_after_answer",
 })
 
 #: Keys the *server* writes onto a scheme dict before handing it to a generator.
@@ -256,6 +257,20 @@ class SchemaRegistry:
         logger.debug(f"Generating layout for annotation type: {annotation_type}")
         html, keybindings = schema.generator(annotation_scheme)
 
+        # lock_after_answer: a "Lock in answer" button under the scheme
+        # (static/answer-lock.js; potato/server_utils/answer_lock.py).
+        if annotation_scheme.get("lock_after_answer") is True:
+            from html import escape as _escape
+            name = _escape(str(annotation_scheme.get("name", "")), quote=True)
+            html = (
+                f'<div class="answer-lock-container" data-lock-schema="{name}">'
+                f'{html}'
+                f'<div class="answer-lock-bar">'
+                f'<button type="button" class="answer-lock-btn" disabled>Lock in answer</button>'
+                f'<span class="answer-lock-status" role="status" aria-live="polite">'
+                f'Your answer cannot be changed after you lock it in.</span>'
+                f'</div></div>')
+
         # Wrap HTML with display_logic attributes if present
         html = self._wrap_with_display_logic(html, annotation_scheme)
 
@@ -445,6 +460,8 @@ def _register_builtin_schemas():
     from .survey_experiments import (generate_list_experiment_layout,
                                      generate_randomized_response_layout)
     from .error_span import generate_error_span_layout
+    from .record_audio import generate_record_audio_layout
+    from .click_reveal import generate_click_reveal_layout
     from .card_sort import generate_card_sort_layout
     from .conjoint import generate_conjoint_layout
     from .trajectory_eval import generate_trajectory_eval_layout
@@ -710,7 +727,7 @@ def _register_builtin_schemas():
             name="span",
             generator=generate_span_layout,
             required_fields=["name", "description", "labels"],
-            optional_fields=["sequential_key_binding", "bad_text_label", "title", "allow_discontinuous", "entity_linking", "show_span_labels", "target_field", "columns", "displaying_score", "codebook", "label_source", "attributes"],
+            optional_fields=["sequential_key_binding", "bad_text_label", "title", "allow_discontinuous", "entity_linking", "show_span_labels", "target_field", "columns", "displaying_score", "codebook", "label_source", "attributes", "span_units"],
             supports_keybindings=True,
             description="Text span annotation/highlighting with optional entity linking to knowledge bases"
         ),
@@ -887,7 +904,7 @@ def _register_builtin_schemas():
             name="bws",
             generator=generate_bws_layout,
             required_fields=["name", "description"],
-            optional_fields=["best_description", "worst_description", "tuple_size", "sequential_key_binding", "label_requirement"],
+            optional_fields=["best_description", "worst_description", "tuple_size", "sequential_key_binding", "label_requirement", "options_field", "option_type"],
             supports_keybindings=True,
             description="Best-Worst Scaling: select the best and worst item from a set"
         ),
@@ -997,10 +1014,26 @@ def _register_builtin_schemas():
         SchemaDefinition(
             name="error_span",
             generator=generate_error_span_layout,
-            required_fields=["name", "description", "error_types"],
-            optional_fields=["severities", "show_score", "max_score", "source_field"],
+            required_fields=["name", "description"],
+            optional_fields=["error_types", "severities", "show_score", "max_score", "source_field"],
             supports_keybindings=False,
             description="MQM-style error span annotation with typed severity for quality evaluation"
+        ),
+        SchemaDefinition(
+            name="record_audio",
+            generator=generate_record_audio_layout,
+            required_fields=["name", "description"],
+            optional_fields=["max_seconds", "min_seconds", "allow_rerecord"],
+            supports_keybindings=False,
+            description="Record a spoken clip per item, listen back and record again"
+        ),
+        SchemaDefinition(
+            name="click_reveal",
+            generator=generate_click_reveal_layout,
+            required_fields=["name", "description"],
+            optional_fields=["source_field", "blur", "radius", "max_clicks", "min_clicks"],
+            supports_keybindings=False,
+            description="Click-to-reveal attention: a blurred image where each click shows a sharp circle, recorded with its time"
         ),
         SchemaDefinition(
             name="card_sort",

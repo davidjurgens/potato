@@ -74,6 +74,8 @@
             this.tool = 'navigate';
             this.masks = {};          // label -> Map(k -> Uint8Array)
             this.shapes = [];         // {label, axis, index, type, points: [[i,j,k]...]}
+            this.nodes = [];          // skeleton: {id, label, position: [i,j,k], radius, parent}
+            this.selectedNode = null; // the node the next skeleton node joins
             this.history = [];
             this.views = {};
             this.cursor = {i: 0, j: 0, k: 0};
@@ -237,6 +239,18 @@
                 return;
             }
             if (key === 'Escape' && this._polygon) { this._polygon = null; this._refreshOverlays(); return; }
+            if (this.tool === 'skeleton' && key === 'Escape' && this.selectedNode) {
+                // The next node starts a new tree.
+                this.selectedNode = null;
+                this._refreshOverlays();
+                this._status('No node selected: the next node starts a new tree.');
+                return;
+            }
+            if (this.tool === 'skeleton' && (key === 'Delete' || key === 'Backspace') && this.selectedNode) {
+                event.preventDefault();
+                this._removeNode(this.selectedNode);
+                return;
+            }
             if (key === 'Enter' && this._polygon) { this._closePolygon(); event.preventDefault(); return; }
             // preventDefault on each key used here, or a radio label bound to
             // the same key ticks too: Potato's label shortcuts skip only a
@@ -424,7 +438,8 @@
             for (const [label, map] of Object.entries(this.masks)) {
                 copy[label] = new Map([...map].map(([k, plane]) => [k, plane.slice()]));
             }
-            this.history.push({masks: copy, shapes: JSON.parse(JSON.stringify(this.shapes))});
+            this.history.push({masks: copy, shapes: JSON.parse(JSON.stringify(this.shapes)),
+                               nodes: JSON.parse(JSON.stringify(this.nodes || []))});
             if (this.history.length > 30) this.history.shift();
         }
 
@@ -433,6 +448,9 @@
             if (!last) return;
             this.masks = last.masks;
             this.shapes = last.shapes;
+            this.nodes = last.nodes || [];
+            if (!this.nodes.some(n => n.id === this.selectedNode)) this.selectedNode = null;
+            this._renderShapeList();
             this._refreshOverlays();
             this._save();
         }
@@ -486,6 +504,10 @@
                 view.overlay.setPointerCapture(event.pointerId);
                 return;
             }
+            if (this.tool === 'skeleton') {
+                this._skeletonClick(view, col, row);
+                return;
+            }
             if (this.tool === 'polygon') {
                 if (!this._polygon || this._polygon.view !== view) {
                     this._polygon = {view, index: this._index(view.axis), points: []};
@@ -533,6 +555,61 @@
                 }
                 this._drawOverlay(view);
             }
+        }
+
+        // -- skeleton tracing (SWC) ------------------------------------------
+
+        /** A node's slice index along a view's axis. */
+        _depth(view, node) {
+            const [i, j, k] = node.position;
+            return view.axis === 'axial' ? k : view.axis === 'coronal' ? j : i;
+        }
+
+        /**
+         * Skeleton tool: a click on a node of this slice selects it; a click
+         * elsewhere adds a node joined to the selected one, which becomes
+         * the selected node, so clicks trace a path and selecting an earlier
+         * node starts a branch.
+         */
+        _skeletonClick(view, col, row) {
+            if (!this.label) return;
+            const index = this._index(view.axis);
+            const [cols] = this._dims(view.axis);
+            const near = Math.max(1.5, cols / 80);
+            const hit = (this.nodes || []).filter(n => this._depth(view, n) === index).map(n => {
+                const [c, r] = this._toScreen(view, ...n.position);
+                return {n, d: Math.hypot(c + 0.5 - col, r + 0.5 - row)};
+            }).filter(h => h.d <= near).sort((a, b) => a.d - b.d)[0];
+            if (hit) {
+                this.selectedNode = hit.n.id;
+                this._refreshOverlays();
+                this._status(`Selected a ${hit.n.label} node: the next node joins it.`);
+                return;
+            }
+            this._snapshot();
+            const [i, j, k] = this._toVoxel(view, Math.floor(col), Math.floor(row));
+            const radius = Number(this.brushInput ? this.brushInput.value : this.config.brushSize) || 1;
+            const parent = (this.nodes || []).some(n => n.id === this.selectedNode) ? this.selectedNode : null;
+            const node = {id: newShapeId(), label: this.label, position: [i, j, k], radius, parent};
+            this.nodes = this.nodes || [];
+            this.nodes.push(node);
+            this.selectedNode = node.id;
+            this._renderShapeList();
+            this._refreshOverlays();
+            this._save();
+        }
+
+        /** Remove a node; its children join its parent (or become roots). */
+        _removeNode(id) {
+            const node = (this.nodes || []).find(n => n.id === id);
+            if (!node) return;
+            this._snapshot();
+            this.nodes.forEach(n => { if (n.parent === id) n.parent = node.parent; });
+            this.nodes = this.nodes.filter(n => n.id !== id);
+            this.selectedNode = node.parent && this.nodes.some(n => n.id === node.parent) ? node.parent : null;
+            this._renderShapeList();
+            this._refreshOverlays();
+            this._save();
         }
 
         _closePolygon() {
@@ -590,6 +667,16 @@
             const list = this.container.querySelector('.vol-shapes');
             if (!list) return;
             list.innerHTML = '';
+            const nodes = this.nodes || [];
+            if (nodes.length) {
+                const ids = new Set(nodes.map(n => n.id));
+                const roots = nodes.filter(n => !n.parent || !ids.has(n.parent)).length;
+                const item = document.createElement('li');
+                item.className = 'vol-skeleton-summary';
+                item.textContent = `Skeleton: ${nodes.length} node${nodes.length === 1 ? '' : 's'} in `
+                    + `${roots} tree${roots === 1 ? '' : 's'}`;
+                list.appendChild(item);
+            }
             this.shapes.forEach((shape, n) => {
                 const item = document.createElement('li');
                 const go = document.createElement('button');
@@ -686,6 +773,45 @@
                 this._polygon.points.forEach(([c, r], n) =>
                     n ? ctx.lineTo(c * sx, r * sy) : ctx.moveTo(c * sx, r * sy));
                 ctx.stroke();
+            }
+
+            // Skeleton: nodes and edges within a few slices of this one,
+            // fainter with distance; the selected node has a white ring.
+            const nodes = this.nodes || [];
+            if (nodes.length) {
+                const byId = new Map(nodes.map(n => [n.id, n]));
+                const reach = 3;
+                const colorOf = n => (this.labels.find(l => l.name === n.label) || {}).color || '#e6553a';
+                const alpha = n => Math.max(0.15, 1 - Math.abs(this._depth(view, n) - index) / (reach + 1));
+                ctx.lineWidth = 2;
+                for (const n of nodes) {
+                    const p = n.parent && byId.get(n.parent);
+                    if (!p) continue;
+                    if (Math.abs(this._depth(view, n) - index) > reach
+                        && Math.abs(this._depth(view, p) - index) > reach) continue;
+                    const [c1, r1] = this._toScreen(view, ...n.position);
+                    const [c2, r2] = this._toScreen(view, ...p.position);
+                    ctx.globalAlpha = Math.max(alpha(n), alpha(p));
+                    ctx.strokeStyle = colorOf(n);
+                    ctx.beginPath();
+                    ctx.moveTo((c1 + 0.5) * sx, (r1 + 0.5) * sy);
+                    ctx.lineTo((c2 + 0.5) * sx, (r2 + 0.5) * sy);
+                    ctx.stroke();
+                }
+                for (const n of nodes) {
+                    if (Math.abs(this._depth(view, n) - index) > reach) continue;
+                    const [c, r] = this._toScreen(view, ...n.position);
+                    ctx.globalAlpha = alpha(n);
+                    ctx.fillStyle = colorOf(n);
+                    ctx.beginPath();
+                    ctx.arc((c + 0.5) * sx, (r + 0.5) * sy, Math.max(3, n.radius * sx), 0, Math.PI * 2);
+                    ctx.fill();
+                    if (n.id === this.selectedNode) {
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+                    }
+                }
+                ctx.globalAlpha = 1;
             }
 
             // Crosshair: where the other two views cut this one.
@@ -788,7 +914,7 @@
         }
 
         _hasAnything() {
-            return this.shapes.length > 0
+            return this.shapes.length > 0 || (this.nodes || []).length > 0
                 || Object.values(this.masks).some(map => [...map.values()].some(p => p.some(v => v)));
         }
 
@@ -799,6 +925,8 @@
                 const data = JSON.parse(this.input.value);
                 this._loadMasks(data.masks || {});
                 this.shapes = Array.isArray(data.shapes) ? data.shapes : [];
+                this.nodes = (data.skeleton && Array.isArray(data.skeleton.nodes)) ? data.skeleton.nodes : [];
+                this.selectedNode = null;
                 this.prefilledFrom = data.prefilled_from || null;
                 this._renderShapeList();
             } catch (err) {
@@ -839,6 +967,8 @@
                 this.masks = {};
                 this._loadMasks(data.masks || {});
                 this.shapes = Array.isArray(data.shapes) ? data.shapes : [];
+                this.nodes = (data.skeleton && Array.isArray(data.skeleton.nodes)) ? data.skeleton.nodes : [];
+                this.selectedNode = null;
                 this.prefilledFrom = data.prefilled_from || null;
                 this.history = [];
                 this._painting = null;
@@ -870,6 +1000,11 @@
             const out = {volume: this.path, shape: [this.nI, this.nJ, this.nK],
                          labels: this.labels.map(l => l.name), masks, shapes: this.shapes};
             if (this.prefilledFrom) out.prefilled_from = this.prefilledFrom;
+            // Skeleton nodes in canonical voxel (i, j, k), with the voxel
+            // spacing the SWC export scales them by.
+            if ((this.nodes || []).length) {
+                out.skeleton = {nodes: this.nodes, spacing: [this.dI, this.dJ, this.dK]};
+            }
             return out;
         }
 

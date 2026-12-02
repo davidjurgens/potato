@@ -49,7 +49,7 @@ annotation_schemes:
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | required | The attribute's name, as stored and exported |
-| `type` | `select` | `select` (one option), `multi` (several options), `text`, `number` or `bool` |
+| `type` | `select` | `select` (one option), `multi` (several options), `text`, `number`, `bool`, or `shape` (image shapes only; see [Parent shapes](#parent-shapes)) |
 | `options` | | The choices, for `select` and `multi` |
 | `labels` | every label | The labels this attribute applies to. A shape with another label does not show it |
 | `required` | `false` | Next is refused while any shape lacks a value |
@@ -58,6 +58,9 @@ annotation_schemes:
 | `min`, `max` | | Bounds for a `number` |
 | `description` | | Help text under the field |
 | `per_keyframe` | `false` | Video tracks and point-cloud sequences only: the value can change along the track (see [Values that change along a track](#values-that-change-along-a-track)) |
+| `parent_labels` | any label | `shape` only: the labels a parent may have |
+| `contained` | `false` | `shape` only: Next is refused while a shape lies outside its parent |
+| `ordered` | `false` | `shape` only: the children of one parent are numbered 1, 2, 3 ... in `<name>_order`, and Next is refused while the numbers have a gap or a repeat |
 
 A mistake in the block, such as a misspelled key, a select with no options, a
 `labels` entry that is not one of the scheme's labels, or a default that is not
@@ -75,6 +78,64 @@ On a video, the panel sits under the track list and shows the active track's
 attributes: create a track or click it in the list. Attributes belong to the
 whole track unless they are `per_keyframe`. On a point cloud, the panel sits
 under the viewer and shows the selected box or point's attributes.
+
+### Parent shapes
+
+On an `image_annotation` scheme, an attribute of `type: shape` refers to
+another shape on the same image. Use it when shapes nest, such as the steps of
+a worked solution inside the box of the question they answer:
+
+```yaml
+annotation_schemes:
+  - annotation_type: image_annotation
+    name: layout
+    description: Box each question, then each step of its solution
+    tools: [bbox]
+    labels: [question, step]
+    attributes:
+      - name: parent
+        type: shape
+        labels: [step]              # steps have a parent
+        parent_labels: [question]   # and it is a question
+        required: true
+        contained: true
+        ordered: true
+```
+
+When a step is selected, the panel lists every shape that can be its parent,
+named by label and place from top to bottom (`question 1`, `question 2`).
+**Pick on image** chooses the parent by clicking it instead. The selected
+step's parent is drawn with a dashed outline.
+
+While a drawing tool is armed with a label that takes a parent, a drag that
+starts on a possible parent draws a new shape instead of moving the parent,
+so a step can be drawn inside its question. A newly drawn step is selected
+so that its parent can be set at once. To move or resize a parent, arm its
+own label or switch to the select tool.
+
+With `ordered: true`, a child gets the next number among its parent's
+children when its parent is set, and its former siblings close the gap. The
+number can be changed in the panel. With `contained: true`, the panel says
+when the selected shape is not inside its parent. Next is refused while
+either check fails, with the reason in the banner, for example
+"1 shape lies outside its parent".
+
+The stored value is the parent's shape `id`. A shape keeps its `id` across
+saves and reloads. The order is stored beside the parent:
+
+```json
+{"id": "k3f9_2", "type": "bbox", "label": "step",
+ "attributes": {"parent": "k3f9_1", "parent_order": 1}}
+```
+
+A parent that is deleted leaves its children without a parent; a required
+`shape` attribute then stops Next until each child names a new one. A
+`shape` attribute takes no `default` or `show_if`, and agreement reports it
+as not scored, because one annotator's shape ids mean nothing in another
+annotator's shapes. The page checks parents, containment and order; the
+server stores what it is sent. Exports keep the `parent` value as the shape
+`id`, and formats that renumber shapes (COCO) do not rewrite it, so resolve
+parents from the native JSON or the `_data` value.
 
 ### Values that change along a track
 
@@ -176,6 +237,7 @@ boxes".
 | `number` | interval level |
 | `multi` | MASI distance between the chosen sets |
 | `text` | not scored |
+| `shape` | not scored |
 
 A `per_keyframe` attribute is scored over object-frames instead: for each
 matched track, every frame where an annotator's value for it changes (the

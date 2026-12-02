@@ -96,7 +96,11 @@ def create_test_config(
     }
 
     config = {
-        "annotation_task_name": kwargs.get("annotation_task_name", "Test Task"),
+        # The default carries the test directory's name: the page template is
+        # generated to a file named after the task, so two tests running at
+        # once under one name rendered each other's schemes.
+        "annotation_task_name": kwargs.get(
+            "annotation_task_name", f"Test Task {os.path.basename(abs_test_dir)}"),
         "task_dir": abs_test_dir,
         "data_files": relative_data_files,
         "item_properties": kwargs.get("item_properties", {"id_key": "id", "text_key": "text"}),

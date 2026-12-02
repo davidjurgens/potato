@@ -73,8 +73,8 @@ Generated, machine-checkable specs built from the running code — prefer these
 over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
-- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 81 annotation types and 31 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 573 HTTP paths, with per-operation auth and config gating
+- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 83 annotation types and 31 display types
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 576 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -795,7 +795,7 @@ detectors or segmenters, and it does not serve models. See
 
 ## What annotation types does Potato support?
 
-81 schemes: radio/checkbox/Likert, span/NER, spans linking, coreference, ranking,
+83 schemes: radio/checkbox/Likert, span/NER, spans linking, coreference, ranking,
 best-worst scaling, pairwise/conjoint comparison, sliders, soft labels, rubric
 grids, and agent-specific schemes (trajectory eval, process-reward, code review).
 See the [Schema Gallery](annotation-types/schemas_and_templates.md).
@@ -973,7 +973,7 @@ Most of the tools below are very good at what they were built for, and several b
 | Crowdsourcing (Prolific, Connect, SONA and six more) | Yes | - | - | - | - | - | - | - |
 | Keyboard shortcuts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | YAML configuration (no code) | Yes | XML templates | - | Python | Java config | Config files | GUI | - |
-| Export formats | 75 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
+| Export formats | 76 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
 | COCO import (incl. RLE masks) | Yes | - | Yes | - | - | - | - | - |
 
 \* Experimental.
@@ -1025,7 +1025,7 @@ Most annotation platforms report agreement as raw IoU, exact match, or percent a
 
 ### Breadth of Annotation Types
 
-Potato has 81 annotation schemas and 31 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
+Potato has 83 annotation schemas and 31 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
 
 ### AI and LLM Integration
 
@@ -1059,7 +1059,7 @@ Load data from 10 source types: local files, URLs, Google Drive, Dropbox, Amazon
 
 ### Export Format Coverage
 
-Export annotations in 75 formats and import from 41 (16 computer-vision formats, 6 text formats, and 19 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, and QuPath GeoJSON and ASAP XML whole-slide regions. Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals and BIDS events, ontology terms. Study outputs: adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
+Export annotations in 76 formats and import from 41 (16 computer-vision formats, 6 text formats, and 19 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, and QuPath GeoJSON and ASAP XML whole-slide regions. Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals and BIDS events, ontology terms. Study outputs: adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
 
 **Darwin is bidirectional**, which matters if you are leaving a platform rather than joining one: an import-only path lets you take work out once but never hand it back. See the [format matrix](data-export/format_matrix.md), which is generated from the registries and tested against them, so it cannot drift from what the code actually supports.
 
@@ -1157,7 +1157,7 @@ doccano is a lightweight open-source text annotation tool supporting text classi
 
 ### Image and Video Annotation
 
-Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 16 CV formats and exports 75 formats of all kinds, so you can bring existing work in and take it back out.
+Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 16 CV formats and exports 76 formats of all kinds, so you can bring existing work in and take it back out.
 
 **vs. CVAT.** CVAT is the reference open-source CV tool and remains the better choice for high-volume, CV-only pipelines: deeper task/job management, a larger format ecosystem through Datumaro, and a very large community. Choose Potato when the CV work sits alongside text, audio, or evaluation tasks, or when you need agreement statistics between annotators rather than accuracy against a ground-truth job.
 
@@ -1378,9 +1378,9 @@ AWS-integrated annotation with built-in active learning and workforce management
 
 | Feature Category | Potato |
 |-----------------|:---:|
-| Annotation schemas | 81 |
+| Annotation schemas | 83 |
 | Display types | 31 |
-| Export formats | 75 |
+| Export formats | 76 |
 | Import formats (16 CV, 6 text, 19 whole-project) | 41 |
 | AI/LLM endpoint types | 15 |
 | Data source types | 10 |
@@ -1470,7 +1470,7 @@ See [Configuration Reference](../configuration/configuration.md) for all options
 
 ## Choosing an Annotation Type
 
-Potato has 81 annotation types. Start with the decision guide:
+Potato has 83 annotation types. Start with the decision guide:
 
 - **[Choosing the Right Annotation Type](../annotation-types/choosing_annotation_types.md)** - Interactive decision tree
 - **[Schema Gallery](../annotation-types/schemas_and_templates.md)** - Visual gallery of all types with examples
@@ -3423,7 +3423,7 @@ participant and exported with the rest.
 | Writing process | `keystroke_logging` | Content-blind keystroke timing on free-text fields |
 | Prolific URL variables, completion redirect | `login.type: url_direct` (or `prolific`) and `completion_code` | Completion and screen-out codes; `login.type: prolific` adds API monitoring |
 | SONA | `crowdsourcing.sona` | Automatic credit |
-| `jsPsych.data.get().csv()` | `python -m potato.export` | 75 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
+| `jsPsych.data.get().csv()` | `python -m potato.export` | 76 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
 | JATOS, Pavlovia, Cognition.run | `potato deploy`, Hugging Face Spaces | Potato is the server |
 | `simulation` mode | `python -m potato.simulator` | Simulated annotators against a running server |
 
@@ -7554,9 +7554,10 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `audio_annotation` | (none beyond name/description) | `mode`, `labels`, `segment_schemes`, `min_segments`, `max_segments`, `zoom_enabled`, `playback_rate_control`, `waveform`, `spectrogram`, `spectrogram_options`, `source_field` | Audio segmentation and annotation with waveform visualization | `examples/audio/audio-annotation/config.yaml` |
 | `bdm` | `max` | `min`, `step`, `input`, `currency`, `bid_label`, `instructions`, `label_requirement` | Becker-DeGroot-Marschak bid: the most the participant would pay | `examples/advanced/incentivized-elicitation/config.yaml` |
 | `belief_elicitation` | (none beyond name/description) | `mode`, `bins`, `step`, `left_label`, `right_label`, `instructions`, `label_requirement` | Probability report (0-100) or a distribution over bins that sums to 100 | `examples/advanced/incentivized-elicitation/config.yaml` |
-| `bws` | (none beyond name/description) | `best_description`, `worst_description`, `tuple_size`, `sequential_key_binding`, `label_requirement` | Best-Worst Scaling: select the best and worst item from a set | `examples/classification/iterative-bws/config.yaml` |
+| `bws` | (none beyond name/description) | `best_description`, `worst_description`, `tuple_size`, `sequential_key_binding`, `label_requirement`, `options_field`, `option_type` | Best-Worst Scaling: select the best and worst item from a set | `examples/classification/iterative-bws/config.yaml` |
 | `card_sort` | (none beyond name/description) | `mode`, `groups`, `items_field`, `allow_empty_groups`, `allow_multiple` | Drag-and-drop card sorting into predefined or user-created groups | `examples/classification/card-sort/config.yaml` |
 | `chemical_structure` | (none beyond name/description) | `prefill_field`, `prefill_format`, `answer_field`, `rdkit`, `require_valid`, `allow_empty`, `editor_height`, `show_identifiers`, `instructions`, `label_requirement` | Draw or correct a chemical structure (OpenChemLib editor); stores molfile V3000, canonical SMILES and, with RDKit.js, the InChIKey | `examples/advanced/chemical-structure-correction/config.yaml` |
+| `click_reveal` | (none beyond name/description) | `source_field`, `blur`, `radius`, `max_clicks`, `min_clicks` | Click-to-reveal attention: a blurred image where each click shows a sharp circle, recorded with its time | `examples/image/click-reveal/config.yaml` |
 | `cloze` | (none beyond name/description) | `text`, `source_field`, `answer_field`, `scoring`, `input_width`, `label_requirement`, `tolerance` | Fill-in-the-blank passage, scored against an answer key kept on the server | `examples/classification/cloze-test/config.yaml` |
 | `code_review` | (none beyond name/description) | `comment_categories`, `verdict_options`, `file_rating_dimensions` | GitHub PR-style code review with inline comments and file ratings | `examples/agent-traces/coding-agent-review/config.yaml` |
 | `confidence` | (none beyond name/description) | `target_schema`, `scale_type`, `scale_points`, `labels`, `min_value`, `max_value`, `step`, `left_label`, `right_label` | Confidence rating meta-annotation for any primary annotation | `examples/classification/confidence-calibrated/config.yaml` |
@@ -7568,7 +7569,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `ego_network` | `stages` | `stage_layout`, `label_requirement` | Personal (ego) network: name generators, per-person questions, dyad census and a sociogram | `examples/advanced/ego-network/config.yaml` |
 | `emergent_behavior` | (none beyond name/description) | `steps_key`, `agent_key`, `behaviors`, `allow_note` | Cross-lane emergent-behavior tagging: mark turn-sets for collusion/groupthink/cascade/role-drift | `examples/agent-traces/emergent-behavior/config.yaml` |
 | `episode_annotation` | (none beyond name/description) | `source_field`, `episode_field`, `layers`, `phases`, `outcomes`, `failure_causes`, `reward_range`, `series_shown`, `max_lanes`, `min_phases`, `max_phases` | Embodied robot episode: synchronized video streams and time-series lanes with phase, outcome and dense-reward annotation | `examples/embodied/lerobot-episode/config.yaml` |
-| `error_span` | `error_types` | `severities`, `show_score`, `max_score`, `source_field` | MQM-style error span annotation with typed severity for quality evaluation | `examples/classification/error-span/config.yaml` |
+| `error_span` | (none beyond name/description) | `error_types`, `severities`, `show_score`, `max_score`, `source_field` | MQM-style error span annotation with typed severity for quality evaluation | `examples/classification/error-span/config.yaml` |
 | `event_annotation` | `event_types`, `span_schema` | `visual_display` | N-ary event annotation with triggers and typed arguments | `examples/span/event-annotation/config.yaml` |
 | `extractive_qa` | (none beyond name/description) | `question_field`, `passage_field`, `allow_unanswerable`, `highlight_color` | SQuAD-style extractive question answering with answer span highlighting | `examples/classification/extractive-qa/config.yaml` |
 | `failure_attribution` | (none beyond name/description) | `steps_key`, `agent_key`, `agents` | Multi-agent failure attribution: responsible agent + decisive step + reason | `examples/agent-traces/failure-attribution/config.yaml` |
@@ -7599,6 +7600,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `randomized_response` | (none beyond name/description) | `method`, `question`, `randomizer`, `p_truth`, `p_yes`, `p_no`, `nonsensitive_statement`, `nonsensitive_prevalence`, `label_requirement` | Randomized response (forced response, crosswise) for a sensitive question | `examples/advanced/sensitive-questions/config.yaml` |
 | `range_slider` | (none beyond name/description) | `min_value`, `max_value`, `step`, `left_label`, `right_label`, `show_values` | Dual-thumb slider for selecting an acceptable range | `examples/classification/range-slider/config.yaml` |
 | `ranking` | `labels` | `allow_ties`, `top_k` | Drag-and-drop ranking of items by preference or relevance | `examples/classification/ranking/config.yaml` |
+| `record_audio` | (none beyond name/description) | `max_seconds`, `min_seconds`, `allow_rerecord` | Record a spoken clip per item, listen back and record again | `examples/audio/record-audio/config.yaml` |
 | `region_caption` | (none beyond name/description) | `placeholder`, `min_length`, `max_length`, `require_all`, `agreement_distance` | Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions | `examples/image/region-captioning/config.yaml` |
 | `rollout_evaluation` | (none beyond name/description) | `streams`, `manifest_field`, `prompt_field`, `intervention_field`, `intervention_time_field`, `fps`, `layers`, `violation_types`, `severities`, `cf_verdicts`, `rubric`, `blind`, `shuffle`, `require_clean`, `max_violations` | World-model rollout evaluation: frame-locked video panels with temporal violation localization, preference and counterfactual plausibility | `examples/agent-traces/world-model-rollouts/config.yaml` |
 | `rubric_eval` | `criteria` | `scale_points`, `scale_labels`, `show_overall` | Multi-criteria rubric evaluation grid for LLM and text quality assessment | `examples/classification/rubric-eval/config.yaml` |
@@ -7606,7 +7608,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `semantic_differential` | `pairs` | `scale_points` | Bipolar adjective scales for measuring connotative meaning | `examples/classification/semantic-differential/config.yaml` |
 | `slider` | `min_value`, `max_value`, `starting_value` | `step`, `label_requirement`, `labels`, `show_labels`, `maxTick` | Slider for selecting a value in a range | `examples/classification/slider/config.yaml` |
 | `soft_label` | `labels` | `total`, `min_per_label`, `show_distribution_chart` | Probability distribution across labels via constrained sliders | `examples/classification/soft-label/config.yaml` |
-| `span` | `labels` | `sequential_key_binding`, `bad_text_label`, `title`, `allow_discontinuous`, `entity_linking`, `show_span_labels`, `target_field`, `columns`, `displaying_score`, `codebook`, `label_source`, `attributes` | Text span annotation/highlighting with optional entity linking to knowledge bases | `examples/span/span-labeling/config.yaml` |
+| `span` | `labels` | `sequential_key_binding`, `bad_text_label`, `title`, `allow_discontinuous`, `entity_linking`, `show_span_labels`, `target_field`, `columns`, `displaying_score`, `codebook`, `label_source`, `attributes`, `span_units` | Text span annotation/highlighting with optional entity linking to knowledge bases | `examples/span/span-labeling/config.yaml` |
 | `span_link` | `link_types`, `span_schema` | `visual_display` | Create relationships/links between spans (e.g., PERSON works_for ORGANIZATION) | `examples/span/span-linking/config.yaml` |
 | `spatial_annotation` | `tools`, `labels` | `source_field`, `calibration_field`, `color_mode`, `point_size`, `max_points`, `lod`, `point_budget`, `min_screen_size`, `max_loaded_nodes`, `mpr`, `slab_thickness`, `default_box_height`, `fit_box_height`, `brush_size`, `min_annotations`, `max_annotations`, `attributes` | 3D point cloud annotation with oriented cuboids, points, polylines, and per-point segments | `examples/spatial/kitti-cuboids/config.yaml` |
 | `spectrogram_annotation` | `labels` | `source_field`, `min_freq`, `max_freq`, `fft_size`, `colormap`, `height`, `min_boxes`, `max_boxes`, `instructions`, `label_requirement` | Time-frequency boxes drawn on a spectrogram of the item's audio (bioacoustics) | `examples/audio/bioacoustics-boxes/config.yaml` |
@@ -10525,6 +10527,63 @@ dropped when the participant leaves the page, and are left out of the phase
 data the server exports unless `exclude_hidden_survey_answers: false` (see
 [Server-side enforcement](#server-side-enforcement)).
 
+### Locking an answer before the next question
+
+Changing an answer hides and shows the questions that depend on it. Some
+protocols need the first answer to be final before the second phase is
+revealed. Set `lock_after_answer: true` on the first scheme:
+
+```yaml
+annotation_schemes:
+  - annotation_type: radio
+    name: overall
+    description: "Which clip sounds better overall?"
+    labels: [A, B, Tie]
+    lock_after_answer: true
+
+  - annotation_type: multiselect
+    name: reasons
+    description: "What made the difference?"
+    labels: [clarity, naturalness, prosody]
+    display_logic:
+      show_when:
+        - schema: overall
+          operator: not_empty
+```
+
+The scheme gets a **Lock in answer** button. The button is enabled once the
+scheme has an answer, and pressing it saves the page and locks that answer
+on the item. Until then, `display_logic` treats the scheme as unanswered, so
+`reasons` stays hidden while the annotator can still change their choice.
+
+After the lock:
+
+- The scheme's controls are disabled, and its keyboard shortcuts do nothing.
+- The page leaves the scheme out of later saves.
+- The server refuses (409) any save that would change or clear the answer,
+  whether it comes from the page, a script posting to `/updateinstance` or
+  `/submit_annotation`, or the legacy one-input format. A save that sends the
+  same answer is accepted.
+- The lock holds on that item after navigating away and back, and after a
+  server restart. Each item is locked separately.
+
+An answer is locked only when the annotator presses the button; a script
+that saves answers locks one by posting to `/api/answer_locks` (below).
+Nothing on the page removes a lock. Locks are stored with each annotator's
+state in the output directory (`instance_id_to_answer_locks` in
+`user_state.json`). With `database.type: mysql` they are kept in memory
+only, like the presentation order, and are lost when the server restarts.
+
+`GET /api/answer_locks?instance_id=<id>` lists the locked schemes on an item,
+and `POST /api/answer_locks` with `{"instance_id": ..., "schema": ...}` locks
+one. A scheme with no saved answer on the item cannot be locked (409).
+
+`lock_after_answer` is not available on `span`, `span_link`, `coreference`,
+`event_annotation` and `multi_document_event` schemes, whose answers are
+saved by the span routes, or together with `collab.enabled`, where a
+collaborative session's shared answer is written by its own merge.
+`potato validate` refuses both.
+
 ### Smooth Animations
 
 Show/hide transitions use smooth CSS animations (300ms). Users who prefer reduced motion will see instant transitions.
@@ -11184,6 +11243,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `agent_scorecard` | Per-agent + per-team scorecard with optional milestones (MultiAgentBench-style) | [multi agent annotation](../agent-evaluation/multi_agent_annotation.md) | `examples/agent-traces/agent-scorecard/` |
 | `audio_annotation` | Audio segmentation and annotation with waveform visualization | [below](#10-audio-annotation-audio_annotation) | `examples/audio/audio-annotation/` |
 | `bws` | Best-Worst Scaling: select the best and worst item from a set | [below](#31-best-worst-scaling-bws) | `examples/classification/iterative-bws/` |
+| `click_reveal` | Click-to-reveal attention: the image starts blurred and each click shows a sharp circle, recorded with its position and time | [Click-to-reveal](multimedia/click_reveal.md) | `examples/image/click-reveal/` |
 | `card_sort` | Drag-and-drop card sorting into predefined or user-created groups | [below](#21-card-sorting-card_sort) | `examples/classification/card-sort/` |
 | `free_list` | Free listing: the participant lists items in a domain, in order, with per-item timing; the export computes salience (Smith's S, CSI) | [Free list](survey/free_list.md) | `examples/advanced/cultural-domain/` |
 | `triad_test` | Triad test: pick the item most unlike the other two, with complete, balanced or sampled designs; the export builds the similarity matrix | [Triad test](survey/triad_test.md) | `examples/advanced/cultural-domain/` |
@@ -11233,6 +11293,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `radio` | Single-choice radio button selection | [below](#1-single-choice-radio) | `examples/classification/single-choice/` |
 | `range_slider` | Dual-thumb slider for selecting an acceptable range | [below](#37-range-slider-dual-thumb-range_slider) | `examples/classification/range-slider/` |
 | `ranking` | Drag-and-drop ranking of items by preference or relevance | [below](#36-ranking-drag-and-drop-ranking) | `examples/classification/ranking/` |
+| `record_audio` | Record a spoken clip for each item, listen back and record again; the clips can be exported as items for a rating task | [Recording audio](multimedia/record_audio.md) | `examples/audio/record-audio/` |
 | `region_caption` | Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions | [vlm grounding](../agent-evaluation/vlm_grounding.md) | `examples/image/region-captioning/` |
 | `rollout_evaluation` | World-model rollout evaluation: frame-locked video panels with temporal violation localization, preference and counterfactual plausibility | [world model eval](../agent-evaluation/world_model_eval.md) | `examples/agent-traces/world-model-rollouts/` |
 | `rubric_eval` | Multi-criteria rubric evaluation grid for LLM and text quality assessment | [below](#18-rubric-evaluation-rubric_eval) | `examples/classification/rubric-eval/` |
@@ -12387,6 +12448,43 @@ When enabled:
 - All selected ranges are stored as part of the same annotation
 - Useful for split antecedents, discontinuous constituents, or multi-part expressions
 
+### Snapping Spans to Units
+
+Some protocols mark whole tokens or clauses rather than character ranges.
+Give the span scheme `span_units`, and a selection grows to cover every unit
+it touches. A plain click inside a unit marks that whole unit.
+
+```yaml
+annotation_schemes:
+  - annotation_type: span
+    name: propositions
+    description: "Click each salient proposition"
+    labels: [salient]
+    span_units:
+      field: clauses          # the item's own units
+```
+
+`span_units: words` uses words (runs of letters and digits, with an
+apostrophe inside a word kept) and single punctuation marks, computed on the
+page. `span_units: {field: <name>}` reads the units from that item field,
+either as a list of strings found in the text in order or as a list of
+`[start, end]` character offsets (end exclusive, in the same basis as span
+offsets):
+
+```json
+{"id": "p1",
+ "text": "The committee approved the budget after a long debate, but the mayor vetoed it.",
+ "clauses": ["The committee approved the budget", "after a long debate,", "but the mayor vetoed it."]}
+```
+
+When an item's field is missing, or its units do not fit the text, the server
+log names the item and that item's spans are not snapped. Units given as
+offsets are also checked when a span is saved: a span that does not start and
+end at unit boundaries is refused, from the page or from any other writer.
+Words and units given as strings are snapped on the page only. Ctrl/Cmd selections on a
+discontinuous scheme snap the same way. Units mark where a span may start and
+end; they do not stop two spans from overlapping.
+
 ### Entity Linking
 
 Span annotations can be linked to external knowledge bases like Wikidata:
@@ -12605,7 +12703,7 @@ URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/choosing_
 
 # Choosing the Right Annotation Type
 
-Potato has 81 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
+Potato has 83 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
 
 ## Decision Flowchart
 
@@ -14730,15 +14828,83 @@ user_config:
   allow_all_users: true
 ```
 
-### `bws_config` is required
+### Where the tuples come from
 
-A `bws` scheme does not read its candidates off the item the way `pairwise`
-reads `items_key`. The tuples come from the top-level `bws_config` block.
+A `bws` scheme gets its tuples in one of two ways:
 
-Give a `bws` scheme neither that nor `ibws_config` and the page still renders:
-both questions, and a best and a worst button for every position in the tuple,
-over an empty item list, so the annotator is asked to choose between blanks.
-`potato validate` rejects the combination and names the missing block.
+- **Generated from a pool.** The top-level `bws_config` block (or
+  `ibws_config`) draws tuples from all the loaded items and replaces the
+  items with them. Each tuple shows the text of its pooled items.
+- **Given on each item.** With `options_field`, each item lists its own
+  options and stays on the page, with all of its fields, while the annotator
+  picks the best and worst option. See
+  [Options given on each item](#options-given-on-each-item).
+
+A `bws` scheme with neither would render both questions, and a best and a
+worst button for every position, over an empty list. `potato validate`
+refuses it and names the missing block. `potato validate` also refuses
+`options_field` together with `bws_config` or `ibws_config`, and a second
+`bws` scheme beside one that sets `options_field`.
+
+### Options given on each item
+
+Use `options_field` when the study design fixes the set to compare. Examples
+are the translations of one paragraph, the outputs of several models for one
+prompt, and a handful of images.
+
+```yaml
+annotation_schemes:
+  - annotation_type: bws
+    name: quality
+    description: "Translations of the paragraph above"
+    best_description: "Which translation is best?"
+    worst_description: "Which translation is worst?"
+    options_field: translations
+    tuple_size: 6        # the most options any item has
+```
+
+```json
+{"id": "p1", "text": "Der Abend war still ...",
+ "translations": [
+   {"id": "sysA", "text": "The evening was quiet ..."},
+   {"id": "sysB", "text": "It was a still evening ..."},
+   {"id": "human", "text": "The evening lay silent ..."}]}
+```
+
+An item has 2 to `tuple_size` options. The page shows a best and a worst
+button for each option the item has. An item with three options gets three
+of each. An item with fewer than two options, more than `tuple_size`,
+or two options with the same `id` gets no options. The server logs each such
+item when it loads the data. A save whose `best` or `worst` names no option
+of the item, or names the same option twice, is refused with a 400.
+
+Each option is a string or an object with any of `id`, `text` and `image`.
+Scoring counts options that share an `id` as the same thing across items,
+so `sysA` above gets one score from every paragraph it translated. An option
+without an `id` is scored on its own.
+
+For images, set `option_type: image` and give each option as an image URL,
+or give objects with an `image` key (and a `text` caption if you like):
+
+```yaml
+    options_field: renderings
+    option_type: image
+    tuple_size: 6
+```
+
+```json
+{"id": "v1", "text": "A red bicycle leaning on a stone wall",
+ "renderings": ["images/v1_a.png", "images/v1_b.png", "https://example.org/v1_c.png"]}
+```
+
+Image URLs can be `http`/`https` URLs, `data:image/` URLs, paths rooted at
+`/`, or file names under `media_directory`, which are served from
+`/media/<name>` (`images/v1_a.png` becomes `/media/images/v1_a.png`). An item
+with any other kind of URL gets no options.
+
+The admin **BWS Scoring** tab and `python -m potato.bws_scoring` both score
+these options. The training export lists an item's options as its
+candidates.
 
 ### BWS Config Options
 
@@ -14756,7 +14922,9 @@ over an empty item list, so the annotator is asked to choose between blanks.
 |--------|---------|-------------|
 | `best_description` | "Which is BEST?" | Question text for best selection. |
 | `worst_description` | "Which is WORST?" | Question text for worst selection. |
-| `tuple_size` | 4 | Must match `bws_config.tuple_size`. |
+| `tuple_size` | 4 | Must match `bws_config.tuple_size`. With `options_field`, the most options an item may have (at most 26). |
+| `options_field` | none | Item field listing this item's options. Use instead of `bws_config`. |
+| `option_type` | `text` | `image` reads string options as image URLs. Needs `options_field`. |
 | `sequential_key_binding` | true | Enable keyboard shortcuts: the number row for best, the row below it (`q w e r …`) for worst. |
 
 ## Tuple Generation
@@ -17268,7 +17436,7 @@ annotation_schemes:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `error_types` | list | (required) | Error taxonomy with optional subtypes |
+| `error_types` | list | none | Error taxonomy with optional subtypes. Without it the annotator gives a severity only |
 | `severities` | list | Minor(-1), Major(-5), Critical(-10) | Severity levels with penalty weights |
 | `show_score` | boolean | `true` | Display running quality score |
 | `max_score` | integer | `100` | Starting quality score |
@@ -17296,6 +17464,19 @@ annotation_schemes:
 Without `source_field` the scheme marks up `text_key`, which for an MQM layout
 is the source rather than the translation. When `source_field` is set, the main
 text field stays on screen as the reference to compare against.
+
+### Marking severity without a type
+
+Leave out `error_types` and the popup asks for a severity alone. Each error is
+stored with an empty `type` and `subtype`. Contrastive ESA uses this layout.
+
+```yaml
+annotation_schemes:
+  - annotation_type: error_span
+    name: esa
+    description: "Mark each error and how bad it is"
+    source_field: translation
+```
 
 ### Error Types Format
 
@@ -17350,12 +17531,57 @@ severities:
 
 1. Read the text displayed in the annotation area
 2. Select a text span containing an error
-3. A popup appears — choose the error type and severity
+3. A popup appears. Choose the error type (when the scheme has types) and the severity
 4. Click "Save" to add the error annotation
 5. The error span is highlighted (color by severity)
 6. Quality score updates automatically
 7. View all errors in the list below the text
-8. Delete errors by clicking the × button
+8. To change an error, click its highlight or its **Edit** button. The popup
+   opens with the error's type and severity. Change either, or select other
+   text to move the error, then click "Save"
+9. Delete errors by clicking the × button
+
+## Loading errors from an earlier annotation
+
+A re-annotation study has raters review an earlier MQM annotation and correct
+it. Put the earlier errors in an item field and name that field in
+`pre_annotation`:
+
+```yaml
+pre_annotation:
+  enabled: true
+  field: earlier
+  allow_modification: true
+```
+
+```json
+{"id": "s1", "source": "Le chat dort.", "translation": "The cat sleep on the mat.",
+ "earlier": {"translation_quality": [
+   {"start": 8, "end": 13, "type": "Fluency", "subtype": "Grammar", "severity": "Minor"},
+   {"text": "on the mat", "type": "Accuracy::Addition", "severity": "Major"}
+ ]}}
+```
+
+Each error needs a `severity` from the scheme and, when the scheme has
+`error_types`, a type from them (`type` and `subtype`, or `"Type::Subtype"`).
+Give its place as `start` and `end` character offsets into the field the
+scheme marks, or give its `text`. Potato places a `text` at its first match.
+The value can also be `{"errors": [...]}` in the stored format. Potato leaves out
+an error that names an unknown type or severity or falls outside the text,
+and logs how many it left out. Of two errors that overlap, it keeps the more
+severe (or, at equal severity, the earlier) and logs the one it left out.
+
+The earlier errors are shown with a dotted underline and labelled "earlier"
+in the list. Loading them saves nothing. The rater's first change saves the
+whole list, earlier errors included, as the rater's answer. Each earlier
+error is stored with `"prior": true`, and one the rater changed also gets
+`"revised": true`. An earlier error the rater deleted is absent from the
+answer. Comparing the answer with the item's `earlier` field gives the
+deletions.
+
+The stored `start` and `end` count UTF-16 code units, as the page measures
+text. They match character offsets unless the text holds characters outside
+the Basic Multilingual Plane, such as emoji.
 
 ## Visual Indicators
 
@@ -18856,7 +19082,7 @@ annotation_schemes:
 | Key | Default | Meaning |
 |---|---|---|
 | `name` | required | The attribute's name, as stored and exported |
-| `type` | `select` | `select` (one option), `multi` (several options), `text`, `number` or `bool` |
+| `type` | `select` | `select` (one option), `multi` (several options), `text`, `number`, `bool`, or `shape` (image shapes only; see [Parent shapes](#parent-shapes)) |
 | `options` | | The choices, for `select` and `multi` |
 | `labels` | every label | The labels this attribute applies to. A shape with another label does not show it |
 | `required` | `false` | Next is refused while any shape lacks a value |
@@ -18865,6 +19091,9 @@ annotation_schemes:
 | `min`, `max` | | Bounds for a `number` |
 | `description` | | Help text under the field |
 | `per_keyframe` | `false` | Video tracks and point-cloud sequences only: the value can change along the track (see [Values that change along a track](#values-that-change-along-a-track)) |
+| `parent_labels` | any label | `shape` only: the labels a parent may have |
+| `contained` | `false` | `shape` only: Next is refused while a shape lies outside its parent |
+| `ordered` | `false` | `shape` only: the children of one parent are numbered 1, 2, 3 ... in `<name>_order`, and Next is refused while the numbers have a gap or a repeat |
 
 A mistake in the block, such as a misspelled key, a select with no options, a
 `labels` entry that is not one of the scheme's labels, or a default that is not
@@ -18882,6 +19111,64 @@ On a video, the panel sits under the track list and shows the active track's
 attributes: create a track or click it in the list. Attributes belong to the
 whole track unless they are `per_keyframe`. On a point cloud, the panel sits
 under the viewer and shows the selected box or point's attributes.
+
+### Parent shapes
+
+On an `image_annotation` scheme, an attribute of `type: shape` refers to
+another shape on the same image. Use it when shapes nest, such as the steps of
+a worked solution inside the box of the question they answer:
+
+```yaml
+annotation_schemes:
+  - annotation_type: image_annotation
+    name: layout
+    description: Box each question, then each step of its solution
+    tools: [bbox]
+    labels: [question, step]
+    attributes:
+      - name: parent
+        type: shape
+        labels: [step]              # steps have a parent
+        parent_labels: [question]   # and it is a question
+        required: true
+        contained: true
+        ordered: true
+```
+
+When a step is selected, the panel lists every shape that can be its parent,
+named by label and place from top to bottom (`question 1`, `question 2`).
+**Pick on image** chooses the parent by clicking it instead. The selected
+step's parent is drawn with a dashed outline.
+
+While a drawing tool is armed with a label that takes a parent, a drag that
+starts on a possible parent draws a new shape instead of moving the parent,
+so a step can be drawn inside its question. A newly drawn step is selected
+so that its parent can be set at once. To move or resize a parent, arm its
+own label or switch to the select tool.
+
+With `ordered: true`, a child gets the next number among its parent's
+children when its parent is set, and its former siblings close the gap. The
+number can be changed in the panel. With `contained: true`, the panel says
+when the selected shape is not inside its parent. Next is refused while
+either check fails, with the reason in the banner, for example
+"1 shape lies outside its parent".
+
+The stored value is the parent's shape `id`. A shape keeps its `id` across
+saves and reloads. The order is stored beside the parent:
+
+```json
+{"id": "k3f9_2", "type": "bbox", "label": "step",
+ "attributes": {"parent": "k3f9_1", "parent_order": 1}}
+```
+
+A parent that is deleted leaves its children without a parent; a required
+`shape` attribute then stops Next until each child names a new one. A
+`shape` attribute takes no `default` or `show_if`, and agreement reports it
+as not scored, because one annotator's shape ids mean nothing in another
+annotator's shapes. The page checks parents, containment and order; the
+server stores what it is sent. Exports keep the `parent` value as the shape
+`id`, and formats that renumber shapes (COCO) do not rewrite it, so resolve
+parents from the native JSON or the `_data` value.
 
 ### Values that change along a track
 
@@ -18983,6 +19270,7 @@ boxes".
 | `number` | interval level |
 | `multi` | MASI distance between the chosen sets |
 | `text` | not scored |
+| `shape` | not scored |
 
 A `per_keyframe` attribute is scored over object-frames instead: for each
 matched track, every frame where an annotator's value for it changes (the
@@ -19018,6 +19306,91 @@ python potato/flask_server.py start examples/image/object-attributes/config.yaml
 - [Image Annotation](image_annotation.md)
 - [Image Annotation Formats](image_formats.md)
 - [Quality Control](../../workflow/quality_control.md)
+
+
+---
+
+<!-- source: docs/annotation-types/multimedia/click_reveal.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/multimedia/click_reveal/
+
+# Click-to-Reveal Images
+
+The `click_reveal` scheme shows the item's image blurred. Each click shows a
+sharp circle of the image around the point clicked, and the click is
+recorded with its position and time, up to a limit. The clicks record where
+an annotator looked for the information they needed. CapMIT1003 used this
+click-contingent method to collect attention alongside captions. Pair the
+scheme with a `text` scheme for the caption, or with any other question about
+the image.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: click_reveal
+    name: attention
+    description: "Click the places you want to see clearly (up to 10)"
+    source_field: image_url
+    blur: 24
+    radius: 0.05
+    max_clicks: 10
+    min_clicks: 1
+    label_requirement:
+      required: true
+
+  - annotation_type: text
+    name: caption
+    description: "Describe the image in one sentence"
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `source_field` | `image` | Item field holding the image URL: an `http`/`https` URL, a path such as `/media/scene.png`, or a `data:image/` URL |
+| `blur` | `24` | Blur of the hidden image, in CSS pixels at its displayed size (0 to 200) |
+| `radius` | `0.05` | Radius of each revealed circle, as a fraction of the image width (0.005 to 0.5) |
+| `max_clicks` | `10` | Clicks allowed per item. Clicks past the limit do nothing |
+| `min_clicks` | `0` | Clicks needed before the scheme counts as answered. A required scheme blocks Next until then |
+
+### Setting the radius from visual angle
+
+CapMIT1003 reveals a window of 2 degrees of visual angle. The radius that
+matches depends on how large the image appears and how far the viewer sits.
+For an image shown `W` cm wide viewed from `D` cm, a window of `a` degrees
+across has radius
+
+    radius = D * tan(a / 2) / W
+
+For example, a 2-degree window on an image 30 cm wide at 60 cm has radius
+`60 * tan(1°) / 30 ≈ 0.035`. A crowdsourcing platform does not control the
+viewing distance. Report the radius there as a fraction of the image.
+
+## Annotating
+
+Click anywhere on the blurred image. Each click shows that circle clearly and
+keeps it shown; the line under the image says how many clicks are left. A
+click cannot be taken back, because the annotator has seen that part of the
+image. Revealed circles come back when the annotator returns to the item.
+
+## What is stored
+
+```json
+{"attention": {"clicks": "{\"clicks\": [{\"x\": 0.4125, \"y\": 0.3267, \"t\": 1840}, {\"x\": 0.6, \"y\": 0.52, \"t\": 3105}], \"width\": 800, \"height\": 533}"}}
+```
+
+`x` and `y` are fractions of the image (0 is the left or top edge), `t` is the
+time in milliseconds since the image was shown on that page load, and
+`width` and `height` are the image's natural size in pixels, so
+`x * width` gives image pixels. When the annotator comes back to an item and
+adds clicks, `t` for the new clicks counts from the new page load.
+
+The server refuses a saved answer with more clicks than `max_clicks`, fewer
+than `min_clicks`, or a click whose `x` or `y` is outside 0 to 1 or whose `t`
+is negative.
+
+## Related
+
+- [Image Annotation](image_annotation.md): boxes, polygons and points on an image
+- [Per-Object Attributes](object_attributes.md)
 
 
 ---
@@ -20077,6 +20450,149 @@ python potato/flask_server.py start examples/audio/listening-test-p808/config.ya
 - [Audio annotation](audio_annotation.md)
 - [Runtime phases and the headphone check](../../workflow/runtime_phases.md)
 - [Timed trials](../../workflow/timed_trials.md)
+
+
+---
+
+<!-- source: docs/annotation-types/multimedia/record_audio.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/multimedia/record_audio/
+
+# Recording Audio
+
+The `record_audio` scheme has the annotator record a short clip for each
+item, listen back, and record again until they are satisfied. Use it when
+the data you are collecting is speech that participants produce. Examples
+are a phrase read in an assigned context, a spoken answer to a question, and
+an imitation of a stimulus. The recordings can then be copied into a second task where
+other people rate them.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: record_audio
+    name: production
+    description: "Record the phrase above as you would say it in this situation"
+    max_seconds: 15
+    min_seconds: 0.5
+    allow_rerecord: true
+    label_requirement:
+      required: true
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `max_seconds` | `60` | Longest recording. Recording stops by itself at this length. At most 600. |
+| `min_seconds` | `0` | Shortest recording kept. A shorter one is discarded and the annotator is asked to record again. |
+| `allow_rerecord` | `true` | With `false`, the Record button disappears once a clip is saved. |
+
+The page shows the item's text above the scheme as usual. Put the phrase and
+its context in the text field, or show them with `instance_display`.
+
+## Recording
+
+1. Press **Record**. The browser asks for the microphone the first time.
+2. Speak, then press **Stop**. The timer shows the length so far and the limit.
+3. The clip uploads and appears in a player. Press **Record again** to replace it.
+
+Browsers allow the microphone only on `https` pages and on `localhost`. A
+study served over plain `http` on another host cannot record; deploy it with
+TLS (`potato deploy` does) or put it behind a reverse proxy that terminates
+TLS. If the annotator blocks the microphone, the scheme says so and records
+nothing.
+
+## Storage
+
+Each take is stored as a file under
+`<output_annotation_dir>/recordings/<annotator>/`, in the format the browser
+records (WebM or Ogg Opus in Chrome and Firefox, MP4 in Safari). The three
+latest takes for each item are kept, and an older one is deleted when a new
+one arrives. The annotation is a small JSON object that names the latest
+take:
+
+```json
+{"production": {"recording": "{\"file\": \"alice_3f2a9c01de/phrase_1__production__9b31c0de__20261201T140312004118.webm\", \"duration\": 3.42, \"mime\": \"audio/webm\", \"takes\": 2}"}}
+```
+
+`takes` counts how many times the annotator recorded the item.
+
+Recordings are personal data. The server plays a recording only to the
+annotator who made it and to admins. Another annotator gets a 403, and a
+request without a signed-in session a 401. A saved answer must name one of
+the annotator's own recordings, or the server refuses the save. Keep the output
+directory as private as the rest of your participants' data, and say in your
+consent text that voices are recorded and how they will be used.
+
+## Rating the recordings
+
+`potato recordings export` copies the recordings into another task's
+directory and writes one item per recording:
+
+```bash
+potato recordings export examples/audio/record-audio/config.yaml --to rating-task
+```
+
+The command writes `rating-task/recordings.jsonl` and copies the audio into
+`rating-task/media/recordings/`. Each item looks like this:
+
+```json
+{"id": "rec_6b1f0c2d9a7e", "audio": "/media/recordings/rec_6b1f0c2d9a7e.webm",
+ "source_id": "phrase_1", "schema": "production", "recorded_by": "speaker_1",
+ "duration": 3.42, "prompt": "\"Oh, it's you.\" You open the door ..."}
+```
+
+`recorded_by` is a pseudonym (`speaker_1`, `speaker_2`, ...) unless you pass
+`--names`. The rating task reads that file and plays the clip:
+
+```yaml
+annotation_task_name: "Rate the productions"
+task_dir: .
+output_annotation_dir: annotation_output
+media_directory: media
+data_files:
+  - recordings.jsonl
+item_properties:
+  id_key: id
+  text_key: prompt
+instance_display:
+  fields:
+    - key: prompt
+      type: text
+    - key: audio
+      type: audio
+annotation_schemes:
+  - annotation_type: likert
+    name: fit
+    description: "How well does the way it is said fit the situation?"
+    size: 5
+    min_label: Not at all
+    max_label: Perfectly
+```
+
+Run the export again after more people have recorded; it rewrites the data
+file and copies any new clips.
+
+## Troubleshooting
+
+**"Recording needs access to a microphone"**: the browser blocked the
+microphone, or the page is not on `https` or `localhost`. Allow the microphone
+in the address bar's site settings and press Record again.
+
+**"The recording could not be saved"**: the upload failed. The server refuses
+a take larger than 25 MB, longer than `max_seconds` or shorter than
+`min_seconds`, whose bytes are not the audio format it was sent as, or for an
+item the study does not have. With `allow_rerecord: false` it also refuses a
+second take for the same item.
+
+**The export finds no recordings**: run it with the same config the study
+used, from the same directory. `output_annotation_dir` then points at the
+study's output.
+
+## Related
+
+- [Audio Annotation](audio_annotation.md): segment and label existing audio
+- [Listening Tests](listening_tests.md): MUSHRA and P.808 ratings of audio clips
+- [Think-Aloud Mode](../../advanced/think_aloud.md): spoken rationales alongside other answers
 
 
 ---
@@ -22706,9 +23222,9 @@ NIfTI plus an RTSTRUCT:
 |---|---|---|
 | `name` | required | Scheme name |
 | `description` | required | The question shown above the viewer |
-| `labels` | required | Names, or `{name, color, key_value}` |
+| `labels` | required | Names, or `{name, color, key_value, swc_type}`. `swc_type` is the SWC structure type of a label's skeleton nodes (see [Tracing skeletons](#tracing-skeletons)) |
 | `source_field` | `volume` | Item field holding the volume path |
-| `tools` | all | Any of `navigate`, `brush`, `eraser`, `box`, `polygon` (`navigate` is always added) |
+| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton` (`navigate` is always added; `skeleton` only when listed) |
 | `views` | all three | Any of `axial`, `coronal`, `sagittal` |
 | `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, or a built-in CT preset (Soft tissue, Lung, Bone, Brain) |
 | `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so CT or MR presets for NIfTI data come from here |
@@ -22767,6 +23283,8 @@ images, as DICOM requires; a NIfTI export carries none.
 - **Box** (<kbd>x</kbd>): drag a box. Boxes are not mask voxels: they are
   listed under the views, where a click jumps to the slice and **Remove**
   deletes one, and they export to `__shapes.json`.
+- **Skeleton** (<kbd>k</kbd>): trace a branching structure. See
+  [Tracing skeletons](#tracing-skeletons).
 - **Labels**: click one, or press its `key_value`.
 - **Window**: pick a preset, or right-drag on an image (left and right
   change the width, up and down the centre).
@@ -22784,6 +23302,42 @@ viewer's left. Every volume is put in one orientation (RAS) when read, so
 the views are anatomical whatever order the scanner wrote the slices in. For
 an oblique acquisition the three views are the planes of the nearest
 orthogonal grid, not true axial, coronal and sagittal planes.
+
+## Tracing skeletons
+
+The **Skeleton** tool traces neurons and other branching structures as nodes
+joined by edges, the model the SWC format stores. List it in `tools`:
+
+```yaml
+annotation_schemes:
+  - annotation_type: volume_annotation
+    name: trace
+    description: Trace the neuron from the soma along each dendrite
+    source_field: volume
+    tools: [navigate, skeleton]
+    labels:
+      - name: soma
+      - name: dendrite
+      - name: axon
+      - name: spine
+        swc_type: 7
+```
+
+- A click adds a node of the selected label at that voxel, joined to the
+  selected node, and the new node becomes the selected one. Clicking along a
+  process therefore traces a path; change slices between clicks to follow it
+  through the volume.
+- A click on an existing node (on the slice shown) selects it. The next node
+  joins it and starts a branch.
+- <kbd>Esc</kbd> clears the selection. The next node then starts a new tree.
+- <kbd>Delete</kbd> removes the selected node. Its children join its parent,
+  or become roots if it had none. **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>)
+  brings it back.
+- The **Size** slider sets the radius of the next node, in voxels.
+
+Nodes within three slices of the one shown are drawn on each view, fainter
+with distance, and the selected node has a white ring. The list under the
+views counts the nodes and trees.
 
 ## Inputs
 
@@ -22819,6 +23373,10 @@ One JSON value per item:
              "points": [[201.5, 310.0, 57], [240.0, 280.25, 57]]}]}
 ```
 
+A traced skeleton adds `"skeleton": {"nodes": [{"id", "label", "position":
+[i, j, k], "radius", "parent"}], "spacing": [di, dj, dk]}`, where `parent` is
+another node's `id` or `null` for a root, and `spacing` is the voxel size.
+
 Coordinates are voxel indices `(i, j, k)` in the volume's canonical RAS
 orientation. Each mask slice is an axial slice `k`, flattened row by row (row
 `j`, column `i`) and run-length encoded as alternating counts of 0s and 1s,
@@ -22830,6 +23388,7 @@ starting with 0s.
 python -m potato.export -c config.yaml -f volume_nifti -o out/
 python -m potato.export -c config.yaml -f dicom_seg -o out/
 python -m potato.export -c config.yaml -f dicom_sr -o out/
+python -m potato.export -c config.yaml -f swc -o out/
 ```
 
 - `volume_nifti`: per annotator, `<item>__<schema>.nii.gz`, a uint8 label
@@ -22846,6 +23405,19 @@ python -m potato.export -c config.yaml -f dicom_sr -o out/
   measurement report with each segment's volume in mm³ and the annotator as
   observer.
 
+- `swc`: per annotator, `<item>__<schema>.swc` for each item with a traced
+  skeleton. Each node is one `n T x y z R P` line, every parent before its
+  children, a root's parent `-1`. `x y z` and `R` are the voxel position and
+  radius times the voxel spacing, in the volume's units (millimetres for
+  NIfTI and DICOM). `T` is the label's `swc_type`, else 1 for a label named
+  `soma`, 2 for `axon`, 3 for `dendrite` or `basal dendrite`, 4 for
+  `apical dendrite`, and 0 otherwise. The header comments name the source
+  volume and the label types. A node is left out if it lacks three numeric
+  coordinates, has an id another node already has, or lies more than a
+  million voxels from the origin. A radius that is not a number of 0 or more
+  is written as 1. The export's warnings list each node it changed. The
+  export needs no extra packages.
+
 Label codes, the SR's exact contents and how to read both back are in
 [Clinical and Pathology Formats](../science/clinical_formats.md).
 
@@ -22854,7 +23426,7 @@ Label codes, the SR's exact contents and how to read both back are in
 The agreement report scores `volume_annotation` by 3D Dice per label between
 each pair of annotators of an item: 2|A∩B| / (|A| + |B|). A pair where
 neither painted a label is left out for that label rather than counted as
-agreeing. Boxes are not scored.
+agreeing. Boxes and skeletons are not scored.
 
 ## Limits
 
@@ -65313,6 +65885,18 @@ Each segment carries the label's coded concepts (`dicom:` on the label; SNOMED
 CT "Tissue" by default). See
 [Clinical and Pathology Formats](../annotation-types/science/clinical_formats.md).
 
+### Skeletons as SWC (swc)
+
+For `volume_annotation` schemes with the `skeleton` tool, the export writes
+one SWC file per annotator and item with a traced skeleton. neuTube, Vaa3D,
+NEURON, the Allen SDK and navis read SWC. Coordinates are in the volume's units; node types
+come from each label's `swc_type`. See
+[3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#tracing-skeletons).
+
+```bash
+python -m potato.export --config config.yaml --format swc --output ./skeletons/
+```
+
 ### DICOM SEG with measurement report (dicom_sr)
 
 The `dicom_seg` SEG plus `<item>__<schema>__sr.dcm`: a Comprehensive 3D SR
@@ -65893,6 +66477,7 @@ the gap, and the import counts such gaps.
 | `volume_nifti` | — | — | ✅ 3D label volume | — | `volume_annotation`: uint8 label volume in the source's geometry, plus boxes and polygons as JSON — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `dicom_seg` | — | — | ✅ 3D, one segment per label | — | `volume_annotation` on DICOM series: binary DICOM SEG referencing the source series |
 | `dicom_sr` | — | — | ✅ 3D, SEG plus report | — | The `dicom_seg` SEG plus a TID 1500 measurement report: each segment's volume, the annotator as observer. See [Clinical formats](../annotation-types/science/clinical_formats.md) |
+| `swc` | — | — | — | ✅ as skeleton nodes | `volume_annotation` with the `skeleton` tool: one SWC morphology file per annotator and item, in the volume's units. See [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#tracing-skeletons) |
 | `qupath_geojson` | ✅ as a 4-corner polygon | ✅ | ❌ | ✅ `Point` | Level-0 slide pixels; labels as QuPath classifications. See [Clinical formats](../annotation-types/science/clinical_formats.md#pathology-regions-qupath-geojson-and-asap-xml) |
 | `asap_xml` | ✅ `Rectangle` | ✅ | ❌ | ✅ `Dot` | Level-0 slide pixels; labels as `PartOfGroup` groups; polylines of 2 points only |
 | `mot` | ✅ | ❌ | ❌ | ❌ | Origin+size; writes `seqinfo.ini` so the size survives. Also video tracks — see [video annotation](../annotation-types/multimedia/video_annotation.md) |
@@ -78323,7 +78908,7 @@ Validates a task `config.yaml` before you ever start the server. It is generated
 from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
-It currently covers **185 top-level config keys**, **81 annotation types**, and
+It currently covers **185 top-level config keys**, **83 annotation types**, and
 **31 display types**.
 
 ### Editor validation
@@ -78373,7 +78958,7 @@ display types, invalid `assignment_strategy` values, a missing
 
 ## OpenAPI 3.1 spec
 
-An index of Potato's HTTP surface: **573 paths / 621 operations**, generated by
+An index of Potato's HTTP surface: **576 paths / 625 operations**, generated by
 walking the live Flask `url_map`.
 
 Two extensions carry information a plain OpenAPI document cannot:
@@ -78418,7 +79003,7 @@ Most endpoints are session-authenticated: `POST /auth` with `username` and
 
 ## Examples catalog
 
-A derived index of the **265 example projects** in the repository, across 18
+A derived index of the **267 example projects** in the repository, across 18
 categories. Each entry records the annotation types and display types the config
 uses, the subsystems it switches on, whether it ships data and a README, and the
 command that runs it.

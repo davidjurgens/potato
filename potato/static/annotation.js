@@ -910,6 +910,7 @@ function installLabelKeyShortcuts() {
         for (const checkbox of checkboxes) {
             const dataKey = checkbox.getAttribute('data-key');
             if (dataKey && key === dataKey.toLowerCase()) {
+                if (checkbox.disabled) return;   // a locked answer (lock_after_answer)
                 // max_selections: a shortcut past the cap is refused as a click is.
                 if (!checkbox.checked && selectionCapRefuses(checkbox)) {
                     return;
@@ -932,6 +933,7 @@ function installLabelKeyShortcuts() {
         for (const radio of radios) {
             const dataKey = radio.getAttribute('data-key');
             if (dataKey && key === dataKey.toLowerCase()) {
+                if (radio.disabled) return;   // a locked answer (lock_after_answer)
                 radio.checked = true;
                 // Trigger change event so annotation state gets updated
                 radio.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1283,6 +1285,9 @@ async function loadCurrentInstance() {
         // Populate input values with existing annotations AFTER forms are generated
         setTimeout(() => {
             populateInputValues();
+            if (window.RecordAudio) window.RecordAudio.restore();
+            if (window.ClickReveal) window.ClickReveal.restore();
+            if (window.AnswerLock) window.AnswerLock.refresh(currentInstance && currentInstance.id);
         }, 0);
 
     } catch (error) {
@@ -1875,6 +1880,14 @@ async function saveAnnotations({ background = false } = {}) {
         }
         // Also collect data from hidden annotation inputs (image/audio/video annotations)
         collectAnnotationDataInputs(labelAnnotations);
+        // A locked answer (lock_after_answer) is never sent again: the server
+        // refuses a save that would change it, and it cannot change here.
+        if (window.AnswerLock) {
+            for (const key of Object.keys(labelAnnotations)) {
+                const schemaOfKey = key.split(':')[0];
+                if (window.AnswerLock.isLocked(schemaOfKey)) delete labelAnnotations[key];
+            }
+        }
 
         const response = await fetch('/updateinstance', {
             method: 'POST',
@@ -6662,30 +6675,67 @@ function populateBwsItemsDisplay() {
     debugLog('[BWS] Populating items display with', bwsItems.length, 'items');
 
     // Build items display for each BWS form
+    const positions = new Set(bwsItems.map(item => String(item.position || '')));
     bwsForms.forEach(form => {
         const displayContainer = form.querySelector('.bws-items-display');
         if (!displayContainer) return;
 
-        let html = '<div class="bws-items-list">';
+        const list = document.createElement('div');
+        list.className = 'bws-items-list';
+        if (bwsItems.some(item => item.image)) list.classList.add('bws-items-images');
         bwsItems.forEach(item => {
-            const pos = escapeHtml(item.position || '');
-            const text = escapeHtml(item.text || '');
-            html += `
-                <div class="bws-item" data-position="${pos}">
-                    <span class="bws-item-label">${pos}.</span>
-                    <span class="bws-item-text">${text}</span>
-                </div>`;
+            const entry = document.createElement('div');
+            entry.className = 'bws-item';
+            entry.dataset.position = String(item.position || '');
+            const label = document.createElement('span');
+            label.className = 'bws-item-label';
+            label.textContent = (item.position || '') + '.';
+            entry.appendChild(label);
+            if (item.image) {
+                const img = document.createElement('img');
+                img.className = 'bws-item-image';
+                img.src = item.image;
+                img.alt = item.text ? item.text : 'Option ' + (item.position || '');
+                img.loading = 'lazy';
+                entry.appendChild(img);
+            }
+            if (item.text) {
+                const text = document.createElement('span');
+                text.className = 'bws-item-text';
+                text.textContent = item.text;
+                entry.appendChild(text);
+            }
+            list.appendChild(entry);
         });
-        html += '</div>';
-        displayContainer.innerHTML = html;
+        displayContainer.replaceChildren(list);
+
+        // An item with fewer options than tuple_size: hide the extra tiles
+        // and their shortcuts, so no answer can name an option that is not there.
+        form.querySelectorAll('.bws-tile').forEach(tile => {
+            const present = positions.has(tile.getAttribute('data-value'));
+            tile.hidden = !present;
+            if (!present) {
+                if (tile.hasAttribute('data-key')) {
+                    tile.setAttribute('data-hidden-key', tile.getAttribute('data-key'));
+                    tile.removeAttribute('data-key');
+                }
+            } else if (tile.hasAttribute('data-hidden-key')) {
+                tile.setAttribute('data-key', tile.getAttribute('data-hidden-key'));
+                tile.removeAttribute('data-hidden-key');
+            }
+        });
     });
 
-    // Hide the standard "Text to Annotate" section
-    const instanceTextContainer = document.querySelector('.instance-text-container');
-    if (instanceTextContainer) {
-        instanceTextContainer.style.display = 'none';
+    // Hide the standard "Text to Annotate" section, unless the options are
+    // the item's own (options_field): then the item is what is being judged.
+    const ownOptions = Array.from(bwsForms).some(f => f.hasAttribute('data-options-field'));
+    if (!ownOptions) {
+        const instanceTextContainer = document.querySelector('.instance-text-container');
+        if (instanceTextContainer) {
+            instanceTextContainer.style.display = 'none';
+        }
+        hideInstanceTextHeading();
     }
-    hideInstanceTextHeading();
 }
 
 /**

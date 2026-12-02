@@ -297,7 +297,7 @@ def _generate_image_annotation_layout_internal(annotation_scheme):
     from .object_attributes import normalize_attributes
     attributes = normalize_attributes(
         annotation_scheme.get("attributes"), [label["name"] for label in labels],
-        f"annotation_schemes[{schema_name}]")
+        f"annotation_schemes[{schema_name}]", shape_refs=True)
 
     # Get configuration options
     zoom_enabled = annotation_scheme.get("zoom_enabled", True)

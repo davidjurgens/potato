@@ -18,6 +18,8 @@ Config keys:
     - tuple_size: Number of items per tuple (default: 4)
     - sequential_key_binding: Enable keyboard shortcuts (default: true)
     - label_requirement: Optional validation settings
+    - options_field / option_type: best and worst of each item's own options
+      (potato/server_utils/bws_options.py)
 """
 
 import logging
@@ -128,9 +130,13 @@ def _generate_bws_layout_internal(
                     <span class="bws-tile-shortcut">{shortcut}</span>
                 </div>"""
 
+    # options_field: the options come from each item, which stays on screen.
+    options_attr = (' data-options-field="true"'
+                    if annotation_scheme.get("options_field") else "")
+
     # Build the complete form
     schematic = f"""
-    <form id="{escaped_schema}" class="annotation-form bws" action="javascript:void(0)" data-annotation-type="bws" data-schema-name="{escaped_schema}" data-tuple-size="{tuple_size}" data-annotation-id="{escape_html_content(str(annotation_scheme.get('annotation_id', '')))}" {layout_attrs}>
+    <form id="{escaped_schema}" class="annotation-form bws" action="javascript:void(0)" data-annotation-type="bws" data-schema-name="{escaped_schema}" data-tuple-size="{tuple_size}"{options_attr} data-annotation-id="{escape_html_content(str(annotation_scheme.get('annotation_id', '')))}" {layout_attrs}>
         {get_ai_wrapper()}
         <fieldset schema="{escaped_schema}">
             <legend class="bws-description">{escaped_description}</legend>

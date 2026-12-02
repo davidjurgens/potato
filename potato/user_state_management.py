@@ -1735,6 +1735,10 @@ class UserState:
         # potato/server_utils/presentation_order.py.
         d['instance_id_to_presentation_order'] = self.instance_id_to_presentation_order
 
+        # Schemes whose answer the annotator locked in, per instance
+        # (lock_after_answer; potato/server_utils/answer_lock.py).
+        d['instance_id_to_answer_locks'] = getattr(self, 'instance_id_to_answer_locks', {})
+
         # Which room produced each answer, if any. See
         # instance_id_to_room_provenance in __init__.
         d['instance_id_to_room_provenance'] = getattr(
@@ -1890,6 +1894,10 @@ class UserState:
             user_state.instance_id_to_keyword_highlight_state = j['instance_id_to_keyword_highlight_state']
         if 'instance_id_to_presentation_order' in j:
             user_state.instance_id_to_presentation_order = j['instance_id_to_presentation_order']
+        if 'instance_id_to_answer_locks' in j:
+            user_state.instance_id_to_answer_locks = {
+                str(k): [str(s) for s in v] for k, v in j['instance_id_to_answer_locks'].items()
+                if isinstance(v, list)}
         if 'instance_id_to_room_provenance' in j:
             user_state.instance_id_to_room_provenance = j['instance_id_to_room_provenance']
         if 'instance_id_to_collab_provenance' in j:
@@ -2328,6 +2336,11 @@ class InMemoryUserState(UserState):
         # the behavioural record on save by the same code path.
         self.instance_id_to_presentation_order: Dict[str, Dict[str, list]] = {}
 
+        # instance_id -> [scheme names] the annotator locked in
+        # (lock_after_answer). Kept off the annotation store so a lock is not
+        # mistaken for a label in exports and agreement.
+        self.instance_id_to_answer_locks: Dict[str, List[str]] = {}
+
         # Which multiplayer room an answer was produced in, per instance.
         # Maps instance_id -> {scheme_name: {room_id, room_type, role, vote,
         # initial_vote, changed_after_reveal, n_voters, recorded_at}}.
@@ -2386,6 +2399,16 @@ class InMemoryUserState(UserState):
             state: Dict with 'highlights', 'seed', 'settings' keys
         """
         self.instance_id_to_keyword_highlight_state[instance_id] = state
+
+    def get_answer_locks(self, instance_id: str) -> List[str]:
+        """The schemes whose answer this annotator locked in on the instance."""
+        return list(self.instance_id_to_answer_locks.get(instance_id, []))
+
+    def add_answer_lock(self, instance_id: str, schema_name: str) -> None:
+        """Lock a scheme's answer on the instance. A lock is never removed."""
+        locks = self.instance_id_to_answer_locks.setdefault(instance_id, [])
+        if schema_name not in locks:
+            locks.append(schema_name)
 
     def get_presentation_order(self, instance_id: str) -> Dict[str, Any]:
         """The order each scheme's options were shown in on this instance."""
@@ -3475,6 +3498,10 @@ class InMemoryUserState(UserState):
         # potato/server_utils/presentation_order.py.
         d['instance_id_to_presentation_order'] = self.instance_id_to_presentation_order
 
+        # Schemes whose answer the annotator locked in, per instance
+        # (lock_after_answer; potato/server_utils/answer_lock.py).
+        d['instance_id_to_answer_locks'] = getattr(self, 'instance_id_to_answer_locks', {})
+
         # Which room produced each answer, if any. See
         # instance_id_to_room_provenance in __init__.
         d['instance_id_to_room_provenance'] = getattr(
@@ -3706,6 +3733,10 @@ class InMemoryUserState(UserState):
             user_state.instance_id_to_keyword_highlight_state = j['instance_id_to_keyword_highlight_state']
         if 'instance_id_to_presentation_order' in j:
             user_state.instance_id_to_presentation_order = j['instance_id_to_presentation_order']
+        if 'instance_id_to_answer_locks' in j:
+            user_state.instance_id_to_answer_locks = {
+                str(k): [str(s) for s in v] for k, v in j['instance_id_to_answer_locks'].items()
+                if isinstance(v, list)}
         if 'instance_id_to_room_provenance' in j:
             user_state.instance_id_to_room_provenance = j['instance_id_to_room_provenance']
         if 'instance_id_to_collab_provenance' in j:

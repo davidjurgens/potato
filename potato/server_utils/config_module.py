@@ -3240,6 +3240,7 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
 
     # A bws scheme is inert without the dataset-level tuple generator.
     _validate_bws_scheme_has_config(config_data)
+    _validate_answer_locks_without_collab(config_data)
     _validate_event_annotation_labels(config_data)
 
     # Schemes whose whole surface is served by a block or a companion scheme
@@ -4432,6 +4433,22 @@ def _validate_event_annotation_labels(config_data: Dict[str, Any]) -> None:
                     )
 
 
+def _validate_answer_locks_without_collab(config_data: Dict[str, Any]) -> None:
+    """lock_after_answer locks one annotator's answer. A collaborative
+    session writes a shared team answer through its own merge
+    (potato/collab), which a lock does not cover, so the two are refused
+    together."""
+    collab = config_data.get('collab')
+    if not (isinstance(collab, dict) and collab.get('enabled')):
+        return
+    locked = [s.get('name') for s in config_data.get('annotation_schemes') or []
+              if isinstance(s, dict) and s.get('lock_after_answer') is True]
+    if locked:
+        raise ConfigValidationError(
+            f"lock_after_answer (on {', '.join(map(str, locked))}) cannot be used with "
+            f"collab.enabled: a collaborative session's shared answer is not locked")
+
+
 def _validate_bws_scheme_has_config(config_data: Dict[str, Any]) -> None:
     """
     Require the dataset-level tuple generator whenever a `bws` scheme is present.
@@ -4454,11 +4471,25 @@ def _validate_bws_scheme_has_config(config_data: Dict[str, Any]) -> None:
     if not isinstance(schemes, list):
         return
 
-    bws_names = [
-        s.get('name', '<unnamed>') for s in schemes
-        if isinstance(s, dict) and s.get('annotation_type') == 'bws'
-    ]
+    bws_schemes = [s for s in schemes
+                   if isinstance(s, dict) and s.get('annotation_type') == 'bws']
+    bws_names = [s.get('name', '<unnamed>') for s in bws_schemes]
     if not bws_names:
+        return
+
+    # A scheme with options_field reads its options off each item. It cannot
+    # share the page with the tuple generator, which replaces the items.
+    own = [s for s in bws_schemes if s.get('options_field')]
+    if own:
+        if 'bws_config' in config_data or 'ibws_config' in config_data:
+            raise ConfigValidationError(
+                f"annotation scheme '{own[0].get('name')}' reads its options from "
+                f"options_field, but the config also has bws_config/ibws_config, "
+                f"which replaces the items with generated tuples. Use one or the other.")
+        if len(bws_schemes) > 1:
+            raise ConfigValidationError(
+                "a config with a bws scheme that sets options_field can have only "
+                "that one bws scheme")
         return
 
     if 'bws_config' in config_data or 'ibws_config' in config_data:
@@ -4467,8 +4498,8 @@ def _validate_bws_scheme_has_config(config_data: Dict[str, Any]) -> None:
     raise ConfigValidationError(
         f"annotation scheme '{bws_names[0]}' has annotation_type: bws, but the "
         "config has no top-level 'bws_config' (or 'ibws_config') block. A bws "
-        "scheme does not read its candidates off the item -- the tuples come "
-        "from that block, and without it the scheme renders its buttons over an "
+        "scheme reads its tuples from that block, or from each item when it "
+        "sets options_field; without either it renders its buttons over an "
         "empty item list. Add, for example:\n\n"
         "  bws_config:\n"
         "    tuple_size: 4\n"
@@ -5205,6 +5236,21 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
                 f"{path}: a scheme cannot be both turn_level and session_level"
             )
 
+    # lock_after_answer: the answer becomes read-only once the annotator locks
+    # it in (potato/server_utils/answer_lock.py).
+    if 'lock_after_answer' in scheme:
+        if not isinstance(scheme['lock_after_answer'], bool):
+            raise ConfigValidationError(f"{path}.lock_after_answer must be true or false")
+        if scheme['lock_after_answer'] and (scheme.get('session_level') or scheme.get('turn_level')):
+            raise ConfigValidationError(
+                f"{path}: lock_after_answer applies to an item's answer and cannot be "
+                f"combined with session_level or turn_level")
+        from potato.server_utils.answer_lock import UNLOCKABLE_TYPES
+        if scheme['lock_after_answer'] and scheme.get('annotation_type') in UNLOCKABLE_TYPES:
+            raise ConfigValidationError(
+                f"{path}: lock_after_answer is not supported on {scheme.get('annotation_type')} "
+                f"schemes, whose spans, links and events are saved by routes a lock does not cover")
+
     # Registry-driven required field check: validate fields that are unconditionally
     # required for this type. Types with alternative forms (e.g., likert accepts either
     # 'labels' OR 'min_label'+'max_label'+'size') have deeper validation in the
@@ -5331,6 +5377,12 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             raise ConfigValidationError(f"{path}.labels must be a list")
         if not scheme['labels'] and 'label_source' not in scheme:
             raise ConfigValidationError(f"{path}.labels cannot be empty")
+        # span_units: selections snap to words or to the item's own units.
+        if 'span_units' in scheme:
+            from potato.server_utils.span_units import config_problem
+            problem = config_problem(scheme['span_units'])
+            if problem:
+                raise ConfigValidationError(f"{path}.span_units {problem}")
         # Per-span attributes (a claim's stance): the same block, and the same
         # checks, as per-object attributes on image shapes.
         if scheme.get('attributes') is not None:
@@ -5395,7 +5447,8 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             label_names = [l if isinstance(l, str) else (l or {}).get('name')
                            for l in scheme.get('labels') or []]
             try:
-                normalize_attributes(scheme['attributes'], [str(n) for n in label_names], path)
+                normalize_attributes(scheme['attributes'], [str(n) for n in label_names], path,
+                                     shape_refs=True)
             except AttributeConfigError as e:
                 raise ConfigValidationError(str(e)) from e
 
@@ -5737,8 +5790,16 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
     elif annotation_type == 'bws':
         # Validate tuple_size
         if 'tuple_size' in scheme:
-            if not isinstance(scheme['tuple_size'], int) or scheme['tuple_size'] < 2:
+            if (not isinstance(scheme['tuple_size'], int) or isinstance(scheme['tuple_size'], bool)
+                    or scheme['tuple_size'] < 2):
                 raise ConfigValidationError(f"{path}.tuple_size must be an integer >= 2")
+        # options_field: best and worst of each item's own options.
+        from potato.server_utils.bws_options import scheme_problem as _bws_problem
+        _problem = _bws_problem(scheme)
+        if _problem:
+            raise ConfigValidationError(f"{path}: {_problem}")
+        if scheme.get('options_field') and scheme.get('tuple_size', 4) > 26:
+            raise ConfigValidationError(f"{path}.tuple_size can be at most 26 with options_field")
 
     elif annotation_type == 'soft_label':
         if 'labels' not in scheme:
@@ -5853,14 +5914,59 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
             if not isinstance(scheme['scale_points'], int) or scheme['scale_points'] < 2:
                 raise ConfigValidationError(f"{path}.scale_points must be an integer >= 2")
 
+    elif annotation_type == 'click_reveal':
+        from potato.server_utils.schemas.click_reveal import settings_problem
+        problem = settings_problem(scheme)
+        if problem:
+            raise ConfigValidationError(f"{path}: {problem}")
+
+    elif annotation_type == 'record_audio':
+        for key in ('max_seconds', 'min_seconds'):
+            value = scheme.get(key)
+            if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool)
+                                      or value < 0 or (key == 'max_seconds' and value == 0)):
+                raise ConfigValidationError(f"{path}.{key} must be a positive number of seconds")
+        if scheme.get('max_seconds') is not None and scheme['max_seconds'] > 600:
+            raise ConfigValidationError(f"{path}.max_seconds can be at most 600")
+        if (scheme.get('min_seconds') or 0) >= (scheme.get('max_seconds') or 60):
+            raise ConfigValidationError(f"{path}.min_seconds must be less than max_seconds")
+        if 'allow_rerecord' in scheme and not isinstance(scheme['allow_rerecord'], bool):
+            raise ConfigValidationError(f"{path}.allow_rerecord must be true or false")
+
     elif annotation_type == 'error_span':
-        if 'error_types' not in scheme:
-            raise ConfigValidationError(f"{path} missing 'error_types' field for error_span annotation type")
-        if not isinstance(scheme['error_types'], list) or not scheme['error_types']:
-            raise ConfigValidationError(f"{path}.error_types must be a non-empty list")
-        for i, et in enumerate(scheme['error_types']):
+        # error_types is optional: without it the annotator marks severity
+        # alone (Contrastive ESA).
+        error_types = scheme.get('error_types')
+        if error_types is None:
+            error_types = []
+        if not isinstance(error_types, list):
+            raise ConfigValidationError(f"{path}.error_types must be a list")
+        type_names = set()
+        for i, et in enumerate(error_types):
             if not isinstance(et, dict) or 'name' not in et:
                 raise ConfigValidationError(f"{path}.error_types[{i}] must be a dict with 'name'")
+            name = str(et['name'])
+            if '::' in name or not name.strip():
+                raise ConfigValidationError(
+                    f"{path}.error_types[{i}].name must be non-empty and cannot contain '::'")
+            if name in type_names:
+                raise ConfigValidationError(f"{path}.error_types names '{name}' twice")
+            type_names.add(name)
+            subtypes = et.get('subtypes')
+            if subtypes is not None and (not isinstance(subtypes, list) or not all(
+                    isinstance(st, str) and st.strip() and '::' not in st for st in subtypes)):
+                raise ConfigValidationError(
+                    f"{path}.error_types[{i}].subtypes must be a list of names without '::'")
+        severities = scheme.get('severities')
+        if severities is not None:
+            if not isinstance(severities, list) or not severities:
+                raise ConfigValidationError(f"{path}.severities must be a non-empty list")
+            for i, sev in enumerate(severities):
+                weight = sev.get('weight') if isinstance(sev, dict) else None
+                if (not isinstance(sev, dict) or not str(sev.get('name') or '').strip()
+                        or isinstance(weight, bool) or not isinstance(weight, (int, float))):
+                    raise ConfigValidationError(
+                        f"{path}.severities[{i}] must be {{name, weight}} with a numeric weight")
 
     elif annotation_type == 'trajectory_eval':
         # The generator would turn a bad value into an error card on the page,

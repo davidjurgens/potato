@@ -173,7 +173,7 @@ class TestErrorSpanSchema:
         html, _ = generate_error_span_layout(scheme)
 
         assert "error-span-popup" in html
-        assert "Annotate Error" in html
+        assert "Annotate error" in html
         assert "error-span-popup-save" in html
         assert "error-span-popup-cancel" in html
 
@@ -277,8 +277,8 @@ class TestErrorSpanSchemaValidation:
         html, keybindings = generate_error_span_layout(scheme)
         assert "annotation-error" in html
 
-    def test_missing_error_types_raises_error(self):
-        """Test that missing error_types raises ValueError."""
+    def test_empty_error_types_renders_a_severity_only_popup(self):
+        """An empty error_types list renders the widget without a type select."""
         scheme = {
             "name": "test_errors",
             "description": "Test",
@@ -286,9 +286,9 @@ class TestErrorSpanSchemaValidation:
             "error_types": [],
         }
 
-        # Empty error_types should raise ValueError via safe_generate_layout
         html, _ = generate_error_span_layout(scheme)
-        assert "annotation-error" in html
+        assert "annotation-error" not in html
+        assert "<select" not in html
 
 
 class TestErrorSpanSchemaRegistry:
@@ -340,8 +340,8 @@ class TestErrorSpanConfigModuleValidation:
         # Should not raise
         validate_single_annotation_scheme(scheme, "test_scheme")
 
-    def test_missing_error_types_rejected(self):
-        """Test that missing error_types is rejected by config module."""
+    def test_missing_error_types_accepted(self):
+        """Missing error_types is accepted by the config module."""
         from potato.server_utils.config_module import (
             validate_single_annotation_scheme,
             ConfigValidationError,
@@ -353,11 +353,11 @@ class TestErrorSpanConfigModuleValidation:
             "description": "Test",
         }
 
-        with pytest.raises(ConfigValidationError):
-            validate_single_annotation_scheme(scheme, "test_scheme")
+        # error_types is optional (severity-only marking).
+        validate_single_annotation_scheme(scheme, "test_scheme")
 
-    def test_empty_error_types_rejected(self):
-        """Test that empty error_types list is rejected by config module."""
+    def test_empty_error_types_accepted(self):
+        """An empty error_types list is accepted by the config module."""
         from potato.server_utils.config_module import (
             validate_single_annotation_scheme,
             ConfigValidationError,
@@ -370,8 +370,8 @@ class TestErrorSpanConfigModuleValidation:
             "error_types": [],
         }
 
-        with pytest.raises(ConfigValidationError):
-            validate_single_annotation_scheme(scheme, "test_scheme")
+        # error_types is optional (severity-only marking).
+        validate_single_annotation_scheme(scheme, "test_scheme")
 
     def test_invalid_error_type_format_rejected(self):
         """Test that error_types without 'name' field is rejected."""
