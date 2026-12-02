@@ -301,6 +301,12 @@ pip install --upgrade 'potato-annotation[mcp]'
   a passwordless sign-in, and OAuth and SAML tasks with `allow_local_login`
   were affected through their local accounts. A missing, empty or non-text password is now
   refused before the backend is asked. Reported by Hinoki Security.
+- **A crowd study link no longer signs in as an account that has a password
+  or SSO identity.** With URL-direct login (Prolific, MTurk and other
+  panels), the link's worker id started a session under any existing
+  account, so `?PROLIFIC_PID=<a researcher's or admin's username>` signed
+  in as them with no password. The link now works only for passwordless
+  worker accounts.
 
 Found by an audit of the MCP surfaces and an end-to-end run with real
 clients before release. The first four affect 2.14.x.

@@ -729,6 +729,19 @@ def home():
                 # Auto-register and login the user
                 user_authenticator = UserAuthenticator.get_instance()
 
+                # The link carries a worker id and no credential. An account
+                # that signs in with a password or an identity provider (a
+                # researcher, an admin) is not a crowd worker, and naming it
+                # in a link must not sign in as it.
+                if (user_authenticator.is_valid_username(username)
+                        and user_authenticator.has_credential(username)):
+                    logger.warning("Refused URL-direct login for %r: the account "
+                                   "signs in with a password or SSO", username)
+                    return render_template(
+                        "home.html",
+                        login_error="This account signs in with a password, not a study link.",
+                        title=config.get("annotation_task_name", "Annotation Platform")), 403
+
                 # Add user if not exists (passwordless for URL-direct)
                 if not user_authenticator.is_valid_username(username):
                     # crowd_provider records which platform the worker came

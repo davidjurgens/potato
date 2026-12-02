@@ -401,6 +401,10 @@ class SAMLBackend(AuthBackend):
     def is_valid_username(self, username: str) -> bool:
         return username in self.users or self._local.is_valid_username(username)
 
+    def has_credential(self, username: str) -> bool:
+        """An identity from the provider, or a local account with a password."""
+        return username in self.users or self._local.has_credential(username)
+
     def update_password(self, username: str, new_password: str) -> bool:
         if username in self.users or not self._local.is_valid_username(username):
             return False

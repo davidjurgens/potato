@@ -325,6 +325,10 @@ class OAuthBackend(AuthBackend):
         """True for an SSO identity or a local account."""
         return username in self.users or self._local.is_valid_username(username)
 
+    def has_credential(self, username: str) -> bool:
+        """An identity from the provider, or a local account with a password."""
+        return username in self.users or self._local.has_credential(username)
+
     def update_password(self, username: str, new_password: str) -> bool:
         """Set a local account's password. An SSO identity has no password
         here (its provider manages it), so that is refused with False.

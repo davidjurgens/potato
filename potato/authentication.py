@@ -129,6 +129,14 @@ class AuthBackend(ABC):
         pass
 
     @abstractmethod
+    def has_credential(self, username: str) -> bool:
+        """Whether this account signs in with a password or an identity
+        provider, so it must not be entered without one (a crowd link names
+        a worker and carries no credential). Abstract so a new backend has
+        to answer it rather than inherit an open default."""
+        pass
+
+    @abstractmethod
     def update_password(self, username: str, new_password: str) -> bool:
         """Update a user's password. Returns True on success."""
         pass
@@ -185,6 +193,9 @@ class InMemoryAuthBackend(AuthBackend):
 
     def is_valid_username(self, username: str) -> bool:
         return username in self.users
+
+    def has_credential(self, username: str) -> bool:
+        return bool(self.users.get(username))
 
     def update_password(self, username: str, new_password: str) -> bool:
         if username not in self.users:
@@ -354,6 +365,13 @@ class DatabaseAuthBackend(AuthBackend):
         )
         return row is not None
 
+    def has_credential(self, username: str) -> bool:
+        row = self._execute(
+            "SELECT password_hash FROM users WHERE username = ?",
+            (username,), fetch="one"
+        )
+        return bool(row and row[0])
+
     def update_password(self, username: str, new_password: str) -> bool:
         if not self.is_valid_username(username):
             return False
@@ -422,6 +440,10 @@ class ClerkAuthBackend(AuthBackend):
         return "User management happens through Clerk dashboard"
 
     def is_valid_username(self, username: str) -> bool:
+        return username in self.users
+
+    def has_credential(self, username: str) -> bool:
+        # Every Clerk account signs in through Clerk.
         return username in self.users
 
     def update_password(self, username: str, new_password: str) -> bool:
@@ -938,6 +960,9 @@ class UserAuthenticator:
 
     def is_valid_username(self, username):
         return self.auth_backend.is_valid_username(username)
+
+    def has_credential(self, username):
+        return self.auth_backend.has_credential(username)
 
     def is_valid_password(self, username, password):
         return self.authenticate(username, password)
