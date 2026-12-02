@@ -79493,16 +79493,24 @@ route. See [Testing](../guides/testing.md) for the drift tests that enforce this
 <!-- source: docs/releasenotes/v2.15.0.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.15.0/
 
-# Release Notes: v2.15.0 — MCP: Agents as Machine Annotators, Operators and Remote Connectors
+# Release Notes: v2.15.0 — Agents in Live Studies, New Annotation Types and Protocols
 
 Potato's MCP server used to cover the authoring loop. It now works a live
-study as well. An agent can annotate as a declared machine annotator, going through consent,
-instructions and graded training the way a person does. It can also run the
-study as an operator: finding the items annotators disagree on, reading
-agreement and annotator quality, adjudicating, adding items. Clients connect
-over HTTP at `/mcp` in the study server, with an agent token or by signing in
-with OAuth. The guide is [MCP Server](../tools/mcp_server.md). The full list
-is in the
+study as well. An agent can annotate as a declared machine annotator, going
+through consent, instructions and graded training the way a person does. It
+can also run the study as an operator: finding the items annotators disagree
+on, reading agreement and annotator quality, adjudicating, adding items.
+Clients connect over HTTP at `/mcp` in the study server, with an agent token
+or by signing in with OAuth. The guide is [MCP Server](../tools/mcp_server.md).
+
+The release also adds five annotation types and the protocols from published studies
+that Potato could not express before, among them best-worst scaling over each
+item's own options, MQM re-annotation, word-snapped spans, parent shapes on
+images and lock-in answers. It fixes three sign-in problems, one of them
+reported as GHSA-w8g6-25f8-rx4h, which affects every release up to 2.14.2.
+Any study with passwords on should upgrade; see [Security](#security).
+
+The full list is in the
 [changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
 
 ```bash
@@ -79550,7 +79558,8 @@ pip install --upgrade 'potato-annotation[mcp]'
 - **In a study with MCP on, a declared machine annotator's id no longer signs
   in on the web.** If the simulator's `llm` or `agent` strategy signs in under
   declared ids against such a study, add `web_login: true` to each of those
-  entries. Studies without MCP are unchanged.
+  entries. Studies without MCP are unchanged unless an entry sets
+  `web_login: false`, which blocks web sign-in there too.
 
   ```yaml
   machine_annotators:
@@ -79558,6 +79567,31 @@ pip install --upgrade 'potato-annotation[mcp]'
     annotators:
       - {id: sim_user_0000, kind: llm, model: my-model, web_login: true}
   ```
+
+- **A crowd study no longer accepts `/register`.** A study that signs workers
+  in from their link (`login.type: url_direct` or `prolific`, or any
+  `crowdsourcing.provider`) answers 403 to registration. Its home page asks
+  for the link and shows no registration form, so this only changes direct
+  POSTs: the user simulator, scripts, and tests that sign up through
+  `/register`. Set `login.allow_registration: true` for those. The value must
+  be `true` or `false`; anything else stops at startup.
+- **`radio` and `multiselect` check `display_config` at startup.** It must be
+  a mapping, and `num_columns` a whole number from 1 to 12. A `radio` with
+  both `horizontal` and `num_columns` above 1 stops too; set one of them.
+- **`POST /submit_annotation` stores a bare value under the label the page
+  uses for the scheme type**, such as `rank_order` for a ranking, instead of
+  `text_box` for everything. A value that is not a valid answer gets a 400
+  and nothing is stored. No Potato page calls this deprecated route; scripts
+  that post to it directly may see the change.
+- **The `node/` package is removed.** `customjs`, `customjs_hostname`,
+  `--with-custom-js` and `--custom-js-hostname` are ignored, and
+  `potato validate` reports the two keys when they are set.
+- **`potato deploy` records each server's SSH host key** in
+  `.potato/secrets.json` on the first connection and stops if a later
+  connection presents a different key. Existing deployments record the key
+  on their next connection. A server that `potato deploy` provisions again
+  gets a fresh entry. If you rebuild one by other means, delete the
+  deployment's `ssh_host_key` from `.potato/secrets.json`.
 
 ### Finding agent writes made as people
 
@@ -79584,7 +79618,8 @@ at a time.
 
 Writes go through the same save path as the browser, so the item's annotator
 set, progress, agreement and exports see them. Agreement reports people with
-people and machines against the human majority.
+people, and for single-answer schemes (choices and scales) it also reports
+machines against the human majority.
 
 Admins decide which phases machines see:
 
@@ -79621,7 +79656,9 @@ Potato runs its own authorization server and supports a small part of OAuth:
 public clients only, PKCE S256 required, client ID metadata documents fetched through
 the SSRF guard, dynamic registration only when allowed, single-use codes, and
 refresh tokens that rotate on every use. A replayed code or refresh token ends
-the whole grant.
+the whole grant. A refresh must name its `client_id`, lowering
+`mcp.oauth.max_role` lowers live grants, and `allowed_client_hosts` also
+limits dynamic registration. `/mcp` answers POST only.
 
 ## Safeguards
 
@@ -79633,6 +79670,73 @@ the whole grant.
 - Destructive tools ask for confirmation through the client's prompt where it
   has one.
 
+## New annotation types
+
+- [`affect_grid`](../annotation-types/measurement/affect_grid.md): valence
+  and arousal, or any two continuous dimensions, rated with one marker on a
+  square or circular pad. With `continuous` it records a trace while audio or
+  video plays.
+- [`record_audio`](../annotation-types/multimedia/record_audio.md): the
+  annotator records, listens back and re-records a clip per item.
+  `potato recordings export` turns the clips into items for a rating task.
+- [`click_reveal`](../annotation-types/multimedia/click_reveal.md): a blurred
+  image that sharpens a circle around each click, with click positions and
+  times stored.
+- [`tap_along`](../annotation-types/multimedia/tap_along.md): key presses or
+  taps stored with their time in the audio, one key per tap type.
+- [`cursor_reveal`](../annotation-types/text/cursor_reveal.md): mouse-tracking
+  reading, with the text blurred except near the pointer, and the pointer
+  path and per-word dwell times stored.
+- The `skeleton` tool on
+  [`volume_annotation`](../annotation-types/multimedia/volume_annotation.md)
+  traces neurons and other branching structures, exported as SWC files.
+
+## Protocols from published studies
+
+The potato-website showcase found protocols from published annotation studies
+that each needed a workaround. Each now has a direct form:
+
+- [`bws`](../annotation-types/comparison/bws.md) over each item's own options
+  (`options_field`, text or images), with the item kept on screen and options
+  that share an id scored together across items.
+- [`error_span`](../annotation-types/text/error_span.md) loads earlier errors
+  through `pre_annotation` so raters can correct an MQM annotation, and no
+  longer needs `error_types` for severity-only marking.
+- `span_units` snaps span selections to words, or to the clauses or tokens an
+  item field lists.
+- Parent shapes on `image_annotation`: an attribute with `type: shape` links a
+  shape to its parent, with optional containment and ordering checks.
+- `lock_after_answer` adds a **Lock in answer** button. Dependent questions
+  stay hidden until the lock, and the server then refuses changes with a 409.
+- `tiered_annotation` text tiers with lexicon `suggestions` (the server
+  refuses other values with `suggestions_only`), and
+  `event_annotation` arguments that take several spans.
+- An `instance_display` field takes `display_logic`, and `cursor_reveal`
+  takes `finish_button`, so a comprehension question can appear only after
+  the passage has been read.
+
+## Other additions
+
+- [`ranking`](../annotation-types/comparison/ranking.md) takes `top_k`, and
+  `allow_ties` works (`B,D=A,C`). The server checks every saved order.
+- `multiselect` takes `max_selections`, and `hierarchical_multiselect`'s cap
+  is now checked on the server too.
+- Span schemes take an `attributes:` block, such as a claim's stance, carried
+  through adjudication, exports, agreement and MCP.
+- [`video_annotation`](../annotation-types/multimedia/video_annotation.md):
+  points on frames (`point_marks`), point tracks, and `relations` between
+  tracks for scene graphs. The agreement report scores relations, and the new
+  `video_points` and `scene_graph` exports write them.
+- Audio description: speech shading on the video timeline,
+  `description_fit` against each segment's length, and
+  `potato transcripts vad` for speech regions, including hotlinked media.
+- A `pre_annotation` export turns one study's answers into the next study's
+  pre-annotations.
+- Clicking a slider's handle in place, or pressing Enter or Space on it,
+  answers with the starting value.
+- `radio` takes `display_config.num_columns`; `triad_test` items can carry an
+  image; `trajectory_eval` takes `step_notes: always`.
+
 ## Fixed
 
 - `add_items` given an id the study already had added the items listed before
@@ -79642,8 +79746,36 @@ the whole grant.
 - A person's review in the MCP review form is now stored beside the machine's
   answer, with what it proposed when corrected, and exported in
   `_review_status` and `_review` columns.
+- Media given as a bare file name loads from `media_directory` in the video,
+  audio, image, spectrogram and tiered annotation types and in
+  `image_region`.
+- Two spans with the same label and offsets in different `instance_display`
+  fields, or two PDF regions with the same label, no longer share one id.
+- `symbolic_association` tiers follow ELAN: one child per parent, on the
+  parent's span. The server refuses a save with two children on one parent or
+  a child off its parent's span. EAF and TextGrid exports no longer stop on a number or list
+  value.
+- `/updateinstance` runs the same answer checks in every payload format.
+- Adjudication keeps spans' discontinuous parts and entity links.
+- `potato start` from the wrong folder says which `cd` to run.
 
 ## Security
+
+Three sign-in problems are fixed. All three are present in 2.14.2, and the
+advisory's range for the first is every release up to 2.14.2:
+
+- **A sign-in that leaves out the password no longer succeeds**
+  ([GHSA-w8g6-25f8-rx4h](https://github.com/davidjurgens/potato/security/advisories/GHSA-w8g6-25f8-rx4h)).
+  With `require_password` on, which is the default, `POST /auth` without a
+  `pass` field signed in as any registered user. OAuth and SAML tasks with
+  `allow_local_login` were affected through their local accounts. Reported by
+  Hinoki Security.
+- **A crowd study link no longer signs in as an account that has a password
+  or SSO identity.** `?PROLIFIC_PID=<a researcher's username>` signed in as
+  that researcher with no password.
+- **A crowd study no longer accepts `/register`** (see Upgrade notes).
+  Anyone who knew a worker's id could register it first, and the worker's
+  link then opened that account.
 
 An audit of the MCP surfaces, and an end-to-end run with real clients and a
 browser, found these before release. The first four affect 2.14.x studies.
@@ -79656,7 +79788,8 @@ browser, found these before release. The first four affect 2.14.x studies.
 - `potato mcp connect` followed redirects with the agent token attached. It
   now refuses redirects, and plain http other than to localhost.
 - `export_data` options could name paths outside the exports folder. Path
-  options and Hub publishing are refused over MCP.
+  options and Hub publishing are refused over MCP, and the reply lists files
+  relative to the exports folder, with annotators pseudonymized.
 
 The rest were in code new to this release:
 
@@ -79681,6 +79814,20 @@ The rest were in code new to this release:
 - `validate_config` at `/mcp` refuses YAML anchors and configs over 512 KB.
 - Repeated wrong admin keys on the OAuth sign-in are slowed, and dynamic
   registration is capped per address.
+
+From GitHub code scanning, all affecting 2.14.x:
+
+- With trace ingestion on, a crafted trace id could overwrite a file outside
+  the traces folder, such as an annotator's state. Ids are now cleaned into a
+  file name.
+- Codebook markdown with a long heading could stall the server for minutes.
+  Markdown is now capped at 256,000 characters per request.
+- `/admin/api/export` writes only inside `<output_annotation_dir>/exports/`,
+  and an unknown `format` is a 400.
+- Error responses no longer carry exception text, `/register` no longer
+  reveals whether a path-shaped `user_state.json` exists, and the web proxy no
+  longer reports the address a blocked host resolved to.
+- `potato deploy` checks the server's SSH host key (see Upgrade notes).
 
 
 ---

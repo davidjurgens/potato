@@ -6,8 +6,9 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 Planned as 2.15.0: the MCP server, rebuilt. Agents can annotate a live study
 as declared machine annotators and run it as operators, over HTTP at `/mcp`
-with tokens or OAuth. The [release notes](docs/releasenotes/v2.15.0.md) list
-the breaking changes.
+with tokens or OAuth. Also five annotation types, protocols from published
+studies, and three sign-in fixes, one of them GHSA-w8g6-25f8-rx4h. The
+[release notes](docs/releasenotes/v2.15.0.md) list the breaking changes.
 
 ```bash
 pip install --upgrade 'potato-annotation[mcp]'
