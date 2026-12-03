@@ -1,0 +1,61 @@
+name: Playwright core
+
+# The Playwright tests marked `core`, in a real Chromium. They run on pull
+# requests and pushes that touch the front end (static files, templates, and the
+# display and schema generators that write HTML and JS), every night, and on
+# demand.
+#
+# They have their own workflow, rather than a job in tests.yml, so that the path
+# filter can apply. Before this existed, no Playwright test ran in CI unless
+# someone dispatched tests.yml with `full`. PR #196 was a static-JS regression
+# (a playable video reported as failed) whose browser test never ran.
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - 'potato/static/**'
+      - 'potato/templates/**'
+      - 'potato/server_utils/displays/**'
+      - 'potato/server_utils/schemas/**'
+      - 'tests/playwright/**'
+      - '.github/workflows/playwright-core.yml'
+  push:
+    branches: [master, main]
+    paths:
+      - 'potato/static/**'
+      - 'potato/templates/**'
+      - 'potato/server_utils/displays/**'
+      - 'potato/server_utils/schemas/**'
+      - 'tests/playwright/**'
+      - '.github/workflows/playwright-core.yml'
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-core-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONUTF8: '1'
+
+jobs:
+  playwright-core:
+    name: Playwright core regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: |
+          pip install -r requirements.txt -r requirements-test.txt pytest-xdist
+          pip install -e .
+          playwright install --with-deps chromium
+      - run: pytest tests/playwright -m core -n 4 -q

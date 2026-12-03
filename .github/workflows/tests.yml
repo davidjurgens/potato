@@ -10,6 +10,8 @@ name: Tests
 #
 # Browser tests run only on the schedule and on demand: the Selenium tests the
 # maintainers marked `core` every night, and everything on workflow_dispatch.
+# The Playwright `core` tests have their own workflow, playwright-core.yml,
+# which also runs on pull requests that touch the front end.
 
 on:
   pull_request:
