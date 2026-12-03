@@ -266,6 +266,8 @@ class TestSamplingDiversityConfidence:
         yield
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
+    # Real LLM sampling over SST-2: 90 s against burger's vLLM.
+    @pytest.mark.timeout(600)
     def test_confidence_is_a_sample_agreement_share(self, caplog):
         """Each confidence comes from real sampling: the share of samples that
         agree on the label.
@@ -415,6 +417,8 @@ class TestConfusionDetection:
         yield
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
+    # Real LLM labeling over AG News: 126 s against burger's vLLM.
+    @pytest.mark.timeout(600)
     def test_patterns_detected_with_vague_prompt(self):
         """A vague prompt should produce disagreements that form patterns."""
         from potato.solo_mode import init_solo_mode_manager, clear_solo_mode_manager, get_solo_mode_manager

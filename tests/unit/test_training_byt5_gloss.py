@@ -67,6 +67,8 @@ def test_a_gloss_source_field_is_text_not_media(work):
 
 
 @needs_hf
+# Trains a real model: 47 s on an M-series laptop, longer on CI's runner.
+@pytest.mark.timeout(600)
 def test_glossing_learns_stems_and_suffixes(work):
     from tests.helpers.tiny_hf import tiny_byt5
     scheme = {"annotation_type": "interlinear_gloss", "name": "igt", "source_field": "text"}

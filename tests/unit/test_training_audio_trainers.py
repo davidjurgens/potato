@@ -36,6 +36,8 @@ def whisper_project(tmp, n=30):
 
 
 @needs_torch
+# Trains a real model: 35 s on an M-series laptop, longer on CI's runner.
+@pytest.mark.timeout(600)
 def test_whisper_learns_the_corrections_and_suggests_them(tmp_path):
     from tests.helpers.tiny_hf import tiny_whisper
     model = tiny_whisper(str(tmp_path / "whisper"), list(WORDS) + ["delta"])
