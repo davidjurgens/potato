@@ -47,6 +47,12 @@ class SoloDashboard {
     });
     this.currentTab = tabName;
 
+    const pending = this._pendingRenders && this._pendingRenders[tabName];
+    if (pending) {
+      delete this._pendingRenders[tabName];
+      pending();
+    }
+
     if (tabName === 'confusion' && !this._confusionLoaded) {
       this._loadConfusion();
     }
@@ -59,6 +65,20 @@ class SoloDashboard {
     if (tabName === 'clusters' && !this.viz) {
       this._initViz();
     }
+  }
+
+  // The charts are sized from their container's clientWidth, which is 0 while
+  // the tab is hidden. A fetch that resolved after the annotator had switched
+  // to another tab drew at a negative size, and the tab, already marked
+  // loaded, never drew again. Render now if the tab is showing, otherwise when
+  // it is next shown.
+  _renderWhenVisible(tabName, render) {
+    if (this.currentTab === tabName) {
+      render();
+      return;
+    }
+    this._pendingRenders = this._pendingRenders || {};
+    this._pendingRenders[tabName] = render;
   }
 
   // ── Overview Tab ────────────────────────────────────────
@@ -446,11 +466,13 @@ class SoloDashboard {
       }
 
       // Render components
-      if (data.matrix_data) {
-        this._renderConfusionHeatmap(data.matrix_data);
-        this._renderLabelAccuracy(data.matrix_data.label_accuracy || {});
-      }
-      this._renderPatternsTable(patterns);
+      this._renderWhenVisible('confusion', () => {
+        if (data.matrix_data) {
+          this._renderConfusionHeatmap(data.matrix_data);
+          this._renderLabelAccuracy(data.matrix_data.label_accuracy || {});
+        }
+        this._renderPatternsTable(patterns);
+      });
     } catch (e) {
       console.warn('Solo dashboard: failed to load confusion data', e);
     }
@@ -952,11 +974,13 @@ class SoloDashboard {
       this._disagreeLoaded = true;
 
       this._renderDisagreementSummary(data.summary || {});
-      this._renderDisagreementScatter(data.scatter_points || []);
-      this._renderDisagreementTimeline(timeline);
-      this._renderLabelBreakdown(data.label_breakdown || []);
-      this._renderDisagreementList(data.disagreements || []);
-      this._populateLabelFilter(data.label_breakdown || []);
+      this._renderWhenVisible('disagreements', () => {
+        this._renderDisagreementScatter(data.scatter_points || []);
+        this._renderDisagreementTimeline(timeline);
+        this._renderLabelBreakdown(data.label_breakdown || []);
+        this._renderDisagreementList(data.disagreements || []);
+        this._populateLabelFilter(data.label_breakdown || []);
+      });
     } catch (e) {
       console.warn('Solo dashboard: failed to load disagreements', e);
     }

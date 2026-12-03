@@ -203,7 +203,29 @@ class TieredAnnotationManager {
         // Initialize zoomed view with correct duration
         this._updateZoomedView();
 
+        // The wait above gives up after 30 s, but a slow file or a background
+        // tab (Chrome defers media loads there) can still load after that.
+        // Everything was then drawn against duration 0, and nothing redrew it
+        // when the duration did arrive: restored annotations sat far from
+        // their times until playback started.
+        if (!this.mediaMetadata.duration) this._redrawWhenDurationArrives();
+
         tieredDebugLog('TieredAnnotationManager initialized successfully');
+    }
+
+    _redrawWhenDurationArrives() {
+        const media = this.mediaElement;
+        const onDuration = () => {
+            if (isNaN(media.duration) || !media.duration) return;
+            media.removeEventListener('loadedmetadata', onDuration);
+            media.removeEventListener('durationchange', onDuration);
+            this.mediaMetadata.duration = media.duration;
+            this._renderAllTiers();
+            this._updateTimeDisplay();
+            this._updateZoomedView();
+        };
+        media.addEventListener('loadedmetadata', onDuration);
+        media.addEventListener('durationchange', onDuration);
     }
 
     /**
@@ -402,8 +424,14 @@ class TieredAnnotationManager {
                 }
             });
 
-            // Timeout after 30 seconds
+            // Timeout after 30 seconds. The timer outlives a load that already
+            // succeeded, which used to log "Media load timeout, readyState: 4";
+            // settle as loaded instead.
             setTimeout(() => {
+                if (this.mediaElement.readyState >= 1 && !isNaN(this.mediaElement.duration)) {
+                    resolve();
+                    return;
+                }
                 console.warn('[TieredAnnotation] Media load timeout, readyState:', this.mediaElement.readyState);
                 reject(new Error('Media load timeout'));
             }, 30000);

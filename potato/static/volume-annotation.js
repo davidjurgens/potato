@@ -116,6 +116,45 @@
             this._refreshAll();
             document.addEventListener('potato:themechange', () => this._refreshOverlays());
             window.addEventListener('resize', () => this._layout());
+            this._observeStageWidths();
+        }
+
+        // The views can be built while #main-content is still display:none (it
+        // is shown once the page's first fetches finish). The stage then reads
+        // 0 wide, _layout falls back to 300 px and fixes the heights from that,
+        // and only a window resize used to lay it out again: the slices stayed
+        // stretched across the real width. Lay out again whenever a stage's
+        // width changes.
+        //
+        // _layout sets the stages' heights, and so the page's. With classic
+        // (non-overlay) scrollbars that can add a page scrollbar, which makes
+        // every stage ~15 px narrower, whose shorter layout removes the
+        // scrollbar again: measured at ~180 layouts a second, forever, at the
+        // page heights where the scrollbar just appears. A width that goes
+        // straight back to the one before last is that flip, not a change, so
+        // it is not laid out again. The layout stays at the narrower width
+        // (a ~2% horizontal stretch, and stable: no layout re-adds the bar).
+        // Known cost, accepted: a real width change that reverses within
+        // 250 ms (a panel opened and shut at once) is skipped the same way and
+        // stays stretched until the next window resize. No deferred re-check
+        // can tell the two apart, because laying out at the wide width is
+        // exactly what restarts the flip.
+        _observeStageWidths() {
+            if (typeof ResizeObserver !== 'function') return;
+            if (this._resizeObserver) this._resizeObserver.disconnect();
+            const widths = () => Object.values(this.views).map(v => v.stage.clientWidth).join(',');
+            let last = widths(), beforeLast = null, laidOutAt = -Infinity;
+            this._resizeObserver = new ResizeObserver(() => {
+                const now = widths();
+                if (now === last) return;
+                const t = performance.now();
+                if (now === beforeLast && t - laidOutAt < 250) return;
+                beforeLast = last;
+                last = now;
+                laidOutAt = t;
+                this._layout();
+            });
+            Object.values(this.views).forEach(v => this._resizeObserver.observe(v.stage));
         }
 
         _record() {

@@ -2705,8 +2705,19 @@
       // Embedding Visualization Functions
       // =============================================
       let embeddingVizLoaded = false;
+      let embeddingVizLoading = null;
 
-      async function loadEmbeddingVisualization() {
+      // A second entry to the tab while the first load is still running
+      // joins it rather than initializing the chart a second time.
+      function loadEmbeddingVisualization() {
+        if (!embeddingVizLoading) {
+          embeddingVizLoading = loadEmbeddingVisualizationOnce()
+            .finally(() => { embeddingVizLoading = null; });
+        }
+        return embeddingVizLoading;
+      }
+
+      async function loadEmbeddingVisualizationOnce() {
         if (embeddingVizLoaded && typeof embeddingViz !== 'undefined' && embeddingViz) {
           return;
         }
@@ -2744,19 +2755,28 @@
         }
       }
 
+      // One promise per src, settled by the script's own load or error. This
+      // used to resolve as soon as a <script> with that src was in the DOM,
+      // which is not the same as loaded: re-entering the Embedding tab while
+      // Plotly (~3 MB) was still downloading ran the visualization before
+      // Plotly existed ("Plotly is not defined"). A failed load is forgotten,
+      // so the CDN fallback or a later retry starts a fresh request.
       function loadScript(src) {
-        return new Promise((resolve, reject) => {
-          const existing = document.querySelector(`script[src="${src}"]`);
-          if (existing) {
-            resolve();
-            return;
-          }
-          const script = document.createElement('script');
-          script.src = src;
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.appendChild(script);
-        });
+        const pending = loadScript._pending || (loadScript._pending = {});
+        if (!pending[src]) {
+          pending[src] = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = (err) => {
+              delete pending[src];
+              script.remove();
+              reject(err);
+            };
+            document.head.appendChild(script);
+          });
+        }
+        return pending[src];
       }
 
       function changeEmbeddingVizLabelSource() {

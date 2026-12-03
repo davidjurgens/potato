@@ -910,7 +910,7 @@
     <script src="{{ url_for('static', filename='record-audio.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='click-reveal.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='tap-along.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='cursor-reveal.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='cursor-reveal.js') }}?v=4"></script>
     <!-- Instance display manager (for new instance_display configuration) -->
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=7"></script>
@@ -973,7 +973,7 @@
     {% endif %}
     <!-- Audio dialogue display (podcast transport, per-turn play, speaker assignment) -->
     {% if frontend_assets.audio_dialogue | default(false) %}
-    <script src="{{ url_for('static', filename='audio-dialogue.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='audio-dialogue.js') }}?v=4"></script>
     {% endif %}
     <!-- Sub-agent run-tree sidebar (agent_trace display) -->
     {% if frontend_assets.run_tree | default(false) %}
@@ -1053,7 +1053,7 @@
          last UMD global build: 0.161+ ships ES modules only, which would need
          an import map and would not work from a file:// mirror. -->
     {% if frontend_assets.volume_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=6"></script>
+    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=7"></script>
     {% endif %}
     {% if frontend_assets.spatial_annotation | default(false) %}
     <script src="{{ url_for('static', filename='vendor/three-0.160.0.min.js') }}"></script>
@@ -1284,7 +1284,7 @@
 
     <!-- Tiered annotation manager (ELAN-style hierarchical annotation) -->
     {% if frontend_assets.tiered_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=11"></script>
+    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=12"></script>
     {% endif %}
 
     <!-- Document bounding box annotation -->

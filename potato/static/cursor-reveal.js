@@ -100,14 +100,28 @@
             : s.needsFinish ? `Move the mouse pointer along the text to read it, then press "${finishBtn.textContent}".`
             : 'Move the mouse pointer along the text to read it.';
 
-        let rects = null;
-        const measure = () => { rects = spans.map(sp => sp.getBoundingClientRect()); };
+        // Word rects are viewport coordinates, cached between moves. A window
+        // resize or scroll clears them, but the text also moves when content
+        // above it changes height (an image finishing loading, a display_logic
+        // section opening) or when a scrolling panel around it scrolls, and
+        // neither fires either event: the pointer was then matched to the
+        // wrong word, and that index went into the saved samples and dwell.
+        // Measure again whenever the text box itself has moved or resized.
+        let rects = null, measuredFor = '';
+        const boxKey = () => {
+            const b = box.getBoundingClientRect();
+            return `${b.left},${b.top},${b.width},${b.height}`;
+        };
+        const measure = () => {
+            rects = spans.map(sp => sp.getBoundingClientRect());
+            measuredFor = boxKey();
+        };
         let lastSample = -Infinity, lastWord = -1, lastTime = null;
         const radius = Number(settings.radius) || 40;
         const gap = Number(settings.sample_ms) || 20;
 
         const onMove = (event) => {
-            if (!rects) measure();
+            if (!rects || boxKey() !== measuredFor) measure();
             const x = event.clientX, y = event.clientY;
             let under = -1;
             spans.forEach((sp, i) => {

@@ -105,7 +105,10 @@ def _generate_internal(annotation_scheme: Dict[str, Any]) -> Tuple[str, List[Tup
             var goldMax = 0, predMax = 0;
             Object.keys(STATE.events).forEach(function(k) {{ goldMax = Math.max(goldMax, STATE.events[k].end || 0); }});
             _events.forEach(function(e) {{ if (e.predicted) predMax = Math.max(predMax, e.predicted.end || 0); }});
-            return CONFIG.duration || vd || Math.max(goldMax, predMax, 1);
+            /* The clip sets the scale once its duration is known, but never
+               shorter than the intervals drawn on it: an event past the clip's
+               end (a placeholder or trimmed clip) drew off the track. */
+            return CONFIG.duration || Math.max(vd, goldMax, predMax, 1);
         }}
 
         function iou(a, b) {{
@@ -129,6 +132,15 @@ def _generate_internal(annotation_scheme: Dict[str, Any]) -> Tuple[str, List[Tup
             if (!(src && curVideo && curVideo.getAttribute('src') === String(src))) {{
                 vWrap.innerHTML = src ? '<video controls preload="metadata" src="' + esc(src) +
                     '" style="width:100%;max-height:360px;border-radius:6px;"></video>' : '';
+                /* timelineMax() reads the clip's duration, which is NaN until
+                   its metadata arrives, so the first paint below scales the
+                   bars to the longest event instead of the clip. Repaint once
+                   the duration is known. Attached in the same task as src, so
+                   the event cannot have fired yet. */
+                var nv = vWrap.querySelector('video');
+                if (nv) nv.addEventListener('loadedmetadata', function() {{
+                    _events.forEach(function(e) {{ paint(e.i); }});
+                }});
             }}
 
             var list = document.getElementById(SCHEMA + '-list');

@@ -340,9 +340,15 @@
             var dur = root.querySelector('.ad-dur');
             var playpause = root.querySelector('.ad-playpause');
 
-            audio.addEventListener('loadedmetadata', function () {
+            function showDuration() {
                 if (dur) dur.textContent = fmtTime(audio.duration);
-            });
+            }
+            audio.addEventListener('loadedmetadata', showDuration);
+            // The <audio> is in the server-rendered page and this runs at
+            // DOMContentLoaded, after every script above it. A cached file can
+            // have loaded its metadata by then, and the event does not fire
+            // twice, so the total read 0:00 for the whole item.
+            if (audio.readyState >= 1) showDuration();
             audio.addEventListener('timeupdate', function () {
                 var t = audio.currentTime;
                 if (cur) cur.textContent = fmtTime(t);
