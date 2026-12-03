@@ -54,8 +54,26 @@
                     sources[sources.length - 1].addEventListener('error', report);
                 }
                 video.addEventListener('error', report);
-                if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+                if (video.error) {
                     report();
+                } else if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+                    // NETWORK_NO_SOURCE is ambiguous here: the resource
+                    // selection algorithm sets it as its first step, before it
+                    // has even looked at the <source>, and it is also the
+                    // state left behind once every source has failed. Reporting
+                    // on it straight away hid playable videos whenever this ran
+                    // before the browser started the load (intermittent, gone
+                    // on reload or with DevTools open). Look again later: a
+                    // load that started has fired loadstart and moved on.
+                    let started = false;
+                    video.addEventListener('loadstart', () => { started = true; }, {once: true});
+                    setTimeout(() => {
+                        if (!started && !video.error
+                            && video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE
+                            && video.readyState === HTMLMediaElement.HAVE_NOTHING) {
+                            report();
+                        }
+                    }, InstanceDisplayManager.MEDIA_FAILURE_RECHECK_MS);
                 }
             });
         }
@@ -515,6 +533,10 @@
             return document.getElementById('text-content');
         }
     }
+
+    // How long a video found in NETWORK_NO_SOURCE at init gets to start its
+    // load before it is reported as failed (see initMediaFailures).
+    InstanceDisplayManager.MEDIA_FAILURE_RECHECK_MS = 1500;
 
     // Initialize when DOM is ready
     if (document.readyState === 'loading') {
