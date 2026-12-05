@@ -41,6 +41,16 @@ concurrency:
 
 env:
   PYTHONUTF8: '1'
+  # The server and browser jobs start real servers and browsers on a shared
+  # 4-vCPU runner, and a test there can fail on timing alone: on 2026-12-05 a
+  # request that takes 10 ms stalled for 7 s and missed a 5 s timeout. Those
+  # jobs retry a failed test twice before failing the run. A test that passes
+  # only on a retry is listed in the job summary and as a warning annotation,
+  # so a flaky test is still seen and fixed rather than retried for ever. The
+  # unit and JS tests do not retry: they run nothing that should be timing-
+  # dependent, so a failure there is a bug. Local runs and the preflight do
+  # not retry either.
+  RERUNS: --reruns 2 --reruns-delay 2 -rfER
 
 jobs:
   jest:
@@ -101,12 +111,18 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: |
-          pip install -r requirements.txt -r requirements-test.txt pytest-xdist
+          pip install -r requirements.txt -r requirements-test.txt pytest-xdist pytest-rerunfailures
           pip install -e .
       - name: Run this shard's files
+        shell: bash
         run: |
+          set -o pipefail
           files=$(find tests/server -name 'test_*.py' | sort | awk -v s=${{ matrix.shard }} 'NR % 4 == s')
-          pytest $files -n 4 --dist loadfile -q
+          pytest $files -n 4 --dist loadfile -q $RERUNS 2>&1 | tee pytest-output.txt
+      - name: List tests that passed only on a rerun
+        if: always()
+        shell: bash
+        run: bash .github/report-reruns.sh pytest-output.txt
 
   selenium-core:
     name: Selenium core regression tests
@@ -120,10 +136,17 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: |
-          pip install -r requirements.txt -r requirements-test.txt pytest-xdist
+          pip install -r requirements.txt -r requirements-test.txt pytest-xdist pytest-rerunfailures
           pip install -e .
       # ubuntu-latest ships Chrome and chromedriver.
-      - run: pytest tests/selenium -m core --ignore=tests/selenium/archived -n 4 -q
+      - shell: bash
+        run: |
+          set -o pipefail
+          pytest tests/selenium -m core --ignore=tests/selenium/archived -n 4 -q $RERUNS 2>&1 | tee pytest-output.txt
+      - name: List tests that passed only on a rerun
+        if: always()
+        shell: bash
+        run: bash .github/report-reruns.sh pytest-output.txt
 
   browser-full:
     name: All browser tests
@@ -137,9 +160,15 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: |
-          pip install -r requirements.txt -r requirements-test.txt pytest-xdist
+          pip install -r requirements.txt -r requirements-test.txt pytest-xdist pytest-rerunfailures
           pip install -e .
           playwright install --with-deps chromium
-      - run: >
-          pytest tests/selenium tests/playwright tests/integration tests/simulator
-          --ignore=tests/selenium/archived -n 4 -q
+      - shell: bash
+        run: |
+          set -o pipefail
+          pytest tests/selenium tests/playwright tests/integration tests/simulator \
+            --ignore=tests/selenium/archived -n 4 -q $RERUNS 2>&1 | tee pytest-output.txt
+      - name: List tests that passed only on a rerun
+        if: always()
+        shell: bash
+        run: bash .github/report-reruns.sh pytest-output.txt

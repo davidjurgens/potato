@@ -42,6 +42,9 @@ concurrency:
 
 env:
   PYTHONUTF8: '1'
+  # Retry a failed test twice; one that passes only on a retry is listed in
+  # the job summary as flaky. See the note on RERUNS in tests.yml.
+  RERUNS: --reruns 2 --reruns-delay 2 -rfER
 
 jobs:
   playwright-core:
@@ -55,7 +58,14 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: |
-          pip install -r requirements.txt -r requirements-test.txt pytest-xdist
+          pip install -r requirements.txt -r requirements-test.txt pytest-xdist pytest-rerunfailures
           pip install -e .
           playwright install --with-deps chromium
-      - run: pytest tests/playwright -m core -n 4 -q
+      - shell: bash
+        run: |
+          set -o pipefail
+          pytest tests/playwright -m core -n 4 -q $RERUNS 2>&1 | tee pytest-output.txt
+      - name: List tests that passed only on a rerun
+        if: always()
+        shell: bash
+        run: bash .github/report-reruns.sh pytest-output.txt

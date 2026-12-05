@@ -19,7 +19,10 @@ from tests.helpers.flask_test_setup import FlaskTestServer  # noqa: E402
 from tests.helpers.test_utils import create_test_directory  # noqa: E402
 
 # core: runs in .github/workflows/playwright-core.yml (front-end PRs, nightly).
-pytestmark = [pytest.mark.playwright, pytest.mark.core]
+# These tests catch a race on some loads, not every load. CI retries a
+# failed test twice (RERUNS in tests.yml), which would let a regression pass
+# on a lucky retry, so they are exempt: one failure fails the run.
+pytestmark = [pytest.mark.playwright, pytest.mark.core, pytest.mark.flaky(reruns=0)]
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXAMPLE = os.path.join(REPO, "examples", "video", "video-annotation")

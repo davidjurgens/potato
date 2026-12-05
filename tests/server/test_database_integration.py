@@ -20,6 +20,13 @@ from tests.helpers.test_utils import (
 from potato.user_state_management import get_user_state_manager, clear_user_state_manager
 from potato.item_state_management import get_item_state_manager, clear_item_state_manager
 
+# The nightly run of 2026-12-05 failed here on a 5 s read timeout: /annotate,
+# which answers in about 10 ms on its own, stalled for 7 s on a CI runner
+# running four xdist workers, each with its own in-process servers. This test
+# checks that the workflow works, not how fast it is, so the timeout only has
+# to catch a hang. pytest-timeout still bounds the whole test.
+REQUEST_TIMEOUT = 30
+
 
 class TestDatabaseServerIntegration:
     """Test database integration with Flask server."""
@@ -147,18 +154,18 @@ class TestDatabaseAnnotationWorkflow:
             response = server.session.post(f"{server.base_url}/register", data={
                 'email': 'test_user_db',
                 'pass': 'test_pass'
-            }, timeout=5)
+            }, timeout=REQUEST_TIMEOUT)
             assert response.status_code in [200, 302], "User registration should succeed"
 
             # Test login
             response = server.session.post(f"{server.base_url}/auth", data={
                 'email': 'test_user_db',
                 'pass': 'test_pass'
-            }, timeout=5)
+            }, timeout=REQUEST_TIMEOUT)
             assert response.status_code in [200, 302], "Login should succeed"
 
             # Test accessing annotation page
-            response = server.session.get(f"{server.base_url}/annotate", timeout=5)
+            response = server.session.get(f"{server.base_url}/annotate", timeout=REQUEST_TIMEOUT)
             assert response.status_code == 200, "Should be able to access annotation page"
         finally:
             server.stop()
