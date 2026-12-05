@@ -74,6 +74,19 @@ class AgentStep:
         return d
 
 
+def live_agent_url_allowlist(config: Dict[str, Any]) -> List[str]:
+    """``live_agent.url_allowlist``: host names the agent's browser may reach
+    whatever address they resolve to. Anything that is not a list of strings
+    is ignored with a warning, so a typo cannot open the guard."""
+    raw = (config or {}).get("url_allowlist") or []
+    if isinstance(raw, str):
+        raw = [raw]
+    if not isinstance(raw, list) or not all(isinstance(h, str) for h in raw):
+        logger.warning("live_agent.url_allowlist must be a list of host names; ignoring it")
+        return []
+    return [h.strip().lower() for h in raw if h.strip()]
+
+
 @dataclass
 class AgentConfig:
     """Configuration for the agent runner."""
@@ -94,6 +107,9 @@ class AgentConfig:
     timeout: int = 60  # Per-request timeout in seconds
 
     base_url: str = ""  # For Ollama: server URL
+    # Hosts the headless browser may reach even when they resolve to a
+    # private or loopback address (live_agent.url_allowlist).
+    url_allowlist: List[str] = field(default_factory=list)
 
     @classmethod
     def from_config(cls, config: Dict[str, Any]) -> "AgentConfig":
@@ -130,6 +146,7 @@ class AgentConfig:
             history_window=config.get("history_window", 5),
             timeout=ai_config.get("timeout", 60),
             base_url=ai_config.get("base_url", "http://localhost:11434"),
+            url_allowlist=live_agent_url_allowlist(config),
         )
 
 
@@ -395,6 +412,8 @@ class AgentRunner:
         self._playwright_session = PlaywrightSession(
             width=self.config.viewport_width,
             height=self.config.viewport_height,
+            egress_guard=True,
+            url_allowlist=self.config.url_allowlist,
         )
         started = await self._playwright_session.start(start_url)
         if not started:
@@ -943,8 +962,14 @@ class AgentRunner:
 
             elif action_type == "navigate":
                 url = action.get("url", "")
+                last_refusal = pw.refused_requests[-1] if pw.refused_requests else None
                 success = await pw.navigate(url)
-                return f"Navigated to {url}" if success else f"Navigation failed: {url}"
+                if success:
+                    return f"Navigated to {url}"
+                if pw.refused_requests and pw.refused_requests[-1] is not last_refusal:
+                    return (f"Navigation refused: {url} "
+                            f"({pw.refused_requests[-1]['reason']})")
+                return f"Navigation failed: {url}"
 
             elif action_type == "wait":
                 await asyncio.sleep(1)

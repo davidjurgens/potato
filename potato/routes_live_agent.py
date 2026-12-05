@@ -123,7 +123,7 @@ def start_session():
 
     if not task_description:
         return jsonify({"error": "task_description is required"}), 400
-    if not start_url:
+    if not start_url or not isinstance(start_url, str):
         return jsonify({"error": "start_url is required"}), 400
 
     # Agent settings come from the server config only. A request-supplied
@@ -136,6 +136,20 @@ def start_session():
     if "config" in data:
         logger.warning("Ignoring client-supplied live_agent config from %s", user_id)
     agent_config = AgentConfig.from_config(server_config)
+
+    # The browser runs on this server, so the URL is checked like any other
+    # server-side fetch: http(s) only, and no private, loopback or metadata
+    # address. The session's egress proxy enforces the same rule for every
+    # later request (redirects, page scripts, the agent's own navigation);
+    # this check makes a refused start URL fail with its reason.
+    from potato.server_utils.browser_egress import check_navigation_url
+    from potato.server_utils.url_guard import URLNotAllowed
+    from potato.web_playwright import normalize_url
+    try:
+        check_navigation_url(normalize_url(start_url), agent_config.url_allowlist)
+    except URLNotAllowed as e:
+        logger.warning("Refused live_agent start_url from %s: %s", user_id, e)
+        return jsonify({"error": f"start_url is not allowed: {e}"}), 400
 
     # Screenshot directory — must be absolute so both the agent runner
     # (which saves files) and Flask's send_file (which serves them) agree
@@ -293,8 +307,20 @@ def manual_action(session_id):
 
     data = request.get_json(silent=True) or {}
     action = data.get("action", {})
-    if not action or "type" not in action:
+    if not isinstance(action, dict) or "type" not in action:
         return jsonify({"error": "action with type is required"}), 400
+
+    if action.get("type") == "navigate":
+        # The session's egress proxy refuses this too; checking here answers
+        # the request with the reason instead of a silent failed step.
+        from potato.server_utils.browser_egress import check_navigation_url
+        from potato.server_utils.url_guard import URLNotAllowed
+        from potato.web_playwright import normalize_url
+        try:
+            check_navigation_url(normalize_url(action.get("url")),
+                                 runner.config.url_allowlist)
+        except URLNotAllowed as e:
+            return jsonify({"error": f"url is not allowed: {e}"}), 400
 
     runner.submit_manual_action(action)
     return jsonify({"status": "submitted", "action": action})

@@ -428,7 +428,10 @@ async def _drive_browser(
     from potato.web_playwright import PlaywrightSession
 
     result = CaptureResult(ok=False, url=url)
-    session = PlaywrightSession(width=width, height=height)
+    # The URL is Potato's own server, which the preview command started on
+    # this machine, so the guard that keeps the live agent off loopback
+    # addresses has to be off here.
+    session = PlaywrightSession(width=width, height=height, egress_guard=False)
 
     if not await session.start(url):
         # A redirect loop here means the phase does not exist for this task:

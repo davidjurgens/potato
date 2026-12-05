@@ -40445,6 +40445,7 @@ instance_display:
 | `allow_takeover` | bool | true | Allow manual control |
 | `allow_instructions` | bool | true | Allow sending instructions |
 | `history_window` | int | 5 | Recent steps included in LLM context |
+| `url_allowlist` | list | `[]` | Host names the browser may reach even when they resolve to a private or loopback address. See [Network access](#network-access) |
 
 ### Display Options
 
@@ -40505,6 +40506,38 @@ Browser (JS)  <--SSE stream--  Flask Server  <--Playwright-->  Headless Browser
 - **Background thread** runs the async agent loop with its own event loop
 - **Screenshots** are saved to `{task_dir}/live_sessions/` and served via API
 
+## Network access
+
+The browser runs on the Potato server, and annotators choose the start URL, so
+it is limited to the public web:
+
+- Only `http` and `https` URLs can be opened. `file://`, `chrome://`,
+  `view-source:` and other schemes are refused.
+- Every request the browser makes goes through a proxy inside Potato. The
+  proxy refuses loopback, private, link-local and cloud-metadata addresses
+  (`127.0.0.1`, `10.0.0.0/8`, `169.254.169.254` and the rest). That covers
+  the start URL, redirects, iframes, images, `fetch()` and WebSocket calls from
+  page scripts, links the agent clicks, and `navigate` actions from the agent
+  or from an annotator in takeover mode.
+- The proxy resolves each host name once and connects to the address it
+  checked, so a name that later resolves to an internal address does not get
+  through.
+
+A refused start URL answers `400` with the reason. A refused request in a
+running session shows as a failed load in the screenshot, and the server log
+has a `Headless browser request refused` line naming it.
+
+To evaluate an agent on an internal site, list its host name:
+
+```yaml
+live_agent:
+  url_allowlist:
+    - intranet.example.org
+```
+
+Matching is on the exact host name. An allowlisted host is reachable whatever
+it resolves to, so list only hosts every annotator on the study may see.
+
 ## Trace Export
 
 Completed sessions are automatically exported as `web_agent_trace`-compatible JSON, including:
@@ -40524,6 +40557,7 @@ python potato/flask_server.py start examples/agent-traces/live-agent-evaluation/
 - **"Anthropic API key required"**: Set `ANTHROPIC_API_KEY` environment variable
 - **Agent seems slow**: Each step involves an LLM API call (3-10s). The "thinking" indicator shows when the LLM is processing.
 - **Screenshots not loading**: Check that the `task_dir` is writable and the server has disk space
+- **"start_url is not allowed"**: The URL is not `http(s)`, or its host resolves to a private or loopback address. Add the host to `url_allowlist` if the agent is meant to reach it
 
 ## Related Documentation
 
