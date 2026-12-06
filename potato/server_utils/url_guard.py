@@ -382,3 +382,35 @@ def read_capped(response, max_bytes: int = DEFAULT_MAX_BYTES,
             raise URLNotAllowed("response took longer than %g s" % deadline)
         chunks.append(chunk)
     return b"".join(chunks)
+
+
+def _configured_media_allowlist() -> Optional[List[str]]:
+    try:
+        from potato.server_utils.config_module import config
+        allow = config.get("media_url_allowlist") or []
+    except Exception:  # noqa: BLE001 - no config loaded (a script)
+        return None
+    return list(allow) if isinstance(allow, (list, tuple)) else [allow]
+
+
+def fetch_media_bytes(url: str, *, timeout: int = 30,
+                      max_bytes: int = DEFAULT_MAX_BYTES) -> Tuple[bytes, Any]:
+    """Download an image or video named in item data: ``(body, headers)``.
+
+    For the AI helpers (critique, visual endpoints, YOLO, the hint cache),
+    which fetched item URLs with a bare ``requests.get``: redirects followed,
+    no address check, no size cap. An item whose image URL redirected to the
+    cloud metadata address was fetched by the server on any annotator's
+    click. The same rules as the media proxy apply here, including the
+    operator's ``media_url_allowlist``.
+
+    Raises ``URLNotAllowed`` for a refused address or an oversized body, and
+    ``requests`` exceptions for network errors.
+    """
+    response = fetch(url, timeout=timeout, max_bytes=max_bytes, stream=True,
+                     allowlist=_configured_media_allowlist())
+    try:
+        response.raise_for_status()
+        return read_capped(response, max_bytes, deadline=timeout * 4), response.headers
+    finally:
+        response.close()

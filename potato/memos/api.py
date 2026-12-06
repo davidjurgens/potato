@@ -133,12 +133,34 @@ def _handle(fn):
         return jsonify({"error": str(e)}), 400
 
 
+def _item_refused(username, priv, instance_id):
+    """Memos are notes on an item: a participant reads and writes them on
+    items in their own queue (or a live session's), as with the item itself.
+    Admins and adjudicators (``priv``) reach every item."""
+    if priv:
+        return None
+    from potato.server_utils.admin_permissions import admin_override_allowed
+    if admin_override_allowed(request, session):
+        return None
+    from potato.server_utils.item_access import refusal_for
+    refused = refusal_for(username, instance_id)
+    if refused is not None:
+        # A live session's item: its members share the team's threads.
+        from potato.collab.context import member_of_session_holding
+        if member_of_session_holding(username, instance_id):
+            return None
+    return refused
+
+
 @memos_bp.route("", methods=["GET"])
 @memos_required
 def list_memos(task_dir, project, username, priv):
     instance_id = request.args.get("instance_id")
     if not instance_id:
         return jsonify({"error": "instance_id is required"}), 400
+    refused = _item_refused(username, priv, instance_id)
+    if refused is not None:
+        return refused
     memos = list_visible(
         task_dir, project=project, instance_id=instance_id,
         requester=username, is_privileged=priv,
@@ -187,6 +209,9 @@ def post_memo(task_dir, project, username, priv):
     if not _item_exists(instance_id):
         # A typo'd id made a note nobody could ever reach.
         return jsonify({"error": f"No item with instance_id {instance_id!r}"}), 400
+    refused = _item_refused(username, priv, instance_id)
+    if refused is not None:
+        return refused
     visibility = data.get("visibility") or _default_visibility(_config())
     # A team thread from a live session: only a member may write into it.
     team_id = data.get("team_id") or None
@@ -222,6 +247,15 @@ def get_issues(task_dir, project, username, priv):
             status=request.args.get("status") or None, assignee=assignee,
         )
         positions = _positions(username)
+        if not priv:
+            # A participant's issue list holds the issues on their own
+            # items, and the ones they raised or were handed.
+            from potato.server_utils.item_access import queue_of
+            mine = set(queue_of(username))
+            issues = [i for i in issues
+                      if str(i.get("instance_id")) in mine
+                      or i.get("assignee") == username
+                      or i.get("created_by") == username]
         for issue in issues:
             # Where the item sits in this user's own queue, so the panel can
             # jump to it. Absent when the item is not theirs, or jumping is off.

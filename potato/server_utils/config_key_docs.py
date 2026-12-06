@@ -261,8 +261,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         see_also=("media_directory",),
     ),
     "media_directory": _D(
-        "Directory served at /media/, so data files can reference local images, "
-        "audio and video by relative path instead of an external URL",
+        "Directory served at /media/ to signed-in users, so data files can "
+        "reference local images, audio and video by relative path instead of "
+        "an external URL",
         type="string", default="media", category=DATA,
     ),
 
@@ -3113,6 +3114,24 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     ),
     "solo_mode.enabled": _D(
         "Turn solo mode on", type="boolean", default=False, category=ASSIGN,
+    ),
+    "max_request_mb": _D(
+        "Largest request body the server accepts, in MB. The experiment "
+        "runtime routes keep their own larger ceiling",
+        type="number", default=64, category=SERVER,
+    ),
+    "ai_requests_per_minute": _D(
+        "AI requests one signed-in user's page may make per minute (hints, "
+        "option highlights, critique, chat, prelabels, Boundary Lab probes, "
+        "waveforms, think-aloud transcription). 0 turns the limit off",
+        type="integer", default=120, category=SERVER,
+    ),
+    "solo_mode.owner": _D(
+        "Username of the one person who runs the study. Only this account, an "
+        "admin, or a request from the server's own machine may use solo mode; "
+        "unset, only the last two. The name is reserved: issue the account "
+        "with POST /admin/create_reset_token",
+        type="string", category=ASSIGN,
     ),
     "solo_mode.labeling_models": _D(
         "Endpoints that label the corpus. Each is endpoint_type plus model, and "

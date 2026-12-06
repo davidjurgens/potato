@@ -66,7 +66,7 @@ Three routes, registered alongside the other media routes:
 |---|---|
 | `GET /media/tiles/<path>.dzi` | The DZI descriptor. `?format=json` returns the same geometry as JSON. |
 | `GET /media/tiles/<path>_files/<level>/<col>_<row>.jpg` | One tile. |
-| `GET /media/iiif/<path>/info.json` and `/<region>/<size>/<rotation>/<quality>.<fmt>` | The same pyramid over the IIIF Image API 3.0, for Mirador and other IIIF clients. |
+| `GET /media/iiif/<path>/info.json` and `/<region>/<size>/<rotation>/<quality>.<fmt>` | The same pyramid over the IIIF Image API 3.0, for Mirador and other IIIF clients. Like every `/media/` route it needs a signed-in session, so a viewer must run on a page served by Potato. |
 
 ### Levels are built whole, and lazily
 

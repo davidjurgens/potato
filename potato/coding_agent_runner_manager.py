@@ -18,6 +18,14 @@ from .coding_agent_runner import CodingAgentRunner, CodingAgentConfig, CodingAge
 logger = logging.getLogger(__name__)
 
 
+class SessionCapacityError(RuntimeError):
+    """No room for another session: the server's, or this user's."""
+
+
+#: Sessions one user may hold at once. Each is a container and an LLM loop.
+MAX_SESSIONS_PER_USER = 2
+
+
 class CodingAgentRunnerManager:
     """Singleton manager for coding agent sessions."""
 
@@ -119,15 +127,30 @@ class CodingAgentRunnerManager:
             if existing and existing.state in (CodingAgentState.RUNNING, CodingAgentState.PAUSED):
                 return existing
 
-        if len(self._sessions) >= self._max_sessions:
-            self._evict_oldest()
+        with self._lock:
+            # The cap used to be advisory: when no finished session could be
+            # evicted, the new one was added anyway, so one annotator could
+            # start containers without limit by varying instance_id.
+            live = [sid for sid, r in self._sessions.items()
+                    if r.state not in (CodingAgentState.COMPLETED, CodingAgentState.ERROR)]
+            if sum(1 for sid in live if self._owners.get(sid) == user_id) \
+                    >= MAX_SESSIONS_PER_USER:
+                raise SessionCapacityError(
+                    f"You already have {MAX_SESSIONS_PER_USER} coding sessions running. "
+                    "Stop one before starting another.")
+            if len(self._sessions) >= self._max_sessions:
+                self._evict_oldest()
+            if len(self._sessions) >= self._max_sessions:
+                raise SessionCapacityError(
+                    "The server is running as many coding sessions as it allows. "
+                    "Try again when one finishes.")
 
-        session_id = str(uuid.uuid4())
-        runner = CodingAgentRunner(session_id, config, trace_dir)
+            session_id = str(uuid.uuid4())
+            runner = CodingAgentRunner(session_id, config, trace_dir)
 
-        self._sessions[session_id] = runner
-        self._session_keys[key] = session_id
-        self._owners[session_id] = user_id
+            self._sessions[session_id] = runner
+            self._session_keys[key] = session_id
+            self._owners[session_id] = user_id
 
         logger.info(f"Created coding agent session {session_id} for {key}")
         return runner

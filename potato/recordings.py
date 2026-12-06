@@ -203,6 +203,11 @@ def _make_blueprint():
         from potato.item_state_management import get_item_state_manager
         if not get_item_state_manager().has_item(instance_id):
             return jsonify({"error": f"No item {instance_id!r} in this study"}), 404
+        # A take is an answer on the item: only the caller's own items.
+        from potato.server_utils.item_access import refusal_for
+        refused = refusal_for(username, instance_id, write=True)
+        if refused is not None:
+            return refused
         mime = _base_mime(audio.mimetype or request.form.get("mime", ""))
         if mime not in MIME_EXTENSIONS:
             return jsonify({"error": f"recordings must be audio ({', '.join(sorted(MIME_EXTENSIONS))})"}), 415

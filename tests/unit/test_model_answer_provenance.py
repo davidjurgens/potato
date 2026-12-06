@@ -139,7 +139,17 @@ class TestAnOrphanAcceptIsRecorded:
                           routes.track_ai_usage)
 
         class State:
+            # An annotator on their own item i1: the tracking routes record
+            # events only on the participant's own items.
             instance_id_to_behavioral_data = store
+            flow_record = {}
+
+            def get_phase(self):
+                from potato.phase import UserPhase
+                return UserPhase.ANNOTATION
+
+            def get_assigned_instance_ids(self):
+                return {"i1"}
 
         import pytest as _pytest
 

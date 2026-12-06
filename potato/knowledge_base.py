@@ -30,6 +30,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Any
 import logging
+from urllib.parse import quote
 import json
 import urllib.parse
 
@@ -521,7 +522,7 @@ class UMLSClient(KnowledgeBaseClient):
         try:
             # Get concept info
             response = requests.get(
-                f"{self.UMLS_API}/content/current/CUI/{entity_id}",
+                f"{self.UMLS_API}/content/current/CUI/{quote(str(entity_id), safe='')}",
                 params={"apiKey": self.config.api_key},
                 timeout=self.config.timeout
             )
@@ -737,7 +738,7 @@ class RESTClient(KnowledgeBaseClient):
         if not entity_id:
             return None
 
-        endpoint = self.entity_endpoint.replace("{entity_id}", entity_id)
+        endpoint = self.entity_endpoint.replace("{entity_id}", quote(str(entity_id), safe=''))
         url = f"{self.config.base_url.rstrip('/')}{endpoint}"
 
         params = {}

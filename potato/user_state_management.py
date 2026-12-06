@@ -1113,8 +1113,9 @@ class UserStateManager:
 
         # A screened-out participant stays out: Previous from the end of the
         # study must not walk them back to the pages they were excluded from.
-        from potato.server_utils.phase_flow import screened_out
-        if cur_phase == UserPhase.DONE and screened_out(user_state):
+        # The same for a failed training phase or an attention-check block.
+        from potato.server_utils.item_access import excluded
+        if cur_phase == UserPhase.DONE and excluded(user_state):
             return UserPhase.DONE, None
 
         steps = self._flow_steps(user_state)

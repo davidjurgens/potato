@@ -298,6 +298,8 @@ class TestInitializeFromConfig:
 
             # Blueprint reachable on the served factory app.
             client = app.test_client()
+            with client.session_transaction() as sess:
+                sess["username"] = "qda_viewer"   # /qda/* needs a session
             resp = client.get("/qda/status")
             assert resp.status_code == 200
             body = resp.get_json()

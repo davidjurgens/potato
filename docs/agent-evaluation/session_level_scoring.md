@@ -51,11 +51,14 @@ Sessions are stored as *cases* in the universal cases store, under a separate
 
 Log in and open `/sessions`:
 
-- **Queue** (left): every detected session with trace count and your
-  per-session progress (`2/3 scored`).
-- **Detail** (right): the session-level questions, live cross-annotator
-  aggregates (mean for numeric schemes, value counts for categorical ones),
-  and the member traces with previews.
+- **Queue** (left): every session that holds one of your assigned traces,
+  with its trace count and your per-session progress (`2/3 scored`). An admin
+  sees every session.
+- **Detail** (right): the session-level questions, cross-annotator
+  aggregates (mean for numeric schemes, value counts for categorical ones)
+  once you have scored the session, and the member traces with previews of
+  the ones assigned to you. Showing other annotators' scores before yours
+  would anchor your answer.
 
 Scores save immediately on interaction; clicking a selected chip again clears
 it. Each annotator scores independently — one row per

@@ -38,6 +38,12 @@ def _context(schema: str, instance_id: str):
     scheme = _scheme(schema)
     if scheme is None:
         abort(404)
+    # The plan and its audio are the item's blinded stimuli: only the
+    # caller's own items.
+    from potato.server_utils.item_access import refusal_for
+    refused = refusal_for(username, instance_id)
+    if refused is not None:
+        abort(refused[1])
     try:
         item = get_item_state_manager().get_item(instance_id)
     except Exception:

@@ -23,7 +23,7 @@ import pytest
 import requests
 
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import (cleanup_test_directory, create_test_config,
+from tests.helpers.test_utils import (issue_account, cleanup_test_directory, create_test_config,
                                       create_test_data_file, create_test_directory)
 
 N_ITEMS = 6
@@ -47,6 +47,7 @@ SWEEP_SKIP = re.compile(r"/logout|shutdown|^/static|^/test-(audio|video|image)/"
 
 def _login(base, user):
     s = requests.Session()
+    issue_account(user, "pw")
     s.post(f"{base}/register", data={"email": user, "pass": "pw"}, timeout=10)
     s.post(f"{base}/auth", data={"email": user, "pass": "pw"}, timeout=10)
     return s

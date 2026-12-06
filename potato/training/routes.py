@@ -151,6 +151,12 @@ def api_run(run_id):
     return jsonify(payload)
 
 
+def _names_a_destination_or_secret(key) -> bool:
+    key = str(key)
+    return (key.endswith("_env") or key.endswith("_url")
+            or key in ("url", "endpoint", "base_url", "host"))
+
+
 @training_bp.route("/api/runs", methods=["POST"])
 @admin_required
 @_enabled_required
@@ -174,8 +180,26 @@ def api_start_run():
         return jsonify({"started": False, "error": problem,
                         "needs_licence_ack": True}), 400
 
+    params = body.get("params") or {}
+    if not isinstance(params, dict):
+        return jsonify({"started": False, "error": "params must be an object"}), 400
+    # Where a bridge trainer connects, and which environment variable holds
+    # its credential, come from the config. From the request, a role with
+    # manage_study could point the run at its own host and name any
+    # variable in the server's environment (AWS_SECRET_ACCESS_KEY, say),
+    # whose value the bridge then sent there as the key.
+    configured = ((_config().get("model_training") or {}).get("trainer_params") or {}) \
+        .get(trainer) or {}
+    pinned = sorted(k for k, v in params.items()
+                    if _names_a_destination_or_secret(k) and configured.get(k) != v)
+    if pinned:
+        return jsonify({"started": False, "error": (
+            "Set %s in model_training.trainer_params.%s in the config; a run "
+            "started from the dashboard or the API cannot change where a "
+            "trainer connects or which secret it sends." % (", ".join(pinned), trainer))}), 400
+
     outcome = _manager().start_run(trainer, schemas,
-                                   params=body.get("params") or {},
+                                   params=params,
                                    trigger="api",
                                    backend=body.get("backend") or None,
                                    queue=body.get("queue", True) is not False)

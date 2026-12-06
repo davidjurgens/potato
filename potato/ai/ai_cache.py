@@ -280,45 +280,27 @@ def _get_image_data_from_url(url: str) -> ImageData:
     if local is not None:
         return local
 
-    # SSRF protection: validate URL scheme and resolve hostname
-    try:
-        parsed = urlparse(url)
-        if parsed.scheme not in ('http', 'https'):
-            logger.warning(
-                "Cannot send %r to the model: it is neither an http(s) URL nor "
-                "a file under media_directory (%s). The model will answer "
-                "without seeing the image.",
-                url[:100], (config.get("media_directory") or "media"))
-            return None
-
-        hostname = parsed.hostname
-        if hostname:
-            addr_info = socket.getaddrinfo(hostname, None)
-            for info in addr_info:
-                ip_str = info[4][0]
-                try:
-                    ip = ipaddress.ip_address(ip_str)
-                    if ip.is_private or ip.is_loopback or ip.is_link_local:
-                        logger.warning(
-                            f"Blocked image URL resolving to private IP: "
-                            f"{hostname} -> {ip_str}"
-                        )
-                        return None
-                except ValueError:
-                    pass
-    except Exception as e:
-        logger.warning(f"Failed to validate image URL {url[:100]}: {e}")
+    parsed = urlparse(url)
+    if parsed.scheme not in ('http', 'https'):
+        logger.warning(
+            "Cannot send %r to the model: it is neither an http(s) URL nor "
+            "a file under media_directory (%s). The model will answer "
+            "without seeing the image.",
+            url[:100], (config.get("media_directory") or "media"))
         return None
 
+    # The shared guard (url_guard): every redirect hop re-checked, the
+    # connection pinned to the address that was checked, a size cap. The
+    # check that was here resolved the name once and let requests resolve
+    # it again, followed redirects, and missed ranges the guard blocks.
     try:
-        response = requests.get(url, timeout=30)
-        response.raise_for_status()
-        b64_data = base64.b64encode(response.content).decode('utf-8')
-        # Determine mime type from content-type header or URL
-        content_type = response.headers.get('content-type', 'image/jpeg')
+        from potato.server_utils.url_guard import fetch_media_bytes
+        body, headers = fetch_media_bytes(url, timeout=30)
+        b64_data = base64.b64encode(body).decode('utf-8')
+        content_type = headers.get('content-type', 'image/jpeg')
         return ImageData(source='base64', data=b64_data, mime_type=content_type)
     except Exception as e:
-        logger.error(f"Failed to download image from {url}: {e}")
+        logger.error(f"Failed to download image from {url[:100]}: {e}")
         return None
 
 def init_ai_cache_manager():
@@ -1118,7 +1100,11 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
             return self._generate_text_hint_for_visual(instance_id, annotation_id, ai_assistant)
 
         # Prepare image data
-        image_data = self._prepare_image_data(image_url)
+        try:
+            image_data = self._prepare_image_data(image_url)
+        except ValueError as e:
+            logger.warning("Not sending the item's image to the model: %s", e)
+            return {"error": "The item's image is not a URL or a file in the media directory"}
 
         # Get confidence threshold from config
         confidence_threshold = _get_scheme_field(annotation_id, "ai_support", default={}).get(
@@ -1312,10 +1298,15 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
         """Prepare ImageData from URL or path."""
         if image_url.startswith(('http://', 'https://')):
             return ImageData(source="url", data=image_url)
-        else:
-            # Local file path - encode as base64
-            from potato.ai.visual_ai_endpoint import BaseVisualAIEndpoint
-            return BaseVisualAIEndpoint.encode_image_to_base64(image_url)
+        # A local file, only from the media directory. The path came from
+        # item data and went to open() as given, so an item whose image was
+        # "/home/potato/.ssh/id_rsa" sent that file to the model provider.
+        from potato.media.paths import resolve_media_url
+        local = resolve_media_url(config, image_url, context="AI image")
+        if local is None:
+            raise ValueError(f"{image_url[:100]!r} is not a file in the media directory")
+        from potato.ai.visual_ai_endpoint import BaseVisualAIEndpoint
+        return BaseVisualAIEndpoint.encode_image_to_base64(local)
 
     def _generate_text_hint_for_visual(self, instance_id, annotation_id: int, ai_assistant: str) -> Dict:
         """Generate text-based hint when visual endpoint is not available."""

@@ -23,7 +23,7 @@ from potato.simulator.config import (
 )
 from tests.helpers.flask_test_setup import FlaskTestServer
 from tests.helpers.port_manager import find_free_port
-from tests.helpers.test_utils import create_test_directory
+from tests.helpers.test_utils import issue_account, create_test_directory
 
 
 # Skip if server tests are disabled
@@ -178,6 +178,7 @@ def simulator_results(flask_server):
 def _adj_session(base_url):
     """Return a requests.Session logged in as the adjudicator."""
     s = requests.Session()
+    issue_account("adj_expert", "pass")
     s.post(f"{base_url}/register", data={"email": "adj_expert", "pass": "pass"})
     s.post(f"{base_url}/auth", data={"email": "adj_expert", "pass": "pass"})
     return s
@@ -308,6 +309,7 @@ class TestPhase3SimilarEndpoint:
     def test_similar_endpoint_requires_adjudicator(self, flask_server, simulator_results):
         """A regular simulator user should get 403 on the similar endpoint."""
         s = requests.Session()
+        issue_account("sim_user_pos", "simulated_password_123")
         s.post(
             f"{flask_server.base_url}/register",
             data={"email": "sim_user_pos", "pass": "simulated_password_123"},

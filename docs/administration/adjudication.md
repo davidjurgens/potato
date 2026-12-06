@@ -241,9 +241,18 @@ adjudication:
 
 ### Step 3: Create Adjudicator Accounts
 
-Adjudicator usernames listed in `adjudicator_users` are standard user accounts. They log in through the same login page as regular annotators. The system checks the username against the `adjudicator_users` list to grant access to the `/adjudicate` route.
+Adjudicators sign in on the same login page as annotators, and the server checks the username against `adjudicator_users` to let them into `/adjudicate`.
 
-If your project uses password authentication, adjudicators need valid credentials. If it uses standard (passwordless) login, they simply enter their username.
+The names on `adjudicator_users` are reserved. An adjudicator cannot register their own account, because whoever registered the name first would get the role. You issue each account instead:
+
+```bash
+curl -X POST http://localhost:8000/admin/create_reset_token \
+  -H "X-API-Key: $POTATO_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "expert_1"}'
+```
+
+Send the adjudicator the `reset_link` from the response. They open it and set a password. They sign in with that password even on a study with `require_password: false`. On the server itself, `potato reset-password config.yaml --username expert_1` creates the account and sets its password in one step. See [Roles & Permissions](../auth-users/roles_and_permissions.md#accounts-for-names-that-hold-a-role).
 
 ### Step 4: Run Annotations
 
@@ -521,7 +530,7 @@ Then:
 
 1. Open `http://localhost:8000` in your browser.
 2. Log in as `user_1`, `user_2`, or `user_3` to view or add annotations.
-3. Log in as `adjudicator` to access the adjudication interface at `http://localhost:8000/adjudicate`.
+3. Create the adjudicator's account once, since the name is reserved: `python potato/flask_server.py reset-password examples/advanced/adjudication/config.yaml --username adjudicator`. Then log in as `adjudicator` with that password to reach the adjudication interface at `http://localhost:8000/adjudicate`.
 
 The example config has `show_all_items: true` so all items with sufficient annotations appear in the queue, including those with unanimous agreement.
 

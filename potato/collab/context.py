@@ -89,6 +89,22 @@ def session_covers(instance_id) -> bool:
     return refusal is None and collab_session is not None
 
 
+def member_of_session_holding(username, instance_id) -> bool:
+    """Whether ``username`` is an active member of a live session that holds
+    the item. For routes a session's page reaches without naming the session
+    (the memo sidebar reading the team's thread)."""
+    from potato.collab.manager import get_collab_manager
+    manager = get_collab_manager()
+    if manager is None or not username:
+        return False
+    iid = str(instance_id)
+    for collab_session in list(manager.sessions.values()):
+        if collab_session.is_member(username) and iid in {
+                str(i) for i in collab_session.item_ids}:
+            return True
+    return False
+
+
 def viewing_item(collab_session):
     """The item this member is on in the session (their own cursor)."""
     from potato.item_state_management import get_item_state_manager

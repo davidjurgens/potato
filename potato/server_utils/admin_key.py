@@ -173,7 +173,48 @@ def debug_grants_admin(config, request=None) -> bool:
             request = None
     if request is None:
         return is_loopback_bind(config)
-    return request_is_local(request)
+    return request_is_local(request) and _browser_cannot_be_borrowed(request)
+
+
+def _loopback_host(request) -> bool:
+    """The Host the request was sent to names this machine."""
+    raw = (getattr(request, "host", "") or "").lower()
+    if raw.startswith("["):            # [::1]:8000
+        host = raw[1:].split("]", 1)[0]
+    else:                              # localhost:8000
+        host = raw.rsplit(":", 1)[0]
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _browser_cannot_be_borrowed(request) -> bool:
+    """A loopback request from the developer's own browser, not one a web
+    page made that browser send.
+
+    The debug bypass trusts the socket address. A page on another site can
+    still reach a debug server on localhost through the developer's
+    browser: by DNS rebinding (its own hostname re-resolved to 127.0.0.1,
+    so the browser treats the answers as same-origin and lets the page read
+    them) or by a plain cross-site form post. So the Host header must name
+    this machine, and a write must not come from another origin.
+    """
+    # A stand-in request with no Host at all (a caller below the routes)
+    # carries no browser to borrow; the socket rule above already applied.
+    if getattr(request, "host", None) is None:
+        return True
+    if not _loopback_host(request):
+        return False
+    if getattr(request, "method", "GET") in ("POST", "PUT", "PATCH", "DELETE"):
+        try:
+            from potato.server_utils.origin_check import is_same_origin
+            return is_same_origin(request)
+        except Exception:  # noqa: BLE001
+            return False
+    return True
 
 
 def validate_admin_api_key(provided_key, config):
@@ -197,3 +238,58 @@ def validate_admin_api_key(provided_key, config):
 
     # Use constant-time comparison to prevent timing attacks
     return hmac.compare_digest(str(provided_key or ""), expected_key)
+
+
+# --------------------------------------------------------------------------
+# The admin key in the session cookie
+# --------------------------------------------------------------------------
+#
+# Signing in to the dashboard with the key stored the key itself in the
+# session. Flask's cookie session is signed, not encrypted: anyone holding
+# the cookie (a HAR file, a proxy log, a shared machine) read the permanent
+# master key out of it with base64, and logging out did not take it back.
+# The session now holds a marker derived from the key, which proves the key
+# was presented and cannot be turned back into it.
+
+_SESSION_MARKER = "admin_key_marker"
+_LEGACY_SESSION_KEY = "admin_api_key"
+
+
+def _key_marker(key: str) -> str:
+    import hashlib
+    import hmac as _hmac
+    return _hmac.new(str(key).encode("utf-8"), b"potato-admin-session-v1",
+                     hashlib.sha256).hexdigest()
+
+
+def remember_admin_key(session, key: str) -> None:
+    """Record in the session that the admin key was presented."""
+    session.pop(_LEGACY_SESSION_KEY, None)
+    session[_SESSION_MARKER] = _key_marker(key)
+
+
+def session_admin_key(session, config=None):
+    """The configured admin key when this session presented it, else None.
+
+    Callers compare the result against the key as they compared the stored
+    key before, so every check keeps its own rules. A session from before
+    this change still holding the raw key is moved to the marker.
+    """
+    import hmac as _hmac
+    if session is None:
+        return None
+    try:
+        expected = get_admin_api_key(config)
+    except Exception:  # noqa: BLE001 - no key configured
+        return None
+    if not expected:
+        return None
+    legacy = session.get(_LEGACY_SESSION_KEY)
+    if legacy is not None:
+        session.pop(_LEGACY_SESSION_KEY, None)
+        if _hmac.compare_digest(str(legacy), str(expected)):
+            session[_SESSION_MARKER] = _key_marker(expected)
+    marker = session.get(_SESSION_MARKER)
+    if marker and _hmac.compare_digest(str(marker), _key_marker(expected)):
+        return expected
+    return None

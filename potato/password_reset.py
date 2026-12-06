@@ -35,11 +35,17 @@ def cli_reset_password(args):
             print("Error: Username is required.")
             sys.exit(1)
 
-    # Check that user exists
+    # Check that user exists. A name the config gives a role (an admin, an
+    # adjudicator, a solo-mode owner) cannot be registered by its owner, so
+    # this command, run on the server, may create it.
+    from potato.server_utils.rbac import RBACManager
+    creating = False
     if not authenticator.is_valid_username(username):
-        print(f"Error: User '{username}' does not exist.")
-        sys.exit(1)
-    if not authenticator.has_settable_password(username):
+        if not RBACManager(config).is_reserved_username(username):
+            print(f"Error: User '{username}' does not exist.")
+            sys.exit(1)
+        creating = True
+    if not creating and not authenticator.has_settable_password(username):
         print(f"Error: '{username}' signs in through SSO; its password is "
               f"managed by the identity provider.")
         sys.exit(1)
@@ -55,6 +61,15 @@ def cli_reset_password(args):
     if not new_password:
         print("Error: Password cannot be empty.")
         sys.exit(1)
+
+    if creating:
+        result = authenticator.add_user(username, new_password)
+        if result != "Success":
+            print(f"Error: could not create '{username}': {result}")
+            sys.exit(1)
+        authenticator.save_user_config()
+        print(f"Created the account '{username}', which holds a role in the config.")
+        return
 
     # Update password
     if authenticator.update_password(username, new_password):

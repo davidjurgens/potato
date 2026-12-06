@@ -86,6 +86,12 @@ def media_proxy(filepath: str):
     media_dir, resolved = _resolve_media_path(_config(), filepath)
     if resolved is None:
         return jsonify({"error": "forbidden"}), 403
+    # A listening test's stimuli are heard only through their opaque slot
+    # URLs, as on /media/<path>; by its real path here a participant could
+    # fetch a blinded stimulus and match it by hash.
+    from potato.listening.blind import is_protected_media
+    if is_protected_media(_config(), resolved):
+        return jsonify({"error": f"{Path(filepath).name} not found"}), 404
     if not os.path.isfile(resolved):
         return jsonify({"error": f"{Path(filepath).name} not found"}), 404
 

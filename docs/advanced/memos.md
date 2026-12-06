@@ -70,6 +70,10 @@ included, through `GET /admin/api/memo_issues`, but it cannot list memos.
 - A reply takes its thread's visibility, and follows it if the first note's
   visibility changes: anyone who can read the first note can read and reply
   to the whole thread.
+- A participant reads and writes memos only on items in their own queue (or a
+  live session's), as with the item itself. Their issue list holds issues on
+  their own items and issues they raised or were assigned. Adjudicators and
+  admins reach every item.
 
 ### Team threads
 

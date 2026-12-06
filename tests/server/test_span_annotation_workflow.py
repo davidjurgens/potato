@@ -10,7 +10,7 @@ These tests verify the complete span annotation process, including:
 import pytest
 import requests
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import (
+from tests.helpers.test_utils import (signed_in_session, 
     create_test_directory,
     create_span_annotation_config,
     cleanup_test_directory
@@ -46,7 +46,7 @@ class TestSpanAnnotationWorkflow:
 
     def test_schema_api_returns_span_schemas(self):
         """Test that the /api/schemas endpoint returns span schemas."""
-        response = self.server.get('/api/schemas')
+        response = signed_in_session(self.server.base_url).get(self.server.base_url + '/api/schemas')
         assert response.status_code == 200
 
         schemas = response.json()

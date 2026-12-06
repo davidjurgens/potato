@@ -119,6 +119,8 @@ KNOWN_CONFIG_KEYS = {
     "session_lifetime_days": None,
     "session_cookie_samesite": None,
     "session_cookie_secure": None,
+    "max_request_mb": None,
+    "ai_requests_per_minute": None,
     "base_html_template": None,
 
     # === Quality control ===
@@ -756,6 +758,7 @@ KNOWN_CONFIG_KEYS = {
     },
     "solo_mode": {
         "enabled": None,
+        "owner": None,
         "labeling_models": None,
         "revision_models": None,
         "embedding": None,
@@ -3660,7 +3663,14 @@ def validate_search_assignment_compat(config_data: Dict[str, Any]) -> None:
     config also asks for overlap, since self-selection cannot guarantee it.
     """
     search = config_data.get("search")
-    if not isinstance(search, dict) or not search.get("annotator_claim"):
+    corpus_map = config_data.get("corpus_map")
+    if isinstance(search, dict) and search.get("annotator_claim"):
+        feature = "search.annotator_claim: true"
+    elif isinstance(corpus_map, dict) and corpus_map.get("enabled"):
+        # The corpus map's goto assigns any document to whoever clicks it,
+        # and its map shows every document: self-selection by another name.
+        feature = "corpus_map.enabled: true"
+    else:
         return
 
     # Solo mode is one coder over the whole corpus: no sampling or overlap
@@ -3720,9 +3730,10 @@ def validate_search_assignment_compat(config_data: Dict[str, Any]) -> None:
 
     if conflicts:
         raise ConfigValidationError(
-            "search.annotator_claim: true is incompatible with this "
+            f"{feature} is incompatible with this "
             "configuration:\n  - " + "\n  - ".join(conflicts) +
-            "\n\nAnnotator search-and-claim is only supported with "
+            "\n\nAnnotator search-and-claim (and the corpus map, which "
+            "lets annotators pick any document) is only supported with "
             "solo_mode/qda_mode, or fixed_order assignment without "
             "overlap, quality-control injection, ICL verification, "
             "adjudication, or a crowdsourcing backend. Use read-only "

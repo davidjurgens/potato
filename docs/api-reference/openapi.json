@@ -4764,10 +4764,16 @@
         "responses": {
           "200": {
             "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
           }
         },
         "tags": [
           "cases"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
         ]
       }
     },
@@ -4788,10 +4794,16 @@
         "responses": {
           "200": {
             "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
           }
         },
         "tags": [
           "cases"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
         ]
       }
     },
@@ -8390,7 +8402,8 @@
           "web_agent"
         ],
         "x-potato-auth": [
-          "_login_required"
+          "_login_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "instance_display field of type web_agent_trace or web_agent_recorder"
       }
@@ -8443,7 +8456,8 @@
           "web_agent"
         ],
         "x-potato-auth": [
-          "_login_required"
+          "_login_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "instance_display field of type web_agent_trace or web_agent_recorder"
       }
@@ -8464,7 +8478,8 @@
           "web_agent"
         ],
         "x-potato-auth": [
-          "_login_required"
+          "_login_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "instance_display field of type web_agent_trace or web_agent_recorder"
       }
@@ -8485,7 +8500,8 @@
           "web_agent"
         ],
         "x-potato-auth": [
-          "_login_required"
+          "_login_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "instance_display field of type web_agent_trace or web_agent_recorder"
       }
@@ -9884,7 +9900,8 @@
         ],
         "x-potato-auth": [
           "api_login_required",
-          "same_origin_required"
+          "same_origin_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "event_template.enabled: true or corpus_map.enabled: true"
       },
@@ -9912,7 +9929,8 @@
           "event_registry"
         ],
         "x-potato-auth": [
-          "api_login_required"
+          "api_login_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "event_template.enabled: true or corpus_map.enabled: true"
       }
@@ -9983,7 +10001,8 @@
         ],
         "x-potato-auth": [
           "api_login_required",
-          "same_origin_required"
+          "same_origin_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "event_template.enabled: true or corpus_map.enabled: true"
       }
@@ -10014,7 +10033,8 @@
         ],
         "x-potato-auth": [
           "api_login_required",
-          "same_origin_required"
+          "same_origin_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "event_template.enabled: true or corpus_map.enabled: true"
       }
@@ -10077,7 +10097,8 @@
         ],
         "x-potato-auth": [
           "api_login_required",
-          "same_origin_required"
+          "same_origin_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "event_template.enabled: true or corpus_map.enabled: true"
       }
@@ -10117,7 +10138,8 @@
           "event_registry"
         ],
         "x-potato-auth": [
-          "api_login_required"
+          "api_login_required",
+          "inline:session_username"
         ],
         "x-potato-requires-config": "event_template.enabled: true or corpus_map.enabled: true"
       }
@@ -11356,11 +11378,17 @@
         "responses": {
           "200": {
             "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
           }
         },
         "summary": "Handle user logout requests and redirect to login page.",
         "tags": [
           "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
         ]
       },
       "post": {
@@ -11368,11 +11396,17 @@
         "responses": {
           "200": {
             "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
           }
         },
         "summary": "Handle user logout requests.",
         "tags": [
           "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
         ]
       }
     },
@@ -12417,7 +12451,8 @@
           "rooms"
         ],
         "x-potato-auth": [
-          "api_login_required"
+          "api_login_required",
+          "inline:session_username"
         ]
       }
     },

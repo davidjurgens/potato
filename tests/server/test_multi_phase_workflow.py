@@ -153,8 +153,14 @@ class TestMultiPhaseWorkflow:
         response = session.get(f"{self.server.base_url}/annotate")
         assert response.status_code == 200
 
-    def test_multi_item_workflow(self):
-        """Test annotation submission across multiple assigned items."""
+    def test_an_item_save_from_the_consent_page_is_refused(self):
+        """A participant still on consent writes to no item.
+
+        This test used to expect 200. Outside the annotation phase the save
+        was filed under the phase page, but links and events went to the
+        item, and the commit counted the participant as one of its
+        annotators (route audit, December 2026).
+        """
         session = requests.Session()
         user_data = {"email": "multi_item_user", "pass": "test_password"}
         session.post(f"{self.server.base_url}/register", data=user_data)
@@ -167,7 +173,7 @@ class TestMultiPhaseWorkflow:
             "state": [{"name": "3", "value": "3"}],
         }
         response = session.post(f"{self.server.base_url}/updateinstance", json=annotation_data)
-        assert response.status_code == 200
+        assert response.status_code == 403
 
     def test_first_non_annotation_phase_renders_hidden_instance_text_placeholders(self):
         """

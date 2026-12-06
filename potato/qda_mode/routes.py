@@ -50,7 +50,20 @@ def qda_mode_required(view):
     return wrapper
 
 
+def _signed_in(view):
+    """Both routes answered anonymous callers: the codebook, its cases (with
+    their participant ids) and the server's task directory."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        from flask import session
+        if not session.get("username"):
+            return jsonify({"error": "Authentication required"}), 401
+        return view(*args, **kwargs)
+    return wrapper
+
+
 @qda_mode_bp.route("/status", methods=["GET"])
+@_signed_in
 def qda_mode_status():
     """Report whether QDA Mode is enabled and the resolved config summary.
 
@@ -72,11 +85,11 @@ def qda_mode_status():
             None if cfg.codebook is None else
             {"enabled": cfg.codebook.enabled, "mode": cfg.codebook.mode}
         ),
-        "task_dir": manager.task_dir,
     })
 
 
 @qda_mode_bp.route("/codebook", methods=["GET"])
+@_signed_in
 @qda_mode_required
 def qda_codebook():
     """QDA project codebook (tree + flat labels).

@@ -22,6 +22,8 @@ def tracking(monkeypatch):
         focus_time_by_element={"audio": 25},
         scroll_depth_max=30.0,
     )
+    # The tracking routes record events only on the participant's own items.
+    state.get_assigned_instance_ids = lambda: {"item1", "item2", "7"}
     monkeypatch.setattr(routes, "get_user_state", lambda username: state)
     monkeypatch.setattr(routes, "config", {})
     app = Flask(__name__)

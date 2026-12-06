@@ -24,7 +24,7 @@ from potato.simulator.config import (
 )
 from tests.helpers.flask_test_setup import FlaskTestServer
 from tests.helpers.port_manager import find_free_port
-from tests.helpers.test_utils import create_test_directory
+from tests.helpers.test_utils import issue_account, create_test_directory
 
 
 # Skip if server tests are disabled
@@ -174,6 +174,7 @@ def simulator_results(flask_server):
 def _adj_session(base_url):
     """Return a requests.Session logged in as the adjudicator."""
     s = requests.Session()
+    issue_account("adj_expert", "pass")
     s.post(f"{base_url}/register", data={"email": "adj_expert", "pass": "pass"})
     s.post(f"{base_url}/auth", data={"email": "adj_expert", "pass": "pass"})
     return s
@@ -432,6 +433,7 @@ class TestNonAdjudicatorAccess:
     def test_simulator_user_cannot_access_queue(self, flask_server, simulator_results):
         """A simulator-created user should get 403 on adjudication API."""
         s = requests.Session()
+        issue_account("sim_user_pos", "simulated_password_123")
         s.post(
             f"{flask_server.base_url}/register",
             data={"email": "sim_user_pos", "pass": "simulated_password_123"},
@@ -446,6 +448,7 @@ class TestNonAdjudicatorAccess:
     def test_simulator_user_cannot_submit_decision(self, flask_server, simulator_results):
         """A regular user should not be able to submit adjudication decisions."""
         s = requests.Session()
+        issue_account("sim_user_neg", "simulated_password_123")
         s.post(
             f"{flask_server.base_url}/register",
             data={"email": "sim_user_neg", "pass": "simulated_password_123"},

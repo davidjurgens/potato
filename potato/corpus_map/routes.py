@@ -65,6 +65,20 @@ from potato.server_utils.rbac import require_permission, Permission
 admin_required = require_permission(Permission.VIEW_ADMIN_DASHBOARD)
 
 
+def _participant_required(f):
+    """The map shows a snippet of every document: a participant still on
+    consent or instructions, or one a screener sent away, sees none."""
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        from potato.flask_server import get_user_state
+        from potato.server_utils.item_access import participant_refusal
+        refused = participant_refusal(get_user_state(session["username"]))
+        if refused is not None:
+            return refused
+        return f(*args, **kwargs)
+    return wrapper
+
+
 # ---- pages -----------------------------------------------------------------
 @corpus_map_bp.route("/map", methods=["GET"])
 @login_required
@@ -77,6 +91,7 @@ def map_page():
 @corpus_map_bp.route("/api/map_data", methods=["GET"])
 @api_login_required
 @_enabled_required
+@_participant_required
 def map_data():
     return jsonify(get_corpus_map_manager().map_data())
 
@@ -84,6 +99,7 @@ def map_data():
 @corpus_map_bp.route("/api/clusters", methods=["GET"])
 @api_login_required
 @_enabled_required
+@_participant_required
 def clusters():
     return jsonify({"clusters": get_corpus_map_manager().clusters()})
 
@@ -91,6 +107,7 @@ def clusters():
 @corpus_map_bp.route("/api/cluster/<int:cluster_id>/docs", methods=["GET"])
 @api_login_required
 @_enabled_required
+@_participant_required
 def cluster_docs(cluster_id):
     return jsonify({"docs": get_corpus_map_manager().cluster_docs(cluster_id)})
 
@@ -98,6 +115,7 @@ def cluster_docs(cluster_id):
 @corpus_map_bp.route("/api/knn/<doc_id>", methods=["GET"])
 @api_login_required
 @_enabled_required
+@_participant_required
 def knn(doc_id):
     return jsonify({"neighbors": get_corpus_map_manager().knn(doc_id)})
 
@@ -138,8 +156,21 @@ def goto_doc():
     if doc_id not in ism.get_instance_ids():
         return jsonify({"error": "Unknown doc_id"}), 404
 
+    from potato.server_utils.item_access import participant_refusal
+    refused = participant_refusal(user_state, write=True)
+    if refused is not None:
+        return refused
+
     index = user_state.instance_id_to_order.get(doc_id)
     if index is None:
+        # max_annotations_per_user caps the queue, documents reached from
+        # the map included (as /api/search/claim does).
+        cap = user_state.get_max_assignments()
+        if cap is not None and cap >= 0 and \
+                ism._dataset_assignment_count(user_state) >= cap:
+            return jsonify({"error": f"Your queue already holds {cap} item(s), "
+                                     "the most this study assigns "
+                                     "(max_annotations_per_user)"}), 409
         # Not yet assigned to this user — append it so the whole corpus is reachable.
         user_state.assign_instance(ism.get_item(doc_id))
         index = user_state.instance_id_to_order.get(doc_id)

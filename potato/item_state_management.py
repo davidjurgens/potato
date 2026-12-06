@@ -2311,7 +2311,13 @@ class ItemStateManager:
                 self._exclusion_cache = {}
             self._exclusion_cache[username] = excluded_items_for(username)
         try:
-            result = self._assign_instances_to_user_inner(user_state)
+            # One assignment at a time. Two requests for the same user (two
+            # tabs, a double click) could both pass the cap check in
+            # _assign_pass before either assigned, and the fallback pass
+            # toggles _holds_are_binding, which is shared by every user.
+            # An RLock, so strategies that take it again do not deadlock.
+            with self._lock:
+                result = self._assign_instances_to_user_inner(user_state)
         finally:
             cache = getattr(self, '_exclusion_cache', None)
             if cache is not None:

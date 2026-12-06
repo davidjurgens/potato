@@ -99,7 +99,8 @@ passing quietly.
    stands: answering the same check again does not change it. An answer changed
    before any verdict was shown (a misclick corrected on the same page) still
    counts
-9. Moving past a check without answering it fails it
+9. Moving past a check without answering it fails it, whether with Next, a jump
+   to a later item, or jump-to-unannotated
 10. A blocked annotator gets no more items. Reloading the annotation page ends
     their task, and further saves are refused with HTTP 403. On a crowd
     platform the end page carries the platform's failure code; elsewhere it
@@ -107,6 +108,11 @@ passing quietly.
 
 Consent, instruction and survey pages are never graded as attention checks or
 gold items, and their answers are not considered for auto-promotion.
+
+The save response says nothing about a check unless the page shows something:
+a warning or a block, or gold feedback in a study that turned feedback on.
+A response that named the check and its verdict would let a worker find every
+check in the browser's developer tools and change an answer until it passed.
 
 Attention-check and gold results are written to
 `<output_annotation_dir>/quality_control_results.json` as they are recorded, and

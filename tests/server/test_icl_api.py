@@ -379,7 +379,8 @@ class TestICLVerificationEndpoint(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_verification_nonexistent_prediction(self):
-        """Test verification for non-existent prediction."""
+        """A verification names an item in the caller's queue; any other id,
+        one that does not exist included, is refused before the labeler."""
         response = self.server.post(
             "/api/icl/record_verification",
             json={
@@ -389,9 +390,7 @@ class TestICLVerificationEndpoint(unittest.TestCase):
             }
         )
 
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertFalse(data.get('success', True))
+        self.assertEqual(response.status_code, 403)
 
 
 class TestICLAPIWithMockedLabeler(unittest.TestCase):

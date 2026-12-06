@@ -136,6 +136,12 @@ def probe():
     ism = get_item_state_manager()
     if not ism.has_item(instance_id):
         return jsonify({"error": f"Unknown instance '{instance_id}'"}), 404
+    # The response carries the item's text, and the first request for an
+    # item starts a paid generation: only the caller's own items.
+    from potato.server_utils.item_access import refusal_for
+    refused = refusal_for(session["username"], instance_id)
+    if refused is not None:
+        return refused
     item = ism.get_item(instance_id)
     item_data = item.get_data()
     media_reference = _image_reference(item_data)

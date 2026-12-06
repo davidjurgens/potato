@@ -279,6 +279,11 @@
       },
       "type": "object"
     },
+    "ai_requests_per_minute": {
+      "default": 120,
+      "description": "AI requests one signed-in user's page may make per minute (hints, option highlights, critique, chat, prelabels, Boundary Lab probes, waveforms, think-aloud transcription). 0 turns the limit off",
+      "type": "integer"
+    },
     "ai_support": {
       "additionalProperties": true,
       "description": "Model-backed label suggestions shown alongside each item",
@@ -6824,6 +6829,11 @@
       "description": "Cap on how many dataset items one annotator may receive. Left unset, the cap is the number of items loaded, so every annotator is offered the whole corpus; -1 is explicit unlimited, which is what a dynamic data source needs for items added after boot to be assignable. Injected attention checks and gold items do not count against it",
       "type": "integer"
     },
+    "max_request_mb": {
+      "default": 64,
+      "description": "Largest request body the server accepts, in MB. The experiment runtime routes keep their own larger ceiling",
+      "type": "number"
+    },
     "max_session_seconds": {
       "description": "Hard limit on one annotation session",
       "type": "integer"
@@ -6967,7 +6977,7 @@
     },
     "media_directory": {
       "default": "media",
-      "description": "Directory served at /media/, so data files can reference local images, audio and video by relative path instead of an external URL",
+      "description": "Directory served at /media/ to signed-in users, so data files can reference local images, audio and video by relative path instead of an external URL",
       "type": "string"
     },
     "min_annotators_per_instance": {
@@ -7775,6 +7785,10 @@
         "labeling_models": {
           "description": "Endpoints that label the corpus. Each is endpoint_type plus model, and optionally api_key, base_url, max_tokens, temperature, think, timeout. A decision model (endpoint_type systemone or laya) labels radio, select, likert and slider schemes in one pass and needs a generative model under revision_models",
           "type": "array"
+        },
+        "owner": {
+          "description": "Username of the one person who runs the study. Only this account, an admin, or a request from the server's own machine may use solo mode; unset, only the last two. The name is reserved: issue the account with POST /admin/create_reset_token",
+          "type": "string"
         },
         "prompt_optimization": {
           "description": "Automatic prompt search: enabled (true), find_smallest_model, target_accuracy (0.85), optimization_interval_seconds, and the accuracy/length/consistency weights",

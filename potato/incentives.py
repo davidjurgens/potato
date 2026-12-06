@@ -563,13 +563,26 @@ def _finished(state: Mapping[str, Any]) -> bool:
 
 def collect_decisions(config: Mapping[str, Any], annotations: Iterable[dict],
                       phase_responses: Iterable[dict], items: Mapping[str, dict],
-                      schemes: Mapping[str, dict]) -> Dict[str, List[Decision]]:
+                      schemes: Mapping[str, dict],
+                      phase_scheme_names: Optional[set] = None) -> Dict[str, List[Decision]]:
     rules = [r for r in ((config.get("incentives") or {}).get("rules") or []) if isinstance(r, dict)]
+    # A decision counts where its scheme is asked: an item scheme on items,
+    # a phase-page scheme on its page. /updateinstance stores whatever
+    # scheme name it is sent, so posting a phase page's bid scheme on every
+    # item multiplied the decisions, and with pay: sum, the bonus.
+    # ``phase_scheme_names`` is None when the config has no phase pages.
+    item_schemes = {s.get("name") for s in (config.get("annotation_schemes") or [])
+                    if isinstance(s, dict)}
+    phase_only = (set(phase_scheme_names) - item_schemes) if phase_scheme_names else set()
+    item_only = (item_schemes - set(phase_scheme_names)
+                 if phase_scheme_names is not None else set())
     by_user: Dict[str, List[Decision]] = {}
     for ann in annotations or []:
         uid, iid = str(ann.get("user_id", "")), str(ann.get("instance_id", ""))
         labels = ann.get("labels") or {}
         for rule in rules:
+            if rule.get("scheme") in phase_only:
+                continue
             scheme = schemes.get(rule.get("scheme"))
             answer = decode_answer(labels.get(rule.get("scheme")))
             if scheme is None or not answer:
@@ -580,7 +593,7 @@ def collect_decisions(config: Mapping[str, Any], annotations: Iterable[dict],
         if rec.get("superseded") or rec.get("hidden"):
             continue
         for rule in rules:
-            if rec.get("schema") != rule.get("scheme"):
+            if rec.get("schema") != rule.get("scheme") or rule.get("scheme") in item_only:
                 continue
             scheme = schemes.get(rule["scheme"])
             answer = decode_answer(rec.get("value"))
@@ -613,7 +626,17 @@ def compute_incentives(config: Mapping[str, Any], annotations: Iterable[dict],
     only_finished = bool(block.get("only_finished", True))
     cap = block.get("max_bonus")
     schemes, _ = find_schemes(config, config_dir)
-    decisions = collect_decisions(config, annotations, phase_responses, items, schemes)
+    phase_names = None
+    if config.get("phases"):
+        try:
+            from potato.server_utils.config_module import phase_page_schemes
+            pages = phase_page_schemes(dict(config), config_dir) or {}
+            phase_names = {str(sc["name"]) for page in pages.values() for sc in page
+                           if isinstance(sc, dict) and sc.get("name")}
+        except Exception:  # noqa: BLE001 - unreadable phase file: no restriction
+            phase_names = None
+    decisions = collect_decisions(config, annotations, phase_responses, items, schemes,
+                                  phase_names)
 
     for uid in sorted(decisions):
         state = states.get(uid) or {}

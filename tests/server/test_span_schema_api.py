@@ -8,7 +8,7 @@ schema information for span annotations.
 import pytest
 import json
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import (
+from tests.helpers.test_utils import (signed_in_session, 
     create_test_directory,
     create_test_data_file,
     create_test_config,
@@ -74,7 +74,7 @@ class TestSpanSchemaAPI:
 
     def test_api_schemas_endpoint(self):
         """Test that /api/schemas returns the correct schema information."""
-        response = self.server.get('/api/schemas')
+        response = signed_in_session(self.server.base_url).get(self.server.base_url + '/api/schemas')
         assert response.status_code == 200
 
         schemas = response.json()
@@ -141,7 +141,7 @@ class TestSpanSchemaAPINoSpan:
 
     def test_api_schemas_no_span_schemas(self):
         """Test that /api/schemas returns schemas even when no span schemas exist."""
-        response = self.server.get('/api/schemas')
+        response = signed_in_session(self.server.base_url).get(self.server.base_url + '/api/schemas')
         assert response.status_code == 200
 
         schemas = response.json()
@@ -205,7 +205,7 @@ class TestSpanSchemaAPIMixed:
 
     def test_api_schemas_with_mixed_annotation_types(self):
         """Test that /api/schemas returns all schema types when mixed types exist."""
-        response = self.server.get('/api/schemas')
+        response = signed_in_session(self.server.base_url).get(self.server.base_url + '/api/schemas')
         assert response.status_code == 200
 
         schemas = response.json()

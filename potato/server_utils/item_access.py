@@ -47,23 +47,80 @@ def _current_training_id(user_state) -> Optional[str]:
         return None
 
 
+def excluded(user_state) -> bool:
+    """Whether the study has sent this participant away: a screener's exit,
+    a failed training phase, or a block by attention checks. One predicate,
+    so a route cannot check one and miss the others (a participant who
+    failed training could walk back into annotation with Previous)."""
+    from potato.server_utils.phase_flow import screened_out
+    if screened_out(user_state):
+        return True
+    training = getattr(user_state, "training_state", None)
+    try:
+        if training is not None and training.is_failed() is True:
+            return True
+    except Exception:  # noqa: BLE001 - a state without training
+        pass
+    try:
+        from potato.quality_control import get_quality_control_manager
+        qc = get_quality_control_manager()
+        user_id = getattr(user_state, "user_id", None)
+        if qc is not None and isinstance(user_id, str) and user_id \
+                and qc.is_user_blocked(user_id) is True:
+            return True
+    except Exception:  # noqa: BLE001 - quality control off
+        pass
+    return False
+
+
+def participant_problem(user_state, *, write: bool = False
+                        ) -> Optional[Tuple[str, int]]:
+    """``None`` when this participant has reached the items, else
+    ``(message, status)``. Needs no request, for code below the routes.
+
+    The half of :func:`item_refusal` that is about the person, not the item:
+    signed in, past consent, instructions and screening, and not screened
+    out. A write also needs the annotation phase.
+    """
+    if user_state is None:
+        return ("User state not found", 404)
+    if excluded(user_state):
+        return ("You have left this study.", 403)
+    phase = user_state.get_phase()
+    if phase in BEFORE_ITEMS:
+        return ("Not in the annotation phase", 403)
+    if write and phase != UserPhase.ANNOTATION:
+        return ("Not in the annotation phase", 403)
+    return None
+
+
+def participant_refusal(user_state, *, write: bool = False
+                        ) -> Optional[Tuple[object, int]]:
+    """:func:`participant_problem` as a response, for routes that act on
+    something other than one named item (joining a room, a batch of items)."""
+    problem = participant_problem(user_state, write=write)
+    return None if problem is None else _refuse(*problem)
+
+
 def item_refusal(user_state, instance_id, *, write: bool = False
                  ) -> Optional[Tuple[object, int]]:
     """``None`` when this participant may use the item, else a response to return."""
+    problem = item_problem(user_state, instance_id, write=write)
+    return None if problem is None else _refuse(*problem)
+
+
+def item_problem(user_state, instance_id, *, write: bool = False
+                 ) -> Optional[Tuple[str, int]]:
+    """:func:`item_refusal` as ``(message, status)``. Needs no request."""
     if user_state is None:
-        return _refuse("User state not found", 404)
+        return ("User state not found", 404)
     if instance_id is None or str(instance_id) == "":
-        return _refuse("Missing instance_id", 400)
+        return ("Missing instance_id", 400)
     instance_id = str(instance_id)
 
-    from potato.server_utils.phase_flow import screened_out
-    if screened_out(user_state):
-        return _refuse("You have left this study.", 403)
-    phase = user_state.get_phase()
-    if phase in BEFORE_ITEMS:
-        return _refuse("Not in the annotation phase", 403)
-    if write and phase != UserPhase.ANNOTATION:
-        return _refuse("Not in the annotation phase", 403)
+    problem = participant_problem(user_state, write=write)
+    if problem is not None:
+        return problem
 
     try:
         assigned = {str(i) for i in user_state.get_assigned_instance_ids()}
@@ -82,7 +139,17 @@ def item_refusal(user_state, instance_id, *, write: bool = False
         from potato.collab.context import session_covers
         if session_covers(instance_id):
             return None
-    return _refuse("Instance not assigned to user", 403)
+    return ("Instance not assigned to user", 403)
+
+
+def refusal_for(username, instance_id, *, write: bool = False):
+    """:func:`item_refusal` for a username, for code that holds no state."""
+    from potato.user_state_management import get_user_state_manager
+    try:
+        state = get_user_state_manager().get_user_state(username)
+    except Exception:  # noqa: BLE001 - no such user
+        state = None
+    return item_refusal(state, instance_id, write=write)
 
 
 def queue_of(username) -> list:

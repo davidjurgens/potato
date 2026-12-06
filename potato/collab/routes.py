@@ -110,11 +110,9 @@ def _body():
 
 
 def _is_admin() -> bool:
-    try:
-        from potato.server_utils.rbac import Permission, get_rbac_manager
-        return bool(get_rbac_manager().check(Permission.VIEW_ADMIN_DASHBOARD, request, session))
-    except Exception:  # noqa: BLE001 - no RBAC configured
-        return False
+    # A read needs the dashboard permission, a write manage_study.
+    from potato.server_utils.admin_permissions import admin_override_allowed
+    return admin_override_allowed(request, session)
 
 
 def _can_create(manager) -> bool:
@@ -407,6 +405,10 @@ def stream(manager, collab_session):
         try:
             yield f"retry: {cfg.poll_interval_ms}\n\n"
             while time.time() < deadline:
+                # Membership was checked when the stream opened; a member
+                # who leaves (or is removed) stops receiving the session.
+                if not collab_session.is_member(username):
+                    break
                 remaining = max(0.0, deadline - time.time())
                 if manager.wait_for_events(collab_session, cursor, min(remaining, 10.0)):
                     payload = _poll_payload(manager, collab_session, cursor, username)

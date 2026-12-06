@@ -49,6 +49,39 @@ def _current_user() -> str:
     return session.get("username", "")
 
 
+def _participant_required(write=False):
+    """Events quote documents: a participant still on consent or
+    instructions, or one a screener sent away, reaches none. A change also
+    needs the annotation phase."""
+    def deco(f):
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            from potato.flask_server import get_user_state
+            from potato.server_utils.admin_permissions import admin_override_allowed
+            if admin_override_allowed(request, session):
+                return f(*args, **kwargs)
+            from potato.server_utils.item_access import participant_refusal
+            refused = participant_refusal(get_user_state(_current_user()), write=write)
+            if refused is not None:
+                return refused
+            return f(*args, **kwargs)
+        return wrapper
+    return deco
+
+
+def _owner_refusal(owner: str):
+    """Deleting or renaming an event, or removing a citation, is for the
+    person who made it or an admin. Filling slots stays shared: that is how
+    the team builds an event together."""
+    from potato.server_utils.admin_permissions import admin_override_allowed
+    if owner and owner == _current_user():
+        return None
+    if admin_override_allowed(request, session):
+        return None
+    return jsonify({"error": "Only the person who added this, or an admin, "
+                             "can change it"}), 403
+
+
 # ---- config / template -----------------------------------------------------
 @event_registry_bp.route("/api/event_template", methods=["GET"])
 @api_login_required
@@ -68,6 +101,7 @@ def event_template():
 @event_registry_bp.route("/api/events", methods=["GET"])
 @api_login_required
 @_enabled_required
+@_participant_required(write=False)
 def list_events():
     mgr = get_event_registry_manager()
     doc_id = request.args.get("doc_id")
@@ -78,6 +112,7 @@ def list_events():
 @event_registry_bp.route("/api/event/<event_id>", methods=["GET"])
 @api_login_required
 @_enabled_required
+@_participant_required(write=False)
 def get_event(event_id):
     mgr = get_event_registry_manager()
     ev = mgr.get_event(event_id)
@@ -91,6 +126,7 @@ def get_event(event_id):
 @api_login_required
 @same_origin_required
 @_enabled_required
+@_participant_required(write=True)
 def create_event():
     mgr = get_event_registry_manager()
     if not mgr.allow_annotator_create:
@@ -108,6 +144,7 @@ def create_event():
 @api_login_required
 @same_origin_required
 @_enabled_required
+@_participant_required(write=True)
 def update_slot(event_id):
     mgr = get_event_registry_manager()
     data = request.get_json(silent=True) or {}
@@ -131,8 +168,15 @@ def update_slot(event_id):
 @api_login_required
 @same_origin_required
 @_enabled_required
+@_participant_required(write=True)
 def set_title(event_id):
     mgr = get_event_registry_manager()
+    existing = mgr.get_event(event_id)
+    if existing is None:
+        return jsonify({"error": "Event not found"}), 404
+    refused = _owner_refusal(existing.created_by)
+    if refused is not None:
+        return refused
     data = request.get_json(silent=True) or {}
     ev = mgr.set_title(event_id, data.get("title", ""))
     if ev is None:
@@ -144,6 +188,7 @@ def set_title(event_id):
 @api_login_required
 @same_origin_required
 @_enabled_required
+@_participant_required(write=True)
 def set_member(event_id):
     mgr = get_event_registry_manager()
     data = request.get_json(silent=True) or {}
@@ -161,6 +206,7 @@ def set_member(event_id):
 @api_login_required
 @same_origin_required
 @_enabled_required
+@_participant_required(write=True)
 def add_evidence(event_id):
     mgr = get_event_registry_manager()
     data = request.get_json(silent=True) or {}
@@ -186,8 +232,19 @@ def add_evidence(event_id):
 @api_login_required
 @same_origin_required
 @_enabled_required
+@_participant_required(write=True)
 def remove_evidence(event_id, index):
     mgr = get_event_registry_manager()
+    existing = mgr.get_event(event_id)
+    if existing is None:
+        return jsonify({"error": "Event not found"}), 404
+    evidence = getattr(existing, "evidence", None) or []
+    cited_by = (evidence[index].created_by
+                if 0 <= index < len(evidence) else "")
+    if cited_by != _current_user():
+        refused = _owner_refusal(existing.created_by)
+        if refused is not None:
+            return refused
     ev = mgr.remove_evidence(event_id, index)
     if ev is None:
         return jsonify({"error": "Event not found"}), 404
@@ -198,8 +255,15 @@ def remove_evidence(event_id, index):
 @api_login_required
 @same_origin_required
 @_enabled_required
+@_participant_required(write=True)
 def delete_event(event_id):
     mgr = get_event_registry_manager()
+    existing = mgr.get_event(event_id)
+    if existing is None:
+        return jsonify({"error": "Event not found"}), 404
+    refused = _owner_refusal(existing.created_by)
+    if refused is not None:
+        return refused
     ok = mgr.delete_event(event_id)
     if not ok:
         return jsonify({"error": "Event not found"}), 404

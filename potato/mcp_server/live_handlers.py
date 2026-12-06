@@ -1503,28 +1503,12 @@ MCP_REFUSED_EXPORT_OPTIONS = ("corpus_dir", "write_into_corpus", "synonyms", "to
 
 
 def _export_options(options) -> Dict[str, Any]:
-    if options is None:
-        return {}
-    if not isinstance(options, dict):
-        raise Refusal(400, "options must be an object")
-    refused = sorted(k for k in options
-                     if str(k).startswith("_") or k in MCP_REFUSED_EXPORT_OPTIONS)
-    if refused:
-        raise Refusal(400, f"These export options can't be set over MCP: "
-                           f"{', '.join(map(str, refused))}. They name a path "
-                           f"or a credential; run `potato export` on the server "
-                           f"for them.")
-    for key, value in options.items():
-        if isinstance(value, dict) or (isinstance(value, list) and any(
-                isinstance(v, (dict, list)) for v in value)):
-            raise Refusal(400, f"Export option '{key}' must be a value or a "
-                               f"list of values.")
-    name = options.get("filename")
-    if name is not None and (not isinstance(name, str) or not name
-                             or os.path.basename(name) != name
-                             or name in (".", "..")):
-        raise Refusal(400, "filename must be a file name, with no folder.")
-    return dict(options)
+    # Shared with POST /admin/api/export (potato/export/option_safety.py).
+    from potato.export.option_safety import export_options_problem
+    problem = export_options_problem(options, refused=MCP_REFUSED_EXPORT_OPTIONS)
+    if problem:
+        raise Refusal(400, problem.replace("set remotely", "set over MCP"))
+    return dict(options or {})
 
 
 def _scrub_names_in(text: str, ps) -> str:

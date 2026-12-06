@@ -363,13 +363,14 @@ class TestImageURLSSRF:
         from potato.ai.ai_cache import _get_image_data_from_url
         import unittest.mock as mock
 
-        # Mock requests.get to avoid actual network call
-        mock_response = mock.MagicMock()
-        mock_response.content = b"fake_image_data"
-        mock_response.headers = {"content-type": "image/jpeg"}
-        mock_response.raise_for_status = mock.MagicMock()
-
-        with mock.patch("requests.get", return_value=mock_response):
+        # The fetch goes through url_guard (fetch_media_bytes); stub the
+        # network half of it, keep the address check.
+        from potato.server_utils import url_guard
+        with mock.patch.object(url_guard, "resolve_public_addresses",
+                               return_value=[(2, "93.184.216.34")]), \
+                mock.patch.object(url_guard, "fetch_media_bytes",
+                                  return_value=(b"fake_image_data",
+                                                {"content-type": "image/jpeg"})):
             result = _get_image_data_from_url("https://example.com/image.jpg")
             # Should succeed (not blocked by SSRF check)
             assert result is not None

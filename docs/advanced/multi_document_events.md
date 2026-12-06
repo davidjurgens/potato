@@ -171,9 +171,22 @@ document to the annotator on demand. A restrictive `per_annotator_quota` alongsi
 `corpus_map.enabled` will hide documents from the reader; Potato warns about this
 at startup.
 
+Because annotators choose their own documents, the server will not start with
+`corpus_map.enabled` and any setting that `search.annotator_claim` cannot run
+with: an assignment strategy that
+orders or samples items, overlap (more than one annotator per item), attention
+checks, gold standards, ICL verification, adjudication, and a crowdsourcing
+backend. Each of those depends on the server choosing what an annotator sees.
+`max_annotations_per_user` still caps how many documents `goto` adds to a queue.
+The map and its documents are shown only to participants past the consent and
+instruction pages.
+
 ## Concurrency
 
-Events are a shared pool: any annotator can edit any event. Slot edits use
+Events are a shared pool: any annotator can fill in an event's slots, attach
+documents and cite evidence. Deleting or renaming an event is for the
+annotator who created it, or an admin, and a citation can be removed by the
+person who added it, the event's creator, or an admin. Slot edits use
 optimistic locking — if two annotators edit the same event, the second save is
 rejected (HTTP 409) and the form reloads the latest version instead of silently
 overwriting.

@@ -33,7 +33,9 @@ _PROXY_SANDBOX_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modal
 #: Path prefix that carries a proxy token in rewritten URLs.
 _TOKEN_PREFIX = "_pt_"
 _TOKEN_SALT = "potato-web-proxy"
-_TOKEN_MAX_AGE = 12 * 60 * 60
+#: A recording session is short; a token that leaves the page (the proxied
+#: page can read its own URL) stops working within the hour.
+_TOKEN_MAX_AGE = 60 * 60
 
 
 def _token_serializer():
@@ -47,9 +49,13 @@ def _proxy_token() -> str:
     The sandboxed proxied page has an opaque origin, so the browser does not
     send the session cookie (SameSite=Lax) with its image, stylesheet and
     link requests. The token in each rewritten URL stands in for it. The
-    proxied page can read its own URL, so the token names no user.
+    proxied page can read its own URL, so the token carries no username:
+    a digest of it, so a token taken away is tied to the account that
+    leaked it (in the log) rather than to nobody.
     """
-    return _token_serializer().dumps("proxy")
+    import hashlib
+    who = hashlib.sha256(str(session.get("username", "")).encode("utf-8")).hexdigest()[:16]
+    return _token_serializer().dumps("proxy:" + who)
 
 
 def _split_token(url: str):
@@ -59,7 +65,8 @@ def _split_token(url: str):
     token, _, rest = url[len(_TOKEN_PREFIX):].partition("/")
     try:
         from itsdangerous import BadSignature
-        valid = _token_serializer().loads(token, max_age=_TOKEN_MAX_AGE) == "proxy"
+        payload = _token_serializer().loads(token, max_age=_TOKEN_MAX_AGE)
+        valid = isinstance(payload, str) and payload.startswith("proxy:")
     except BadSignature:
         return False, rest
     return valid, rest

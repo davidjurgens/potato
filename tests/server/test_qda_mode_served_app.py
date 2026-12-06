@@ -13,7 +13,7 @@ import pytest
 import requests
 
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import (
+from tests.helpers.test_utils import (signed_in_session, 
     create_test_directory,
     create_test_data_file,
     create_test_config,
@@ -54,13 +54,21 @@ class TestQDAModeEnabledServedApp:
             pytest.fail("Failed to start Flask test server")
         request.cls.server = server
         request.cls.test_dir = test_dir
+        # /qda/* answers only a signed-in session.
+        request.cls.http = signed_in_session(server.base_url)
         yield server
         server.stop()
         cleanup_test_directory(test_dir)
 
+    def test_qda_status_needs_a_session(self):
+        # It named the codebook mode and the server's task directory to anyone.
+        resp = requests.get(f"{self.server.base_url}/qda/status")
+        assert resp.status_code == 401
+        assert "task_dir" not in resp.text
+
     def test_qda_status_reachable_on_served_app(self):
         """Regression: /qda/status must 200 on the real server, not 404."""
-        resp = requests.get(f"{self.server.base_url}/qda/status")
+        resp = self.http.get(f"{self.server.base_url}/qda/status")
         assert resp.status_code == 200
         body = resp.json()
         assert body["enabled"] is True
@@ -69,7 +77,7 @@ class TestQDAModeEnabledServedApp:
 
     def test_qda_codebook_route_200_when_enabled(self):
         """First real /qda/* route behind qda_mode_required: 200 here."""
-        resp = requests.get(f"{self.server.base_url}/qda/codebook")
+        resp = self.http.get(f"{self.server.base_url}/qda/codebook")
         assert resp.status_code == 200
         body = resp.json()
         assert "labels" in body and "tree" in body and "cases" in body
@@ -99,13 +107,15 @@ class TestQDAModeDisabledServedApp:
             pytest.fail("Failed to start Flask test server")
         request.cls.server = server
         request.cls.test_dir = test_dir
+        # /qda/* answers only a signed-in session.
+        request.cls.http = signed_in_session(server.base_url)
         yield server
         server.stop()
         cleanup_test_directory(test_dir)
 
     def test_qda_status_endpoint_exists_but_reports_disabled(self):
         """When QDA Mode is off, /qda/status still exists and reports disabled."""
-        resp = requests.get(f"{self.server.base_url}/qda/status")
+        resp = self.http.get(f"{self.server.base_url}/qda/status")
         assert resp.status_code == 200
         assert resp.json() == {"enabled": False}
 
@@ -113,7 +123,7 @@ class TestQDAModeDisabledServedApp:
         """F5/T3: the first real /qda/* route behind qda_mode_required
         returns 503 (not 404, not 500) on a served app where QDA Mode is
         not enabled — the endpoint exists, the mode just isn't active."""
-        resp = requests.get(f"{self.server.base_url}/qda/codebook")
+        resp = self.http.get(f"{self.server.base_url}/qda/codebook")
         assert resp.status_code == 503
         body = resp.json()
         assert "QDA Mode not enabled" in body["error"]

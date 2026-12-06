@@ -12,7 +12,7 @@ import pytest
 import requests
 
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import TestConfigManager
+from tests.helpers.test_utils import issue_account, TestConfigManager
 
 SCHEMES = [{"name": "s", "annotation_type": "radio", "description": "d", "labels": ["a", "b"]}]
 
@@ -134,6 +134,8 @@ class TestDashboardViewerCannotTakeOverAccounts:
             srv = FlaskTestServer(port=9802, config_file=tc.config_path)
             assert srv.start()
             for u in ("vic", "adj"):
+                # vic holds a role, so the name is issued, not registered.
+                issue_account(u, u + "pw")
                 requests.post(srv.base_url + "/register", data={"email": u, "pass": u + "pw"})
             vic = requests.Session()
             vic.post(srv.base_url + "/auth", data={"email": "vic", "pass": "vicpw"})

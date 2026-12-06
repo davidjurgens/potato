@@ -363,6 +363,21 @@ class CollabManager:
         if session.source == "config" and username not in session.members and not (
                 admin and role == OBSERVER):
             raise CollabError("This team's members are set by the study", 403)
+        if not admin and username not in session.members:
+            # A session shows its items to every member: a participant still
+            # on the consent page, or one a screener sent away, has not
+            # reached any.
+            from potato.server_utils.item_access import participant_problem
+            from potato.user_state_management import get_user_state_manager
+            try:
+                state = get_user_state_manager().get_user_state(username)
+            except Exception:  # noqa: BLE001 - no user state manager
+                state = None
+            # No state at all is a caller below the routes (a signed-in user
+            # always has one); there is no phase to check.
+            problem = participant_problem(state) if state is not None else None
+            if problem is not None:
+                raise CollabError(*problem)
         member = session.members.get(username)
         if member is not None and member.active:
             return

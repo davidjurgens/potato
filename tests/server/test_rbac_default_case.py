@@ -23,7 +23,7 @@ import pytest
 import requests
 
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import TestConfigManager
+from tests.helpers.test_utils import issue_account, TestConfigManager
 
 
 ADMIN_KEY = "default-case-key-999"
@@ -50,6 +50,7 @@ QUOTA_ONLY = {"user_roles": {"nate@example.com": "novice"}}
 
 def _login(base_url, username):
     s = requests.Session()
+    issue_account(username, "pass")
     s.post(f"{base_url}/register", data={"email": username, "pass": "pass"})
     s.post(f"{base_url}/auth", data={"email": username, "pass": "pass"})
     return s

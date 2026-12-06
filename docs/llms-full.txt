@@ -6222,7 +6222,7 @@ debug: false  # Debug mode. Requests from this machine also skip admin authentic
 
 ```yaml
 session_cookie_samesite: Lax   # Lax, Strict or None
-session_cookie_secure: false   # true once the server is reached over HTTPS
+session_cookie_secure: true    # unset: Secure whenever the request came over HTTPS
 ```
 
 The session cookie is `SameSite=Lax` by default, so the browser does not send
@@ -6232,6 +6232,41 @@ because the platform shows the task inside its own page and a Lax cookie is not
 sent from inside another site's frame. If the task runs in a frame and sessions
 are lost, set `session_cookie_samesite: None` with `session_cookie_secure: true`
 and serve over HTTPS.
+
+Left unset, `session_cookie_secure` marks the cookie Secure on every response
+to a request that arrived over HTTPS, directly or through a proxy that
+`POTATO_PROXY_FIX` trusts. Set it to `false` only to turn that off.
+
+Whatever the cookie settings, the server answers 403 to a POST, PUT, PATCH or DELETE
+that carries the session cookie and names another site in `Origin` or
+`Referer`. Requests that authenticate with `X-API-Key`, `Authorization` or
+`X-Agent-Token` are not checked, since a page on another site cannot set those
+headers. Behind a reverse proxy, only the host names are compared, so a proxy
+that terminates TLS without `POTATO_PROXY_FIX` still works.
+
+Logging out, or changing a password, ends every session the user has, not only
+the one in the browser that asked. A copy of the cookie taken earlier stops
+working.
+
+### Request limits
+
+```yaml
+max_request_mb: 64             # largest request body, in MB
+ai_requests_per_minute: 120    # AI calls one user's page may make; 0 = no limit
+```
+
+`max_request_mb` caps every request body. The experiment runtime routes, which
+take a whole run's data, have their own larger ceiling.
+
+`ai_requests_per_minute` limits the AI hints, option highlights, critique,
+chat, prelabels and Boundary Lab probes that one signed-in user can trigger,
+plus waveform generation and think-aloud transcription. Over the limit the
+server answers 429 with `Retry-After`. `ai_budget.cap_usd` applies only to
+admin batch runs, so this is the limit on annotator-triggered spend.
+
+After 10 failed sign-ins for one username, or 50 from one address, within 15
+minutes, further attempts get a 429 until the oldest failure is 15 minutes old.
+Wrong admin keys on `/admin` are counted the same way.
 
 ### Admin Dashboard Authentication
 
@@ -7281,7 +7316,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `data_files` | Yes | array |  | Input data files. JSON, JSONL, CSV and TSV are all accepted; JSON may be either an array of objects or one object per line |  |
 | `data_sources` |  | array |  | Remote or live inputs (url, s3, huggingface, google_sheets, database, google_drive, dropbox, file), optionally polled for new rows |  |
 | `item_store` |  | object |  | Where item payloads live. `backend` is memory (the default) or paged; paged writes to `path` -- .item_cache.sqlite under the output directory when unset -- and keeps `cache_size` items resident. An unknown backend warns and falls back to memory rather than refusing to start | `backend`, `cache_size`, `path` |
-| `media_directory` |  | string | `media` | Directory served at /media/, so data files can reference local images, audio and video by relative path instead of an external URL |  |
+| `media_directory` |  | string | `media` | Directory served at /media/ to signed-in users, so data files can reference local images, audio and video by relative path instead of an external URL |  |
 | `partial_loading` |  | object |  | Load items lazily rather than reading every file at startup |  |
 | `watch_data_directory` |  | boolean | `False` | Rescan data_directory while the server runs and pick up new files |  |
 | `watch_poll_interval` |  | number | `5.0` | Seconds between rescans when watch_data_directory is on |  |
@@ -7314,11 +7349,13 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
+| `ai_requests_per_minute` |  | integer | `120` | AI requests one signed-in user's page may make per minute (hints, option highlights, critique, chat, prelabels, Boundary Lab probes, waveforms, think-aloud transcription). 0 turns the limit off |  |
 | `base_html_template` |  | string |  | Ignored. Every page renders through the built-in base_template_v2.html, so nothing reads this key -- `potato validate` reports it |  |
 | `credentials` |  | object |  | How credentials in the config are resolved before use | `env_file`, `env_substitution` |
 | `customjs` |  | boolean |  | Ignored. It added a script tag for the old node/ package, which no page includes since every page moved to base_template_v2.html -- `potato validate` reports it |  |
 | `customjs_hostname` |  | string |  | Ignored, like `customjs` -- `potato validate` reports it |  |
 | `host` |  | string | `localhost` | Interface to bind. 0.0.0.0 exposes the server beyond localhost |  |
+| `max_request_mb` |  | number | `64` | Largest request body the server accepts, in MB. The experiment runtime routes keep their own larger ceiling |  |
 | `persist_sessions` |  | boolean | `False` | Keep annotator sessions across a server restart |  |
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |
 | `server` |  | object |  | Nested port/host/debug block, an alternative to the top-level keys | `debug`, `host`, `port` |
@@ -7539,7 +7576,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `random_seed` |  | integer |  | Seed for assignment shuffling, so an ordering can be reproduced |  |
 | `scheme_sets` |  | object |  | Named, reusable lists of annotation schemes. A batch_assignment group names one in its `schemes` key to give that cohort its own questions |  |
 | `sessions` |  | object |  | Group items into sessions by session_id or thread_id and score the whole session at /sessions. Schemes opt in with `session_level: true` | `attributes`, `enabled`, `key` |
-| `solo_mode` |  | object |  | Single-coder loop. An LLM labels the corpus, you review where it is least sure, and the prompt is refined from your corrections | `batches`, `cache`, `confidence_routing`, `confusion_analysis`, `edge_case_rules`, `embedding`, `enabled`, `gold`, `instance_selection`, `jury`, `labeling_functions`, `labeling_models`, `prompt_optimization`, `refinement_loop`, `revision_models`, `state_dir`, `suggestions`, `thresholds`, `uncertainty` |
+| `solo_mode` |  | object |  | Single-coder loop. An LLM labels the corpus, you review where it is least sure, and the prompt is refined from your corrections | `batches`, `cache`, `confidence_routing`, `confusion_analysis`, `edge_case_rules`, `embedding`, `enabled`, `gold`, `instance_selection`, `jury`, `labeling_functions`, `labeling_models`, `owner`, `prompt_optimization`, `refinement_loop`, `revision_models`, `state_dir`, `suggestions`, `thresholds`, `uncertainty` |
 
 ## Annotation Types
 
@@ -23389,7 +23426,7 @@ Three routes, registered alongside the other media routes:
 |---|---|
 | `GET /media/tiles/<path>.dzi` | The DZI descriptor. `?format=json` returns the same geometry as JSON. |
 | `GET /media/tiles/<path>_files/<level>/<col>_<row>.jpg` | One tile. |
-| `GET /media/iiif/<path>/info.json` and `/<region>/<size>/<rotation>/<quality>.<fmt>` | The same pyramid over the IIIF Image API 3.0, for Mirador and other IIIF clients. |
+| `GET /media/iiif/<path>/info.json` and `/<region>/<size>/<rotation>/<quality>.<fmt>` | The same pyramid over the IIIF Image API 3.0, for Mirador and other IIIF clients. Like every `/media/` route it needs a signed-in session, so a viewer must run on a page served by Potato. |
 
 ### Levels are built whole, and lazily
 
@@ -33859,7 +33896,8 @@ passing quietly.
    stands: answering the same check again does not change it. An answer changed
    before any verdict was shown (a misclick corrected on the same page) still
    counts
-9. Moving past a check without answering it fails it
+9. Moving past a check without answering it fails it, whether with Next, a jump
+   to a later item, or jump-to-unannotated
 10. A blocked annotator gets no more items. Reloading the annotation page ends
     their task, and further saves are refused with HTTP 403. On a crowd
     platform the end page carries the platform's failure code; elsewhere it
@@ -33867,6 +33905,11 @@ passing quietly.
 
 Consent, instruction and survey pages are never graded as attention checks or
 gold items, and their answers are not considered for auto-promotion.
+
+The save response says nothing about a check unless the page shows something:
+a warning or a block, or gold feedback in a study that turned feedback on.
+A response that named the check and its verdict would let a worker find every
+check in the browser's developer tools and change an answer until it passed.
 
 Attention-check and gold results are written to
 `<output_annotation_dir>/quality_control_results.json` as they are recorded, and
@@ -41446,11 +41489,14 @@ Sessions are stored as *cases* in the universal cases store, under a separate
 
 Log in and open `/sessions`:
 
-- **Queue** (left): every detected session with trace count and your
-  per-session progress (`2/3 scored`).
-- **Detail** (right): the session-level questions, live cross-annotator
-  aggregates (mean for numeric schemes, value counts for categorical ones),
-  and the member traces with previews.
+- **Queue** (left): every session that holds one of your assigned traces,
+  with its trace count and your per-session progress (`2/3 scored`). An admin
+  sees every session.
+- **Detail** (right): the session-level questions, cross-annotator
+  aggregates (mean for numeric schemes, value counts for categorical ones)
+  once you have scored the session, and the member traces with previews of
+  the ones assigned to you. Showing other annotators' scores before yours
+  would anchor your answer.
 
 Scores save immediately on interaction; clicking a selected chip again clears
 it. Each annotator scores independently — one row per
@@ -42782,6 +42828,32 @@ solo_mode:
     find_smallest_model: true
     target_accuracy: 0.85
 ```
+
+### Who can use solo mode
+
+Solo mode is one person's study. Its pages and API serve:
+
+- an admin: the admin key, an RBAC role, or loopback debug;
+- the account named in `solo_mode.owner`;
+- with no `owner` set, a signed-in request from the machine the server runs
+  on, which is how solo mode runs on a laptop.
+
+Anyone else gets a 403. The routes rewrite the prompt, start labeling runs
+that spend the LLM budget, read the gold set, and record answers the loop
+treats as ground truth, and with open registration any signed-in account means
+anyone who finds the server.
+
+To run solo mode on a server other people can reach, name the owner:
+
+```yaml
+solo_mode:
+  enabled: true
+  owner: researcher@example.org
+```
+
+The owner's name is reserved, so it cannot be registered from the sign-up
+page. Issue the account with `POST /admin/create_reset_token`, as described in
+[Roles & Permissions](../auth-users/roles_and_permissions.md#accounts-for-names-that-hold-a-role).
 
 ## Workflow Phases
 
@@ -49642,6 +49714,13 @@ A run's parameters come from three places, each overriding the one before:
 2. `model_training.trainer_params.<trainer>` in the config;
 3. the run's own `params`: the **Parameters** field on the Training page, the
    `params` of an API run, or `auto_retrain.params`.
+
+A run started from the Training page or the API cannot set where a trainer
+connects or which secret it sends: a parameter named `url`, `endpoint`,
+`base_url`, `host`, or ending in `_url` or `_env`, must match the value in
+`model_training.trainer_params.<trainer>`, or the run is refused. Without
+this, a role with `manage_study` could point a bridge trainer at its own host
+and name any variable in the server's environment as the key.
 
 ```yaml
 model_training:
@@ -58665,6 +58744,10 @@ included, through `GET /admin/api/memo_issues`, but it cannot list memos.
 - A reply takes its thread's visibility, and follows it if the first note's
   visibility changes: anyone who can read the first note can read and reply
   to the whole thread.
+- A participant reads and writes memos only on items in their own queue (or a
+  live session's), as with the item itself. Their issue list holds issues on
+  their own items and issues they raised or were assigned. Adjudicators and
+  admins reach every item.
 
 ### Team threads
 
@@ -59364,9 +59447,22 @@ document to the annotator on demand. A restrictive `per_annotator_quota` alongsi
 `corpus_map.enabled` will hide documents from the reader; Potato warns about this
 at startup.
 
+Because annotators choose their own documents, the server will not start with
+`corpus_map.enabled` and any setting that `search.annotator_claim` cannot run
+with: an assignment strategy that
+orders or samples items, overlap (more than one annotator per item), attention
+checks, gold standards, ICL verification, adjudication, and a crowdsourcing
+backend. Each of those depends on the server choosing what an annotator sees.
+`max_annotations_per_user` still caps how many documents `goto` adds to a queue.
+The map and its documents are shown only to participants past the consent and
+instruction pages.
+
 ## Concurrency
 
-Events are a shared pool: any annotator can edit any event. Slot edits use
+Events are a shared pool: any annotator can fill in an event's slots, attach
+documents and cite evidence. Deleting or renaming an event is for the
+annotator who created it, or an admin, and a citation can be removed by the
+person who added it, the event's creator, or an admin. Slot edits use
 optimistic locking — if two annotators edit the same event, the second save is
 rejected (HTTP 409) and the form reloads the latest version instead of silently
 overwriting.
@@ -59511,7 +59607,9 @@ There are two ways to form a session:
   first *N* of that person's queue. Anyone who joins a lobby session can read
   and answer its items, so with `who_can_create: any` a participant who opens
   a session shares their items with whoever joins. For a blinded study, set
-  `who_can_create: admin` or use configured teams.
+  `who_can_create: admin` or use configured teams. A participant still on the
+  consent or instruction pages, or one a screener or the training phase sent
+  away, cannot join.
 
 `items` for a configured team takes a list of ids, `{count: N}` for the first
 *N* items of the dataset, or `{group: name}` for the items of a
@@ -59903,6 +60001,12 @@ revealed item is written into their regular annotation state when the host
 advances, so room work counts as real annotations and flows into every existing
 export path.
 
+A vote is written only where the member could have saved that answer
+themselves: in a room an admin created, for any member in the annotation phase;
+in a room a participant created, only on items in the member's own queue.
+Otherwise joining someone else's room would be a way to answer, and be counted
+on, items outside your queue. The vote still counts in the room and its export.
+
 Each of those answers records the room it came from. A room answer is not an
 independent one: the member saw everyone else's label at the reveal and may
 have changed their own afterwards, so agreement computed across two members of
@@ -59944,9 +60048,11 @@ carry it under `_room`.
 | Endpoint | Method | Who |
 |----------|--------|-----|
 | `/rooms` / `/rooms/<code>` | GET | logged-in (pages) |
-| `/rooms/api/list`, `/rooms/api/disagreements` | GET | logged-in |
+| `/rooms/api/list` | GET | logged-in |
+| `/rooms/api/disagreements` | GET | admin: every disputed item, with each annotator's label. A participant: only disputed items in their own queue that they have answered |
 | `/rooms/api/create` | POST | per `who_can_create`. For someone who is not an admin, the room's items (named, sampled, or a huddle's disagreements) come only from that person's assigned items |
-| `/rooms/api/<code>/join`, `/leave`, `/vote`, `/message`, `/presence` | POST | members |
+| `/rooms/api/<code>/join` | POST | logged-in, past the consent and instruction pages, and not sent away by a screener or the training phase |
+| `/leave`, `/vote`, `/message`, `/presence` | POST | members |
 | `/rooms/api/<code>/state`, `/events?since=N` | GET | members |
 | `/rooms/api/<code>/reveal`, `/advance`, `/close` | POST | host |
 | `/rooms/api/<code>/export` | GET | host or admin |
@@ -61647,7 +61753,39 @@ shared `admin_api_key` bypasses all checks. So does `debug: true`, but only for
 requests from the machine the server runs on: every request when it is bound to
 a loopback address (`127.0.0.1`, `localhost`), and on `0.0.0.0` a request that
 arrives over loopback with no proxy forwarding header. Requests from other
-machines, or through a proxy, still need the admin key.
+machines, or through a proxy, still need the admin key. A debug request must
+also be addressed to `localhost`, `127.0.0.1` or `[::1]`, and a write must come
+from the server's own page. Without those two rules, a web page the developer
+visited could reach a debug server on their machine through their browser.
+
+### Accounts for names that hold a role
+
+A role is attached to a username, so a name that the config gives more than
+the `annotator` role is reserved: through `rbac.user_role_assignments`,
+`adjudication.adjudicator_users`, a `user_roles` entry that names a role, or
+`solo_mode.owner`. Nobody can create that account themselves: `/register`,
+sign-in without a password, and crowd study links all refuse the name.
+Otherwise whoever registered the name first would hold the role. A name given
+only the `annotator` role registers as any participant does.
+
+An identity provider (OAuth, SAML, LDAP) vouches for the names it signs in, so
+a reserved name can still arrive that way. Give roles to provider identities
+only when the provider controls the name, for example an email address it has
+verified.
+
+The administrator issues the account instead:
+
+```bash
+curl -X POST https://your-server/admin/create_reset_token \
+  -H "X-API-Key: $POTATO_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "carol@example.com"}'
+```
+
+For a reserved name that has no account yet, this creates the account and
+returns a link. The person opens the link and sets their password. On a study
+with `require_password: false`, a reserved name still signs in with its
+password, and the sign-in form asks for one.
 
 ## How it's enforced
 
@@ -61663,6 +61801,10 @@ duplicated `admin_required` decorators across the codebase. This means:
   in the table needs `manage_study`. An admin route is one under `/admin`, or
   one guarded by `view_admin_dashboard` wherever it is mounted (`/datasets`,
   `/solo`, `/judge_calibration` and the other feature dashboards).
+- Some participant routes let an admin act on things that are not theirs: a
+  collaborative session or room over any items, or another user's live agent
+  session. On those routes a read needs `view_admin_dashboard` and a write
+  needs `manage_study`.
 - A logged-in user with an admin-capable role reaches admin endpoints **without**
   needing the shared key.
 - Requests with a valid shared key always pass, and so do requests to a debug
@@ -61672,7 +61814,9 @@ duplicated `admin_required` decorators across the codebase. This means:
 
 - No `rbac` block → unchanged behavior (shared key + `adjudicator_users` only).
 - `user_roles` with non-role labels → still purely workload-quota labels.
-- `adjudicator_users` → still authorizes adjudication.
+- `adjudicator_users` → still authorizes adjudication. The names on it are
+  now reserved, so an adjudicator who has not registered yet needs an account
+  issued with `POST /admin/create_reset_token` (see above).
 
 ## Related
 
@@ -61741,6 +61885,15 @@ The command:
 2. Prompts for the username (if not provided via `--username`)
 3. Prompts for the new password (with confirmation)
 4. Updates the password hash and saves to disk
+
+For a name the config gives a role (`rbac.user_role_assignments`,
+`adjudication.adjudicator_users`, a `user_roles` entry that names a role, or
+`solo_mode.owner`) that has no account yet, the command creates the account.
+Those names cannot be registered from the sign-in page. See
+[Roles & Permissions](roles_and_permissions.md#accounts-for-names-that-hold-a-role).
+
+Changing a password, here or through either reset route below, signs the user
+out everywhere: sessions started with the old password stop working.
 
 ### Admin API Reset
 
@@ -64163,9 +64316,18 @@ adjudication:
 
 ### Step 3: Create Adjudicator Accounts
 
-Adjudicator usernames listed in `adjudicator_users` are standard user accounts. They log in through the same login page as regular annotators. The system checks the username against the `adjudicator_users` list to grant access to the `/adjudicate` route.
+Adjudicators sign in on the same login page as annotators, and the server checks the username against `adjudicator_users` to let them into `/adjudicate`.
 
-If your project uses password authentication, adjudicators need valid credentials. If it uses standard (passwordless) login, they simply enter their username.
+The names on `adjudicator_users` are reserved. An adjudicator cannot register their own account, because whoever registered the name first would get the role. You issue each account instead:
+
+```bash
+curl -X POST http://localhost:8000/admin/create_reset_token \
+  -H "X-API-Key: $POTATO_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "expert_1"}'
+```
+
+Send the adjudicator the `reset_link` from the response. They open it and set a password. They sign in with that password even on a study with `require_password: false`. On the server itself, `potato reset-password config.yaml --username expert_1` creates the account and sets its password in one step. See [Roles & Permissions](../auth-users/roles_and_permissions.md#accounts-for-names-that-hold-a-role).
 
 ### Step 4: Run Annotations
 
@@ -64443,7 +64605,7 @@ Then:
 
 1. Open `http://localhost:8000` in your browser.
 2. Log in as `user_1`, `user_2`, or `user_3` to view or add annotations.
-3. Log in as `adjudicator` to access the adjudication interface at `http://localhost:8000/adjudicate`.
+3. Create the adjudicator's account once, since the name is reserved: `python potato/flask_server.py reset-password examples/advanced/adjudication/config.yaml --username adjudicator`. Then log in as `adjudicator` with that password to reach the adjudication interface at `http://localhost:8000/adjudicate`.
 
 The example config has `show_all_items: true` so all items with sufficient annotations appear in the queue, including those with unanimous agreement.
 
@@ -72637,6 +72799,30 @@ the [simulator](../tools/simulator.md) against the study or to give a
 researcher a password account on it. A link never signs in to an account that
 has a password.
 
+The platform shows your task inside its own page, and a browser does not send
+the session cookie into a frame from another site unless the cookie says it
+may. Serve the study over HTTPS and set:
+
+```yaml
+session_cookie_samesite: None
+session_cookie_secure: true
+```
+
+Without these, a worker's session is lost inside the frame. Cross-site
+requests that ride the cookie are still refused by the server's origin check
+(see [Configuration](../configuration/configuration.md)).
+
+A worker id is not a secret: it appears in the worker's profile, in messages,
+and in the platform's exports. So the account is bound to the session id the
+platform puts in the first link it arrives with (`SESSION_ID` on Prolific,
+`assignmentId` on MTurk). A later link with the same worker id and a different
+session id, or none, is refused rather than signing in as that worker. A
+worker returning through their own link carries the same session id and signs
+in as before. A link that has no session id parameter gets no binding.
+
+A name the config gives a role (an admin, an adjudicator, a solo-mode owner)
+is never signed in by a link.
+
 If the study also offers SSO, an SSO sign-in creates an account named by
 `user_identity_field`, and a link will not sign in to that account either.
 Use a field the identity provider controls, such as `email`, so nobody can
@@ -73547,7 +73733,10 @@ This activates `POST /webhooks/prolific`. There is no session auth on the
 endpoint — every delivery is verified with HMAC-SHA256 over
 `timestamp + body` against your secret (`X-Prolific-Request-Signature` /
 `X-Prolific-Request-Timestamp`), and deliveries are deduplicated by
-`X-Event-Id` (Prolific retries up to 13 times over 48 hours).
+`X-Event-Id` (Prolific retries up to 13 times over 48 hours) and by signature.
+`X-Event-Id` is not signed, so the signature check is what stops a captured
+delivery from being sent again under a new id. A delivery whose signed
+timestamp is more than 49 hours old is refused with 401.
 
 ## Subscribing
 
@@ -79396,7 +79585,7 @@ Validates a task `config.yaml` before you ever start the server. It is generated
 from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
-It currently covers **185 top-level config keys**, **85 annotation types**, and
+It currently covers **187 top-level config keys**, **85 annotation types**, and
 **31 display types**.
 
 ### Editor validation

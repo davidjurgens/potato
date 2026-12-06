@@ -199,17 +199,16 @@ class BaseVisualAIEndpoint(BaseAIEndpoint, ABC):
             AIEndpointRequestError: If the download fails
         """
         try:
-            import requests
+            from potato.server_utils.url_guard import fetch_media_bytes
 
-            response = requests.get(url, timeout=timeout)
-            response.raise_for_status()
+            body, headers = fetch_media_bytes(url, timeout=timeout)
 
             # Get MIME type from content-type header
-            content_type = response.headers.get("Content-Type", "image/jpeg")
+            content_type = headers.get("Content-Type", "image/jpeg")
             if ";" in content_type:
                 content_type = content_type.split(";")[0].strip()
 
-            encoded = base64.b64encode(response.content).decode("utf-8")
+            encoded = base64.b64encode(body).decode("utf-8")
 
             # Try to get dimensions
             width, height = None, None
@@ -296,10 +295,9 @@ class BaseVisualAIEndpoint(BaseAIEndpoint, ABC):
         try:
             # If URL, download to temp file
             if video_path_or_url.startswith(("http://", "https://")):
-                import requests
+                from potato.server_utils.url_guard import fetch_media_bytes
 
-                response = requests.get(video_path_or_url, stream=True, timeout=60)
-                response.raise_for_status()
+                body, _headers = fetch_media_bytes(video_path_or_url, timeout=60)
 
                 # Create temp file with appropriate extension
                 suffix = ".mp4"
@@ -307,8 +305,7 @@ class BaseVisualAIEndpoint(BaseAIEndpoint, ABC):
                     suffix = "." + video_path_or_url.split(".")[-1].split("?")[0]
 
                 temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
-                for chunk in response.iter_content(chunk_size=8192):
-                    temp_file.write(chunk)
+                temp_file.write(body)
                 temp_file.close()
                 video_path = temp_file.name
 
@@ -402,18 +399,16 @@ class BaseVisualAIEndpoint(BaseAIEndpoint, ABC):
         try:
             # If URL, download to temp file
             if video_path_or_url.startswith(("http://", "https://")):
-                import requests
+                from potato.server_utils.url_guard import fetch_media_bytes
 
-                response = requests.get(video_path_or_url, stream=True, timeout=60)
-                response.raise_for_status()
+                body, _headers = fetch_media_bytes(video_path_or_url, timeout=60)
 
                 suffix = ".mp4"
                 if "." in video_path_or_url.split("/")[-1]:
                     suffix = "." + video_path_or_url.split(".")[-1].split("?")[0]
 
                 temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
-                for chunk in response.iter_content(chunk_size=8192):
-                    temp_file.write(chunk)
+                temp_file.write(body)
                 temp_file.close()
                 video_path = temp_file.name
 
@@ -478,9 +473,8 @@ class BaseVisualAIEndpoint(BaseAIEndpoint, ABC):
                 img_bytes = base64.b64decode(image_data.data)
             else:
                 # URL - need to download first
-                import requests
-                response = requests.get(image_data.data, timeout=30)
-                img_bytes = response.content
+                from potato.server_utils.url_guard import fetch_media_bytes
+                img_bytes, _headers = fetch_media_bytes(image_data.data, timeout=30)
 
             img = Image.open(io.BytesIO(img_bytes))
             width, height = img.size

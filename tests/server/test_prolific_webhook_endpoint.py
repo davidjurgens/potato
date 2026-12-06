@@ -95,9 +95,11 @@ class TestProlificWebhookEndpoint:
         time.sleep(0.5)
         cleanup_test_directory(test_dir)
 
-    def _post_event(self, server, payload, event_id=None, valid_signature=True):
+    def _post_event(self, server, payload, event_id=None, valid_signature=True,
+                    timestamp=None):
         body = json.dumps(payload).encode()
-        timestamp = "1752700000"
+        # Now: a delivery older than Prolific's 48-hour retry window is refused.
+        timestamp = timestamp or str(int(time.time()))
         headers = {
             "Content-Type": "application/json",
             "X-Prolific-Request-Timestamp": timestamp,
@@ -108,6 +110,22 @@ class TestProlificWebhookEndpoint:
             headers["X-Event-Id"] = event_id
         return requests.post(f"{server.base_url}/webhooks/prolific",
                              data=body, headers=headers, timeout=5)
+
+    def test_a_replayed_delivery_is_refused(self, webhook_server):
+        # X-Event-Id is not signed: a captured delivery sent again with a new
+        # one was processed again. The signature is per delivery.
+        payload = {"event_type": "study.status.change", "status": "PAUSED"}
+        ts = str(int(time.time()))
+        first = self._post_event(webhook_server, payload, event_id="replay-1", timestamp=ts)
+        assert first.status_code == 200 and first.json().get("status") == "ok"
+        again = self._post_event(webhook_server, payload, event_id="replay-2", timestamp=ts)
+        assert again.json().get("status") == "duplicate"
+
+    def test_a_stale_delivery_is_refused(self, webhook_server):
+        response = self._post_event(
+            webhook_server, {"event_type": "study.status.change", "status": "PAUSED"},
+            timestamp=str(int(time.time()) - 72 * 3600))
+        assert response.status_code == 401
 
     def test_unsigned_delivery_rejected(self, webhook_server):
         response = self._post_event(

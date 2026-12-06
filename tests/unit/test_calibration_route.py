@@ -223,14 +223,27 @@ class TestBehaviour:
         assert c.get("/api/calibration?instance_id=scene_1").status_code == 400
 
     def test_a_custom_field_name_is_honoured(self, client):
+        from potato import routes as potato_routes
         c, _media, items = client
         items["scene_1"] = {"id": "scene_1", "rig": {"cameras": [{
             "intrinsics": {"fx": 1, "fy": 1, "cx": 0, "cy": 0}}]}}
 
-        assert c.get("/api/calibration?instance_id=scene_1"
-                     ).get_json()["cameras"] == []
-        assert len(c.get("/api/calibration?instance_id=scene_1&field=rig"
-                         ).get_json()["cameras"]) == 1
+        with patch.dict(potato_routes.config, {"annotation_schemes": [
+                {"name": "boxes", "annotation_type": "spatial_annotation",
+                 "calibration_field": "rig"}]}):
+            assert c.get("/api/calibration?instance_id=scene_1"
+                         ).get_json()["cameras"] == []
+            assert len(c.get("/api/calibration?instance_id=scene_1&field=rig"
+                             ).get_json()["cameras"]) == 1
+
+    def test_a_field_the_config_does_not_name_is_refused_unread(self, client):
+        # Any field's value came back in the parse error, so this route
+        # read the answer fields stripped from the page.
+        c, _media, items = client
+        items["scene_1"] = {"id": "scene_1", "cloze_answer": "SECRETWORD"}
+        resp = c.get("/api/calibration?instance_id=scene_1&field=cloze_answer")
+        assert resp.status_code == 400
+        assert "SECRETWORD" not in resp.get_data(as_text=True)
 
     def test_an_unknown_instance_does_not_500(self, client):
         c, _media, _items = client

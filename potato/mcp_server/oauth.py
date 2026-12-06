@@ -209,8 +209,9 @@ def admin_identity() -> Optional[str]:
     """
     from potato.server_utils.admin_key import get_admin_api_key
 
+    from potato.server_utils.admin_key import session_admin_key
     expected = get_admin_api_key(_config())
-    presented = session.get("admin_api_key")
+    presented = session_admin_key(session, _config())
     if expected and presented and _same(presented, expected):
         return "admin-key"
     username = session.get("username")
@@ -542,7 +543,8 @@ def authorize():
         presented = request.form.get("admin_key") or ""
         if expected and _same(presented, expected):
             _SIGN_IN_FAILURES.pop(who, None)
-            session["admin_api_key"] = presented
+            from potato.server_utils.admin_key import remember_admin_key
+            remember_admin_key(session, presented)
         else:
             _note_sign_in_failure(who)
             _audit("oauth_admin_key_refused", remote=who)

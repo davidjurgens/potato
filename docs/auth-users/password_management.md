@@ -52,6 +52,15 @@ The command:
 3. Prompts for the new password (with confirmation)
 4. Updates the password hash and saves to disk
 
+For a name the config gives a role (`rbac.user_role_assignments`,
+`adjudication.adjudicator_users`, a `user_roles` entry that names a role, or
+`solo_mode.owner`) that has no account yet, the command creates the account.
+Those names cannot be registered from the sign-in page. See
+[Roles & Permissions](roles_and_permissions.md#accounts-for-names-that-hold-a-role).
+
+Changing a password, here or through either reset route below, signs the user
+out everywhere: sessions started with the old password stop working.
+
 ### Admin API Reset
 
 Reset a password programmatically via the admin REST API:

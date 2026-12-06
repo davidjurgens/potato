@@ -53,7 +53,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `data_files` | Yes | array |  | Input data files. JSON, JSONL, CSV and TSV are all accepted; JSON may be either an array of objects or one object per line |  |
 | `data_sources` |  | array |  | Remote or live inputs (url, s3, huggingface, google_sheets, database, google_drive, dropbox, file), optionally polled for new rows |  |
 | `item_store` |  | object |  | Where item payloads live. `backend` is memory (the default) or paged; paged writes to `path` -- .item_cache.sqlite under the output directory when unset -- and keeps `cache_size` items resident. An unknown backend warns and falls back to memory rather than refusing to start | `backend`, `cache_size`, `path` |
-| `media_directory` |  | string | `media` | Directory served at /media/, so data files can reference local images, audio and video by relative path instead of an external URL |  |
+| `media_directory` |  | string | `media` | Directory served at /media/ to signed-in users, so data files can reference local images, audio and video by relative path instead of an external URL |  |
 | `partial_loading` |  | object |  | Load items lazily rather than reading every file at startup |  |
 | `watch_data_directory` |  | boolean | `False` | Rescan data_directory while the server runs and pick up new files |  |
 | `watch_poll_interval` |  | number | `5.0` | Seconds between rescans when watch_data_directory is on |  |
@@ -86,11 +86,13 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
+| `ai_requests_per_minute` |  | integer | `120` | AI requests one signed-in user's page may make per minute (hints, option highlights, critique, chat, prelabels, Boundary Lab probes, waveforms, think-aloud transcription). 0 turns the limit off |  |
 | `base_html_template` |  | string |  | Ignored. Every page renders through the built-in base_template_v2.html, so nothing reads this key -- `potato validate` reports it |  |
 | `credentials` |  | object |  | How credentials in the config are resolved before use | `env_file`, `env_substitution` |
 | `customjs` |  | boolean |  | Ignored. It added a script tag for the old node/ package, which no page includes since every page moved to base_template_v2.html -- `potato validate` reports it |  |
 | `customjs_hostname` |  | string |  | Ignored, like `customjs` -- `potato validate` reports it |  |
 | `host` |  | string | `localhost` | Interface to bind. 0.0.0.0 exposes the server beyond localhost |  |
+| `max_request_mb` |  | number | `64` | Largest request body the server accepts, in MB. The experiment runtime routes keep their own larger ceiling |  |
 | `persist_sessions` |  | boolean | `False` | Keep annotator sessions across a server restart |  |
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |
 | `server` |  | object |  | Nested port/host/debug block, an alternative to the top-level keys | `debug`, `host`, `port` |
@@ -311,7 +313,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `random_seed` |  | integer |  | Seed for assignment shuffling, so an ordering can be reproduced |  |
 | `scheme_sets` |  | object |  | Named, reusable lists of annotation schemes. A batch_assignment group names one in its `schemes` key to give that cohort its own questions |  |
 | `sessions` |  | object |  | Group items into sessions by session_id or thread_id and score the whole session at /sessions. Schemes opt in with `session_level: true` | `attributes`, `enabled`, `key` |
-| `solo_mode` |  | object |  | Single-coder loop. An LLM labels the corpus, you review where it is least sure, and the prompt is refined from your corrections | `batches`, `cache`, `confidence_routing`, `confusion_analysis`, `edge_case_rules`, `embedding`, `enabled`, `gold`, `instance_selection`, `jury`, `labeling_functions`, `labeling_models`, `prompt_optimization`, `refinement_loop`, `revision_models`, `state_dir`, `suggestions`, `thresholds`, `uncertainty` |
+| `solo_mode` |  | object |  | Single-coder loop. An LLM labels the corpus, you review where it is least sure, and the prompt is refined from your corrections | `batches`, `cache`, `confidence_routing`, `confusion_analysis`, `edge_case_rules`, `embedding`, `enabled`, `gold`, `instance_selection`, `jury`, `labeling_functions`, `labeling_models`, `owner`, `prompt_optimization`, `refinement_loop`, `revision_models`, `state_dir`, `suggestions`, `thresholds`, `uncertainty` |
 
 ## Annotation Types
 

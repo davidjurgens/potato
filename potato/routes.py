@@ -435,7 +435,8 @@ def _caller_presented_admin_key() -> bool:
     """
     import hmac as _hmac
     try:
-        supplied = request.headers.get('X-API-Key') or session.get('admin_api_key')
+        from potato.server_utils.admin_key import session_admin_key
+        supplied = request.headers.get('X-API-Key') or session_admin_key(session, config)
     except RuntimeError:
         return False
     if not supplied:
@@ -475,6 +476,40 @@ def validate_admin_api_key(provided_key: str, permission: str = None) -> bool:
 # -------------------------------------------------------------------
 # Media endpoints that fetch a caller-supplied URL
 # -------------------------------------------------------------------
+
+#: Endpoints whose body is a whole experiment's data; they enforce their
+#: own size (the page's max_data_mb) up to runtimes.routes.READ_CEILING.
+_LARGE_BODY_ENDPOINTS = frozenset({"runtime_trial", "runtime_finish", "runtime_continue"})
+
+
+def _raise_body_limit_for_runtime_data():
+    if request.endpoint in _LARGE_BODY_ENDPOINTS:
+        from potato.runtimes.routes import READ_CEILING
+        try:
+            request.max_content_length = READ_CEILING  # Flask 3.1+
+        except AttributeError:
+            pass
+    return None
+
+
+def _admin_frame_guard(response):
+    path = request.path
+    if (path == "/admin" or path.startswith("/admin/")) and \
+            response.mimetype == "text/html":
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        if "Content-Security-Policy" not in response.headers:
+            response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+    return response
+
+
+def _proxied_media_type(upstream):
+    """The Content-Type to send for bytes fetched from a remote host:
+    the upstream's own for audio and video, octet-stream for anything else."""
+    base = (upstream or "").split(";")[0].strip().lower()
+    if base.startswith(("audio/", "video/")):
+        return upstream
+    return "application/octet-stream"
+
 
 def media_login_required(f):
     """Require an authenticated session on an endpoint that fetches a URL.
@@ -727,14 +762,39 @@ def home():
                 # that signs in with a password or an identity provider (a
                 # researcher, an admin) is not a crowd worker, and naming it
                 # in a link must not sign in as it.
-                if (user_authenticator.is_valid_username(username)
+                from potato.server_utils.rbac import is_reserved_username
+                if is_reserved_username(username) or (
+                        user_authenticator.is_valid_username(username)
                         and user_authenticator.has_credential(username)):
+                    # A name the config gives a role is never a crowd
+                    # worker's: a link carries no credential, so naming it
+                    # would hand the role to whoever wrote the link.
                     logger.warning("Refused URL-direct login for %r: the account "
-                                   "signs in with a password or SSO", username)
+                                   "signs in with a password or SSO, or holds a "
+                                   "role", username)
                     return render_template(
                         "home.html",
                         login_error="This account signs in with a password, not a study link.",
                         title=config.get("annotation_task_name", "Annotation Platform")), 403
+
+                # A worker id is not a secret: it shows in a participant's
+                # profile, in messages and in the platform's exports. The
+                # session id the platform puts in the link is per submission,
+                # so the account is bound to the first one seen, and a link
+                # carrying the same worker id with another session id (or
+                # none) is refused instead of signing in as that worker.
+                if user_authenticator.is_valid_username(username):
+                    stored = (getattr(user_authenticator.auth_backend, "user_data", {})
+                              or {}).get(username) or {}
+                    bound = stored.get("prolific_session_id")
+                    if bound and identity.session_id != bound:
+                        logger.warning("Refused URL-direct login for %r: the link's "
+                                       "session id differs from the account's", username)
+                        return render_template(
+                            "home.html",
+                            login_error=("This study link does not match the one this "
+                                         "account started with. Use your original link."),
+                            title=config.get("annotation_task_name", "Annotation Platform")), 403
 
                 # Add user if not exists (passwordless for URL-direct)
                 if not user_authenticator.is_valid_username(username):
@@ -939,6 +999,31 @@ def auth():
                                    title=config.get("annotation_task_name", "Annotation Platform"),
                                    require_password=require_password), 403
 
+        # A name the config gives a role (rbac.user_role_assignments,
+        # adjudication.adjudicator_users, user_roles) is never signed in
+        # without a password: the role is attached to the bare name, so the
+        # first person to type it would hold it.
+        # The account is issued by an administrator (POST
+        # /admin/create_reset_token) and signs in with its password even on
+        # a passwordless study; the form shows the password field for it.
+        from potato.server_utils.rbac import is_reserved_username
+        if not require_password and is_reserved_username(user_id):
+            _auth = UserAuthenticator.get_instance()
+            # The backend, not UserAuthenticator.authenticate: in passwordless
+            # mode that one ignores the password, so any text signed in.
+            if not (password and _auth.is_valid_username(user_id)
+                    and _auth.has_credential(user_id)
+                    and _auth.auth_backend.authenticate(user_id, password)):
+                logger.warning("Refused passwordless sign-in as '%s': the name "
+                               "holds a role", user_id)
+                return render_template("home.html",
+                                       login_error=("This account signs in with a password. "
+                                                    "Ask the study administrator for a "
+                                                    "sign-up link if you have none."),
+                                       title=config.get("annotation_task_name",
+                                                        "Annotation Platform"),
+                                       require_password=True), 403
+
         # In passwordless mode, auto-register new users
         if not require_password:
             user_authenticator = UserAuthenticator.get_instance()
@@ -951,8 +1036,23 @@ def auth():
                                           title=config.get("annotation_task_name", "Annotation Platform"),
                                           require_password=require_password)
 
+        # Repeated failures back off (potato/server_utils/sign_in_throttle).
+        from potato.server_utils import sign_in_throttle as _throttle
+        _wait = _throttle.wait_seconds(request.remote_addr or "", user_id)
+        if _wait:
+            logger.warning("Sign-in for %r refused for %ss after repeated failures",
+                           user_id, _wait)
+            response = make_response(render_template(
+                "home.html",
+                login_error="Too many failed sign-ins. Try again in a few minutes.",
+                title=config.get("annotation_task_name", "Annotation Platform"),
+                require_password=require_password, **_sso_login_context()), 429)
+            response.headers["Retry-After"] = str(_wait)
+            return response
+
         # Authenticate the user against the configured backend
         if UserAuthenticator.authenticate(user_id, password):
+            _throttle.note_success(user_id)
             session.clear()  # Clear any existing session data
             session['username'] = user_id
             session.permanent = True  # Make session persist longer
@@ -978,6 +1078,7 @@ def auth():
             return redirect(url_for("annotate"))
         else:
             logger.warning(f"Login failed for user: {user_id}")
+            _throttle.note_failure(request.remote_addr or "", user_id)
             error_msg = "Invalid user ID or password" if require_password else "Login failed"
             return render_template("home.html",
                                   login_error=error_msg,
@@ -1279,6 +1380,20 @@ def oauth_callback(provider):
 
     # Register the user in the OAuth backend
     is_new = not authenticator.is_valid_username(user_id)
+    # A local account with a password is not the provider's to vouch for:
+    # an identity whose name matched it (a GitHub login, an OIDC email)
+    # signed in as that person and took over their work and roles.
+    if (not is_new and authenticator.has_settable_password(user_id)
+            and authenticator.has_credential(user_id)):
+        logger.warning("Refused SSO sign-in as %r: a local password account "
+                       "holds that name", user_id)
+        return render_template("home.html",
+                             login_error=("That name belongs to an account that signs in "
+                                          "with a password. Sign in with it, or ask the "
+                                          "study administrator."),
+                             title=config.get("annotation_task_name", "Annotation Platform"),
+                             require_password=config.get("require_password", True),
+                             oauth_providers=authenticator.get_login_providers()), 403
     result = authenticator.add_user(user_id, None,
                                     oauth_provider=provider,
                                     oauth_profile=profile)
@@ -1570,6 +1685,11 @@ def logout_page():
     login_config = config.get('login', {})
     login_type = login_config.get('type', 'standard')
     saml_session = session.get('saml')
+
+    # End this user's sessions everywhere: a copy of the cookie taken
+    # earlier stopped working only when it expired.
+    from potato.server_utils.session_revocation import revoke as _revoke
+    _revoke(config, session.get('username'))
 
     # Clear the session
     session.clear()
@@ -2032,6 +2152,17 @@ def register():
         logger.warning("Refused registration for '%s': it is a declared "
                        "machine annotator", username)
         return _register_error("That username is reserved on this task.")
+
+    # A name the config gives a role is reserved too. The role is attached
+    # to the bare name, so registering it first was a way to become an
+    # admin or an adjudicator. The administrator issues these accounts
+    # with POST /admin/create_reset_token.
+    from potato.server_utils.rbac import is_reserved_username
+    if is_reserved_username(username):
+        logger.warning("Refused registration for '%s': the name holds a role "
+                       "in the config", username)
+        return _register_error("That username is reserved on this task. Ask the "
+                               "study administrator for a sign-up link.")
 
     # Register the user with the authenticator
     logger.debug("Adding user to authenticator...")
@@ -2529,16 +2660,47 @@ def prestudy():
         return get_current_page_html(config, username)
 
 def _check_required_or_block(user_state, instance_id: str):
-    """Check required annotations and return a 400 response if not met, or None if OK."""
+    """Check required annotations and return a response refusing the move if
+    they are not met, or None if OK."""
     unsatisfied = _instance_meets_required_annotation_rules(user_state, instance_id)
     if unsatisfied:
         msg = f"Required annotation(s) not completed: {', '.join(unsatisfied)}"
         logger.info(f"Blocking navigation: {msg} for instance {instance_id}")
         if request.is_json:
             return jsonify({"status": "validation_error", "message": msg, "unsatisfied_schemas": unsatisfied}), 400
-        # For form POSTs, fall through to render the page with existing annotations
-        return None
+        # A form post stays on the item: the page is rendered again, unmoved.
+        # Returning None here let the move go ahead, so posting the form
+        # (or /go_to) walked past every required question.
+        return make_response(render_page_with_annotations(session["username"]))
     return None
+
+
+def _grade_leaving_attention_check(username, user_state, current_id) -> None:
+    """Leaving an attention check without answering it fails it.
+
+    Every forward move calls this: Next, a jump to an item further on, and
+    jump-to-unannotated. Only Next did, so /go_to past a check left it
+    ungraded, and with max_annotations_per_user the task could end with the
+    check never failed.
+    """
+    try:
+        from potato.quality_control import get_quality_control_manager
+        qc_manager = get_quality_control_manager()
+        # A timed trial that ran out (trial_timing) is not a skip: the
+        # participant had no time left to answer. It is not graded, and
+        # stays visible as a timeout in trials.csv.
+        from potato.trial_timing import excuses_required_answer as _timed_out
+        _trial = (getattr(user_state, "instance_id_to_trial", None) or {}).get(str(current_id))
+        if qc_manager is not None and current_id and not _timed_out(_trial):
+            skipped = qc_manager.record_skipped_attention_check(username, current_id)
+            if skipped is not None:
+                logger.warning("%s moved past attention check %s without answering",
+                               username, current_id)
+                if skipped.get("blocked"):
+                    _reclaim_blocked_user_assignments(username, user_state,
+                                                      current_instance_id=current_id)
+    except Exception:
+        logger.error("Could not grade a skipped attention check", exc_info=True)
 
 
 def _ibws_check_and_advance(user_state) -> bool:
@@ -3016,25 +3178,7 @@ def annotate():
         if block_response is not None:
             return block_response
 
-        # Leaving an attention check without answering it fails it.
-        try:
-            from potato.quality_control import get_quality_control_manager
-            qc_manager = get_quality_control_manager()
-            # A timed trial that ran out (trial_timing) is not a skip: the
-            # participant had no time left to answer. It is not graded, and
-            # stays visible as a timeout in trials.csv.
-            from potato.trial_timing import excuses_required_answer as _timed_out
-            _trial = (getattr(user_state, "instance_id_to_trial", None) or {}).get(str(current_id))
-            if qc_manager is not None and current_id and not _timed_out(_trial):
-                skipped = qc_manager.record_skipped_attention_check(username, current_id)
-                if skipped is not None:
-                    logger.warning("%s moved past attention check %s without answering",
-                                   username, current_id)
-                    if skipped.get("blocked"):
-                        _reclaim_blocked_user_assignments(username, user_state,
-                                                          current_instance_id=current_id)
-        except Exception:
-            logger.error("Could not grade a skipped attention check", exc_info=True)
+        _grade_leaving_attention_check(username, user_state, current_id)
 
         moved_forward = move_to_next_instance(username)
         if not moved_forward and user_state.is_at_end_index():
@@ -3095,6 +3239,7 @@ def annotate():
                 block_response = _check_required_or_block(user_state, current_id)
                 if block_response is not None:
                     return block_response
+                _grade_leaving_attention_check(username, user_state, current_id)
 
             go_to_id(username, target_index)
             acm = get_ai_cache_manager()
@@ -3113,6 +3258,7 @@ def annotate():
         block_response = _check_required_or_block(user_state, current_id)
         if block_response is not None:
             return block_response
+        _grade_leaving_attention_check(username, user_state, current_id)
 
         # Find the next unannotated instance and jump to it
         next_idx = user_state.find_next_unannotated_index()
@@ -3394,6 +3540,11 @@ def prm_prelabel():
     schema_name = request.args.get('schema')
     if not instance_id or not schema_name:
         return jsonify({"error": "instance_id and schema are required"}), 400
+    # The judge's reasoning quotes the item, and each new item is a paid
+    # call: only the caller's own items.
+    _refusal = _item_refusal_either_id(get_user_state(session['username']), str(instance_id))
+    if _refusal is not None:
+        return _refusal
     blind = _engine_blind_refusal(session['username'], str(instance_id))
     if blind is not None:
         return blind
@@ -6144,6 +6295,12 @@ def api_icl_record_verification():
             return jsonify({'error': 'Missing required fields'}), 400
 
         username = session['username']
+        # A verification is the caller's answer on the item: only their own
+        # items, and never over another verifier's.
+        _refusal = _item_refusal_either_id(get_user_state(username), str(instance_id),
+                                           write=True)
+        if _refusal is not None:
+            return _refusal
         success = icl_labeler.record_verification(
             instance_id, schema_name, human_label, username
         )
@@ -6411,6 +6568,14 @@ def go_to():
         except (TypeError, ValueError):
             return jsonify({"status": "error",
                             "message": "go_to must be an item number"}), 400
+        # A forward jump leaves the current item, as Next does: its required
+        # answers and an attention check on it apply.
+        if target_index > user_state.current_instance_index:
+            current_id = user_state.get_current_instance_id()
+            block_response = _check_required_or_block(user_state, current_id)
+            if block_response is not None:
+                return block_response
+            _grade_leaving_attention_check(username, user_state, current_id)
         go_to_id(username, target_index)
 
     # Prevent browser caching so window.location.reload() always gets fresh content
@@ -6572,6 +6737,16 @@ def get_previous_image_annotations():
         return jsonify({"error": "Internal server error"}), 500
 
 
+def _calibration_fields():
+    """The item fields the config names as calibration: the default, and
+    each scheme's ``calibration_field``."""
+    fields = {"calibration"}
+    for scheme in config.get("annotation_schemes") or []:
+        if isinstance(scheme, dict) and scheme.get("calibration_field"):
+            fields.add(str(scheme["calibration_field"]))
+    return fields
+
+
 @app.route('/api/calibration', methods=['GET'])
 def get_item_calibration():
     """
@@ -6598,6 +6773,13 @@ def get_item_calibration():
             return jsonify({"error": "No user session"}), 401
 
         field = request.args.get('field') or 'calibration'
+        # Only a field the config names for calibration. The value of any
+        # other field came back in the parse error ("calibration file not
+        # found: <value>"), so this route read the fields that are stripped
+        # from the page: cloze answers, test keys, incentive outcomes.
+        if field not in _calibration_fields():
+            return jsonify({"error": f"'{field}' is not a calibration field "
+                                     "in this study's config"}), 400
         instance_id = request.args.get('instance_id')
         if not instance_id:
             user_state = get_user_state_manager().get_user_state(
@@ -7628,17 +7810,32 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
     # Guard: reject updates for instances not assigned to this user.
     # Skip this for synthetic phase-page updates so non-annotation page autosaves
     # do not get treated like dataset item writes.
-    if user_state.get_phase() == UserPhase.ANNOTATION and not is_phase_page_update:
-        assigned_ids = user_state.get_assigned_instance_ids()
-        if assigned_ids and instance_id not in assigned_ids and not allow_unassigned:
-            logger.warning(f"User {username} tried to update unassigned instance {instance_id}")
-            return jsonify({"status": "error", "message": "Instance not assigned to user"}), 403
-        # Before the first assignment the check above does not apply, and
-        # a save to an id that is not in the dataset (the string "None",
-        # say) was stored and exported as a row (potato-skill).
-        if not assigned_ids and not get_item_state_manager().has_item(instance_id):
+    #
+    # Every phase, not only annotation. Pages outside the annotation phase
+    # post the "__phase_page__" sentinel, so a real item id from a
+    # participant still on consent, training or the post-study survey is
+    # never the page's own save. Links and events are written to the item
+    # stores whatever the phase, and the commit then counted the
+    # participant as one of the item's annotators: one account could fill
+    # every item's cap from the consent page.
+    # A live session's member (the actor) is held to the same phase rule as
+    # the team user the answer is filed under.
+    if not is_phase_page_update:
+        for _who, _state in ((username, user_state), (actor, actor_state)):
+            if _state.get_phase() != UserPhase.ANNOTATION:
+                logger.warning(f"User {_who} tried to update {instance_id} "
+                               f"in phase {_state.get_phase()}")
+                return jsonify({"status": "error",
+                                "message": "Not in the annotation phase"}), 403
+        if not get_item_state_manager().has_item(instance_id):
+            # A save to an id that is not in the dataset (the string
+            # "None", say) was stored and exported as a row (potato-skill).
             logger.warning(f"User {username} tried to update unknown instance {instance_id}")
             return jsonify({"status": "error", "message": "No such instance"}), 404
+        if (not allow_unassigned and instance_id
+                not in {str(i) for i in user_state.get_assigned_instance_ids()}):
+            logger.warning(f"User {username} tried to update unassigned instance {instance_id}")
+            return jsonify({"status": "error", "message": "Instance not assigned to user"}), 403
 
     # If a synthetic phase-page save arrives while the backend still thinks the user
     # is in annotation, acknowledge it without writing item state. This avoids a
@@ -8574,16 +8771,36 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
         "performance_metrics": performance_metrics
     }
 
-    # Include quality control result if present
-    if qc_result:
-        response_data["qc_result"] = qc_result
-
-        # Add warning message if needed
-        if qc_result.get("warning"):
+    # Quality control reaches the page only when the page shows something:
+    # a warning, or gold feedback in a study that turned feedback on. Every
+    # attention-check save used to return its type and a pass/fail verdict,
+    # and silent gold said `silent: true`, so a worker could find every
+    # check in devtools and retry an answer until it passed.
+    visible_qc = _visible_qc_result(qc_result)
+    if visible_qc:
+        response_data["qc_result"] = visible_qc
+        if visible_qc.get("warning"):
             response_data["warning"] = True
-            response_data["warning_message"] = qc_result.get("message")
+            response_data["warning_message"] = visible_qc.get("message")
 
     return jsonify(response_data)
+
+
+def _visible_qc_result(qc_result):
+    """The part of a quality-control result the annotation page acts on.
+
+    ``None`` unless there is something to show: a warning (with its
+    message), or a gold-standard grade in a study with feedback on. The
+    item's type is kept only for gold feedback, which the page renders.
+    """
+    if not qc_result:
+        return None
+    if qc_result.get("warning"):
+        return {"warning": True, "message": qc_result.get("message")}
+    if qc_result.get("type") == "gold_standard" and not qc_result.get("silent") \
+            and ("correct" in qc_result or "gold_label" in qc_result):
+        return qc_result
+    return None
 
 
 # A feature that owns some writes (a live collaborative session) installs
@@ -9215,9 +9432,16 @@ def admin():
         flask.Response: Rendered admin dashboard template or login form
     """
     # Check if admin API key is provided in session or headers
-    api_key = request.headers.get('X-API-Key') or session.get('admin_api_key')
+    from potato.server_utils.admin_key import remember_admin_key, session_admin_key
+    api_key = request.headers.get('X-API-Key') or session_admin_key(session, config)
 
+    from potato.server_utils import sign_in_throttle as _throttle
+    _presented = request.headers.get('X-API-Key')
+    if _presented and _throttle.wait_seconds(request.remote_addr or "", "__admin_key__"):
+        return jsonify({"error": "Too many wrong admin keys. Try again in a few minutes."}), 429
     if not validate_admin_api_key(api_key):
+        if _presented:
+            _throttle.note_failure(request.remote_addr or "", "__admin_key__")
         # Show API key entry form
         from potato.server_utils.admin_key import admin_api_key_source
         # A key that was presented and refused gets a 403. The key form
@@ -9229,8 +9453,11 @@ def admin():
                              title=config.get("annotation_task_name", "Admin Dashboard"),
                              key_source=admin_api_key_source(config)), status
 
-    # Store API key in session for future requests
-    session['admin_api_key'] = api_key
+    # Remember that the key was presented: a marker, never the key itself
+    # (the cookie is readable by whoever holds it). Only when a key was
+    # given, not when debug or an RBAC role let the request in.
+    if api_key:
+        remember_admin_key(session, api_key)
 
     # Check if embedding visualization is available
     # Read the manager only if the module is already loaded. Importing it
@@ -9285,6 +9512,7 @@ def admin_logout():
     the same browser is not this button's business.
     """
     session.pop('admin_api_key', None)
+    session.pop('admin_key_marker', None)
     return jsonify({"status": "logged_out"})
 
 
@@ -9366,11 +9594,11 @@ def api_frontend():
     if not user_state.has_assignments():
         get_item_state_manager().assign_instances_to_user(user_state)
 
-    # See if this user has finished annotating all of their assigned instances
+    # Finished: /annotate decides what comes next. Advancing the phase here
+    # skipped the checks it makes first (the held-items wait page, an
+    # attention-check block, the engine's no-work page).
     if not user_state.has_remaining_assignments():
-        # If the user is done annotating, advance to the next phase
-        get_user_state_manager().advance_phase(username)
-        return redirect(url_for("home"))
+        return redirect(url_for("annotate"))
 
     # Render the API frontend template
     return render_template("api_frontend.html",
@@ -9413,11 +9641,11 @@ def span_api_frontend():
     if not user_state.has_assignments():
         get_item_state_manager().assign_instances_to_user(user_state)
 
-    # See if this user has finished annotating all of their assigned instances
+    # Finished: /annotate decides what comes next. Advancing the phase here
+    # skipped the checks it makes first (the held-items wait page, an
+    # attention-check block, the engine's no-work page).
     if not user_state.has_remaining_assignments():
-        # If the user is done annotating, advance to the next phase
-        get_user_state_manager().advance_phase(username)
-        return redirect(url_for("home"))
+        return redirect(url_for("annotate"))
 
     # Render the span API frontend template
     return render_template("span_api_frontend.html",
@@ -10075,6 +10303,38 @@ def _interaction_batch_error(data):
     return None
 
 
+#: A behavioural record is rewritten in full into user_state.json on every
+#: save, so its lists are bounded: per request, and per item.
+MAX_TRACKED_EVENTS_PER_REQUEST = 500
+MAX_TRACKED_EVENTS_PER_ITEM = 20000
+
+
+def _tracking_refusal(user_state, instance_id, incoming=1):
+    """A response refusing a tracking post, or None.
+
+    The tracking routes stored any number of events of any size under any
+    instance id, into a file rewritten on every save: one client could grow
+    a participant's state without bound, or open records on items outside
+    its queue. Phase pages post the "__phase_page__" sentinel.
+    """
+    if incoming > MAX_TRACKED_EVENTS_PER_REQUEST:
+        return jsonify({"error": f"At most {MAX_TRACKED_EVENTS_PER_REQUEST} "
+                                 "events per request"}), 413
+    if instance_id != "__phase_page__":
+        from potato.server_utils.item_access import item_refusal
+        refused = item_refusal(user_state, instance_id)
+        if refused is not None:
+            return refused
+    return None
+
+
+def _tracking_is_full(bd) -> bool:
+    total = 0
+    for name in ("interactions", "ai_usage", "annotation_changes"):
+        total += len(getattr(bd, name, None) or [])
+    return total >= MAX_TRACKED_EVENTS_PER_ITEM
+
+
 @app.route("/api/track_interactions", methods=["POST"])
 def track_interactions():
     """
@@ -10140,12 +10400,19 @@ def track_interactions():
     # navigation events landed in it.
     instance_id = normalize_instance_id(data.get('instance_id'))
     events = data.get('events', [])
+    if not isinstance(events, list):
+        return jsonify({"error": "events must be a list"}), 400
+    _refusal = _tracking_refusal(user_state, instance_id, len(events))
+    if _refusal is not None:
+        return _refusal
 
     # Get or create behavioral data for this instance
     bd = get_or_create_behavioral_data(
         user_state.instance_id_to_behavioral_data,
         instance_id
     )
+    if _tracking_is_full(bd):
+        return jsonify({"status": "capped", "events_recorded": 0})
 
     # Mirror the option order this annotator was shown onto the behavioural
     # record, so every consumer that reads behavioural data gets it without
@@ -10255,6 +10522,9 @@ def track_ai_usage():
     user_state = get_user_state(username)
     if not user_state:
         return jsonify({"error": "User state not found"}), 404
+    _refusal = _tracking_refusal(user_state, instance_id)
+    if _refusal is not None:
+        return _refusal
 
     # Get or create behavioral data
     bd = get_or_create_behavioral_data(
@@ -10385,12 +10655,17 @@ def track_annotation_change():
     user_state = get_user_state(username)
     if not user_state:
         return jsonify({"error": "User state not found"}), 404
+    _refusal = _tracking_refusal(user_state, instance_id)
+    if _refusal is not None:
+        return _refusal
 
     # Get or create behavioral data
     bd = get_or_create_behavioral_data(
         user_state.instance_id_to_behavioral_data,
         instance_id
     )
+    if _tracking_is_full(bd):
+        return jsonify({"status": "capped"})
 
     # Stamp the phase/page server-side. Behavioral data is bucketed by instance id and
     # every non-annotation page posts the same "__phase_page__" sentinel, so without
@@ -11251,6 +11526,11 @@ def get_link_annotations(instance_id):
         return jsonify({"error": "No active session"}), 401
 
     username = session['username']
+    # QC pre-annotations carry span text: only the caller's own items, or
+    # a live session's (GHSA-m7j5).
+    _refusal = _item_refusal_either_id(get_user_state(username), instance_id)
+    if _refusal is not None:
+        return _refusal
     # On a live session page this is the team's answer (potato/collab).
     username, _collab, _refusal = _annotation_owner(instance_id)
     if _refusal is not None:
@@ -12044,10 +12324,16 @@ def audio_proxy():
     finally:
         response.close()
 
-    content_type = response.headers.get('Content-Type', 'audio/mpeg')
-
     flask_response = make_response(body)
-    flask_response.headers['Content-Type'] = content_type
+    # The upstream's type is the remote host's to choose. Passed through, a
+    # page served as text/html or image/svg+xml ran its script on this
+    # origin with the visitor's session: one link to an admin was enough.
+    # Only audio and video go out as themselves, and nothing is sniffed or
+    # run (as /api/web_agent/proxy already does).
+    flask_response.headers['Content-Type'] = _proxied_media_type(
+        response.headers.get('Content-Type'))
+    flask_response.headers['X-Content-Type-Options'] = 'nosniff'
+    flask_response.headers['Content-Security-Policy'] = "sandbox; default-src 'none'"
     # No Access-Control-Allow-Origin: every caller is the annotation page on
     # this same origin, and the wildcard let any site read proxied content
     # through a logged-in user's browser.
@@ -12137,6 +12423,9 @@ def admin_reset_password():
                                  f"password is managed by the identity provider"}), 409
 
     if user_authenticator.update_password(username, new_password):
+        # A new password ends the sessions signed in with the old one.
+        from potato.server_utils.session_revocation import revoke as _revoke
+        _revoke(config, username)
         user_authenticator.save_user_config()
         return jsonify({"status": "success", "message": f"Password reset for '{username}'"})
     else:
@@ -12164,6 +12453,17 @@ def admin_create_reset_token():
         return jsonify({"error": "username is required"}), 400
 
     user_authenticator = UserAuthenticator.get_instance()
+    # A name the config gives a role cannot be registered by its owner (see
+    # /register), so the administrator issues it here: the account is
+    # created with an unusable password, and the link sets the real one.
+    from potato.server_utils.rbac import is_reserved_username
+    if (not user_authenticator.is_valid_username(username)
+            and is_reserved_username(username)):
+        import secrets as _secrets
+        created = user_authenticator.add_user(username, _secrets.token_urlsafe(32))
+        if created != "Success":
+            return jsonify({"error": created}), 400
+        user_authenticator.save_user_config()
     if (user_authenticator.is_valid_username(username)
             and not user_authenticator.has_settable_password(username)):
         return jsonify({"error": f"'{username}' signs in through SSO; its "
@@ -12268,6 +12568,9 @@ def reset_password_with_token(token):
                              token_invalid=True)
 
     if user_authenticator.update_password(username, new_password):
+        # A new password ends the sessions signed in with the old one.
+        from potato.server_utils.session_revocation import revoke as _revoke
+        _revoke(config, username)
         user_authenticator.save_user_config()
         return render_template("reset_password.html",
                              title=config.get("annotation_task_name", "Annotation Platform"),
@@ -12380,6 +12683,56 @@ def configure_routes(flask_app, app_config):
         from potato.server_utils.admin_permissions import admin_permission_floor
         app.before_request(admin_permission_floor)
         app._potato_admin_permission_floor = True
+
+    # No request body without a limit. Nothing capped one, so any signed-in
+    # client could post a body as large as memory allowed, to every route.
+    # `max_request_mb` (default 64) is the ceiling; the runtime routes, which
+    # take a whole experiment's data, keep their own larger one.
+    _max_mb = config.get("max_request_mb", 64)
+    try:
+        app.config["MAX_CONTENT_LENGTH"] = int(float(_max_mb) * 1024 * 1024)
+    except (TypeError, ValueError):
+        app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024
+    if not getattr(app, "_potato_body_limit_override", False):
+        app.before_request(_raise_body_limit_for_runtime_data)
+        app._potato_body_limit_override = True
+
+    # Admin pages are not framed by other sites (clickjacking). Annotation
+    # pages stay frameable: crowd platforms show them in an iframe.
+    if not getattr(app, "_potato_admin_frame_guard", False):
+        app.after_request(_admin_frame_guard)
+        app._potato_admin_frame_guard = True
+
+    # Sessions ended on the server: logout and a password change end every
+    # copy of the user's cookie, not only the browser's own.
+    if not getattr(app, "_potato_session_revocation", False):
+        from potato.server_utils.session_revocation import session_gate, stamp_sign_in
+        app.before_request(session_gate(config))
+        app.after_request(stamp_sign_in)
+        app._potato_session_revocation = True
+
+    # One cross-site check for every state-changing route, not 66 of them.
+    if not getattr(app, "_potato_csrf_origin_gate", False):
+        from potato.server_utils.csrf_gate import csrf_origin_gate
+        app.before_request(csrf_origin_gate)
+        app._potato_csrf_origin_gate = True
+
+    # A per-user ceiling on the AI calls an annotator's page can make. After
+    # the cross-site check, so a forged request is refused before it counts
+    # against the victim's limit.
+    from potato.server_utils.ai_rate_limit import ai_rate_limit, reset as _reset_ai_calls
+    _reset_ai_calls()  # a new app (a restart, a test server) starts counting afresh
+    from potato.server_utils import sign_in_throttle as _sign_in_throttle
+    _sign_in_throttle.reset()
+    if not getattr(app, "_potato_ai_rate_limit", False):
+        app.before_request(ai_rate_limit)
+        app._potato_ai_rate_limit = True
+
+    # Study media needs a session (route audit, December 2026).
+    if not getattr(app, "_potato_media_login_gate", False):
+        from potato.server_utils.media_access import media_login_gate
+        app.before_request(media_login_gate)
+        app._potato_media_login_gate = True
 
     # Content-hashed static URLs + immutable caching for them. Here rather than
     # in configure_app so the in-process test harness gets it too.
@@ -14114,6 +14467,13 @@ def admin_api_export():
 
     output = data.get("output", "")
     options = data.get("options") or {}
+    # Options that name a server path (a directory to write into, a file to
+    # read, a filename with a folder) are for `potato export` on the server,
+    # not for a remote caller (potato/export/option_safety.py).
+    from potato.export.option_safety import export_options_problem
+    _problem = export_options_problem(options)
+    if _problem:
+        return jsonify({"error": _problem}), 400
 
     config_file = config.get("__config_file__")
     if not config_file:
@@ -14322,6 +14682,13 @@ def chat_send():
         current_instance = user_state.get_current_instance()
         if current_instance:
             instance_id = current_instance.get_id()
+
+    # The item's text goes into the prompt, so the reply can repeat it: only
+    # the caller's own items (GHSA-m7j5).
+    if instance_id:
+        _refusal = _item_refusal_either_id(user_state, str(instance_id))
+        if _refusal is not None:
+            return _refusal
 
     blind = _engine_blind_refusal(username, instance_id)
     if blind is not None:

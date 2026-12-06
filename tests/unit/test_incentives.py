@@ -598,3 +598,18 @@ def test_placeholder_seed_is_warned_but_a_private_one_is_not():
     config["incentives"]["seed"] = "replace-with-a-private-string"
     assert any("example placeholder 'replace-with-a-private-string'" in w
                for w in compute_incentives(config, [], [], {}, {}).warnings)
+
+
+def test_a_phase_page_scheme_posted_on_items_is_not_paid_again():
+    # /updateinstance stores any scheme name it is sent. A bid scheme asked on
+    # a phase page, posted on every item too, multiplied the decisions and,
+    # with pay: sum, the bonus (route audit, December 2026).
+    from potato.incentives import collect_decisions
+    rules = [{"scheme": "wtp", "method": "bdm", "endowment": 1, "draw": {"min": 0, "max": 1}}]
+    config = {"annotation_schemes": [HL], "incentives": {"rules": rules}}
+    anns = [_ann("u1", f"i{k}", "wtp", {"bid": 0}) for k in range(5)]
+    phase = [{"user_id": "u1", "phase": "poststudy", "page": "poststudy", "schema": "wtp",
+              "value": json.dumps({"bid": 0})}]
+    decisions = collect_decisions(config, anns, phase, {}, {"wtp": WTP},
+                                  phase_scheme_names={"wtp"})
+    assert [d.key for d in decisions["u1"]] == ["poststudy/poststudy"]

@@ -56,6 +56,16 @@ def thinkaloud_required(f):
     return decorated_function
 
 
+def _item_refused(instance_id):
+    """A think-aloud chunk is recorded against an item: only the caller's
+    own, in the annotation phase. Phase pages post the "__phase_page__"
+    sentinel and are recorded against no item."""
+    if instance_id == "__phase_page__":
+        return None
+    from potato.server_utils.item_access import refusal_for
+    return refusal_for(session["username"], instance_id, write=True)
+
+
 @thinkaloud_bp.route("/api/chunk", methods=["POST"])
 @thinkaloud_required
 @api_login_required
@@ -69,6 +79,9 @@ def chunk():
     if not instance_id or not seq.isdigit() or audio is None:
         return jsonify({"error": "instance_id, numeric seq, and an audio file "
                                  "are required"}), 400
+    refused = _item_refused(instance_id)
+    if refused is not None:
+        return refused
     audio_bytes = audio.read(MAX_CHUNK_BYTES + 1)
     if len(audio_bytes) > MAX_CHUNK_BYTES:
         return jsonify({"error": "Audio chunk too large"}), 413
@@ -101,6 +114,9 @@ def text_chunk():
     text = data.get("text")
     if not instance_id or not isinstance(seq, int) or not isinstance(text, str):
         return jsonify({"error": "instance_id, integer seq, and text are required"}), 400
+    refused = _item_refused(instance_id)
+    if refused is not None:
+        return refused
     if len(text) > 10000:
         return jsonify({"error": "Text chunk too long"}), 413
     result = manager.ingest_chunk(session["username"], instance_id, seq, text=text)

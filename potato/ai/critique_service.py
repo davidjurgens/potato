@@ -133,11 +133,10 @@ def load_image(reference: str, config: Any, timeout: int = 30):
         try:
             import io
 
-            import requests
+            from potato.server_utils.url_guard import fetch_media_bytes
 
-            response = requests.get(ref, timeout=timeout)
-            response.raise_for_status()
-            return Image.open(io.BytesIO(response.content)).convert("RGB")
+            body, _headers = fetch_media_bytes(ref, timeout=timeout)
+            return Image.open(io.BytesIO(body)).convert("RGB")
         except Exception as exc:  # noqa: BLE001
             raise CritiqueError(f"Could not fetch the image: {exc}") from exc
 

@@ -371,12 +371,25 @@ class RoomsManager:
             instance_id = item_state.instance_id
             if not ism.has_item(instance_id):
                 return
+            from potato.server_utils.item_access import (
+                item_problem, participant_problem)
+            hosted_by_admin = bool(room.settings.get("hosted_by_admin"))
             for username, label in item_state.current_votes.items():
                 member = room.members.get(username)
                 if member is None or member.role == OBSERVER:
                     continue
                 user_state = usm.get_user_state(username)
                 if user_state is None:
+                    continue
+                # A vote becomes an annotation only where the member could
+                # have saved one: an item in their own queue, or any item of
+                # a room an admin set up. Otherwise joining a participant's
+                # room was a way to answer, and count on, items outside your
+                # queue (GHSA-x2hq).
+                refused = (participant_problem(user_state, write=True)
+                           if hosted_by_admin
+                           else item_problem(user_state, instance_id, write=True))
+                if refused is not None:
                     continue
                 annotations = user_state.instance_id_to_label_to_value[instance_id]
                 for existing in [l for l in list(annotations)

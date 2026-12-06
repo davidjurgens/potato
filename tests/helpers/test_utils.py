@@ -822,3 +822,38 @@ def wait_for_page_load(driver, timeout: int = 10) -> bool:
             return True
         time.sleep(0.2)
     return False
+
+def issue_account(username, password):
+    """Create an account whose name the config gives a role, as an admin would.
+
+    A name in ``rbac.user_role_assignments``, ``adjudication.adjudicator_users``
+    or a permissioned ``user_roles`` entry cannot be self-registered: whoever
+    registered it first got the role. In a study the administrator issues it
+    with ``POST /admin/create_reset_token``; a test running the server in
+    process does the same directly. Does nothing for any other name, so a
+    test's register-then-sign-in helper can call it for every user.
+
+    Returns True when the name is reserved (the account now exists).
+    """
+    from potato.authentication import UserAuthenticator
+    from potato.server_utils.rbac import is_reserved_username
+    if not is_reserved_username(username):
+        return False
+    authenticator = UserAuthenticator.get_instance()
+    if not authenticator.is_valid_username(username):
+        authenticator.add_user(username, password)
+    return True
+
+
+def signed_in_session(base_url, username="media_viewer", password="pw"):
+    """A requests.Session signed in as an ordinary participant.
+
+    Study media (/media/*, tiles, IIIF, point clouds), the study's schemes and
+    the QDA routes answer only a signed-in session, so a test that fetches
+    them as a client would needs one.
+    """
+    import requests
+    s = requests.Session()
+    s.post(f"{base_url}/register", data={"email": username, "pass": password}, timeout=10)
+    s.post(f"{base_url}/auth", data={"email": username, "pass": password}, timeout=10)
+    return s

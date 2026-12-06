@@ -98,7 +98,39 @@ shared `admin_api_key` bypasses all checks. So does `debug: true`, but only for
 requests from the machine the server runs on: every request when it is bound to
 a loopback address (`127.0.0.1`, `localhost`), and on `0.0.0.0` a request that
 arrives over loopback with no proxy forwarding header. Requests from other
-machines, or through a proxy, still need the admin key.
+machines, or through a proxy, still need the admin key. A debug request must
+also be addressed to `localhost`, `127.0.0.1` or `[::1]`, and a write must come
+from the server's own page. Without those two rules, a web page the developer
+visited could reach a debug server on their machine through their browser.
+
+### Accounts for names that hold a role
+
+A role is attached to a username, so a name that the config gives more than
+the `annotator` role is reserved: through `rbac.user_role_assignments`,
+`adjudication.adjudicator_users`, a `user_roles` entry that names a role, or
+`solo_mode.owner`. Nobody can create that account themselves: `/register`,
+sign-in without a password, and crowd study links all refuse the name.
+Otherwise whoever registered the name first would hold the role. A name given
+only the `annotator` role registers as any participant does.
+
+An identity provider (OAuth, SAML, LDAP) vouches for the names it signs in, so
+a reserved name can still arrive that way. Give roles to provider identities
+only when the provider controls the name, for example an email address it has
+verified.
+
+The administrator issues the account instead:
+
+```bash
+curl -X POST https://your-server/admin/create_reset_token \
+  -H "X-API-Key: $POTATO_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "carol@example.com"}'
+```
+
+For a reserved name that has no account yet, this creates the account and
+returns a link. The person opens the link and sets their password. On a study
+with `require_password: false`, a reserved name still signs in with its
+password, and the sign-in form asks for one.
 
 ## How it's enforced
 
@@ -114,6 +146,10 @@ duplicated `admin_required` decorators across the codebase. This means:
   in the table needs `manage_study`. An admin route is one under `/admin`, or
   one guarded by `view_admin_dashboard` wherever it is mounted (`/datasets`,
   `/solo`, `/judge_calibration` and the other feature dashboards).
+- Some participant routes let an admin act on things that are not theirs: a
+  collaborative session or room over any items, or another user's live agent
+  session. On those routes a read needs `view_admin_dashboard` and a write
+  needs `manage_study`.
 - A logged-in user with an admin-capable role reaches admin endpoints **without**
   needing the shared key.
 - Requests with a valid shared key always pass, and so do requests to a debug
@@ -123,7 +159,9 @@ duplicated `admin_required` decorators across the codebase. This means:
 
 - No `rbac` block → unchanged behavior (shared key + `adjudicator_users` only).
 - `user_roles` with non-role labels → still purely workload-quota labels.
-- `adjudicator_users` → still authorizes adjudication.
+- `adjudicator_users` → still authorizes adjudication. The names on it are
+  now reserved, so an adjudicator who has not registered yet needs an account
+  issued with `POST /admin/create_reset_token` (see above).
 
 ## Related
 

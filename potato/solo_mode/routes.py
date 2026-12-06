@@ -37,6 +37,47 @@ logger = logging.getLogger(__name__)
 solo_mode_bp = Blueprint('solo_mode', __name__, url_prefix='/solo')
 
 
+@solo_mode_bp.before_request
+def _solo_owner_gate():
+    """Solo mode is one person's study, so only that person uses it.
+
+    Every route here (the prompt, setup, labeling runs that spend the LLM
+    budget, the gold set, rule approval, phase changes, and the annotation
+    page whose answers the loop treats as ground truth) answered any
+    signed-in account, and with open registration that is anyone.
+
+    Allowed: an admin (the key, an RBAC role, loopback debug); the account
+    named in ``solo_mode.owner``; and, when no owner is named, a signed-in
+    request from the server's own machine, which is how solo mode runs on a
+    laptop. A deployed solo study names its owner.
+    """
+    from potato.server_utils.admin_permissions import admin_override_allowed
+    if admin_override_allowed(request, session):
+        return None
+    username = session.get("username")
+    if not username:
+        return None  # each route's own login check answers this
+    manager = get_solo_mode_manager()
+    app_config = getattr(manager, "app_config", None) or {}
+    owner = ((app_config.get("solo_mode") or {}).get("owner")
+             if isinstance(app_config, dict) else None)
+    if owner:
+        if username == owner:
+            return None
+    else:
+        from potato.server_utils.admin_key import (
+            _browser_cannot_be_borrowed, request_is_local)
+        if request_is_local(request) and _browser_cannot_be_borrowed(request):
+            return None
+    message = ("Solo mode is run by its owner (solo_mode.owner) or an admin."
+               if owner else
+               "Solo mode without solo_mode.owner is used from the server's own "
+               "machine. To run it on a server, set solo_mode.owner.")
+    if request.path.startswith("/solo/api/") or request.is_json:
+        return jsonify({"error": message}), 403
+    return message, 403
+
+
 def solo_mode_required(f):
     """Decorator to ensure Solo Mode is enabled and initialized."""
     @wraps(f)

@@ -59,10 +59,36 @@ def cases_view(view):
     return wrapper
 
 
+def _my_items():
+    """The ids the caller may see, or None for an admin (all of them).
+
+    A case's attributes describe a participant or respondent (often
+    demographics), so a participant sees the cases their own items belong
+    to, as with the items themselves (GHSA-m7j5).
+    """
+    try:
+        from potato.server_utils.rbac import Permission, get_rbac_manager
+        if get_rbac_manager().check(Permission.VIEW_ADMIN_DASHBOARD, request, session):
+            return None
+    except Exception:  # noqa: BLE001 - no RBAC state: not an admin
+        pass
+    from potato.server_utils.item_access import participant_problem, queue_of
+    from potato.user_state_management import get_user_state_manager
+    username = session.get("username")
+    if participant_problem(get_user_state_manager().get_user_state(username)):
+        return set()
+    return set(queue_of(username))
+
+
 @cases_bp.route("", methods=["GET"])
 @cases_view
 def list_all(ctx):
+    from potato.cases.store import instances_for_case
+    mine = _my_items()
     cases = list_cases(ctx["task_dir"], ctx["project"])
+    if mine is not None:
+        cases = [c for c in cases if mine.intersection(
+            map(str, instances_for_case(ctx["task_dir"], c["id"])))]
     for c in cases:
         c["attributes"] = attributes(ctx["task_dir"], c["id"])
     return jsonify({"cases": cases})
@@ -71,6 +97,12 @@ def list_all(ctx):
 @cases_bp.route("/instance/<path:instance_id>", methods=["GET"])
 @cases_view
 def for_instance(ctx, instance_id):
+    mine = _my_items()
+    if mine is not None and str(instance_id) not in mine:
+        from potato.server_utils.item_access import refusal_for
+        refused = refusal_for(session.get("username"), instance_id)
+        if refused is not None:
+            return refused
     case = case_for_instance(ctx["task_dir"], ctx["project"], instance_id)
     if case is None:
         return jsonify({"case": None})

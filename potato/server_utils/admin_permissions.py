@@ -130,6 +130,24 @@ def required_permission(endpoint: Optional[str], method: str, path: str,
     return Permission.MANAGE_STUDY
 
 
+def admin_override_allowed(request, session) -> bool:
+    """Whether the caller may use an admin override on a participant route.
+
+    Collab, rooms and the live agents let an admin act on sessions and items
+    that are not theirs, from routes that participants use too, so the floor
+    cannot key on the endpoint. A read needs the dashboard permission, as
+    before; a write needs ``manage_study``, as every other admin write does.
+    """
+    from potato.server_utils.rbac import get_rbac_manager
+    needed = (Permission.VIEW_ADMIN_DASHBOARD
+              if request.method.upper() in _READ_METHODS
+              else Permission.MANAGE_STUDY)
+    try:
+        return bool(get_rbac_manager().check(needed, request, session))
+    except Exception:  # noqa: BLE001 - no RBAC state: not an admin
+        return False
+
+
 def admin_permission_floor():
     """``before_request`` hook: refuse a dashboard-only caller a write or an export."""
     from flask import current_app, jsonify, request, session

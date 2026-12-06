@@ -19,7 +19,7 @@ import pytest
 import requests
 
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import TestConfigManager
+from tests.helpers.test_utils import issue_account, TestConfigManager
 
 MACHINE = "oauth-bot"
 ADMIN_KEY = "oauth-test-admin-key"
@@ -419,6 +419,7 @@ class TestRefusals:
 class TestWhoMayApprove:
     def _signed_in_as(self, server, user, client_id, challenge):
         s = requests.Session()
+        issue_account(user, "pw")
         s.post(f"{server.base_url}/register", data={"email": user, "pass": "pw"}, timeout=10)
         s.post(f"{server.base_url}/auth", data={"email": user, "pass": "pw"}, timeout=10)
         params = _authorize_params(server, client_id, challenge)

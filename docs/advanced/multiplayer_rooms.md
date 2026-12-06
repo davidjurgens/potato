@@ -99,6 +99,12 @@ revealed item is written into their regular annotation state when the host
 advances, so room work counts as real annotations and flows into every existing
 export path.
 
+A vote is written only where the member could have saved that answer
+themselves: in a room an admin created, for any member in the annotation phase;
+in a room a participant created, only on items in the member's own queue.
+Otherwise joining someone else's room would be a way to answer, and be counted
+on, items outside your queue. The vote still counts in the room and its export.
+
 Each of those answers records the room it came from. A room answer is not an
 independent one: the member saw everyone else's label at the reveal and may
 have changed their own afterwards, so agreement computed across two members of
@@ -140,9 +146,11 @@ carry it under `_room`.
 | Endpoint | Method | Who |
 |----------|--------|-----|
 | `/rooms` / `/rooms/<code>` | GET | logged-in (pages) |
-| `/rooms/api/list`, `/rooms/api/disagreements` | GET | logged-in |
+| `/rooms/api/list` | GET | logged-in |
+| `/rooms/api/disagreements` | GET | admin: every disputed item, with each annotator's label. A participant: only disputed items in their own queue that they have answered |
 | `/rooms/api/create` | POST | per `who_can_create`. For someone who is not an admin, the room's items (named, sampled, or a huddle's disagreements) come only from that person's assigned items |
-| `/rooms/api/<code>/join`, `/leave`, `/vote`, `/message`, `/presence` | POST | members |
+| `/rooms/api/<code>/join` | POST | logged-in, past the consent and instruction pages, and not sent away by a screener or the training phase |
+| `/leave`, `/vote`, `/message`, `/presence` | POST | members |
 | `/rooms/api/<code>/state`, `/events?since=N` | GET | members |
 | `/rooms/api/<code>/reveal`, `/advance`, `/close` | POST | host |
 | `/rooms/api/<code>/export` | GET | host or admin |

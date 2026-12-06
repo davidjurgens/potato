@@ -7,6 +7,7 @@ Phase 3 annotator signals fire correctly, and that decisions can be
 submitted and persisted.
 """
 
+from tests.helpers.test_utils import issue_account
 import json
 import os
 import subprocess
@@ -67,6 +68,7 @@ class TestAdjudicationDemo:
 
     def _login(self, session, username):
         """Register + login a user."""
+        issue_account(username, "pass")
         session.post(
             f"{self.base_url}/register",
             data={"email": username, "pass": "pass"},

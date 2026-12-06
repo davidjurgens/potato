@@ -17,7 +17,7 @@ import requests
 
 from potato.server_utils.rbac import get_rbac_manager, Permission
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import TestConfigManager
+from tests.helpers.test_utils import issue_account, TestConfigManager
 
 
 ADMIN_KEY = "test-admin-key-123"
@@ -63,6 +63,7 @@ class TestRBACRoutes:
 
     def _login(self, username):
         s = requests.Session()
+        issue_account(username, "pass")
         s.post(f"{self.base_url}/register", data={"email": username, "pass": "pass"})
         s.post(f"{self.base_url}/auth", data={"email": username, "pass": "pass"})
         return s

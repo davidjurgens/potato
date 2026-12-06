@@ -32,7 +32,10 @@ This activates `POST /webhooks/prolific`. There is no session auth on the
 endpoint — every delivery is verified with HMAC-SHA256 over
 `timestamp + body` against your secret (`X-Prolific-Request-Signature` /
 `X-Prolific-Request-Timestamp`), and deliveries are deduplicated by
-`X-Event-Id` (Prolific retries up to 13 times over 48 hours).
+`X-Event-Id` (Prolific retries up to 13 times over 48 hours) and by signature.
+`X-Event-Id` is not signed, so the signature check is what stops a captured
+delivery from being sent again under a new id. A delivery whose signed
+timestamp is more than 49 hours old is refused with 401.
 
 ## Subscribing
 

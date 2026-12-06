@@ -147,6 +147,32 @@ class RBACManager:
 
         return roles
 
+    def reserved_usernames(self):
+        """Case-folded usernames the config gives a permission beyond annotating.
+
+        A role is attached to a bare username, so whoever creates the
+        account first holds it. These names are reserved: no self-service
+        path (registration, passwordless sign-in, a crowd link) may create
+        them, and none may sign in to them without a password. An admin
+        issues the account with ``POST /admin/create_reset_token``.
+        """
+        names = set(self._user_role_assignments) | set(self._adjudicator_users) \
+            | set(self._quota_user_roles)
+        # Only a name that gets more than an annotator has: a worker given
+        # the annotator role registers as before.
+        reserved = {str(n).strip().casefold() for n in names
+                    if self.get_permissions_for_user(n) - {Permission.ANNOTATE}}
+        # Solo mode's owner runs the whole study (solo_mode.owner).
+        solo = self.config.get("solo_mode") if isinstance(self.config, dict) else None
+        if isinstance(solo, dict) and solo.get("enabled") and solo.get("owner"):
+            reserved.add(str(solo["owner"]).strip().casefold())
+        return reserved
+
+    def is_reserved_username(self, username) -> bool:
+        if not username:
+            return False
+        return str(username).strip().casefold() in self.reserved_usernames()
+
     def get_permissions_for_user(self, username, sso_claims=None):
         """Union of permissions across all of the user's roles."""
         perms = set()
@@ -176,7 +202,8 @@ class RBACManager:
         except Exception:
             api_key = None
         if not api_key and session is not None:
-            api_key = session.get("admin_api_key")
+            from potato.server_utils.admin_key import session_admin_key
+            api_key = session_admin_key(session, self.config)
         return api_key
 
     def has_valid_admin_key(self, request, session):
@@ -295,6 +322,18 @@ def init_rbac_manager(config):
     with _RBAC_LOCK:
         _RBAC_MANAGER = RBACManager(config)
     return _RBAC_MANAGER
+
+
+def is_reserved_username(username) -> bool:
+    """Whether ``username`` is named in the config with a permission.
+
+    See :meth:`RBACManager.reserved_usernames`. False when RBAC state cannot
+    be built, so a broken config does not lock people out of signing up.
+    """
+    try:
+        return get_rbac_manager().is_reserved_username(username)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def get_rbac_manager():

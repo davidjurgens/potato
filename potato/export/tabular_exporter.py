@@ -23,6 +23,17 @@ from .single_select import (
 logger = logging.getLogger(__name__)
 
 
+
+def _safe_row(row):
+    """A CSV row whose text cells cannot run as spreadsheet formulas.
+
+    Labels, ids and free text an annotator typed reach these files, and a
+    cell starting with = + - @ runs when a researcher opens the export in
+    Excel, LibreOffice or Sheets (export/csv_safety.py).
+    """
+    from potato.export.csv_safety import spreadsheet_safe
+    return {k: spreadsheet_safe(v) for k, v in row.items()}
+
 def _single_select_names(context: ExportContext) -> set:
     """Single-select schema names across annotation schemes and SurveyFlow questions."""
     names = single_select_schema_names(context.schemas or [])
@@ -367,7 +378,7 @@ def _write_phase_delimited(context: ExportContext, output_path: str,
                                 extrasaction="ignore")
         writer.writeheader()
         for row in context.phase_responses:
-            writer.writerow(row)
+            writer.writerow(_safe_row(row))
 
     return out_file
 
@@ -438,7 +449,7 @@ def _write_annotation_changes(context: ExportContext, output_path: str,
                                 delimiter=delimiter, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            writer.writerow(_safe_row(row))
     return out_file
 
 
@@ -506,7 +517,7 @@ def _write_authenticity(context: ExportContext, output_path: str,
                                 delimiter=delimiter, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            writer.writerow(_safe_row(row))
     return out_file
 
 
@@ -600,7 +611,7 @@ def _write_typing_dynamics(context: ExportContext, output_path: str,
                                 delimiter=delimiter, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            writer.writerow(_safe_row(row))
     return out_file
 
 
@@ -636,7 +647,7 @@ def _write_agent_chat_turns(context: ExportContext, output_path: str,
             for i, turn in enumerate(row.get("conversation") or []):
                 if not isinstance(turn, dict):
                     continue
-                writer.writerow({
+                writer.writerow(_safe_row({
                     "user_id": row.get("user_id", ""),
                     "instance_id": row.get("instance_id", ""),
                     "field": row.get("field_key", ""),
@@ -648,7 +659,7 @@ def _write_agent_chat_turns(context: ExportContext, output_path: str,
                     "step_count": row.get("step_count", 0),
                     "started_at": row.get("started_at") or "",
                     "finished_at": row.get("finished_at") or "",
-                })
+                }))
     return out_file
 
 
@@ -683,7 +694,7 @@ def _write_delimited(context: ExportContext, output_path: str,
                                     extrasaction="ignore")
             writer.writeheader()
             for row in rows:
-                writer.writerow(row)
+                writer.writerow(_safe_row(row))
         files_written.append(out_file)
     # With no item annotations a study still has its other records: survey
     # pages (a survey-only study is what the survey importers build), a

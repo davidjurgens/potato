@@ -880,6 +880,12 @@ class ICLLabeler:
                 return False
 
             prediction = self.predictions[instance_id][schema_name]
+            if prediction.verified_by and prediction.verified_by != verified_by:
+                # One verifier per prediction: a second annotator's answer
+                # replaced the first, and with it the accuracy estimate.
+                logger.warning(f"{verified_by} tried to re-verify {instance_id}/"
+                               f"{schema_name}, verified by {prediction.verified_by}")
+                return False
             prediction.human_label = human_label
             prediction.verified_by = verified_by
             prediction.verified_at = datetime.now()

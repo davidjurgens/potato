@@ -12,7 +12,7 @@ import pytest
 import requests
 import time
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import TestConfigManager
+from tests.helpers.test_utils import issue_account, TestConfigManager
 
 
 class TestAdjudicationPhase3API:
@@ -66,6 +66,7 @@ class TestAdjudicationPhase3API:
 
     def _login(self, session, username):
         """Register and login a user."""
+        issue_account(username, "pass")
         session.post(
             f"{self.base_url}/register",
             data={"email": username, "pass": "pass"},

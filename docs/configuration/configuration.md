@@ -208,7 +208,7 @@ debug: false  # Debug mode. Requests from this machine also skip admin authentic
 
 ```yaml
 session_cookie_samesite: Lax   # Lax, Strict or None
-session_cookie_secure: false   # true once the server is reached over HTTPS
+session_cookie_secure: true    # unset: Secure whenever the request came over HTTPS
 ```
 
 The session cookie is `SameSite=Lax` by default, so the browser does not send
@@ -218,6 +218,41 @@ because the platform shows the task inside its own page and a Lax cookie is not
 sent from inside another site's frame. If the task runs in a frame and sessions
 are lost, set `session_cookie_samesite: None` with `session_cookie_secure: true`
 and serve over HTTPS.
+
+Left unset, `session_cookie_secure` marks the cookie Secure on every response
+to a request that arrived over HTTPS, directly or through a proxy that
+`POTATO_PROXY_FIX` trusts. Set it to `false` only to turn that off.
+
+Whatever the cookie settings, the server answers 403 to a POST, PUT, PATCH or DELETE
+that carries the session cookie and names another site in `Origin` or
+`Referer`. Requests that authenticate with `X-API-Key`, `Authorization` or
+`X-Agent-Token` are not checked, since a page on another site cannot set those
+headers. Behind a reverse proxy, only the host names are compared, so a proxy
+that terminates TLS without `POTATO_PROXY_FIX` still works.
+
+Logging out, or changing a password, ends every session the user has, not only
+the one in the browser that asked. A copy of the cookie taken earlier stops
+working.
+
+### Request limits
+
+```yaml
+max_request_mb: 64             # largest request body, in MB
+ai_requests_per_minute: 120    # AI calls one user's page may make; 0 = no limit
+```
+
+`max_request_mb` caps every request body. The experiment runtime routes, which
+take a whole run's data, have their own larger ceiling.
+
+`ai_requests_per_minute` limits the AI hints, option highlights, critique,
+chat, prelabels and Boundary Lab probes that one signed-in user can trigger,
+plus waveform generation and think-aloud transcription. Over the limit the
+server answers 429 with `Retry-After`. `ai_budget.cap_usd` applies only to
+admin batch runs, so this is the limit on annotator-triggered spend.
+
+After 10 failed sign-ins for one username, or 50 from one address, within 15
+minutes, further attempts get a 429 until the oldest failure is 15 minutes old.
+Wrong admin keys on `/admin` are counted the same way.
 
 ### Admin Dashboard Authentication
 

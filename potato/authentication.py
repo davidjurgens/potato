@@ -417,9 +417,13 @@ class ClerkAuthBackend(AuthBackend):
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json"
             }
+            # Quoted as one path segment: a token of "../users" made this a
+            # request to another Clerk endpoint, sent with the server's key.
+            from urllib.parse import quote
             response = requests.get(
-                f"https://api.clerk.dev/v1/sessions/{token}",
-                headers=headers
+                f"https://api.clerk.dev/v1/sessions/{quote(str(token), safe='')}",
+                headers=headers,
+                timeout=10,
             )
             if response.status_code == 200:
                 user_data = response.json()

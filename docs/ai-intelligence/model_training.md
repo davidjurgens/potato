@@ -498,6 +498,13 @@ A run's parameters come from three places, each overriding the one before:
 3. the run's own `params`: the **Parameters** field on the Training page, the
    `params` of an API run, or `auto_retrain.params`.
 
+A run started from the Training page or the API cannot set where a trainer
+connects or which secret it sends: a parameter named `url`, `endpoint`,
+`base_url`, `host`, or ending in `_url` or `_env`, must match the value in
+`model_training.trainer_params.<trainer>`, or the run is refused. Without
+this, a role with `manage_study` could point a bridge trainer at its own host
+and name any variable in the server's environment as the key.
+
 ```yaml
 model_training:
   enabled: true

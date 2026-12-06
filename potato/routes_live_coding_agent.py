@@ -57,12 +57,11 @@ def _owned_session(session_id):
         return None
     if manager.get_session_owner(session_id) == flask_session.get("username"):
         return runner
-    try:
-        from .server_utils.rbac import Permission, get_rbac_manager
-        if get_rbac_manager().check(Permission.VIEW_ADMIN_DASHBOARD, request, flask_session):
-            return runner
-    except Exception:
-        pass
+    # A read needs the dashboard permission; driving another user's session
+    # (instruct, rollback, replay, switch branch) needs manage_study.
+    from .server_utils.admin_permissions import admin_override_allowed
+    if admin_override_allowed(request, flask_session):
+        return runner
     return None
 
 
@@ -94,6 +93,12 @@ def start_session():
 
     if not task_description:
         return jsonify({"error": "task_description is required"}), 400
+    if instance_id:
+        # A session is for an item in the caller's own queue.
+        from .server_utils.item_access import refusal_for
+        refused = refusal_for(user_id, instance_id)
+        if refused is not None:
+            return refused
 
     config = _get_config()
     agent_config = CodingAgentConfig.from_config(config)
@@ -117,7 +122,11 @@ def start_session():
     )
 
     manager = _get_manager()
-    runner = manager.create_session(user_id, instance_id, agent_config, trace_dir)
+    from .coding_agent_runner_manager import SessionCapacityError
+    try:
+        runner = manager.create_session(user_id, instance_id, agent_config, trace_dir)
+    except SessionCapacityError as e:
+        return jsonify({"error": str(e)}), 429
 
     try:
         runner.start(task_description)

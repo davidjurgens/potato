@@ -396,7 +396,12 @@ class MegaDetectorExporter(BaseExporter):
         if classes:
             payload["classification_categories"] = dict(classes)
         os.makedirs(output_path, exist_ok=True)
-        path = os.path.join(output_path, options.get("filename", "megadetector_reviewed.json"))
+        # A bare file name only: joined as given, "../x" or "/x" wrote
+        # outside the export folder.
+        name = os.path.basename(str(options.get("filename") or "megadetector_reviewed.json"))
+        if name in ("", ".", ".."):
+            name = "megadetector_reviewed.json"
+        path = os.path.join(output_path, name)
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=1)
         return ExportResult(success=True, format_name=self.format_name, files_written=[path],

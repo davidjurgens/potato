@@ -114,6 +114,15 @@ class ExternalAdapter(RuntimeAdapter):
         if "return_secret" in entry and not (isinstance(secret, str) and len(secret) >= 16):
             raise ConfigValidationError(
                 f"{where}.return_secret must be a private string of at least 16 characters")
+        if not secret:
+            # Not refused (an unsigned return is a documented choice), but
+            # said: a participant who reads the return address can type it
+            # and skip the external task.
+            import logging
+            logging.getLogger(__name__).warning(
+                "%s has no return_secret: a participant can skip the external "
+                "task by opening its return address directly. Set "
+                "return_secret and have the task sign its return.", where)
 
     def spec_extras(self, entry):
         return {"url": entry["url"], "return_params": list(entry.get("return_params") or []),

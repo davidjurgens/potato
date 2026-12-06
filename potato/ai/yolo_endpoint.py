@@ -241,10 +241,9 @@ class YOLOEndpoint(BaseVisualAIEndpoint):
 
         elif image_data.source == "url":
             # Download and convert to PIL Image
-            import requests
-            response = requests.get(image_data.data, timeout=30)
-            response.raise_for_status()
-            img = Image.open(io.BytesIO(response.content))
+            from potato.server_utils.url_guard import fetch_media_bytes
+            body, _headers = fetch_media_bytes(image_data.data, timeout=30)
+            img = Image.open(io.BytesIO(body))
             return img
 
         else:

@@ -321,9 +321,20 @@ def test_a_room_vote_is_stored_the_way_the_form_stores_one():
     written = {}
 
     class _UserState:
+        # In the annotation phase with s1 in the queue: a vote is persisted
+        # only where the member could have saved the answer themselves.
+        flow_record = {}
+
         def __init__(self, name):
             self.instance_id_to_label_to_value = {"s1": {}}
             self.name = name
+
+        def get_phase(self):
+            from potato.phase import UserPhase
+            return UserPhase.ANNOTATION
+
+        def get_assigned_instance_ids(self):
+            return {"s1"}
 
     class _USM:
         def __init__(self):

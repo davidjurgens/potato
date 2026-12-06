@@ -107,8 +107,8 @@ def test_paths_outside_the_media_directory_are_refused(server):
 ])
 def test_raw_medical_files_are_not_served(server, path):
     # The volume routes filter the header to display_tags; the raw file would
-    # hand all of it out. Refused signed in or not.
-    assert requests.get(f"{server.base_url}/media/{path}", timeout=10).status_code == 403
+    # hand all of it out. Refused signed in or not (401 without a session).
+    assert requests.get(f"{server.base_url}/media/{path}", timeout=10).status_code in (401, 403)
     signed = _signed_in(server, "raw")
     r = signed.get(f"{server.base_url}/media/{path}", timeout=10)
     assert r.status_code == 403

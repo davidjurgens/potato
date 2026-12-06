@@ -137,17 +137,29 @@ class TestRoutes:
     @pytest.fixture
     def app(self):
         a = Flask(__name__)
+        a.secret_key = "test"
         a.register_blueprint(qda_mode_bp)
         return a
 
+    @staticmethod
+    def _signed_in(client):
+        # /qda/status and /qda/codebook answer only a signed-in session.
+        with client.session_transaction() as sess:
+            sess["username"] = "coder"
+        return client
+
+    def test_status_needs_a_session(self, app):
+        with app.test_client() as client:
+            assert client.get("/qda/status").status_code == 401
+
     def test_blueprint_mounted_at_qda(self, app):
         with app.test_client() as client:
-            resp = client.get("/qda/status")
+            resp = self._signed_in(client).get("/qda/status")
             assert resp.status_code == 200
 
     def test_status_when_disabled(self, app):
         with app.test_client() as client:
-            resp = client.get("/qda/status")
+            resp = self._signed_in(client).get("/qda/status")
             assert resp.get_json() == {"enabled": False}
 
     def test_status_when_enabled(self, app, tmp_path):
@@ -156,11 +168,12 @@ class TestRoutes:
             "task_dir": str(tmp_path),
         })
         with app.test_client() as client:
-            data = client.get("/qda/status").get_json()
+            data = self._signed_in(client).get("/qda/status").get_json()
         assert data["enabled"] is True
         assert data["memos"]["enabled"] is True
         assert data["codebook"] is None
-        assert data["task_dir"] == str(tmp_path)
+        # The server's directory is not the browser's business.
+        assert "task_dir" not in data
 
     def test_qda_mode_required_returns_503_when_disabled(self, app):
         from potato.qda_mode.routes import qda_mode_required

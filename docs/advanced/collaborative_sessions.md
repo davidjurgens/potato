@@ -106,7 +106,9 @@ There are two ways to form a session:
   first *N* of that person's queue. Anyone who joins a lobby session can read
   and answer its items, so with `who_can_create: any` a participant who opens
   a session shares their items with whoever joins. For a blinded study, set
-  `who_can_create: admin` or use configured teams.
+  `who_can_create: admin` or use configured teams. A participant still on the
+  consent or instruction pages, or one a screener or the training phase sent
+  away, cannot join.
 
 `items` for a configured team takes a list of ids, `{count: N}` for the first
 *N* items of the dataset, or `{group: name}` for the items of a

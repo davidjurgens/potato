@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 # Default limits
 DEFAULT_MAX_SESSIONS = 10
+#: Sessions one user may hold at once.
+MAX_SESSIONS_PER_USER = 2
 DEFAULT_SESSION_TTL = 3600  # 1 hour
 
 
@@ -118,6 +120,20 @@ class AgentRunnerManager:
             if active_count >= self.max_sessions:
                 raise RuntimeError(
                     f"Maximum concurrent sessions ({self.max_sessions}) reached"
+                )
+            # Per user too: each session is a headless browser, and one
+            # annotator could take every slot (10, held for up to an hour)
+            # and lock everyone else out.
+            mine = sum(
+                1
+                for key, s in self._sessions.items()
+                if s.state in (AgentState.RUNNING, AgentState.PAUSED, AgentState.TAKEOVER)
+                and (self._session_meta.get(key) or {}).get("user_id") == user_id
+            )
+            if mine >= MAX_SESSIONS_PER_USER:
+                raise RuntimeError(
+                    f"You already have {MAX_SESSIONS_PER_USER} agent sessions running. "
+                    "Stop one before starting another."
                 )
 
             import uuid

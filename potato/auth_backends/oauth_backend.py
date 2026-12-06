@@ -229,8 +229,18 @@ class OAuthBackend(AuthBackend):
         """
         field = self.user_identity_field
 
+        # An address the provider says it has not verified is anybody's to
+        # type: a generic OIDC provider lets a user set any email. Used as
+        # the account name, it signed the typist in as that person.
+        if profile.get("email_verified") is False:
+            unverified_email = True
+        else:
+            unverified_email = False
+
         # Try the configured field first
         if field == "email" and profile.get("email"):
+            if unverified_email:
+                raise ValueError("the provider has not verified this email address")
             return profile["email"]
         if field == "username":
             # GitHub uses 'login', others may use 'preferred_username'
@@ -243,7 +253,7 @@ class OAuthBackend(AuthBackend):
             return profile["name"]
 
         # Fallback chain: email -> login -> sub
-        if profile.get("email"):
+        if profile.get("email") and not unverified_email:
             return profile["email"]
         if profile.get("login"):
             return profile["login"]

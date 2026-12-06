@@ -40,6 +40,33 @@ def _login_required(f):
     return decorated
 
 
+#: Bounds on one recording: it lives in memory until it ends.
+MAX_STEPS_PER_SESSION = 2000
+MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024
+MAX_SESSIONS_PER_USER = 5
+
+
+def _owned_session(session_id):
+    """The caller's own recording session, or None. Must hold _sessions_lock.
+
+    A session id (8 hex characters, so guessable) was enough to append
+    steps to, overwrite the screenshots of, or end, another user's
+    recording.
+    """
+    session = _sessions.get(session_id)
+    if session is None or session.get('owner') != flask_session.get('username'):
+        return None
+    return session
+
+
+def _step_index(raw):
+    try:
+        index = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return index if 0 <= index < MAX_STEPS_PER_SESSION else None
+
+
 def _cleanup_expired_sessions():
     """Remove sessions older than TTL. Must be called with _sessions_lock held."""
     now = time.time()
@@ -59,7 +86,7 @@ def start_session():
     data = request.get_json(silent=True) or {}
     url = data.get('url', '')
 
-    session_id = str(uuid.uuid4())[:8]
+    session_id = uuid.uuid4().hex
 
     # Create screenshots directory
     task_dir = current_app.config.get('task_dir', '.')
@@ -68,8 +95,13 @@ def start_session():
 
     with _sessions_lock:
         _cleanup_expired_sessions()
+        owner = flask_session.get('username')
+        if sum(1 for s in _sessions.values() if s.get('owner') == owner) \
+                >= MAX_SESSIONS_PER_USER:
+            return jsonify({'error': 'End a recording before starting another'}), 429
         _sessions[session_id] = {
             'id': session_id,
+            'owner': owner,
             'start_url': url,
             'start_time': time.time(),
             'steps': [],
@@ -93,9 +125,11 @@ def save_step():
     step = data.get('step', {})
 
     with _sessions_lock:
-        session = _sessions.get(session_id)
+        session = _owned_session(session_id)
         if not session:
             return jsonify({'error': 'Unknown session'}), 404
+        if len(session['steps']) >= MAX_STEPS_PER_SESSION:
+            return jsonify({'error': 'This recording has too many steps'}), 413
 
         session['steps'].append(step)
         step_count = len(session['steps'])
@@ -113,8 +147,12 @@ def save_screenshot():
     session_id = request.form.get('session_id', request.args.get('session_id', ''))
     step_index = request.form.get('step_index', request.args.get('step_index', '0'))
 
+    index = _step_index(step_index)
+    if index is None:
+        return jsonify({'error': 'step_index must be a step number'}), 400
+
     with _sessions_lock:
-        session = _sessions.get(session_id)
+        session = _owned_session(session_id)
         if not session:
             return jsonify({'error': 'Unknown session'}), 404
         screenshots_dir = session.get('screenshots_dir', '')
@@ -125,9 +163,13 @@ def save_screenshot():
     # Handle file upload
     if 'screenshot' in request.files:
         file = request.files['screenshot']
-        filename = f'step_{int(step_index):03d}.png'
+        body = file.read(MAX_SCREENSHOT_BYTES + 1)
+        if len(body) > MAX_SCREENSHOT_BYTES:
+            return jsonify({'error': 'Screenshot too large'}), 413
+        filename = f'step_{index:03d}.png'
         filepath = os.path.join(screenshots_dir, filename)
-        file.save(filepath)
+        with open(filepath, 'wb') as f:
+            f.write(body)
         rel_path = os.path.relpath(filepath, current_app.config.get('task_dir', '.'))
         return jsonify({'screenshot_url': rel_path, 'status': 'ok'})
 
@@ -136,10 +178,17 @@ def save_screenshot():
     b64_data = data.get('screenshot_data', '')
     if b64_data:
         import base64
-        filename = f'step_{int(step_index):03d}.png'
+        import binascii
+        try:
+            body = base64.b64decode(b64_data)
+        except (binascii.Error, ValueError):
+            return jsonify({'error': 'screenshot_data is not base64'}), 400
+        if len(body) > MAX_SCREENSHOT_BYTES:
+            return jsonify({'error': 'Screenshot too large'}), 413
+        filename = f'step_{index:03d}.png'
         filepath = os.path.join(screenshots_dir, filename)
         with open(filepath, 'wb') as f:
-            f.write(base64.b64decode(b64_data))
+            f.write(body)
         rel_path = os.path.relpath(filepath, current_app.config.get('task_dir', '.'))
         return jsonify({'screenshot_url': rel_path, 'status': 'ok'})
 
@@ -155,7 +204,7 @@ def end_session():
     final_steps = data.get('steps', None)
 
     with _sessions_lock:
-        session = _sessions.get(session_id)
+        session = _owned_session(session_id)
         if not session:
             return jsonify({'error': 'Unknown session'}), 404
 

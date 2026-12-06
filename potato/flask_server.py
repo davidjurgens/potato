@@ -3082,7 +3082,10 @@ def before_request():
     anonymous requests are the login flow's business, not this gate's.
     """
     path = request.path
-    if path in _UNAUTHENTICATED_PATHS or path.startswith(_UNAUTHENTICATED_PREFIXES):
+    # /api/ is checked too. It was exempt, and Flask re-signs a permanent
+    # session on every response, so an idle-expired cookie kept working on
+    # every /api route indefinitely.
+    if path in _UNAUTHENTICATED_PATHS or path.startswith('/static/'):
         return None
 
     if 'username' not in session:
@@ -3096,6 +3099,8 @@ def before_request():
         logger.info("Session for %s expired after %s idle; clearing it",
                     session.get('username'), get_session_timeout())
         session.clear()
+        if path.startswith('/api/'):
+            return jsonify({"error": "Your session expired. Sign in again."}), 401
         return redirect(url_for('home'))
 
     # Idle timeout, not an absolute one: a working annotator is not signed out

@@ -13,7 +13,7 @@ import pytest
 import requests
 
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import create_test_directory
+from tests.helpers.test_utils import signed_in_session, create_test_directory
 
 EXAMPLE = os.path.join(os.path.dirname(__file__), "..", "..", "examples", "advanced",
                        "long-guidelines")
@@ -34,20 +34,22 @@ def server():
     srv = FlaskTestServer(config_file=os.path.join(work, "config.yaml"))
     if not srv.start():
         pytest.fail("could not start the long-guidelines example")
+    # Study media answers only a signed-in session.
+    srv.http = signed_in_session(srv.base_url)
     yield srv
     srv.stop()
 
 
 @pytest.mark.parametrize("name", ["x.svg", "x.html", "codebook.html"])
 def test_document_types_are_sandboxed(server, name):
-    r = requests.get(f"{server.base_url}/media/{name}")
+    r = server.http.get(f"{server.base_url}/media/{name}")
     assert r.status_code == 200
     assert r.headers.get("X-Content-Type-Options") == "nosniff"
     assert r.headers.get("Content-Security-Policy") == "sandbox"
 
 
 def test_every_media_response_says_nosniff(server):
-    r = requests.get(f"{server.base_url}/media/note.txt")
+    r = server.http.get(f"{server.base_url}/media/note.txt")
     assert r.status_code == 200
     assert r.headers.get("X-Content-Type-Options") == "nosniff"
     assert "Content-Security-Policy" not in r.headers
@@ -61,6 +63,6 @@ def test_every_media_response_says_nosniff(server):
 def test_error_responses_say_nosniff_too(server, method, path, headers, status):
     """potato-skill, audit 97 re-verify: 404, 405 and 416 from /media had no
     nosniff, since they never reach serve_media's own headers."""
-    r = requests.request(method, server.base_url + path, headers=headers, timeout=5)
+    r = server.http.request(method, server.base_url + path, headers=headers, timeout=5)
     assert r.status_code == status, r.status_code
     assert r.headers.get("X-Content-Type-Options") == "nosniff"

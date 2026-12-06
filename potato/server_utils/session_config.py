@@ -93,6 +93,37 @@ def configure_cookie_flags(app, config: dict) -> None:
         raise ValueError("session_cookie_samesite: None requires "
                          "session_cookie_secure: true (browsers drop the cookie otherwise)")
     app.config["SESSION_COOKIE_SECURE"] = secure
+    if "session_cookie_secure" not in config:
+        # Not set: mark the cookie Secure whenever the request arrived over
+        # https (directly, or through a proxy ProxyFix trusts). With the flag
+        # off by default, one http:// request to an https study sent the
+        # session in clear text.
+        _install_secure_on_https(app)
+
+
+def _install_secure_on_https(app) -> None:
+    from flask.sessions import SecureCookieSessionInterface
+
+    installed = getattr(app, "session_interface", None)
+    if installed is None or getattr(installed, "_potato_secure_on_https", False):
+        return
+    base = type(installed)
+    if not issubclass(base, SecureCookieSessionInterface):
+        return
+
+    class SecureOnHttpsSessionInterface(base):
+        _potato_secure_on_https = True
+        # Potato's own: the prefix-scoping and static-skipping overrides
+        # extend it rather than standing down for a deployment's interface.
+        _potato_owned = True
+
+        def get_cookie_secure(self, app):
+            from flask import has_request_context, request
+            if has_request_context() and request.is_secure:
+                return True
+            return super().get_cookie_secure(app)
+
+    app.session_interface = SecureOnHttpsSessionInterface()
 
 
 def scope_session_cookie_to_prefix(app) -> None:

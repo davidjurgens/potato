@@ -76,11 +76,10 @@ def _get_manager() -> AgentRunnerManager:
 
 
 def _is_admin() -> bool:
-    try:
-        from potato.server_utils.rbac import Permission, get_rbac_manager
-        return get_rbac_manager().check(Permission.VIEW_ADMIN_DASHBOARD, request, flask_session)
-    except Exception:
-        return False
+    # A read needs the dashboard permission; driving another user's session
+    # (instruct, takeover, manual actions) needs manage_study.
+    from .server_utils.admin_permissions import admin_override_allowed
+    return admin_override_allowed(request, flask_session)
 
 
 def _get_runner(session_id: str):
@@ -150,11 +149,24 @@ def start_session():
     except URLNotAllowed as e:
         logger.warning("Refused live_agent start_url from %s: %s", user_id, e)
         return jsonify({"error": f"start_url is not allowed: {e}"}), 400
+    if instance_id:
+        # A session is for an item in the caller's own queue.
+        from .server_utils.item_access import refusal_for
+        refused = refusal_for(user_id, instance_id)
+        if refused is not None:
+            return refused
 
     # Screenshot directory — must be absolute so both the agent runner
     # (which saves files) and Flask's send_file (which serves them) agree
     task_dir = _task_dir()
-    session_key = f"{_path_part(user_id)}_{_path_part(instance_id)}_{int(time.time())}"
+    # The folder name ends up in a public-looking URL
+    # (/api/live_agent/saved_screenshot/<folder>/<n>), which any signed-in
+    # user may open so saved traces can be reviewed by others. User, item
+    # and a timestamp to the second could be enumerated; the random suffix
+    # cannot.
+    import secrets as _secrets
+    session_key = (f"{_path_part(user_id)}_{_path_part(instance_id)}_{int(time.time())}"
+                   f"_{_secrets.token_hex(8)}")
     screenshot_dir = os.path.join(
         task_dir, "live_sessions", session_key, "screenshots"
     )

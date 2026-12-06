@@ -208,3 +208,7 @@ user_config.jsonl
 
 # Derived media made on first request (listening-test anchors, ...).
 .potato_cache/
+
+# Written next to a config by tests/helpers/flask_test_setup.py when a test
+# runs against an example; it carries the test's fixed keys.
+test_config_modified.yaml

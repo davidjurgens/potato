@@ -41,13 +41,19 @@ class SSENotifier:
         logger.debug(f"SSE client disconnected ({len(self._clients)} total)")
 
     def notify_new_trace(self, trace_id: str, task_description: str, source: str):
-        """Notify all connected clients about a new trace."""
+        """Notify all connected clients about a new trace.
+
+        Says that a trace arrived, not what it holds: every signed-in
+        listener gets the event, a participant on the consent page included,
+        and the task description is the item's text. A client that wants
+        the trace reads it through the item routes, which check the queue.
+        ``task_description`` is kept in the signature for the callers.
+        """
         event = {
             "type": "new_trace",
             "trace_id": trace_id,
-            "task_description": task_description,
             "source": source,
-            "message": f"New trace available: {task_description[:80]}",
+            "message": "New trace available",
         }
         self._broadcast(event)
 

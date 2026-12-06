@@ -15,7 +15,7 @@ import pytest
 import requests
 
 from tests.helpers.flask_test_setup import FlaskTestServer
-from tests.helpers.test_utils import TestConfigManager
+from tests.helpers.test_utils import issue_account, TestConfigManager
 
 
 ANNOTATION_SCHEMES = [
@@ -70,6 +70,7 @@ class TestCohortAdjudicatorUnion:
 
     def _login(self, username):
         s = requests.Session()
+        issue_account(username, "pass")
         s.post(f"{self.base_url}/register", data={"email": username, "pass": "pass"})
         s.post(f"{self.base_url}/auth", data={"email": username, "pass": "pass"})
         return s

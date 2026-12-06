@@ -112,6 +112,30 @@ the [simulator](../tools/simulator.md) against the study or to give a
 researcher a password account on it. A link never signs in to an account that
 has a password.
 
+The platform shows your task inside its own page, and a browser does not send
+the session cookie into a frame from another site unless the cookie says it
+may. Serve the study over HTTPS and set:
+
+```yaml
+session_cookie_samesite: None
+session_cookie_secure: true
+```
+
+Without these, a worker's session is lost inside the frame. Cross-site
+requests that ride the cookie are still refused by the server's origin check
+(see [Configuration](../configuration/configuration.md)).
+
+A worker id is not a secret: it appears in the worker's profile, in messages,
+and in the platform's exports. So the account is bound to the session id the
+platform puts in the first link it arrives with (`SESSION_ID` on Prolific,
+`assignmentId` on MTurk). A later link with the same worker id and a different
+session id, or none, is refused rather than signing in as that worker. A
+worker returning through their own link carries the same session id and signs
+in as before. A link that has no session id parameter gets no binding.
+
+A name the config gives a role (an admin, an adjudicator, a solo-mode owner)
+is never signed in by a link.
+
 If the study also offers SSO, an SSO sign-in creates an account named by
 `user_identity_field`, and a link will not sign in to that account either.
 Use a field the identity provider controls, such as `email`, so nobody can

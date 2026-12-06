@@ -478,7 +478,8 @@ def _admin_ok(permission=None) -> bool:
     ``except`` and refused every admin request.
     """
     from potato.server_utils.admin_key import validate_admin_api_key
-    key = request.headers.get("X-API-Key") or session.get("admin_api_key")
+    from potato.server_utils.admin_key import session_admin_key
+    key = request.headers.get("X-API-Key") or session_admin_key(session, _registered_config)
     if validate_admin_api_key(key, _registered_config):
         return True
     try:

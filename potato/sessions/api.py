@@ -115,6 +115,37 @@ def _scheme_summary(scheme: dict) -> dict:
 # API
 # ---------------------------------------------------------------------------
 
+def _is_admin_reader():
+    try:
+        from potato.server_utils.rbac import Permission, get_rbac_manager
+        return bool(get_rbac_manager().check(
+            Permission.VIEW_ADMIN_DASHBOARD, request, session))
+    except Exception:  # noqa: BLE001 - no RBAC state: not an admin
+        return False
+
+
+def _my_items(username):
+    """The ids this participant may see, or None for an admin (all of them).
+
+    A session (a case) groups items; a participant reaches it through an
+    item in their own queue (GHSA-m7j5). Before the items (consent,
+    screening) they reach none.
+    """
+    if _is_admin_reader():
+        return None
+    from potato.server_utils.item_access import participant_refusal, queue_of
+    from potato.user_state_management import get_user_state_manager
+    if participant_refusal(get_user_state_manager().get_user_state(username)) is not None:
+        return set()
+    return set(queue_of(username))
+
+
+def _shows_aggregates(mine_items, my_answers):
+    """Other annotators' answers are shown to an admin, or to a participant
+    who has answered this session: before that they would anchor the answer."""
+    return mine_items is None or bool(my_answers)
+
+
 @sessions_bp.route("/api/sessions", methods=["GET"])
 @_api_guard
 def list_sessions():
@@ -123,16 +154,20 @@ def list_sessions():
     from potato.cases import annotations as case_annos
 
     username = session["username"]
+    my_items = _my_items(username)
     out = []
     for case in case_store.list_cases(ctx["task_dir"], ctx["project"]):
+        members = case_store.instances_for_case(ctx["task_dir"], case["id"])
+        if my_items is not None and not my_items.intersection(map(str, members)):
+            continue
         annos = case_annos.annotations_for_case(ctx["task_dir"], case["id"])
         mine = {r["schema"] for r in annos if r["annotator"] == username}
         out.append({
             "case_id": case["id"],
             "name": case["name"],
-            "n_traces": len(case_store.instances_for_case(
-                ctx["task_dir"], case["id"])),
-            "aggregates": session_aggregates(annos),
+            "n_traces": len(members),
+            "aggregates": (session_aggregates(annos)
+                           if _shows_aggregates(my_items, mine) else None),
             "my_schemas_done": sorted(mine),
         })
     return jsonify({"sessions": out})
@@ -152,6 +187,9 @@ def session_detail(case_id):
 
     username = session["username"]
     instance_ids = case_store.instances_for_case(ctx["task_dir"], case_id)
+    my_items = _my_items(username)
+    if my_items is not None and not my_items.intersection(map(str, instance_ids)):
+        return jsonify({"error": "Unknown session"}), 404
 
     # Trace previews for the member list
     ism = get_item_state_manager()
@@ -162,7 +200,7 @@ def session_detail(case_id):
     members = []
     for iid in instance_ids:
         preview = ""
-        if no_previews:
+        if no_previews or (my_items is not None and str(iid) not in my_items):
             members.append({"instance_id": iid, "preview": preview})
             continue
         try:
@@ -183,7 +221,8 @@ def session_detail(case_id):
         "attributes": case_store.attributes(ctx["task_dir"], case_id),
         "members": members,
         "my_annotations": mine,
-        "aggregates": session_aggregates(annos),
+        "aggregates": (session_aggregates(annos)
+                       if _shows_aggregates(my_items, mine) else None),
     })
 
 
@@ -197,6 +236,18 @@ def annotate_session(case_id):
 
     case = case_store.get_case(ctx["task_dir"], case_id)
     if case is None or case["project"] != ctx["project"]:
+        return jsonify({"error": "Unknown session"}), 404
+    # An answer on a session: only one reached through the caller's own
+    # items, in the annotation phase.
+    from potato.server_utils.item_access import participant_refusal
+    from potato.user_state_management import get_user_state_manager
+    refused = participant_refusal(
+        get_user_state_manager().get_user_state(session["username"]), write=True)
+    if refused is not None:
+        return refused
+    my_items = _my_items(session["username"])
+    if my_items is not None and not my_items.intersection(
+            map(str, case_store.instances_for_case(ctx["task_dir"], case_id))):
         return jsonify({"error": "Unknown session"}), 404
 
     payload = request.get_json(silent=True) or {}

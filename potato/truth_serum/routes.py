@@ -91,6 +91,12 @@ def predict():
     ism = get_item_state_manager()
     if not ism.has_item(instance_id):
         return jsonify({"error": f"Unknown instance '{instance_id}'"}), 404
+    # A prediction is a vote on the item: only the items in the caller's
+    # own queue, in the annotation phase.
+    from potato.server_utils.item_access import refusal_for
+    refused = refusal_for(session["username"], instance_id, write=True)
+    if refused is not None:
+        return refused
 
     try:
         record = manager.record_prediction(

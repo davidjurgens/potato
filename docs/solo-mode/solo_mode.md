@@ -80,6 +80,32 @@ solo_mode:
     target_accuracy: 0.85
 ```
 
+### Who can use solo mode
+
+Solo mode is one person's study. Its pages and API serve:
+
+- an admin: the admin key, an RBAC role, or loopback debug;
+- the account named in `solo_mode.owner`;
+- with no `owner` set, a signed-in request from the machine the server runs
+  on, which is how solo mode runs on a laptop.
+
+Anyone else gets a 403. The routes rewrite the prompt, start labeling runs
+that spend the LLM budget, read the gold set, and record answers the loop
+treats as ground truth, and with open registration any signed-in account means
+anyone who finds the server.
+
+To run solo mode on a server other people can reach, name the owner:
+
+```yaml
+solo_mode:
+  enabled: true
+  owner: researcher@example.org
+```
+
+The owner's name is reserved, so it cannot be registered from the sign-up
+page. Issue the account with `POST /admin/create_reset_token`, as described in
+[Roles & Permissions](../auth-users/roles_and_permissions.md#accounts-for-names-that-hold-a-role).
+
 ## Workflow Phases
 
 Solo Mode progresses through twelve phases, plus a terminal `completed`

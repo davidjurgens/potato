@@ -424,6 +424,19 @@ def admin_changes():
     return jsonify({"changes": rows, "count": len(rows)})
 
 
+def _is_machine_caller(username) -> bool:
+    if request.environ.get("potato.mcp_internal"):
+        return True
+    try:
+        from potato.annotator_origin import parse_machine_annotators
+        from potato.server_utils.config_module import config
+        wanted = str(username or "").strip().casefold()
+        return any(str(i).strip().casefold() == wanted
+                   for i in parse_machine_annotators(config))
+    except Exception:  # noqa: BLE001 - no machine annotators declared
+        return False
+
+
 @codebook_bp.route("/proposals", methods=["POST"])
 @codebook_view
 def submit_proposal(ctx):
@@ -434,7 +447,11 @@ def submit_proposal(ctx):
     data = request.get_json(silent=True) or {}
     op = (data.get("op") or "").strip()
     payload = data.get("payload") or {}
-    actor_kind = (data.get("actor_kind") or "model").strip()
+    # Who is proposing is the server's to say. The client's `actor_kind`
+    # defaulted to "model" and skipped the edit-rights check, so any
+    # annotator could file proposals (and have them shown) as a model's.
+    # A declared machine annotator, or an MCP call, proposes as a model.
+    actor_kind = "model" if _is_machine_caller(ctx["username"]) else "human"
     if op not in ("merge", "split", "rename", "recolor", "move",
                   "delete", "content_edit"):
         return jsonify({"error": f"unsupported op {op!r}"}), 400

@@ -81,6 +81,28 @@ def _mark_seen(event_id):
     return False
 
 
+#: Prolific retries a failed delivery for 48 hours.
+_MAX_DELIVERY_AGE_SECONDS = 49 * 3600
+
+
+def _too_old(timestamp) -> bool:
+    """Whether a delivery's signed timestamp is older than any retry. A
+    timestamp in a form we cannot read is not refused here; the signature
+    over it already passed."""
+    import time
+    from datetime import datetime
+    try:
+        value = float(timestamp)
+        if value > 1e12:  # milliseconds
+            value /= 1000.0
+    except (TypeError, ValueError):
+        try:
+            value = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return False
+    return time.time() - value > _MAX_DELIVERY_AGE_SECONDS
+
+
 def clear_seen_events():
     """Reset idempotency state (for tests)."""
     _seen_event_ids.clear()
@@ -104,7 +126,14 @@ def prolific_webhook():
         logger.warning("Rejected Prolific webhook with bad signature")
         return jsonify({"error": "Invalid signature"}), 401
 
-    if _mark_seen(request.headers.get('X-Event-Id')):
+    # A captured delivery could be sent again with a new (or no) X-Event-Id,
+    # which is not signed. The signature is: one delivery, one signature.
+    # Prolific retries a failed delivery for up to 48 hours, so older
+    # timestamps are refused.
+    if _too_old(timestamp):
+        logger.warning("Rejected Prolific webhook with a stale timestamp %r", timestamp)
+        return jsonify({"error": "Stale delivery"}), 401
+    if _mark_seen("sig:" + signature) | _mark_seen(request.headers.get('X-Event-Id')):
         return jsonify({"status": "duplicate", "processed": False}), 200
 
     payload = request.get_json(force=True, silent=True) or {}

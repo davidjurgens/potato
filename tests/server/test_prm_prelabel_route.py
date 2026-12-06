@@ -60,10 +60,12 @@ class TestPrmPrelabelRoute:
         assert resp.status_code == 404
         assert "process_reward" in resp.json().get("error", "")
 
-    def test_unknown_instance_404(self):
+    def test_unknown_instance_is_refused(self):
+        # Refused like any id outside the caller's queue, so the answer does
+        # not say which ids exist.
         s = self._session()
         resp = s.get(self._url(instance_id="nope-999", schema="step_rewards"))
-        assert resp.status_code == 404
+        assert resp.status_code == 403
 
     def test_valid_request_degrades_to_503_without_endpoint(self):
         # ai_prelabel is enabled but no ai_support endpoint is configured, so

@@ -397,6 +397,12 @@ def batch():
 
     username = session["username"]
     user_state = get_user_state_manager().get_user_state(username)
+    # The batch assigns items and returns their text: a participant still on
+    # consent or instructions, or one a screener sent away, gets none.
+    from potato.server_utils.item_access import participant_refusal
+    refused = participant_refusal(user_state, write=True)
+    if refused is not None:
+        return refused
     ism = get_item_state_manager()
     # Users auto-routed here on their first visit have never run through
     # /annotate's assignment step — assign now or the card stack is empty.

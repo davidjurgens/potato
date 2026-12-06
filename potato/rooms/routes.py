@@ -255,12 +255,37 @@ def room_page(room_id):
 # ----------------------------------------------------------------------
 # Lobby APIs
 
+def _visible_disagreements(manager, username):
+    """The disputed items this caller may see, with everyone's answers.
+
+    An admin sees them all. A participant sees only items in their own queue
+    that they have already answered: the rows name every annotator and their
+    label, and before this any signed-in account could read the whole
+    study's answers here.
+    """
+    rows = manager.find_disagreements()
+    if get_rbac_manager().check(Permission.VIEW_ADMIN_DASHBOARD, request, session):
+        return rows
+    from potato.server_utils.item_access import participant_refusal, queue_of
+    from potato.user_state_management import get_user_state_manager
+    state = get_user_state_manager().get_user_state(username)
+    if participant_refusal(state) is not None:
+        return []
+    mine = set(queue_of(username))
+    return [r for r in rows
+            if str(r["instance_id"]) in mine and state.has_annotated(r["instance_id"])]
+
+
+def _admin_override():
+    from potato.server_utils.admin_permissions import admin_override_allowed
+    return admin_override_allowed(request, session)
+
+
 def _can_create(username):
     manager = get_rooms_manager()
     if manager.rooms_config.who_can_create == "any":
         return True
-    return get_rbac_manager().check(
-        Permission.VIEW_ADMIN_DASHBOARD, request, session)
+    return _admin_override()
 
 
 @rooms_bp.route("/api/list", methods=["GET"])
@@ -276,7 +301,7 @@ def list_rooms():
 def disagreements():
     """Items the team currently disagrees on — seeds for a huddle."""
     manager = get_rooms_manager()
-    rows = manager.find_disagreements()[:MAX_ROOM_ITEMS]
+    rows = _visible_disagreements(manager, session["username"])[:MAX_ROOM_ITEMS]
     for row in rows:
         row["text"] = _item_text(manager.app_config, row["instance_id"],
                                  max_chars=200)
@@ -317,7 +342,8 @@ def create_room():
     # is not an admin starts one only over their own queue: named ids must be
     # in it, and sampled or seeded items come from it (GHSA-m7j5).
     own_queue = None
-    if not get_rbac_manager().check(Permission.VIEW_ADMIN_DASHBOARD, request, session):
+    hosted_by_admin = _admin_override()
+    if not hosted_by_admin:
         from potato.server_utils.item_access import items_outside_queue, queue_of
         if data.get("item_ids"):
             if not isinstance(data["item_ids"], list):
@@ -329,13 +355,14 @@ def create_room():
         own_queue = set(queue_of(username))
 
     ism = get_item_state_manager()
-    settings = {}
+    # Recorded so closing an item knows whether the room's items were the
+    # admin's to hand out (see RoomsManager._persist_final_votes).
+    settings = {"hosted_by_admin": bool(hosted_by_admin)}
     if room_type == HUDDLE:
         # Seed from live disagreements: the room walks the disputed items
         # with everyone's original annotations shown as context.
-        seeds = manager.find_disagreements()
-        if own_queue is not None:
-            seeds = [s for s in seeds if str(s["instance_id"]) in own_queue]
+        seeds = (manager.find_disagreements() if hosted_by_admin
+                 else _visible_disagreements(manager, username))
         if data.get("item_ids"):
             wanted = {str(i) for i in data["item_ids"]}
             seeds = [s for s in seeds if s["instance_id"] in wanted]
@@ -388,6 +415,15 @@ def join_room(room_id):
     # In shadow rooms everyone but the host observes.
     if room.room_type == SHADOW and username != room.host:
         role = OBSERVER
+    # A room shows its items to every member: a participant still on the
+    # consent page, or one a screener sent away, has not reached any.
+    from potato.server_utils.item_access import participant_refusal
+    if not _admin_override():
+        from potato.user_state_management import get_user_state_manager
+        refused = participant_refusal(
+            get_user_state_manager().get_user_state(username))
+        if refused is not None:
+            return refused
     try:
         get_rooms_manager().join(room, username, role)
     except RoomError as e:

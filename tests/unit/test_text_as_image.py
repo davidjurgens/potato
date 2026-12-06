@@ -844,6 +844,9 @@ class TestPreviewsCarryNoText:
         monkeypatch.setattr(case_store, "instances_for_case", lambda d, c: ["i1"])
         monkeypatch.setattr(case_store, "attributes", lambda d, c: {})
         monkeypatch.setattr(case_annos, "annotations_for_case", lambda d, c: [])
+        # The annotator's queue holds i1: a participant sees the sessions and
+        # previews of their own items only.
+        monkeypatch.setattr(api, "_my_items", lambda username: {"i1"})
 
         app = Flask(__name__)
         app.secret_key = "test"
