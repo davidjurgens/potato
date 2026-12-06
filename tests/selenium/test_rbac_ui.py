@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 
 from tests.helpers.flask_test_setup import FlaskTestServer
 from tests.helpers.port_manager import find_free_port
-from tests.helpers.test_utils import TestConfigManager
+from tests.helpers.test_utils import TestConfigManager, issue_account
 
 
 pytestmark = pytest.mark.core
@@ -94,7 +94,10 @@ class TestRBACDashboardUI(unittest.TestCase):
 
     # -- helpers -------------------------------------------------------
 
-    def _login_simple(self, username):
+    def _login_simple(self, username, password="pw"):
+        # A name holding a role is issued by the admin, and on this
+        # passwordless study the form then asks for its password.
+        reserved = issue_account(username, password)
         self.driver.get(f"{self.base_url}/")
         WebDriverWait(self.driver, 10).until(
             EC.presence_of_element_located((By.ID, "login-email"))
@@ -104,6 +107,14 @@ class TestRBACDashboardUI(unittest.TestCase):
         field.send_keys(username)
         self.driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
         time.sleep(1)
+        if reserved:
+            pw = WebDriverWait(self.driver, 10).until(
+                EC.visibility_of_element_located((By.ID, "login-pass")))
+            assert self.driver.find_element(By.ID, "login-email").get_attribute(
+                "value") == username, "the typed username should be kept"
+            pw.send_keys(password)
+            pw.submit()
+            time.sleep(1)
 
     def _dashboard_visible(self, timeout=10):
         try:

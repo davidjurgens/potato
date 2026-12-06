@@ -86,6 +86,8 @@ class TestAdjudicationDemoUI(unittest.TestCase):
         """Register + login as 'adjudicator' and transfer cookies to browser."""
         import requests as req
 
+        from tests.helpers.test_utils import issue_account
+        issue_account("adjudicator", "pass")   # a reserved name is issued
         s = req.Session()
         s.post(
             f"{self.server.base_url}/register",

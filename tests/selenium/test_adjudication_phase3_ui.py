@@ -167,6 +167,8 @@ class TestAdjudicationPhase3UI(unittest.TestCase):
         """Register + login as the adjudicator via the web form."""
         import requests as req
 
+        from tests.helpers.test_utils import issue_account
+        issue_account("adj_phase3", "pass")   # a reserved name is issued
         s = req.Session()
         s.post(
             f"{self.server.base_url}/register",
