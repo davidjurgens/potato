@@ -1020,6 +1020,7 @@ def auth():
                                        login_error=("This account signs in with a password. "
                                                     "Ask the study administrator for a "
                                                     "sign-up link if you have none."),
+                                       login_email=user_id,
                                        title=config.get("annotation_task_name",
                                                         "Annotation Platform"),
                                        require_password=True), 403
