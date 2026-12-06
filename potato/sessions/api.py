@@ -230,9 +230,10 @@ def export_sessions():
     if not sessions_enabled(config):
         return jsonify({"error": "Sessions not enabled"}), 503
     from potato.server_utils.rbac import get_rbac_manager, Permission
+    # The full dump of every session's annotations is an export.
     if not get_rbac_manager().check(
-            Permission.VIEW_ADMIN_DASHBOARD, request, session):
-        return jsonify({"error": "Admin access required"}), 403
+            Permission.EXPORT_DATA, request, session):
+        return jsonify({"error": "This needs the export_data permission"}), 403
 
     ctx = _ctx()
     from potato.cases import store as case_store

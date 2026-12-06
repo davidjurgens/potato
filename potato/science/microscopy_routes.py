@@ -76,6 +76,16 @@ def _open(schema: str, instance_id: str):
 
     if not session.get("username"):
         abort(401)
+    # Only an item in this participant's queue: the tiles and the label
+    # image are the item (GHSA-m7j5).
+    from potato.server_utils.item_access import item_refusal
+    from potato.user_state_management import get_user_state_manager
+    try:
+        _state = get_user_state_manager().get_user_state(session["username"])
+    except Exception:  # noqa: BLE001 - no state is refused below
+        _state = None
+    if item_refusal(_state, instance_id) is not None:
+        abort(403)
     scheme = _scheme(schema)
     if scheme is None:
         abort(404)

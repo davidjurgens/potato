@@ -71,8 +71,25 @@ def client(tmp_path):
     manager = MagicMock()
     manager.get_item.side_effect = fake_get_item
 
+    class Annotator:
+        """Holds every item the test adds: the route serves only the
+        caller's own items (GHSA-m7j5), which is tested in
+        tests/server/test_authorization_sweeps.py."""
+        flow_record = {}
+
+        def get_phase(self):
+            from potato.phase import UserPhase
+            return UserPhase.ANNOTATION
+
+        def get_assigned_instance_ids(self):
+            return set(items)
+
+        def get_current_instance_id(self):
+            return None
+
     with patch.object(potato_routes, "get_item_state_manager",
                       return_value=manager), \
+         patch.object(potato_routes, "get_user_state", return_value=Annotator()), \
          patch.dict(potato_routes.config,
                     {"media_directory": str(media), "task_dir": str(tmp_path)},
                     clear=False):
@@ -217,9 +234,10 @@ class TestBehaviour:
 
     def test_an_unknown_instance_does_not_500(self, client):
         c, _media, _items = client
+        # Refused like any id outside the caller's queue, so the answer does
+        # not say which ids exist.
         resp = c.get("/api/calibration?instance_id=does-not-exist")
-        assert resp.status_code == 200
-        assert resp.get_json()["reason"] == "no_instance"
+        assert resp.status_code == 403
 
     def test_an_unauthenticated_request_is_refused(self, client):
         c, _media, items = client

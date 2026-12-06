@@ -833,8 +833,10 @@ def api_advance_phase():
         # Route through RBAC so the shared key/debug superuser AND role-based
         # admins are honored; preserves the force-specific 403 message.
         from potato.server_utils.rbac import get_rbac_manager, Permission
+        # A forced jump can corrupt the workflow: an admin write, which
+        # view_admin_dashboard (read access) does not cover.
         if not get_rbac_manager().check(
-            Permission.VIEW_ADMIN_DASHBOARD, request, session
+            Permission.MANAGE_STUDY, request, session
         ):
             return jsonify({
                 'error': 'force=True requires admin authentication',

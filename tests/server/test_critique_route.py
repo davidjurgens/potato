@@ -126,11 +126,13 @@ class TestContract:
         r = _critique(s, server, schema="quality")
         assert r.status_code == 404
 
-    def test_an_unknown_instance_is_a_404(self, server):
+    def test_an_unknown_instance_is_refused(self, server):
+        # Refused like any item outside the caller's queue (GHSA-m7j5), so
+        # the answer does not say which ids exist.
         s = _login(server, "critique_badinstance")
         r = _critique(s, server, instance_id="no_such_item",
                       objects=CLIENT_BLOB)
-        assert r.status_code == 404
+        assert r.status_code == 403
 
 
 class TestWithoutAModel:

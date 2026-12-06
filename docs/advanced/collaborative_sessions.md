@@ -100,7 +100,13 @@ There are two ways to form a session:
 - **Lobby sessions.** Any signed-in user (or only admins, with
   `who_can_create: admin`) can start a session at `/collab/`, choosing a name,
   the items (the first *N*, or a list of ids) and the mode. Others join from
-  the lobby. The creator leads in follow mode.
+  the lobby. The creator leads in follow mode. A session shows its items to
+  every member, so someone who is not an admin starts one over their own
+  assigned items: a list of ids may name only those, and the first *N* is the
+  first *N* of that person's queue. Anyone who joins a lobby session can read
+  and answer its items, so with `who_can_create: any` a participant who opens
+  a session shares their items with whoever joins. For a blinded study, set
+  `who_can_create: admin` or use configured teams.
 
 `items` for a configured team takes a list of ids, `{count: N}` for the first
 *N* items of the dataset, or `{group: name}` for the items of a

@@ -1642,6 +1642,20 @@ def _annotation_owner(instance_id=None, write=False):
     return annotation_owner(instance_id, write=write)
 
 
+def _item_refusal_either_id(user_state, instance_id, decoded_instance_id=None, *, write=False):
+    """``item_refusal`` for a route that accepts the id raw or URL-decoded.
+
+    Refused only when neither spelling is one this participant may use.
+    """
+    from potato.server_utils.item_access import item_refusal
+    refusal = item_refusal(user_state, instance_id, write=write)
+    if refusal is None or not decoded_instance_id or decoded_instance_id == instance_id:
+        return refusal
+    if item_refusal(user_state, decoded_instance_id, write=write) is None:
+        return None
+    return refusal
+
+
 def _collab_viewing_item(collab_session):
     from potato.collab.context import viewing_item
     return viewing_item(collab_session)
@@ -1823,6 +1837,15 @@ def submit_annotation():
         logger.debug(f"User state phase: {user_state.get_phase() if user_state else 'No user state'}")
 
 
+        # The same gate /updateinstance applies: the annotation phase, and an
+        # item in this participant's queue. Without it any participant could
+        # answer any item, before consent, and push it to its annotator cap
+        # so it left everyone else's queue (GHSA-x2hq).
+        from potato.server_utils.item_access import item_refusal
+        _refusal = item_refusal(user_state, instance_id, write=True)
+        if _refusal is not None:
+            return _refusal
+
         if not isinstance(annotations, dict):
             return jsonify({"status": "error",
                             "message": "annotations must be an object of scheme to answer"}), 400
@@ -1865,14 +1888,10 @@ def submit_annotation():
 
         logger.debug(f"Processed {annotations_processed} annotations")
 
-        # Register the annotator for this instance
-        logger.debug(f"Registering annotator {user_id} for instance {instance_id}")
-        get_item_state_manager().register_annotator(instance_id, user_id)
-
-        # Save the user state
-        logger.debug(f"Saving user state for {user_id}")
-        get_user_state_manager().save_user_state(user_state)
-        logger.debug(f"User state saved successfully")
+        # Both sides of the record, as every other writer does it: the item's
+        # annotator set, the saved user state, and the save listeners.
+        from potato.annotation_commit import finish_annotation_write
+        finish_annotation_write(user_state, instance_id, user_id)
 
         # Check if this was an ICL verification task and record the result
         _maybe_record_icl_verification(user_state, instance_id, annotations)
@@ -4884,7 +4903,10 @@ def model_review_verdict():
 
     if not is_same_origin():
         return jsonify({"error": "Cross-origin request rejected"}), 403
-    as_admin = validate_admin_api_key(request.headers.get('X-API-Key'))
+    # A verdict on any item is an admin write, not a dashboard read: a
+    # view-only role must not move items into the training split.
+    as_admin = validate_admin_api_key(request.headers.get('X-API-Key'),
+                                      permission="manage_study")
     if 'username' not in session and not as_admin:
         return jsonify({"error": "Not authenticated"}), 401
 
@@ -5209,7 +5231,7 @@ def admin_perspectivist_export():
     instead of collapsing to one answer. ?schema=<name> to restrict; default all.
     """
     api_key = request.headers.get('X-API-Key')
-    if not validate_admin_api_key(api_key):
+    if not validate_admin_api_key(api_key, permission="export_data"):
         return jsonify({"error": "Admin API key required"}), 403
     try:
         from potato.server_utils.perspectivist import perspectivist_export, annotator_perspectives
@@ -6584,6 +6606,11 @@ def get_item_calibration():
                 else None
         if not instance_id:
             return jsonify({"cameras": [], "reason": "no_instance"})
+        # Only for items in this participant's queue (GHSA-m7j5).
+        from potato.server_utils.item_access import item_refusal
+        _refusal = item_refusal(get_user_state(session['username']), instance_id)
+        if _refusal is not None:
+            return _refusal
 
         try:
             item = get_item_state_manager().get_item(instance_id)
@@ -6951,6 +6978,12 @@ def critique_annotations():
             return jsonify({"error": "No current instance"}), 400
         instance_id = ordering[index]
     instance_id = str(instance_id)
+    # Only an item in this participant's queue: the model is shown the item's
+    # image and its verdicts describe it (GHSA-m7j5).
+    from potato.server_utils.item_access import item_refusal
+    _refusal = item_refusal(user_state, instance_id)
+    if _refusal is not None:
+        return _refusal
     # Before any other check, as on every AI route: whether the item is blind
     # is the first thing a caller learns, not which schema exists.
     blind = _engine_blind_refusal(username, instance_id)
@@ -7224,16 +7257,13 @@ def get_span_data(instance_id):
         return _refusal
     logger.debug(f"Username: {username}")
 
-    # Item text is for participants who have reached the items: not before a
-    # screening page (a headphone check) is passed, and not after a screen-out.
+    # Item text is for participants who have reached the items, and only for
+    # items in their own queue: any other id read out held-out and other
+    # annotators' items (GHSA-m7j5).
     _span_state = get_user_state(username)
-    if _span_state is not None:
-        from potato.server_utils.phase_flow import screened_out as _screened_out
-        if _screened_out(_span_state):
-            return jsonify({"error": "You have left this study."}), 403
-        if _span_state.get_phase() in (UserPhase.LOGIN, UserPhase.CONSENT,
-                                       UserPhase.PRESTUDY, UserPhase.INSTRUCTIONS):
-            return jsonify({"error": "Not in the annotation phase"}), 403
+    _refusal = _item_refusal_either_id(_span_state, instance_id, decoded_instance_id)
+    if _refusal is not None:
+        return _refusal
 
     # Get the original text for this instance
     try:
@@ -9628,6 +9658,13 @@ def get_keyword_highlights(instance_id):
         return jsonify({"error": "No active session"}), 401
 
     username = session.get('username')
+
+    # Each highlight carries the matched words of the item, so only for items
+    # in this participant's queue (GHSA-m7j5).
+    _refusal = _item_refusal_either_id(get_user_state(username), instance_id,
+                                       decoded_instance_id)
+    if _refusal is not None:
+        return _refusal
 
     # Admin keywords point the annotator at an answer, so they are assistance:
     # withheld, before any cache, from the study's no-assistance comparison
@@ -12337,6 +12374,13 @@ def configure_routes(flask_app, app_config):
         app.before_request(_end_machine_id_sessions)
         app._potato_machine_session_gate = True
 
+    # An admin write or export needs more than the dashboard's read access,
+    # on every admin route at once (GHSA-ch53). See admin_permissions.
+    if not getattr(app, "_potato_admin_permission_floor", False):
+        from potato.server_utils.admin_permissions import admin_permission_floor
+        app.before_request(admin_permission_floor)
+        app._potato_admin_permission_floor = True
+
     # Content-hashed static URLs + immutable caching for them. Here rather than
     # in configure_app so the in-process test harness gets it too.
     from potato.server_utils.static_assets import register_static_asset_caching
@@ -14013,7 +14057,7 @@ def admin_api_data_manifest():
     something to check the result against.
     """
     api_key = request.headers.get('X-API-Key')
-    if not validate_admin_api_key(api_key):
+    if not validate_admin_api_key(api_key, permission="export_data"):
         return jsonify({"error": "Admin access required"}), 403
 
     from potato.server_utils.data_archive import archive_manifest
@@ -14037,7 +14081,7 @@ def admin_api_data_archive():
     kill the server being backed up.
     """
     api_key = request.headers.get('X-API-Key')
-    if not validate_admin_api_key(api_key):
+    if not validate_admin_api_key(api_key, permission="export_data"):
         return jsonify({"error": "Admin access required"}), 403
 
     from potato.server_utils.data_archive import archive_filename, stream_archive
@@ -14060,7 +14104,7 @@ def admin_api_data_archive():
 def admin_api_export():
     """Run an export in the requested format and return the result."""
     api_key = request.headers.get('X-API-Key')
-    if not validate_admin_api_key(api_key):
+    if not validate_admin_api_key(api_key, permission="export_data"):
         return jsonify({"error": "Admin access required"}), 403
 
     data = request.get_json(silent=True) or {}

@@ -141,7 +141,7 @@ carry it under `_room`.
 |----------|--------|-----|
 | `/rooms` / `/rooms/<code>` | GET | logged-in (pages) |
 | `/rooms/api/list`, `/rooms/api/disagreements` | GET | logged-in |
-| `/rooms/api/create` | POST | per `who_can_create` |
+| `/rooms/api/create` | POST | per `who_can_create`. For someone who is not an admin, the room's items (named, sampled, or a huddle's disagreements) come only from that person's assigned items |
 | `/rooms/api/<code>/join`, `/leave`, `/vote`, `/message`, `/presence` | POST | members |
 | `/rooms/api/<code>/state`, `/events?since=N` | GET | members |
 | `/rooms/api/<code>/reveal`, `/advance`, `/close` | POST | host |

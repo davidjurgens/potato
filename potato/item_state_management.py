@@ -3723,11 +3723,13 @@ class ItemStateManager:
             - May remove items from remaining_instance_ids if they reach limits
             - Updates item_annotation_counts
         """
-        # Add user to the set of annotators for this item
-        self.instance_annotators[instance_id].add(user_id)
-
-        # Update annotation count
-        self.item_annotation_counts[instance_id] += 1
+        # Add user to the set of annotators for this item. The count follows
+        # the set: every save registers again, and counting each one let a
+        # participant inflate an item's count by resubmitting (GHSA-x2hq).
+        annotators = self.instance_annotators[instance_id]
+        if user_id not in annotators:
+            annotators.add(user_id)
+            self.item_annotation_counts[instance_id] += 1
 
         # Adaptive boost: when an item has begun gathering annotations under
         # the default cap and shows real disagreement, raise its per-item cap
@@ -3762,6 +3764,8 @@ class ItemStateManager:
         if not annotators or user_id not in annotators:
             return
         annotators.discard(user_id)
+        if self.item_annotation_counts[instance_id] > 0:
+            self.item_annotation_counts[instance_id] -= 1
         if instance_id in self.completed_instance_ids and not self._item_is_saturated(instance_id):
             self.completed_instance_ids.discard(instance_id)
             if instance_id not in self.remaining_instance_ids:

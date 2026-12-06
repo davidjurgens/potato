@@ -134,5 +134,23 @@ def test_an_item_path_outside_the_project_is_not_opened(server, session):
 def test_unknown_scheme_or_item_is_404(server, session):
     assert session.get(f"{server.base_url}/api/microscopy/info",
                        params={"schema": "nope", "instance_id": "tissue_a"}).status_code == 404
+    # Refused like any id outside the caller's queue, so the answer does not
+    # say which ids exist.
     assert session.get(f"{server.base_url}/api/microscopy/info",
-                       params=_q("no_such_item")).status_code == 404
+                       params=_q("no_such_item")).status_code == 403
+
+
+def test_an_item_outside_the_queue_is_refused(server):
+    """The image and its label image are the item (GHSA-m7j5)."""
+    from potato.user_state_management import get_user_state_manager
+    s = requests.Session()
+    s.post(f"{server.base_url}/register", data={"action": "signup", "email": "mic_other", "pass": "p"})
+    s.post(f"{server.base_url}/auth", data={"action": "login", "email": "mic_other", "pass": "p"})
+    s.get(f"{server.base_url}/annotate")
+    state = get_user_state_manager().get_user_state("mic_other")
+    assert "tissue_a" in state.get_assigned_instance_ids()
+    assert s.get(f"{server.base_url}/api/microscopy/info", params=_q("tissue_a")).status_code == 200
+    state.unassign_instance("tissue_a")
+    for path in ("info", "labels"):
+        r = s.get(f"{server.base_url}/api/microscopy/{path}", params=_q("tissue_a"))
+        assert r.status_code == 403, (path, r.status_code)

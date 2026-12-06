@@ -2690,7 +2690,7 @@
           "arena"
         ],
         "x-potato-auth": [
-          "admin_required"
+          "require_permission"
         ],
         "x-potato-requires-config": "arena.enabled: true"
       }

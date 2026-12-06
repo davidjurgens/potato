@@ -273,6 +273,25 @@ def create_session():
         count = int(count) if count is not None else None
     except (TypeError, ValueError):
         return jsonify({"error": "count must be a number"}), 400
+    if not _is_admin():
+        # A session puts its items on every member's page, and its team
+        # answer counts toward each item's cap, so a participant who is not an
+        # admin starts one only over their own queue: the ids they name must
+        # be in it, and "the first N" is the first N of it. Over the whole
+        # dataset, a large N reached every item (GHSA-m7j5, GHSA-x2hq).
+        from potato.collab.manager import _is_quality_check
+        from potato.server_utils.item_access import items_outside_queue, queue_of
+        if item_ids:
+            outside = items_outside_queue(session["username"], item_ids)
+            if outside:
+                return jsonify({"error": "You can start a session only on items "
+                                         "assigned to you: " + ", ".join(outside[:5])}), 403
+        else:
+            own = [i for i in queue_of(session["username"]) if not _is_quality_check(i)]
+            item_ids = own[:count] if count else own
+            count = None
+            if not item_ids:
+                return jsonify({"error": "You have no items to start a session on"}), 403
     def flag(key):
         value = data.get(key)
         return None if value is None else bool(value)

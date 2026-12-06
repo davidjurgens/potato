@@ -312,12 +312,30 @@ def create_room():
     if not labels:
         return jsonify({"error": f"No labels found for schema '{schema}'"}), 400
 
+    # A room shows its items (and a huddle, everyone's answers on them) to
+    # every member, and closing an item writes a label, so a participant who
+    # is not an admin starts one only over their own queue: named ids must be
+    # in it, and sampled or seeded items come from it (GHSA-m7j5).
+    own_queue = None
+    if not get_rbac_manager().check(Permission.VIEW_ADMIN_DASHBOARD, request, session):
+        from potato.server_utils.item_access import items_outside_queue, queue_of
+        if data.get("item_ids"):
+            if not isinstance(data["item_ids"], list):
+                return jsonify({"error": "item_ids must be a list"}), 400
+            outside = items_outside_queue(username, data["item_ids"])
+            if outside:
+                return jsonify({"error": "You can start a room only on items "
+                                         "assigned to you: " + ", ".join(outside[:5])}), 403
+        own_queue = set(queue_of(username))
+
     ism = get_item_state_manager()
     settings = {}
     if room_type == HUDDLE:
         # Seed from live disagreements: the room walks the disputed items
         # with everyone's original annotations shown as context.
         seeds = manager.find_disagreements()
+        if own_queue is not None:
+            seeds = [s for s in seeds if str(s["instance_id"]) in own_queue]
         if data.get("item_ids"):
             wanted = {str(i) for i in data["item_ids"]}
             seeds = [s for s in seeds if s["instance_id"] in wanted]
@@ -338,6 +356,8 @@ def create_room():
         except (TypeError, ValueError):
             return jsonify({"error": "n_items must be a number"}), 400
         all_ids = [item.get_id() for item in ism.items()]
+        if own_queue is not None:
+            all_ids = [i for i in all_ids if str(i) in own_queue]
         if not all_ids:
             return jsonify({"error": "No items loaded"}), 400
         item_ids = random.sample(all_ids, min(n_items, len(all_ids)))
@@ -527,6 +547,6 @@ def export(room_id):
     member = room.members.get(username)
     is_host = member is not None and member.role == HOST
     if not is_host and not get_rbac_manager().check(
-            Permission.VIEW_ADMIN_DASHBOARD, request, session):
+            Permission.EXPORT_DATA, request, session):
         return jsonify({"error": "Host or admin only"}), 403
     return jsonify(get_rooms_manager().export_room(room))

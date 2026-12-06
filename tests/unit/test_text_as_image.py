@@ -889,7 +889,19 @@ class TestKeywordRoutesCarryNoText:
         # return the whole item.
         monkeypatch.setattr(routes, "get_keyword_highlight_settings",
                             lambda: {"random_word_probability": 1.0})
-        monkeypatch.setattr(routes, "get_user_state", lambda u: None)
+        class _Holder:
+            """An annotator whose queue holds i1: the route serves only the
+            caller's own items (GHSA-m7j5)."""
+            flow_record = {}
+
+            def get_phase(self):
+                from potato.phase import UserPhase
+                return UserPhase.ANNOTATION
+
+            def get_assigned_instance_ids(self):
+                return {"i1"}
+
+        monkeypatch.setattr(routes, "get_user_state", lambda u: _Holder())
         with routes.app.test_request_context("/api/keyword_highlights/i1"):
             routes.session["username"] = "annotator"
             response = routes.get_keyword_highlights("i1")

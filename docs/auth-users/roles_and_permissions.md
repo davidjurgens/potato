@@ -24,13 +24,17 @@ compatible.
 | `manage_assignment` | Changing assignment settings (`POST /admin/api/config`), setting a user's items, and reclaiming items |
 | `manage_users` | Resetting passwords and creating password-reset links |
 | `manage_crowdsourcing` | The crowd-platform panel: publishing studies, approving submissions, paying bonuses |
-| `adjudicate` | The `/adjudicate` interface and adjudication APIs |
-| `export_data` | Export endpoints |
+| `adjudicate` | The `/adjudicate` interface and adjudication APIs, and codebook merges, splits and proposal reviews |
+| `export_data` | Data leaving the server: `/admin/api/data/manifest`, `/admin/api/data/archive`, `POST /admin/api/export`, `/admin/api/perspectivist`, creating snapshots, dataset publishing, and the exports of the arena, datasets, Boundary Lab, psychometrics, think-aloud, truth serum, solo mode, sessions and rooms (a room's host can export it without the permission) |
+| `manage_study` | Any other admin action that changes something: running MACE, ICL, BWS scoring, judge, judge-calibration and training jobs, refreshing data sources, clearing caches, sending a test webhook, curation and arena runs, editing eval datasets, solo-mode refinements and forced phase jumps, recording a model-review verdict on an item that is not yours |
 | `annotate` | The annotation interface |
 
 `view_admin_dashboard` is read access. A role that holds only it can open the
-dashboard but cannot change settings or accounts, so a "viewer" role cannot
-reset someone else's password and sign in as them.
+dashboard and call its read APIs. Every admin request that changes something,
+and every export, needs the permission listed for it above, so a "viewer" role
+cannot reset someone else's password, download the study, or start a paid
+judge run. A custom role that used to run jobs with `view_admin_dashboard`
+alone needs `manage_study` added to its list.
 
 ## Built-in roles
 
@@ -104,6 +108,12 @@ duplicated `admin_required` decorators across the codebase. This means:
 
 - The admin dashboard, adjudication, export, and destructive endpoints all route
   through the same permission model.
+- One check in front of every admin route
+  (`potato/server_utils/admin_permissions.py`) holds the table of which
+  permission each admin write and each export needs. An admin write that is not
+  in the table needs `manage_study`. An admin route is one under `/admin`, or
+  one guarded by `view_admin_dashboard` wherever it is mounted (`/datasets`,
+  `/solo`, `/judge_calibration` and the other feature dashboards).
 - A logged-in user with an admin-capable role reaches admin endpoints **without**
   needing the shared key.
 - Requests with a valid shared key always pass, and so do requests to a debug

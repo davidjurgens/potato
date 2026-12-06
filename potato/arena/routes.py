@@ -92,7 +92,7 @@ def api_leaderboard():
 
 
 @arena_bp.route("/api/export_dpo", methods=["GET"])
-@admin_required
+@require_permission(Permission.EXPORT_DATA)
 @_enabled_required
 def api_export_dpo():
     """Arena human preferences as DPO triples (prompt, chosen, rejected)."""

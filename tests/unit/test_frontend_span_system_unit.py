@@ -17,6 +17,14 @@ from potato.user_state_management import InMemoryUserState, get_user_state_manag
 from potato.server_utils.schemas.span import get_span_color
 
 
+
+def _assign_every_item(user_state):
+    """Put every item in the store in this user's queue: /api/spans serves
+    only the caller's own items (GHSA-m7j5)."""
+    ism = get_item_state_manager()
+    for iid in ism.get_instance_ids():
+        user_state.assign_instance(ism.get_item(iid))
+
 class TestSpanAPIEndpoints:
     """Test the new span API endpoints"""
 
@@ -79,6 +87,7 @@ class TestSpanAPIEndpoints:
         user_state = user_state_manager.get_user_state(username)
         # Set user to ANNOTATION phase so span annotations are stored correctly
         user_state.advance_to_phase(UserPhase.ANNOTATION, None)
+        _assign_every_item(user_state)
         return user_state
 
     def test_get_spans_endpoint_empty(self, client):
@@ -184,12 +193,13 @@ class TestSpanAPIEndpoints:
         # Create user state for test_user
         self.create_test_user('test_user')
 
+        # Refused like any id outside the caller's queue (GHSA-m7j5), so the
+        # answer does not say which ids exist.
         response = client.get('/api/spans/nonexistent_instance')
-        assert response.status_code == 404
+        assert response.status_code == 403
 
         data = json.loads(response.data)
-        assert 'error' in data
-        assert data['error'] == 'Instance not found: nonexistent_instance'
+        assert data['error'] == 'Instance not assigned to user'
 
     def test_get_spans_unauthorized(self, app):
         """Test GET /api/spans/<instance_id> without authentication"""
@@ -282,6 +292,7 @@ class TestSpanAnnotationIntegration:
         user_state = user_state_manager.get_user_state(username)
         # Set user to ANNOTATION phase so span annotations are stored correctly
         user_state.advance_to_phase(UserPhase.ANNOTATION, None)
+        _assign_every_item(user_state)
         return user_state
 
     def test_span_creation_and_retrieval_workflow(self, client):
@@ -529,7 +540,9 @@ class TestSpanErrorHandling:
         user_state_manager = get_user_state_manager()
         if not user_state_manager.has_user(username):
             user_state_manager.add_user(username)
-        return user_state_manager.get_user_state(username)
+        user_state = user_state_manager.get_user_state(username)
+        _assign_every_item(user_state)
+        return user_state
 
     def test_invalid_span_data_handling(self, client):
         """Test handling of invalid span data"""
@@ -664,6 +677,7 @@ class TestBackendStateManagement:
         user_state = user_state_manager.get_user_state(username)
         # Set user to ANNOTATION phase so span annotations are stored correctly
         user_state.advance_to_phase(UserPhase.ANNOTATION, None)
+        _assign_every_item(user_state)
         return user_state
 
     def test_backend_stores_span_data_correctly(self, client):
@@ -682,6 +696,7 @@ class TestBackendStateManagement:
             "text": "Test text for state management."
         }
         item_manager.add_item(test_instance["id"], test_instance)
+        _assign_every_item(get_user_state_manager().get_user_state('test_user'))
 
         # Create span data
         span_data = {
@@ -733,6 +748,7 @@ class TestBackendStateManagement:
             "text": "Test text for state management."
         }
         item_manager.add_item(test_instance["id"], test_instance)
+        _assign_every_item(get_user_state_manager().get_user_state('test_user'))
 
         # Create span data
         span_data = {
@@ -797,6 +813,7 @@ class TestBackendStateManagement:
             "text": "Test text for span annotation."
         }
         item_manager.add_item(test_instance["id"], test_instance)
+        _assign_every_item(get_user_state_manager().get_user_state('test_user'))
 
         # First, create some spans via the updateinstance endpoint
         span_data = {

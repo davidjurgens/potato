@@ -59505,7 +59505,13 @@ There are two ways to form a session:
 - **Lobby sessions.** Any signed-in user (or only admins, with
   `who_can_create: admin`) can start a session at `/collab/`, choosing a name,
   the items (the first *N*, or a list of ids) and the mode. Others join from
-  the lobby. The creator leads in follow mode.
+  the lobby. The creator leads in follow mode. A session shows its items to
+  every member, so someone who is not an admin starts one over their own
+  assigned items: a list of ids may name only those, and the first *N* is the
+  first *N* of that person's queue. Anyone who joins a lobby session can read
+  and answer its items, so with `who_can_create: any` a participant who opens
+  a session shares their items with whoever joins. For a blinded study, set
+  `who_can_create: admin` or use configured teams.
 
 `items` for a configured team takes a list of ids, `{count: N}` for the first
 *N* items of the dataset, or `{group: name}` for the items of a
@@ -59939,7 +59945,7 @@ carry it under `_room`.
 |----------|--------|-----|
 | `/rooms` / `/rooms/<code>` | GET | logged-in (pages) |
 | `/rooms/api/list`, `/rooms/api/disagreements` | GET | logged-in |
-| `/rooms/api/create` | POST | per `who_can_create` |
+| `/rooms/api/create` | POST | per `who_can_create`. For someone who is not an admin, the room's items (named, sampled, or a huddle's disagreements) come only from that person's assigned items |
 | `/rooms/api/<code>/join`, `/leave`, `/vote`, `/message`, `/presence` | POST | members |
 | `/rooms/api/<code>/state`, `/events?since=N` | GET | members |
 | `/rooms/api/<code>/reveal`, `/advance`, `/close` | POST | host |
@@ -61567,13 +61573,17 @@ compatible.
 | `manage_assignment` | Changing assignment settings (`POST /admin/api/config`), setting a user's items, and reclaiming items |
 | `manage_users` | Resetting passwords and creating password-reset links |
 | `manage_crowdsourcing` | The crowd-platform panel: publishing studies, approving submissions, paying bonuses |
-| `adjudicate` | The `/adjudicate` interface and adjudication APIs |
-| `export_data` | Export endpoints |
+| `adjudicate` | The `/adjudicate` interface and adjudication APIs, and codebook merges, splits and proposal reviews |
+| `export_data` | Data leaving the server: `/admin/api/data/manifest`, `/admin/api/data/archive`, `POST /admin/api/export`, `/admin/api/perspectivist`, creating snapshots, dataset publishing, and the exports of the arena, datasets, Boundary Lab, psychometrics, think-aloud, truth serum, solo mode, sessions and rooms (a room's host can export it without the permission) |
+| `manage_study` | Any other admin action that changes something: running MACE, ICL, BWS scoring, judge, judge-calibration and training jobs, refreshing data sources, clearing caches, sending a test webhook, curation and arena runs, editing eval datasets, solo-mode refinements and forced phase jumps, recording a model-review verdict on an item that is not yours |
 | `annotate` | The annotation interface |
 
 `view_admin_dashboard` is read access. A role that holds only it can open the
-dashboard but cannot change settings or accounts, so a "viewer" role cannot
-reset someone else's password and sign in as them.
+dashboard and call its read APIs. Every admin request that changes something,
+and every export, needs the permission listed for it above, so a "viewer" role
+cannot reset someone else's password, download the study, or start a paid
+judge run. A custom role that used to run jobs with `view_admin_dashboard`
+alone needs `manage_study` added to its list.
 
 ## Built-in roles
 
@@ -61647,6 +61657,12 @@ duplicated `admin_required` decorators across the codebase. This means:
 
 - The admin dashboard, adjudication, export, and destructive endpoints all route
   through the same permission model.
+- One check in front of every admin route
+  (`potato/server_utils/admin_permissions.py`) holds the table of which
+  permission each admin write and each export needs. An admin write that is not
+  in the table needs `manage_study`. An admin route is one under `/admin`, or
+  one guarded by `view_admin_dashboard` wherever it is mounted (`/datasets`,
+  `/solo`, `/judge_calibration` and the other feature dashboards).
 - A logged-in user with an admin-capable role reaches admin endpoints **without**
   needing the shared key.
 - Requests with a valid shared key always pass, and so do requests to a debug

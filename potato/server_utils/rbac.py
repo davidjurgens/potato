@@ -42,6 +42,10 @@ class Permission:
     ADJUDICATE = "adjudicate"
     EXPORT_DATA = "export_data"
     ANNOTATE = "annotate"
+    # Admin writes with no narrower permission: running scoring, judge and
+    # training jobs, refreshing data sources, clearing caches, sending a test
+    # webhook. view_admin_dashboard is read access and never covers these.
+    MANAGE_STUDY = "manage_study"
 
     ALL = frozenset(
         {
@@ -52,6 +56,7 @@ class Permission:
             ADJUDICATE,
             EXPORT_DATA,
             ANNOTATE,
+            MANAGE_STUDY,
         }
     )
 
@@ -339,6 +344,9 @@ def require_permission(permission):
                 return f(*args, **kwargs)
             return jsonify({"error": "Admin authentication required"}), 403
 
+        # Read by admin_permissions' floor, which needs to know an admin
+        # route wherever it is mounted, not only under /admin.
+        decorated_function.potato_required_permission = permission
         return decorated_function
 
     return decorator
