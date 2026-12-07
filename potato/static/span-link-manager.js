@@ -58,6 +58,11 @@ class SpanLinkManager {
             if (this.links.length > 0 && document.contains(this.container)) {
                 this.updateLinkList();
             }
+            // A redraw replaces every overlay. On a multi-field page they live
+            // in span-overlays-<field>, which the span observer does not
+            // watch, so without this a save that answers after the annotator
+            // chose a link type leaves every span unclickable.
+            if (this.isLinkMode) this.reselectAfterRedraw();
         });
 
         // Load existing links if any
@@ -402,6 +407,21 @@ class SpanLinkManager {
         document.querySelectorAll('.span-highlight-segment').forEach(segment => {
             segment.style.pointerEvents = 'auto';
             segment.style.cursor = 'pointer';
+        });
+    }
+
+    /** Make redrawn overlays clickable and point the current picks at them. */
+    reselectAfterRedraw() {
+        this.makeOverlaysSelectable();
+        this.selectedSpans.forEach(span => {
+            const overlay = document.querySelector(
+                `.span-overlay-pure[data-annotation-id="${CSS.escape(span.id)}"], ` +
+                `.span-overlay[data-annotation-id="${CSS.escape(span.id)}"], ` +
+                `.span-highlight[data-annotation-id="${CSS.escape(span.id)}"]`);
+            if (overlay) {
+                overlay.classList.add('link-selected');
+                span.element = overlay;
+            }
         });
     }
 

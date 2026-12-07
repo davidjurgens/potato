@@ -289,3 +289,40 @@ class TestSpanIdsPerField:
             raise AssertionError(self._spans_on_server())
 
         assert self._overlay_ids() == ["segments_SEGMENT_target_doc_0_6"]
+
+    def test_spans_redrawn_in_link_mode_can_still_be_picked(self):
+        """A save that returns after the annotator chose a link type redraws
+        every overlay in the field containers. The redrawn overlays must be
+        clickable too, or the pick lands on the text beneath and fills no slot.
+
+        The scheduled run of 2026-12-07 failed here: the second highlight's
+        save came back after the link type was chosen. Redrawing on purpose
+        makes that ordering certain instead of a matter of timing."""
+        self._choose_label()
+        self._highlight_first_word("source_doc")
+        self._highlight_first_word("target_doc")
+        self._wait(lambda: len(self._spans_on_server()) == 2,
+                   "the two spans did not reach the server")
+
+        radio_label = self.driver.find_element(
+            By.CSS_SELECTOR, "label.span-link-type-label")
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", radio_label)
+        radio_label.click()
+        self._wait(lambda: self.driver.find_element(
+            By.ID, "alignment_selected_spans").is_displayed(),
+            "choosing the link type did not open the link picker")
+
+        # What span-core does when /api/spans answers.
+        self.driver.execute_script("window.spanManager.renderSpans()")
+
+        self._pick_first_word("source_doc")
+        # A second save between the two picks: the first pick stays marked.
+        self.driver.execute_script("window.spanManager.renderSpans()")
+        assert self.driver.execute_script(
+            "const o = document.querySelector('.span-overlay-pure"
+            "[data-annotation-id=\"segments_SEGMENT_source_doc_0_6\"]');"
+            "return !!o && o.classList.contains('link-selected');"), \
+            "the redraw dropped the mark on the span already picked"
+        self._pick_first_word("target_doc")
+        picked = self.driver.find_element(By.ID, "alignment_selected_spans").text
+        assert picked.count("Budget") == 2, picked
