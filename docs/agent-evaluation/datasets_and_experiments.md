@@ -120,9 +120,12 @@ experiment records `rescored_from`, so you can compare a judge or rubric change
 on the same outputs.
 
 A rescore with an empty body rebuilds each evaluator from the `params` the
-experiment stored. Those leave out `config`, `endpoint` and any key naming a
-secret (`api_key`, `token`, `secret`, `password`), so the judge comes from the
-server's current config. An evaluator built in Python with settings that are not
+experiment stored. Those leave out `config`, `endpoint` and any key that looks
+like a secret (one containing `api_key`, `access_key`, `private_key`, `secret`,
+`token`, `password`, `credential`, `authorization` or `bearer`, in any case or
+spelling such as `x-api-key` or `authToken`), so the judge comes from the
+server's current config. Token-count settings such as `max_tokens` and
+`tokenizer` are kept. An evaluator built in Python with settings that are not
 plain JSON, such as an `embed_fn`, stores none; rescoring that experiment needs
 the evaluators named in the request.
 

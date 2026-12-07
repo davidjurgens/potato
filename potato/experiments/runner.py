@@ -140,9 +140,21 @@ def run_experiment(
 #: Spec params never written to an experiment record: where the judge runs is
 #: the server's config, and a key or token in a spec must not land on disk.
 _UNSTORED_PARAMS = frozenset({"config", "endpoint"})
-#: A key that names a secret: the whole key, or its last _-separated part.
-#: "auth_token" and "Password" match; "max_tokens" and "tokenizer" do not.
-_SECRET_PARAM = re.compile(r"(^|_)(api_?key|token|secret|password)$", re.IGNORECASE)
+#: Fragments that mark a key as a secret, matched against the key lowercased
+#: with every separator removed ("x-api-key" -> "xapikey", "authToken" ->
+#: "authtoken"). Matching fails safe: a setting dropped by mistake makes a
+#: rescore report "different settings"; a secret kept by mistake is on disk.
+#: A bare "key" is not one: evaluators take `key`, `question_key`, `context_key`.
+_SECRET_FRAGMENTS = ("apikey", "accesskey", "privatekey", "secretkey", "secret", "token",
+                     "passw", "credential", "authoriz", "bearer")
+#: Settings that contain a fragment and are not secrets.
+_NOT_SECRET = frozenset({"maxtokens", "maxoutputtokens", "maxnewtokens", "maxcompletiontokens",
+                         "tokenizer", "tokenbudget"})
+
+
+def _is_secret_key(key) -> bool:
+    flat = re.sub(r"[^a-z0-9]", "", str(key).lower())
+    return flat not in _NOT_SECRET and any(f in flat for f in _SECRET_FRAGMENTS)
 
 
 def _storable_params(params: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -159,7 +171,7 @@ def _storable_params(params: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any
         if isinstance(value, dict):
             return {k: clean(v) for k, v in value.items()
                     if k not in _UNSTORED_PARAMS
-                    and not _SECRET_PARAM.search(str(k))}
+                    and not _is_secret_key(k)}
         if isinstance(value, list):
             return [clean(v) for v in value]
         return value

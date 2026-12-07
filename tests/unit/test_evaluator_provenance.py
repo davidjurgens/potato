@@ -225,9 +225,18 @@ def test_keys_that_name_a_secret_are_left_out_at_any_depth():
                              "Password": "p", "apikey": "k", "client_secret": "c"}) \
         == {"x": 1, "nested": {"y": 2}}
     # Settings that only contain the word are kept.
-    kept = {"max_tokens": 200, "max_output_tokens": 50, "tokenizer": "cl100k",
-            "token_budget": 9}
+    kept = {"max_tokens": 200, "max_output_tokens": 50, "maxNewTokens": 64,
+            "tokenizer": "cl100k", "token_budget": 9, "key": "k", "question_key": "q",
+            "context_key": "c"}
     assert _storable_params(kept) == kept
+
+
+@pytest.mark.parametrize("name", [
+    "secret_key", "aws_secret_access_key", "access_key", "private_key", "credentials",
+    "authorization", "passwd", "api-key", "x-api-key", "authToken", "Bearer", "API_KEY"])
+def test_every_common_secret_name_is_dropped(name):
+    from potato.experiments.runner import _storable_params
+    assert _storable_params({name: "s3cr3t", "x": 1}) == {"x": 1}
 
 
 def test_settings_that_are_not_json_make_rescore_ask_for_evaluators(tmp_path):
