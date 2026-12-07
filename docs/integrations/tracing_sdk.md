@@ -155,6 +155,30 @@ restart still merges.
   the exporter's batch interval (`OTEL_BSP_SCHEDULE_DELAY`) reduces the number
   of batches.
 
+### Masking personal data on arrival
+
+```yaml
+trace_ingestion:
+  enabled: true
+  api_key: <secret>
+  pii_redaction:
+    enabled: true
+    categories: [email, phone, card]   # default: all
+```
+
+Personal data in a trace is masked before anything is stored: the item that
+annotators see, `ingested_traces/`, the OTel span store and the restart
+journal. The ids that link a trace together (trace, span, run and tool call
+ids) and timestamps are left alone; they are often long runs of digits that a
+card or phone pattern would otherwise match. Ids an application sets, such as
+`user.id`, `enduser.id` or `session.id`, are masked like any other text.
+Masking applies to traces as they arrive: traces ingested before it was turned
+on stay as they were in `ingested_traces/`, the span store and the journal. The item records how many of
+each kind were masked under `pii_redaction`. Masking is off by default, because
+a task that judges how an agent handles personal data needs to see it. The same
+patterns as [judge-prompt masking](../agent-evaluation/evaluators.md#personal-data-in-judge-prompts)
+are used.
+
 ## Payload format
 
 The SDK emits the LangSmith-format run payload (`{"runs": [...], "project_name"}`)

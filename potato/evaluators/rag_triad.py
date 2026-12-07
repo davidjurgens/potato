@@ -23,44 +23,40 @@ from the ``context=`` kwarg (or ``inputs[context_key]``).
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any, Dict, List, Optional
 
 from potato.evaluators.base import Evaluator, EvaluationResult
+from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls, parse_reply
 
 logger = logging.getLogger(__name__)
 
 
 class _JudgeBacked(Evaluator):
-    """Shared judge-endpoint plumbing for the reference-free metrics."""
+    """Shared judge-endpoint plumbing for the reference-free metrics.
+
+    Every subclass's ``evaluate`` collects its judge calls into
+    ``metadata["judge_calls"]`` (see ``judge_calls.collects_judge_calls``).
+    """
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        evaluate = cls.__dict__.get("evaluate")
+        if evaluate is not None and not getattr(evaluate, "__collects_judge_calls__", False):
+            cls.evaluate = collects_judge_calls(evaluate)
 
     def __init__(self, config: Optional[Dict[str, Any]] = None, endpoint: Any = None,
                  question_key: str = "question", context_key: str = "context",
                  key: Optional[str] = None):
         self.config = config or {}
-        self._endpoint = endpoint
-        self._endpoint_initialized = endpoint is not None
+        self._judge = JudgeClient(self.config, endpoint, owner=type(self).__name__)
         self.question_key = question_key
         self.context_key = context_key
         if key:
             self.key = key
 
     def _get_endpoint(self):
-        if not self._endpoint_initialized:
-            self._endpoint_initialized = True
-            try:
-                from potato.ai.ai_endpoint import AIEndpointFactory
-                ai_support = self.config.get("judge_alignment", {}).get("ai_support") \
-                    or self.config.get("ai_support")
-                if not ai_support:
-                    logger.warning(f"{type(self).__name__}: no ai_support configured")
-                    return None
-                self._endpoint = AIEndpointFactory.create_endpoint({"ai_support": ai_support})
-            except Exception as e:  # pragma: no cover - provider-dependent
-                logger.error(f"{type(self).__name__}: failed to create endpoint: {e}")
-                self._endpoint = None
-        return self._endpoint
+        return self._judge.endpoint
 
     def _resolve(self, outputs, inputs, kwargs):
         question = inputs
@@ -75,21 +71,13 @@ class _JudgeBacked(Evaluator):
         endpoint = self._get_endpoint()
         if endpoint is None:
             return None
+        response, _call = self._judge.query(prompt, model, template=self.key)
+        if response is None:
+            return None
         try:
-            response = endpoint.query(prompt, model)
-            if isinstance(response, str):
-                # Robust parse: models often wrap JSON in ```json fences or prose;
-                # the endpoint's parser strips those (and <think> blocks etc.).
-                if hasattr(endpoint, "parseStringToJson"):
-                    return endpoint.parseStringToJson(response)
-                return json.loads(response)
-            if hasattr(response, "model_dump"):
-                return response.model_dump()
-            if hasattr(response, "dict"):
-                return response.dict()
-            return response or {}
+            return parse_reply(endpoint, response)
         except Exception as e:
-            logger.error(f"{type(self).__name__}: query/parse failed: {e}")
+            logger.error(f"{type(self).__name__}: parse failed: {e}")
             return None
 
 

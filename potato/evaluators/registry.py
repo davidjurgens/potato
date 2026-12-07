@@ -56,11 +56,27 @@ def register_evaluator(name: str, factory: Callable[..., Evaluator], description
     _REGISTRY[name] = (factory, description)
 
 
-def build_evaluator(name: str, params: Dict[str, Any] | None = None) -> Evaluator:
+def build_evaluator(name: str, params: Dict[str, Any] | None = None,
+                    config: Dict[str, Any] | None = None) -> Evaluator:
+    """Build a registered evaluator from its spec params.
+
+    ``config`` is the task config. An evaluator that takes one (every judge
+    evaluator, for its ``ai_support``) gets it unless the params set their own;
+    without it a judge evaluator built from a YAML or API spec had no endpoint.
+    """
     if name not in _REGISTRY:
         raise KeyError(f"Unknown evaluator '{name}'. Available: {sorted(_REGISTRY)}")
     factory, _ = _REGISTRY[name]
-    return factory(**(params or {}))
+    params = dict(params or {})
+    if config is not None and "config" not in params:
+        import inspect
+        try:
+            takes_config = "config" in inspect.signature(factory).parameters
+        except (TypeError, ValueError):
+            takes_config = False
+        if takes_config:
+            params["config"] = config
+    return factory(**params)
 
 
 def list_evaluators() -> List[Dict[str, str]]:

@@ -103,6 +103,38 @@ def _traces_dir() -> str:
     return traces_dir
 
 
+def _pii_settings():
+    """``trace_ingestion.pii_redaction`` when it is on, else None."""
+    settings = (current_app.config.get("trace_ingestion") or {}).get("pii_redaction") or {}
+    return settings if settings.get("enabled") else None
+
+
+def _mask(value):
+    """``(value, counts)`` with personal data masked when the config asks for it."""
+    settings = _pii_settings()
+    if settings is None:
+        return value, {}
+    from potato.labeling_engine.governance.redact import redact_value
+    return redact_value(value, settings.get("categories"))
+
+
+def _mask_spans(spans: list) -> list:
+    """Raw spans with their attribute and event text masked; ids and times kept."""
+    if _pii_settings() is None:
+        return spans
+    out = []
+    for span in spans:
+        if not isinstance(span, dict):
+            out.append(span)
+            continue
+        span = dict(span)
+        for key in ("attributes", "events"):
+            if key in span:
+                span[key], _ = _mask(span[key])
+        out.append(span)
+    return out
+
+
 #: Serializes the read-merge-write of one OTel trace's spans across requests.
 _otel_merge_lock = threading.Lock()
 
@@ -125,7 +157,19 @@ def _inject_trace(trace: dict, update_existing: bool = False):
         ism = get_item_state_manager()
         traces_dir = _traces_dir()
 
+        # Masked before anything is written: the file, the item, the journal.
         trace_id = trace.get("id", f"trace_{int(time.time())}")
+        trace, _ = _mask(trace)
+        trace["id"] = trace_id  # an id is an identifier, not personal data
+        if _pii_settings() is not None:
+            # Counted from the stored text, so it stays right when an OTel
+            # trace's spans were masked on arrival and merged over batches.
+            found = re.findall(r"\[(EMAIL|URL|IP|CARD|SSN|PHONE|HANDLE)\]", json.dumps(trace))
+            if found:
+                counts = {}
+                for cat in found:
+                    counts[cat.lower()] = counts.get(cat.lower(), 0) + 1
+                trace["pii_redaction"] = {"categories": counts}
         trace_path = _trace_file_path(traces_dir, trace_id)
         item_data = {
             "id": trace_id,
@@ -428,6 +472,9 @@ def otel_endpoint():
         # other id already in use fails as a duplicate, as it always did.
         with _otel_merge_lock:
             try:
+                # Mask the new spans before they meet the stored, masked ones,
+                # so the repeated history in each chat span still lines up.
+                spans = _mask_spans(spans)
                 merged, ours = _merge_otel_spans(trace_id, spans)
                 ct = converter.convert_trace(trace_id, merged)
             except Exception:

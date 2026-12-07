@@ -1708,6 +1708,43 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="boolean", default=False, category=INTEG,
         see_also=("trace_ingestion.api_key",),
     ),
+    "trace_ingestion.pii_redaction": _D(
+        "Mask personal data in an ingested trace before it is stored, so "
+        "annotators and the saved files see [EMAIL], [PHONE] and so on. Off by "
+        "default: a task that judges how an agent handles personal data needs "
+        "to see it",
+        type="object", category=INTEG, see_also=("evaluators.pii_redaction",),
+    ),
+    "trace_ingestion.pii_redaction.enabled": _D(
+        "Turn masking on for ingested traces", type="boolean", default=False,
+        category=INTEG,
+    ),
+    "trace_ingestion.pii_redaction.categories": _D(
+        "Which kinds to mask: email, url, ip, card, ssn, phone, handle. "
+        "Default all of them",
+        type="array", example=["email", "phone"], category=INTEG,
+    ),
+    "evaluators": _D(
+        "Settings for the programmatic and judge evaluators "
+        "(experiments, automation rules, the pytest plugin)",
+        type="object", category=AI,
+    ),
+    "evaluators.pii_redaction": _D(
+        "Mask personal data in a judge prompt before it goes to a remote "
+        "model. A self-hosted endpoint (vLLM, Ollama, one on this machine) "
+        "gets the text as is. Each judge call records how many of each kind "
+        "were masked, never the text",
+        type="object", category=AI, see_also=("trace_ingestion.pii_redaction",),
+    ),
+    "evaluators.pii_redaction.enabled": _D(
+        "Turn masking on for judge prompts", type="boolean", default=False,
+        category=AI,
+    ),
+    "evaluators.pii_redaction.categories": _D(
+        "Which kinds to mask: email, url, ip, card, ssn, phone, handle. "
+        "Default all of them",
+        type="array", example=["email", "phone"], category=AI,
+    ),
     "trace_ingestion.sources": _D(
         "Upstream trace sources to poll", type="array", category=INTEG,
     ),

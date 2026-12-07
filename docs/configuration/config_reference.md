@@ -127,6 +127,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `ai_budget` |  | object |  | Cost estimate and spend cap for AI actions. The complaint about commercial platforms is not the price but the surprise -- credits consumed by auto-labelling and discovered at export time | `cap_usd`, `prices` |
 | `ai_support` |  | object |  | Model-backed label suggestions shown alongside each item | `ai_config`, `ai_config_file`, `cache_config`, `enabled`, `endpoint_type`, `features`, `holdout`, `image_key`, `option_highlighting` |
 | `chat_support` |  | object |  | In-task chat with a model | `ai_config`, `enabled`, `endpoint_type`, `system_prompt`, `ui` |
+| `evaluators` |  | object |  | Settings for the programmatic and judge evaluators (experiments, automation rules, the pytest plugin) | `pii_redaction` |
 | `icl_labeling` |  | object |  | In-context-learning labeler that builds few-shot prompts from high-confidence annotations already collected. Configured in four nested blocks, not as flat keys | `enabled`, `example_selection`, `llm_labeling`, `persistence`, `verification` |
 | `labeling_engine` |  | object |  | Machines label the corpus and human labels calibrate and certify them. Each source's predictions are kept per version, every human request records how its item was sampled, and contracts state the quality guarantee the accepted labels must meet | `budgets`, `cascade`, `contracts`, `crowd`, `distill`, `enabled`, `features`, `humans`, `redaction`, `runtime`, `schemas`, `sources` |
 | `model_training` |  | object |  | Train models on the study's annotations from the admin Training page, and optionally publish their predictions back as prelabels | `aggregation`, `auto_retrain`, `backend`, `backends`, `device`, `enabled`, `grace_seconds`, `max_predictions_mb`, `max_ram_mb`, `max_wall_seconds`, `num_threads`, `queue_max`, `retain_runs`, `split_seed`, `splits`, `tiling`, `trainer_params`, `writeback` |
@@ -241,7 +242,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `mturk` |  | object |  | Amazon Mechanical Turk. Needs `enabled: true` and `config_file_path` pointing at the credentials YAML, plus boto3 installed. MTurk closed to new customers in July 2026 and the loader says so on startup |  |
 | `notifications` |  | object |  | Messages for scheduled sessions: channels (log, smtp, twilio, prolific), base_url, dry_run, contact consent and templates. Credentials come from environment variables only | `base_url`, `channels`, `contact`, `dry_run`, `templates` |
 | `prolific` |  | object |  |  | `completion_code`, `config_file_path`, `max_concurrent_sessions`, `sandbox_mode`, `study_id`, `token`, `workload_checker`, `workload_checker_period` |
-| `trace_ingestion` |  | object |  | Accept agent traces posted to /api/traces/* | `allow_unauthenticated`, `api_key`, `enabled`, `notify_annotators`, `sources`, `writeback` |
+| `trace_ingestion` |  | object |  | Accept agent traces posted to /api/traces/* | `allow_unauthenticated`, `api_key`, `enabled`, `notify_annotators`, `pii_redaction`, `sources`, `writeback` |
 | `webhooks` |  | object |  | Post task events to external URLs as they happen | `enabled`, `endpoints` |
 
 ## Publishing & Export

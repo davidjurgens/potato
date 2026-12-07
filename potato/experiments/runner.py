@@ -61,15 +61,20 @@ def run_experiment(
     as_of: str = "latest",
     splits: Optional[List[str]] = None,
     metadata: Optional[Dict[str, Any]] = None,
+    evaluator_config: Optional[Dict[str, Any]] = None,
 ) -> Experiment:
-    """Run evaluators over a dataset version and return an Experiment record."""
+    """Run evaluators over a dataset version and return an Experiment record.
+
+    ``evaluator_config`` is the task config handed to evaluators that take one,
+    which is where judge evaluators find ``ai_support``.
+    """
     version_id = dataset_store.resolve_version(dataset_name, as_of) or as_of
     examples = dataset_store.list_examples(dataset_name, as_of=as_of, splits=splits)
 
     # Build evaluators once (reused across examples).
     evaluators = []
     for spec in evaluator_specs:
-        ev = build_evaluator(spec["name"], spec.get("params"))
+        ev = build_evaluator(spec["name"], spec.get("params"), config=evaluator_config)
         # Track the configured key so per-spec keys don't collide.
         evaluators.append((spec.get("key", ev.key), ev))
 

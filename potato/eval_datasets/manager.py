@@ -73,6 +73,7 @@ class DatasetsManager:
             as_of=as_of,
             splits=splits,
             metadata=metadata,
+            evaluator_config=self.config,
         )
         self.experiments.save(exp)
         return exp

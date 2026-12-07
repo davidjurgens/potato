@@ -106,11 +106,12 @@ def _enroll_review(action, ctx) -> Dict[str, Any]:
 
 def _run_evaluator(action, ctx) -> Dict[str, Any]:
     from potato.evaluators.registry import build_evaluator
+    from potato.server_utils.config_module import config
     name = action.get("evaluator")
     if not name:
         return _outcome("run_evaluator", "error", "missing 'evaluator'")
     try:
-        ev = build_evaluator(name, action.get("params"))
+        ev = build_evaluator(name, action.get("params"), config=config)
         result = ev.evaluate(outputs=ctx["item_data"], reference_outputs=None,
                              inputs=ctx["item_data"])
     except Exception as e:

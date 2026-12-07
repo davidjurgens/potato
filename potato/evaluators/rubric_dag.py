@@ -40,6 +40,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from potato.evaluators.base import Evaluator, EvaluationResult
+from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls
 
 logger = logging.getLogger(__name__)
 
@@ -56,28 +57,14 @@ class RubricDagEvaluator(Evaluator):
     ):
         self.dag = dag or {}
         self.config = config or {}
-        self._endpoint = endpoint
-        self._endpoint_initialized = endpoint is not None
+        self._judge = JudgeClient(self.config, endpoint, owner="RubricDagEvaluator")
         self.key = key or self.dag.get("key", "rubric_dag")
         self.root = self.dag.get("root")
         self.nodes = self.dag.get("nodes", {}) or {}
 
-    # ----- endpoint (mirrors potato/ai/judge.py + llm_judge.py) -----
+    # ----- endpoint (shared with every judge evaluator; see judge_calls.py) -----
     def _get_endpoint(self):
-        if not self._endpoint_initialized:
-            self._endpoint_initialized = True
-            try:
-                from potato.ai.ai_endpoint import AIEndpointFactory
-                ai_support = self.config.get("judge_alignment", {}).get("ai_support") \
-                    or self.config.get("ai_support")
-                if not ai_support:
-                    logger.warning("RubricDagEvaluator: no ai_support configured")
-                    return None
-                self._endpoint = AIEndpointFactory.create_endpoint({"ai_support": ai_support})
-            except Exception as e:  # pragma: no cover - provider-dependent
-                logger.error(f"RubricDagEvaluator: failed to create endpoint: {e}")
-                self._endpoint = None
-        return self._endpoint
+        return self._judge.endpoint
 
     @staticmethod
     def _is_leaf(branch: Any) -> bool:
@@ -87,7 +74,7 @@ class RubricDagEvaluator(Evaluator):
         """Ask the judge the node's question, constrained to its choices."""
         choices: List[str] = [str(c) for c in node.get("choices", [])]
         if not choices:
-            return None
+            return (None, "")
         prompt = (
             "You are evaluating an AI output against a rubric. Answer the single "
             "question below by choosing EXACTLY ONE of the allowed options.\n\n"
@@ -106,7 +93,9 @@ class RubricDagEvaluator(Evaluator):
                 choice: str = ""
                 reasoning: str = ""
 
-            response = endpoint.query(prompt, NodeVerdict)
+            response, _call = self._judge.query(prompt, NodeVerdict, template=self.key)
+            if response is None:
+                return (None, "")
             if isinstance(response, str):
                 raw = response
                 try:
@@ -164,6 +153,7 @@ class RubricDagEvaluator(Evaluator):
             parts.append(f"Reference / expected:\n{reference_outputs}")
         return "\n\n".join(parts)
 
+    @collects_judge_calls
     def evaluate(self, *, outputs: Any = None, reference_outputs: Any = None,
                  inputs: Any = None, **kwargs: Any) -> EvaluationResult:
         if not self.root or self.root not in self.nodes:

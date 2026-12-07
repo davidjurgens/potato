@@ -18,6 +18,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from potato.evaluators.base import Evaluator, EvaluationResult
+from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls, parse_reply
 from potato.evaluators.trajectory import normalize_trajectory
 
 logger = logging.getLogger(__name__)
@@ -61,25 +62,11 @@ class LLMTrajectoryJudge(Evaluator):
         self.config = config or {}
         self.prompt = prompt
         self.continuous = continuous
-        self._endpoint = endpoint
-        self._endpoint_initialized = endpoint is not None
+        self._judge = JudgeClient(self.config, endpoint, owner="LLMTrajectoryJudge")
         self.key = key
 
     def _get_endpoint(self):
-        if not self._endpoint_initialized:
-            self._endpoint_initialized = True
-            try:
-                from potato.ai.ai_endpoint import AIEndpointFactory
-                ai_support = self.config.get("judge_alignment", {}).get("ai_support") \
-                    or self.config.get("ai_support")
-                if not ai_support:
-                    logger.warning("LLMTrajectoryJudge: no ai_support configured")
-                    return None
-                self._endpoint = AIEndpointFactory.create_endpoint({"ai_support": ai_support})
-            except Exception as e:  # pragma: no cover - depends on provider libs
-                logger.error(f"LLMTrajectoryJudge: failed to create endpoint: {e}")
-                self._endpoint = None
-        return self._endpoint
+        return self._judge.endpoint
 
     def _build_prompt(self, outputs: Any, reference_outputs: Any, inputs: Any) -> str:
         parts = [self.prompt, ""]
@@ -98,6 +85,7 @@ class LLMTrajectoryJudge(Evaluator):
             )
         return "\n".join(parts)
 
+    @collects_judge_calls
     def evaluate(
         self,
         *,
@@ -123,15 +111,11 @@ class LLMTrajectoryJudge(Evaluator):
                     pass_: bool = False
                     reasoning: str = ""
 
-            response = endpoint.query(prompt, Verdict)
-            if isinstance(response, str):
-                data = json.loads(response)
-            elif hasattr(response, "model_dump"):
-                data = response.model_dump()
-            elif hasattr(response, "dict"):
-                data = response.dict()
-            else:
-                data = response or {}
+            response, call = self._judge.query(prompt, Verdict, template=self.key)
+            if response is None:
+                return EvaluationResult(key=self.key, score=None,
+                                        comment=f"judge error: {call.error}")
+            data = parse_reply(endpoint, response)
         except Exception as e:
             logger.error(f"LLMTrajectoryJudge: query/parse failed: {e}")
             return EvaluationResult(key=self.key, score=None, comment=f"judge error: {e}")

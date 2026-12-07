@@ -23,7 +23,7 @@ PATTERNS: Dict[str, re.Pattern] = {
     "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
     "url": re.compile(r"\bhttps?://[^\s<>\"']+"),
     "ip": re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"),
-    "card": re.compile(r"\b(?:\d[ -]?){13,19}\b"),
+    "card": re.compile(r"\b\d(?:[ -]?\d){12,18}\b"),
     "ssn": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
     "phone": re.compile(
         r"(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\w)"),
@@ -62,3 +62,56 @@ def redact(text: str, categories: Optional[Iterable[str]] = None
     if not counts:
         return text, None
     return out, {"categories": counts, "spans": hashes}
+
+
+#: Keys whose values link a trace together: span, trace and run ids, tool call
+#: ids. They are often long digit runs the card and phone patterns would mask,
+#: and masking one breaks every link that names it. Only these are skipped: an
+#: id an application chose, such as user.id or session.id, is where a login or
+#: an email ends up, so it is masked like any other text.
+STRUCTURAL_KEYS = frozenset({
+    "trace_id", "span_id", "parent_span_id", "parent_id", "run_id", "turn_id",
+    "original_id", "traceId", "spanId", "parentSpanId", "tool_call_id", "call_id",
+    "gen_ai.tool.call.id",
+})
+
+#: Where a bare "id" names a trace part: the record itself, and the entries of
+#: its run tree, conversation and steps. Anywhere else ({"user": {"id": ...}})
+#: it may be a login, so it is masked.
+STRUCTURAL_ID_PARENTS = frozenset({"run_tree", "conversation", "steps"})
+
+
+def _is_structural(key, path) -> bool:
+    if key in STRUCTURAL_KEYS:
+        return True
+    return key == "id" and (not path or path[-1] in STRUCTURAL_ID_PARENTS)
+
+
+def redact_value(value: Any, categories: Optional[Iterable[str]] = None,
+                 skip_key=_is_structural
+                 ) -> Tuple[Any, Dict[str, int]]:
+    """Mask every string inside ``value`` (dicts, lists, nested). Keys are kept.
+
+    Returns ``(masked_value, counts_by_category)``. Used where whole records are
+    stored: an ingested trace, the raw spans of an OTel export. The value under
+    a key ``skip_key(key, path)`` accepts is left as is; ``path`` is the keys
+    above it. By default that is ``STRUCTURAL_KEYS``, and a bare ``id`` at the
+    top or in a run-tree, conversation or step entry.
+    """
+    totals: Dict[str, int] = {}
+
+    def walk(v, path=()):
+        if isinstance(v, str):
+            masked, info = redact(v, categories)
+            if info:
+                for cat, n in info["categories"].items():
+                    totals[cat] = totals.get(cat, 0) + n
+            return masked
+        if isinstance(v, dict):
+            return {k: (x if skip_key(k, path) else walk(x, path + (k,)))
+                    for k, x in v.items()}
+        if isinstance(v, list):
+            return [walk(x, path) for x in v]
+        return v
+
+    return walk(value), totals

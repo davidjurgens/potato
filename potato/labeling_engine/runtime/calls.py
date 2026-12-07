@@ -84,6 +84,11 @@ def _is_transient(exc: Exception) -> bool:
     return False
 
 
+#: Endpoint types that send the prompt to a third-party service even though
+#: the price table does not charge for them.
+HOSTED_ENDPOINT_TYPES = frozenset({"huggingface"})
+
+
 def _is_local(endpoint_type: str, base_url: Optional[str]) -> bool:
     """Whether the request stays with servers the study runs itself.
 
@@ -93,7 +98,13 @@ def _is_local(endpoint_type: str, base_url: Optional[str]) -> bool:
     is local too.
     """
     from potato.ai.cost import LOCAL_ENDPOINTS
-    if (endpoint_type or "").lower() in LOCAL_ENDPOINTS:
+    kind = (endpoint_type or "").lower()
+    # "huggingface" is in LOCAL_ENDPOINTS for pricing, but the endpoint is the
+    # hosted Inference API: a prompt sent to it leaves the study. It ignores
+    # base_url, so a local-looking one (copied from a vLLM block) changes nothing.
+    if kind in HOSTED_ENDPOINT_TYPES:
+        return False
+    if kind in LOCAL_ENDPOINTS:
         return True
     if base_url:
         host = (urlparse(base_url).hostname or "").lower()

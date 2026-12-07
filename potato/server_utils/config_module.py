@@ -405,6 +405,8 @@ KNOWN_CONFIG_KEYS = {
         # Opt back in to an unauthenticated receiver. Without an api_key the
         # webhook endpoints now reject every request; this re-opens them.
         "allow_unauthenticated": None,
+        # Mask personal data in a trace before it is stored (routes_trace_ingestion).
+        "pii_redaction": {"enabled", "categories"},
         # Scores back to Langfuse / LangSmith (trace_ingestion/writeback.py).
         "writeback": {
             "trigger": None, "score_prefix": None, "min_annotators": None,
@@ -423,6 +425,9 @@ KNOWN_CONFIG_KEYS = {
     "ai_budget": {"cap_usd", "prices"},
     "calibration": {"enabled", "windows", "window_by", "drop_threshold"},
     "judge_alignment": {"enabled", "ai_support", "schemas", "few_shot", "inline"},
+    # Programmatic and judge evaluators (potato/evaluators). pii_redaction masks
+    # personal data in a prompt before it goes to a remote judge.
+    "evaluators": {"pii_redaction": {"enabled", "categories"}},
     # Boundary Lab: counterfactual boundary probing (decision boundaries,
     # contrast-set export, invariance-probe quality control).
     "boundary_probing": {
@@ -2075,6 +2080,39 @@ def validate_labeling_engine_config(config_data: Dict[str, Any]) -> None:
                 + "; ".join(f"{name!r} ({'; '.join(why)})" for name, why in bad.items()))
 
 
+def validate_pii_redaction_config(config_data: Dict[str, Any]) -> None:
+    """``evaluators.pii_redaction`` and ``trace_ingestion.pii_redaction``.
+
+    A misspelled category would mask nothing and say nothing, so the names are
+    checked against the categories the masker knows.
+    """
+    from potato.labeling_engine.governance.redact import ORDER
+    errors = []
+    for parent in ("evaluators", "trace_ingestion"):
+        block = (config_data.get(parent) or {})
+        if not isinstance(block, dict) or "pii_redaction" not in block:
+            continue
+        where = f"{parent}.pii_redaction"
+        pii = block["pii_redaction"]
+        if not isinstance(pii, dict):
+            errors.append(f"{where} must be a mapping with 'enabled' and 'categories'")
+            continue
+        if "enabled" in pii and not isinstance(pii["enabled"], bool):
+            errors.append(f"{where}.enabled must be true or false")
+        cats = pii.get("categories")
+        if cats is not None:
+            if not isinstance(cats, list) or not all(isinstance(c, str) for c in cats):
+                errors.append(f"{where}.categories must be a list of names")
+            else:
+                unknown = sorted(set(cats) - set(ORDER))
+                if unknown:
+                    errors.append(f"{where}.categories has unknown {unknown}; "
+                                  f"known: {list(ORDER)}")
+    if errors:
+        raise ConfigValidationError(
+            "Invalid pii_redaction configuration:\n  - " + "\n  - ".join(errors))
+
+
 def validate_judge_calibration_config(config_data: Dict[str, Any]) -> None:
     """Validate the ``judge_calibration`` block when enabled.
 
@@ -3289,6 +3327,7 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
 
     # Validate judge_calibration configuration if present
     validate_judge_calibration_config(config_data)
+    validate_pii_redaction_config(config_data)
 
     validate_solo_mode_config(config_data)
 

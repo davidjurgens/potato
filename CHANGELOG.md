@@ -26,8 +26,25 @@ All notable changes to the Potato annotation platform are documented in this fil
   posts to when `OTEL_EXPORTER_OTLP_ENDPOINT` names the endpoint. Protobuf
   needs the new `otel` extra (`pip install 'potato-annotation[otel]'`).
 
+- **Judge evaluators record each call.** `llm_trajectory_judge`, `rubric_dag`,
+  the RAG triad and `agent_as_judge` add the model, prompt hash, token usage,
+  cost, latency and attempts of every judge request to
+  `metadata["judge_calls"]`, and retry timeouts, 429s and 5xx responses.
+- **`evaluators.pii_redaction` and `trace_ingestion.pii_redaction`** mask
+  emails, phone and card numbers and similar before a prompt goes to a remote
+  judge, or before an ingested trace is stored. Both are off by default.
+
 ### Fixed
 
+- **Judge evaluators in experiments and automation rules find their endpoint.**
+  The runner and the rules engine built evaluators from the spec alone, so a
+  judge had no `ai_support` unless the spec carried the whole judge config,
+  API key included. They now get the server's config.
+- **A rubric DAG node with no choices scores nothing** instead of raising.
+- **The labeling engine masks prompts sent to Hugging Face.** With
+  `labeling_engine.features.pii_redaction` on, the `huggingface` endpoint type
+  counted as self-hosted, so prompts went to the hosted Inference API unmasked.
+- **Card-number masking no longer swallows the space after the number.**
 - **`allow_retry: false` no longer fails on the first wrong answer** whatever
   `min_correct` says. A wrong answer moves on, and the passing criteria decide.
 - **Admin keyword highlights stay on the page.** Any click outside the text,

@@ -5360,6 +5360,35 @@
       "description": "The project-wide embedder shared by the corpus map, diversity ordering and duplicate detection. `backend` (auto by default), plus `model`, `source_field`, `cache_dir`, `media_root`; anything else is passed through to the backend. A custom backend needs `entrypoint` ('module.path:callable') or `endpoint` (an HTTP URL)",
       "type": "object"
     },
+    "evaluators": {
+      "additionalProperties": true,
+      "description": "Settings for the programmatic and judge evaluators (experiments, automation rules, the pytest plugin)",
+      "properties": {
+        "pii_redaction": {
+          "additionalProperties": true,
+          "description": "Mask personal data in a judge prompt before it goes to a remote model. A self-hosted endpoint (vLLM, Ollama, one on this machine) gets the text as is. Each judge call records how many of each kind were masked, never the text",
+          "properties": {
+            "categories": {
+              "description": "Which kinds to mask: email, url, ip, card, ssn, phone, handle. Default all of them",
+              "examples": [
+                [
+                  "email",
+                  "phone"
+                ]
+              ],
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn masking on for judge prompts",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "event_template": {
       "additionalProperties": true,
       "description": "Cross-document event registry: admin-defined slots that annotators fill with evidence drawn from many documents",
@@ -8020,6 +8049,28 @@
         "notify_annotators": {
           "description": "Push newly ingested traces to connected annotators",
           "type": "boolean"
+        },
+        "pii_redaction": {
+          "additionalProperties": true,
+          "description": "Mask personal data in an ingested trace before it is stored, so annotators and the saved files see [EMAIL], [PHONE] and so on. Off by default: a task that judges how an agent handles personal data needs to see it",
+          "properties": {
+            "categories": {
+              "description": "Which kinds to mask: email, url, ip, card, ssn, phone, handle. Default all of them",
+              "examples": [
+                [
+                  "email",
+                  "phone"
+                ]
+              ],
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn masking on for ingested traces",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
         },
         "sources": {
           "description": "Upstream trace sources to poll",

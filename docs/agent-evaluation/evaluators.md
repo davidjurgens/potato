@@ -240,7 +240,52 @@ from potato.evaluators import build_evaluator, list_evaluators
 
 list_evaluators()  # [{"name": "trajectory_match", "description": ...}, ...]
 ev = build_evaluator("trajectory_match", {"mode": "unordered"})
+ev = build_evaluator("context_relevance", {}, config=task_config)
 ```
+
+A judge evaluator reads its endpoint from the task config's `ai_support` (or
+`judge_alignment.ai_support`). The experiment runner and automation rules pass
+the server's config, so a spec names only the evaluator and its own options. A
+spec that sets `params.config` keeps it.
+
+## Judge call records
+
+Every judge evaluator (`llm_trajectory_judge`, `rubric_dag`, the three RAG
+triad metrics and `agent_as_judge`) adds one record per model request to the
+result's `metadata["judge_calls"]`:
+
+| Field | Meaning |
+|---|---|
+| `provider`, `model` | The endpoint type and model that answered |
+| `template` | The evaluator's prompt template |
+| `prompt_hash` | A hash of the prompt as sent, after any masking |
+| `input_tokens`, `output_tokens` | As the provider reported them; `null` when it reported none |
+| `cost_usd` | From the price table and `ai_budget.prices`; `null` for an unpriced model, never a guess; `0` for a self-hosted one |
+| `latency_ms`, `attempts` | Timeouts, dropped connections, 429s and 5xx responses are retried twice |
+| `redaction` | Counts of what was masked, by kind; never the text |
+| `error` | Why the call failed, when it did |
+
+A rubric DAG makes one call per node it asks, so its record list is the path
+the judge took.
+
+## Personal data in judge prompts
+
+To keep personal data from reaching a third-party judge, turn on masking:
+
+```yaml
+evaluators:
+  pii_redaction:
+    enabled: true
+    categories: [email, phone, card]   # default: all of the below
+```
+
+Emails, URLs, IP addresses, card numbers, US social security numbers, phone
+numbers and `@handles` become `[EMAIL]`, `[PHONE]` and so on before the prompt
+is sent. A self-hosted endpoint (vLLM, Ollama, or one on this machine) gets the
+text as is; the `huggingface` endpoint type is the hosted Inference API, so it
+gets masked text. The patterns are simple and err toward masking; they are not a
+compliance tool. A study that must not send personal data off-site should use a
+self-hosted judge.
 
 ## Related
 
