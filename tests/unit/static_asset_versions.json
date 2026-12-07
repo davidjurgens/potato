@@ -92,8 +92,8 @@
     "version": "5"
   },
   "coreference-manager.js": {
-    "sha256": "ad4e328a2bd4b00e",
-    "version": "10"
+    "sha256": "c87f3163525dfc70",
+    "version": "11"
   },
   "css/agent-chat.css": {
     "sha256": "3bba41a852d6913f",
@@ -228,8 +228,8 @@
     "version": "2"
   },
   "event-annotation.js": {
-    "sha256": "5b3eaebbee1ce9be",
-    "version": "8"
+    "sha256": "1668e04813297e91",
+    "version": "9"
   },
   "floating-panel-utils.js": {
     "sha256": "16e0b90c890792b8",
@@ -508,16 +508,20 @@
     "version": "1"
   },
   "span-core.js": {
-    "sha256": "b21cc8d667b36c33",
-    "version": "31"
+    "sha256": "49dee83af85b8dcf",
+    "version": "32"
   },
   "span-link-manager.js": {
-    "sha256": "88486d857b704d5f",
-    "version": "20"
+    "sha256": "c74cebb7ff8d33fe",
+    "version": "21"
   },
   "span-link-styles.css": {
     "sha256": "2cd95f97873ba162",
     "version": "6"
+  },
+  "span-selectors.js": {
+    "sha256": "39fd32afe0f848ab",
+    "version": "1"
   },
   "span-styles.css": {
     "sha256": "1053936959037b11",

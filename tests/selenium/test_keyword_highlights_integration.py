@@ -72,20 +72,25 @@ class TestKeywordHighlightsIntegration(unittest.TestCase):
         # Create config file with keyword highlights
         cls.config_file = os.path.join(cls.test_dir, "config.yaml")
         # Note: port is set dynamically below, not in config
+        # Absolute paths: every in-process server chdirs into its own config
+        # directory, and the working directory is the process's. Another class
+        # in the same xdist worker can move it and then delete where it went,
+        # and a relative path here resolved against that (FileNotFoundError
+        # from getcwd on the first save).
         config_content = f"""
 server_name: keyword highlights test
 annotation_task_name: Keyword Highlights Test
 task_dir: {cls.test_dir}
-output_annotation_dir: annotation_output/
+output_annotation_dir: {os.path.join(cls.test_dir, "annotation_output")}
 data_files:
-  - data.json
+  - {cls.data_file}
 item_properties:
   id_key: id
   text_key: text
 user_config:
   allow_all_users: true
   users: []
-keyword_highlights_file: keywords.tsv
+keyword_highlights_file: {cls.keywords_file}
 ui:
   spans:
     span_colors:

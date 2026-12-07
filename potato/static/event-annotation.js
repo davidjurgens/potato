@@ -144,11 +144,11 @@ class EventAnnotationManager {
             if (!this.isEventMode) return;
 
             // Check if clicked on a span overlay
-            let spanOverlay = e.target.closest('.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight');
+            let spanOverlay = e.target.closest(window.POTATO_SPAN_SELECTORS.linkable);
             if (!spanOverlay) {
                 const segment = e.target.closest('.span-highlight-segment');
                 if (segment) {
-                    spanOverlay = segment.closest('.span-overlay-pure, .span-overlay, .span-overlay-ai');
+                    spanOverlay = segment.closest(window.POTATO_SPAN_SELECTORS.linkable);
                 }
             }
 
@@ -182,7 +182,7 @@ class EventAnnotationManager {
         document.body.style.setProperty('--current-event-color', eventColor);
 
         // Enable span selection
-        const spanOverlays = document.querySelectorAll('.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight');
+        const spanOverlays = document.querySelectorAll(window.POTATO_SPAN_SELECTORS.linkable);
         spanOverlays.forEach(overlay => {
             overlay.classList.add('event-selectable');
             overlay.style.setProperty('--current-event-color', eventColor);
@@ -191,7 +191,7 @@ class EventAnnotationManager {
         });
 
         // Also enable segments
-        const segments = document.querySelectorAll('.span-highlight-segment');
+        const segments = document.querySelectorAll(window.POTATO_SPAN_SELECTORS.linkableSegment);
         segments.forEach(segment => {
             segment.style.pointerEvents = 'auto';
             segment.style.cursor = 'pointer';
@@ -207,7 +207,7 @@ class EventAnnotationManager {
         document.body.style.removeProperty('--current-event-color');
 
         // Remove span selection
-        const spanOverlays = document.querySelectorAll('.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight');
+        const spanOverlays = document.querySelectorAll(window.POTATO_SPAN_SELECTORS.linkable);
         spanOverlays.forEach(overlay => {
             overlay.classList.remove('event-selectable');
             overlay.classList.remove('event-trigger-selected');
@@ -217,7 +217,7 @@ class EventAnnotationManager {
             overlay.style.removeProperty('--current-event-color');
         });
 
-        const segments = document.querySelectorAll('.span-highlight-segment');
+        const segments = document.querySelectorAll(window.POTATO_SPAN_SELECTORS.linkableSegment);
         segments.forEach(segment => {
             segment.style.pointerEvents = 'none';
             segment.style.cursor = '';

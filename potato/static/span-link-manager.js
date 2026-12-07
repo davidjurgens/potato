@@ -5,6 +5,10 @@
  * between spans in the Potato annotation platform.
  */
 
+// Overlays a link can point at; defined once in span-selectors.js.
+const LINKABLE_SPAN_SELECTOR = window.POTATO_SPAN_SELECTORS.linkable;
+const LINKABLE_SEGMENT_SELECTOR = window.POTATO_SPAN_SELECTORS.linkableSegment;
+
 class SpanLinkManager {
     constructor(schemaName, spanSchemaName) {
         this.schemaName = schemaName;
@@ -207,13 +211,13 @@ class SpanLinkManager {
 
             // Check if clicked on a span overlay or any element inside it
             // This handles clicks on .span-highlight-segment, .span-label, .span-controls, etc.
-            let spanOverlay = e.target.closest('.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight');
+            let spanOverlay = e.target.closest(LINKABLE_SPAN_SELECTOR);
 
             // Also check if we clicked on a segment inside an overlay
             if (!spanOverlay) {
                 const segment = e.target.closest('.span-highlight-segment');
                 if (segment) {
-                    spanOverlay = segment.closest('.span-overlay-pure, .span-overlay, .span-overlay-ai');
+                    spanOverlay = segment.closest(LINKABLE_SPAN_SELECTOR);
                 }
             }
 
@@ -397,14 +401,14 @@ class SpanLinkManager {
      */
     makeOverlaysSelectable(linkColor) {
         const color = linkColor || this.linkTypeConfig[this.currentLinkType]?.color || '#6E56CF';
-        document.querySelectorAll('.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight')
+        document.querySelectorAll(LINKABLE_SPAN_SELECTOR)
             .forEach(overlay => {
                 overlay.classList.add('link-selectable');
                 overlay.style.setProperty('--current-link-color', color);
                 overlay.style.pointerEvents = 'auto';
                 overlay.style.cursor = 'pointer';
             });
-        document.querySelectorAll('.span-highlight-segment').forEach(segment => {
+        document.querySelectorAll(LINKABLE_SEGMENT_SELECTOR).forEach(segment => {
             segment.style.pointerEvents = 'auto';
             segment.style.cursor = 'pointer';
         });
@@ -434,7 +438,7 @@ class SpanLinkManager {
         document.body.style.removeProperty('--current-link-color');
 
         // Remove visual indicators and reset pointer events
-        const spanOverlays = document.querySelectorAll('.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight');
+        const spanOverlays = document.querySelectorAll(LINKABLE_SPAN_SELECTOR);
         spanOverlays.forEach(overlay => {
             overlay.classList.remove('link-selectable');
             overlay.classList.remove('link-selected');
@@ -445,8 +449,8 @@ class SpanLinkManager {
             overlay.style.removeProperty('--current-link-color');
         });
 
-        // Reset pointer events on segments
-        const segments = document.querySelectorAll('.span-highlight-segment');
+        // Reset pointer events on the segments link mode turned on.
+        const segments = document.querySelectorAll(LINKABLE_SEGMENT_SELECTOR);
         segments.forEach(segment => {
             segment.style.pointerEvents = 'none';
             segment.style.cursor = '';
@@ -899,9 +903,7 @@ class SpanLinkManager {
                 console.log('[SpanLinkManager] Found orphaned span IDs in link:', orphanedIds);
 
                 // Get all current spans from DOM
-                const allOverlays = document.querySelectorAll(
-                    '.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight'
-                );
+                const allOverlays = document.querySelectorAll(LINKABLE_SPAN_SELECTOR);
 
                 // Build lookup by position (start, end, label) for precise matching
                 const spansByPosition = new Map();
@@ -1070,8 +1072,7 @@ class SpanLinkManager {
 
     /** Count of highlighted span overlays currently on the page. */
     spanOverlayCount() {
-        return document.querySelectorAll(
-            '.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight').length;
+        return document.querySelectorAll(LINKABLE_SPAN_SELECTOR).length;
     }
 
     updateUI() {

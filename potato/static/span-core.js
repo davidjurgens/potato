@@ -1356,11 +1356,18 @@ class SpanManager {
      * Clear all AI span highlights
      */
     clearAiSpans() {
-        const spanOverlays = document.getElementById('span-overlays');
-        if (spanOverlays) {
-            const aiOverlays = spanOverlays.querySelectorAll('.span-overlay-ai');
-            aiOverlays.forEach(overlay => overlay.remove());
-        }
+        // Everything an AI request drew, from either producer and in whichever
+        // container it went to: a multi-field page draws into
+        // span-overlays-<field>, which a lookup in #span-overlays never saw.
+        // Admin keyword highlights share the span-overlay-ai class for their
+        // bordered look, but they belong to the item, not to an AI request:
+        // the AI assistant calls this on every click outside the text, and
+        // taking them along wiped every keyword the moment an annotator chose
+        // an answer. clearKeywordHighlights() owns them.
+        this.aiSpans.forEach(overlays => overlays.forEach(o => o && o.remove()));
+        document.querySelectorAll(
+            '.span-overlay-ai:not(.keyword-highlight-overlay), .ai-keyword-overlay')
+            .forEach(overlay => overlay.remove());
         this.aiSpans.clear();
     }
 

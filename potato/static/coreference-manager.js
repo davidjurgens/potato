@@ -112,7 +112,9 @@
 
         /** Overlay elements this manager will accept clicks on. */
         static get OVERLAY_SELECTOR() {
-            return '.span-overlay-pure, .span-overlay, .span-overlay-ai, .span-highlight';
+            // Defined once in span-selectors.js: stored spans only, never a keyword
+            // highlight or an AI suggestion.
+            return window.POTATO_SPAN_SELECTORS.linkable;
         }
 
         _bindSpanSelection() {
@@ -189,7 +191,7 @@
                 overlay.style.cursor = 'pointer';
                 overlay.classList.add('coref-selectable');
             });
-            document.querySelectorAll('.span-highlight-segment').forEach(function(segment) {
+            document.querySelectorAll(window.POTATO_SPAN_SELECTORS.linkableSegment).forEach(function(segment) {
                 segment.style.pointerEvents = 'auto';
             });
         }

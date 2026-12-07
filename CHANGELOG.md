@@ -23,6 +23,15 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 - **`allow_retry: false` no longer fails on the first wrong answer** whatever
   `min_correct` says. A wrong answer moves on, and the passing criteria decide.
+- **Admin keyword highlights stay on the page.** Any click outside the text,
+  such as choosing an answer, removed them until the next save or the next
+  item, while the behavioral record still listed them as shown.
+- **Keyword highlights and AI suggestions can no longer be picked as a span link
+  end, an event trigger or a coreference mention.** span_link,
+  event annotation and coreference accepted a click on one as if it were a
+  stored span, and saved an id that names no span.
+- **Spans stay clickable in span_link's link mode on multi-field pages** when a
+  save redraws them after the link type was chosen.
 
 ## [2.15.0] - Agents in Live Studies, New Annotation Types and Protocols
 

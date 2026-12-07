@@ -900,7 +900,10 @@
          reads is on every annotation page, and the media widgets need it
          whether or not `instance_display` is declared. -->
     <script src="{{ url_for('static', filename='instance-fields.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='span-core.js') }}?v=31"></script>
+    <!-- Which overlays stand for a stored span; read by span_link, event
+         annotation and coreference. -->
+    <script src="{{ url_for('static', filename='span-selectors.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='span-core.js') }}?v=32"></script>
     <!-- Touch path for span highlighting; no-op on a fine pointer. -->
     <script src="{{ url_for('static', filename='span-touch.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=6"></script>
@@ -1142,12 +1145,12 @@
 
     <!-- Span link manager -->
     {% if frontend_assets.span_link | default(false) %}
-    <script src="{{ url_for('static', filename='span-link-manager.js') }}?v=20"></script>
+    <script src="{{ url_for('static', filename='span-link-manager.js') }}?v=21"></script>
     {% endif %}
 
     <!-- Event annotation manager -->
     {% if frontend_assets.event_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='event-annotation.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='event-annotation.js') }}?v=9"></script>
     {% endif %}
 
     <!-- Multi-document event annotation manager -->
@@ -1172,7 +1175,7 @@
 
     <!-- Coreference chain manager -->
     {% if frontend_assets.coreference | default(false) %}
-    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=10"></script>
+    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=11"></script>
     {% endif %}
 
     <!-- Conversation tree interaction -->

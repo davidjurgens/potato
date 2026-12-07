@@ -12,6 +12,8 @@
  * so a chain never reached the server and came back as "0 chains".
  */
 
+// Loaded before every manager on the page, as base_template_v2.html does.
+require('../../potato/static/span-selectors.js');
 require('../../potato/static/coreference-manager.js');
 
 const CoreferenceManager = window.CoreferenceManager;

@@ -24,6 +24,9 @@ const path = require('path');
 
 const STATIC = path.join(__dirname, '..', '..', 'potato', 'static');
 
+// Loaded before every manager on the page, as base_template_v2.html does.
+require('../../potato/static/span-selectors.js');
+
 /** A class declared at the top level of a page script. */
 function loadClass(file, name) {
     const src = fs.readFileSync(path.join(STATIC, file), 'utf8');

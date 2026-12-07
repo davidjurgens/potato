@@ -12,6 +12,8 @@
 const fs = require('fs');
 const path = require('path');
 
+// Loaded before every manager on the page, as base_template_v2.html does.
+require('../../potato/static/span-selectors.js');
 require('../../potato/static/coreference-manager.js');
 
 function extract(file, names) {
