@@ -28,8 +28,12 @@ from potato.evaluators.heuristic import (
 from potato.evaluators.rubric_dag import RubricDagEvaluator
 from potato.evaluators.rag_triad import (
     ContextRelevanceEvaluator, GroundednessEvaluator, AnswerRelevanceEvaluator,
+    ContextualPrecisionEvaluator, ContextualRecallEvaluator,
 )
 from potato.evaluators.agent_as_judge import AgentAsJudgeEvaluator
+from potato.evaluators.retrieval import (
+    MRREvaluator, NDCGEvaluator, SetPrecisionEvaluator, SetRecallEvaluator,
+)
 
 # name -> (factory, one-line description)
 _REGISTRY: Dict[str, tuple] = {
@@ -42,6 +46,12 @@ _REGISTRY: Dict[str, tuple] = {
     "groundedness": (GroundednessEvaluator, "RAG: answer faithfulness via claim decomposition"),
     "answer_relevance": (AnswerRelevanceEvaluator, "RAG: does the answer address the question"),
     "agent_as_judge": (AgentAsJudgeEvaluator, "Per-requirement trajectory judging with evidence (HITL spot-check)"),
+    "contextual_precision": (ContextualPrecisionEvaluator, "Retrieval, no labels: judge-rated relevance of each retrieved item, rank-weighted"),
+    "contextual_recall": (ContextualRecallEvaluator, "Retrieval, no labels: share of the expected answer's claims the retrieved context supports"),
+    "set_precision": (SetPrecisionEvaluator, "Retrieval: share of retrieved items labeled relevant"),
+    "set_recall": (SetRecallEvaluator, "Retrieval: share of relevant items that were retrieved"),
+    "ndcg_at_k": (NDCGEvaluator, "Retrieval: nDCG@k of each ranked retrieval, graded or binary"),
+    "mrr": (MRREvaluator, "Retrieval: reciprocal rank of the first relevant item"),
     "exact_match": (ExactMatch, "Output equals reference"),
     "contains": (Contains, "Output contains a substring"),
     "regex_match": (RegexMatch, "Output matches a regex"),

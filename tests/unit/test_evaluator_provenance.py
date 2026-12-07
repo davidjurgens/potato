@@ -25,6 +25,8 @@ PROMPT_PINS = {
     "agent_as_judge": (1, "3dddce5cacc77ce7"),
     "answer_relevance": (1, "7f1bd564443e3c8a"),
     "context_relevance": (1, "d4e913a700ec8866"),
+    "contextual_precision": (1, "128a6f3bdaa4819b"),
+    "contextual_recall": (1, "4b716835c1d3209d"),
     "groundedness": (1, "19dd9efa6296e164"),
     "llm_trajectory_judge": (1, "57f21a7441ae3d0c"),
     "rubric_dag": (1, "0d4dda1423a0ebe0"),

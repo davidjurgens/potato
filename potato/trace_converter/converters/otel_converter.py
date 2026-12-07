@@ -67,6 +67,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..base import BaseTraceConverter, CanonicalTrace
+from ..retrieval import items_from_openinference, retrieval_set, summary
 
 #: ``gen_ai.operation.name`` values, by the run type they make.
 LLM_OPERATIONS = {"chat", "text_completion", "generate_content", "embeddings"}
@@ -398,6 +399,7 @@ class OTELConverter(BaseTraceConverter):
 
         turns_of: Dict[str, List[int]] = {}
         usage_of: Dict[str, int] = {}
+        retrieval: List[Dict[str, Any]] = []
 
         # Tool calls shown so far, for pairing an execute_tool span that has
         # no call id with the call a chat span already showed.
@@ -522,6 +524,20 @@ class OTELConverter(BaseTraceConverter):
             if usage is not None:
                 usage_of[span_run_id] = usage
 
+            # A retriever span: its documents as a typed set, and one turn that
+            # says what was retrieved (not the query and a JSON blob of docs).
+            items = items_from_openinference(attrs)
+            if items is not None or run_tree[i]["run_type"] == "retriever":
+                rset = retrieval_set(
+                    items or [], query=str(attrs.get("input.value") or ""),
+                    run_id=span_run_id, status="available" if items is not None else "unavailable")
+                rset["index"] = len(retrieval)
+                retrieval.append(rset)
+                emit((("retrieval", span_run_id),
+                      {"speaker": "Retrieval", "text": summary(rset),
+                       "retrieval_index": rset["index"]}), span_run_id)
+                continue
+
             messages = self._span_messages(span)
             gen_tool = self._execute_tool(attrs)
             if messages is not None or gen_tool is not None:
@@ -620,6 +636,8 @@ class OTELConverter(BaseTraceConverter):
             extra_fields["run_tree"] = run_tree
         if conversation_id:
             extra_fields["conversation_id"] = conversation_id
+        if retrieval:
+            extra_fields["retrieval"] = retrieval
 
         return CanonicalTrace(
             id=trace_id,

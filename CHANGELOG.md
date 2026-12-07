@@ -37,6 +37,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   compare page lists what differs from the baseline, so a change in the
   measurement is not read as a change in the agent. Experiments saved earlier
   load as before.
+- **Retrieval is recorded on traces and scored from them.** OpenInference
+  retriever spans and LangSmith `retriever` runs become typed retrieval sets
+  (item ids, content, scores, the query) on the trace, shown as one Retrieval
+  turn. New evaluators: `set_precision`, `set_recall`, `ndcg_at_k` and `mrr`
+  against relevance labels, and the judge metrics `contextual_precision` and
+  `contextual_recall` against an expected answer. The RAG triad now reads its
+  context from what the agent retrieved when the trace records it, and says
+  which context it used in `context_source`.
 - **Judge verdicts are cached.** A judge question asked again (same provider,
   model, settings, evaluator version, prompt and reply format) is answered
   from `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite` without a
@@ -54,6 +62,9 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **LangSmith retriever runs keep their documents.** A retriever run was reduced
+  to its `output` string, which is empty for a retriever, so the documents it
+  returned were lost.
 - **Judge evaluators in experiments and automation rules find their endpoint.**
   The runner and the rules engine built evaluators from the spec alone, so a
   judge had no `ai_support` unless the spec carried the whole judge config,

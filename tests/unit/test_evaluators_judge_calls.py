@@ -18,7 +18,8 @@ from potato.evaluators.agent_as_judge import AgentAsJudgeEvaluator
 from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls
 from potato.evaluators.llm_judge import LLMTrajectoryJudge
 from potato.evaluators.rag_triad import (
-    AnswerRelevanceEvaluator, ContextRelevanceEvaluator, GroundednessEvaluator,
+    AnswerRelevanceEvaluator, ContextRelevanceEvaluator, ContextualPrecisionEvaluator,
+    ContextualRecallEvaluator, GroundednessEvaluator,
 )
 from potato.evaluators.registry import _REGISTRY
 from potato.evaluators.rubric_dag import RubricDagEvaluator
@@ -47,6 +48,13 @@ DAG = {"key": "two_step", "root": "a", "nodes": {
 RAG_INPUTS = {"question": "What is the capital of France?",
               "context": "Paris is the capital of France."}
 
+#: A trace with one ranked retrieval of two documents.
+RAG_TRACE = {"conversation": [{"speaker": "Agent", "text": "Paris"}],
+             "retrieval": [{"kind": "document", "stage": "retrieved", "ranked": True,
+                            "status": "available", "query": "capital of France",
+                            "items": [{"id": "d1", "content": "Paris is the capital of France."},
+                                      {"id": "d2", "content": "Lyon is in France."}]}]}
+
 #: Every evaluator in the registry that takes a judge endpoint, with what it
 #: needs to make at least one call.
 JUDGE_EVALUATORS = {
@@ -68,6 +76,15 @@ JUDGE_EVALUATORS = {
         {"verdicts": [{"requirement": "Answers the question", "satisfied": True,
                        "evidence": "step 1"}], "reasoning": "ok"},
         {"outputs": [{"role": "assistant", "content": "Paris"}], "inputs": RAG_INPUTS}),
+    "contextual_precision": (
+        lambda ep: ContextualPrecisionEvaluator(endpoint=ep),
+        {"relevant": True, "reasoning": "ok"},
+        {"outputs": RAG_TRACE, "reference_outputs": {"output": "Paris"},
+         "inputs": {"question": "What is the capital of France?"}}),
+    "contextual_recall": (
+        lambda ep: ContextualRecallEvaluator(endpoint=ep),
+        {"claims": ["Paris is the capital of France"], "supported": True, "reasoning": "ok"},
+        {"outputs": RAG_TRACE, "reference_outputs": {"output": "Paris is the capital."}}),
     "rubric_dag": (
         lambda ep: RubricDagEvaluator(dag=DAG, endpoint=ep),
         '{"choice": "yes", "reasoning": "ok"}',

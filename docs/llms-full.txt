@@ -38383,8 +38383,15 @@ g.score                            # supported_claims / total_claims
 g.metadata["claims"]               # [{claim, supported}, ...] — per-claim verdicts
 ```
 
-The question comes from `inputs` (or `inputs["question"]`), the answer from
-`outputs`, and the retrieved context from a `context=` kwarg (or `inputs["context"]`).
+The question comes from `inputs` (or `inputs["question"]`). When `outputs` is a
+trace, the answer is its last agent turn and the context is what the agent
+retrieved, read from the trace's `retrieval` sets (see
+[Retrieval metrics](#retrieval-metrics)); otherwise the answer is `outputs`. A
+`context=` kwarg overrides the context; `inputs["context"]` is the fallback when
+the trace shows no retrieval. `metadata["context_source"]` says which was used:
+`trajectory`, `argument` or `test_case`. Only `trajectory` scores what the agent
+actually saw. When the trace's retrieval is used and the test case also had a
+different context, the result also has `test_case_context_ignored: true`.
 
 **Groundedness uses claim decomposition**: the answer is split into atomic claims and
 each is checked against the context, so the score is `supported / total` and *every
@@ -38393,9 +38400,61 @@ adjudication target (annotators confirm or correct per-claim).
 
 !!! note "max_tokens for claim decomposition"
     Groundedness asks the judge to enumerate claims, which can be long. If your judge
-    endpoint's `max_tokens` is small (the default is 100), the claim list can be
-    truncated and groundedness returns `None`. Set a higher `max_tokens` (e.g. 512)
-    in the judge endpoint's `ai_config` for reliable claim decomposition.
+    endpoint's `max_tokens` is small (the default is 800), the claim list can be
+    truncated and groundedness returns `None`. Raise `max_tokens` in the judge
+    endpoint's `ai_config` for long answers.
+
+## Retrieval metrics
+
+Traces record what an agent retrieved. An OpenInference retriever span
+(`retrieval.documents.<i>.document.id/content/score`) and a LangSmith
+`retriever` run (`outputs.documents`) each become a *retrieval set* on the
+trace's `retrieval` list, and the turn or step that shows the retrieval names it
+with `retrieval_index`:
+
+```json
+{"kind": "document", "stage": "retrieved", "ranked": true, "status": "available",
+ "query": "X200 warranty", "run_id": "...",
+ "items": [{"id": "doc-warranty", "content": "...", "score": 0.82}]}
+```
+
+A retriever span with no documents recorded is `status: "unavailable"`, and the
+metrics skip it: an unrecorded result is not an empty one.
+
+An item's id is the document's own id, else `metadata.id` or `doc_id`, else
+`metadata.source` (usually a file name). In that last case every chunk of a file
+shares its id, so relevance labels name the file, not the chunk, and the rank
+metrics count the file once, at its first rank.
+
+**With relevance labels** in the reference, either a list or grades:
+
+```python
+reference_outputs = {"relevant_ids": ["doc-warranty", "doc-x200"]}
+reference_outputs = {"relevance": {"doc-warranty": 2, "doc-faq": 1}}   # graded
+```
+
+| Evaluator | Measures | Skips when |
+|---|---|---|
+| `set_precision` | Retrieved items that are relevant / retrieved items. Nothing retrieved scores 1 only when nothing is relevant | no labels, no retrieval |
+| `set_recall` | Relevant items retrieved / relevant items | no labels, no retrieval, nothing labeled relevant |
+| `ndcg_at_k` | nDCG at `k` (default 10), graded gain `2^grade - 1` | also an unranked set |
+| `mrr` | Reciprocal rank of the first relevant item | also an unranked set |
+
+With several retrievals in one trace, set metrics score the union and rank
+metrics the mean over the ranked sets. `kind` and `stage` parameters restrict
+which sets count. A plain list of ids as `outputs` is scored as one ranking.
+
+**Without labels**, two judge metrics use the expected answer
+(`reference_outputs["output"]`):
+
+| Evaluator | Measures |
+|---|---|
+| `contextual_precision` | The judge rates each of the first `k` (default 10) retrieved items as relevant to the expected answer or not, one call each; the score rewards relevant items ranked first (the mean of precision at each relevant rank) |
+| `contextual_recall` | The expected answer is split into claims (or `reference_outputs["claims"]` is used), and the judge decides which the retrieved context supports; the score is supported / claims. An empty retrieval scores 0 without a judge call |
+
+Both send the shared part of their prompts (the question and expected answer,
+or the context) as a [prefix](#shared-prompt-prefixes), so per-item calls can
+read it from the provider's prompt cache.
 
 ## Agent-as-a-judge (per-requirement, with evidence)
 
@@ -72764,7 +72823,9 @@ OpenAI Agents SDK, Pydantic AI, LlamaIndex, ...) need no Potato-specific code:
 | OpenInference (Arize/Phoenix) | `llm.input_messages.<i>.message.*`, `llm.output_messages.<i>.message.*`, or `input.value` / `output.value`; tools in `tool.name` / `tool.parameters`, the model in `llm.model_name` |
 
 An `invoke_agent` span names the agent and its first user message becomes the
-task. `execute_tool` spans (`gen_ai.tool.name`, `gen_ai.tool.call.arguments`,
+task. An OpenInference retriever span becomes one Retrieval turn and a typed
+retrieval set with its documents, which the
+[retrieval metrics](../agent-evaluation/evaluators.md#retrieval-metrics) score. `execute_tool` spans (`gen_ai.tool.name`, `gen_ai.tool.call.arguments`,
 `gen_ai.tool.call.result`) become a tool call and its result. Each message is
 shown once, even though every chat span repeats the conversation so far.
 Token counts and the model land in the trace metadata, so they flow into

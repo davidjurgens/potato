@@ -127,7 +127,9 @@ OpenAI Agents SDK, Pydantic AI, LlamaIndex, ...) need no Potato-specific code:
 | OpenInference (Arize/Phoenix) | `llm.input_messages.<i>.message.*`, `llm.output_messages.<i>.message.*`, or `input.value` / `output.value`; tools in `tool.name` / `tool.parameters`, the model in `llm.model_name` |
 
 An `invoke_agent` span names the agent and its first user message becomes the
-task. `execute_tool` spans (`gen_ai.tool.name`, `gen_ai.tool.call.arguments`,
+task. An OpenInference retriever span becomes one Retrieval turn and a typed
+retrieval set with its documents, which the
+[retrieval metrics](../agent-evaluation/evaluators.md#retrieval-metrics) score. `execute_tool` spans (`gen_ai.tool.name`, `gen_ai.tool.call.arguments`,
 `gen_ai.tool.call.result`) become a tool call and its result. Each message is
 shown once, even though every chat span repeats the conversation so far.
 Token counts and the model land in the trace metadata, so they flow into

@@ -82,9 +82,16 @@ STRUCTURAL_ID_PARENTS = frozenset({"run_tree", "conversation", "steps"})
 
 
 def _is_structural(key, path) -> bool:
+    """``path`` is the dict keys above ``key``; list positions are not in it."""
     if key in STRUCTURAL_KEYS:
         return True
-    return key == "id" and (not path or path[-1] in STRUCTURAL_ID_PARENTS)
+    if key != "id":
+        return False
+    if not path or path[-1] in STRUCTURAL_ID_PARENTS:
+        return True
+    # A retrieved item: relevance labels name it by this id. Only inside a
+    # retrieval set, not any "items" list ({"order": {"items": [...]}}).
+    return tuple(path[-2:]) == ("retrieval", "items")
 
 
 def redact_value(value: Any, categories: Optional[Iterable[str]] = None,

@@ -155,17 +155,34 @@ class WebhookReceiver:
         trace_id = root_run.get("id", str(uuid.uuid4())[:8])
 
         # Convert LangSmith runs to steps
+        from potato.trace_converter.retrieval import (
+            items_from_langchain, retrieval_set, summary,
+        )
         steps = []
+        retrieval = []
         for i, run in enumerate(runs):
             run_type = run.get("run_type", "chain")
-            inputs = run.get("inputs", {})
-            outputs = run.get("outputs", {})
+            inputs = run.get("inputs", {}) or {}
+            outputs = run.get("outputs", {}) or {}
+            observation = str(outputs.get("output", outputs.get("text", "")))
+            step_retrieval = None
+            if run_type == "retriever":
+                # A retriever run's result is its documents; the output string
+                # it used to be reduced to is empty.
+                items = items_from_langchain(outputs.get("documents"))
+                step_retrieval = retrieval_set(
+                    items or [], query=str(inputs.get("query", inputs.get("input", "")) or ""),
+                    run_id=run.get("id") or "",
+                    status="available" if items is not None else "unavailable")
+                step_retrieval["index"] = len(retrieval)
+                retrieval.append(step_retrieval)
+                observation = summary(step_retrieval)
 
-            steps.append({
+            step = {
                 "step_index": i,
                 "action_type": self._langsmith_type_to_action(run_type),
                 "thought": inputs.get("input", inputs.get("prompt", "")),
-                "observation": str(outputs.get("output", outputs.get("text", ""))),
+                "observation": observation,
                 "screenshot_url": "",
                 "timestamp": i,
                 "metadata": {
@@ -174,13 +191,17 @@ class WebhookReceiver:
                     "latency": run.get("latency"),
                     "status": run.get("status"),
                 },
-            })
+            }
+            if step_retrieval is not None:
+                step["retrieval_index"] = step_retrieval["index"]
+            steps.append(step)
 
         return {
             "id": f"langsmith_{trace_id}",
             "task_description": root_run.get("name", ""),
             "site": "",
             "steps": steps,
+            **({"retrieval": retrieval} if retrieval else {}),
             "metadata": {
                 "source": "langsmith",
                 "format": "langsmith",
