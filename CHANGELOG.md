@@ -4,6 +4,26 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- **Training counts only first attempts toward passing.** A question answered
+  correctly on a retry no longer counts toward `min_correct` or
+  `require_all_correct`. With the default settings (retries allowed, no
+  mistake limit) every annotator used to pass by trying each option in turn.
+  `min_correct` defaults to the number of questions, so a study that never set
+  it now fails an annotator on one first-try mistake; set `min_correct` lower,
+  or set `training.passing_criteria.count_retries: true` for the old scoring.
+  The page tells the annotator when a retry does not count. When passing can no
+  longer be reached and failing ends the task, training ends at that answer.
+  The startup log states the rule in force.
+- **`min_correct` above the number of training questions stops startup.** No
+  annotator could pass such a study.
+
+### Fixed
+
+- **`allow_retry: false` no longer fails on the first wrong answer** whatever
+  `min_correct` says. A wrong answer moves on, and the passing criteria decide.
+
 ## [2.15.0] - Agents in Live Studies, New Annotation Types and Protocols
 
 The MCP server, rebuilt. Agents can annotate a live study

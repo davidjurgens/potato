@@ -68,7 +68,7 @@ sys.path.insert(0, cur_program_dir)
 
 from potato.item_state_management import ItemStateManager, Item, Label, SpanAnnotation, TemplateItem
 from potato.item_state_management import get_item_state_manager, init_item_state_manager
-from potato.user_state_management import UserStateManager, UserState, get_user_state_manager, init_user_state_manager
+from potato.user_state_management import UserStateManager, UserState, TrainingState, get_user_state_manager, init_user_state_manager
 from potato.authentication import UserAuthenticator
 from potato.phase import UserPhase
 from potato.expertise_manager import init_expertise_manager, get_expertise_manager, clear_expertise_manager
@@ -1508,6 +1508,28 @@ def load_training_data(config: dict) -> None:
 
         training_item = Item(instance['id'], item_data)
         training_items.append(training_item)
+
+    # min_correct above the number of questions fails every annotator, and
+    # nothing said so: the study ran and screened out everyone.
+    criteria = training_config.get('passing_criteria') or {}
+    n_questions = len(training_items)
+    min_correct = criteria.get('min_correct')
+    if isinstance(min_correct, int) and min_correct > n_questions:
+        from potato.server_utils.config_module import ConfigValidationError
+        raise ConfigValidationError(
+            f"training.passing_criteria.min_correct is {min_correct}, but the training "
+            f"data has {n_questions} question(s), so no annotator can pass")
+    # The passing rule changed in 2.15.1 (first attempts only), and a study
+    # that never set min_correct is now the strictest screen there is. Say so.
+    first_try = not TrainingState.counts_retries(config)
+    if criteria.get('require_all_correct') or min_correct is None:
+        needed = f"all {n_questions}"
+    else:
+        needed = f"{min_correct} of {n_questions}"
+    logger.info("Training: passing needs %s question(s) answered correctly%s%s",
+                needed, " on the first try" if first_try else ", retries counted",
+                " (min_correct not set, so every question)"
+                if min_correct is None and not criteria.get('require_all_correct') else "")
 
     # Category-based assignment qualifies an annotator ONLY from their
     # per-category training scores, so training questions that carry no
@@ -3209,7 +3231,10 @@ def _training_page_context(user_state):
         "training_current_question": min(training_state.get_current_question_index() + 1,
                                          total) if total else 0,
         "training_total_questions": total,
-        "training_correct_count": training_state.get_correct_answer_count(),
+        # The number passing is checked against, so "Correct: 2" means what
+        # the annotator thinks it does when only first attempts count.
+        "training_correct_count": training_state.get_scored_correct_count(
+            training_state.counts_retries(config)),
         "training_mistake_count": training_state.get_total_mistakes(),
         "training_show_feedback": training_state.show_feedback,
         "training_feedback": training_state.feedback_message,

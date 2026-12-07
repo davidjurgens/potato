@@ -98,6 +98,7 @@ from potato.diversity_manager import get_diversity_manager
 
 import os
 from potato.item_state_management import Item
+from potato.user_state_management import TrainingState
 from potato.flask_server import (get_displayed_text, apply_conjoint_profiles,
                                   annotator_record)
 
@@ -2492,18 +2493,21 @@ def training():
             if is_correct:
                 logger.info(f'User {username} answered training question {instance_id} correctly')
                 # Record correct answer
+                retried = training_state.get_mistakes_for_question(instance_id) > 0
                 training_state.add_answer(instance_id, True, training_state.get_mistakes_for_question(instance_id) + 1)
                 training_state.clear_feedback()
+                count_retries = TrainingState.counts_retries(config)
+                scored = training_state.get_scored_correct_count(count_retries)
 
                 # Pass early once min_correct is reached, unless every question
                 # must be answered correctly: that cannot be decided before the
                 # last one has been asked.
                 min_correct = passing_criteria.get('min_correct', len(training_state.training_instances))
                 if (not passing_criteria.get('require_all_correct', False)
-                        and training_state.get_correct_answer_count() >= min_correct):
+                        and scored >= min_correct):
                     # User has passed training
                     training_state.set_passed(True)
-                    logger.info(f'User {username} passed training with {training_state.get_correct_answer_count()} correct answers')
+                    logger.info(f'User {username} passed training with {scored} correct answers')
 
                     # Calculate category qualifications based on training performance
                     cat_config = config.get('category_assignment', {})
@@ -2519,14 +2523,22 @@ def training():
                     usm.advance_phase(username)
                     return redirect(url_for("home"))
 
+                if _training_is_lost(training_state, passing_criteria, training_config,
+                                     total_questions, count_retries):
+                    return _finish_training(username, user_state, training_state,
+                                            passing_criteria, training_config, total_questions)
+
                 # Move to next training question or complete training
                 if user_state.advance_training_question():
                     # More questions available. Wipe this page's stored answers first:
                     # every training question shares one phase page key, so otherwise
                     # the next question inherits — and is graded against — this one's.
                     user_state.clear_phase_page_annotations()
-                    training_state.set_feedback(
-                        True, "Correct! Moving to next question.", False, "success")
+                    message = ("Correct. Only first answers count toward passing, so this "
+                               "one does not. Moving to the next question."
+                               if retried and not count_retries
+                               else "Correct! Moving to next question.")
+                    training_state.set_feedback(True, message, False, "success")
                     # Redirect rather than render, matching consent/instructions/
                     # poststudy (issue #124) so a refresh cannot resubmit the answer.
                     return redirect(url_for("home"))
@@ -2574,38 +2586,42 @@ def training():
                 allow_retry = training_config.get('allow_retry',
                                                   feedback_config.get('allow_retry', True))
 
+                # Once this mistake settles the result, offering a retry or the
+                # next question only spends the annotator's time. A retry that
+                # counts can still rescue this question, so it is not settled then.
+                count_retries = TrainingState.counts_retries(config)
+                if ((not allow_retry or not count_retries)
+                        and _training_is_lost(training_state, passing_criteria,
+                                              training_config, total_questions,
+                                              count_retries)):
+                    # Ended at this answer, so the explanation the retry page
+                    # would have shown goes on the result page instead.
+                    return _finish_training(username, user_state, training_state,
+                                            passing_criteria, training_config,
+                                            total_questions, explanation=explanation)
+
                 if allow_retry:
                     # Same question again; the previous answer stays on the page so the
                     # user can see and change it.
                     training_state.set_feedback(
                         True, f"Incorrect. {explanation}", True, "error")
                     return redirect(url_for("home"))
-                else:
-                    # No retry allowed - check failure action
-                    failure_action = training_config.get('failure_action', 'move_to_done')
-                    if failure_action == 'move_to_done':
-                        training_state.set_failed(True)
-                        logger.info(f'User {username} failed training - no retry allowed')
-                        user_state.set_current_phase_and_page((UserPhase.DONE, None))
-                        return render_template("training_failed.html",
-                                             message="You answered incorrectly and retries are not allowed.",
-                                             explanation=explanation,
-                                             annotation_task_name=config.get("annotation_task_name", "Annotation Platform"),
-                                             username=username)
-                    else:
-                        # Advance to next question even though wrong
-                        if user_state.advance_training_question():
-                            user_state.clear_phase_page_annotations()
-                            training_state.set_feedback(
-                                True,
-                                f"Previous answer was incorrect: {explanation}",
-                                False, "warning")
-                            return redirect(url_for("home"))
-                        else:
-                            # No more questions - check if passed
-                            return _finish_training(username, user_state, training_state,
-                                                    passing_criteria, training_config,
-                                                    total_questions)
+
+                # No retry: move on. A wrong answer used to end the task here
+                # under move_to_done whatever min_correct said, so with
+                # min_correct: 2 of 3 one mistake failed a worker who could
+                # still pass. Failing is decided by the passing criteria above.
+                if user_state.advance_training_question():
+                    user_state.clear_phase_page_annotations()
+                    training_state.set_feedback(
+                        True,
+                        f"Previous answer was incorrect: {explanation}",
+                        False, "warning")
+                    return redirect(url_for("home"))
+                # No more questions - check if passed
+                return _finish_training(username, user_state, training_state,
+                                        passing_criteria, training_config,
+                                        total_questions)
 
         except Exception as e:
             logger.error(f'Error processing training annotation: {e}')
@@ -9134,7 +9150,7 @@ def _configured_annotator_cap():
 
 
 def _finish_training(username, user_state, training_state, passing_criteria,
-                     training_config, total_questions):
+                     training_config, total_questions, explanation=""):
     """Decide the outcome once the last training question has been answered.
 
     One decision for every way of reaching the end. The path through a
@@ -9142,7 +9158,8 @@ def _finish_training(username, user_state, training_state, passing_criteria,
     and `min_correct: 3`, wrong-right-right passed while right-right-wrong
     did not.
     """
-    correct = training_state.get_correct_answer_count()
+    count_retries = TrainingState.counts_retries(config)
+    correct = training_state.get_scored_correct_count(count_retries)
     min_correct = passing_criteria.get('min_correct', total_questions)
     require_all = passing_criteria.get('require_all_correct', False)
     if correct >= min_correct and (not require_all or correct >= total_questions):
@@ -9163,21 +9180,45 @@ def _finish_training(username, user_state, training_state, passing_criteria,
     if training_config.get('failure_action') == 'repeat_training' and attempts_left:
         _restart_training(user_state, training_state)
         training_state.set_feedback(
-            True, "You did not answer enough questions correctly. "
-            "The training starts again.", False, "warning")
+            True, "You did not answer enough questions correctly"
+            + ("" if count_retries else " on the first try")
+            + ". The training starts again.", False, "warning")
         return redirect(url_for("home"))
 
     training_state.set_failed(True)
     user_state.set_current_phase_and_page((UserPhase.DONE, None))
-    message = ("You did not answer all training questions correctly." if require_all
-               else "You did not meet the minimum correct answers requirement.")
+    first_try = "" if count_retries else " on the first try"
+    message = (f"You did not answer all training questions correctly{first_try}."
+               if require_all
+               else f"You did not answer enough training questions correctly{first_try}.")
     return render_template("training_failed.html",
                            message=message,
                            correct_count=correct,
                            total_questions=total_questions,
                            min_correct=min_correct,
                            annotation_task_name=config.get("annotation_task_name", "Annotation Platform"),
+                           explanation=explanation,
                            username=username)
+
+
+def _training_is_lost(training_state, passing_criteria, training_config,
+                      total_questions, count_retries):
+    """Whether the annotator can no longer pass and nothing follows but failing.
+
+    With only first attempts counted, one early mistake can settle the result,
+    and asking the rest of the questions only spends a paid worker's time. A
+    round that will be repeated is played to the end, so a retaking annotator
+    sees every question and its explanation before starting again.
+    """
+    unanswered = max(0, total_questions - len(training_state.completed_questions))
+    reachable = training_state.get_scored_correct_count(count_retries) + unanswered
+    needed = (total_questions if passing_criteria.get('require_all_correct', False)
+              else passing_criteria.get('min_correct', total_questions))
+    if reachable >= needed:
+        return False
+    max_attempts = passing_criteria.get('max_attempts')
+    attempts_left = not max_attempts or training_state.rounds_started < max_attempts
+    return not (training_config.get('failure_action') == 'repeat_training' and attempts_left)
 
 
 def _restart_training(user_state, training_state):

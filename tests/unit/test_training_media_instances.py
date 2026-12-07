@@ -130,6 +130,13 @@ class _TrainingState:
     def get_correct_answer_count(self):
         return 0
 
+    @staticmethod
+    def counts_retries(config):
+        return False
+
+    def get_scored_correct_count(self, count_retries=False):
+        return 0
+
     def get_total_mistakes(self):
         return 0
 

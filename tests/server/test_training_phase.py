@@ -515,9 +515,13 @@ class TestTrainingRendersAndGrades:
                 annotation_task_name="Training Renders",
                 phases={"order": ["training", "annotation"],
                         "training": {"type": "training"}},
+                # repeat_training: with only first attempts counted, one wrong
+                # answer under move_to_done ends a 2-of-2 training at once, and
+                # these tests look at the retry page that follows a mistake.
                 additional_config={"training": {
                     "enabled": True, "data_file": "training_data.json",
-                    "passing_criteria": {"min_correct": 2}, "allow_retry": True}},
+                    "passing_criteria": {"min_correct": 2}, "allow_retry": True,
+                    "failure_action": "repeat_training"}},
             )
             srv = FlaskTestServer(port=find_free_port(), config_file=config_file)
             if not srv.start():

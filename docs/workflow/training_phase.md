@@ -7,7 +7,7 @@ The training phase is an optional step before the main task, in which annotators
 The training phase gives you:
 - **Practice Questions**: Users answer questions with known correct answers
 - **Immediate Feedback**: Users receive feedback on their answers with explanations
-- **Retry Functionality**: Users can retry incorrect answers until they get them right
+- **Retry Functionality**: Users can retry incorrect answers until they get them right. Only first attempts count toward passing
 - **Progress Tracking**: Administrators can monitor training completion and performance
 - **Quality Assurance**: Only users who pass training can proceed to annotation
 
@@ -36,17 +36,53 @@ training:
 | `enabled` | boolean | Yes | false | Whether to enable the training phase |
 | `data_file` | string | Yes* | - | Path to training data file (required if enabled) |
 | `annotation_schemes` | list | No | All schemes | Which annotation schemes to use in training |
-| `passing_criteria.min_correct` | integer | No | number of questions | Minimum correct answers required to pass. Checked once the last question is answered, or earlier as soon as it is reached unless `require_all_correct` is set |
-| `passing_criteria.require_all_correct` | boolean | No | false | Whether all questions must be correct. Every question is asked before this is decided |
-| `passing_criteria.max_mistakes` | integer | No | -1 | Maximum total mistakes before failure (-1 = unlimited). Counted across retakes |
-| `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Maximum mistakes per question before failure (-1 = unlimited) |
+| `passing_criteria.min_correct` | integer | No | number of questions | Minimum questions answered correctly on the first try. Checked once the last question is answered, or earlier as soon as it is reached unless `require_all_correct` is set |
+| `passing_criteria.require_all_correct` | boolean | No | false | Whether every question must be answered correctly on the first try. Every question is asked before this is decided |
+| `passing_criteria.count_retries` | boolean | No | false | Count a question answered correctly on a retry toward `min_correct` and `require_all_correct`. This was the behaviour before 2.15.1 |
+| `passing_criteria.max_mistakes` | integer | No | -1 | Training ends when the annotator's total mistakes reach this number, so `5` fails on the fifth (-1 = unlimited). Counted across retakes |
+| `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Training ends when the mistakes on one question reach this number, so `1` fails on the first wrong answer (-1 = unlimited) |
 | `passing_criteria.max_attempts` | integer | No | unlimited | How many times the training may be taken with `failure_action: repeat_training`. After the last attempt a failing annotator's task ends |
-| `allow_retry` | boolean | No | true | Whether to allow retrying incorrect answers. `feedback.allow_retry` is read when this is not set |
+| `allow_retry` | boolean | No | true | Whether to allow retrying incorrect answers. `feedback.allow_retry` is read when this is not set. Without retries a wrong answer moves on to the next question, and the passing criteria decide the result |
 | `feedback.show_explanations` | boolean | No | true | Whether an incorrect answer's feedback includes the question's explanation |
 | `failure_action` | string | No | "move_to_done" | Action when user fails: "move_to_done" ends the task; "repeat_training" starts the training again from the first question. Exceeding `max_mistakes` or `max_mistakes_per_question` ends the task either way. |
 
 Unknown keys under `passing_criteria` and `feedback` are reported in the log at
 startup.
+
+### Which answers count toward passing
+
+Only a question answered correctly on the first try counts toward
+`min_correct` and `require_all_correct`. With `allow_retry` on, an annotator who
+answers wrong sees the explanation and tries again. A correct retry does not
+count toward passing; the page says so, and its "Correct" count leaves it out.
+
+`min_correct` defaults to the number of questions, so with the default settings
+one first-try mistake fails training. Set `min_correct` lower to allow some. At
+startup the log states the rule in force, for example "Training: passing needs
+all 3 question(s) answered correctly on the first try". A `min_correct` larger
+than the number of training questions stops the server from starting, since no
+annotator could pass.
+
+Before 2.15.1 a correct retry counted. With the default settings (retries
+allowed, no mistake limit) every annotator eventually answered every question
+correctly, so nobody failed training: someone could pass by trying each option
+in turn. To keep that behaviour, for training meant to teach rather than to
+screen, set:
+
+```yaml
+training:
+  passing_criteria:
+    count_retries: true
+```
+
+When `min_correct` can no longer be reached and the result would end the task
+(`failure_action: move_to_done`, or `repeat_training` with no attempts left
+under `max_attempts`), the training ends at that answer instead of offering a
+retry that cannot count or asking the remaining questions. A round that will be repeated is played to the end,
+so a retaking annotator sees every question and its explanation first.
+
+Category qualification (see [Category Assignment](../advanced/category_assignment.md))
+has always scored first attempts only.
 
 On a crowd platform, an annotator who fails training reaches the end page with
 the platform's screen-out code (`screened_out_code`, or `failed_code` when that
@@ -56,13 +92,13 @@ is not set), never the success code.
 
 Potato supports multiple training strategies that can be combined:
 
-1. **Minimum Correct**: User must get at least N answers correct to pass
+1. **Minimum Correct**: User must answer at least N questions correctly on the first try
    ```yaml
    passing_criteria:
      min_correct: 3
    ```
 
-2. **Require All Correct**: User must answer every question correctly
+2. **Require All Correct**: User must answer every question correctly on the first try
    ```yaml
    passing_criteria:
      require_all_correct: true
@@ -80,7 +116,7 @@ Potato supports multiple training strategies that can be combined:
      max_mistakes_per_question: 2  # Fail after 2 wrong answers on same question
    ```
 
-5. **Allow Retry**: Let users retry incorrect answers
+5. **Allow Retry**: Let users retry incorrect answers. A correct retry does not count toward passing unless `count_retries: true` is set
    ```yaml
    allow_retry: true
    ```
@@ -177,7 +213,7 @@ Users see a dedicated training interface with:
 After submitting an answer, users receive:
 
 **Correct Answers:**
-- Green feedback message: "Correct! Moving to next question."
+- Green feedback message: "Correct! Moving to next question." After a retry the message says the answer does not count toward passing
 - Automatic progression to the next question
 - No retry option needed
 

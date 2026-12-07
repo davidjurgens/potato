@@ -222,10 +222,18 @@ def data_quality_paragraph(m: Dict[str, Any], s: Style) -> str:
         sentence = ("Annotators completed a training phase against items with "
                     "known answers before reaching the main task")
         criteria = training.get("passing_criteria") or {}
+        # A correct retry counts only with count_retries; the methods text
+        # has to say which, since it changes what "passed" screened for.
+        retries = criteria.get("count_retries") is True
         if criteria.get("min_correct"):
-            sentence += f", passing on {criteria['min_correct']} correct answers"
-        elif criteria.get("require_all_correct"):
-            sentence += ", passing only on a perfect score"
+            sentence += (f", passing on {criteria['min_correct']} correct answers"
+                         + (" (a correct retry counted)" if retries
+                            else " on the first try"))
+        elif criteria.get("require_all_correct") or not retries:
+            # Without min_correct every question has to be right, so an
+            # unset value is the strictest screen and the text says so.
+            sentence += (", passing only on a perfect score"
+                         + ("" if retries else " on the first try"))
         if criteria.get("max_mistakes", -1) not in (None, -1):
             sentence += (f" and failing after {criteria['max_mistakes']} "
                          f"mistakes")

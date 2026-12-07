@@ -87,6 +87,13 @@ class TrainingState:
     max_mistakes: int  # Maximum mistakes allowed before failure (-1 = unlimited)
     max_mistakes_per_question: int  # Maximum mistakes per question before failure (-1 = unlimited)
 
+    @staticmethod
+    def counts_retries(config: Optional[Dict[str, Any]]) -> bool:
+        """Whether the study's `passing_criteria.count_retries` is set."""
+        training = (config or {}).get('training') or {}
+        criteria = training.get('passing_criteria') or {}
+        return criteria.get('count_retries') is True
+
     def __init__(self, max_mistakes: int = -1, max_mistakes_per_question: int = -1):
         """
         Initialize TrainingState.
@@ -204,8 +211,27 @@ class TrainingState:
         return instance_id in self.completed_questions
 
     def get_correct_answer_count(self) -> int:
-        """Get the total number of correct answers."""
+        """Questions answered correctly, including on a retry."""
         return self.total_correct
+
+    def get_first_try_correct_count(self) -> int:
+        """Questions answered correctly with no mistake before it.
+
+        Read from the per-question records rather than kept as a counter, so a
+        state saved before this existed, a restarted round and a calibration
+        reset all give the right number.
+        """
+        return sum(1 for q in self.completed_questions.values()
+                   if q.get('correct') and q.get('attempts', 1) <= 1)
+
+    def get_scored_correct_count(self, count_retries: bool = False) -> int:
+        """The number `min_correct` and `require_all_correct` are checked against.
+
+        With retries allowed, every question is eventually answered correctly,
+        so counting retries let anyone pass by trying each option in turn.
+        Only first attempts count unless `passing_criteria.count_retries` is set.
+        """
+        return self.total_correct if count_retries else self.get_first_try_correct_count()
 
     def get_total_attempts(self) -> int:
         """Get the total number of attempts across all questions."""

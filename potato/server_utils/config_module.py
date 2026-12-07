@@ -8479,6 +8479,17 @@ def validate_training_config(config_data: Dict[str, Any], project_dir: str, conf
             min_correct = criteria['min_correct']
             if not isinstance(min_correct, int) or min_correct < 1:
                 raise ConfigValidationError("training.passing_criteria.min_correct must be a positive integer")
+            # Above the number of questions, nobody can pass. A file that does
+            # not parse is reported when the training data loads.
+            try:
+                with open(validated_path, encoding='utf-8') as f:
+                    n_questions = len(json.load(f).get('training_instances') or [])
+            except (OSError, ValueError, AttributeError, TypeError):
+                n_questions = None
+            if n_questions and min_correct > n_questions:
+                raise ConfigValidationError(
+                    f"training.passing_criteria.min_correct is {min_correct}, but the "
+                    f"training data has {n_questions} question(s), so no annotator can pass")
 
         # Validate max_attempts
         if 'max_attempts' in criteria:
@@ -8490,6 +8501,10 @@ def validate_training_config(config_data: Dict[str, Any], project_dir: str, conf
         if 'require_all_correct' in criteria:
             if not isinstance(criteria['require_all_correct'], bool):
                 raise ConfigValidationError("training.passing_criteria.require_all_correct must be a boolean")
+
+        if 'count_retries' in criteria:
+            if not isinstance(criteria['count_retries'], bool):
+                raise ConfigValidationError("training.passing_criteria.count_retries must be a boolean")
 
     # Validate feedback settings
     if 'feedback' in training_config:
@@ -8512,7 +8527,8 @@ def validate_training_config(config_data: Dict[str, Any], project_dir: str, conf
     # without a word.
     for block, allowed in (
             ('passing_criteria', {'min_correct', 'require_all_correct', 'max_mistakes',
-                                  'max_mistakes_per_question', 'max_attempts'}),
+                                  'max_mistakes_per_question', 'max_attempts',
+                                  'count_retries'}),
             ('feedback', {'show_explanations', 'allow_retry'})):
         section = training_config.get(block)
         if isinstance(section, dict):

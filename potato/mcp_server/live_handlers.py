@@ -578,7 +578,8 @@ def submit_page(principal: Principal, args: dict) -> Dict[str, Any]:
         training = state.get_training_state()
         out["training"] = {
             "feedback": training.feedback_message if training.show_feedback else None,
-            "correct_so_far": training.get_correct_answer_count(),
+            "correct_so_far": training.get_scored_correct_count(
+                training.counts_retries(task_config())),
             "mistakes": training.get_total_mistakes(),
             "passed": bool(getattr(training, "passed", False)),
             "failed": bool(getattr(training, "failed", False)),
