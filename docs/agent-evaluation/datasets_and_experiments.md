@@ -96,6 +96,7 @@ produced them:
 | `config_fingerprint` | One hash of all of the above, for spotting any change at a glance |
 | `potato_version` | The Potato release that ran it |
 | `rescored_from` | For a re-score, the experiment whose outputs were scored again |
+| `judge_usage` | Totals of every judge call: `calls`, `cache_hits`, `errors`, input, output and cache-read tokens, `cost_usd` over the priced calls, and `unpriced_calls` |
 
 Every per-example result also carries `metadata["provenance"]` with the same
 evaluator fields, and judge evaluators add `metadata["judge_calls"]` (see

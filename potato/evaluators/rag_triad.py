@@ -71,7 +71,8 @@ class _JudgeBacked(Evaluator):
         endpoint = self._get_endpoint()
         if endpoint is None:
             return None
-        response, _call = self._judge.query(prompt, model, template=self.key)
+        response, _call = self._judge.query(prompt, model,
+                                            template=f"{self.key}@v{type(self).version}")
         if response is None:
             return None
         try:

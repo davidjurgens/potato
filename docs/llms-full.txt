@@ -7429,7 +7429,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `ai_budget` |  | object |  | Cost estimate and spend cap for AI actions. The complaint about commercial platforms is not the price but the surprise -- credits consumed by auto-labelling and discovered at export time | `cap_usd`, `prices` |
 | `ai_support` |  | object |  | Model-backed label suggestions shown alongside each item | `ai_config`, `ai_config_file`, `cache_config`, `enabled`, `endpoint_type`, `features`, `holdout`, `image_key`, `option_highlighting` |
 | `chat_support` |  | object |  | In-task chat with a model | `ai_config`, `enabled`, `endpoint_type`, `system_prompt`, `ui` |
-| `evaluators` |  | object |  | Settings for the programmatic and judge evaluators (experiments, automation rules, the pytest plugin) | `pii_redaction` |
+| `evaluators` |  | object |  | Settings for the programmatic and judge evaluators (experiments, automation rules, the pytest plugin) | `cache`, `pii_redaction` |
 | `icl_labeling` |  | object |  | In-context-learning labeler that builds few-shot prompts from high-confidence annotations already collected. Configured in four nested blocks, not as flat keys | `enabled`, `example_selection`, `llm_labeling`, `persistence`, `verification` |
 | `labeling_engine` |  | object |  | Machines label the corpus and human labels calibrate and certify them. Each source's predictions are kept per version, every human request records how its item was sampled, and contracts state the quality guarantee the accepted labels must meet | `budgets`, `cascade`, `contracts`, `crowd`, `distill`, `enabled`, `features`, `humans`, `redaction`, `runtime`, `schemas`, `sources` |
 | `model_training` |  | object |  | Train models on the study's annotations from the admin Training page, and optionally publish their predictions back as prelabels | `aggregation`, `auto_retrain`, `backend`, `backends`, `device`, `enabled`, `grace_seconds`, `max_predictions_mb`, `max_ram_mb`, `max_wall_seconds`, `num_threads`, `queue_max`, `retain_runs`, `split_seed`, `splits`, `tiling`, `trainer_params`, `writeback` |
@@ -38502,6 +38502,47 @@ result's `metadata["judge_calls"]`:
 A rubric DAG makes one call per node it asks, so its record list is the path
 the judge took.
 
+## Judge verdict cache
+
+A judge reply is stored on disk, and the same question asked again is answered
+from the store without a request. That makes a rescore, or a rerun of the same
+experiment in CI, cost nothing for verdicts already given. The record of a call
+answered from the cache has `cache_hit: true` and no tokens or cost.
+
+The question counts as the same only when all of these match: the provider,
+the model, the judge's generation settings (temperature, max tokens and the
+like; an API key is not part of it), the evaluator and its `version`, the exact
+prompt sent (after masking), the reply format, and a repetition index. Change
+any of them and the judge is asked again. Failed calls are not stored.
+
+```yaml
+evaluators:
+  cache:
+    enabled: true          # the default
+    # path: cache/judges.sqlite   # to move it; relative to task_dir
+```
+
+Without `path` the cache is `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite`.
+A reply that was cut off at the output token limit, or that does not parse to
+the format the evaluator asked for, is not stored, so the next run asks again.
+With neither `output_annotation_dir` nor `task_dir` in the config (a pytest run
+that builds evaluators directly), nothing is cached. To measure how much a
+judge's verdicts vary from run to run, turn the cache off: otherwise a second
+run returns the first run's answers.
+
+### Shared prompt prefixes
+
+A rubric DAG asks one question per node about the same transcript. It sends the
+instructions and transcript as a shared prefix and the node's question after
+it. The `anthropic` endpoint marks the prefix for Anthropic's prompt cache, so
+later nodes read it from the cache (prefixes below the model's minimum
+cacheable length are sent normally). Other endpoints get the same text in the
+same order, which is what automatic prefix caching needs (OpenAI does it
+by default; vLLM does when the server runs with prefix caching on). Each
+judge call records `cache_read_input_tokens` and `cache_creation_input_tokens`
+when the provider reports them, and an Anthropic call's cost includes them
+(cache writes at 1.25 times the input price, reads at 0.1 times).
+
 ## Personal data in judge prompts
 
 To keep personal data from reaching a third-party judge, turn on masking:
@@ -38631,6 +38672,7 @@ produced them:
 | `config_fingerprint` | One hash of all of the above, for spotting any change at a glance |
 | `potato_version` | The Potato release that ran it |
 | `rescored_from` | For a re-score, the experiment whose outputs were scored again |
+| `judge_usage` | Totals of every judge call: `calls`, `cache_hits`, `errors`, input, output and cache-read tokens, `cost_usd` over the priced calls, and `unpriced_calls` |
 
 Every per-example result also carries `metadata["provenance"]` with the same
 evaluator fields, and judge evaluators add `metadata["judge_calls"]` (see

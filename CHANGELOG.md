@@ -37,6 +37,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   compare page lists what differs from the baseline, so a change in the
   measurement is not read as a change in the agent. Experiments saved earlier
   load as before.
+- **Judge verdicts are cached.** A judge question asked again (same provider,
+  model, settings, evaluator version, prompt and reply format) is answered
+  from `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite` without a
+  request, so a rescore or a CI rerun pays only for new verdicts. Set
+  `evaluators.cache.enabled: false` to turn it off. A rubric DAG sends the
+  transcript as a shared prefix that the `anthropic` endpoint marks for prompt
+  caching, and judge calls record cache-read tokens. Experiments total their
+  judge calls, cache hits, tokens and cost under `judge_usage`.
 - **`POST /datasets/api/experiments/<id>/rescore`** scores an experiment's
   stored outputs again, with the same or other evaluators, without calling the
   agent.

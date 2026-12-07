@@ -5364,6 +5364,25 @@
       "additionalProperties": true,
       "description": "Settings for the programmatic and judge evaluators (experiments, automation rules, the pytest plugin)",
       "properties": {
+        "cache": {
+          "additionalProperties": true,
+          "description": "Keep judge replies on disk and answer a repeated judge question from them. The key covers the provider, model, generation settings, the evaluator and its version, the exact prompt and a repetition index, so any change asks again",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Use the judge verdict cache. On by default when the config has an output_annotation_dir or task_dir to keep it in",
+              "type": "boolean"
+            },
+            "path": {
+              "description": "Where the cache lives, relative to task_dir. Default <output_annotation_dir>/eval_cache/judge_verdicts.sqlite",
+              "examples": [
+                "eval_cache/judge_verdicts.sqlite"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "pii_redaction": {
           "additionalProperties": true,
           "description": "Mask personal data in a judge prompt before it goes to a remote model. A self-hosted endpoint (vLLM, Ollama, one on this machine) gets the text as is. Each judge call records how many of each kind were masked, never the text",

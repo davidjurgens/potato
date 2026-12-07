@@ -292,6 +292,47 @@ result's `metadata["judge_calls"]`:
 A rubric DAG makes one call per node it asks, so its record list is the path
 the judge took.
 
+## Judge verdict cache
+
+A judge reply is stored on disk, and the same question asked again is answered
+from the store without a request. That makes a rescore, or a rerun of the same
+experiment in CI, cost nothing for verdicts already given. The record of a call
+answered from the cache has `cache_hit: true` and no tokens or cost.
+
+The question counts as the same only when all of these match: the provider,
+the model, the judge's generation settings (temperature, max tokens and the
+like; an API key is not part of it), the evaluator and its `version`, the exact
+prompt sent (after masking), the reply format, and a repetition index. Change
+any of them and the judge is asked again. Failed calls are not stored.
+
+```yaml
+evaluators:
+  cache:
+    enabled: true          # the default
+    # path: cache/judges.sqlite   # to move it; relative to task_dir
+```
+
+Without `path` the cache is `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite`.
+A reply that was cut off at the output token limit, or that does not parse to
+the format the evaluator asked for, is not stored, so the next run asks again.
+With neither `output_annotation_dir` nor `task_dir` in the config (a pytest run
+that builds evaluators directly), nothing is cached. To measure how much a
+judge's verdicts vary from run to run, turn the cache off: otherwise a second
+run returns the first run's answers.
+
+### Shared prompt prefixes
+
+A rubric DAG asks one question per node about the same transcript. It sends the
+instructions and transcript as a shared prefix and the node's question after
+it. The `anthropic` endpoint marks the prefix for Anthropic's prompt cache, so
+later nodes read it from the cache (prefixes below the model's minimum
+cacheable length are sent normally). Other endpoints get the same text in the
+same order, which is what automatic prefix caching needs (OpenAI does it
+by default; vLLM does when the server runs with prefix caching on). Each
+judge call records `cache_read_input_tokens` and `cache_creation_input_tokens`
+when the provider reports them, and an Anthropic call's cost includes them
+(cache writes at 1.25 times the input price, reads at 0.1 times).
+
 ## Personal data in judge prompts
 
 To keep personal data from reaching a third-party judge, turn on masking:

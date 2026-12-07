@@ -235,21 +235,32 @@ class BaseAIEndpoint(ABC):
     and implement the required methods.
     """
 
-    def _note_usage(self, input_tokens, output_tokens) -> None:
+    def _note_usage(self, input_tokens, output_tokens, cache_read_input_tokens=None,
+                    cache_creation_input_tokens=None) -> None:
         """Record the token counts the provider reported for this call.
+
+        The cache counts are the prompt tokens read from, or written to, the
+        provider's prompt cache, when it reports them.
 
         Never raises: usage is bookkeeping, and a provider that changes its
         response shape must not turn a good answer into a failed call.
         """
+        def count(v):
+            return int(v) if v is not None else None
         try:
             _LAST_USAGE.value = {
-                "input_tokens": int(input_tokens) if input_tokens is not None else None,
-                "output_tokens": int(output_tokens) if output_tokens is not None else None,
+                "input_tokens": count(input_tokens),
+                "output_tokens": count(output_tokens),
             }
+            if cache_read_input_tokens is not None or cache_creation_input_tokens is not None:
+                _LAST_USAGE.value["cache_read_input_tokens"] = count(cache_read_input_tokens)
+                _LAST_USAGE.value["cache_creation_input_tokens"] = count(
+                    cache_creation_input_tokens)
         except (TypeError, ValueError):
             _LAST_USAGE.value = None
 
-    def query_with_usage(self, prompt: str, output_format: Optional[Type[BaseModel]] = None):
+    def query_with_usage(self, prompt: str, output_format: Optional[Type[BaseModel]] = None,
+                         prefix: str = ""):
         """``query()``, plus the provider's token counts when it reported them.
 
         Returns ``(reply, usage)``, where ``usage`` is ``{"input_tokens",
@@ -258,10 +269,29 @@ class BaseAIEndpoint(ABC):
         and marks the row estimated otherwise.
         """
         _LAST_USAGE.value = None
-        reply = self.query(prompt, output_format)
+        _LAST_USAGE.truncated = False
+        if prefix:
+            reply = self.query_with_prefix(prefix, prompt, output_format)
+        else:
+            reply = self.query(prompt, output_format)
         usage = getattr(_LAST_USAGE, "value", None)
+        if getattr(_LAST_USAGE, "truncated", False):
+            usage = {**(usage or {}), "truncated": True}
+        _LAST_USAGE.truncated = False
         _LAST_USAGE.value = None
         return reply, usage
+
+    def query_with_prefix(self, prefix: str, prompt: str,
+                          output_format: Optional[Type[BaseModel]] = None):
+        """``query(prefix + prompt)``, with ``prefix`` marked as a reusable part.
+
+        Callers that send many prompts starting with the same text (one judge
+        question per rubric node over the same transcript) pass that text as
+        the prefix. An endpoint whose provider caches prompt prefixes
+        explicitly (Anthropic) overrides this; providers that cache
+        automatically need only the shared text to come first, as it does here.
+        """
+        return self.query(prefix + prompt, output_format)
 
     def __init__(self, config: Dict[str, Any]):
         """
@@ -469,6 +499,9 @@ class BaseAIEndpoint(ABC):
         # Kept for callers that must not use a cut-off reply at all (a Solo
         # prompt draft): the salvage step turns one into a plausible dict.
         self.last_truncated = self._is_truncation_reason(finish_reason)
+        # Also per thread, for query_with_usage: an endpoint object can be
+        # shared by threads, and its attribute then names another call.
+        _LAST_USAGE.truncated = bool(self.last_truncated)
         if not self.last_truncated:
             return
         logger.warning(

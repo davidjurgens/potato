@@ -111,7 +111,8 @@ class LLMTrajectoryJudge(Evaluator):
                     pass_: bool = False
                     reasoning: str = ""
 
-            response, call = self._judge.query(prompt, Verdict, template=self.key)
+            response, call = self._judge.query(prompt, Verdict,
+                                               template=f"{self.key}@v{type(self).version}")
             if response is None:
                 return EvaluationResult(key=self.key, score=None,
                                         comment=f"judge error: {call.error}")

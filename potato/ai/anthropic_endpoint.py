@@ -109,6 +109,37 @@ class AnthropicEndpoint(BaseAIEndpoint):
         except Exception as e:
             raise AIEndpointRequestError(f"Anthropic request failed: {e}")
 
+    def query_with_prefix(self, prefix: str, prompt: str, output_format=None) -> str:
+        """``query`` with the shared prefix in its own block, marked for caching.
+
+        Later prompts that start with the same block read it from Anthropic's
+        prompt cache (below the model's minimum cacheable length nothing is
+        cached, and the call is an ordinary one). The usage records how many
+        input tokens came from, or went into, the cache.
+        """
+        try:
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                **sampling_kwargs(self.model, self.temperature,
+                                  explicit="temperature" in self.ai_config),
+                **effort_kwargs(self.model),
+                messages=[{"role": "user", "content": [
+                    {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}},
+                    {"type": "text", "text": prompt + json_schema_instruction(output_format)},
+                ]}]
+            )
+            self._warn_if_truncated(response.stop_reason)
+            usage = getattr(response, "usage", None)
+            if usage is not None:
+                self._note_usage(getattr(usage, "input_tokens", None),
+                                 getattr(usage, "output_tokens", None),
+                                 getattr(usage, "cache_read_input_tokens", None),
+                                 getattr(usage, "cache_creation_input_tokens", None))
+            return response_text(response)
+        except Exception as e:
+            raise AIEndpointRequestError(f"Anthropic request failed: {e}")
+
     def chat_query(self, messages: List[Dict[str, str]]) -> str:
         """Send a multi-turn chat to Anthropic using native messages API."""
         try:

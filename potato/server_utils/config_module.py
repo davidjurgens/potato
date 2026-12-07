@@ -427,7 +427,7 @@ KNOWN_CONFIG_KEYS = {
     "judge_alignment": {"enabled", "ai_support", "schemas", "few_shot", "inline"},
     # Programmatic and judge evaluators (potato/evaluators). pii_redaction masks
     # personal data in a prompt before it goes to a remote judge.
-    "evaluators": {"pii_redaction": {"enabled", "categories"}},
+    "evaluators": {"pii_redaction": {"enabled", "categories"}, "cache": {"enabled", "path"}},
     # Boundary Lab: counterfactual boundary probing (decision boundaries,
     # contrast-set export, invariance-probe quality control).
     "boundary_probing": {
@@ -2113,6 +2113,24 @@ def validate_pii_redaction_config(config_data: Dict[str, Any]) -> None:
             "Invalid pii_redaction configuration:\n  - " + "\n  - ".join(errors))
 
 
+def validate_evaluator_cache_config(config_data: Dict[str, Any]) -> None:
+    """``evaluators.cache``: ``enabled`` a boolean, ``path`` a string."""
+    cache = (config_data.get("evaluators") or {}).get("cache")
+    if cache is None:
+        return
+    errors = []
+    if not isinstance(cache, dict):
+        errors.append("evaluators.cache must be a mapping with 'enabled' and 'path'")
+    else:
+        if "enabled" in cache and not isinstance(cache["enabled"], bool):
+            errors.append("evaluators.cache.enabled must be true or false")
+        if "path" in cache and not (isinstance(cache["path"], str) and cache["path"].strip()):
+            errors.append("evaluators.cache.path must be a file path")
+    if errors:
+        raise ConfigValidationError(
+            "Invalid evaluators.cache configuration:\n  - " + "\n  - ".join(errors))
+
+
 def validate_judge_calibration_config(config_data: Dict[str, Any]) -> None:
     """Validate the ``judge_calibration`` block when enabled.
 
@@ -3328,6 +3346,7 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     # Validate judge_calibration configuration if present
     validate_judge_calibration_config(config_data)
     validate_pii_redaction_config(config_data)
+    validate_evaluator_cache_config(config_data)
 
     validate_solo_mode_config(config_data)
 

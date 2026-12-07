@@ -1738,6 +1738,23 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "(experiments, automation rules, the pytest plugin)",
         type="object", category=AI,
     ),
+    "evaluators.cache": _D(
+        "Keep judge replies on disk and answer a repeated judge question from "
+        "them. The key covers the provider, model, generation settings, the "
+        "evaluator and its version, the exact prompt and a repetition index, so "
+        "any change asks again",
+        type="object", category=AI,
+    ),
+    "evaluators.cache.enabled": _D(
+        "Use the judge verdict cache. On by default when the config has an "
+        "output_annotation_dir or task_dir to keep it in",
+        type="boolean", default=True, category=AI,
+    ),
+    "evaluators.cache.path": _D(
+        "Where the cache lives, relative to task_dir. Default "
+        "<output_annotation_dir>/eval_cache/judge_verdicts.sqlite",
+        type="string", example="eval_cache/judge_verdicts.sqlite", category=AI,
+    ),
     "evaluators.pii_redaction": _D(
         "Mask personal data in a judge prompt before it goes to a remote "
         "model. A self-hosted endpoint (vLLM, Ollama, one on this machine) "

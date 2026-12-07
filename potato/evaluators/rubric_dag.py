@@ -75,10 +75,14 @@ class RubricDagEvaluator(Evaluator):
         choices: List[str] = [str(c) for c in node.get("choices", [])]
         if not choices:
             return (None, "")
-        prompt = (
+        # Every node's prompt starts with the same instructions and transcript,
+        # so that part is the prefix an endpoint can cache across nodes.
+        prefix = (
             "You are evaluating an AI output against a rubric. Answer the single "
             "question below by choosing EXACTLY ONE of the allowed options.\n\n"
             f"{context}\n\n"
+        )
+        prompt = (
             f"Question: {node.get('question', '')}\n"
             f"Allowed options: {', '.join(choices)}\n\n"
             'Respond as JSON: {"choice": "<one of the allowed options>", '
@@ -93,7 +97,8 @@ class RubricDagEvaluator(Evaluator):
                 choice: str = ""
                 reasoning: str = ""
 
-            response, _call = self._judge.query(prompt, NodeVerdict, template=self.key)
+            response, _call = self._judge.query(prompt, NodeVerdict, prefix=prefix,
+                                                template=f"{self.key}@v{type(self).version}")
             if response is None:
                 return (None, "")
             if isinstance(response, str):

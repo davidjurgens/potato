@@ -59,6 +59,7 @@ class Experiment:
     config_fingerprint: str = ""   # hash of evaluators, params and judges
     potato_version: str = ""
     rescored_from: str = ""        # the experiment whose outputs were scored again
+    judge_usage: Dict[str, Any] = field(default_factory=dict)  # totals of every judge call
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -76,6 +77,7 @@ class Experiment:
             "config_fingerprint": self.config_fingerprint,
             "potato_version": self.potato_version,
             "rescored_from": self.rescored_from,
+            "judge_usage": self.judge_usage,
         }
 
     @classmethod
@@ -95,6 +97,7 @@ class Experiment:
             config_fingerprint=d.get("config_fingerprint", "") or "",
             potato_version=d.get("potato_version", "") or "",
             rescored_from=d.get("rescored_from", "") or "",
+            judge_usage=d.get("judge_usage", {}) or {},
         )
 
     def differences(self, other: "Experiment") -> List[str]:

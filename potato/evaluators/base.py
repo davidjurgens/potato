@@ -19,6 +19,7 @@ import functools
 import hashlib
 import inspect
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
@@ -53,6 +54,24 @@ def _stable(value: Any) -> Any:
         return {"function": f"{getattr(value, '__module__', '')}."
                             f"{getattr(value, '__qualname__', '')}:{body}"}
     return type(value).__name__
+
+
+#: Fragments that mark a key as a secret, matched against the key lowercased
+#: with every separator removed ("x-api-key" -> "xapikey", "authToken" ->
+#: "authtoken"). Matching fails safe: a setting dropped by mistake makes a
+#: rescore report "different settings"; a secret kept by mistake is on disk.
+#: A bare "key" is not one: evaluators take `key`, `question_key`, `context_key`.
+_SECRET_FRAGMENTS = ("apikey", "accesskey", "privatekey", "secretkey", "secret", "token",
+                     "passw", "credential", "authoriz", "bearer", "passphrase", "signingkey")
+#: Settings that contain a fragment and are not secrets.
+_NOT_SECRET = frozenset({"maxtokens", "maxoutputtokens", "maxnewtokens", "maxcompletiontokens",
+                         "tokenizer", "tokenbudget"})
+
+
+def is_secret_key(key) -> bool:
+    """Whether a settings key names a secret (see ``_SECRET_FRAGMENTS``)."""
+    flat = re.sub(r"[^a-z0-9]", "", str(key).lower())
+    return flat not in _NOT_SECRET and any(f in flat for f in _SECRET_FRAGMENTS)
 
 
 def params_hash(params: Dict[str, Any]) -> str:

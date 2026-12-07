@@ -18,7 +18,6 @@ automation engine, and the CI plugin.
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
@@ -132,6 +131,7 @@ def run_experiment(
         evaluators=provenance,
         agent=dict(agent or {}),
         config_fingerprint=_fingerprint(provenance),
+        judge_usage=_judge_usage(results),
         potato_version=_potato_version(),
         rescored_from=rescored_from,
     )
@@ -140,21 +140,7 @@ def run_experiment(
 #: Spec params never written to an experiment record: where the judge runs is
 #: the server's config, and a key or token in a spec must not land on disk.
 _UNSTORED_PARAMS = frozenset({"config", "endpoint"})
-#: Fragments that mark a key as a secret, matched against the key lowercased
-#: with every separator removed ("x-api-key" -> "xapikey", "authToken" ->
-#: "authtoken"). Matching fails safe: a setting dropped by mistake makes a
-#: rescore report "different settings"; a secret kept by mistake is on disk.
-#: A bare "key" is not one: evaluators take `key`, `question_key`, `context_key`.
-_SECRET_FRAGMENTS = ("apikey", "accesskey", "privatekey", "secretkey", "secret", "token",
-                     "passw", "credential", "authoriz", "bearer")
-#: Settings that contain a fragment and are not secrets.
-_NOT_SECRET = frozenset({"maxtokens", "maxoutputtokens", "maxnewtokens", "maxcompletiontokens",
-                         "tokenizer", "tokenbudget"})
-
-
-def _is_secret_key(key) -> bool:
-    flat = re.sub(r"[^a-z0-9]", "", str(key).lower())
-    return flat not in _NOT_SECRET and any(f in flat for f in _SECRET_FRAGMENTS)
+from potato.evaluators.base import is_secret_key as _is_secret_key  # noqa: E402
 
 
 def _storable_params(params: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -182,6 +168,31 @@ def _storable_params(params: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any
     except (TypeError, ValueError):
         return None
     return cleaned
+
+
+def _judge_usage(results: List[ExperimentResult]) -> Dict[str, Any]:
+    """Totals of every judge call the experiment made, cache hits included.
+
+    ``cost_usd`` sums the priced calls; ``unpriced_calls`` counts the ones with
+    no price, so a total that leaves some out says so. Empty when no judge ran.
+    """
+    totals = {"calls": 0, "cache_hits": 0, "input_tokens": 0, "output_tokens": 0,
+              "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
+              "cost_usd": 0.0, "unpriced_calls": 0, "errors": 0}
+    for result in results:
+        for item in result.results:
+            for call in (item.get("metadata") or {}).get("judge_calls") or []:
+                totals["calls"] += 1
+                totals["cache_hits"] += 1 if call.get("cache_hit") else 0
+                totals["errors"] += 1 if call.get("error") else 0
+                for field_name in ("input_tokens", "output_tokens", "cache_read_input_tokens",
+                                   "cache_creation_input_tokens"):
+                    totals[field_name] += call.get(field_name) or 0
+                if call.get("cost_usd") is not None:
+                    totals["cost_usd"] += call["cost_usd"]
+                elif not call.get("error"):
+                    totals["unpriced_calls"] += 1
+    return totals if totals["calls"] else {}
 
 
 def _fingerprint(provenance: List[Dict[str, Any]]) -> str:
