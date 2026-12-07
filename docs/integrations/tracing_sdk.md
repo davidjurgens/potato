@@ -85,14 +85,24 @@ installed.
 
 ### Live OTLP / OpenInference ingest endpoint
 
-You don't need the Potato SDK at all if your agent framework already emits
-OpenTelemetry. **Point any OTLP/JSON exporter at `POST /api/traces/otel`** and
-Potato converts the spans into traces. This accepts both the **OTel GenAI**
-semantic conventions and **OpenInference** (Arize/Phoenix) conventions
-(`input.value` / `output.value` / `llm.model_name` / `tool.parameters`), so
-frameworks instrumented with OpenInference or OpenLLMetry — **LangGraph, CrewAI,
-OpenAI Agents SDK, Pydantic AI, LlamaIndex, …** — work without any Potato-specific
-code:
+You don't need the Potato SDK if your agent framework already emits
+OpenTelemetry. Point its OTLP/HTTP exporter at Potato and the spans become
+traces. The endpoint accepts what an OTel SDK sends by default: protobuf or
+JSON, gzipped or not, at the path the SDK appends to the base endpoint.
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:8000/api/traces/otel
+export OTEL_EXPORTER_OTLP_HEADERS="X-API-Key=<trace_ingestion.api_key>"
+# The SDK posts to $OTEL_EXPORTER_OTLP_ENDPOINT/v1/traces.
+```
+
+Protobuf needs the `opentelemetry-proto` package:
+`pip install "potato-annotation[otel]"`. Without it, a protobuf export is
+refused with 415 and a message saying so; set
+`OTEL_EXPORTER_OTLP_PROTOCOL=http/json` to send JSON instead. The decompressed
+body is limited by `max_request_mb` (default 64).
+
+You can also post an OTLP/JSON file yourself:
 
 ```bash
 curl -X POST localhost:8000/api/traces/otel \
@@ -101,10 +111,49 @@ curl -X POST localhost:8000/api/traces/otel \
 # -> {"status": "accepted", "ingested": <n>, "trace_ids": [...]}
 ```
 
-GenAI/OpenInference LLM and tool spans become conversation turns; token counts and
-model land in the trace metadata (so they flow into
-[Trace Analytics](../agent-evaluation/trace_analytics.md)). Spans with no
-recognizable GenAI/OpenInference attributes are skipped (`"ingested": 0`).
+A JSON export with no spans returns `"ingested": 0`. Spans with no message
+attributes still make a trace, with whatever turns their tool and timing
+attributes give.
+
+Messages are read from any of these, so frameworks instrumented with the OTel
+GenAI instrumentations, OpenInference or OpenLLMetry (LangGraph, CrewAI,
+OpenAI Agents SDK, Pydantic AI, LlamaIndex, ...) need no Potato-specific code:
+
+| Convention | Where the messages are |
+|---|---|
+| OTel GenAI, current | `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, as attributes or on the `gen_ai.client.inference.operation.details` event |
+| OTel GenAI, earlier | `gen_ai.user.message`, `gen_ai.choice` and the other per-message events; `gen_ai.prompt` / `gen_ai.completion` strings |
+| OpenLLMetry | `gen_ai.prompt.<i>.content`, `gen_ai.completion.<i>.content` |
+| OpenInference (Arize/Phoenix) | `llm.input_messages.<i>.message.*`, `llm.output_messages.<i>.message.*`, or `input.value` / `output.value`; tools in `tool.name` / `tool.parameters`, the model in `llm.model_name` |
+
+An `invoke_agent` span names the agent and its first user message becomes the
+task. `execute_tool` spans (`gen_ai.tool.name`, `gen_ai.tool.call.arguments`,
+`gen_ai.tool.call.result`) become a tool call and its result. Each message is
+shown once, even though every chat span repeats the conversation so far.
+Token counts and the model land in the trace metadata, so they flow into
+[Trace Analytics](../agent-evaluation/trace_analytics.md). The provider, the
+agent name and `gen_ai.conversation.id` are recorded in the metadata too.
+
+An SDK exports spans in batches as they finish, so one trace often arrives in
+several requests, the agent span last. Each later batch is merged into the
+trace by span id and the item is updated in place; annotations already made on
+it are kept. The spans received so far are stored under
+`<task_dir>/ingested_traces/otel_spans/`, so a batch that arrives after a
+restart still merges.
+
+- Only an item that an earlier OTLP batch created is updated. A trace id that
+  names any other item (one from a data file, or from the webhook) is refused
+  as a duplicate, and that item is left alone.
+- Once a trace has been annotated, a batch is taken only if it adds turns after
+  the existing ones. Annotations refer to turns by position, so a batch that
+  would change or insert earlier turns is held: the item keeps its annotated
+  version, the server logs a warning, the JSON response lists the trace under
+  `"held"`, and `/api/traces/status` counts it.
+- Each batch re-converts the whole trace and appends it to the restart journal
+  (`runtime_items.jsonl`) again. The journal grows with every batch, so a
+  long-running agent exporting every few seconds makes a large journal. Raising
+  the exporter's batch interval (`OTEL_BSP_SCHEDULE_DELAY`) reduces the number
+  of batches.
 
 ## Payload format
 

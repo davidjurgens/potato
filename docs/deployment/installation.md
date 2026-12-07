@@ -71,6 +71,7 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `db` | SQL data sources (SQLAlchemy; install the database driver separately) |
 | `mysql` | The MySQL user-state backend |
 | `langchain` | The LangChain integration |
+| `otel` | OTLP/protobuf on the [trace ingest endpoint](../integrations/tracing_sdk.md#live-otlp-openinference-ingest-endpoint); OTLP/JSON needs nothing extra |
 | `fiftyone` | The FiftyOne annotation backend |
 | `mcp` | The MCP server for coding agents (`potato mcp`) |
 | `preview` | `potato preview --screenshot` (Playwright) |
@@ -88,7 +89,7 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `embeddings` | `sentence-transformers`, for embedding vectorizers, diversity ordering and the `setfit` trainer |
 | `train-text`, `train-vision`, `train-audio`, `train-llm` | The [model trainers](../ai-intelligence/model_training.md#trainers) for text, images, audio and LLMs |
 | `train` | All four `train-*` extras |
-| `all` | `ai`, `formats`, `text-image`, `viz`, `export`, `huggingface`, `auth`, `langchain`, `db`, `mysql`, `deploy`, `hosting`, `preview`, `mcp` and `transcribe` |
+| `all` | `ai`, `formats`, `text-image`, `viz`, `export`, `huggingface`, `auth`, `langchain`, `db`, `mysql`, `deploy`, `hosting`, `preview`, `mcp`, `transcribe` and `otel` |
 
 `vision`, `decision`, `embeddings` and the `train-*` extras install PyTorch,
 which is several gigabytes, so `all` leaves them out. It also leaves out

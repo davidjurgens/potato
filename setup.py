@@ -81,6 +81,8 @@ _AUTH_DEPS = [
 _LANGCHAIN_DEPS = [
     "langchain-core>=0.1.0",
 ]
+# OTLP/protobuf on /api/traces/otel (the JSON encoding needs nothing extra).
+_OTEL_DEPS = ["opentelemetry-proto>=1.20"]
 # Cloud storage data sources (data_sources: type s3 / gcs / azure_blob).
 _S3_DEPS = ["boto3>=1.26.0"]
 _GCS_DEPS = ["google-cloud-storage>=2.10"]
@@ -263,6 +265,7 @@ setup(
         "publish": _HF_DEPS + _EXPORT_DEPS,
         "auth": _AUTH_DEPS,
         "langchain": _LANGCHAIN_DEPS,
+        "otel": _OTEL_DEPS,
         "fiftyone": _FIFTYONE_DEPS,
         "s3": _S3_DEPS,
         "gcs": _GCS_DEPS,
@@ -300,7 +303,7 @@ setup(
         "spectra": _SPECTRA_DEPS,
         # `all` deliberately excludes `vision`: torch is a multi-gigabyte
         # install, and nothing in the default experience needs it.
-        "all": _AI_DEPS + _FORMAT_DEPS + _TEXT_IMAGE_DEPS + _VIZ_DEPS + _EXPORT_DEPS + _HF_DEPS + _AUTH_DEPS + _LANGCHAIN_DEPS + _DB_DEPS + _MYSQL_DEPS + _DEPLOY_DEPS + _HOSTING_DEPS + _PREVIEW_DEPS + _MCP_DEPS + _TRANSCRIBE_DEPS,
+        "all": _AI_DEPS + _FORMAT_DEPS + _TEXT_IMAGE_DEPS + _VIZ_DEPS + _EXPORT_DEPS + _HF_DEPS + _AUTH_DEPS + _LANGCHAIN_DEPS + _DB_DEPS + _MYSQL_DEPS + _DEPLOY_DEPS + _HOSTING_DEPS + _PREVIEW_DEPS + _MCP_DEPS + _TRANSCRIBE_DEPS + _OTEL_DEPS,
     },
     include_package_data=True,
     entry_points={

@@ -28,6 +28,7 @@ export_annotation_format: jsonl
 trace_ingestion:
   enabled: true
   api_key: ""            # no auth for the demo; set a key in production
+  allow_unauthenticated: true  # demo only: anyone who can reach the server can post
   notify_annotators: true
 
 instance_display:

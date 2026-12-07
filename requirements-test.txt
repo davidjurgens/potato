@@ -21,3 +21,6 @@ openapi-spec-validator>=0.7.0
 # including the /mcp endpoint, the OAuth flow and the sealed validate_config.
 mcp>=2.3,<3; python_version >= "3.10"
 a2wsgi>=1.10; python_version >= "3.10"
+# OTLP/protobuf on /api/traces/otel (the `otel` extra). Without it the
+# protobuf ingestion tests skip in CI.
+opentelemetry-proto>=1.20

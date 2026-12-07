@@ -45,11 +45,16 @@ def record_runtime_item(config, instance_id: str, data: dict, source: str) -> No
 
 
 def load_runtime_items(config, ism) -> int:
-    """Add back every journalled item the data files did not already supply."""
+    """Add back every journalled item the data files did not already supply.
+
+    An item recorded more than once (an OTel trace whose spans came in several
+    exports is recorded again after each one) is restored from its latest
+    record, in the order the items were first added.
+    """
     path = _journal_path(config)
     if not path or not os.path.isfile(path):
         return 0
-    added = 0
+    latest: dict = {}
     with open(path, encoding="utf-8") as f:
         for number, line in enumerate(f, 1):
             line = line.strip()
@@ -62,10 +67,13 @@ def load_runtime_items(config, ism) -> int:
             except (ValueError, KeyError, TypeError):
                 logger.error("%s line %d is not a runtime item record; skipped", path, number)
                 continue
-            if ism.has_item(instance_id):
-                continue
-            ism.add_item(instance_id, data)
-            added += 1
+            latest[instance_id] = data
+    added = 0
+    for instance_id, data in latest.items():
+        if ism.has_item(instance_id):
+            continue
+        ism.add_item(instance_id, data)
+        added += 1
     if added:
         logger.info("Restored %d item(s) added at runtime before the last restart", added)
     return added

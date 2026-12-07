@@ -4,6 +4,8 @@ Trace Ingestion API Routes
 Provides endpoints for receiving agent traces from external platforms:
 - POST /api/traces/webhook       - Generic webhook receiver
 - POST /api/traces/langsmith     - LangSmith-specific webhook
+- POST /api/traces/otel          - OTLP span export (JSON or protobuf, optionally gzipped);
+                                   also at /api/traces/otel/v1/traces
 - GET  /api/traces/stream        - SSE stream for new trace notifications
 - GET  /api/traces/status        - Ingestion status and stats
 """
@@ -13,6 +15,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from functools import wraps
 
@@ -36,7 +39,8 @@ trace_ingestion_bp = Blueprint("trace_ingestion", __name__)
 
 # Module-level state
 _sse_notifier = SSENotifier()
-_stats = {"received": 0, "processed": 0, "errors": 0, "last_received": None}
+_stats = {"received": 0, "processed": 0, "updated": 0, "held": 0, "errors": 0,
+          "last_received": None}
 
 
 def _login_required(f):
@@ -86,33 +90,75 @@ def _trace_file_path(traces_dir: str, trace_id) -> str:
     return path
 
 
-def _inject_trace(trace: dict):
-    """Inject a normalized trace as a new annotation item."""
+def _traces_dir() -> str:
+    """``<task_dir>/ingested_traces``, created on first use.
+
+    The potato config holds task_dir; Flask's app.config does not, which wrote
+    traces under the working directory.
+    """
+    from potato.server_utils.config_module import config as potato_config
+    task_dir = potato_config.get("task_dir") or current_app.config.get("task_dir", ".")
+    traces_dir = os.path.join(task_dir, "ingested_traces")
+    os.makedirs(traces_dir, exist_ok=True)
+    return traces_dir
+
+
+#: Serializes the read-merge-write of one OTel trace's spans across requests.
+_otel_merge_lock = threading.Lock()
+
+
+def _inject_trace(trace: dict, update_existing: bool = False):
+    """Inject a normalized trace as a new annotation item.
+
+    With ``update_existing``, a trace whose id is already an item replaces that
+    item's data (its annotations are kept). The OTel route uses this because an
+    SDK exports one trace in several batches; every other source adds once.
+
+    Returns a truthy value on success ("added", "updated", or "held" when an
+    annotated item kept its version) and False on failure.
+    """
     try:
         from potato.item_state_management import get_item_state_manager
+        from potato.server_utils.config_module import config as potato_config
+        from potato.server_utils.runtime_items import record_runtime_item
 
         ism = get_item_state_manager()
-
-        # Save trace data to disk. The potato config holds task_dir; Flask's
-        # app.config does not, which wrote traces under the working directory.
-        from potato.server_utils.config_module import config as potato_config
-        task_dir = potato_config.get("task_dir") or current_app.config.get("task_dir", ".")
-        traces_dir = os.path.join(task_dir, "ingested_traces")
-        os.makedirs(traces_dir, exist_ok=True)
+        traces_dir = _traces_dir()
 
         trace_id = trace.get("id", f"trace_{int(time.time())}")
         trace_path = _trace_file_path(traces_dir, trace_id)
-        with open(trace_path, "w", encoding="utf-8") as f:
-            json.dump(trace, f, indent=2)
-
-        # Add as item to the annotation queue
         item_data = {
             "id": trace_id,
             "text": trace.get("task_description", "Ingested trace"),
             **trace,
         }
+
+        if update_existing and ism.has_item(trace_id):
+            old = ism.get_item(trace_id).get_data() or {}
+            annotated = bool(getattr(ism, "instance_annotators", {}).get(trace_id))
+            old_turns = old.get("conversation") or []
+            if annotated and trace.get("conversation", [])[:len(old_turns)] != old_turns:
+                # Annotations point at turns by position. A batch that only adds
+                # turns keeps them valid; one that would change turns already
+                # annotated is held, and the item keeps what was annotated.
+                _stats["held"] += 1
+                logger.warning(
+                    "Trace %s is annotated and the new batch changes turns already "
+                    "shown; the item keeps its annotated version", trace_id)
+                return "held"
+            with open(trace_path, "w", encoding="utf-8") as f:
+                json.dump(trace, f, indent=2)
+            ism.update_item(trace_id, item_data)
+            # The journal replays the latest record for an id on restart.
+            record_runtime_item(potato_config, trace_id, item_data, "trace_ingestion")
+            _stats["updated"] += 1
+            logger.info(f"Updated trace: {trace_id}")
+            return "updated"
+
+        # Add as item to the annotation queue
         ism.add_item(trace_id, item_data)
-        from potato.server_utils.runtime_items import record_runtime_item
+        with open(trace_path, "w", encoding="utf-8") as f:
+            json.dump(trace, f, indent=2)
         record_runtime_item(potato_config, trace_id, item_data, "trace_ingestion")
 
         _stats["processed"] += 1
@@ -127,12 +173,59 @@ def _inject_trace(trace: dict):
             )
 
         logger.info(f"Injected trace: {trace_id}")
-        return True
+        return "added"
 
     except Exception as e:
         logger.error(f"Failed to inject trace: {e}")
         _stats["errors"] += 1
         return False
+
+
+def _otel_spans_path(trace_id: str) -> str:
+    """The span store for a trace, named by a hash of its exact id.
+
+    Not by the id itself: on a case-insensitive file system "item1" and "Item1"
+    name one file, and a cleaned unsafe id can equal another, safe one. Either
+    would let a trace see, and then update, another item.
+    """
+    spans_dir = os.path.join(_traces_dir(), "otel_spans")
+    os.makedirs(spans_dir, exist_ok=True)
+    digest = hashlib.sha256(str(trace_id).encode("utf-8")).hexdigest()
+    return os.path.join(spans_dir, f"{digest}.json")
+
+
+def _merge_otel_spans(trace_id: str, spans: list):
+    """``(spans, ours)``: this trace's spans so far plus ``spans``.
+
+    A span sent again replaces its copy. ``ours`` says whether an earlier batch
+    of this trace came through this route: the span store under
+    ``ingested_traces/otel_spans/`` is written only after the item is added or
+    updated, so it exists only for items this route made. It also lets a batch
+    that arrives after a restart merge.
+    """
+    from potato.trace_converter.converters.otel_converter import OTELConverter
+    path = _otel_spans_path(trace_id)
+    merged = {}
+    ours = False
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                store = json.load(f)
+            # The store names the trace it belongs to; only that exact id is ours.
+            if isinstance(store, dict) and store.get("trace_id") == str(trace_id):
+                ours = True
+                for i, span in enumerate(store.get("spans") or []):
+                    merged[OTELConverter.span_key(span) or f"_old{i}"] = span
+        except (OSError, ValueError, TypeError):
+            logger.warning("Unreadable span store for trace %s; starting over", trace_id)
+    for i, span in enumerate(spans):
+        merged[OTELConverter.span_key(span) or f"_new{len(merged)}_{i}"] = span
+    return list(merged.values()), ours
+
+
+def _save_otel_spans(trace_id: str, spans: list) -> None:
+    with open(_otel_spans_path(trace_id), "w", encoding="utf-8") as f:
+        json.dump({"trace_id": str(trace_id), "spans": spans}, f)
 
 
 @trace_ingestion_bp.route("/api/traces/webhook", methods=["POST"])
@@ -204,43 +297,165 @@ def langsmith_webhook():
     })
 
 
+#: Ceiling on a decompressed OTLP body when the app sets no MAX_CONTENT_LENGTH.
+_OTLP_MAX_BYTES = 64 * 1024 * 1024
+
+
+class _OtlpBodyError(Exception):
+    def __init__(self, message: str, status: int):
+        super().__init__(message)
+        self.status = status
+
+
+def _otlp_body_bytes() -> bytes:
+    """The request body, gunzipped when sent with ``Content-Encoding: gzip``.
+
+    The decompressed size is capped at the app's MAX_CONTENT_LENGTH, so a small
+    compressed body cannot expand into an unbounded one.
+    """
+    raw = request.get_data(cache=False)
+    if (request.headers.get("Content-Encoding") or "").strip().lower() != "gzip":
+        return raw
+    import zlib
+    limit = int(current_app.config.get("MAX_CONTENT_LENGTH") or _OTLP_MAX_BYTES)
+    inflater = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        body = inflater.decompress(raw, limit + 1)
+    except zlib.error:
+        raise _OtlpBodyError("Body is not valid gzip", 400)
+    if len(body) > limit or inflater.unconsumed_tail:
+        raise _OtlpBodyError("Decompressed body is too large", 413)
+    # A cut-off stream inflates to a prefix, and a protobuf prefix can parse
+    # at a field boundary with spans missing; a second member would be ignored.
+    if not inflater.eof or inflater.unused_data:
+        raise _OtlpBodyError("Body is not one complete gzip stream", 400)
+    return body
+
+
+def _hex_ids(node):
+    """Protobuf ``bytes`` ids come out of MessageToDict as base64; OTLP JSON uses hex."""
+    import base64
+    if isinstance(node, list):
+        for item in node:
+            _hex_ids(item)
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("traceId", "spanId", "parentSpanId") and isinstance(value, str):
+                try:
+                    node[key] = base64.b64decode(value).hex()
+                except (ValueError, TypeError):
+                    pass
+            else:
+                _hex_ids(value)
+
+
+def _otlp_payload():
+    """``(payload, is_protobuf)`` for an OTLP/HTTP traces request.
+
+    Accepts the JSON and the protobuf encodings, either gzipped. Protobuf
+    needs the ``opentelemetry-proto`` package (``pip install potato-annotation[otel]``).
+    """
+    body = _otlp_body_bytes()
+    if (request.mimetype or "").lower() == "application/x-protobuf":
+        try:
+            from google.protobuf.json_format import MessageToDict
+            from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
+                ExportTraceServiceRequest,
+            )
+        except ImportError:
+            raise _OtlpBodyError(
+                "OTLP/protobuf needs the opentelemetry-proto package "
+                "(pip install 'potato-annotation[otel]'); or export OTLP/JSON instead", 415)
+        message = ExportTraceServiceRequest()
+        try:
+            message.ParseFromString(body)
+        except Exception:
+            raise _OtlpBodyError("Body is not an OTLP ExportTraceServiceRequest", 400)
+        payload = MessageToDict(message)
+        _hex_ids(payload)
+        return payload, True
+    try:
+        return json.loads(body), False
+    except (ValueError, UnicodeDecodeError):
+        raise _OtlpBodyError("Invalid JSON payload", 400)
+
+
 @trace_ingestion_bp.route("/api/traces/otel", methods=["POST"])
+@trace_ingestion_bp.route("/api/traces/otel/v1/traces", methods=["POST"])
 def otel_endpoint():
     """OpenTelemetry / OpenInference ingest endpoint.
 
-    Accepts an OTLP-JSON span export (``{"resourceSpans": [...]}``) emitted by any
-    OTel-instrumented agent framework (LangGraph, CrewAI, OpenAI Agents SDK,
-    Pydantic AI, …) and converts the GenAI/OpenInference spans into Potato traces.
+    Accepts an OTLP span export (``{"resourceSpans": [...]}``), as JSON or
+    protobuf and optionally gzipped, from any OTel-instrumented agent
+    framework (LangGraph, CrewAI, OpenAI Agents SDK, Pydantic AI, …) and
+    converts the GenAI/OpenInference spans into Potato traces.
+
+    ``/api/traces/otel/v1/traces`` is the path an OTel SDK posts to when
+    ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set to ``<server>/api/traces/otel``.
     """
     receiver = _get_webhook_receiver()
     if not receiver.validate_auth(dict(request.headers)):
         return jsonify({"error": "Unauthorized"}), 401
 
-    payload = request.get_json(silent=True)
+    try:
+        payload, is_protobuf = _otlp_payload()
+    except _OtlpBodyError as e:
+        return jsonify({"error": str(e)}), e.status
     if not payload:
+        if is_protobuf:  # an empty export is valid protobuf
+            return Response(b"", status=200, mimetype="application/x-protobuf")
         return jsonify({"error": "Invalid JSON payload"}), 400
 
     _stats["received"] += 1
     _stats["last_received"] = time.time()
 
+    from potato.trace_converter.converters.otel_converter import OTELConverter
+    converter = OTELConverter()
     try:
-        from potato.trace_converter.converters.otel_converter import OTELConverter
-        traces = OTELConverter().convert(payload)
-    except Exception as e:
+        groups = converter.spans_by_trace(payload)
+    except Exception:
         logger.warning("OTLP convert failed", exc_info=True)
         _stats["errors"] += 1
         return jsonify({"error": "Failed to convert the OTLP payload; see the server log"}), 422
 
+    traces = []
+    held = []
+    ingested = 0
+    for trace_id, spans in groups.items():
+        # One trace can arrive over several exports: merge, convert the whole
+        # trace again, and update the item the first batch created.
+        # Only an item an earlier batch of this route made is updated; any
+        # other id already in use fails as a duplicate, as it always did.
+        with _otel_merge_lock:
+            try:
+                merged, ours = _merge_otel_spans(trace_id, spans)
+                ct = converter.convert_trace(trace_id, merged)
+            except Exception:
+                logger.warning("OTLP convert failed for trace %s", trace_id, exc_info=True)
+                _stats["errors"] += 1
+                continue
+            traces.append(ct)
+            outcome = _inject_trace(ct.to_dict(), update_existing=ours)
+            if outcome:
+                _save_otel_spans(trace_id, merged)
+            if outcome == "held":
+                held.append(ct.id)
+            elif outcome:
+                ingested += 1
+    if groups and not traces:
+        return jsonify({"error": "Failed to convert the OTLP payload; see the server log"}), 422
+    if is_protobuf:
+        # An OTLP exporter expects an ExportTraceServiceResponse; the empty
+        # message (zero bytes) means full success.
+        return Response(b"", status=200, mimetype="application/x-protobuf")
     if not traces:
         return jsonify({"status": "accepted", "ingested": 0,
                         "note": "no GenAI/OpenInference spans found"}), 200
-
-    ingested = 0
-    for ct in traces:
-        if _inject_trace(ct.to_dict()):
-            ingested += 1
-    return jsonify({"status": "accepted", "ingested": ingested,
-                    "trace_ids": [ct.id for ct in traces]})
+    body = {"status": "accepted", "ingested": ingested, "trace_ids": [ct.id for ct in traces]}
+    if held:
+        # Annotated traces whose new batch would change turns already shown.
+        body["held"] = held
+    return jsonify(body)
 
 
 @trace_ingestion_bp.route("/api/traces/stream")

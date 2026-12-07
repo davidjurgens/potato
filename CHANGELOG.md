@@ -19,6 +19,13 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **`min_correct` above the number of training questions stops startup.** No
   annotator could pass such a study.
 
+### Added
+
+- **`/api/traces/otel` takes an OTel SDK's default export.** Protobuf as well
+  as JSON, gzipped or not, and at `/api/traces/otel/v1/traces`, the path an SDK
+  posts to when `OTEL_EXPORTER_OTLP_ENDPOINT` names the endpoint. Protobuf
+  needs the new `otel` extra (`pip install 'potato-annotation[otel]'`).
+
 ### Fixed
 
 - **`allow_retry: false` no longer fails on the first wrong answer** whatever
@@ -32,6 +39,27 @@ All notable changes to the Potato annotation platform are documented in this fil
   stored span, and saved an id that names no span.
 - **Spans stay clickable in span_link's link mode on multi-field pages** when a
   save redraws them after the link type was chosen.
+- **OTel traces in the current GenAI conventions arrive with their messages.**
+  Messages in `gen_ai.input.messages` / `gen_ai.output.messages`, on the
+  `gen_ai.client.inference.operation.details` event or the per-message events,
+  or in OpenLLMetry's and OpenInference's indexed attributes were not read, so
+  those traces had no conversation. `execute_tool` spans become a tool call and
+  its result, an `invoke_agent` span's first user message becomes the task, and
+  each message appears once although every chat span repeats the history.
+- **A trace exported in several batches becomes one complete item.** An OTel
+  SDK exports spans as they finish, so the agent span usually arrives last.
+  Every batch after the first was refused as a duplicate item; later batches
+  are now merged by span id and the item is updated, keeping its annotations,
+  and the merged version is the one restored after a restart. Only items an
+  OTLP batch created are updated, and an annotated trace takes only batches
+  that add turns after the annotated ones.
+- **Flat OTel span exports are ordered by their ISO `start_time`.** It was
+  ignored, so spans exported out of order showed out of order.
+- **The four agent-trace examples that receive traces accept them again.**
+  `sdk-capture`, `continuous-eval`, `automation-loop` and
+  `langchain-integration` set no `api_key`, and since ingestion started
+  refusing unauthenticated posts by default they refused every post. They now
+  set `allow_unauthenticated: true`, marked as demo-only.
 
 ## [2.15.0] - Agents in Live Studies, New Annotation Types and Protocols
 

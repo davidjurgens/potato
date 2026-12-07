@@ -428,7 +428,7 @@ Input format — coding benchmark instances:
 python -m potato.trace_converter --input otel_export.json --input-format otel --output data.jsonl
 ```
 
-Supports both OTLP nested format (`resourceSpans`) and flattened per-span format (`trace_id`/`span_id`). Uses GenAI Semantic Conventions (`gen_ai.prompt`, `gen_ai.completion`, `tool.name`).
+Supports both OTLP nested format (`resourceSpans`) and flattened per-span format (`trace_id`/`span_id`). Reads the current OTel GenAI conventions (`gen_ai.input.messages`, `gen_ai.output.messages`, `invoke_agent` and `execute_tool` spans), the earlier per-message events and `gen_ai.prompt` / `gen_ai.completion` strings, OpenLLMetry's indexed `gen_ai.prompt.<i>.*` attributes, and OpenInference. The full list is in [the tracing SDK guide](../integrations/tracing_sdk.md#live-otlp-openinference-ingest-endpoint).
 
 #### Multi-Agent (CrewAI / AutoGen / LangGraph)
 ```bash
