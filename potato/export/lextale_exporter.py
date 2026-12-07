@@ -29,6 +29,7 @@ from collections import defaultdict
 from typing import Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 COLUMNS = ["user_id", "schema", "words", "words_correct", "nonwords", "nonwords_correct",
            "pct_words_correct", "pct_nonwords_correct", "lextale_score", "unanswered_items"]
@@ -104,7 +105,7 @@ class LexTALEExporter(BaseExporter):
         with open(path, "w", newline="", encoding="utf-8") as f:
             wr = csv.DictWriter(f, fieldnames=COLUMNS)
             wr.writeheader()
-            wr.writerows(rows)
+            wr.writerows({k: spreadsheet_safe(v) for k, v in r.items()} for r in rows)
         warnings = [f"{s.get('name')} is on the phase page {page} and was not scored: a lextale "
                     "block is scored per item, so put the scheme in annotation_schemes"
                     for page, s in self._phase_page_schemes(context)]

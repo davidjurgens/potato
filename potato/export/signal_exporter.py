@@ -29,6 +29,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 COLUMNS = ["user_id", "instance_id", "schema", "kind", "start", "end", "duration",
            "label", "channel", "source"]
@@ -116,7 +117,7 @@ class IntervalLabelExporter(BaseExporter):
         with open(csv_path, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=COLUMNS)
             w.writeheader()
-            w.writerows(rows)
+            w.writerows({k: spreadsheet_safe(v) for k, v in r.items()} for r in rows)
         jsonl_path = os.path.join(output_path, "intervals.jsonl")
         with open(jsonl_path, "w", encoding="utf-8") as f:
             for r in rows:

@@ -93,6 +93,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `customjs_hostname` |  | string |  | Ignored, like `customjs` -- `potato validate` reports it |  |
 | `host` |  | string | `localhost` | Interface to bind. 0.0.0.0 exposes the server beyond localhost |  |
 | `max_request_mb` |  | number | `64` | Largest request body the server accepts, in MB. The experiment runtime routes keep their own larger ceiling |  |
+| `media_access` |  | string | `per_item` | Who may fetch a file in the media directory. per_item: a file that item data names goes only to people who have one of those items (plus admins and adjudicators); files no item names need a sign-in. signed_in: any signed-in account gets any file |  |
 | `persist_sessions` |  | boolean | `False` | Keep annotator sessions across a server restart |  |
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |
 | `server` |  | object |  | Nested port/host/debug block, an alternative to the top-level keys | `debug`, `host`, `port` |

@@ -33,6 +33,7 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 QUESTION_COLUMNS = ["instance_id", "schema", "type", "n_classifiers", "top_answer",
                     "top_count", "top_fraction", "tied", "status", "reason"]
@@ -137,7 +138,7 @@ class ConsensusExporter(BaseExporter):
                 writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
                 writer.writeheader()
                 for row in rows:
-                    writer.writerow({k: _cell(row.get(k)) for k in columns})
+                    writer.writerow({k: spreadsheet_safe(_cell(row.get(k))) for k in columns})
             files.append(path)
 
         if kinds & {"radio", "select", "likert", "multiselect"}:

@@ -38,6 +38,7 @@ from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 
 def _decode(labels: Any, schema: str) -> Optional[dict]:
@@ -144,7 +145,7 @@ class ListeningTestExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
                 w.writeheader()
                 for r in data:
-                    w.writerow(r)
+                    w.writerow({k: spreadsheet_safe(v) for k, v in r.items()})
             files.append(path)
 
         write("listening_ratings.csv",

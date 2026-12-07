@@ -288,6 +288,8 @@ def write_scores(
 
     os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else ".", exist_ok=True)
 
+    from potato.export.csv_safety import spreadsheet_safe
+
     with open(output_path, "w", newline="") as f:
         writer = csv.writer(f, delimiter="\t")
         writer.writerow(
@@ -295,8 +297,8 @@ def write_scores(
         )
         for rank, (item_id, data) in enumerate(sorted_items, 1):
             writer.writerow([
-                item_id,
-                data.get("text", ""),
+                spreadsheet_safe(item_id),
+                spreadsheet_safe(data.get("text", "")),
                 f"{data['score']:.6f}",
                 data.get("best_count", ""),
                 data.get("worst_count", ""),

@@ -26,6 +26,7 @@ import os
 from typing import Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 COLUMNS = ["user_id", "prolific_id", "finished", "rule", "method", "scheme", "decision",
            "seed", "draws", "payoff", "paid", "pay_after", "note", "total", "capped", "currency"]
@@ -73,7 +74,8 @@ class IncentivesExporter(BaseExporter):
             w.writeheader()
             for row in report.rows:
                 t = report.totals.get(row["user_id"], {})
-                w.writerow({**row, "finished": int(bool(row["finished"])), "paid": int(bool(row["paid"])),
+                safe = {k: spreadsheet_safe(v) for k, v in row.items()}
+                w.writerow({**safe, "finished": int(bool(row["finished"])), "paid": int(bool(row["paid"])),
                             "total": f"{t.get('total', 0):.2f}", "capped": int(bool(t.get("capped"))),
                             "currency": report.currency})
         files.append(path)

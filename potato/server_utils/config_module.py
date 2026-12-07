@@ -120,6 +120,7 @@ KNOWN_CONFIG_KEYS = {
     "session_cookie_samesite": None,
     "session_cookie_secure": None,
     "max_request_mb": None,
+    "media_access": None,
     "ai_requests_per_minute": None,
     "base_html_template": None,
 

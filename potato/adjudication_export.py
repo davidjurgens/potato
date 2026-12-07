@@ -144,7 +144,9 @@ def main():
         with open(output_path, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
             writer.writeheader()
-            writer.writerows(flat_results)
+            from potato.export.csv_safety import spreadsheet_safe
+            writer.writerows({k: spreadsheet_safe(v) for k, v in row.items()}
+                             for row in flat_results)
 
     # Summary
     total = len(results)

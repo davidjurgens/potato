@@ -79,7 +79,7 @@ from potato.server_utils.schemas.span import get_span_color, set_span_color, SPA
 from potato.server_utils.i18n import UI_LANG_DEFAULTS, resolve_ui_language, ui_text
 from potato.server_utils.public_errors import log_failure, public_error
 from potato.server_utils.annotation_keys import (
-    split_annotation_key, is_selection_marker)
+    split_annotation_key, is_selection_marker, unsafe_schema_name)
 
 # Import annotation history
 from potato.annotation_history import AnnotationHistoryManager
@@ -1681,6 +1681,20 @@ def logout_page():
         flask.Response: Redirect to login page or rendered logged-out template
     """
     logger.debug("Processing logout request")
+
+    # A link or image on another site could sign the participant out (and,
+    # since logout ends every copy of the cookie, out of every tab). A GET
+    # that another site started asks first; the button posts back here,
+    # which the cross-site check on writes covers.
+    from potato.server_utils.csrf_gate import cross_site_navigation
+    if request.method == "GET" and cross_site_navigation(request):
+        if not session.get("username"):
+            # No cookie came with it (SameSite=Strict, or none set). Clearing
+            # the empty session would send a Set-Cookie deleting the real one.
+            return redirect(url_for("home"))
+        return render_template(
+            "logout_confirm.html",
+            title=config.get("annotation_task_name", "Annotation Platform"))
 
     # Check login type before clearing session (config is module-level, not session-dependent)
     login_config = config.get('login', {})
@@ -7929,6 +7943,27 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                             "a schema and a label as 'schema:::label'. "
                             f"Got: {shown}")}), 400
 
+        # A schema name becomes an export column and an admin-page row, so
+        # one that would run as a spreadsheet formula, carries control
+        # characters, or is absurdly long is refused before anything is
+        # written (annotation_keys.unsafe_schema_name). Real schemas never
+        # look like that, so this refuses rather than dropping keys quietly.
+        _bad_names = sorted(
+            {p[0] for p in map(split_annotation_key, annotations)
+             if p and unsafe_schema_name(p[0])}
+            | {sd.get("schema") for sd in (data.get("span_annotations") or [])
+               if isinstance(sd, dict) and sd.get("schema") is not None
+               and unsafe_schema_name(sd.get("schema"))}, key=repr)
+        if _bad_names:
+            shown = ", ".join(repr(n)[:60] for n in _bad_names[:5])
+            logger.warning("Rejected /updateinstance from %s: schema names that "
+                           "cannot be stored (%s)", username, shown)
+            return jsonify({
+                "status": "error",
+                "message": ("No annotation was stored: a schema name may not "
+                            "start with = + - @, contain control characters, "
+                            "or exceed 128 characters. Got: " + shown)}), 400
+
         # max_selections (multiselect, hierarchical_multiselect): this format
         # sends each scheme's complete set, so the incoming labels are what
         # would be stored. Refused before the pre-clear below, so nothing is
@@ -8203,6 +8238,14 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
         schema_name = data.get("schema")
         schema_state = data.get("state")
         annotation_type = data.get("type")
+
+        if unsafe_schema_name(schema_name):
+            logger.warning("Rejected /updateinstance from %s: schema name %r "
+                           "cannot be stored", username, str(schema_name)[:60])
+            return jsonify({"status": "error",
+                            "message": "No annotation was stored: a schema name may "
+                                       "not start with = + - @, contain control "
+                                       "characters, or exceed 128 characters."}), 400
 
         if annotation_type == "span":
             logger.debug(f"Processing span annotation state: {schema_state}")
@@ -12733,6 +12776,10 @@ def configure_routes(flask_app, app_config):
     if not getattr(app, "_potato_media_login_gate", False):
         from potato.server_utils.media_access import media_login_gate
         app.before_request(media_login_gate)
+        # After the login gate: a file an item names goes to people who
+        # have that item (server_utils/media_item_access.py).
+        from potato.server_utils.media_item_access import media_item_gate
+        app.before_request(media_item_gate)
         app._potato_media_login_gate = True
 
     # Content-hashed static URLs + immutable caching for them. Here rather than
@@ -12861,7 +12908,7 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/passwordless-login", "passwordless_login", passwordless_login, methods=["GET", "POST"])
     app.add_url_rule("/clerk-login", "clerk_login", clerk_login, methods=["GET", "POST"])
     app.add_url_rule("/login", "login", login, methods=["GET", "POST"])
-    app.add_url_rule("/logout", "logout", logout)
+    app.add_url_rule("/logout", "logout", logout, methods=["GET", "POST"])
     app.add_url_rule("/submit_annotation", "submit_annotation", submit_annotation, methods=["POST"])
     app.add_url_rule("/register", "register", register, methods=["POST"])
     app.add_url_rule("/consent", "consent", consent, methods=["GET", "POST"])

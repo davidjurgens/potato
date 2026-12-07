@@ -30,6 +30,7 @@ import os
 from typing import Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +161,7 @@ class QuotationReportExporter(BaseExporter):
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             for r in rows:
-                writer.writerow(r)
+                writer.writerow({k: spreadsheet_safe(v) for k, v in r.items()})
 
         logger.info(f"Quotation report exported to {out_file}: {len(rows)} quotations")
         return ExportResult(

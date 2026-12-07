@@ -27,6 +27,7 @@ import os
 from typing import Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,7 @@ class CodebookExporter(BaseExporter):
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             for r in rows:
-                writer.writerow({k: r.get(k, "") for k in fieldnames})
+                writer.writerow({k: spreadsheet_safe(r.get(k, "")) for k in fieldnames})
 
         logger.info(f"Codebook exported to {out_file}: {len(rows)} codes")
         return ExportResult(

@@ -119,6 +119,8 @@ class SimulationReporter:
             results: Dict mapping user_id to UserSimulationResult
             timestamp: Timestamp string for filename
         """
+        from potato.export.csv_safety import spreadsheet_safe
+
         filepath = os.path.join(self.output_dir, f"annotations_{timestamp}.csv")
 
         with open(filepath, "w", newline="") as f:
@@ -142,8 +144,8 @@ class SimulationReporter:
                 for record in result.annotations:
                     writer.writerow(
                         [
-                            user_id,
-                            record.instance_id,
+                            spreadsheet_safe(user_id),
+                            spreadsheet_safe(record.instance_id),
                             record.schema_name,
                             json.dumps(record.annotation),
                             record.response_time,

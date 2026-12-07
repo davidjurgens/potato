@@ -232,7 +232,37 @@ that terminates TLS without `POTATO_PROXY_FIX` still works.
 
 Logging out, or changing a password, ends every session the user has, not only
 the one in the browser that asked. A copy of the cookie taken earlier stops
-working.
+working. A `/logout` link followed from another site shows a "Log out?" page
+with a button instead of logging out at once; the study's own logout links
+are unaffected.
+
+### Media access
+
+```yaml
+media_access: per_item     # or signed_in
+```
+
+Files under the media directory are never served to a visitor who is not
+signed in. With `per_item` (the default), a file whose name appears in an
+item's data is served only to people who have one of those items: in their
+queue, as their current training item, or in a live session or room they are
+in. Admins, adjudicators and anyone with export rights get every file. A file
+that no item names, or that the config or a training item names (instruction
+images, consent logos), goes to anyone signed in. A file inside a folder that
+an item names (a DICOM series, say) counts as named by that item. Paths are
+compared after resolving them to the real file on disk, so `dirA/scan.png`
+and `dirB/scan.png` are different files, and `/media/scan.png/.` is the same
+file as `/media/scan.png`. Item data may name a file as a bare path
+(`scans/a.png`), as `/media/scans/a.png`, as a full URL to the server, in an
+HTML attribute (`src`, `href`, every entry of a `srcset`), in a Markdown image
+or a CSS `url()`, URL-encoded or HTML-escaped or not. A file that no
+reference resolves to but whose name appears in an item's text goes to that
+item's holders too. New items are matched from the next request on; a reference added by editing an existing item is picked up within
+five minutes.
+
+`signed_in` drops the per-item check and serves any file to any signed-in
+account. Use it only if a feature of yours shows people items outside their
+queue and their media stops loading with a 403.
 
 ### Request limits
 
@@ -253,6 +283,15 @@ admin batch runs, so this is the limit on annotator-triggered spend.
 After 10 failed sign-ins for one username, or 50 from one address, within 15
 minutes, further attempts get a 429 until the oldest failure is 15 minutes old.
 Wrong admin keys on `/admin` are counted the same way.
+
+A save to `/updateinstance` is refused with 400, and nothing in it is stored,
+when a schema name in it starts with `=`, `+`, `-` or `@` (or a full-width
+look-alike), starts or ends with a space, contains a control character or any
+separator other than a plain space, or is longer than 128 characters. The name becomes a column in the
+CSV export, where a leading `=` would run as a spreadsheet formula. Text
+cells and column headers in the CSV and TSV exports get the same protection: a cell that starts
+with one of those characters is written with a leading apostrophe, which the
+spreadsheet hides. Numbers such as `-5` are left alone.
 
 ### Admin Dashboard Authentication
 

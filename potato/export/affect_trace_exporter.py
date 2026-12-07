@@ -21,6 +21,13 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
+
+
+def _safe(row):
+    """``row`` with annotator-written text kept from running as a spreadsheet formula."""
+    return {k: spreadsheet_safe(v) for k, v in row.items()}
+
 
 POINT_COLUMNS = ["instance_id", "user_id", "schema", "page", "x_axis", "y_axis", "x", "y"]
 TRACE_COLUMNS = ["instance_id", "user_id", "schema", "page", "x_axis", "y_axis", "t", "x", "y"]
@@ -107,8 +114,8 @@ class AffectTraceExporter(BaseExporter):
         with open(path, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=POINT_COLUMNS)
             w.writeheader()
-            w.writerows(sorted(points, key=lambda r: (r["schema"], r["instance_id"],
-                                                     r["page"], r["user_id"])))
+            w.writerows(_safe(r) for r in sorted(points, key=lambda r: (
+                r["schema"], r["instance_id"], r["page"], r["user_id"])))
         files.append(path)
         if samples:
             path = os.path.join(output_path, "affect_trace.csv")
@@ -116,8 +123,8 @@ class AffectTraceExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=TRACE_COLUMNS)
                 w.writeheader()
                 # Sorted by time within each (schema, item, annotator).
-                w.writerows(sorted(samples, key=lambda r: (r["schema"], r["instance_id"],
-                                                          r["page"], r["user_id"], r["t"])))
+                w.writerows(_safe(r) for r in sorted(samples, key=lambda r: (
+                    r["schema"], r["instance_id"], r["page"], r["user_id"], r["t"])))
             files.append(path)
         return ExportResult(success=True, format_name=self.format_name, files_written=files,
                             warnings=warnings,

@@ -27,6 +27,7 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 FIXED_COLUMNS = ["user_id", "instance_id", "schema", "kind", "x", "y", "width", "from", "to",
                  "integral", "relative", "source", "label"]
@@ -135,7 +136,8 @@ class PeakTableExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
                 w.writeheader()
                 for r in rows:
-                    w.writerow({k: ("" if r.get(k) is None else r.get(k)) for k in columns})
+                    w.writerow({k: ("" if r.get(k) is None else spreadsheet_safe(r.get(k)))
+                                for k in columns})
             files.append(path)
         if fmt in ("jsonl", "both"):
             path = os.path.join(output_path, "peaks.jsonl")

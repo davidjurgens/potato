@@ -3120,6 +3120,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "runtime routes keep their own larger ceiling",
         type="number", default=64, category=SERVER,
     ),
+    "media_access": _D(
+        "Who may fetch a file in the media directory. per_item: a file that "
+        "item data names goes only to people who have one of those items "
+        "(plus admins and adjudicators); files no item names need a sign-in. "
+        "signed_in: any signed-in account gets any file",
+        type="string", default="per_item", example="signed_in",
+        category=SERVER,
+    ),
     "ai_requests_per_minute": _D(
         "AI requests one signed-in user's page may make per minute (hints, "
         "option highlights, critique, chat, prelabels, Boundary Lab probes, "

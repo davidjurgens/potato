@@ -120,6 +120,37 @@ def _configured_schema_names() -> List[str]:
     return sorted(names)
 
 
+#: Longest schema name an item save may introduce.
+MAX_SCHEMA_NAME = 128
+
+
+def unsafe_schema_name(name: Any) -> bool:
+    """Whether a posted schema name cannot be stored as one.
+
+    ``/updateinstance`` stored any schema name a participant posted, and the
+    name becomes a column header in the CSV and TSV exports and a row on the
+    admin pages. A name starting with ``= + - @`` runs as a formula when the
+    export is opened in a spreadsheet, and a control character or a
+    kilobyte-long name breaks both. Schema names come from many places (the
+    config's schemes, per-turn rating schemes inside a display, a display's
+    own defaults such as ``pdf_anchors``), so this checks the shape of the
+    name rather than a list of declared names, which would drop real answers
+    for any display that names its schema itself.
+    """
+    if not isinstance(name, str) or not name.strip() or len(name) > MAX_SCHEMA_NAME:
+        return True
+    # Leading or trailing space hides a formula character behind it
+    # (" =1+1"), and NFKC folds look-alikes such as the fullwidth "＝".
+    import unicodedata
+    if name != name.strip() or unicodedata.normalize("NFKC", name)[0] in "=+-@":
+        return True
+    # Control, format and private-use characters (C*) and every separator
+    # but the plain space (NBSP, U+2028 line separator, ...).
+    return any(unicodedata.category(c)[0] == "C"
+               or (unicodedata.category(c)[0] == "Z" and c != " ")
+               for c in name)
+
+
 def is_selection_marker(value: Any) -> bool:
     """Whether a value means "the key names the answer" rather than being it."""
     if value is True:

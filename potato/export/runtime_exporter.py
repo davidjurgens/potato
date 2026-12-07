@@ -27,6 +27,7 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 RUN_COLUMNS = ["run_id", "user_id", "phase", "page", "attempt", "status",
                "started_at", "finished_at", "n_trials"]
@@ -152,7 +153,7 @@ class RuntimeExporter(BaseExporter):
                 writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
                 writer.writeheader()
                 for r in rows:
-                    writer.writerow(r)
+                    writer.writerow({k: spreadsheet_safe(v) for k, v in r.items()})
             return path
 
         files_written.insert(0, write(run_rows, RUN_COLUMNS + cond_cols, f"{kind}_runs.csv"))

@@ -48,6 +48,7 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 SESSION_COLUMNS = [
     "participant", "kind", "session_id", "wave", "day", "prompt", "round", "title",
@@ -169,7 +170,7 @@ class ScheduleExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
                 w.writeheader()
                 for r in data:
-                    w.writerow(r)
+                    w.writerow({k: spreadsheet_safe(v) for k, v in r.items()})
             files.append(path)
 
         write("schedule_sessions.csv", SESSION_COLUMNS + answer_cols, rows)

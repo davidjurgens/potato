@@ -28,10 +28,13 @@ from urllib.parse import urlsplit
 _UNSAFE = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _HEADER_AUTH = ("X-API-Key", "Authorization", "X-Agent-Token")
 
-#: Sign-in forms, checked with or without a cookie: a page on another site
-#: posting them signs the visitor in to the attacker's account (login CSRF),
-#: and whatever they annotate next is filed under it.
-ALWAYS_CHECKED_ENDPOINTS = frozenset({"auth", "register", "passwordless_login"})
+#: Checked with or without a cookie. A page on another site posting the
+#: sign-in forms signs the visitor in to the attacker's account (login CSRF),
+#: and whatever they annotate next is filed under it. Logout: a cross-site
+#: POST arrives without the Lax cookie, and the empty session it clears is
+#: answered with a Set-Cookie that deletes the real one.
+ALWAYS_CHECKED_ENDPOINTS = frozenset({"auth", "register", "passwordless_login",
+                                      "logout"})
 
 #: Endpoints a browser posts to from another site by design.
 EXEMPT_ENDPOINTS = frozenset({
@@ -62,6 +65,22 @@ def _proxied_same_host(req) -> bool:
         if value and _host(value) != ours:
             return False
     return True
+
+
+def cross_site_navigation(req) -> bool:
+    """Whether a GET was started by a page on another site.
+
+    ``Sec-Fetch-Site`` answers it in current browsers; without it, an
+    ``Origin`` or ``Referer`` naming another origin does. A typed address or
+    a bookmark (``none``, or no headers at all) is not cross-site.
+    """
+    site = (req.headers.get("Sec-Fetch-Site") or "").lower()
+    if site in ("cross-site", "same-site"):
+        return True
+    if site in ("same-origin", "none"):
+        return False
+    from potato.server_utils.origin_check import is_same_origin
+    return not (is_same_origin(req) or _proxied_same_host(req))
 
 
 def csrf_origin_gate():

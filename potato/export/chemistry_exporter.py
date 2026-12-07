@@ -31,6 +31,13 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
+
+
+def _safe(row):
+    """``row`` with annotator-written text kept from running as a spreadsheet formula."""
+    return {k: spreadsheet_safe(v) for k, v in row.items()}
+
 
 STRUCTURE_COLUMNS = ["user_id", "instance_id", "schema", "smiles", "rdkit_smiles", "inchi",
                      "inchikey", "idcode", "formula", "changed", "problems",
@@ -152,7 +159,7 @@ class ChemistryExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=STRUCTURE_COLUMNS, extrasaction="ignore")
                 w.writeheader()
                 for r in rows:
-                    w.writerow(r)
+                    w.writerow(_safe(r))
             files.append(path)
             path = os.path.join(output_path, "chemical_structures.sdf")
             with open(path, "w", encoding="utf-8") as f:
@@ -173,7 +180,7 @@ class ChemistryExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=ATOM_COLUMNS, extrasaction="ignore")
                 w.writeheader()
                 for r in atoms:
-                    w.writerow(r)
+                    w.writerow(_safe(r))
             files.append(path)
 
         if not rows and not atoms:

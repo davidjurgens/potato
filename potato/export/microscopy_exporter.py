@@ -41,6 +41,7 @@ from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 
 def _slug(text: Any) -> str:
@@ -175,7 +176,7 @@ class MicroscopyExporter(BaseExporter):
             writer.writeheader()
             for row in sorted(cell_rows, key=lambda r: (r["instance_id"], r["schema"],
                                                         r["user_id"], r["label_id"])):
-                writer.writerow(row)
+                writer.writerow({k: spreadsheet_safe(v) for k, v in row.items()})
         files.append(cells_path)
 
         label_arrays = str(options.get("label_arrays", "true")).lower() not in ("false", "0", "no")

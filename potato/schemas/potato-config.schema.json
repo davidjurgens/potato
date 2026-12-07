@@ -6975,6 +6975,14 @@
       },
       "type": "object"
     },
+    "media_access": {
+      "default": "per_item",
+      "description": "Who may fetch a file in the media directory. per_item: a file that item data names goes only to people who have one of those items (plus admins and adjudicators); files no item names need a sign-in. signed_in: any signed-in account gets any file",
+      "examples": [
+        "signed_in"
+      ],
+      "type": "string"
+    },
     "media_directory": {
       "default": "media",
       "description": "Directory served at /media/ to signed-in users, so data files can reference local images, audio and video by relative path instead of an external URL",

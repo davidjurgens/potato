@@ -39,6 +39,7 @@ import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 _TRUE = {"1", "true", "yes", "on"}
@@ -268,7 +269,7 @@ class EgoNetworkExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
                 w.writeheader()
                 for r in rows:
-                    w.writerow(r)
+                    w.writerow({k: spreadsheet_safe(v) for k, v in r.items()})
             files.insert(0, path)
 
         base_cols = ["user_id", "item", "source", "schema"]

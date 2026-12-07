@@ -27,6 +27,7 @@ import os
 from typing import List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 
 class LabelingEngineExporter(BaseExporter):
@@ -108,7 +109,8 @@ class LabelingEngineExporter(BaseExporter):
             w = csv.DictWriter(f, fieldnames=cols)
             w.writeheader()
             for r in rows:
-                w.writerow({k: (json.dumps(v) if isinstance(v, (list, dict)) else v)
+                w.writerow({k: (json.dumps(v) if isinstance(v, (list, dict))
+                                 else spreadsheet_safe(v))
                             for k, v in r.items()})
         written.append(path)
 

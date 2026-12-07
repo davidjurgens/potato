@@ -26,6 +26,7 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +161,7 @@ class AdjudicationExporter(BaseExporter):
         with open(csv_path, "w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows({k: spreadsheet_safe(v) for k, v in r.items()} for r in rows)
 
         log_path = os.path.join(output_path, "adjudication_log.jsonl")
         with open(log_path, "w", encoding="utf-8") as f:

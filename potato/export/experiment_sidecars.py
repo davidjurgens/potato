@@ -21,6 +21,7 @@ import os
 from typing import Any, Dict, List, Optional
 
 from .base import ExportContext
+from .csv_safety import spreadsheet_safe
 
 TRIAL_COLUMNS = [
     "user_id", "instance_id", "outcome", "key", "label", "rt_ms",
@@ -59,7 +60,7 @@ def _write(path: str, rows: List[Dict[str, Any]], columns: List[str], delimiter:
                                 extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            writer.writerow({k: spreadsheet_safe(v) for k, v in row.items()})
     return path
 
 

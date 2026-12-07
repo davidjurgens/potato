@@ -34,6 +34,7 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 COLUMNS = ["instance_id", "user_id", "schema", "source", "mark_id", "frame", "time",
            "x", "y", "label", "keyframe", "media"]
@@ -120,7 +121,8 @@ class VideoPointsExporter(BaseExporter):
             writer = csv.DictWriter(fh, fieldnames=COLUMNS)
             writer.writeheader()
             for row in rows:
-                writer.writerow({k: ("" if row.get(k) is None else row[k]) for k in COLUMNS})
+                writer.writerow({k: ("" if row.get(k) is None else spreadsheet_safe(row[k]))
+                                 for k in COLUMNS})
         return ExportResult(
             success=True, format_name=self.format_name,
             files_written=[json_path, csv_path],

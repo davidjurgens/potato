@@ -23,7 +23,7 @@ Validates a task `config.yaml` before you ever start the server. It is generated
 from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
-It currently covers **187 top-level config keys**, **85 annotation types**, and
+It currently covers **188 top-level config keys**, **85 annotation types**, and
 **31 display types**.
 
 ### Editor validation

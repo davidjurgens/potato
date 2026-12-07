@@ -32,6 +32,7 @@ import os
 from typing import Any, Dict, List, Optional
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 COLUMNS = ["user_id", "instance_id", "schema", "annotation_type", "ontology", "obo_id",
            "label", "iri", "ontology_version", "start", "end", "text",
@@ -143,7 +144,8 @@ class OntologyTermsExporter(BaseExporter):
             writer = csv.DictWriter(fh, fieldnames=COLUMNS)
             writer.writeheader()
             for r in rows:
-                writer.writerow({k: ("true" if v is True else "false" if v is False else v)
+                writer.writerow({k: ("true" if v is True else "false" if v is False
+                                      else spreadsheet_safe(v))
                                  for k, v in r.items()})
         jsonl_path = os.path.join(output_path, "ontology_terms.jsonl")
         with open(jsonl_path, "w", encoding="utf-8") as fh:

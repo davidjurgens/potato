@@ -34,6 +34,14 @@ def _safe_row(row):
     from potato.export.csv_safety import spreadsheet_safe
     return {k: spreadsheet_safe(v) for k, v in row.items()}
 
+def _write_safe_header(writer):
+    """The header row with the same protection as the cells: column names
+    come from schema and question names, which a participant could post
+    before /updateinstance checked them."""
+    from potato.export.csv_safety import spreadsheet_safe
+    writer.writerow({c: spreadsheet_safe(c) for c in writer.fieldnames})
+
+
 def _single_select_names(context: ExportContext) -> set:
     """Single-select schema names across annotation schemes and SurveyFlow questions."""
     names = single_select_schema_names(context.schemas or [])
@@ -376,7 +384,7 @@ def _write_phase_delimited(context: ExportContext, output_path: str,
     with open(out_file, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=columns, delimiter=delimiter,
                                 extrasaction="ignore")
-        writer.writeheader()
+        _write_safe_header(writer)
         for row in context.phase_responses:
             writer.writerow(_safe_row(row))
 
@@ -692,7 +700,7 @@ def _write_delimited(context: ExportContext, output_path: str,
         with open(out_file, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=columns, delimiter=delimiter,
                                     extrasaction="ignore")
-            writer.writeheader()
+            _write_safe_header(writer)
             for row in rows:
                 writer.writerow(_safe_row(row))
         files_written.append(out_file)

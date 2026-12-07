@@ -39,6 +39,7 @@ from collections import defaultdict
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 
 def _geo_schemes(context: ExportContext) -> Dict[str, dict]:
@@ -184,7 +185,7 @@ def _write_csv(path: str, columns: List[str], rows: Iterable[dict]) -> None:
         w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         w.writeheader()
         for r in rows:
-            w.writerow(r)
+            w.writerow({k: spreadsheet_safe(v) for k, v in r.items()})
 
 
 def _parse_extent(text: str) -> List[float]:

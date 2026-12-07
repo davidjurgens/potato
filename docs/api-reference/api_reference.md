@@ -64,9 +64,13 @@ Status: 401
 ### Logout
 ```http
 POST /logout
+GET /logout
 ```
 
-**Response:** Redirects to home page.
+**Response:** Redirects to home page. A GET that another site started
+(`Sec-Fetch-Site: cross-site`, or a foreign `Referer`) gets a page asking the
+user to confirm instead. A POST naming another site in `Origin` or `Referer`
+is refused with 403, with or without the session cookie.
 
 ---
 

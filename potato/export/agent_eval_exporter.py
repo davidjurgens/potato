@@ -40,6 +40,7 @@ from collections import Counter, defaultdict
 from typing import Dict, List, Any, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 logger = logging.getLogger(__name__)
 
@@ -400,4 +401,4 @@ class AgentEvalExporter(BaseExporter):
                         row.append(str(ann.get("mean", "")))
                     else:
                         row.append("")
-                writer.writerow(row)
+                writer.writerow([spreadsheet_safe(c) for c in row])

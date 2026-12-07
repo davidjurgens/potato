@@ -117,10 +117,11 @@ def _booktabs(caption: str, label: str, header: List[str],
 
 
 def _write_csv(path: str, header: List[str], rows: List[List[Any]]) -> None:
+    from potato.export.csv_safety import spreadsheet_safe
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(header)
-        writer.writerows(rows)
+        writer.writerows([spreadsheet_safe(c) for c in row] for row in rows)
 
 
 def _table_block(rt: report.RenderedTable, tables_dir: str) -> str:

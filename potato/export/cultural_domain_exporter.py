@@ -50,6 +50,7 @@ from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .csv_safety import spreadsheet_safe
 
 logger = logging.getLogger(__name__)
 
@@ -212,16 +213,17 @@ class CulturalDomainExporter(BaseExporter):
                 w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
                 w.writeheader()
                 for r in rows:
-                    w.writerow(r)
+                    w.writerow({k: spreadsheet_safe(v) for k, v in r.items()})
             files.append(path)
 
         def write_matrix(fname, labels, matrix, corner="item"):
             path = os.path.join(output_path, fname)
             with open(path, "w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
-                w.writerow([corner] + list(labels))
+                w.writerow([corner] + [spreadsheet_safe(x) for x in labels])
                 for name, row in zip(labels, matrix):
-                    w.writerow([name] + ["" if v != v else round(float(v), 6) for v in row])
+                    w.writerow([spreadsheet_safe(name)]
+                               + ["" if v != v else round(float(v), 6) for v in row])
             files.append(path)
 
         # ---------------- free lists ----------------

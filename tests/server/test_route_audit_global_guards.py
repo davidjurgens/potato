@@ -81,6 +81,68 @@ class TestGlobalGuards:
                           headers={"Origin": EVIL}, timeout=10, allow_redirects=False)
         assert r.status_code == 403
 
+    def test_a_link_from_another_site_asks_before_logging_out(self):
+        s = _login(self.base, "logout_csrf_user")
+        _own_item(s, self.base)
+        r = s.get(f"{self.base}/logout", headers={"Sec-Fetch-Site": "cross-site"},
+                  timeout=10, allow_redirects=False)
+        assert r.status_code == 200 and 'id="confirm-logout"' in r.text
+        assert s.get(f"{self.base}/api/current_instance", timeout=10).status_code == 200
+        # Without Sec-Fetch-Site, a foreign Referer is read the same way.
+        r = s.get(f"{self.base}/logout", headers={"Referer": EVIL + "/page"},
+                  timeout=10, allow_redirects=False)
+        assert 'id="confirm-logout"' in r.text
+        # The page's own link logs out at once, and so does the confirm button.
+        r = s.get(f"{self.base}/logout", headers={"Sec-Fetch-Site": "same-origin"},
+                  timeout=10, allow_redirects=False)
+        assert r.status_code == 302
+        s2 = _login(self.base, "logout_csrf_user")
+        s2.post(f"{self.base}/logout", headers={"Origin": self.base}, timeout=10)
+        r = s2.get(f"{self.base}/api/current_instance", timeout=10)
+        assert r.status_code in (401, 403) or "instance_id" not in r.text
+
+    def test_a_cross_site_logout_without_the_cookie_deletes_nothing(self):
+        # A cross-site POST arrives without the Lax cookie. Clearing the empty
+        # session answered with a Set-Cookie that deleted the real one.
+        r = requests.post(f"{self.base}/logout", headers={"Origin": EVIL},
+                          timeout=10, allow_redirects=False)
+        assert r.status_code == 403
+        assert "Max-Age=0" not in r.headers.get("Set-Cookie", "")
+        r = requests.get(f"{self.base}/logout", headers={"Sec-Fetch-Site": "cross-site"},
+                         timeout=10, allow_redirects=False)
+        assert "Max-Age=0" not in r.headers.get("Set-Cookie", "")
+        assert "session=;" not in r.headers.get("Set-Cookie", "")
+
+    # -- schema names -------------------------------------------------------
+
+    def test_an_item_save_refuses_schema_names_that_cannot_be_stored(self):
+        # The name becomes an export column: "=..." runs in a spreadsheet.
+        s = _login(self.base, "unsafe_schema_user")
+        own = _own_item(s, self.base)
+        hdr = {"Origin": self.base}
+
+        def stored():
+            return json.dumps(s.get(f"{self.base}/get_annotations",
+                                    params={"instance_id": own}, timeout=10).json())
+
+        for bad in ("=HYPERLINK(1)", "@SUM(1)", "a\nb", "x" * 129, "+cmd",
+                    " =1+1", " =1+1", "＝1+1", "q x"):
+            r = s.post(f"{self.base}/updateinstance", headers=hdr, timeout=10, json={
+                "instance_id": own,
+                "annotations": {"rating:::good": "good", f"{bad}:::x": "y"}})
+            assert r.status_code == 400, (bad, r.text)
+        assert "good" not in stored()          # refused whole, nothing written
+        r = s.post(f"{self.base}/updateinstance", headers=hdr, timeout=10, json={
+            "instance_id": own, "schema": "=x", "state": [], "type": "label"})
+        assert r.status_code == 400
+        # A display's own schema name (pdf_anchors, a per-turn scheme) is not
+        # in annotation_schemes and is still stored.
+        r = s.post(f"{self.base}/updateinstance", headers=hdr, timeout=10, json={
+            "instance_id": own,
+            "annotations": {"rating:::good": "good", "turn_helpfulness:::3": "3"}})
+        assert r.status_code == 200, r.text
+        assert "good" in stored() and "turn_helpfulness" in stored()
+
     # -- sessions -----------------------------------------------------------
 
     def test_logout_ends_a_copied_cookie_too(self):
