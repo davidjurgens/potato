@@ -248,6 +248,30 @@ A judge evaluator reads its endpoint from the task config's `ai_support` (or
 the server's config, so a spec names only the evaluator and its own options. A
 spec that sets `params.config` keeps it.
 
+## Versions and provenance
+
+Every evaluator has a `version`, and every result carries
+`metadata["provenance"]`: the evaluator key, its class, its `version`, a
+`params_hash` of the settings it was built with, and for a judge evaluator the
+judge's provider, model and `masking` (the categories masked in its prompts, or
+null). Experiments compare these to warn when two runs were scored differently.
+The hash covers plain values, a regex's pattern and flags, and a function's name
+and code; any other object counts only by its type, so two such objects with
+different settings hash the same.
+
+If you write an evaluator, raise its `version` whenever a change would score
+the same output differently:
+
+```python
+class MyEvaluator(Evaluator):
+    key = "my_metric"
+    version = 2   # was 1; the rubric wording changed
+```
+
+The built-in judge prompts are pinned in
+`tests/unit/test_evaluator_provenance.py`; editing one without raising the
+evaluator's `version` fails that test.
+
 ## Judge call records
 
 Every judge evaluator (`llm_trajectory_judge`, `rubric_dag`, the three RAG

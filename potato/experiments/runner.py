@@ -18,6 +18,7 @@ automation engine, and the CI plugin.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
@@ -62,6 +63,8 @@ def run_experiment(
     splits: Optional[List[str]] = None,
     metadata: Optional[Dict[str, Any]] = None,
     evaluator_config: Optional[Dict[str, Any]] = None,
+    agent: Optional[Dict[str, Any]] = None,
+    rescored_from: str = "",
 ) -> Experiment:
     """Run evaluators over a dataset version and return an Experiment record.
 
@@ -73,10 +76,19 @@ def run_experiment(
 
     # Build evaluators once (reused across examples).
     evaluators = []
+    provenance = []
     for spec in evaluator_specs:
         ev = build_evaluator(spec["name"], spec.get("params"), config=evaluator_config)
         # Track the configured key so per-spec keys don't collide.
-        evaluators.append((spec.get("key", ev.key), ev))
+        key = spec.get("key", ev.key)
+        evaluators.append((key, ev))
+        entry = {"key": key, "name": spec["name"], **ev.provenance()}
+        stored = _storable_params(spec.get("params"))
+        if stored is None:
+            entry["params_stored"] = False
+        else:
+            entry["params"] = stored
+        provenance.append(entry)
 
     results: List[ExperimentResult] = []
     score_accum: Dict[str, List[float]] = {}
@@ -117,4 +129,62 @@ def run_experiment(
         aggregate_scores=aggregate,
         example_count=len(examples),
         results=results,
+        evaluators=provenance,
+        agent=dict(agent or {}),
+        config_fingerprint=_fingerprint(provenance),
+        potato_version=_potato_version(),
+        rescored_from=rescored_from,
     )
+
+
+#: Spec params never written to an experiment record: where the judge runs is
+#: the server's config, and a key or token in a spec must not land on disk.
+_UNSTORED_PARAMS = frozenset({"config", "endpoint"})
+#: A key that names a secret: the whole key, or its last _-separated part.
+#: "auth_token" and "Password" match; "max_tokens" and "tokenizer" do not.
+_SECRET_PARAM = re.compile(r"(^|_)(api_?key|token|secret|password)$", re.IGNORECASE)
+
+
+def _storable_params(params: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The spec's params as stored for a rescore, or None if they cannot be.
+
+    ``config``, ``endpoint`` and any key naming a secret are left out (a
+    rescore takes the judge from the server's config). Params that are not
+    plain JSON (a function, a compiled pattern) cannot be stored; then a rescore
+    must be given the evaluators explicitly.
+    """
+    import json
+
+    def clean(value):
+        if isinstance(value, dict):
+            return {k: clean(v) for k, v in value.items()
+                    if k not in _UNSTORED_PARAMS
+                    and not _SECRET_PARAM.search(str(k))}
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        return value
+
+    cleaned = clean(dict(params or {}))
+    try:
+        json.dumps(cleaned)
+    except (TypeError, ValueError):
+        return None
+    return cleaned
+
+
+def _fingerprint(provenance: List[Dict[str, Any]]) -> str:
+    """One hash of everything that shapes the scores, for spotting changes."""
+    import hashlib
+    import json
+    text = json.dumps(provenance, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _potato_version() -> str:
+    # From the source, not package metadata: an editable install's metadata
+    # keeps the version it was installed at.
+    try:
+        from potato import __version__
+        return str(__version__)
+    except ImportError:
+        return ""

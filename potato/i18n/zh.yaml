@@ -549,6 +549,7 @@ expcompare_lede_part1: "并排聚合评估器得分。第一个实验为基线�
 expcompare_lede_strong: "配对自助法"
 expcompare_lede_part2: "显著性标记和 95% 置信区间——让你能区分真实变化与噪声。"
 expcompare_empty: "请至少选择两个实验进行比较。"
+expcompare_not_comparable: "这些实验的评分方式与基线不同，比较时请注意："
 expcompare_col_metric: "指标"
 expcompare_baseline: "基线"
 expcompare_sig_title: "配对自助法对比基线"

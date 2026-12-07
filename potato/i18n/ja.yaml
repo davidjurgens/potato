@@ -549,6 +549,7 @@ expcompare_lede_part1: "評価器のスコアを並べて集計します。最�
 expcompare_lede_strong: "対応のあるブートストラップ"
 expcompare_lede_part2: "の有意性バッジと95%信頼区間が付いています — 実際の変化とノイズを見分けることができます。"
 expcompare_empty: "比較するには少なくとも2つの実験を選択してください。"
+expcompare_not_comparable: "これらの実験はベースラインとは異なる方法で採点されています。比較には注意してください："
 expcompare_col_metric: "指標"
 expcompare_baseline: "ベースライン"
 expcompare_sig_title: "ベースラインとの対応のあるブートストラップ"

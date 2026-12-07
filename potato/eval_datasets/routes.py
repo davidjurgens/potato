@@ -15,6 +15,7 @@ JSON API:
     POST   /datasets/api/datasets/<name>/tag        tag a version
     GET    /datasets/api/datasets/<name>/examples   list examples (as_of/splits)
     POST   /datasets/api/experiments/run       run an experiment
+    POST   /datasets/api/experiments/<id>/rescore  score stored outputs again
     GET    /datasets/api/experiments           list experiments
     GET    /datasets/api/experiments/<id>      experiment detail
 """
@@ -140,11 +141,20 @@ def compare_experiments():
             significance[e.id] = {
                 k: compare_experiments_metric(e, baseline, k) for k in keys
             }
+    # What differs from the baseline in how the scores were produced (an
+    # evaluator's version or settings, the judge, the agent).
+    differences = {}
+    if len(experiments) >= 2:
+        for e in experiments[1:]:
+            notes = e.differences(experiments[0])
+            if notes:
+                differences[e.id] = notes
     return render_template(
         "admin/experiment_compare.html",
         experiments=experiments,
         metric_keys=keys,
         significance=significance,
+        differences=differences,
     )
 
 
@@ -333,8 +343,37 @@ def api_run_experiment():
             as_of=body.get("as_of", "latest"),
             splits=body.get("splits"),
             metadata=body.get("metadata"),
+            agent=_agent_field(body.get("agent")),
         )
     except KeyError as e:  # unknown evaluator
+        return jsonify({"error": str(e)}), 400
+    return jsonify(exp.to_dict()), 201
+
+
+def _agent_field(value):
+    """``{"name", "version"}`` from the request: which agent produced the outputs."""
+    if not isinstance(value, dict):
+        return {}
+    return {k: str(value[k]) for k in ("name", "version") if value.get(k) not in (None, "")}
+
+
+@datasets_bp.route("/api/experiments/<experiment_id>/rescore", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_rescore_experiment(experiment_id):
+    """Run evaluators again over an experiment's stored outputs.
+
+    The agent is not called. With no ``evaluators`` in the body the source's
+    evaluators run again, at their current version and with the current judge.
+    """
+    body = request.get_json(silent=True) or {}
+    mgr = get_datasets_manager()
+    try:
+        exp = mgr.rescore(experiment_id, body.get("evaluators"), name=body.get("name", ""))
+    except KeyError as e:
+        status = 404 if mgr.experiments.get(experiment_id) is None else 400
+        return jsonify({"error": str(e)}), status
+    except ValueError as e:
         return jsonify({"error": str(e)}), 400
     return jsonify(exp.to_dict()), 201
 

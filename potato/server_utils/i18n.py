@@ -594,6 +594,7 @@ UI_LANG_DEFAULTS = {
     'expcompare_lede_strong': 'paired-bootstrap',
     'expcompare_lede_part2': 'significance badge and 95% CI — so you can tell a real change from noise.',
     'expcompare_empty': 'Select at least two experiments to compare.',
+    'expcompare_not_comparable': 'These experiments were scored differently from the baseline; compare them with care:',
     'expcompare_col_metric': 'Metric',
     'expcompare_baseline': 'baseline',
     'expcompare_sig_title': 'Paired bootstrap vs baseline',

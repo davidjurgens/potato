@@ -8812,6 +8812,11 @@
         "expcompare_lede_part1": {},
         "expcompare_lede_part2": {},
         "expcompare_lede_strong": {},
+        "expcompare_not_comparable": {
+          "default": "These experiments were scored differently from the baseline; compare them with care:",
+          "description": "Heading of the note on /datasets/experiments/compare that lists how an experiment was scored differently from the baseline (evaluator version, settings, judge, agent)",
+          "type": "string"
+        },
         "expcompare_not_significant": {},
         "expcompare_page_title": {},
         "expcompare_row_examples": {},

@@ -61,6 +61,8 @@ class DatasetsManager:
         as_of: str = "latest",
         splits: Optional[List[str]] = None,
         metadata: Optional[Dict[str, Any]] = None,
+        agent: Optional[Dict[str, Any]] = None,
+        rescored_from: str = "",
     ) -> "Experiment":  # noqa: F821 - lazily imported below
         from potato.experiments.runner import run_experiment
         exp = run_experiment(
@@ -74,9 +76,42 @@ class DatasetsManager:
             splits=splits,
             metadata=metadata,
             evaluator_config=self.config,
+            agent=agent,
+            rescored_from=rescored_from,
         )
         self.experiments.save(exp)
         return exp
+
+    def rescore(self, experiment_id: str, evaluator_specs: Optional[List[Dict[str, Any]]] = None,
+                *, name: str = "") -> "Experiment":  # noqa: F821
+        """Score a finished experiment's stored outputs again, without the agent.
+
+        With no specs, the source's evaluators are rebuilt from its record, so a
+        changed judge or evaluator version can be measured against the old run.
+        Raises KeyError for an unknown experiment.
+        """
+        source = self.experiments.get(experiment_id)
+        if source is None:
+            raise KeyError(f"Unknown experiment '{experiment_id}'")
+        if not evaluator_specs:
+            recorded = [e for e in source.evaluators if e.get("name")]
+            if not recorded:
+                raise ValueError(f"Experiment '{experiment_id}' records no evaluators; "
+                                 "name the evaluators to run")
+            unstored = [e["key"] for e in recorded if e.get("params_stored") is False]
+            if unstored:
+                raise ValueError(f"Experiment '{experiment_id}' could not store the settings "
+                                 f"of {unstored} (not plain JSON); name the evaluators to run")
+            evaluator_specs = [{"name": e["name"], "key": e.get("key", e["name"]),
+                                "params": dict(e.get("params") or {})} for e in recorded]
+        outputs_map = {r.example_id: r.outputs for r in source.results}
+        return self.run(
+            source.dataset_name, evaluator_specs,
+            name=name or f"{source.name or source.id} (rescored)",
+            outputs_map=outputs_map, as_of=source.dataset_version,
+            splits=None, metadata=dict(source.metadata), agent=dict(source.agent),
+            rescored_from=source.id,
+        )
 
     # ----- export -----
 

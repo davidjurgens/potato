@@ -549,6 +549,7 @@ expcompare_lede_part1: "Aggregierte Evaluator-Wertungen nebeneinander. Das erste
 expcompare_lede_strong: "Paired-Bootstrap"
 expcompare_lede_part2: "Signifikanz-Badge und 95%-KI — so können Sie eine echte Veränderung von Rauschen unterscheiden."
 expcompare_empty: "Wählen Sie mindestens zwei Experimente zum Vergleichen aus."
+expcompare_not_comparable: "Diese Experimente wurden anders bewertet als die Baseline; vergleichen Sie mit Vorsicht:"
 expcompare_col_metric: "Metrik"
 expcompare_baseline: "Baseline"
 expcompare_sig_title: "Paired-Bootstrap vs. Baseline"

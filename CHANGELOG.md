@@ -30,6 +30,16 @@ All notable changes to the Potato annotation platform are documented in this fil
   the RAG triad and `agent_as_judge` add the model, prompt hash, token usage,
   cost, latency and attempts of every judge request to
   `metadata["judge_calls"]`, and retry timeouts, 429s and 5xx responses.
+- **Experiments record what produced their scores.** Every evaluator has a
+  `version`, and every result records it with a hash of the evaluator's
+  settings and the judge's provider and model. An experiment adds the agent's
+  name and version, a fingerprint of all of it and the Potato release. The
+  compare page lists what differs from the baseline, so a change in the
+  measurement is not read as a change in the agent. Experiments saved earlier
+  load as before.
+- **`POST /datasets/api/experiments/<id>/rescore`** scores an experiment's
+  stored outputs again, with the same or other evaluators, without calling the
+  agent.
 - **`evaluators.pii_redaction` and `trace_ingestion.pii_redaction`** mask
   emails, phone and card numbers and similar before a prompt goes to a remote
   judge, or before an ingested trace is stored. Both are off by default.

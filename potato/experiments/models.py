@@ -48,10 +48,17 @@ class Experiment:
     dataset_version: str
     created_at: str = ""
     name: str = ""
-    metadata: Dict[str, Any] = field(default_factory=dict)  # model/prompt/git-sha etc.
+    metadata: Dict[str, Any] = field(default_factory=dict)  # the caller's own keys
     aggregate_scores: Dict[str, float] = field(default_factory=dict)
     example_count: int = 0
     results: List[ExperimentResult] = field(default_factory=list)
+    # What produced the scores, recorded by the runner. Experiments saved
+    # before these fields existed load with them empty.
+    evaluators: List[Dict[str, Any]] = field(default_factory=list)  # provenance per spec
+    agent: Dict[str, Any] = field(default_factory=dict)             # {"name", "version"}
+    config_fingerprint: str = ""   # hash of evaluators, params and judges
+    potato_version: str = ""
+    rescored_from: str = ""        # the experiment whose outputs were scored again
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -64,6 +71,11 @@ class Experiment:
             "aggregate_scores": self.aggregate_scores,
             "example_count": self.example_count,
             "results": [r.to_dict() for r in self.results],
+            "evaluators": self.evaluators,
+            "agent": self.agent,
+            "config_fingerprint": self.config_fingerprint,
+            "potato_version": self.potato_version,
+            "rescored_from": self.rescored_from,
         }
 
     @classmethod
@@ -78,4 +90,44 @@ class Experiment:
             aggregate_scores=d.get("aggregate_scores", {}) or {},
             example_count=int(d.get("example_count", 0)),
             results=[ExperimentResult.from_dict(r) for r in d.get("results", [])],
+            evaluators=d.get("evaluators", []) or [],
+            agent=d.get("agent", {}) or {},
+            config_fingerprint=d.get("config_fingerprint", "") or "",
+            potato_version=d.get("potato_version", "") or "",
+            rescored_from=d.get("rescored_from", "") or "",
         )
+
+    def differences(self, other: "Experiment") -> List[str]:
+        """Why this experiment's scores may not be comparable with ``other``'s.
+
+        One line per evaluator key whose version, settings or judge differ, plus
+        a different agent, each naming this experiment's value and the
+        baseline's. Empty when nothing recorded differs, or when either
+        experiment predates these records.
+        """
+        def judge(j):
+            j = j or {}
+            name = "/".join(str(j.get(k)) for k in ("provider", "model") if j.get(k)) or "none"
+            if j.get("masking"):
+                name += " (masked: " + ", ".join(j["masking"]) + ")"
+            return name
+
+        def agent(a):
+            return " ".join(str(a.get(k)) for k in ("name", "version") if a.get(k)) or "unnamed"
+
+        notes = []
+        mine = {e.get("key"): e for e in self.evaluators}
+        theirs = {e.get("key"): e for e in other.evaluators}
+        for key in sorted(set(mine) & set(theirs), key=str):
+            a, b = mine[key], theirs[key]
+            if a.get("version") != b.get("version"):
+                notes.append(f"{key}: version {a.get('version')} "
+                             f"(baseline {b.get('version')})")
+            if a.get("params_hash") != b.get("params_hash"):
+                notes.append(f"{key}: different settings from the baseline")
+            if (a.get("judge") or {}) != (b.get("judge") or {}):
+                notes.append(f"{key}: judge {judge(a.get('judge'))} "
+                             f"(baseline {judge(b.get('judge'))})")
+        if self.agent and other.agent and self.agent != other.agent:
+            notes.append(f"agent {agent(self.agent)} (baseline {agent(other.agent)})")
+        return notes

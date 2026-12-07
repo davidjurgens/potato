@@ -1129,6 +1129,15 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     # predates the coverage ratchet and sits on the legacy exemption list;
     # new ones are documented here so the published JSON Schema, the config
     # reference and describe_config_key all know about them.
+    "ui_language.expcompare_not_comparable": _D(
+        "Heading of the note on /datasets/experiments/compare that lists how an "
+        "experiment was scored differently from the baseline (evaluator "
+        "version, settings, judge, agent)",
+        type="string",
+        default="These experiments were scored differently from the baseline; "
+                "compare them with care:",
+        category=UI,
+    ),
     "ui_language.catalog_to_training_button": _D(
         "Label of the Catalog button that pins a slice's items to the train "
         "split of later training runs",

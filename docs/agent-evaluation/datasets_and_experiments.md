@@ -84,11 +84,58 @@ The flagship agent evaluators (`trajectory_match`, `tool_use`,
 > LLM-judge evaluators call your configured `ai_support` endpoint and may take a
 > while on large datasets.
 
+### Experiment provenance fields
+
+Besides the dataset version and the scores, each experiment records what
+produced them:
+
+| Field | Meaning |
+|---|---|
+| `evaluators` | Per evaluator: its name and key, the spec's `params`, its `version`, a `params_hash` of its settings, and the judge's provider, model and `masking` (the categories masked in its prompts, or null) |
+| `agent` | `{"name", "version"}` of the agent whose outputs were scored, as sent in the run request |
+| `config_fingerprint` | One hash of all of the above, for spotting any change at a glance |
+| `potato_version` | The Potato release that ran it |
+| `rescored_from` | For a re-score, the experiment whose outputs were scored again |
+
+Every per-example result also carries `metadata["provenance"]` with the same
+evaluator fields, and judge evaluators add `metadata["judge_calls"]` (see
+[Evaluators](evaluators.md#judge-call-records)). Experiments saved before these
+fields existed load with them empty.
+
+```bash
+curl -X POST localhost:8000/datasets/api/experiments/run \
+  -H "X-API-Key: <admin key>" -H "Content-Type: application/json" \
+  -d '{"dataset": "qa", "evaluators": [{"name": "context_relevance"}],
+       "agent": {"name": "support-bot", "version": "2026-12-01"},
+       "outputs_map": {"ex1": "...", "ex2": "..."}}'
+```
+
+### Rescoring stored outputs
+
+`POST /datasets/api/experiments/<id>/rescore` runs evaluators over the outputs
+an experiment already stored, without calling the agent. With an empty body it
+runs the same evaluators again, at their current version and with the current
+judge; with `{"evaluators": [...]}` it runs the ones you name. The new
+experiment records `rescored_from`, so you can compare a judge or rubric change
+on the same outputs.
+
+A rescore with an empty body rebuilds each evaluator from the `params` the
+experiment stored. Those leave out `config`, `endpoint` and any key naming a
+secret (`api_key`, `token`, `secret`, `password`), so the judge comes from the
+server's current config. An evaluator built in Python with settings that are not
+plain JSON, such as an `embed_fn`, stores none; rescoring that experiment needs
+the evaluators named in the request.
+
 ### Comparing experiments
 
 Select two or more experiments and **Compare** to see aggregate scores side by
 side. The first is the baseline; deltas and the best value per metric are
 highlighted so regressions stand out.
+
+When an experiment was scored differently from the baseline, the page lists how
+above the table: an evaluator at another version, with other settings or with
+another judge model, or outputs from another agent version. A score change
+there may come from the measurement rather than the agent.
 
 Each delta is annotated with a **paired-bootstrap significance** badge and a 95%
 confidence interval, computed per-example against the baseline (aligned by
@@ -156,7 +203,8 @@ All endpoints require admin auth (`X-API-Key` header or admin session).
 | GET | `/datasets/api/datasets/<name>/export?format=sft\|dpo` | Export JSONL |
 | POST | `/datasets/api/datasets/<name>/import_instances` | Curate from loaded instances (`include_annotations`) |
 | POST | `/datasets/api/datasets/<name>/import_traces` | Curate from ingested traces (`source`, `include_annotations`) |
-| POST | `/datasets/api/experiments/run` | Run an experiment |
+| POST | `/datasets/api/experiments/run` | Run an experiment (`agent` names the agent version) |
+| POST | `/datasets/api/experiments/<id>/rescore` | Score an experiment's stored outputs again |
 | GET | `/datasets/api/experiments` | List experiments (summaries) |
 | GET | `/datasets/api/experiments/<id>` | Experiment detail |
 

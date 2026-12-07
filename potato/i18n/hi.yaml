@@ -549,6 +549,7 @@ expcompare_lede_part1: "मूल्यांकनकर्ता स्को�
 expcompare_lede_strong: "युग्मित-बूटस्ट्रैप"
 expcompare_lede_part2: "महत्व बैज और 95% CI होता है — ताकि आप एक वास्तविक परिवर्तन को शोर से अलग बता सकें।"
 expcompare_empty: "तुलना करने के लिए कम से कम दो प्रयोग चुनें।"
+expcompare_not_comparable: "इन प्रयोगों को बेसलाइन से अलग तरीके से स्कोर किया गया है; सावधानी से तुलना करें:"
 expcompare_col_metric: "मेट्रिक"
 expcompare_baseline: "आधार रेखा"
 expcompare_sig_title: "आधार रेखा के विरुद्ध युग्मित बूटस्ट्रैप"

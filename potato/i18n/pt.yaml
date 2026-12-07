@@ -549,6 +549,7 @@ expcompare_lede_part1: "Agregue pontuações de avaliadores lado a lado. O prime
 expcompare_lede_strong: "bootstrap pareado"
 expcompare_lede_part2: "insígnia de significância e IC de 95% — para que você possa distinguir uma mudança real do ruído."
 expcompare_empty: "Selecione pelo menos dois experimentos para comparar."
+expcompare_not_comparable: "Estes experimentos foram pontuados de forma diferente da linha de base; compare com cuidado:"
 expcompare_col_metric: "Métrica"
 expcompare_baseline: "linha de base"
 expcompare_sig_title: "Bootstrap pareado vs. linha de base"

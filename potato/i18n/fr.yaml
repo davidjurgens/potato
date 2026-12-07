@@ -549,6 +549,7 @@ expcompare_lede_part1: "Agrégez les scores des évaluateurs côte à côte. La 
 expcompare_lede_strong: "bootstrap apparié"
 expcompare_lede_part2: "et d'un IC à 95 % — afin de distinguer un vrai changement du bruit."
 expcompare_empty: "Sélectionnez au moins deux expériences à comparer."
+expcompare_not_comparable: "Ces expériences n'ont pas été notées comme la référence ; comparez-les avec prudence :"
 expcompare_col_metric: "Métrique"
 expcompare_baseline: "référence"
 expcompare_sig_title: "Bootstrap apparié par rapport à la référence"

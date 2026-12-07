@@ -113,6 +113,14 @@ class JudgeClient:
         settings = (self.config.get("evaluators") or {}).get("pii_redaction") or {}
         return settings if settings.get("enabled") else None
 
+    def masking(self) -> Optional[List[str]]:
+        """The categories masked in this judge's prompts, or None when it sees them as is."""
+        settings = self._redaction_settings()
+        if settings is None or self._is_local():
+            return None
+        from potato.labeling_engine.governance.redact import DEFAULT_CATEGORIES
+        return sorted(settings.get("categories") or DEFAULT_CATEGORIES)
+
     def _is_local(self) -> bool:
         from potato.labeling_engine.runtime.calls import _is_local
         return _is_local(self.provider, self.base_url)

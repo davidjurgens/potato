@@ -562,6 +562,7 @@ expcompare_lede_part1: "Agrega las puntuaciones de los evaluadores en paralelo. 
 expcompare_lede_strong: "bootstrap emparejado"
 expcompare_lede_part2: "insignia de significancia e IC del 95 % — para que puedas distinguir un cambio real del ruido."
 expcompare_empty: "Selecciona al menos dos experimentos para comparar."
+expcompare_not_comparable: "Estos experimentos se puntuaron de forma distinta a la línea base; compáralos con cuidado:"
 expcompare_col_metric: "Métrica"
 expcompare_baseline: "línea base"
 expcompare_sig_title: "Bootstrap emparejado frente a la línea base"

@@ -10,6 +10,11 @@
   .ec-back { font-size: 0.85rem; color: var(--muted-foreground); text-decoration: none; }
   .ec-back:hover { text-decoration: underline; }
   .ec-lede { color: var(--muted-foreground); max-width: 70ch; line-height: 1.6; margin: 0.25rem 0 1.5rem; }
+  .ec-caution { border: 1px solid hsl(38 80% 70%); background: hsl(45 100% 96%); color: hsl(30 60% 22%);
+                border-radius: var(--radius, 6px); padding: 0.75rem 1rem; margin: 0 0 1rem; max-width: 90ch; }
+  .ec-caution p { margin: 0 0 0.4rem; font-weight: 600; }
+  .ec-caution ul { margin: 0; padding-left: 1.25rem; }
+  .ec-caution li { line-height: 1.5; overflow-wrap: anywhere; }
   table.ec-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
   table.ec-table th, table.ec-table td { border: 1px solid var(--border); padding: 0.55rem 0.75rem; }
   table.ec-table th { background: var(--muted); font-weight: 600; text-align: left; }
@@ -46,6 +51,16 @@
   {% if experiments|length < 2 %}
   <p class="ec-empty">{{ ui_lang.expcompare_empty|default('Select at least two experiments to compare.') }}</p>
   {% else %}
+  {% if differences %}
+  <div class="ec-caution" role="note">
+    <p>{{ ui_lang.expcompare_not_comparable|default('These experiments were scored differently from the baseline; compare them with care:') }}</p>
+    <ul>
+      {% for exp_id, notes in differences.items() %}
+        {% for note in notes %}<li><code>{{ exp_id }}</code> {{ note }}</li>{% endfor %}
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
   <div style="overflow-x:auto;">
     <table class="ec-table">
       <thead>

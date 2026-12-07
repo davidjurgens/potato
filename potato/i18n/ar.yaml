@@ -565,6 +565,7 @@ expcompare_lede_part1: "تجميع درجات المُقيّمات جنبًا إ
 expcompare_lede_strong: "التمهيد المزدوج"
 expcompare_lede_part2: "وفاصل ثقة 95% — لتتمكن من تمييز التغيير الحقيقي عن الضوضاء."
 expcompare_empty: "اختر تجربتين على الأقل للمقارنة."
+expcompare_not_comparable: "قُيّمت هذه التجارب بطريقة مختلفة عن خط الأساس؛ قارن بحذر:"
 expcompare_col_metric: "المقياس"
 expcompare_baseline: "خط الأساس"
 expcompare_sig_title: "التمهيد المزدوج مقابل خط الأساس"

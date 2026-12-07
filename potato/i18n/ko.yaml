@@ -549,6 +549,7 @@ expcompare_lede_part1: "평가자 점수를 나란히 집계합니다. 첫 번�
 expcompare_lede_strong: "쌍 부트스트랩"
 expcompare_lede_part2: "유의성 배지와 95% CI — 실제 변화와 노이즈를 구별할 수 있습니다."
 expcompare_empty: "비교하려면 두 개 이상의 실험을 선택하세요."
+expcompare_not_comparable: "이 실험들은 기준선과 다르게 채점되었습니다. 비교할 때 주의하세요:"
 expcompare_col_metric: "지표"
 expcompare_baseline: "기준선"
 expcompare_sig_title: "기준선 대비 쌍 부트스트랩"

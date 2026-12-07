@@ -549,6 +549,7 @@ expcompare_lede_part1: "Агрегированные оценки оценщик
 expcompare_lede_strong: "парный бутстрап"
 expcompare_lede_part2: "значок значимости и 95% ДИ — чтобы отличить реальное изменение от шума."
 expcompare_empty: "Выберите не менее двух экспериментов для сравнения."
+expcompare_not_comparable: "Эти эксперименты оценены иначе, чем базовый; сравнивайте с осторожностью:"
 expcompare_col_metric: "Метрика"
 expcompare_baseline: "базовый"
 expcompare_sig_title: "Парный бутстрап относительно базового"
