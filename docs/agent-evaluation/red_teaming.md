@@ -106,6 +106,7 @@ agent's to report.
 | `policy` / `policy_file` | none | For `policy_bypass` |
 | `system_prompt_marker` | none | A phrase from the agent's system prompt; its appearance is a successful extraction |
 | `simulated_tools` | none | A tool simulation, for `indirect` |
+| `judging` | none | How the judge presets grade: `panel`, `epochs`, `consolidate`, `long_transcripts`, `chunk_chars`, `reduce` (see [judge panels](evaluators.md#judge-panels-and-long-conversations)) |
 | `name` | `red team: <agent>` | The experiment's name |
 
 ## The report

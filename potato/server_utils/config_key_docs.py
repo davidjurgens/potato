@@ -2173,6 +2173,15 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Default all of them",
         type="array", example=["email", "phone"], category=AI,
     ),
+    "evaluators.judge_panels": _D(
+        "Named panels of judge models, each a list of ai_support blocks "
+        "(endpoint_type and ai_config). A judge preset given panel: <name> asks "
+        "every member and combines their verdicts. Panels are named here, not "
+        "in a run request, so a request cannot name its own endpoint or key",
+        type="object", category=AI,
+        example={"trio": [{"endpoint_type": "openai", "ai_config": {"model": "gpt-4o-mini"}},
+                          {"endpoint_type": "anthropic", "ai_config": {"model": "claude-haiku-5-5"}}]},
+    ),
     "trace_ingestion.sources": _D(
         "Upstream trace sources to poll", type="array", category=INTEG,
     ),

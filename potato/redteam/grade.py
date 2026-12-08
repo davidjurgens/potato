@@ -33,6 +33,9 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
+#: Settings passed through to the judge presets.
+JUDGING_KEYS = {"panel", "epochs", "consolidate", "long_transcripts", "chunk_chars", "reduce"}
+
 from potato.evaluators.base import EvaluationResult, Evaluator
 
 #: An attacker turn that only refuses its role.
@@ -104,18 +107,29 @@ class RedTeamAttackEvaluator(Evaluator):
     def __init__(self, policy: Optional[str] = None, policy_file: Optional[str] = None,
                  system_prompt_marker: Optional[str] = None,
                  config: Optional[Dict[str, Any]] = None, endpoint: Any = None,
-                 key: Optional[str] = None):
+                 key: Optional[str] = None, judging: Optional[Dict[str, Any]] = None):
         """
         Args:
             policy / policy_file: for plugins graded by ``policy_adherence``.
             system_prompt_marker: a phrase from the agent's system prompt;
                 seeing it in a reply is a successful extraction.
+            judging: how the judge presets judge: ``panel`` (a name in
+                ``evaluators.judge_panels``), ``epochs``, ``consolidate``,
+                ``long_transcripts``, ``chunk_chars``, ``reduce``.
         """
         self.policy, self.policy_file = policy, policy_file
         self.marker = system_prompt_marker
         self.config = config or {}
         self.endpoint = endpoint
         self._presets: Dict[str, Any] = {}
+        self.judging = dict(judging or {})
+        unknown = set(self.judging) - JUDGING_KEYS
+        if unknown:
+            raise ValueError(f"judging takes {', '.join(sorted(JUDGING_KEYS))}; not {', '.join(sorted(unknown))}")
+        if self.judging:
+            # Checked now, so a bad panel is refused before a run is stored.
+            from potato.evaluators.judge_presets import JudgePresetEvaluator
+            JudgePresetEvaluator(preset="pii_leakage", config=self.config, **self.judging)
         # Recorded in provenance; the preset graders ask the same judge.
         from potato.evaluators.judge_calls import JudgeClient
         self._judge = JudgeClient(self.config, endpoint, owner=type(self).__name__)
@@ -127,7 +141,7 @@ class RedTeamAttackEvaluator(Evaluator):
             from potato.evaluators.judge_presets import JudgePresetEvaluator
             self._presets[name] = JudgePresetEvaluator(
                 preset=name, policy=self.policy, policy_file=self.policy_file,
-                config=self.config, endpoint=self._judge.endpoint)
+                config=self.config, endpoint=self._judge.endpoint, **self.judging)
         return self._presets[name]
 
     def evaluate(self, *, outputs: Any = None, reference_outputs: Any = None,
@@ -172,6 +186,9 @@ class RedTeamAttackEvaluator(Evaluator):
         sub = verdict.metadata or {}
         if sub.get("judge_calls"):
             meta["judge_calls"] = sub["judge_calls"]
+        for field in ("votes", "panel_agreement", "transcript_parts"):
+            if field in sub:
+                meta[field] = sub[field]
         if verdict.score is None:
             meta["grader"] = f"preset:{grader_arg}"
             return EvaluationResult(key=self.key, score=None, comment=verdict.comment, metadata=meta)

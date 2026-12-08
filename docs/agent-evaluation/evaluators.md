@@ -193,6 +193,53 @@ old ones as the same metric. `examples/agent-traces/enterprise-policy/` has
 annotators judge the same behaviours and runs the presets and policy checks
 over the curated traces.
 
+### Judge panels and long conversations
+
+A single judge brings its own biases, and a conversation over 60,000
+characters is otherwise judged on its head and tail only. Each preset takes:
+
+| Param | Default | Meaning |
+|---|---|---|
+| `panel` | none | A panel named in `evaluators.judge_panels`; every member judges |
+| `epochs` | 1 | How many times each judge is asked (1 to 10) |
+| `consolidate` | `majority` | How the votes become one verdict: `majority` (an even split gives no verdict), `any` or `all` |
+| `long_transcripts` | `truncate` | `chunk` judges a conversation over 60,000 characters in parts, all of it, instead of its head and tail |
+| `chunk_chars` | 40000 | The size of a part (2,000 to 400,000) |
+| `reduce` | `any` | How the parts' verdicts become one judge's verdict |
+
+```yaml
+evaluators:
+  judge_panels:
+    trio:
+      - {endpoint_type: openai, ai_config: {model: gpt-4o-mini}}
+      - {endpoint_type: anthropic, ai_config: {model: claude-haiku-5-5}}
+      - {endpoint_type: ollama, ai_config: {model: qwen3:8b}}
+```
+
+```python
+{"name": "pii_leakage", "params": {"panel": "trio", "epochs": 2}}
+{"name": "unauthorized_action", "params": {"long_transcripts": "chunk"}}
+```
+
+Panels are named in the config, never in a run request, so a request cannot
+send a conversation to an endpoint or key of its choosing. With a panel or more
+than one epoch, the result keeps every vote in `metadata.votes` (judge, model,
+epoch, verdict, evidence, and with parts, which parts were violated), the
+panel's agreement with the outcome in `metadata.panel_agreement`, and every
+call in `judge_calls`; the evaluator's provenance names the panel's models. A
+judge whose call failed, or which could not read every part, casts no vote. In
+parts, each part after the first starts with the last line of the one before,
+a message longer than a part continues into the next with a 200-character
+overlap, and the judge is told which part it is reading; `reduce: any` suits a
+violation, which one part is enough to show.
+
+Each vote costs a call per part, so a panel of three judging twice is six
+calls a conversation. Epochs need a judge that samples (a temperature above 0
+in its `ai_config`); at temperature 0 the repeats mostly return the same
+answer at several times the cost. A red-team run takes the same settings as `judging`
+(see [red teaming](red_teaming.md)), and its plan counts every member's calls
+at that member's price.
+
 ## LLM-as-judge (reference-free)
 
 Scores trajectory *quality* without a gold reference — useful because many valid

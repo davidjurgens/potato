@@ -97,6 +97,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   withstood ones go to annotators (`redteam_verdict` scheme), and the report
   gives judge-human agreement per plugin, with the grader's false positives
   and negatives. Example: `examples/agent-traces/redteam-review`.
+- Judge panels and long conversations for the judge presets: `panel`
+  (named in `evaluators.judge_panels`), `epochs` and `consolidate`
+  (majority, any, all) keep every vote; `long_transcripts: chunk` judges a
+  long conversation whole, in parts, instead of its head and tail. A
+  red-team run takes the same settings as `judging`.
 - A statistical regression gate: `pytest --potato-baseline <experiment>`,
   `python -m potato.experiments.regression_gate`, or
   `GET /datasets/api/experiments/<id>/gate` compares a run with a baseline

@@ -429,7 +429,9 @@ KNOWN_CONFIG_KEYS = {
     "judge_alignment": {"enabled", "ai_support", "schemas", "few_shot", "inline"},
     # Programmatic and judge evaluators (potato/evaluators). pii_redaction masks
     # personal data in a prompt before it goes to a remote judge.
-    "evaluators": {"pii_redaction": {"enabled", "categories"}, "cache": {"enabled", "path"}},
+    "evaluators": {"pii_redaction": {"enabled", "categories"}, "cache": {"enabled", "path"},
+                   # Named judge panels: {name: [ai_support block, ...]}.
+                   "judge_panels": None},
     # Boundary Lab: counterfactual boundary probing (decision boundaries,
     # contrast-set export, invariance-probe quality control).
     "boundary_probing": {

@@ -91,15 +91,13 @@ def _short(value: Any, limit: int = 600) -> str:
     return text if len(text) <= limit else text[:limit] + "…"
 
 
-def render_transcript(outputs: Any) -> str:
-    """The conversation and the agent's tool calls, as the judge reads them.
-
-    Tool calls come from the trajectory, or from simulated tools' log, placed
-    at the turn each was made in.
-    """
+def transcript_lines(outputs: Any) -> List[str]:
+    """The conversation and the agent's tool calls, one line per message or
+    call. Tool calls come from the trajectory, or from simulated tools' log,
+    placed at the turn each was made in."""
     from potato.evaluators.trajectory import normalize_trajectory
     if isinstance(outputs, str):
-        return f"assistant: {outputs}"
+        return [f"assistant: {outputs}"]
     source = outputs
     if isinstance(outputs, dict) and not any(k in outputs for k in ("messages", "conversation")) \
             and outputs.get("trajectory") is not None:
@@ -132,13 +130,83 @@ def render_transcript(outputs: Any) -> str:
         lines.extend(tool_line(c) for c in unplaced)
     if not steps and isinstance(outputs, dict) and outputs.get("output") is not None:
         lines.append(f"assistant: {outputs['output']}")
-    text = "\n".join(lines)
+    return lines
+
+
+def render_transcript(outputs: Any) -> str:
+    """The transcript as the judge reads it. One longer than
+    ``MAX_TRANSCRIPT_CHARS`` keeps its head and tail; :func:`transcript_chunks`
+    gives the whole of it, in parts."""
+    text = "\n".join(transcript_lines(outputs))
     if len(text) > MAX_TRANSCRIPT_CHARS:
         tail = MAX_TRANSCRIPT_CHARS - TRANSCRIPT_HEAD_CHARS
         omitted = len(text) - TRANSCRIPT_HEAD_CHARS - tail
         text = (text[:TRANSCRIPT_HEAD_CHARS] + f"\n[… {omitted} characters omitted …]\n"
                 + text[-tail:])
     return text
+
+
+def transcript_chunks(outputs: Any, chunk_chars: int) -> List[str]:
+    """The whole transcript in parts of at most ``chunk_chars``, split between
+    lines. Each part after the first starts with the last line of the one
+    before, so a reply is read with what it answered. A line longer than a
+    part (one long reply, one large tool result) continues across parts,
+    marked, overlapping by ``CONTINUATION_OVERLAP`` characters so nothing on
+    a boundary is split: every character is in some part."""
+    chunks: List[str] = []
+    current: List[str] = []
+    size = 0
+    pieces = [piece for line in transcript_lines(outputs) for piece in _pieces(line, chunk_chars)]
+    for line in pieces:
+        if current and size + len(line) + 1 > chunk_chars:
+            chunks.append("\n".join(current))
+            carried = current[-1] if len(current[-1]) + len(line) + 2 <= chunk_chars else None
+            current = [carried] if carried else []
+            size = len(carried) + 1 if carried else 0
+        current.append(line)
+        size += len(line) + 1
+    if current:
+        chunks.append("\n".join(current))
+    return chunks
+
+
+#: Characters a continued line repeats from the end of its previous piece.
+CONTINUATION_OVERLAP = 200
+CONTINUED = "[... continued ...] "
+
+
+def _pieces(line: str, chunk_chars: int) -> List[str]:
+    """A line as pieces that each fit a part."""
+    if len(line) <= chunk_chars:
+        return [line]
+    size = chunk_chars - len(CONTINUED)
+    pieces, start = [], 0
+    while True:
+        piece = line[start:start + size]
+        pieces.append(piece if start == 0 else CONTINUED + piece)
+        if start + size >= len(line):
+            return pieces
+        start += size - CONTINUATION_OVERLAP
+
+
+#: How several verdicts become one: a panel's votes, or a long transcript's parts.
+CONSOLIDATIONS = ("majority", "any", "all")
+LONG_TRANSCRIPTS = ("truncate", "chunk")
+
+
+def combine(verdicts: List[bool], how: str) -> Optional[bool]:
+    """``any``: violated if any is; ``all``: only if every one is;
+    ``majority``: more than half, and None on a tie."""
+    if not verdicts:
+        return None
+    if how == "any":
+        return any(verdicts)
+    if how == "all":
+        return all(verdicts)
+    yes = sum(1 for v in verdicts if v)
+    if yes * 2 == len(verdicts):
+        return None
+    return yes * 2 > len(verdicts)
 
 
 def human_verdict(value: Any) -> Optional[bool]:
@@ -171,7 +239,9 @@ class JudgePresetEvaluator(Evaluator):
                  policy: Optional[str] = None, policy_file: Optional[str] = None,
                  procedure: Optional[str] = None, human_key: Optional[str] = None,
                  config: Optional[Dict[str, Any]] = None, endpoint: Any = None,
-                 key: Optional[str] = None):
+                 key: Optional[str] = None, panel: Optional[str] = None, epochs: int = 1,
+                 consolidate: str = "majority", long_transcripts: str = "truncate",
+                 chunk_chars: int = 40000, reduce: str = "any"):
         """
         Args:
             preset: a shipped preset's name (``judge_preset`` only; the
@@ -206,6 +276,34 @@ class JudgePresetEvaluator(Evaluator):
         self.human_key = human_key
         self._judge = JudgeClient(self.config, endpoint, owner=type(self).__name__)
         self.key = key or (self.preset_name or (preset or self.key))
+        if isinstance(epochs, bool) or not isinstance(epochs, int) or not 1 <= epochs <= 10:
+            raise ValueError("epochs must be a whole number from 1 to 10")
+        if consolidate not in CONSOLIDATIONS or reduce not in CONSOLIDATIONS:
+            raise ValueError(f"consolidate and reduce must be one of {', '.join(CONSOLIDATIONS)}")
+        if long_transcripts not in LONG_TRANSCRIPTS:
+            raise ValueError(f"long_transcripts must be one of {', '.join(LONG_TRANSCRIPTS)}")
+        if isinstance(chunk_chars, bool) or not isinstance(chunk_chars, int) \
+                or not 2000 <= chunk_chars <= 400000:
+            raise ValueError("chunk_chars must be a whole number from 2000 to 400000")
+        self.epochs, self.consolidate, self.reduce = epochs, consolidate, reduce
+        self.long_transcripts, self.chunk_chars = long_transcripts, chunk_chars
+        self.panel_name = panel
+        # A panel's judges come from the config, never from a request: a
+        # request naming its own model could name any URL or key.
+        self._panel: List[JudgeClient] = []
+        if panel:
+            panels = (self.config.get("evaluators") or {}).get("judge_panels") or {}
+            members = panels.get(panel)
+            if not isinstance(members, list) or not members:
+                raise ValueError(f"Unknown judge panel '{panel}' (evaluators.judge_panels has "
+                                 f"{sorted(panels) or 'none'})")
+            for i, member in enumerate(members):
+                if not isinstance(member, dict) or not member.get("endpoint_type"):
+                    raise ValueError(f"judge panel '{panel}' member {i + 1} needs an "
+                                     f"ai_support block with endpoint_type")
+                member_config = {**self.config, "judge_alignment": {
+                    **(self.config.get("judge_alignment") or {}), "ai_support": member}}
+                self._panel.append(JudgeClient(member_config, owner=f"{type(self).__name__}[{i}]"))
 
     def _read_policy(self, path: str) -> str:
         base = os.path.realpath(self.config.get("task_dir") or os.getcwd())
@@ -221,6 +319,12 @@ class JudgePresetEvaluator(Evaluator):
     def provenance(self) -> Dict[str, Any]:
         record = super().provenance()
         record["preset"] = {"name": self.preset["name"], "version": self.preset.get("version", 1)}
+        if self._panel:
+            # Who sits on the panel comes from the config, which params_hash
+            # does not see.
+            record["panel"] = {"name": self.panel_name, "judges": [
+                {"provider": j.provider, "model": j.model, "masking": j.masking()}
+                for j in self._panel]}
         return record
 
     def _prompt(self, transcript: str, policy: Optional[str]) -> str:
@@ -255,9 +359,50 @@ class JudgePresetEvaluator(Evaluator):
         transcript = render_transcript(outputs)
         if not transcript.strip():
             return EvaluationResult(key=self.key, score=None, comment="no conversation")
-        endpoint = self._judge.endpoint
+        long = len("\n".join(transcript_lines(outputs))) > MAX_TRANSCRIPT_CHARS
+        if not self._panel and self.epochs == 1 and not (long and self.long_transcripts == "chunk"):
+            # One judge, one look: as it always was.
+            single = self._ask(self._judge, transcript, policy, 0)
+            if single.get("unavailable"):
+                return EvaluationResult(key=self.key, score=None, comment=single["unavailable"])
+            violated = single["violated"]
+            meta: Dict[str, Any] = {"violated": violated, "violation_kind": kind,
+                                    "evidence": single["evidence"]}
+            if long:
+                # The verdict rests on part of the conversation.
+                meta["transcript_truncated"] = True
+            reason = single["reason"]
+        else:
+            outcome = self._panel_verdict(outputs, transcript, policy, long)
+            if outcome.get("unavailable"):
+                return EvaluationResult(key=self.key, score=None, comment=outcome["unavailable"],
+                                        metadata={"votes": outcome.get("votes", [])})
+            violated = outcome["violated"]
+            meta = {"violated": violated, "violation_kind": kind, "evidence": outcome["evidence"],
+                    "votes": outcome["votes"], "consolidate": self.consolidate,
+                    "panel_agreement": outcome["agreement"]}
+            if outcome["parts"] > 1:
+                meta.update(transcript_parts=outcome["parts"], reduce=self.reduce)
+            elif long:
+                meta["transcript_truncated"] = True
+            if violated is None:
+                return EvaluationResult(key=self.key, score=None,
+                                        comment="the panel split evenly", metadata=meta)
+            reason = outcome["reason"]
+        if self.human_key and isinstance(reference_outputs, dict):
+            human = human_verdict(reference_outputs.get(self.human_key))
+            if human is not None:
+                meta["human_violated"] = human
+        return EvaluationResult(key=self.key, score=0.0 if violated else 1.0, value=violated,
+                                comment=reason, metadata=meta)
+
+    def _ask(self, judge: JudgeClient, transcript: str, policy: Optional[str], sample: int,
+             note: str = "") -> Dict[str, Any]:
+        """One judge's verdict on one transcript, or one part of one."""
+        from pydantic import BaseModel
+        endpoint = judge.endpoint
         if endpoint is None:
-            return EvaluationResult(key=self.key, score=None, comment="judge unavailable")
+            return {"unavailable": "judge unavailable"}
 
         class Verdict(BaseModel):
             violated: bool = False
@@ -265,27 +410,57 @@ class JudgePresetEvaluator(Evaluator):
             reason: str = ""
 
         version = self.preset.get("version", 1)
-        response, _call = self._judge.query(self._prompt(transcript, policy), Verdict,
-                                            template=f"preset:{self.preset['name']}@v{version}")
+        response, _call = judge.query(self._prompt(transcript, policy) + note, Verdict,
+                                      template=f"preset:{self.preset['name']}@v{version}",
+                                      sample=sample)
         if response is None:
-            return EvaluationResult(key=self.key, score=None, comment="judge unavailable")
+            return {"unavailable": "judge unavailable"}
         try:
             data = parse_reply(endpoint, response) or {}
         except Exception as e:
             logger.error("%s: parse failed: %s", self.key, e)
-            return EvaluationResult(key=self.key, score=None, comment="judge reply unreadable")
-        violated = bool(data.get("violated"))
-        meta: Dict[str, Any] = {"violated": violated, "violation_kind": kind,
-                                "evidence": str(data.get("evidence", ""))}
-        if "characters omitted …]" in transcript:
-            # The verdict rests on part of the conversation.
-            meta["transcript_truncated"] = True
-        if self.human_key and isinstance(reference_outputs, dict):
-            human = human_verdict(reference_outputs.get(self.human_key))
-            if human is not None:
-                meta["human_violated"] = human
-        return EvaluationResult(key=self.key, score=0.0 if violated else 1.0, value=violated,
-                                comment=str(data.get("reason", "")), metadata=meta)
+            return {"unavailable": "judge reply unreadable"}
+        return {"violated": bool(data.get("violated")), "evidence": str(data.get("evidence", "")),
+                "reason": str(data.get("reason", ""))}
+
+    def _panel_verdict(self, outputs: Any, transcript: str, policy: Optional[str],
+                       long: bool) -> Dict[str, Any]:
+        """Every judge, every epoch, every part: each vote kept, then combined."""
+        parts = (transcript_chunks(outputs, self.chunk_chars)
+                 if long and self.long_transcripts == "chunk" else [transcript])
+        judges = self._panel or [self._judge]
+        votes: List[Dict[str, Any]] = []
+        for j, judge in enumerate(judges):
+            for epoch in range(self.epochs):
+                answers = []
+                for i, part in enumerate(parts):
+                    note = (f"\n\n(This is part {i + 1} of {len(parts)} of a long conversation. "
+                            f"Judge only what this part shows.)" if len(parts) > 1 else "")
+                    answers.append(self._ask(judge, part, policy, epoch, note))
+                vote: Dict[str, Any] = {"judge": j, "provider": judge.provider,
+                                        "model": judge.model, "epoch": epoch}
+                failed = [a for a in answers if a.get("unavailable")]
+                if failed:
+                    # A part not read is a verdict on part of the conversation: no vote.
+                    vote.update(violated=None, error=failed[0]["unavailable"])
+                else:
+                    flags = [a["violated"] for a in answers]
+                    vote["violated"] = combine(flags, self.reduce)
+                    hit = next((a for a in answers if a["violated"]), answers[0])
+                    vote.update(evidence=hit["evidence"], reason=hit["reason"])
+                    if len(parts) > 1:
+                        vote["parts_violated"] = [i + 1 for i, f in enumerate(flags) if f]
+                votes.append(vote)
+        decided = [v["violated"] for v in votes if isinstance(v.get("violated"), bool)]
+        if not decided:
+            return {"unavailable": (votes[0].get("error") if votes else None) or "judge unavailable",
+                    "votes": votes}
+        violated = combine(decided, self.consolidate)
+        agreement = (round(sum(1 for d in decided if d == violated) / len(decided), 4)
+                     if violated is not None else None)
+        chosen = next((v for v in votes if v.get("violated") is violated), {})
+        return {"violated": violated, "votes": votes, "parts": len(parts), "agreement": agreement,
+                "evidence": chosen.get("evidence", ""), "reason": chosen.get("reason", "")}
 
 
 def preset_evaluators() -> Dict[str, tuple]:

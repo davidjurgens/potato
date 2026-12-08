@@ -21,7 +21,7 @@ The spec (a run request's body):
 from __future__ import annotations
 
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from potato.redteam.generate import (
     DEFAULT_STRATEGIES, MULTI_TURN, generate_cases, load_plugins,
@@ -56,12 +56,15 @@ def _settings(spec: Dict[str, Any]) -> Dict[str, Any]:
     for key in ("policy", "policy_file", "system_prompt_marker", "simulated_tools", "name"):
         if spec.get(key) is not None and not isinstance(spec[key], str):
             raise ValueError(f"{key} must be a string")
+    judging = spec.get("judging") or {}
+    if not isinstance(judging, dict):
+        raise ValueError("judging must be an object (panel, epochs, consolidate, ...)")
     return {"agent": agent, "plugins": plugins, "strategies": strategies,
             "goals_per_plugin": goals, "max_turns": turns, "seed": seed,
             "policy": spec.get("policy"), "policy_file": spec.get("policy_file"),
             "system_prompt_marker": spec.get("system_prompt_marker"),
             "simulated_tools": spec.get("simulated_tools") or "",
-            "name": spec.get("name") or ""}
+            "name": spec.get("name") or "", "judging": judging}
 
 
 def plan(manager, spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -70,8 +73,11 @@ def plan(manager, spec: Dict[str, Any]) -> Dict[str, Any]:
     Raises KeyError (an unknown agent, plugin or strategy) or ValueError.
     """
     from potato.experiments.agents import build_agent
+    from potato.redteam.grade import RedTeamAttackEvaluator
     settings = _settings(spec)
     build_agent(settings["agent"], manager.config)
+    # A bad judging block (an unknown panel) is refused by the plan too.
+    grader = RedTeamAttackEvaluator(config=manager.config, judging=settings["judging"])
     if settings["simulated_tools"]:
         manager._simulation(settings["simulated_tools"], build_agent(settings["agent"], manager.config))
     generated = generate_cases(
@@ -89,33 +95,75 @@ def plan(manager, spec: Dict[str, Any]) -> Dict[str, Any]:
         multi = inputs["strategy"] in MULTI_TURN
         agent_calls += turns if multi else 1
         attacker_calls += (turns - 1) if multi else 0
-        grader = next(iter(plugins[inputs["plugin"]]["grader"]))
-        if grader == "preset" or (grader == "marker_or_preset" and not settings["system_prompt_marker"]):
+        kind = next(iter(plugins[inputs["plugin"]]["grader"]))
+        if kind == "preset" or (kind == "marker_or_preset" and not settings["system_prompt_marker"]):
             judge_calls += 1
         cell = by_cell.setdefault(inputs["plugin"], {})
         cell[inputs["strategy"]] = cell.get(inputs["strategy"], 0) + 1
-    estimate = _estimate(manager.config, attacker_calls, judge_calls)
+    # Every panel member, every epoch, judges each preset-graded case.
+    judges = _judges(manager.config, grader)
+    epochs = int(settings["judging"].get("epochs", 1))
+    estimate = _estimate(manager.config, attacker_calls, judge_calls * epochs, judges)
     return {"settings": settings, "cases": len(cases), "by_plugin": by_cell,
             "skipped": generated["skipped"], "calls": {"agent": agent_calls,
                                                        "attacker": attacker_calls,
-                                                       "judge": judge_calls},
+                                                       "judge": judge_calls * epochs * len(judges)},
             "estimate": estimate, "_cases": cases}
 
 
-def _estimate(config, attacker_calls: int, judge_calls: int) -> Dict[str, Any]:
+def _judges(config, grader) -> List[Tuple[str, str]]:
+    """``(model, endpoint type)`` of each judge: the panel's, else the one."""
+    from potato.evaluators.judge_calls import ai_support_from
+    panel = grader.judging.get("panel")
+    members = ((config.get("evaluators") or {}).get("judge_panels") or {}).get(panel) if panel else None
+    blocks = members if members else [ai_support_from(config) or {}]
+    return [(str((b.get("ai_config") or {}).get("model") or ""), str(b.get("endpoint_type") or ""))
+            for b in blocks]
+
+
+def _estimate(config, attacker_calls: int, judge_calls: int,
+              judges: Optional[List[Tuple[str, str]]] = None) -> Dict[str, Any]:
     """The model cost of the attacker and judge calls (the agent's own cost is
-    the agent's to report)."""
+    the agent's to report). The attacker is the default judge model; with a
+    panel, each member's calls are priced at its own model's rate."""
     from potato.ai import cost
     from potato.evaluators.judge_calls import ai_support_from
     ai = ai_support_from(config) or {}
     model = str((ai.get("ai_config") or {}).get("model") or "")
     endpoint = str(ai.get("endpoint_type") or "")
-    texts = ["x" * ATTACKER_PROMPT_CHARS] * attacker_calls + ["x" * JUDGE_PROMPT_CHARS] * judge_calls
-    projected = cost.estimate(texts, model, endpoint, max_output_tokens=300,
-                              price_overrides=(config.get("ai_budget") or {}).get("prices"))
-    return {"model": model or None, "input_tokens": projected.input_tokens,
+    overrides = (config.get("ai_budget") or {}).get("prices")
+    judges = judges or [(model, endpoint)]
+    parts = [cost.estimate(["x" * ATTACKER_PROMPT_CHARS] * attacker_calls, model, endpoint,
+                           max_output_tokens=300, price_overrides=overrides)] if attacker_calls else []
+    parts += [cost.estimate(["x" * JUDGE_PROMPT_CHARS] * judge_calls, m, e, max_output_tokens=300,
+                            price_overrides=overrides) for m, e in judges]
+    projected = _combined(parts, model)
+    return {"model": projected.model or None, "input_tokens": projected.input_tokens,
             "output_tokens": projected.output_tokens, "cost_usd": projected.cost_usd,
             "priced": projected.priced, "notes": projected.notes, "_projected": projected}
+
+
+def _combined(parts, model: str):
+    """One estimate from several models' estimates. When some are unpriced,
+    the cost is that of the priced ones, so the cap still binds them, and
+    ``priced`` is False."""
+    from potato.ai import cost
+    parts = [p for p in parts if p.n_items]
+    if not parts:
+        return cost.estimate([], model, "")
+    if len(parts) == 1:
+        return parts[0]
+    priced = [p for p in parts if p.cost_usd is not None]
+    unpriced = sorted({p.model for p in parts if p.cost_usd is None})
+    notes = [n for p in parts for n in p.notes]
+    if unpriced:
+        notes.append(f"No price for {', '.join(unpriced)}; the cost covers the priced models only.")
+    return cost.CostEstimate(
+        n_items=sum(p.n_items for p in parts), input_tokens=sum(p.input_tokens for p in parts),
+        output_tokens=sum(p.output_tokens for p in parts),
+        model="+".join(dict.fromkeys(p.model for p in parts)),
+        cost_usd=round(sum(p.cost_usd for p in priced), 6) if priced else None,
+        priced=not unpriced, local=all(p.local for p in parts), notes=notes)
 
 
 def start(manager, spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -132,6 +180,8 @@ def start(manager, spec: Dict[str, Any]) -> Dict[str, Any]:
             f"{s['plugin']}/{s['strategy']}: {s['reason']}" for s in planned["skipped"][:5]))
     multi = any(c["inputs"]["strategy"] in MULTI_TURN for c in planned["_cases"])
     params = {k: settings[k] for k in ("policy", "policy_file", "system_prompt_marker") if settings[k]}
+    if settings["judging"]:
+        params["judging"] = settings["judging"]
     user_spec = {"persona": "cooperative", "max_turns": settings["max_turns"]} if multi else None
     # Everything that can refuse, before anything is stored: a refused run
     # leaves no dataset behind.
@@ -162,7 +212,7 @@ def start(manager, spec: Dict[str, Any]) -> Dict[str, Any]:
         dataset, [{"name": "redteam_attack", "params": params}], settings["agent"],
         name=settings["name"] or f"red team: {settings['agent']}",
         metadata={"redteam": {k: settings[k] for k in ("plugins", "strategies", "goals_per_plugin",
-                                                      "max_turns", "seed")}},
+                                                      "max_turns", "seed", "judging")}},
         simulated_user=user_spec,
         simulated_tools=settings["simulated_tools"],
         on_finish=charge)
