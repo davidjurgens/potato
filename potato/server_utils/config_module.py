@@ -415,6 +415,8 @@ KNOWN_CONFIG_KEYS = {
             "langsmith": {"api_url", "api_key_env"},
             "otel": {"endpoint", "headers_env"},
         },
+        # Pull traces on request from services that keep them (trace_ingestion/pull.py).
+        "pull": {"phoenix": {"url", "api_key_env"}, "logfire": {"url", "token_env"}},
     },
     "cot_segmentation": {
         "source_key", "target_key", "strategy", "min_step_chars", "max_steps",

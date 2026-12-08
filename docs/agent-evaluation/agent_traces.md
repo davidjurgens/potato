@@ -354,6 +354,75 @@ python -m potato.trace_converter --list-formats
 | `claude_code` | Claude Code CLI | `~/.claude/projects/*/*.jsonl` session transcripts (`uuid` + `sessionId` rows), plus Anthropic Messages API payloads |
 | `web_agent` | Generic web agent | `actions[].action_type` with DOM selectors and screenshots |
 | `swe_agent_trajectory` | SWE-Agent trajectory | Full trajectory with `history[].action/observation` pairs |
+| `mlflow` | MLflow Tracing (3.x; 2.x spans too) | `info` + `data.spans[]`, attributes JSON-encoded (`mlflow.spanType`, `mlflow.spanInputs`, `mlflow.spanOutputs`); or `mlflow traces search --output json` |
+| `weave` | W&B Weave | Calls with `op_name`, `trace_id`, `parent_id`, `inputs`, `output` (`/calls/stream_query` JSONL) |
+| `inspect` | Inspect AI eval logs | The JSON log (`eval` + `samples[]`), or a `.eval` zip; each sample becomes a trace with its `target` and `scores` |
+| `phoenix` | Arize Phoenix | `/v1/projects/<p>/spans` (`context`, flattened OpenInference attributes) or its `otlpv1` variant |
+| `logfire` | Pydantic Logfire | `records` rows from the query API (`/v2/query`, JSON or NDJSON), with Logfire's GenAI attributes |
+
+### Other observability and evaluation tools
+
+These map each tool's records onto the same spans the `otel` converter reads,
+so a conversation, its tool calls and its token counts come out as they do for
+an OTel trace:
+
+- **MLflow:** an `AGENT` span (or the root) gives the request and the answer;
+  `LLM` and `CHAT_MODEL` spans give the messages from `mlflow.spanInputs` and
+  the reply from `mlflow.spanOutputs` (an OpenAI ChatCompletion or an
+  Anthropic Message); `TOOL` spans give the calls. Ids are written as hex. The
+  trace keeps MLflow's trace id (`tr-...`).
+- **Weave:** an LLM op (`openai.chat.completions.create`, an Anthropic
+  `messages.create`, or any op whose output has `choices`) gives the messages;
+  the root call is the agent; every other op is shown as a tool call, with its
+  exception when it failed.
+- **Inspect:** each sample's messages, with long strings read back from
+  `attachments`. The trace id is `<task>:<sample id>:<epoch>`.
+- **Phoenix** and **Logfire:** only spans are read; Logfire's log records and
+  span events are left out. Logfire's version 1 instrumentation
+  (`request_data` / `response_data`) is read too.
+
+```bash
+python -m potato.trace_converter --input traces.json --input-format mlflow --output data.jsonl
+python -m potato.trace_converter --input logs/run.eval --input-format inspect --output data.jsonl
+```
+
+The formats were read from MLflow 3.18, Weave 0.54, Inspect AI 0.3.295,
+Phoenix 22.2 and the Logfire SDK at the time of writing.
+
+### Pulling from Phoenix or Logfire
+
+A running server can fetch a time window of traces from Phoenix or Logfire and
+add each as an item (`metadata.source` `phoenix` or `logfire`). Where to fetch
+from, and the variable holding the credential, come only from the config:
+
+```yaml
+trace_ingestion:
+  enabled: true
+  pull:
+    phoenix: {url: "http://phoenix.internal:6006"}          # key in PHOENIX_API_KEY
+    logfire: {url: "https://logfire-us.pydantic.dev"}      # read token in LOGFIRE_READ_TOKEN
+```
+
+```bash
+curl -X POST localhost:8000/api/traces/pull -H "X-API-Key: <admin key>" \
+  -H "Content-Type: application/json" \
+  -d '{"source": "phoenix", "project": "support-bot",
+       "start_time": "2026-12-01T00:00:00Z", "end_time": "2026-12-02T00:00:00Z"}'
+# -> {"added": [...], "already_present": [...], "partial": [...], "failed": [],
+#     "spans": 412, "cut_short": false}
+```
+
+Phoenix's pages are followed until the window ends; Logfire is asked for its
+spans in the window. Either stops at 20,000 spans, and Phoenix also stops at a
+cursor that leads nowhere new (`cut_short: true`; pull a narrower window).
+
+A trace that crosses the window's edge arrives in part: a span whose parent
+is missing (it began before `start_time`), no root span, a root that ends
+after `end_time`, or, after a cut, the trace of the last span fetched. Such a
+trace is not added, and its id is listed under `partial`; pull a wider window
+to add it whole. A trace already pulled is left as it is, with its
+annotations, and records the window it came from (`metadata.pull_window`).
+Redirects are not followed.
 
 ### New Format Examples
 

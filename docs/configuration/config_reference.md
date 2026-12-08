@@ -242,7 +242,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `mturk` |  | object |  | Amazon Mechanical Turk. Needs `enabled: true` and `config_file_path` pointing at the credentials YAML, plus boto3 installed. MTurk closed to new customers in July 2026 and the loader says so on startup |  |
 | `notifications` |  | object |  | Messages for scheduled sessions: channels (log, smtp, twilio, prolific), base_url, dry_run, contact consent and templates. Credentials come from environment variables only | `base_url`, `channels`, `contact`, `dry_run`, `templates` |
 | `prolific` |  | object |  |  | `completion_code`, `config_file_path`, `max_concurrent_sessions`, `sandbox_mode`, `study_id`, `token`, `workload_checker`, `workload_checker_period` |
-| `trace_ingestion` |  | object |  | Accept agent traces posted to /api/traces/* | `allow_unauthenticated`, `api_key`, `enabled`, `notify_annotators`, `pii_redaction`, `sources`, `writeback` |
+| `trace_ingestion` |  | object |  | Accept agent traces posted to /api/traces/* | `allow_unauthenticated`, `api_key`, `enabled`, `notify_annotators`, `pii_redaction`, `pull`, `sources`, `writeback` |
 | `webhooks` |  | object |  | Post task events to external URLs as they happen | `enabled`, `endpoints` |
 
 ## Publishing & Export

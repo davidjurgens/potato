@@ -8178,6 +8178,61 @@
           },
           "type": "object"
         },
+        "pull": {
+          "additionalProperties": true,
+          "description": "Services POST /api/traces/pull can fetch a time window of traces from: phoenix (Arize Phoenix) and logfire (Pydantic Logfire). The URL and the credential's environment variable come only from here",
+          "properties": {
+            "logfire": {
+              "additionalProperties": true,
+              "description": "The Logfire query API: url (https://logfire-us.pydantic.dev or -eu), and token_env, the variable holding a read token (default LOGFIRE_READ_TOKEN)",
+              "examples": [
+                {
+                  "url": "https://logfire-us.pydantic.dev"
+                }
+              ],
+              "properties": {
+                "token_env": {
+                  "default": "LOGFIRE_READ_TOKEN",
+                  "description": "Environment variable holding a Logfire read token",
+                  "type": "string"
+                },
+                "url": {
+                  "description": "The Logfire query API's base URL",
+                  "examples": [
+                    "https://logfire-us.pydantic.dev"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "phoenix": {
+              "additionalProperties": true,
+              "description": "The Phoenix server: url, and api_key_env (default PHOENIX_API_KEY)",
+              "examples": [
+                {
+                  "url": "http://phoenix.internal:6006"
+                }
+              ],
+              "properties": {
+                "api_key_env": {
+                  "default": "PHOENIX_API_KEY",
+                  "description": "Environment variable holding the Phoenix API key, sent as a bearer token",
+                  "type": "string"
+                },
+                "url": {
+                  "description": "The Phoenix server's base URL (http or https)",
+                  "examples": [
+                    "http://phoenix.internal:6006"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
         "sources": {
           "description": "Upstream trace sources to poll",
           "type": "array"

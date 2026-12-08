@@ -97,6 +97,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   withstood ones go to annotators (`redteam_verdict` scheme), and the report
   gives judge-human agreement per plugin, with the grader's false positives
   and negatives. Example: `examples/agent-traces/redteam-review`.
+- Trace importers for MLflow, W&B Weave, Inspect AI (JSON and `.eval`
+  logs), Arize Phoenix and Pydantic Logfire, and `POST /api/traces/pull` to
+  fetch a time window of traces from Phoenix or Logfire into the queue.
+  A trace that crosses the window's edge is left out and listed under
+  `partial`.
 - Issue discovery from judge rationales
   (`POST /datasets/api/experiments/<id>/issues`): a model names the issues
   recurring in an experiment's low-score critiques and maps each failed

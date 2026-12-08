@@ -377,8 +377,8 @@ class DatasetsManager:
     # ----- curate from the live annotation task -----
 
     # id prefixes / source markers that identify a runtime-ingested trace
-    _TRACE_SOURCES = ("webhook", "langsmith", "langfuse", "otel")
-    _TRACE_ID_PREFIXES = ("webhook_", "langsmith_", "langfuse_")
+    _TRACE_SOURCES = ("webhook", "langsmith", "langfuse", "otel", "phoenix", "logfire")
+    _TRACE_ID_PREFIXES = ("webhook_", "langsmith_", "langfuse_", "phoenix_", "logfire_")
 
     @staticmethod
     def _item_source(item) -> str:

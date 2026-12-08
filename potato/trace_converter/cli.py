@@ -69,6 +69,11 @@ def load_input(file_path: str):
     if not path.exists():
         raise FileNotFoundError(f"Input file not found: {file_path}")
 
+    # An Inspect AI .eval log is a zip of JSON files
+    if path.suffix.lower() == ".eval":
+        from .converters.platform_converters import load_inspect_eval
+        return load_inspect_eval(str(path))
+
     # Handle Parquet files
     if path.suffix.lower() == ".parquet":
         import pyarrow.parquet as pq

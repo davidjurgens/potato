@@ -141,12 +141,22 @@ def _register_builtin_converters():
     from .converters.claude_code_converter import ClaudeCodeConverter
     from .converters.aider_converter import AiderConverter
     from .converters.swe_agent_trajectory_converter import SWEAgentTrajectoryConverter
+    from .converters.platform_converters import (
+        InspectConverter, LogfireConverter, MLflowConverter, PhoenixConverter, WeaveConverter,
+    )
 
     converters = [
         # Existing converters (specific formats first)
         ReActConverter(),
         LangChainConverter(),
         LangfuseConverter(),
+        # Other platforms' exports, before the generic OTEL span converter,
+        # which would otherwise take Phoenix's and Logfire's span records.
+        MLflowConverter(),
+        WeaveConverter(),
+        InspectConverter(),
+        PhoenixConverter(),
+        LogfireConverter(),
         ATIFConverter(),
         # Web agent (with coordinates/mouse_path) before plain WebArena
         WebAgentConverter(),

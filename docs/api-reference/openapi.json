@@ -7877,6 +7877,30 @@
         "x-potato-requires-config": "trace_ingestion configured"
       }
     },
+    "/api/traces/pull": {
+      "post": {
+        "operationId": "post_trace_ingestion_pull_traces",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Fetch a time window of traces from Phoenix or Logfire and add them as",
+        "tags": [
+          "trace_ingestion"
+        ],
+        "x-potato-auth": [
+          "_admin_required"
+        ],
+        "x-potato-requires-config": "trace_ingestion configured"
+      }
+    },
     "/api/traces/status": {
       "get": {
         "operationId": "get_trace_ingestion_ingestion_status",

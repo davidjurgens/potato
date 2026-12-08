@@ -2246,6 +2246,37 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Environment variable holding the LangSmith API key",
         type="string", default="LANGSMITH_API_KEY", category=INTEG,
     ),
+    "trace_ingestion.pull": _D(
+        "Services POST /api/traces/pull can fetch a time window of traces from: "
+        "phoenix (Arize Phoenix) and logfire (Pydantic Logfire). The URL and the "
+        "credential's environment variable come only from here",
+        type="object", category=INTEG,
+    ),
+    "trace_ingestion.pull.phoenix": _D(
+        "The Phoenix server: url, and api_key_env (default PHOENIX_API_KEY)",
+        type="object", example={"url": "http://phoenix.internal:6006"}, category=INTEG,
+    ),
+    "trace_ingestion.pull.phoenix.url": _D(
+        "The Phoenix server's base URL (http or https)", type="string",
+        example="http://phoenix.internal:6006", category=INTEG,
+    ),
+    "trace_ingestion.pull.phoenix.api_key_env": _D(
+        "Environment variable holding the Phoenix API key, sent as a bearer token",
+        type="string", default="PHOENIX_API_KEY", category=INTEG,
+    ),
+    "trace_ingestion.pull.logfire.url": _D(
+        "The Logfire query API's base URL", type="string",
+        example="https://logfire-us.pydantic.dev", category=INTEG,
+    ),
+    "trace_ingestion.pull.logfire.token_env": _D(
+        "Environment variable holding a Logfire read token",
+        type="string", default="LOGFIRE_READ_TOKEN", category=INTEG,
+    ),
+    "trace_ingestion.pull.logfire": _D(
+        "The Logfire query API: url (https://logfire-us.pydantic.dev or -eu), and "
+        "token_env, the variable holding a read token (default LOGFIRE_READ_TOKEN)",
+        type="object", example={"url": "https://logfire-us.pydantic.dev"}, category=INTEG,
+    ),
     "trace_ingestion.writeback.otel": _D(
         "Send verdicts on traces that came in over OTLP back to an OpenTelemetry "
         "collector, as gen_ai.evaluation.result log records on the trace's root span",

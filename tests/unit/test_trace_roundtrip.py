@@ -157,7 +157,17 @@ class TestCanonicalTraceSerialization:
 
 # (format_name, raw_input) pairs. Each raw_input must be detect()-able as its
 # named format and convert to >=1 CanonicalTrace.
+from tests.unit.test_platform_converters import (  # noqa: E402
+    EVAL_LOG as _INSPECT, LOGFIRE_ROWS as _LOGFIRE, MLFLOW as _MLFLOW, PHOENIX as _PHOENIX,
+    WEAVE as _WEAVE,
+)
+
 CONVERTER_SAMPLES = {
+    "mlflow": _MLFLOW,
+    "weave": _WEAVE,
+    "inspect": _INSPECT,
+    "phoenix": _PHOENIX,
+    "logfire": _LOGFIRE,
     "react": {
         "id": "r1",
         "task": "Book a flight",

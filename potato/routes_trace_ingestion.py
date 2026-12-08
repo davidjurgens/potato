@@ -754,6 +754,46 @@ def otel_endpoint():
     return jsonify(body)
 
 
+def _admin_required(f):
+    from potato.server_utils.rbac import Permission, require_permission
+    return require_permission(Permission.VIEW_ADMIN_DASHBOARD)(f)
+
+
+@trace_ingestion_bp.route("/api/traces/pull", methods=["POST"])
+@_admin_required
+def pull_traces():
+    """Fetch a time window of traces from Phoenix or Logfire and add them as
+    items. Body: ``source`` (phoenix or logfire), ``project`` (Phoenix),
+    ``start_time`` and ``end_time`` (ISO 8601). Where to fetch from and the
+    credentials come only from ``trace_ingestion.pull`` in the config."""
+    from potato.server_utils.config_module import config as potato_config
+    from potato.trace_ingestion.pull import PullProblem, pull
+    if not (current_app.config.get("trace_ingestion") or {}).get("enabled"):
+        return jsonify({"error": "trace_ingestion is not enabled"}), 400
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "the request body must be an object"}), 400
+    for key in ("project", "start_time", "end_time"):
+        if body.get(key) is not None and not isinstance(body[key], str):
+            return jsonify({"error": f"{key} must be a string"}), 400
+    try:
+        fetched = pull(potato_config, str(body.get("source") or ""), project=body.get("project") or "",
+                       start_time=body.get("start_time"), end_time=body.get("end_time"))
+    except PullProblem as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    from potato.item_state_management import get_item_state_manager
+    ism = get_item_state_manager()
+    added, already, failed = [], [], []
+    for trace in fetched["traces"]:
+        if ism.has_item(trace["id"]):
+            already.append(trace["id"])  # pulled before: kept with its annotations
+            continue
+        (added if _inject_trace(trace) else failed).append(trace["id"])
+    return jsonify({"added": added, "already_present": already, "failed": failed,
+                    "partial": fetched["partial"], "spans": fetched["spans"],
+                    "cut_short": fetched["cut_short"]})
+
+
 @trace_ingestion_bp.route("/api/traces/stream")
 @_login_required
 def trace_stream():
