@@ -3419,7 +3419,9 @@ def _engine_blind_refusal(username, instance_id):
     """
     # The study's own no-assistance comparison group (ai_support.holdout)
     # is refused the same way: an assisted answer in that group would be the
-    # very contamination the group exists to measure.
+    # very contamination the group exists to measure. Attention checks and
+    # gold items are in that group, with the same answer, so it does not
+    # tell an annotator which items are checks.
     from potato.assist_holdout import is_held_out
     if is_held_out(config, username, instance_id):
         return jsonify({

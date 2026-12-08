@@ -16,6 +16,13 @@ be compared item by item. The comparison is by assignment, not by whether an
 annotator chose to open a hint, which would confound the suggestion with the
 people who ask for one.
 
+Attention checks and gold standards are in the group too: they test the
+annotator's own judgement, and an answer given beside a hint tests the hint.
+They must look like every other item, so they are withheld in exactly the
+state a held-out pair is in, and a study that has checks but no comparison
+group gets one of ``QC_FLOOR`` of its pairs: otherwise the only items without
+a hint would be the checks.
+
 The labeling engine already does this for its own calibration requests;
 `assist_withheld` is the union of the two, and it is what the assistance
 routes and the page renderer consult.
@@ -27,14 +34,47 @@ import hashlib
 from typing import Any, Dict, Optional, Tuple
 
 
+#: The share of (annotator, item) pairs held out when a study has attention
+#: checks or gold items and sets no hold-out of its own: enough that a missing
+#: hint does not point at a check.
+QC_FLOOR = 0.1
+
+
+def quality_control_configured(config: Dict[str, Any]) -> bool:
+    config = config or {}
+    return any(isinstance(config.get(k), dict) and config[k].get("enabled")
+               for k in ("attention_checks", "gold_standards"))
+
+
+def qc_floor_applies(config: Dict[str, Any]) -> bool:
+    block = ((config or {}).get("ai_support") or {}).get("holdout") or {}
+    return "fraction" not in block and quality_control_configured(config)
+
+
+def announce_qc_floor(config: Dict[str, Any]) -> bool:
+    """Log, once at startup, that the floor is in use: it changes a study that
+    never asked for a comparison group."""
+    if not qc_floor_applies(config):
+        return False
+    import logging
+    logging.getLogger(__name__).info(
+        "ai_support.holdout.fraction unset; using %s so quality-control items are "
+        "not the only unassisted items; set fraction: 0 to turn this off", QC_FLOOR)
+    return True
+
+
 def holdout_settings(config: Dict[str, Any]) -> Tuple[float, str]:
-    """(fraction, salt) from ``ai_support.holdout``; fraction 0 when unset."""
+    """(fraction, salt) from ``ai_support.holdout``. Unset, the fraction is 0,
+    or ``QC_FLOOR`` in a study with quality-control items."""
     block = ((config or {}).get("ai_support") or {}).get("holdout") or {}
     try:
         fraction = float(block.get("fraction", 0) or 0)
     except (TypeError, ValueError):
         fraction = 0.0
-    return max(0.0, min(1.0, fraction)), str(block.get("salt", "") or "")
+    fraction = max(0.0, min(1.0, fraction))
+    if fraction == 0 and qc_floor_applies(config):
+        fraction = QC_FLOOR
+    return fraction, str(block.get("salt", "") or "")
 
 
 def holdout_draw(salt: str, user_id: str, instance_id: str) -> float:
@@ -46,18 +86,30 @@ def holdout_draw(salt: str, user_id: str, instance_id: str) -> float:
 
 def is_held_out(config: Dict[str, Any], user_id: Optional[str],
                 instance_id: Optional[str]) -> bool:
-    """Whether this annotator gets no AI assistance on this item."""
+    """Whether this annotator gets no AI assistance on this item: a pair in
+    the comparison group, or a quality-control item (always)."""
     if not user_id or instance_id is None:
         return False
+    if is_quality_control_item(instance_id):
+        return True
     fraction, salt = holdout_settings(config)
     if fraction <= 0:
         return False
     return holdout_draw(salt, str(user_id), str(instance_id)) < fraction
 
 
+def is_quality_control_item(instance_id: Optional[str]) -> bool:
+    """An attention check or gold standard: it tests the annotator."""
+    if instance_id is None:
+        return False
+    from potato.labeling_engine.integration.hooks import is_quality_control_item as qc
+    return qc(str(instance_id))
+
+
 def assist_withheld(config: Dict[str, Any], user_id: Optional[str],
                     instance_id: Optional[str]) -> bool:
-    """Held out by the study's comparison group, or blind for the engine."""
+    """Held out by the study's comparison group (quality-control items
+    included), or blind for the engine."""
     if is_held_out(config, user_id, instance_id):
         return True
     if (config or {}).get("labeling_engine", {}).get("enabled"):

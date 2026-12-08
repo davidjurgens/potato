@@ -124,3 +124,17 @@ class TestEffect:
     def test_no_holdout_says_how_to_turn_it_on(self):
         report = assist_effect(config(0.0), {}, {})
         assert "ai_support.holdout.fraction" in report["note"]
+
+
+def test_checks_are_left_out_of_the_comparison(monkeypatch):
+    """Attention checks and gold items are always held out; counting them in
+    the held-out group would compare checks with study items."""
+    from potato.labeling_engine.integration import hooks
+    cfg = config(0.3)
+    items = {f"i{i}": {"predictions": {"s": "a"}} for i in range(30)}
+    states = {f"u{u}": FakeState({iid: "a" for iid in items}) for u in range(40)}
+    before = assist_effect(cfg, states, items)["schemas"]["s"]
+    monkeypatch.setattr(hooks, "is_quality_control_item", lambda iid: iid == "i0")
+    after = assist_effect(cfg, states, items)["schemas"]["s"]
+    counted = lambda report: report["assisted"]["n_pairs"] + report["held_out"]["n_pairs"]
+    assert counted(after) == counted(before) - 40

@@ -6,6 +6,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Changed (breaking)
 
+- **A study with attention checks or gold items and no
+  `ai_support.holdout.fraction` now holds out 10% of (annotator, item) pairs**
+  from AI assistance, so that the checks, which are never assisted, are not the
+  only unassisted items. The server logs this at startup. Set `fraction: 0` to
+  keep every ordinary item assisted.
 - **Training counts only first attempts toward passing.** A question answered
   correctly on a retry no longer counts toward `min_correct` or
   `require_all_correct`. With the default settings (retries allowed, no
@@ -191,6 +196,10 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Attention checks and gold items got AI assistance.** Hints,
+  pre-annotations and the other assistance surfaces were shown on them, so an
+  answer measured the hint. They now get none, in the same state as an item in
+  the `ai_support.holdout` comparison group (see the 10% floor under Changed).
 - **A run with bad evaluator settings is a 400.** A missing limit, an unknown
   parameter or an unreadable file used to answer 500.
 - **The `http` agent proxy followed redirects.** A 307 from the agent replayed

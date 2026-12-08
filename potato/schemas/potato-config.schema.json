@@ -438,7 +438,7 @@
           "properties": {
             "fraction": {
               "default": 0,
-              "description": "Share of (annotator, item) pairs that get no AI assistance, from 0 to 1",
+              "description": "Share of (annotator, item) pairs that get no AI assistance, from 0 to 1. Unset in a study with attention checks or gold standards, it is 0.1, so that the checks (never assisted) do not stand out; set 0 to switch it off",
               "maximum": 1,
               "minimum": 0,
               "type": "number"

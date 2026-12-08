@@ -24,7 +24,7 @@ from __future__ import annotations
 import random
 from typing import Any, Dict, List, Optional
 
-from potato.assist_holdout import holdout_settings, is_held_out
+from potato.assist_holdout import holdout_settings, is_held_out, is_quality_control_item
 
 #: Fewer pairs than this in either group, and the difference is not reported.
 MIN_PAIRS = 10
@@ -128,6 +128,8 @@ def assist_effect(config: Dict[str, Any], user_states: Dict[str, Any],
             except Exception:
                 continue
             for iid in annotated:
+                if is_quality_control_item(iid):
+                    continue  # held out always, and not a study item: no comparison
                 answer = _user_answer(state, iid, name)
                 if answer is None:
                     continue

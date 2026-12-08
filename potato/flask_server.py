@@ -3987,6 +3987,7 @@ def visible_pre_annotations(username: str, instance_id: str, item):
 
     # The study's no-assistance comparison group (ai_support.holdout): no
     # pre-annotation, no inline judge, and (below) no AI or chat assets.
+    # Attention checks and gold standards are in that group (is_held_out).
     from potato.assist_holdout import is_held_out as _is_held_out
     held_out = _is_held_out(config, username, instance_id)
     if held_out:
@@ -6800,6 +6801,8 @@ def _initialize_from_config(config_file):
             "task_dir", os.path.dirname(config.get("config_file", ""))
         )
         init_quality_control_manager(config, qc_task_dir)
+        from potato.assist_holdout import announce_qc_floor
+        announce_qc_floor(config)
 
     # Initialize adjudication if configured
     if config.get("adjudication", {}).get("enabled", False):
@@ -7364,6 +7367,8 @@ def run_server(args):
         task_dir = config.get('task_dir', os.path.dirname(config.get('config_file', '')))
         init_quality_control_manager(config, task_dir)
         logger.info("Quality control manager initialized")
+        from potato.assist_holdout import announce_qc_floor
+        announce_qc_floor(config)
 
     # Initialize adjudication manager if configured
     if config.get('adjudication', {}).get('enabled', False):

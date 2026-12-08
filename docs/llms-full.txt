@@ -48689,7 +48689,7 @@ ai_support:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `fraction` | `0` (off) | Share of (annotator, item) pairs held out, from 0 to 1 |
+| `fraction` | `0` (off); `0.1` when attention checks or gold standards are on | Share of (annotator, item) pairs held out, from 0 to 1 |
 | `salt` | `""` | Changes the draw. Changing it, or `fraction`, mid-study reshuffles the groups |
 
 The draw is per annotator and item, not per item, so most items end up with
@@ -48700,6 +48700,22 @@ of the suggestion with the kind of annotator who asks for one.
 
 `holdout` works whether or not `ai_support.enabled` is on. A study whose only
 assistance is pre-annotations (see the example) uses it the same way.
+
+Attention checks and gold standards (see
+[Quality Control](../workflow/quality_control.md)) always get no assistance:
+they measure the annotator's own judgement, and an answer given beside a hint
+measures the hint. A check is withheld in exactly the state a held-out pair is
+in, with the same refusals and the same page, so nothing tells an annotator
+which items are checks. A missing hint would still point at a check if every
+other item had one, so a study with checks that sets no `fraction` holds out
+10% of pairs. Set `fraction: 0` explicitly to switch that off; then an
+annotator who notices which items lack a hint can find the checks. The floor hides
+the checks among the unassisted items but does not make them rare there: about
+`checks / (checks + fraction × other items)` of an annotator's unassisted items
+are checks. With 5 checks among 100 items and the 0.1 floor, that is about a
+third; raise `fraction` to make it smaller. The server logs the floor at
+startup when it applies. Checks are
+left out of the influence report, which compares study items only.
 
 ## Assistance withheld from held-out pairs
 

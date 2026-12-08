@@ -677,7 +677,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="object", category=AI,
     ),
     "ai_support.holdout.fraction": _D(
-        "Share of (annotator, item) pairs that get no AI assistance, from 0 to 1",
+        "Share of (annotator, item) pairs that get no AI assistance, from 0 to 1. "
+        "Unset in a study with attention checks or gold standards, it is 0.1, so "
+        "that the checks (never assisted) do not stand out; set 0 to switch it off",
         type="number", default=0, category=AI, minimum=0, maximum=1,
     ),
     "ai_support.holdout.salt": _D(
