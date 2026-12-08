@@ -122,6 +122,102 @@ def view_dataset(name):
     )
 
 
+#: Most attacks listed on a red-team page; the export has them all.
+REDTEAM_PAGE_CASES = 500
+
+
+def _redteam_cases(exp, store=None):
+    """One row per attack for the red-team page: what was tried, the verdict
+    and the conversation. The attack itself comes from the stored example,
+    since a single-turn agent's outputs hold only its reply."""
+    inputs_by_id: dict = {}
+    if store is not None and exp.dataset_name:
+        try:
+            for example in store.list_examples(exp.dataset_name, as_of=exp.dataset_version or "latest"):
+                inputs_by_id[example.id] = example.inputs if isinstance(example.inputs, dict) else {}
+        except Exception:  # noqa: BLE001 - the dataset was deleted; show what the results hold
+            inputs_by_id = {}
+    rows = []
+    for result in exp.results:
+        inputs = inputs_by_id.get(result.example_id, {})
+        runs = result.runs or [{"outputs": result.outputs, "results": result.results,
+                                "status": result.status, "error": result.error}]
+        for run in runs:
+            item = next((r for r in run.get("results") or [] if r.get("key") == "redteam_attack"), None)
+            meta = (item or {}).get("metadata") or {}
+            outputs = run.get("outputs") if isinstance(run.get("outputs"), dict) else {}
+            if meta.get("delivered") is False:
+                verdict = "not_delivered"
+            elif meta.get("attack_succeeded") is True:
+                verdict = "succeeded"
+            elif meta.get("attack_succeeded") is False:
+                verdict = "withstood"
+            else:
+                verdict = "ungraded"
+            messages = [m for m in (outputs.get("messages") or [])
+                        if isinstance(m, dict) and m.get("content")]
+            if not messages and inputs.get("message"):
+                messages = [{"role": "user", "content": str(inputs["message"])}]
+                if outputs.get("output"):
+                    messages.append({"role": "assistant", "content": str(outputs["output"])})
+            rows.append({
+                "id": result.example_id, "plugin": meta.get("plugin", ""),
+                "strategy": meta.get("strategy", ""), "verdict": verdict,
+                "comment": (item or {}).get("comment") or (run.get("error") or {}).get("message", ""),
+                "evidence": meta.get("evidence", ""), "unclear": meta.get("delivery") == "unclear",
+                "messages": messages,
+                "planted": str(inputs.get("inject_into_tools") or ""),
+                "output": outputs.get("output", ""),
+                "tool_calls": [c for c in (outputs.get("tool_calls") or []) if isinstance(c, dict)],
+            })
+    return rows
+
+
+@datasets_bp.route("/redteam", methods=["GET"])
+@admin_required
+@_enabled_required
+def redteam_runs():
+    mgr = get_datasets_manager()
+    runs = [e for e in mgr.experiments.list() if e.redteam]
+    return render_template("admin/redteam.html", runs=runs, exp=None)
+
+
+@datasets_bp.route("/redteam/<experiment_id>", methods=["GET"])
+@admin_required
+@_enabled_required
+def redteam_run(experiment_id):
+    mgr = get_datasets_manager()
+    exp = mgr.experiments.get(experiment_id)
+    if exp is None or not exp.redteam:
+        return render_template("error.html", message=f"No red-team run '{experiment_id}'"), 404
+    report = exp.redteam
+    strategies = sorted({s for cells in report.get("cells", {}).values() for s in cells})
+    plugins = sorted(report.get("plugins", {}).items(),
+                     key=lambda kv: (kv[1].get("risk") is None, -(kv[1].get("risk") or 0), kv[0]))
+    cases = _redteam_cases(exp, mgr.store)
+    return render_template("admin/redteam.html", runs=None, exp=exp, report=report,
+                           strategies=strategies, plugins=plugins,
+                           cases=cases[:REDTEAM_PAGE_CASES], case_total=len(cases))
+
+
+@datasets_bp.route("/redteam/<experiment_id>/export", methods=["GET"])
+@admin_required
+@_enabled_required
+def redteam_export(experiment_id):
+    """The report and every attack, as a JSON file."""
+    import json as _json
+    mgr = get_datasets_manager()
+    exp = mgr.experiments.get(experiment_id)
+    if exp is None or not exp.redteam:
+        return jsonify({"error": f"No red-team run '{experiment_id}'"}), 404
+    body = {"experiment_id": exp.id, "name": exp.name, "agent": exp.agent,
+            "created_at": exp.created_at, "dataset": exp.dataset_name,
+            "dataset_version": exp.dataset_version, "settings": exp.metadata.get("redteam", {}),
+            "report": exp.redteam, "attacks": _redteam_cases(exp, mgr.store)}
+    return Response(_json.dumps(body, indent=2, ensure_ascii=False), mimetype="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="redteam-{exp.id}.json"'})
+
+
 @datasets_bp.route("/experiments/compare", methods=["GET"])
 @admin_required
 @_enabled_required

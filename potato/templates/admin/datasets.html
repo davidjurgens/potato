@@ -92,6 +92,7 @@
     {{ ui_lang.datasets_lede|default('Versioned collections of evaluation examples and the experiment runs scored against them. Curate examples from traces or annotations, pin a version with a tag, then run evaluators (trajectory match, tool-use, LLM-judge, …) and compare results over time. Storage backend:') }}
     <span class="de-storage-pill">{{ storage }}</span>
   </p>
+  <p class="de-lede" style="margin-top:-1rem;"><a href="{{ url_for('datasets.redteam_runs') }}">{{ ui_lang.redteam_link|default('Red teaming') }}</a></p>
 
   <!-- Eval status & assignment control (Phase 2.5) -->
   <section class="dashboard-card" aria-labelledby="eval-status-h" style="margin-bottom:1.25rem;">

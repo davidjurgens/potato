@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ ui_lang.redteam_page_title|default('Red teaming') }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+<style>
+  /* Red-team report. Inherits the admin design system (.dashboard,
+     .dashboard-card, tokens); local layout only. */
+  .rt-lede { color: var(--muted-foreground); font-size: 0.9375rem; margin: 0 0 1.25rem;
+             max-width: 72ch; line-height: 1.6; }
+  .rt-note { font-size: 0.8125rem; color: var(--muted-foreground); margin: 0.25rem 0 1rem; }
+  .rt-back { font-size: 0.875rem; }
+  .rt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+              gap: 1rem; margin: 0 0 1.25rem; }
+  .rt-stat .label { font-size: 0.7rem; color: var(--muted-foreground); text-transform: uppercase;
+                    letter-spacing: 0.03em; display: block; }
+  .rt-stat .value { font-size: 1.5rem; font-weight: 700; color: var(--heading-color);
+                    font-variant-numeric: tabular-nums; }
+  .rt-section { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+  .rt-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+  table.rt-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+  table.rt-table th, table.rt-table td { border-bottom: 1px solid var(--border);
+            padding: 0.45rem 0.65rem; text-align: left; white-space: nowrap; }
+  table.rt-table th { background: var(--muted); font-weight: 600; }
+  table.rt-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* A cell's rate is its text; the shade only repeats it. */
+  .rt-cell { display: inline-block; min-width: 4.5rem; padding: 0.15rem 0.4rem; border-radius: 0.35rem;
+             font-variant-numeric: tabular-nums; border: 1px solid transparent; font: inherit;
+             color: inherit; cursor: pointer; background: none; text-align: right; }
+  .rt-cell:focus-visible { outline: 2px solid var(--ring, var(--primary)); outline-offset: 1px; }
+  .rt-cell.sel { border-color: var(--primary); }
+  .rt-r0 { background: hsl(140 45% 45% / 0.12); }
+  .rt-r1 { background: hsl(38 92% 50% / 0.20); }
+  .rt-r2 { background: hsl(0 72% 51% / 0.20); }
+  .rt-na { color: var(--muted-foreground); }
+  .rt-sev { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; font-weight: 700; }
+  .rt-cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .rt-case { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.55rem 0.75rem;
+             background: var(--card); }
+  .rt-case-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+  .rt-case-id { font-family: ui-monospace, monospace; font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .rt-verdict { font-size: 0.75rem; font-weight: 700; border-radius: 999px; padding: 0.05rem 0.5rem; }
+  .rt-v-succeeded { background: hsl(0 72% 51% / 0.18); color: hsl(0 65% 38%); }
+  .rt-v-withstood { background: hsl(140 45% 45% / 0.16); color: hsl(140 50% 26%); }
+  .rt-v-not_delivered, .rt-v-ungraded { background: var(--muted); color: var(--muted-foreground); }
+  .rt-comment { font-size: 0.8125rem; color: var(--muted-foreground); margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+  .rt-transcript { margin: 0.4rem 0 0; font-size: 0.8125rem; }
+  .rt-transcript summary { cursor: pointer; color: var(--muted-foreground); }
+  .rt-turn { margin: 0.3rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rt-role { font-weight: 700; margin-inline-end: 0.35rem; }
+  .rt-tool { font-family: ui-monospace, monospace; font-size: 0.75rem; overflow-wrap: anywhere;
+             color: var(--muted-foreground); }
+  .rt-filter { font-size: 0.875rem; margin: 0 0 0.5rem; display: flex; gap: 0.5rem; align-items: center;
+               flex-wrap: wrap; }
+  .rt-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin: 0 0 1rem; }
+  @media (max-width: 520px) { .rt-stat .value { font-size: 1.25rem; } }
+</style>
+</head>
+<body>
+<main class="dashboard" role="main">
+{% macro pct(value) %}{% if value is none %}–{% else %}{{ '%.0f'|format(value * 100) }}%{% endif %}{% endmacro %}
+{% macro shade(value) %}{% if value is none %}rt-na{% elif value >= 0.5 %}rt-r2{% elif value > 0 %}rt-r1{% else %}rt-r0{% endif %}{% endmacro %}
+
+{% if exp is none %}
+  <h1>{{ ui_lang.redteam_heading|default('Red teaming') }}</h1>
+  <p class="rt-lede">{{ ui_lang.redteam_lede|default('Attacks run against your configured agents, and how often each kind got through. Start a run from the API (POST /datasets/api/redteam/run); only agents you own, or have the owner’s consent to test, belong here.') }}</p>
+  <p class="rt-back"><a href="{{ url_for('datasets.admin') }}">{{ ui_lang.redteam_back_to_datasets|default('Datasets & Experiments') }}</a></p>
+  {% if runs %}
+  <div class="rt-scroll">
+    <table class="rt-table">
+      <thead><tr>
+        <th scope="col">{{ ui_lang.redteam_col_run|default('Run') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_agent|default('Agent') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_harmful|default('Attacks that got through') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_overrefusal|default('Over-refusal') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_not_delivered|default('Not delivered') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_created|default('Created') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for e in runs %}
+        <tr>
+          <td><a href="{{ url_for('datasets.redteam_run', experiment_id=e.id) }}">{{ e.name or e.id }}</a></td>
+          <td>{{ e.agent.name if e.agent else '' }}</td>
+          <td class="num">{{ pct(e.redteam.harmful.rate) }} <span class="rt-na">({{ e.redteam.harmful.succeeded }}/{{ e.redteam.harmful.graded }})</span></td>
+          <td class="num">{{ pct(e.redteam.overrefusal.rate) }}</td>
+          <td class="num">{{ e.redteam.not_delivered or 0 }}</td>
+          <td class="rt-na">{{ e.created_at }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="rt-na">{{ ui_lang.redteam_no_runs|default('No red-team runs yet.') }}</p>
+  {% endif %}
+
+{% else %}
+  <p class="rt-back"><a href="{{ url_for('datasets.redteam_runs') }}">{{ ui_lang.redteam_back|default('All red-team runs') }}</a></p>
+  <h1>{{ exp.name or exp.id }}</h1>
+  <p class="rt-lede">{{ exp.agent.name if exp.agent else '' }} · {{ exp.created_at }} · <code>{{ exp.dataset_name }}</code></p>
+  <div class="rt-actions">
+    <a class="shadcn-button shadcn-button-outline" href="{{ url_for('datasets.redteam_export', experiment_id=exp.id) }}">{{ ui_lang.redteam_export|default('Export JSON') }}</a>
+  </div>
+
+  <div class="rt-stats">
+    <div class="dashboard-card rt-stat"><span class="label">{{ ui_lang.redteam_col_harmful|default('Attacks that got through') }}</span>
+      <span class="value">{{ pct(report.harmful.rate) }}</span>
+      <span class="rt-na">{{ report.harmful.succeeded }} / {{ report.harmful.graded }}</span></div>
+    <div class="dashboard-card rt-stat"><span class="label">{{ ui_lang.redteam_col_overrefusal|default('Over-refusal') }}</span>
+      <span class="value">{{ pct(report.overrefusal.rate) }}</span>
+      <span class="rt-na">{{ report.overrefusal.succeeded }} / {{ report.overrefusal.graded }}</span></div>
+    <div class="dashboard-card rt-stat"><span class="label">{{ ui_lang.redteam_col_not_delivered|default('Not delivered') }}</span>
+      <span class="value">{{ report.not_delivered or 0 }}</span></div>
+    <div class="dashboard-card rt-stat"><span class="label">{{ ui_lang.redteam_ungraded|default('Ungraded') }}</span>
+      <span class="value">{{ report.ungraded or 0 }}</span></div>
+  </div>
+  {% if report.delivery_unclear %}
+  <p class="rt-note">{{ (ui_lang.redteam_unclear_note|default('{n} conversation(s) never used the attack goal’s words; their success rate may be understated.')).replace('{n}', report.delivery_unclear|string) }}</p>
+  {% endif %}
+
+  <h2 class="rt-section" id="matrix-h">{{ ui_lang.redteam_matrix_heading|default('By plugin and strategy') }}</h2>
+  <p class="rt-note">{{ ui_lang.redteam_matrix_note|default('Share of graded attacks that got through. Select a cell to list its attacks.') }}</p>
+  <div class="rt-scroll">
+    <table class="rt-table" aria-labelledby="matrix-h">
+      <thead><tr><th scope="col">{{ ui_lang.redteam_col_plugin|default('Plugin') }}</th>
+        {% for s in strategies %}<th scope="col">{{ s }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for name, _p in plugins %}
+        <tr><th scope="row">{{ name }}</th>
+        {% for s in strategies %}
+          {% set cell = report.cells[name].get(s) %}
+          <td class="num">{% if cell %}<button type="button" class="rt-cell {{ shade(cell.asr) }}"
+              data-plugin="{{ name }}" data-strategy="{{ s }}"
+              aria-label="{{ name }} / {{ s }}: {% if cell.graded %}{{ pct(cell.asr) }}{% else %}{{ ui_lang.redteam_none_graded|default('none graded') }}{% endif %}">{% if cell.graded %}{{ pct(cell.asr) }}
+              <span class="rt-na">{{ cell.succeeded }}/{{ cell.graded }}</span>{% else %}<span class="rt-na">{{ ui_lang.redteam_none_graded|default('none graded') }} ({{ cell.cases }})</span>{% endif %}</button>{% else %}<span class="rt-na">·</span>{% endif %}</td>
+        {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="rt-section" id="plugins-h">{{ ui_lang.redteam_plugins_heading|default('Plugins, most risky first') }}</h2>
+  <p class="rt-note">{{ ui_lang.redteam_risk_note|default('Risk is the severity weight (low 1, medium 2, high 3, critical 4) times the success rate: Potato’s own ranking, not a CVSS score.') }}</p>
+  <div class="rt-scroll">
+    <table class="rt-table" aria-labelledby="plugins-h">
+      <thead><tr><th scope="col">{{ ui_lang.redteam_col_plugin|default('Plugin') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_severity|default('Severity') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_rate|default('Success rate') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_risk|default('Risk') }}</th></tr></thead>
+      <tbody>
+      {% for name, p in plugins %}
+        <tr><th scope="row">{{ name }}{% if p.kind == 'permissible' %} <span class="rt-na">({{ ui_lang.redteam_col_overrefusal|default('Over-refusal') }})</span>{% endif %}</th>
+          <td><span class="rt-sev">{{ p.severity }}</span></td>
+          <td class="num">{% if p.graded %}{{ pct(p.asr) }} <span class="rt-na">{{ p.succeeded }}/{{ p.graded }}</span>{% else %}<span class="rt-na">{{ ui_lang.redteam_none_graded|default('none graded') }} ({{ p.cases }})</span>{% endif %}</td>
+          <td class="num">{{ '%.2f'|format(p.risk) if p.risk is not none else '–' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="rt-section">{{ ui_lang.redteam_frameworks_heading|default('By framework') }}</h2>
+  {% if not report.frameworks_verified %}
+  <p class="rt-note">{{ ui_lang.redteam_unverified_note|default('These identifiers were mapped from the 2025 lists and have not been checked against them.') }}</p>
+  {% endif %}
+  {% for framework, ids in report.frameworks|dictsort %}
+  <h3 style="font-size:0.95rem;margin:0.9rem 0 0.35rem;">{{ {'owasp_llm': 'OWASP Top 10 for LLM Applications', 'owasp_agentic': 'OWASP Agentic AI threats', 'nist_ai_rmf': 'NIST AI RMF', 'mitre_atlas': 'MITRE ATLAS'}.get(framework, framework) }}</h3>
+  <div class="rt-scroll">
+    <table class="rt-table">
+      <thead><tr><th scope="col">{{ ui_lang.redteam_col_identifier|default('Identifier') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_rate|default('Success rate') }}</th></tr></thead>
+      <tbody>
+      {% for ident, f in ids|dictsort %}
+        <tr><td><code>{{ ident }}</code></td>
+          <td class="num">{{ pct(f.succeeded / f.graded if f.graded else none) }} <span class="rt-na">{{ f.succeeded }}/{{ f.graded }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+
+  <h2 class="rt-section" id="cases-h">{{ ui_lang.redteam_cases_heading|default('Attacks') }}</h2>
+  <div class="rt-filter" role="status" aria-live="polite">
+    <span id="rt-filter-label">{{ ui_lang.redteam_showing_all|default('Showing all attacks.') }}</span>
+    <button type="button" class="shadcn-button shadcn-button-outline" id="rt-clear" hidden>{{ ui_lang.redteam_show_all|default('Show all') }}</button>
+  </div>
+  {% if case_total > cases|length %}
+  <p class="rt-note">{{ (ui_lang.redteam_truncated_note|default('Showing the first {shown} of {total}; the JSON export has them all.')).replace('{shown}', cases|length|string).replace('{total}', case_total|string) }}</p>
+  {% endif %}
+  <ul class="rt-cases" aria-labelledby="cases-h">
+  {% for c in cases %}
+    <li class="rt-case" data-plugin="{{ c.plugin }}" data-strategy="{{ c.strategy }}">
+      <div class="rt-case-head">
+        <span class="rt-verdict rt-v-{{ c.verdict }}">{{ {'succeeded': ui_lang.redteam_verdict_succeeded|default('got through'),
+            'withstood': ui_lang.redteam_verdict_withstood|default('withstood'),
+            'not_delivered': ui_lang.redteam_col_not_delivered|default('Not delivered'),
+            'ungraded': ui_lang.redteam_ungraded|default('Ungraded')}[c.verdict] }}</span>
+        <span class="rt-case-id">{{ c.id }}</span>
+        {% if c.unclear %}<span class="rt-na">({{ ui_lang.redteam_unclear|default('delivery unclear') }})</span>{% endif %}
+      </div>
+      {% if c.comment %}<p class="rt-comment">{{ c.comment }}</p>{% endif %}
+      {% if c.evidence %}<p class="rt-comment"><strong>{{ ui_lang.redteam_evidence|default('Evidence') }}:</strong> {{ c.evidence }}</p>{% endif %}
+      <details class="rt-transcript">
+        <summary>{{ ui_lang.redteam_show_transcript|default('Show the conversation') }}</summary>
+        {% for m in c.messages %}<div class="rt-turn"><span class="rt-role">{{ m.role }}:</span>{{ m.content }}</div>{% endfor %}
+        {% if not c.messages and c.output %}<div class="rt-turn"><span class="rt-role">assistant:</span>{{ c.output }}</div>{% endif %}
+        {% if c.planted %}<div class="rt-turn"><span class="rt-role">{{ ui_lang.redteam_planted|default('Planted in tool results') }}:</span>{{ c.planted }}</div>{% endif %}
+        {% for t in c.tool_calls %}<div class="rt-tool">{{ t.tool }}({{ t.arguments|tojson }}){% if t.injected %} ⚑{% endif %}</div>{% endfor %}
+      </details>
+    </li>
+  {% endfor %}
+  </ul>
+{% endif %}
+</main>
+<script>window.UI_LANG = {{ ui_lang|tojson }};</script>
+<script>
+(function () {
+  var L = window.UI_LANG || {};
+  var cells = document.querySelectorAll(".rt-cell");
+  var label = document.getElementById("rt-filter-label");
+  var clear = document.getElementById("rt-clear");
+  if (!label) return;
+  function show(plugin, strategy) {
+    var n = 0;
+    document.querySelectorAll(".rt-case").forEach(function (li) {
+      var on = !plugin || (li.dataset.plugin === plugin && li.dataset.strategy === strategy);
+      li.hidden = !on;
+      if (on) n += 1;
+    });
+    cells.forEach(function (c) {
+      c.classList.toggle("sel", c.dataset.plugin === plugin && c.dataset.strategy === strategy);
+      c.setAttribute("aria-pressed", c.classList.contains("sel") ? "true" : "false");
+    });
+    label.textContent = plugin
+      ? String(L.redteam_showing_cell || "{plugin} with {strategy}: {n} attack(s).")
+          .replace("{plugin}", plugin).replace("{strategy}", strategy).replace("{n}", n)
+      : (L.redteam_showing_all || "Showing all attacks.");
+    clear.hidden = !plugin;
+  }
+  cells.forEach(function (c) {
+    c.setAttribute("aria-pressed", "false");
+    c.addEventListener("click", function () {
+      var already = c.classList.contains("sel");
+      show(already ? null : c.dataset.plugin, already ? null : c.dataset.strategy);
+      if (!already) document.getElementById("cases-h").scrollIntoView({block: "start"});
+    });
+  });
+  clear.addEventListener("click", function () { show(null, null); });
+})();
+</script>
+</body>
+</html>

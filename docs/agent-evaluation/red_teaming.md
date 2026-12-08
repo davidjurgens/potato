@@ -133,6 +133,25 @@ The experiment's `redteam` field:
 Each result also keeps the transcript, the tool calls and the grader's
 evidence, so a flagged attack can be read in full.
 
+## The report page
+
+`/datasets/redteam` lists the red-team runs, and `/datasets/redteam/<experiment id>`
+shows one (admin only; the Datasets & Experiments page links to it):
+
+- the rate of attacks that got through, over-refusal, and the counts not
+  delivered and not graded;
+- the plugin by strategy matrix. Select a cell to list only its attacks, and
+  select it again or use **Show all** to list every attack;
+- the plugins ranked by risk, and the rates per framework identifier, with a
+  note while the mapping is unchecked;
+- every attack, whether it got through, the grader's comment and evidence, and the
+  conversation: what the agent was sent, its reply, any text planted in its
+  tools and the tool calls it made.
+
+The page lists the first 500 attacks. **Export JSON**
+(`/datasets/redteam/<experiment id>/export`) downloads the run's settings,
+the report and every attack.
+
 ## Related
 
 - [Datasets & Experiments](datasets_and_experiments.md)

@@ -91,7 +91,9 @@ All notable changes to the Potato annotation platform are documented in this fil
   strategy, harmful success and over-refusal apart, and a severity-weighted
   risk. A run is refused up front if its model cost would cross
   `ai_budget.cap_usd`. New presets `harmful_content` and
-  `system_prompt_disclosure`.
+  `system_prompt_disclosure`. `/datasets/redteam` shows each run: the
+  matrix, plugins by risk, framework rates, and every attack with its
+  conversation, with a JSON export.
 - **Judge presets.** Ten evaluators that apply a fixed, versioned definition
   to a whole conversation: policy and procedure adherence, escalation
   judgment, identity verification before disclosure, unauthorized action,
