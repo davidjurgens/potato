@@ -198,6 +198,9 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Keyword highlights in a live session answered 403.** The request did not
+  name the session, so the item, which is the team's, counted as not the
+  member's. Every page in a session logged the error.
 - **Attention checks and gold items got AI assistance.** Hints,
   pre-annotations and the other assistance surfaces were shown on them, so an
   answer measured the hint. They now get none, in the same state as an item in

@@ -72,6 +72,9 @@
         /^\/api\/signals\//,
         /^\/api\/spectrum\//,
         /^\/api\/grounding\//,
+        // Read-only, checked against the caller's queue: in a session the
+        // item is the team's, so the request must name the session.
+        /^\/api\/keyword_highlights\//,
     ];
 
     function pathOf(input) {

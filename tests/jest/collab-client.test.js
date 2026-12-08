@@ -67,6 +67,12 @@ describe('routing', () => {
         expect(sent).toEqual(['RED', 'RED', undefined]);
     });
 
+    test('keyword highlights carry the session: the item is the team\'s, not the member\'s', async () => {
+        await window.fetch('/api/keyword_highlights/c1');
+        const last = fetchCalls[fetchCalls.length - 1];
+        expect(last.init.headers.get('X-Potato-Collab')).toBe('RED');
+    });
+
     test('another origin never gets the header', () => {
         expect(client.isOwnedPath(client.pathOf('https://example.org/api/spans/c1'))).toBe(false);
     });
