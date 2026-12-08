@@ -59,20 +59,36 @@ def _safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("._") or "item"
 
 
+#: The user id adjudicated masks are exported under; no real user is called this.
+ADJUDICATED = "__adjudicated__"
+
+
+def _parse(value):
+    if isinstance(value, dict) and "_data" in value:
+        value = value["_data"]
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    return value if isinstance(value, dict) and "masks" in value else None
+
+
 def _records(context, scheme):
-    """(record, item, annotation dict) for every stored answer on ``scheme``."""
+    """(record, item, annotation dict) for every stored answer on ``scheme``,
+    then every adjudicated decision on it (user id ``ADJUDICATED``)."""
     for record in context.annotations:
-        value = (record.get("labels") or {}).get(scheme.get("name"))
-        if isinstance(value, dict) and "_data" in value:
-            value = value["_data"]
-        if isinstance(value, str):
-            try:
-                value = json.loads(value)
-            except ValueError:
-                continue
-        if not isinstance(value, dict) or "masks" not in value:
+        value = _parse((record.get("labels") or {}).get(scheme.get("name")))
+        if value is None:
             continue
         yield record, context.items.get(str(record.get("instance_id"))) or {}, value
+    from potato.export.adjudication_exporter import _load_decisions
+    for decision in _load_decisions(context) if context.config.get("adjudication") else []:
+        value = _parse((decision.get("label_decisions") or {}).get(scheme.get("name")))
+        if value is None:
+            continue
+        iid = str(decision.get("instance_id", ""))
+        yield {"user_id": ADJUDICATED, "instance_id": iid}, context.items.get(iid) or {}, value
 
 
 def _open(context, scheme, item, annotation):
@@ -99,7 +115,8 @@ class _VolumeExporter(BaseExporter):
         return True, ""
 
     def _base(self, output_path, record):
-        folder = os.path.join(output_path, _safe(record.get("user_id")))
+        user = record.get("user_id")
+        folder = os.path.join(output_path, "adjudicated" if user == ADJUDICATED else _safe(user))
         os.makedirs(folder, exist_ok=True)
         return folder
 
@@ -198,7 +215,8 @@ class BidsDsegExporter(_VolumeExporter):
         files.append(description)
         schemes = _volume_schemes(context)
         raters = sorted({str(record.get("user_id")) for scheme in schemes
-                         for record, _item, _annotation in _records(context, scheme)})
+                         for record, _item, _annotation in _records(context, scheme)}
+                        - {ADJUDICATED})
         rater_number = {user: n for n, user in enumerate(raters, start=1)}
         if any((scheme.get("bids_desc") or "rater") == "rater" for scheme in schemes) and raters:
             table_path = os.path.join(output_path, "raters.tsv")
@@ -231,7 +249,9 @@ class BidsDsegExporter(_VolumeExporter):
                 subject = _bids_label(item.get(subject_field) if subject_field else instance)
                 session_field = scheme.get("bids_session_field")
                 session = _bids_label(item.get(session_field) or "") if session_field else ""
-                if (scheme.get("bids_desc") or "rater") == "user_id":
+                if record.get("user_id") == ADJUDICATED:
+                    desc = "adjudicated"
+                elif (scheme.get("bids_desc") or "rater") == "user_id":
                     desc = _bids_label(record.get("user_id")) or "anonymous"
                 else:
                     desc = f"rater{rater_number[str(record.get('user_id'))]}"
@@ -266,8 +286,10 @@ class BidsDsegExporter(_VolumeExporter):
                 source = item.get(scheme.get("source_field") or "volume") or annotation.get("volume")
                 with open(sidecar, "w", encoding="utf-8") as fh:
                     json.dump({"Manual": True, "Sources": [str(source)],
+                               # desc, not the user id: raters.tsv is the
+                               # only file that names anyone.
                                "Description": f"Potato item {instance}, schema {scheme['name']}, "
-                                              f"annotator {record.get('user_id')}"}, fh, indent=2)
+                                              f"{desc}"}, fh, indent=2)
                 files += [image, tsv, sidecar]
                 n_items += 1
         return ExportResult(success=True, format_name=self.format_name, files_written=files,

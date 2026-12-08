@@ -389,6 +389,8 @@ FRONTEND_ASSET_MARKERS: dict[str, tuple[str, ...]] = {
     "spatial_annotation": ("pointcloud-annotation-container",),
     # 3D medical volumes (DICOM, NIfTI).
     "volume_annotation": ("volume-annotation-container",),
+    # NiiVue, the 3D engine: only for schemes that opt in (engine: niivue).
+    "niivue": ('data-vol-engine="niivue"',),
     # Depth maps. A display type rather than a schema, so the marker comes from
     # the display's own wrapper.
     "depth_map": ("depth-display",),

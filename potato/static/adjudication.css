@@ -1576,3 +1576,16 @@
         transition: none;
     }
 }
+
+/* Volume decisions: the viewer, started from a reader or a consensus. */
+.adj-volume-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs, 0.25rem) var(--space-md, 1rem);
+  margin-bottom: var(--space-sm, 0.5rem);
+  font-size: var(--text-dense, 0.875rem);
+}
+.adj-volume-readers { display: inline-flex; flex-wrap: wrap; gap: var(--space-sm, 0.5rem); }
+.adj-volume-reader { border-left: 4px solid var(--adj-reader-color, #f59e0b); padding-left: 0.35rem; }
+.adj-volume-status { min-height: 1.2em; font-size: var(--text-dense, 0.875rem); color: var(--muted-foreground); }

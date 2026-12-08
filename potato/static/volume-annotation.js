@@ -126,6 +126,7 @@
                 await this._prefill();
             }
             this._setupSequences();
+            if (this.config.engine === 'niivue') this._initNiivue();
             this._selectLabel(this.label);
             this._selectTool('navigate');
             this._refreshAll();
@@ -182,6 +183,8 @@
         }
 
         _volumePath() {
+            // The adjudication page has no item record; it names the volume.
+            if (this.config.volumePath) return String(this.config.volumePath);
             const value = this._record()[this.config.sourceField || 'volume'];
             return typeof value === 'string' && value.trim() ? value.trim() : null;
         }
@@ -230,8 +233,107 @@
                 if (w) {
                     this.window = {center: w.center, width: w.width};
                     this._refreshImages();
+                    this._niivueWindow();
                 }
             });
+        }
+
+        // -- the 3D panel (engine: niivue) -----------------------------------
+
+        /**
+         * NiiVue renders the volume (sent as canonical NIfTI by the server)
+         * and the current masks (built here as a label volume on the same
+         * affine) in 3D or as three planes. Display only: painting stays in
+         * the slice views, which own the stored masks. Without WebGL 2 or
+         * the bundle, the panel says so and the slice views work as usual.
+         */
+        async _initNiivue() {
+            const panel = this.container.querySelector('.vol-3d');
+            if (!panel) return;
+            const status = panel.querySelector('.vol-3d-status');
+            const say = (text, kind) => {
+                status.textContent = text || '';
+                if (kind) status.dataset.kind = kind; else delete status.dataset.kind;
+            };
+            const gl2 = (() => {
+                try { return !!document.createElement('canvas').getContext('webgl2'); }
+                catch (err) { return false; }
+            })();
+            if (!root.niivue || !gl2) {
+                panel.dataset.state = 'unavailable';
+                say(!root.niivue ? 'The 3D view could not load its viewer; the slice views work as usual.'
+                    : 'The 3D view needs WebGL 2, which this browser does not offer; the slice '
+                      + 'views work as usual.', 'error');
+                return;
+            }
+            try {
+                say('Loading the 3D view…');
+                const nv = new root.niivue.Niivue({backColor: [0, 0, 0, 1], show3Dcrosshair: true,
+                                                   dragAndDropEnabled: false, isColorbar: false});
+                await nv.attachToCanvas(panel.querySelector('.vol-3d-canvas'));
+                if (nv.setRadiologicalConvention) nv.setRadiologicalConvention(true);
+                await nv.loadVolumes([{url: this._url({format: 'nii'}, this.path), name: 'volume.nii.gz'}]);
+                this.nv = nv;
+                this._niivueWindow();
+                const mode = panel.querySelector('.vol-3d-mode');
+                const apply = () => nv.setSliceType(mode.value === 'multiplanar'
+                    ? nv.sliceTypeMultiplanar : nv.sliceTypeRender);
+                mode.addEventListener('change', apply);
+                apply();
+                await this._niivueLabels();
+                panel.dataset.state = 'ready';
+                say('');
+            } catch (err) {
+                panel.dataset.state = 'failed';
+                say(`The 3D view failed to load (${err.message}); the slice views work as usual.`, 'error');
+            }
+        }
+
+        _niivueWindow() {
+            if (!this.nv || !this.nv.volumes.length) return;
+            const v = this.nv.volumes[0];
+            v.cal_min = this.window.center - this.window.width / 2;
+            v.cal_max = this.window.center + this.window.width / 2;
+            this.nv.updateGLVolume();
+        }
+
+        _scheduleNiivue() {
+            if (!this.nv) return;
+            clearTimeout(this._nvTimer);
+            this._nvTimer = setTimeout(() => this._niivueLabels(), 400);
+        }
+
+        /** The visible labels as one uint16 NIfTI on the volume's grid, each
+         * label its value, replacing the previous overlay. */
+        async _niivueLabels() {
+            const nv = this.nv;
+            if (!nv || !root.niivue.NVImage) return;
+            const plane = this.nI * this.nJ;
+            const data = new Uint16Array(plane * this.nK);
+            const shown = this.labels.filter(l => !this.hidden.has(l.name));
+            for (const label of shown) {
+                const map = this.masks[label.name];
+                if (!map) continue;
+                for (const [k, slice] of map) {
+                    const base = k * plane;
+                    for (let n = 0; n < plane; n++) if (slice[n]) data[base + n] = label.value || 1;
+                }
+            }
+            const buffer = niftiBytes(data, [this.nI, this.nJ, this.nK], [this.dI, this.dJ, this.dK],
+                                      this.affine);
+            const image = await root.niivue.NVImage.loadFromUrl({url: 'labels.nii', name: 'labels.nii',
+                                                                 buffer});
+            const sorted = [...shown].sort((a, b) => (a.value || 1) - (b.value || 1));
+            const rgb = sorted.map(l => hexToRgb(l.color));
+            image.setColormapLabel({R: [0, ...rgb.map(c => c[0])], G: [0, ...rgb.map(c => c[1])],
+                                    B: [0, ...rgb.map(c => c[2])], A: [0, ...rgb.map(() => 255)],
+                                    I: [0, ...sorted.map(l => l.value || 1)],
+                                    labels: ['', ...sorted.map(l => l.name)]});
+            image.opacity = this.opacity;
+            if (this._nvLabels) nv.removeVolume(this._nvLabels);
+            nv.addVolume(image);
+            this._nvLabels = image;
+            nv.updateGLVolume();
         }
 
         // -- sequences (T1, FLAIR, ...) on one grid -------------------------
@@ -329,6 +431,7 @@
                 opacity.addEventListener('input', () => {
                     this.opacity = Number(opacity.value) || 0.45;
                     this._refreshOverlays();
+                    this._scheduleNiivue();
                 });
             }
             const outline = this.container.querySelector('.vol-outline-input');
@@ -360,6 +463,7 @@
                 b.setAttribute('aria-pressed', this.hidden.has(name) ? 'false' : 'true');
             });
             this._refreshOverlays();
+            this._scheduleNiivue();
         }
 
         _selectTool(tool) {
@@ -1119,9 +1223,9 @@
             const [cols, rows] = this._dims(view.axis);
             const index = this._index(view.axis);
             const key = [index, this._maskVersion, this.opacity, this.outline,
-                         [...this.hidden].join('\u0001')].join('|');
+                         [...this.hidden].join('\u0001'), this._layersVersion || 0,
+                         [...(this.layerShown || [])].join('\u0001'), !!this.heat].join('|');
             if (view.maskKey === key) return view.maskCanvas;
-            const nI = this.nI, nJ = this.nJ, nK = this.nK;
             const image = new ImageData(cols, rows);
             const alpha = Math.round(255 * this.opacity);
             const cell = new Uint8Array(cols * rows);
@@ -1131,28 +1235,7 @@
                 const map = this.masks[label.name];
                 if (!map || !map.size) continue;
                 cell.fill(0);
-                let found = false;
-                if (view.axis === 'axial') {
-                    const plane = map.get(index);
-                    if (!plane) continue;
-                    for (let r = 0; r < rows; r++) {
-                        const base = (nJ - 1 - r) * nI;
-                        for (let c = 0; c < cols; c++) {
-                            if (plane[base + nI - 1 - c]) { cell[r * cols + c] = 1; found = true; }
-                        }
-                    }
-                } else {
-                    for (let r = 0; r < rows; r++) {
-                        const plane = map.get(nK - 1 - r);
-                        if (!plane) continue;
-                        for (let c = 0; c < cols; c++) {
-                            const at = view.axis === 'coronal' ? index * nI + (nI - 1 - c)
-                                                              : (nJ - 1 - c) * nI + index;
-                            if (plane[at]) { cell[r * cols + c] = 1; found = true; }
-                        }
-                    }
-                }
-                if (!found) continue;
+                if (!this._sliceInto(cell, map, view.axis, index, cols, rows)) continue;
                 const [red, green, blue] = hexToRgb(label.color);
                 for (let r = 0; r < rows; r++) {
                     for (let c = 0; c < cols; c++) {
@@ -1167,12 +1250,130 @@
                     }
                 }
             }
+            if (this.layers && this.layers.length) {
+                any = this._drawLayers(image, view.axis, index, cols, rows) || any;
+            }
             const canvas = view.maskCanvas || (view.maskCanvas = document.createElement('canvas'));
             canvas.width = cols; canvas.height = rows;
             canvas.getContext('2d').putImageData(image, 0, 0);
             view.maskKey = key;
             view.maskAny = any;
             return canvas;
+        }
+
+        /** Mark in ``cell`` (cols x rows, screen order) the voxels of one
+         * label's ``map`` on a view's slice. Returns whether any were set. */
+        _sliceInto(cell, map, axis, index, cols, rows) {
+            const nI = this.nI, nJ = this.nJ, nK = this.nK;
+            let found = false;
+            if (axis === 'axial') {
+                const plane = map.get(index);
+                if (!plane) return false;
+                for (let r = 0; r < rows; r++) {
+                    const base = (nJ - 1 - r) * nI;
+                    for (let c = 0; c < cols; c++) {
+                        if (plane[base + nI - 1 - c]) { cell[r * cols + c] = 1; found = true; }
+                    }
+                }
+                return found;
+            }
+            for (let r = 0; r < rows; r++) {
+                const plane = map.get(nK - 1 - r);
+                if (!plane) continue;
+                for (let c = 0; c < cols; c++) {
+                    const at = axis === 'coronal' ? index * nI + (nI - 1 - c) : (nJ - 1 - c) * nI + index;
+                    if (plane[at]) { cell[r * cols + c] = 1; found = true; }
+                }
+            }
+            return found;
+        }
+
+        // -- reader layers (adjudication) -------------------------------------
+
+        /**
+         * Other people's masks, shown under the editable ones: each reader's
+         * outline in their own colour, and a disagreement heat map (voxels
+         * some readers labelled and others did not, warmer where they split
+         * more evenly). Display only: they are never saved.
+         * ``layers`` is ``[{name, color, masks: {label: {k: rle}}}]``.
+         */
+        setLayers(layers) {
+            const size = this.nI * this.nJ;
+            this.layers = (layers || []).map(layer => {
+                const maps = {};
+                for (const [label, slices] of Object.entries(layer.masks || {})) {
+                    const map = maps[label] = new Map();
+                    for (const [k, counts] of Object.entries(slices || {})) {
+                        map.set(Number(k), rleDecode(counts, size));
+                    }
+                }
+                return {name: layer.name, color: layer.color, maps};
+            });
+            this.layerShown = new Set(this.layers.map(l => l.name));
+            this._layersVersion = (this._layersVersion || 0) + 1;
+            this._refreshOverlays();
+        }
+
+        showLayer(name, shown) {
+            if (!this.layerShown) return;
+            if (shown) this.layerShown.add(name); else this.layerShown.delete(name);
+            this._refreshOverlays();
+        }
+
+        showHeat(shown) {
+            this.heat = !!shown;
+            this._refreshOverlays();
+        }
+
+        _drawLayers(image, axis, index, cols, rows) {
+            let any = false;
+            const counts = this.heat ? new Uint8Array(cols * rows) : null;
+            const cell = new Uint8Array(cols * rows);
+            for (const layer of this.layers) {
+                cell.fill(0);
+                let found = false;
+                for (const map of Object.values(layer.maps)) {
+                    found = this._sliceInto(cell, map, axis, index, cols, rows) || found;
+                }
+                if (!found) continue;
+                if (counts) for (let n = 0; n < cell.length; n++) counts[n] += cell[n];
+                if (!this.layerShown.has(layer.name)) continue;
+                const [red, green, blue] = hexToRgb(layer.color);
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const n = r * cols + c;
+                        if (!cell[n]) continue;
+                        if (c > 0 && r > 0 && c < cols - 1 && r < rows - 1
+                            && cell[n - 1] && cell[n + 1] && cell[n - cols] && cell[n + cols]) continue;
+                        const p = n * 4;
+                        image.data[p] = red; image.data[p + 1] = green; image.data[p + 2] = blue;
+                        image.data[p + 3] = 255;
+                        any = true;
+                    }
+                }
+            }
+            if (counts) {
+                const total = this.layers.length;
+                for (let n = 0; n < counts.length; n++) {
+                    const k = counts[n];
+                    if (!k || k === total) continue;          // all agree: not a disagreement
+                    const split = 1 - Math.abs(2 * k / total - 1);    // 1 at an even split
+                    const p = n * 4;
+                    image.data[p] = 255; image.data[p + 1] = Math.round(220 * (1 - split));
+                    image.data[p + 2] = 0; image.data[p + 3] = 90 + Math.round(120 * split);
+                    any = true;
+                }
+            }
+            return any;
+        }
+
+        /** Replace the editable masks (the adjudicator's starting point). */
+        loadMasks(masks) {
+            this._snapshot();
+            this.masks = {};
+            this._loadMasks(masks || {});
+            this._refreshOverlays();
+            this._save();
         }
 
         _drawOverlay(view) {
@@ -1551,6 +1752,7 @@
         }
 
         _save() {
+            this._scheduleNiivue();
             if (!this.input || this.readOnly) return;
             this.input.value = JSON.stringify(this.serialize());
             this.input.setAttribute('data-modified', 'true');
@@ -1558,6 +1760,32 @@
                 this.input.dispatchEvent(new Event('change', {bubbles: true}));
             }
         }
+    }
+
+    /**
+     * A NIfTI-1 file (uint16, little-endian) for ``data`` in i-fastest order,
+     * with ``affine`` (canonical voxel -> RAS mm) as its sform: the 3D view's
+     * label overlay, built in the browser from the masks being edited.
+     */
+    function niftiBytes(data, dims, spacing, affine) {
+        const buffer = new ArrayBuffer(352 + data.byteLength);
+        const view = new DataView(buffer);
+        view.setInt32(0, 348, true);
+        [3, dims[0], dims[1], dims[2], 1, 1, 1, 1].forEach((v, n) => view.setInt16(40 + 2 * n, v, true));
+        view.setInt16(70, 512, true);             // datatype: uint16
+        view.setInt16(72, 16, true);              // bitpix
+        [1, spacing[0], spacing[1], spacing[2], 0, 0, 0, 0]
+            .forEach((v, n) => view.setFloat32(76 + 4 * n, v, true));
+        view.setFloat32(108, 352, true);          // vox_offset
+        view.setFloat32(112, 1, true);            // scl_slope
+        view.setInt16(254, 1, true);              // sform_code: scanner
+        const a = affine || [[spacing[0], 0, 0, 0], [0, spacing[1], 0, 0], [0, 0, spacing[2], 0]];
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 4; c++) view.setFloat32(280 + 16 * r + 4 * c, a[r][c], true);
+        }
+        [0x6e, 0x2b, 0x31, 0].forEach((v, n) => view.setUint8(344 + n, v));   // "n+1\0"
+        new Uint16Array(buffer, 352).set(data);
+        return buffer;
     }
 
     /** Why two volumes' grids differ, or '' when one mask fits both. */
@@ -1594,6 +1822,7 @@
     root.VolumeAnnotationManager = VolumeAnnotationManager;
     root.VolumeAnnotationRLE = {encode: rleEncode, decode: rleDecode};
     root.VolumeAnnotationGrid = {sameGrid};
+    root.VolumeAnnotationNifti = {niftiBytes};
     VolumeAnnotationManager.newShapeId = newShapeId;
 
     // Live collaborative sessions (collab.js): a teammate's saved answer is

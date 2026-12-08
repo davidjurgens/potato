@@ -166,3 +166,18 @@
   border: 1px solid var(--border);
   padding: 0 0.3em;
 }
+
+/* The 3D panel (engine: niivue). Black, like the slice stages. */
+.vol-3d { margin-top: var(--space-md); }
+.vol-3d-stage {
+  position: relative;
+  background: #000;
+  border-radius: var(--radius);
+  overflow: hidden;
+  height: min(60vh, 420px);
+}
+.vol-3d-canvas { width: 100%; height: 100%; display: block; }
+.vol-3d[data-state="unavailable"] .vol-3d-stage,
+.vol-3d[data-state="failed"] .vol-3d-stage { display: none; }
+.vol-3d-status { min-height: 1.2em; font-size: var(--text-dense); color: var(--muted-foreground); }
+.vol-3d-status[data-kind="error"] { color: var(--destructive-text); }

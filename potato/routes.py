@@ -13148,6 +13148,10 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/adjudicate/api/skip/<instance_id>", "adjudicate_api_skip", adjudicate_api_skip, methods=["POST"])
     app.add_url_rule("/adjudicate/api/next", "adjudicate_api_next", adjudicate_api_next, methods=["GET"])
     app.add_url_rule("/adjudicate/api/similar/<instance_id>", "adjudicate_api_similar", adjudicate_api_similar, methods=["GET"])
+    app.add_url_rule("/adjudicate/api/volume_consensus", "adjudicate_api_volume_consensus",
+                     adjudicate_api_volume_consensus, methods=["POST"])
+    app.add_url_rule("/adjudicate/api/volume_viewer", "adjudicate_api_volume_viewer",
+                     adjudicate_api_volume_viewer, methods=["GET"])
     app.add_url_rule("/admin/api/adjudication", "admin_api_adjudication", admin_api_adjudication, methods=["GET"])
 
     # BWS scoring admin API routes
@@ -13723,6 +13727,101 @@ def adjudicate_api_item(instance_id):
         "annotator_signals": annotator_signals,
         "similar_items": similar_items,
     })
+
+
+@app.route('/adjudicate/api/volume_viewer', methods=['GET'])
+def adjudicate_api_volume_viewer():
+    """
+    ``GET /adjudicate/api/volume_viewer?schema=&instance_id=`` -- the volume
+    viewer's markup and configuration for adjudicating one item: the
+    scheme's own viewer, editable, on the item's volume, with no prefill (the
+    adjudicator starts from a reader or a consensus instead).
+    """
+    authorized, _username, error = _check_adjudicator_auth()
+    if not authorized:
+        return error
+    schema = request.args.get("schema", "")
+    instance_id = request.args.get("instance_id", "")
+    scheme = next((s for s in config.get("annotation_schemes") or []
+                   if isinstance(s, dict) and s.get("name") == schema
+                   and s.get("annotation_type") == "volume_annotation"), None)
+    if scheme is None:
+        return jsonify({"error": "unknown volume_annotation schema"}), 404
+    adj_mgr = get_adjudication_manager()
+    if not adj_mgr.get_item(instance_id):
+        return jsonify({"error": "Item not found in adjudication queue"}), 404
+    from potato.server_utils.schemas.volume_annotation import (
+        generate_volume_annotation_layout, viewer_config)
+    # No prefill (the adjudicator starts from a reader or a consensus) and no
+    # 3D panel (this page does not load its engine).
+    viewer = {k: v for k, v in scheme.items()
+              if k not in ("prefill_rtstruct_field", "prefill_labelmap_field", "engine")}
+    html, _keys = generate_volume_annotation_layout(viewer)
+    settings = viewer_config(viewer)
+    item_data = adj_mgr.get_item_data(instance_id) or {}
+    settings["volumePath"] = item_data.get(scheme.get("source_field") or "volume")
+    return jsonify({"html": html, "config": settings})
+
+
+@app.route('/adjudicate/api/volume_consensus', methods=['POST'])
+def adjudicate_api_volume_consensus():
+    """
+    ``POST /adjudicate/api/volume_consensus`` -- a starting mask for
+    adjudicating a volume_annotation scheme: the readers' majority vote or
+    their STAPLE consensus (potato/media/volume_consensus.py).
+
+    Body ``{instance_id, schema, method: majority|staple}``. Answers
+    ``{masks: {label: {k: rle}}, readers: n, method}``; ``method`` is
+    ``majority`` when STAPLE was asked for with fewer than three readers.
+    """
+    authorized, _username, error = _check_adjudicator_auth()
+    if not authorized:
+        return error
+    body = request.get_json(silent=True) or {}
+    instance_id = str(body.get("instance_id") or "")
+    schema = str(body.get("schema") or "")
+    method = str(body.get("method") or "majority")
+    scheme = next((s for s in config.get("annotation_schemes") or []
+                   if isinstance(s, dict) and s.get("name") == schema
+                   and s.get("annotation_type") == "volume_annotation"), None)
+    if scheme is None:
+        return jsonify({"error": "unknown volume_annotation schema"}), 404
+    item = get_adjudication_manager().get_item(instance_id)
+    if not item:
+        return jsonify({"error": "Item not found in adjudication queue"}), 404
+    from potato.media.volume_consensus import METHODS, consensus_masks
+    from potato.media.volume_masks import masks_from_volume
+    from potato.server_utils.iaa.volume_agreement import _annotation
+    if method not in METHODS:
+        return jsonify({"error": f"method must be one of {', '.join(METHODS)}"}), 400
+    answers = [a for a in (_annotation((ann or {}).get(schema))
+                           for ann in item.annotations.values()) if a]
+    shapes = {tuple(a.get("shape") or ()) for a in answers}
+    if not answers:
+        return jsonify({"masks": {}, "readers": 0, "method": method})
+    if len(shapes) != 1 or len(next(iter(shapes))) != 3:
+        return jsonify({"error": "the readers painted on different versions of the volume"}), 409
+    # The stored shape comes from the browser: check it against the file
+    # before allocating a mask of that size, and so that masks drawn on an
+    # older version of the file are not laid over the new one.
+    from potato.media.paths import resolve_media_path
+    from potato.media.volumes import VolumeError, load_volume
+    path = (get_adjudication_manager().get_item_data(instance_id) or {}).get(
+        scheme.get("source_field") or "volume")
+    _root, resolved = resolve_media_path(config, str(path or ""), context="Volume consensus")
+    try:
+        volume = load_volume(resolved) if resolved else None
+    except VolumeError as exc:
+        return jsonify({"error": public_error(exc)}), 415
+    if volume is None or list(next(iter(shapes))) != list(volume.shape):
+        return jsonify({"error": "the readers painted on a volume of another shape than the "
+                                 "file has now"}), 409
+    labels = [l if isinstance(l, str) else (l or {}).get("name")
+              for l in scheme.get("labels") or []]
+    used = "staple" if method == "staple" and len(answers) >= 3 else "majority"
+    masks = consensus_masks(answers, next(iter(shapes)), [l for l in labels if l], used)
+    return jsonify({"masks": {label: masks_from_volume(mask) for label, mask in masks.items()},
+                    "readers": len(answers), "method": used})
 
 
 @app.route('/adjudicate/api/similar/<instance_id>', methods=['GET'])

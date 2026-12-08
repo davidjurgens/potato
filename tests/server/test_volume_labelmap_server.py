@@ -169,3 +169,39 @@ def test_raw_slices_are_the_files_values(display_server):
     expected = vol.view_slice(vol.read_volume(str(display_server.media / "phantom.nii.gz")),
                               "axial", 24)
     assert np.array_equal(np.frombuffer(r.content, "<i2").reshape(expected.shape), expected)
+
+
+def test_the_3d_engine_gets_a_header_stripped_nifti(display_server):
+    import gzip
+    import io
+    s, _item = _participant(display_server, "disp_four")
+    r = s.get(f"{display_server.base_url}/media/volume/phantom.nii.gz",
+              params={"format": "nii"}, timeout=30)
+    assert r.status_code == 200
+    raw = gzip.decompress(r.content)
+    image = nib.Nifti1Image.from_bytes(raw)
+    from potato.media import volumes as vol
+    source = vol.read_volume(str(display_server.media / "phantom.nii.gz"))
+    assert np.array_equal(np.asanyarray(image.dataobj), source.data)
+    assert np.allclose(image.affine, source.affine)
+    assert image.header["descrip"].tobytes().strip(b"\0") == b""
+
+
+def test_the_3d_engine_file_is_built_once_per_volume():
+    from potato.media import volumes as vol
+    volume = vol.Volume(data=np.zeros((4, 4, 4), np.float32), affine=np.eye(4),
+                        spacing=(1, 1, 1), kind="nifti")
+    first = vol.engine_nifti(volume)
+    assert vol.engine_nifti(volume) is first
+    other = vol.Volume(data=np.ones((4, 4, 4), np.float32), affine=np.eye(4),
+                       spacing=(1, 1, 1), kind="nifti")
+    assert vol.engine_nifti(other) != first
+
+
+def test_the_3d_engine_has_a_size_cap(display_server, monkeypatch):
+    from potato.media import volumes as vol
+    monkeypatch.setattr(vol, "MAX_ENGINE_VOXELS", 10)
+    s, _item = _participant(display_server, "disp_five")
+    r = s.get(f"{display_server.base_url}/media/volume/phantom.nii.gz",
+              params={"format": "nii"}, timeout=30)
+    assert r.status_code == 413 and "slice views still work" in r.json()["error"]

@@ -82,7 +82,7 @@
 
     <!-- Point cloud viewer styles -->
     {% if frontend_assets.volume_annotation | default(false) %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='volume-annotation.css') }}?v=2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='volume-annotation.css') }}?v=3">
     {% endif %}
     {% if frontend_assets.spatial_annotation | default(false) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='pointcloud/pc-viewer.css') }}?v=9">
@@ -1055,8 +1055,13 @@
          is gated on the schema because it is a 670 KB download. Pinned to the
          last UMD global build: 0.161+ ships ES modules only, which would need
          an import map and would not work from a file:// mirror. -->
+    {% if frontend_assets.niivue | default(false) %}
+    <!-- NiiVue (BSD-2), vendored: a 2.3 MB WebGL engine, loaded only for a
+         volume scheme with engine: niivue. Defines window.niivue. -->
+    <script src="{{ url_for('static', filename='vendor/niivue-0.69.0/niivue.umd.js') }}"></script>
+    {% endif %}
     {% if frontend_assets.volume_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=9"></script>
     {% endif %}
     {% if frontend_assets.spatial_annotation | default(false) %}
     <script src="{{ url_for('static', filename='vendor/three-0.160.0.min.js') }}"></script>

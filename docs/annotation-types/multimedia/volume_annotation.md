@@ -63,6 +63,8 @@ NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 | `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
 | `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
 | `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
+| `engine` | `canvas` | `niivue` adds a 3D panel under the slice views (see [The 3D view](#the-3d-view)) |
+| `nsd_tolerance_mm` | `2` | Tolerance in mm for the normalised surface Dice in the agreement report |
 | `sequences` | none | Other volumes of the item to show, `[{name, field}]` (each `field` an item field naming a volume on the same grid). The `source_field` volume is listed first, as `Primary` unless an entry names it |
 | `bids_desc` | `rater` | What `desc` holds in `bids_dseg` file names: `rater` (`rater1`, `rater2`, ...) or `user_id` |
 | `display_tags` | none | DICOM header keywords shown under the views |
@@ -186,6 +188,21 @@ viewer's left. Every volume is put in one orientation (RAS) when read, so
 the views are anatomical whatever order the scanner wrote the slices in. For
 an oblique acquisition the three views are the planes of the nearest
 orthogonal grid, not true axial, coronal and sagittal planes.
+
+## The 3D view
+
+`engine: niivue` adds a panel under the slice views that shows the volume and
+the masks in 3D (volume rendering, or three planes you can turn), drawn by
+[NiiVue](https://niivue.com) (BSD-2, vendored with Potato and loaded only on
+pages that use it). Drag to rotate. The masks update a moment after each
+edit, in their label colours, at the overlay opacity, without hidden labels.
+
+The panel is for looking: painting stays in the slice views, which own the
+saved masks. The volume is sent to the browser whole (as NIfTI with a fresh
+header, so no file or DICOM header text goes with it), up to 64 million
+voxels; a larger one gets a message in the panel and the slice views work as
+usual. The panel needs WebGL 2; without it, or if its script cannot load, it
+says so and the rest of the viewer is unaffected.
 
 ## A volume to look at: the `volume` display
 
@@ -366,6 +383,29 @@ python -m potato.export -c config.yaml -f swc -o out/
 
 Label codes, the SR's exact contents and how to read both back are in
 [Clinical and Pathology Formats](../science/clinical_formats.md).
+
+## Adjudication
+
+With [adjudication](../../administration/adjudication.md) on, a volume item's
+decision is made in the same viewer, editable, on the adjudication page:
+
+- **Start from**: a majority vote of the readers (a voxel gets a label when
+  more than half of them gave it that label), their STAPLE consensus (with
+  three or more readers; it weighs each reader by how well they agree with
+  the rest), or one reader's masks.
+- **Reader outlines**: each reader's masks as an outline in their own
+  colour, each with a checkbox to hide it.
+- **Disagreement**: a heat map of the voxels some readers labelled and
+  others did not, warmer where they split more evenly.
+
+Edit the starting masks with the usual tools; the edited masks are the
+decision. A decision left exactly as one reader painted it is recorded as
+that reader's answer; anything else as the adjudicator's. The `volume_nifti`
+export writes decisions under `adjudicated/`, and `bids_dseg` as
+`desc-adjudicated` beside the raters' images.
+
+Baseline and follow-up scans of one patient are not shown side by side: they
+are rarely on one grid, and registering them is outside Potato.
 
 ## Agreement
 

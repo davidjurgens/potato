@@ -5105,6 +5105,7 @@ def _validate_volume_annotation(scheme: Dict[str, Any], path: str) -> None:
         vol._labels(scheme.get("labels"))
         presets = vol._window_presets(scheme.get("window_presets"))
         vol._sequences(scheme.get("sequences"), scheme.get("source_field", "volume"))
+        vol._engine(scheme.get("engine"))
     except ValueError as e:
         raise ConfigValidationError(f"{path}: {e}")
     for key, valid in (("tools", vol.VALID_TOOLS), ("views", vol.VIEWS)):

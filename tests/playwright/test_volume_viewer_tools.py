@@ -24,7 +24,7 @@ GENERATOR = Path(__file__).resolve().parents[2] / "examples/image/ct-volume/gene
 MANAGER = "document.querySelector('.volume-annotation-container').annotationManager"
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="class")
 def tools_server():
     import yaml
     from tests.helpers.flask_test_setup import FlaskTestServer
@@ -291,7 +291,7 @@ class TestVolumeViewerTools(BasePlaywrightTest):
         assert page.evaluate(f"{MANAGER}.views.axial.zoom") == 1
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="class")
 def display_server():
     import yaml
     from tests.helpers.flask_test_setup import FlaskTestServer
@@ -354,3 +354,186 @@ class TestVolumeDisplay(BasePlaywrightTest):
         self.wait_for_debounce(page)
         stored = page.evaluate("fetch('/get_annotations?instance_id=qc1').then(r => r.json())")
         assert "display:scan" not in json.dumps(stored)       # the viewer saved nothing
+
+
+@pytest.fixture(scope="class")
+def niivue_server():
+    import yaml
+    from tests.helpers.flask_test_setup import FlaskTestServer
+    from tests.helpers.port_manager import find_free_port
+    from tests.helpers.test_utils import create_test_directory
+
+    test_dir = Path(create_test_directory("playwright_volume_niivue"))
+    spec = importlib.util.spec_from_file_location("generate_volume", GENERATOR)
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    gen.HERE = test_dir
+    gen.main()
+    (test_dir / "items.json").write_text(json.dumps(
+        [{"id": "n1", "volume": "phantom.nii.gz", "labels": "phantom_labels.mgz", "text": "3D"}]))
+    config = {
+        "port": 0, "annotation_task_name": "Volume 3D", "task_dir": str(test_dir),
+        "media_directory": str(test_dir / "media"), "output_annotation_dir": str(test_dir / "out"),
+        "data_files": [str(test_dir / "items.json")],
+        "item_properties": {"id_key": "id", "text_key": "text"},
+        "user_config": {"allow_all_users": True},
+        "annotation_schemes": [{
+            "annotation_type": "volume_annotation", "name": "ct", "description": "Segment",
+            "labels": [{"name": "Lesion", "value": 3}, {"name": "Bone", "value": 7}],
+            "source_field": "volume", "prefill_labelmap_field": "labels", "engine": "niivue"}],
+    }
+    path = test_dir / "config.yaml"
+    path.write_text(yaml.safe_dump(config))
+    srv = FlaskTestServer(port=find_free_port(), debug=False, config_file=str(path))
+    if not srv.start():
+        raise RuntimeError("niivue server did not start")
+    yield srv
+    srv.stop()
+
+
+@pytest.mark.playwright
+class TestVolumeNiivue(BasePlaywrightTest):
+
+    def test_the_3d_panel_shows_the_volume_and_the_label_overlay(self, page, niivue_server):
+        self.register_and_login(page, niivue_server)
+        _ready(page)
+        page.wait_for_function(
+            "['ready', 'unavailable', 'failed'].includes("
+            "document.querySelector('.vol-3d').dataset.state)", timeout=30_000)
+        state = page.evaluate("document.querySelector('.vol-3d').dataset.state")
+        if state == "unavailable":
+            pytest.skip("no WebGL 2 in this browser; the fallback test covers the message")
+        assert state == "ready", page.locator(".vol-3d-status").inner_text()
+        volumes = page.evaluate(f"{MANAGER}.nv.volumes.map(v => v.name)")
+        assert volumes == ["volume.nii.gz", "labels.nii"]
+        # The overlay holds the label map's values, on the volume's grid.
+        values = page.evaluate(f"""(() => {{ const v = {MANAGER}.nv.volumes[1];
+            const counts = {{}}; for (const x of v.img) if (x) counts[x] = (counts[x] || 0) + 1;
+            return [Array.from(v.hdr.dims.slice(1, 4)), counts]; }})()""")
+        assert values[0] == [96, 80, 48] and values[1] == {"3": 1927, "7": values[1]["7"]}
+        # An edit reaches the overlay.
+        page.locator(".vol-label-btn[data-label='Lesion']").click()
+        page.locator("[data-tool='brush']").click()
+        box = _box(page, "axial")
+        page.mouse.click(box["x"] + box["width"] * 0.2, box["y"] + box["height"] * 0.2)
+        page.wait_for_function(f"""(() => {{ const v = {MANAGER}.nv.volumes[1];
+            let n = 0; for (const x of v.img) if (x === 3) n++; return n > 1927; }})()""",
+                               timeout=10_000)
+
+    def test_without_the_bundle_the_panel_says_so_and_the_slices_work(self, page, niivue_server):
+        # The bundle "missing": its global can never be set.
+        page.add_init_script("Object.defineProperty(window, 'niivue', "
+                             "{get() { return undefined; }, set() {}, configurable: false});")
+        self.register_and_login(page, niivue_server)
+        _ready(page)
+        page.wait_for_function("document.querySelector('.vol-3d').dataset.state === 'unavailable'",
+                               timeout=20_000)
+        assert "slice views work as usual" in page.locator(".vol-3d-status").inner_text()
+        assert page.evaluate(f"[...{MANAGER}.masks.Lesion.keys()].length") == 7
+
+
+@pytest.fixture(scope="class")
+def adjudication_server():
+    import yaml
+    from tests.helpers.flask_test_setup import FlaskTestServer
+    from tests.helpers.port_manager import find_free_port
+    from tests.helpers.test_utils import create_test_directory
+    from potato.media.volume_masks import masks_from_volume
+
+    test_dir = Path(create_test_directory("playwright_volume_adjudication"))
+    spec = importlib.util.spec_from_file_location("generate_volume", GENERATOR)
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    gen.HERE = test_dir
+    gen.main()
+    (test_dir / "items.json").write_text(json.dumps(
+        [{"id": "a1", "volume": "phantom.nii.gz", "text": "Adjudicate"}]))
+    config = {
+        "port": 0, "annotation_task_name": "Volume adjudication", "task_dir": str(test_dir),
+        "media_directory": str(test_dir / "media"), "output_annotation_dir": str(test_dir / "out"),
+        "data_files": [str(test_dir / "items.json")],
+        "item_properties": {"id_key": "id", "text_key": "text"},
+        "user_config": {"allow_all_users": True}, "max_annotations_per_item": 3,
+        "adjudication": {"enabled": True, "adjudicator_users": ["adjudicator"],
+                         "min_annotations": 2, "agreement_threshold": 1.0, "show_all_items": True},
+        "annotation_schemes": [{
+            "annotation_type": "volume_annotation", "name": "ct", "description": "Segment",
+            "labels": [{"name": "Lesion", "value": 3}], "source_field": "volume"}],
+    }
+    path = test_dir / "config.yaml"
+    path.write_text(yaml.safe_dump(config))
+    srv = FlaskTestServer(port=find_free_port(), debug=False, config_file=str(path))
+    if not srv.start():
+        raise RuntimeError("adjudication server did not start")
+    import requests
+    from tests.helpers.test_utils import issue_account
+    for user in ("reader1", "reader2", "reader3", "adjudicator"):
+        issue_account(user, "p")
+    shape = (96, 80, 48)
+    for user, x0 in (("reader1", 30), ("reader2", 32), ("reader3", 60)):
+        mask = np.zeros(shape, bool)
+        mask[x0:x0 + 10, 30:40, 20:28] = True
+        s = requests.Session()
+        s.post(f"{srv.base_url}/register", data={"email": user, "pass": "p"}, timeout=10)
+        s.post(f"{srv.base_url}/auth", data={"email": user, "pass": "p"}, timeout=10)
+        s.get(f"{srv.base_url}/annotate", timeout=20)
+        value = {"volume": "phantom.nii.gz", "shape": list(shape), "labels": ["Lesion"],
+                 "masks": {"Lesion": masks_from_volume(mask)}, "shapes": []}
+        r = s.post(f"{srv.base_url}/updateinstance", json={
+            "instance_id": "a1", "annotations": {"ct:::_data": json.dumps(value)}}, timeout=20)
+        assert r.status_code == 200 and "error" not in r.text.lower(), r.text[:300]
+    yield srv
+    srv.stop()
+
+
+ADJ = "document.querySelector('.adj-volume').volumeManager"
+
+
+@pytest.mark.playwright
+class TestVolumeAdjudication(BasePlaywrightTest):
+
+    def test_start_from_a_consensus_edit_and_submit(self, page, adjudication_server):
+        # Every item has its three readers, so the adjudicator has nothing to
+        # annotate: sign in and go straight to the adjudication page.
+        base = adjudication_server.base_url
+        page.request.post(f"{base}/auth", form={"email": "adjudicator", "pass": "p"})
+        page.goto(f"{base}/adjudicate")
+        page.wait_for_selector(".adj-queue-item", timeout=20_000)
+        page.locator(".adj-queue-item").first.click()
+        page.wait_for_function(f"(() => {{ const m = {ADJ}; return m && m.info; }})()",
+                               timeout=30_000)
+        page.wait_for_function("/majority vote of 3 readers/.test("
+                               "document.querySelector('.adj-volume-status').textContent)",
+                               timeout=20_000)
+        assert page.evaluate(f"{ADJ}.layers.length") == 3
+        # The readers' answers are summarised, not printed as stored JSON.
+        assert page.evaluate("[...document.querySelectorAll('.adj-annotator-value')]"
+                             ".map(e => e.textContent.trim())") == ["Lesion: 800 voxels on 8 slices"] * 3
+        k = page.evaluate(f"(() => {{ const m = {ADJ}; m._setIndex('axial', 24); m._refreshAll();"
+                          f" return [...m.masks.Lesion.keys()].length; }})()")
+        assert k == 8                                       # slices 20..27, the readers' overlap
+        # The outlier's outline and the heat map draw on the slice.
+        count = ("(() => { const c = document.querySelector(\".adj-volume .vol-view[data-axis='axial'] "
+                 ".vol-overlay\"); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height)"
+                 ".data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; })()")
+        before = page.evaluate(count)
+        page.locator(".adj-volume-heat").check()
+        assert page.evaluate(count) > before
+        page.locator(".adj-volume-layer[value='reader3']").uncheck()
+        # An edit, then submit: the decision is the adjudicator's masks.
+        before_edit = page.evaluate(f"JSON.stringify({ADJ}.serialize().masks.Lesion['24'])")
+        page.locator(".adj-volume [data-tool='brush']").click()
+        overlay = page.locator(".adj-volume .vol-view[data-axis='axial'] .vol-overlay")
+        overlay.scroll_into_view_if_needed()
+        box = overlay.bounding_box()
+        page.mouse.click(box["x"] + box["width"] * 0.15, box["y"] + box["height"] * 0.15)
+        page.locator("#adj-confidence").select_option(index=1)
+        page.locator("#adj-btn-submit").click()
+        page.wait_for_timeout(1500)
+        from potato.adjudication import get_adjudication_manager
+        decision = get_adjudication_manager().get_decision("a1")
+        assert decision is not None
+        saved = json.loads(decision.label_decisions["ct"])
+        assert json.dumps(saved["masks"]["Lesion"]["24"]).replace(" ", "") != before_edit
+        assert sorted(int(k) for k in saved["masks"]["Lesion"]) == list(range(20, 28))
+        assert decision.source.get("ct") == "adjudicator"

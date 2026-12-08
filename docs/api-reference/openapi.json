@@ -249,6 +249,48 @@
         ]
       }
     },
+    "/adjudicate/api/volume_consensus": {
+      "post": {
+        "operationId": "post_adjudicate_api_volume_consensus",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "``POST /adjudicate/api/volume_consensus`` -- a starting mask for",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:adjudicator",
+          "inline:session_username"
+        ]
+      }
+    },
+    "/adjudicate/api/volume_viewer": {
+      "get": {
+        "operationId": "get_adjudicate_api_volume_viewer",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "``GET /adjudicate/api/volume_viewer?schema=&instance_id=`` -- the volume",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:adjudicator",
+          "inline:session_username"
+        ]
+      }
+    },
     "/admin": {
       "get": {
         "operationId": "get_admin",

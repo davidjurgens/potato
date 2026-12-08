@@ -184,6 +184,17 @@ ASSETS = [
         used_by="header.html, Simple-Likert-Scale-Example-base_template.html",
         notes="See bootstrap4-js-413.",
     ),
+    Asset(
+        name="niivue",
+        url="https://cdn.jsdelivr.net/npm/@niivue/niivue@0.69.0/dist/niivue.umd.js",
+        path="niivue-0.69.0/niivue.umd.js",
+        sri="sha256-R7iWt37Epb4+8ZScM605O29FYpkh8ybCeQALz1G9tK8=",
+        used_by="base_template_v2.html (volume_annotation, engine: niivue)",
+        notes="BSD-2-Clause; LICENSE committed beside it, from the repository at "
+              "tag @niivue/niivue-v0.69.0 (the npm package has none). Taken from "
+              "the npm tarball, which matched the registry's integrity "
+              "(sha512-YMjQvJgD1W2b7Duoxkw...). UMD build: defines window.niivue.",
+    ),
 ]
 
 

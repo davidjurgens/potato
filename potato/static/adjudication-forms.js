@@ -632,6 +632,129 @@ window.AdjudicationForms = (function () {
     /**
      * Render the appropriate form for a schema type
      */
+    //: Reader colours for the volume overlays, distinct from label colours.
+    var READER_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#14b8a6'];
+
+    /**
+     * A volume decision: the scheme's own viewer, editable, started from one
+     * reader's masks or from a consensus (majority vote, STAPLE), with each
+     * reader's outline and a disagreement heat map to edit against. The
+     * viewer is fetched and started by mountVolumeForms once this markup is
+     * on the page. The decision is the edited masks.
+     */
+    function renderVolumeForm(schema, annotations) {
+        var name = schema.name || '';
+        var readers = Object.keys(annotations || {}).filter(function (u) {
+            return annotations[u] && annotations[u][name];
+        });
+        if (!readers.length) {
+            return '<p class="adj-adopt-empty">No annotator answered ' + escapeHtml(name) +
+                ' on this item.</p>';
+        }
+        var html = '<div class="adj-volume" data-schema="' + escapeHtml(name) + '">';
+        html += '<div class="adj-volume-controls">';
+        html += '<label>Start from <select class="adj-volume-start" aria-label="Start the decision from">';
+        html += '<option value="majority">Majority vote</option>';
+        if (readers.length >= 3) html += '<option value="staple">STAPLE consensus</option>';
+        readers.forEach(function (u) {
+            html += '<option value="reader:' + escapeHtml(u) + '">' + escapeHtml(u) + '</option>';
+        });
+        html += '</select></label>';
+        html += '<span class="adj-volume-readers" role="group" aria-label="Reader outlines">';
+        readers.forEach(function (u, n) {
+            html += '<label class="adj-volume-reader" style="--adj-reader-color: ' +
+                READER_COLORS[n % READER_COLORS.length] + '"><input type="checkbox" checked ' +
+                'class="adj-volume-layer" value="' + escapeHtml(u) + '"> ' + escapeHtml(u) + '</label>';
+        });
+        html += '</span>';
+        html += '<label><input type="checkbox" class="adj-volume-heat"> Disagreement</label>';
+        html += '</div>';
+        html += '<div class="adj-volume-viewer"></div>';
+        html += '<p class="adj-volume-status" role="status" aria-live="polite"></p>';
+        html += '</div>';
+        return html;
+    }
+
+    function parseVolume(value) {
+        if (value && typeof value === 'object' && value._data !== undefined) value = value._data;
+        if (typeof value === 'string') {
+            try { value = JSON.parse(value); } catch (e) { return null; }
+        }
+        return value && typeof value === 'object' && value.masks ? value : null;
+    }
+
+    /** Start the viewers renderVolumeForm left placeholders for. */
+    function mountVolumeForms(instanceId, annotations) {
+        document.querySelectorAll('.adj-volume').forEach(function (box) {
+            var schema = box.dataset.schema;
+            var status = box.querySelector('.adj-volume-status');
+            var readers = Object.keys(annotations || {}).filter(function (u) {
+                return parseVolume((annotations[u] || {})[schema]);
+            });
+            fetch('/adjudicate/api/volume_viewer?schema=' + encodeURIComponent(schema) +
+                  '&instance_id=' + encodeURIComponent(instanceId))
+                .then(function (r) { return r.json().then(function (b) { return [r, b]; }); })
+                .then(function (rb) {
+                    if (!rb[0].ok) throw new Error(rb[1].error || ('HTTP ' + rb[0].status));
+                    var mount = box.querySelector('.adj-volume-viewer');
+                    mount.innerHTML = rb[1].html;     // its inline script does not run here
+                    var container = mount.querySelector('.volume-annotation-container');
+                    var input = container.querySelector('.annotation-data-input');
+                    var manager = new window.VolumeAnnotationManager(container, input.id, rb[1].config);
+                    container.annotationManager = manager;
+                    box.volumeManager = manager;
+                    return manager.init().then(function () { return manager; });
+                })
+                .then(function (manager) {
+                    manager.setLayers(readers.map(function (u, n) {
+                        return {name: u, color: READER_COLORS[n % READER_COLORS.length],
+                                masks: parseVolume(annotations[u][schema]).masks};
+                    }));
+                    var start = box.querySelector('.adj-volume-start');
+                    var apply = function () {
+                        box.adjStart = start.value;
+                        box.adjEdited = false;
+                        if (start.value.indexOf('reader:') === 0) {
+                            var who = start.value.slice(7);
+                            manager.loadMasks(parseVolume(annotations[who][schema]).masks);
+                            status.textContent = 'Started from ' + who + '\u2019s masks.';
+                            box.adjEdited = false;
+                            return;
+                        }
+                        status.textContent = 'Computing the consensus\u2026';
+                        fetch('/adjudicate/api/volume_consensus', {
+                            method: 'POST', headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({instance_id: instanceId, schema: schema,
+                                                  method: start.value})
+                        }).then(function (r) { return r.json().then(function (b) { return [r, b]; }); })
+                          .then(function (rb) {
+                              if (!rb[0].ok) throw new Error(rb[1].error || ('HTTP ' + rb[0].status));
+                              manager.loadMasks(rb[1].masks);
+                              box.adjEdited = false;
+                              status.textContent = 'Started from the ' + (rb[1].method === 'staple'
+                                  ? 'STAPLE consensus' : 'majority vote') + ' of ' + rb[1].readers +
+                                  ' readers. Edit it into the decision.';
+                          })
+                          .catch(function (err) { status.textContent = 'Consensus failed: ' + err.message; });
+                    };
+                    start.addEventListener('change', apply);
+                    apply();
+                    box.querySelectorAll('.adj-volume-layer').forEach(function (cb) {
+                        cb.addEventListener('change', function () { manager.showLayer(cb.value, cb.checked); });
+                    });
+                    box.querySelector('.adj-volume-heat').addEventListener('change', function (e) {
+                        manager.showHeat(e.target.checked);
+                    });
+                    // Any edit after the start makes the decision the adjudicator's.
+                    var input = box.querySelector('.annotation-data-input');
+                    input.addEventListener('change', function () { box.adjEdited = true; });
+                })
+                .catch(function (err) {
+                    status.textContent = 'The volume viewer could not start: ' + err.message;
+                });
+        });
+    }
+
     function renderForm(schema, annotations, behavioralData, config, spanAnnotations, imageUrl) {
         var type = schema.annotation_type || '';
 
@@ -666,6 +789,8 @@ window.AdjudicationForms = (function () {
                 return renderMediaForm(schema, annotations, behavioralData, config, 'audio');
             case 'video_annotation':
                 return renderMediaForm(schema, annotations, behavioralData, config, 'video');
+            case 'volume_annotation':
+                return renderVolumeForm(schema, annotations);
             default:
                 return renderAdoptForm(schema, annotations, behavioralData, config);
         }
@@ -807,6 +932,17 @@ window.AdjudicationForms = (function () {
                 decisions[schema] = textarea.value.trim();
                 sources[schema] = 'adjudicator';
             }
+        });
+
+        // Volume forms: the edited masks. Unchanged from one reader's start,
+        // the value is that reader's; otherwise it is the adjudicator's.
+        document.querySelectorAll('.adj-volume').forEach(function (box) {
+            var manager = box.volumeManager;
+            if (!manager || !manager._hasAnything()) return;
+            var schema = box.dataset.schema;
+            decisions[schema] = JSON.stringify(manager.serialize());
+            sources[schema] = (!box.adjEdited && (box.adjStart || '').indexOf('reader:') === 0)
+                ? box.adjStart.slice(7) : 'adjudicator';
         });
 
         // Adopt-an-answer forms (every type without a bespoke widget)
@@ -1082,6 +1218,7 @@ window.AdjudicationForms = (function () {
     // Public API
     return {
         renderForm: renderForm,
+        mountVolumeForms: mountVolumeForms,
         collectDecisions: collectDecisions,
         bindFormEvents: bindFormEvents,
         resetColors: resetColors,

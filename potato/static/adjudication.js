@@ -644,6 +644,10 @@
 
             decisionsContainer.innerHTML += formHtml;
         });
+        // Volume decisions start their viewers once the markup is on the page.
+        if (typeof window.VolumeAnnotationManager === 'function') {
+            AdjudicationForms.mountVolumeForms(item.instance_id, item.annotations);
+        }
     }
 
     /**
@@ -676,6 +680,8 @@
                         return sp.schema === name || !sp.schema;
                     });
                     if (spans.length) text = spans.length + (spans.length === 1 ? ' span' : ' spans');
+                } else if (type === 'volume_annotation') {
+                    if (userAnn[name] !== undefined) text = formatVolumeSummary(userAnn[name]);
                 } else if (type === 'image_annotation' || type === 'audio_annotation' || type === 'video_annotation') {
                     if (userAnn[name] !== undefined) text = formatComplexAnnotationSummary(userAnn[name], type);
                 } else if (userAnn[name] !== undefined) {
@@ -710,6 +716,30 @@
             html += '</div>';
         });
         container.innerHTML = html;
+    }
+
+    /**
+     * A volume answer in a line: each label's voxels and slices
+     * ("Lesion: 800 voxels on 8 slices"), not the stored run-length JSON.
+     */
+    function formatVolumeSummary(val) {
+        var data = val;
+        if (data && typeof data === 'object' && data._data !== undefined) data = data._data;
+        try { if (typeof data === 'string') data = JSON.parse(data); } catch (e) { return 'annotated'; }
+        var masks = (data && data.masks) || {};
+        var parts = Object.keys(masks).map(function (label) {
+            var voxels = 0, slices = 0;
+            Object.keys(masks[label] || {}).forEach(function (k) {
+                var runs = masks[label][k] || [], n = 0;
+                for (var i = 1; i < runs.length; i += 2) n += runs[i];
+                if (n) { voxels += n; slices += 1; }
+            });
+            return voxels ? label + ': ' + voxels + ' voxels on ' + slices + ' slice' +
+                (slices === 1 ? '' : 's') : null;
+        }).filter(Boolean);
+        var shapes = (data && data.shapes || []).length;
+        if (shapes) parts.push(shapes + ' shape' + (shapes === 1 ? '' : 's'));
+        return parts.length ? parts.join('; ') : 'nothing painted';
     }
 
     /**

@@ -184,6 +184,17 @@ def _window_presets(raw) -> List[Dict[str, Any]]:
     return out
 
 
+ENGINES = ("canvas", "niivue")
+
+
+def _engine(raw) -> str:
+    """``canvas`` (the slice views only) or ``niivue`` (adds a 3D panel)."""
+    engine = raw or "canvas"
+    if engine not in ENGINES:
+        raise ValueError(f"volume_annotation engine must be one of {', '.join(ENGINES)}")
+    return engine
+
+
 def _sequences(raw, source_field: str) -> List[Dict[str, str]]:
     """``[{name, field}]``: the image sequences an item offers, the
     ``source_field`` volume first. Masks are painted on the first; the others
@@ -211,9 +222,10 @@ def generate_volume_annotation_layout(annotation_scheme: Dict[str, Any]) -> Tupl
     return safe_generate_layout(annotation_scheme, _generate)
 
 
-def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
+def viewer_config(annotation_scheme: Dict[str, Any]) -> Dict[str, Any]:
+    """The configuration volume-annotation.js is started with (also used by
+    the adjudication page, which starts a viewer itself)."""
     schema_name = annotation_scheme["name"]
-    escaped_name = escape_html_content(schema_name)
     labels = _labels(annotation_scheme.get("labels"))
 
     tools = annotation_scheme.get("tools") or DEFAULT_TOOLS
@@ -254,7 +266,16 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
         "sequences": _sequences(annotation_scheme.get("sequences"),
                                 annotation_scheme.get("source_field", "volume")),
         "readOnly": bool(annotation_scheme.get("_read_only")),
+        "engine": _engine(annotation_scheme.get("engine")),
     }
+    return config
+
+
+def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
+    schema_name = annotation_scheme["name"]
+    escaped_name = escape_html_content(schema_name)
+    config = viewer_config(annotation_scheme)
+    labels, tools, views = config["labels"], config["tools"], config["views"]
     layout_attrs = generate_layout_attributes(annotation_scheme)
     description = escape_html_content(annotation_scheme.get("description", ""))
     # The skeleton tool takes its node radius from the same slider.
@@ -293,6 +314,18 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
         f'aria-label="{v.capitalize()} slice"></div>'
         for v in views)
 
+    niivue_panel = "" if config["engine"] != "niivue" else """
+            <div class="vol-3d" data-vol-engine="niivue">
+                <div class="vol-view-head"><span class="vol-view-name">3D</span>
+                    <label class="vol-window">Show
+                        <select class="vol-3d-mode" aria-label="3D view">
+                            <option value="render">Volume rendering</option>
+                            <option value="multiplanar">Three planes</option>
+                        </select></label></div>
+                <div class="vol-3d-stage"><canvas class="vol-3d-canvas"
+                    aria-label="3D view of the volume and its labels; drag to rotate"></canvas></div>
+                <p class="vol-3d-status" role="status" aria-live="polite"></p>
+            </div>"""
     read_only = config["readOnly"]
     if read_only:
         # The read-only display (instance_display type `volume`): look and
@@ -381,6 +414,7 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
             <div class="vol-labels" role="group" aria-label="Labels">{label_buttons}</div>
             {display_controls}
             <div class="vol-views">{view_panels}</div>
+            {niivue_panel}
             <dl class="vol-tags" hidden></dl>
             <ul class="vol-shapes" aria-label="Boxes and polygons"></ul>
             <p class="vol-readout" aria-live="off"></p>

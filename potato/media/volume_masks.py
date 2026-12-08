@@ -61,10 +61,25 @@ def slice_shape(volume_shape: Sequence[int]) -> Tuple[int, int]:
     return int(nj), int(ni)
 
 
+def check_shape(volume_shape: Sequence[int]) -> Tuple[int, int, int]:
+    """A stored answer's ``shape`` as three positive ints, refused when it is
+    larger than any volume Potato reads (volumes.MAX_VOXELS). The shape comes
+    from the browser; trusted, one answer could make every reader of it
+    allocate tens of gigabytes."""
+    from potato.media.volumes import MAX_VOXELS
+    try:
+        ni, nj, nk = (int(n) for n in volume_shape)
+    except (TypeError, ValueError):
+        raise ValueError(f"shape {volume_shape!r} is not three whole numbers") from None
+    if min(ni, nj, nk) < 1 or ni * nj * nk > MAX_VOXELS:
+        raise ValueError(f"shape {[ni, nj, nk]} is outside what a volume can be")
+    return ni, nj, nk
+
+
 def label_volume(annotation: Dict[str, Any], volume_shape: Sequence[int],
                  label: str) -> np.ndarray:
     """One label's mask as a boolean [i, j, k] array."""
-    ni, nj, nk = (int(n) for n in volume_shape)
+    ni, nj, nk = check_shape(volume_shape)
     out = np.zeros((ni, nj, nk), dtype=bool)
     for key, counts in ((annotation.get("masks") or {}).get(label) or {}).items():
         k = int(key)
@@ -88,7 +103,7 @@ def labelmap(annotation: Dict[str, Any], volume_shape: Sequence[int],
     numbers = ([int(values[label]) for label in labels] if values is not None
                else list(range(1, len(labels) + 1)))
     dtype = np.uint8 if max(numbers, default=0) <= 255 else np.uint16
-    out = np.zeros(tuple(int(n) for n in volume_shape), dtype=dtype)
+    out = np.zeros(check_shape(volume_shape), dtype=dtype)
     for number, label in zip(numbers, labels):
         out[label_volume(annotation, volume_shape, label)] = number
     return out

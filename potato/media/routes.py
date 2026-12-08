@@ -665,6 +665,8 @@ def volume(filepath: str):
       ``allow_identifying_tags`` names them, so a request cannot ask for more.
     - ``?axis=axial|coronal|sagittal&index=N&wc=&ww=``: one slice as an 8-bit
       PNG after the window, in radiological orientation.
+    - ``?format=nii``: the whole volume as .nii.gz in canonical order with a
+      fresh header, for the 3D engine (``engine: niivue``).
     - ``?axis=&index=&raw=1``: the same slice's values, unwindowed, as
       little-endian int16 or float32 (``X-Volume-Dtype: i2|f4``), row by row.
     """
@@ -690,6 +692,15 @@ def volume(filepath: str):
         index = int(request.args.get("index", "0"))
     except ValueError:
         return jsonify({"error": "index must be an integer"}), 400
+    if request.args.get("format") == "nii":
+        from potato.media.volumes import engine_nifti
+        try:
+            payload = engine_nifti(vol)
+        except VolumeError as exc:
+            return jsonify({"error": _public_error(exc)}), 413
+        response = Response(payload, mimetype="application/octet-stream")
+        response.headers["Cache-Control"] = "private, max-age=3600"
+        return response
     if request.args.get("raw") in ("1", "true", "yes"):
         from potato.media.volumes import raw_slice
         try:

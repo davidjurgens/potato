@@ -54,6 +54,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   Dice (`nsd_tolerance_mm`, default 2), relative volume difference and
   lesion-wise detection F1 per label, using the voxel spacing, and shows
   STAPLE's per-annotator sensitivity and specificity on /admin/iaa.
+- **3D view for volumes** (`engine: niivue`): the volume and its masks in 3D
+  or as three planes, drawn by NiiVue (vendored, BSD-2), updated as the
+  masks are edited. Display only; it says so and steps aside without WebGL 2.
+- **Volume adjudication**: the adjudication page edits a volume decision in
+  the volume viewer, started from a majority vote, a STAPLE consensus or one
+  reader, with reader outlines and a disagreement heat map. Decisions export
+  as `adjudicated/` (`volume_nifti`) and `desc-adjudicated` (`bids_dseg`).
 - **`potato deid`** makes a de-identified copy of DICOM and NIfTI/MGZ files:
   identifying and private DICOM attributes removed, patients pseudonymised,
   UIDs replaced with references kept, a pseudonym key written outside the

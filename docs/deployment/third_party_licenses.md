@@ -27,6 +27,7 @@ pages that use it.
 | geotiff.js | 3.0.5 | MIT (bundled LERC decoder: Apache-2.0) | GeoTIFF layers in `geo_annotation` |
 | 3Dmol.js | 2.5.5 | BSD-3-Clause | `protein_structure` display |
 | igv.js | 3.8.9 | MIT (bundled DOMPurify: Apache-2.0 or MPL-2.0) | `genome_locus` display |
+| NiiVue | 0.69.0 | BSD-2-Clause | `volume_annotation` with `engine: niivue` |
 | jsPsych and 15 plugins, mouse-tracking extension | 8.3.0 (extension 1.2.0) | MIT | `type: jspsych` phases |
 | KaTeX | 0.18.11 | MIT | `math:` rendering |
 | OpenChemLib JS | 9.25.0 | BSD-3-Clause | `chemical_structure` editor, `molecule` display |
@@ -37,7 +38,7 @@ copies of Bootstrap 4 (4.1.3 and 4.4.1), slim jQuery 3.4.1 and Popper 1.16.0,
 all MIT.
 
 Libraries kept in their own directory have their licence file beside them:
-3Dmol.js, geotiff.js, igv.js, KaTeX, OpenChemLib, OpenLayers, PDF.js and uPlot.
+3Dmol.js, geotiff.js, igv.js, KaTeX, NiiVue, OpenChemLib, OpenLayers, PDF.js and uPlot.
 
 ## Libraries fetched on request
 

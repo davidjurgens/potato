@@ -270,6 +270,9 @@ class TestBidsExport:
         result = BidsDsegExporter().export(context, str(tmp_path / "out"))
         paths = [str(p.relative_to(tmp_path / "out")) for p in (tmp_path / "out").rglob("*")]
         assert not any("jane" in p or "umich" in p or "bob" in p for p in paths)
+        contents = b"".join(p.read_bytes() for p in (tmp_path / "out").rglob("*")
+                            if p.is_file() and p.name != "raters.tsv")
+        assert b"jane" not in contents and b"bob@" not in contents    # nor inside any file
         assert "sub-01/ses-pre/anat/sub-01_ses-pre_desc-rater2_dseg.nii.gz" not in paths
         assert "sub-i1/anat/sub-i1_desc-rater2_dseg.nii.gz" in paths     # jane sorts after bob
         assert (tmp_path / "out" / "raters.tsv").read_text().splitlines() == [

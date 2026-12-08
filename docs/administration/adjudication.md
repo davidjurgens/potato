@@ -331,6 +331,7 @@ The main area shows the open item:
    - **Likert/slider**: A track showing a dot for each annotator's rating, plus a slider for the adjudicator's decision. Click an annotator's dot to adopt their value.
    - **Text/number**: Each annotator's text response is shown as a clickable card. Select one or more and use **Use Selected** or **Merge Selected** to fill your response, or type your own.
    - **Span, image, audio and video**: Each annotator's spans, shapes or segments, with adopt controls. Here every annotator has their own outline color, and the chip that names them carries a matching swatch, because their work is drawn over the same text or image. Elsewhere the chips are neutral gray.
+   - **3D volumes** (`volume_annotation`): the volume viewer itself, editable, started from a majority vote, a STAPLE consensus or one reader's masks, with each reader's outline and a disagreement heat map. See [3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#adjudication).
    - **Everything else**: A list of the answers annotators actually gave, one radio each. Pick one and it becomes the decision, in the same shape and value space as the answers it resolves. This covers the composite widgets, whose answers cannot be re-elicited from a generic input: `constant_sum`, `soft_label`, `hierarchical_multiselect`, `ranking` and `card_sort`.
 
    A likert that declares a `labels:` list renders as a radio group here, not a slider, because that is how the annotators answered it. A slider would store `3` against their `"Good"`.

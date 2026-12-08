@@ -74,7 +74,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 32 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 596 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 598 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -7712,7 +7712,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `video_annotation` | `labels` | `mode`, `segment_schemes`, `min_segments`, `max_segments`, `timeline_height`, `overview_height`, `zoom_enabled`, `playback_rate_control`, `frame_stepping`, `show_timecode`, `video_fps`, `tracking_options`, `ai_support`, `source_field`, `propagation`, `attributes`, `point_marks`, `point_fade_frames`, `speech_activity_key`, `description_fit`, `relations` | Video annotation with temporal segments, frame classification, keyframes, and object tracking | `examples/video/video-frame-annotation/config.yaml` |
 | `viewer_selection` | `viewer_field` | `labels`, `min_selections`, `max_selections`, `instructions`, `label_requirement` | Selection made in a viewer display (residues in a protein_structure, features and locus in a genome_locus), with optional labels | `examples/advanced/protein-binding-site/config.yaml` |
 | `voice_interaction` | (none beyond name/description) | `turns_key`, `audio_key`, `speaker_key`, `user_speakers`, `overlap_labels`, `rating_scale`, `text_key` | Voice/full-duplex turn-taking: dual-track timeline + barge-in/overlap classification | `examples/agent-traces/voice-interaction/config.yaml` |
-| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `prefill_labelmap_field`, `label_lut`, `label_lut_values`, `bids_subject_field`, `bids_session_field`, `bids_desc`, `sequences`, `nsd_tolerance_mm`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
+| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `prefill_labelmap_field`, `label_lut`, `label_lut_values`, `bids_subject_field`, `bids_session_field`, `bids_desc`, `sequences`, `nsd_tolerance_mm`, `engine`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
 
 ## Label Structure
 
@@ -23717,6 +23717,8 @@ NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 | `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
 | `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
 | `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
+| `engine` | `canvas` | `niivue` adds a 3D panel under the slice views (see [The 3D view](#the-3d-view)) |
+| `nsd_tolerance_mm` | `2` | Tolerance in mm for the normalised surface Dice in the agreement report |
 | `sequences` | none | Other volumes of the item to show, `[{name, field}]` (each `field` an item field naming a volume on the same grid). The `source_field` volume is listed first, as `Primary` unless an entry names it |
 | `bids_desc` | `rater` | What `desc` holds in `bids_dseg` file names: `rater` (`rater1`, `rater2`, ...) or `user_id` |
 | `display_tags` | none | DICOM header keywords shown under the views |
@@ -23840,6 +23842,21 @@ viewer's left. Every volume is put in one orientation (RAS) when read, so
 the views are anatomical whatever order the scanner wrote the slices in. For
 an oblique acquisition the three views are the planes of the nearest
 orthogonal grid, not true axial, coronal and sagittal planes.
+
+## The 3D view
+
+`engine: niivue` adds a panel under the slice views that shows the volume and
+the masks in 3D (volume rendering, or three planes you can turn), drawn by
+[NiiVue](https://niivue.com) (BSD-2, vendored with Potato and loaded only on
+pages that use it). Drag to rotate. The masks update a moment after each
+edit, in their label colours, at the overlay opacity, without hidden labels.
+
+The panel is for looking: painting stays in the slice views, which own the
+saved masks. The volume is sent to the browser whole (as NIfTI with a fresh
+header, so no file or DICOM header text goes with it), up to 64 million
+voxels; a larger one gets a message in the panel and the slice views work as
+usual. The panel needs WebGL 2; without it, or if its script cannot load, it
+says so and the rest of the viewer is unaffected.
 
 ## A volume to look at: the `volume` display
 
@@ -24020,6 +24037,29 @@ python -m potato.export -c config.yaml -f swc -o out/
 
 Label codes, the SR's exact contents and how to read both back are in
 [Clinical and Pathology Formats](../science/clinical_formats.md).
+
+## Adjudication
+
+With [adjudication](../../administration/adjudication.md) on, a volume item's
+decision is made in the same viewer, editable, on the adjudication page:
+
+- **Start from**: a majority vote of the readers (a voxel gets a label when
+  more than half of them gave it that label), their STAPLE consensus (with
+  three or more readers; it weighs each reader by how well they agree with
+  the rest), or one reader's masks.
+- **Reader outlines**: each reader's masks as an outline in their own
+  colour, each with a checkbox to hide it.
+- **Disagreement**: a heat map of the voxels some readers labelled and
+  others did not, warmer where they split more evenly.
+
+Edit the starting masks with the usual tools; the edited masks are the
+decision. A decision left exactly as one reader painted it is recorded as
+that reader's answer; anything else as the adjudicator's. The `volume_nifti`
+export writes decisions under `adjudicated/`, and `bids_dseg` as
+`desc-adjudicated` beside the raters' images.
+
+Baseline and follow-up scans of one patient are not shown side by side: they
+are rarely on one grid, and registering them is outside Potato.
 
 ## Agreement
 
@@ -66204,6 +66244,7 @@ The main area shows the open item:
    - **Likert/slider**: A track showing a dot for each annotator's rating, plus a slider for the adjudicator's decision. Click an annotator's dot to adopt their value.
    - **Text/number**: Each annotator's text response is shown as a clickable card. Select one or more and use **Use Selected** or **Merge Selected** to fill your response, or type your own.
    - **Span, image, audio and video**: Each annotator's spans, shapes or segments, with adopt controls. Here every annotator has their own outline color, and the chip that names them carries a matching swatch, because their work is drawn over the same text or image. Elsewhere the chips are neutral gray.
+   - **3D volumes** (`volume_annotation`): the volume viewer itself, editable, started from a majority vote, a STAPLE consensus or one reader's masks, with each reader's outline and a disagreement heat map. See [3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#adjudication).
    - **Everything else**: A list of the answers annotators actually gave, one radio each. Pick one and it becomes the decision, in the same shape and value space as the answers it resolves. This covers the composite widgets, whose answers cannot be re-elicited from a generic input: `constant_sum`, `soft_label`, `hierarchical_multiselect`, `ranking` and `card_sort`.
 
    A likert that declares a `labels:` list renders as a radio group here, not a slider, because that is how the annotators answered it. A slider would store `3` against their `"Good"`.
@@ -79739,6 +79780,7 @@ pages that use it.
 | geotiff.js | 3.0.5 | MIT (bundled LERC decoder: Apache-2.0) | GeoTIFF layers in `geo_annotation` |
 | 3Dmol.js | 2.5.5 | BSD-3-Clause | `protein_structure` display |
 | igv.js | 3.8.9 | MIT (bundled DOMPurify: Apache-2.0 or MPL-2.0) | `genome_locus` display |
+| NiiVue | 0.69.0 | BSD-2-Clause | `volume_annotation` with `engine: niivue` |
 | jsPsych and 15 plugins, mouse-tracking extension | 8.3.0 (extension 1.2.0) | MIT | `type: jspsych` phases |
 | KaTeX | 0.18.11 | MIT | `math:` rendering |
 | OpenChemLib JS | 9.25.0 | BSD-3-Clause | `chemical_structure` editor, `molecule` display |
@@ -79749,7 +79791,7 @@ copies of Bootstrap 4 (4.1.3 and 4.4.1), slim jQuery 3.4.1 and Popper 1.16.0,
 all MIT.
 
 Libraries kept in their own directory have their licence file beside them:
-3Dmol.js, geotiff.js, igv.js, KaTeX, OpenChemLib, OpenLayers, PDF.js and uPlot.
+3Dmol.js, geotiff.js, igv.js, KaTeX, NiiVue, OpenChemLib, OpenLayers, PDF.js and uPlot.
 
 ## Libraries fetched on request
 
@@ -81673,7 +81715,7 @@ display types, invalid `assignment_strategy` values, a missing
 
 ## OpenAPI 3.1 spec
 
-An index of Potato's HTTP surface: **596 paths / 648 operations**, generated by
+An index of Potato's HTTP surface: **598 paths / 650 operations**, generated by
 walking the live Flask `url_map`.
 
 Two extensions carry information a plain OpenAPI document cannot:

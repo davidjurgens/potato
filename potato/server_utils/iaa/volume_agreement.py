@@ -43,6 +43,21 @@ def _annotation(value: Any) -> Optional[Dict[str, Any]]:
     return value if isinstance(value, dict) and "masks" in value else None
 
 
+def _volume_shape(annotations: List[Dict[str, Any]]):
+    """The volume file's shape, or None when it cannot be found or read."""
+    path = next((a.get("volume") for a in annotations if isinstance(a.get("volume"), str)), None)
+    if not path:
+        return None
+    try:
+        from potato.media.paths import resolve_media_path
+        from potato.media.volumes import load_volume
+        from potato.server_utils.config_module import config
+        _root, resolved = resolve_media_path(config, path, context="Volume agreement")
+        return tuple(load_volume(resolved).shape) if resolved else None
+    except Exception:  # noqa: BLE001 - no file, no extra: compare answers only
+        return None
+
+
 def _spacing(annotations: List[Dict[str, Any]]):
     """The voxel spacing in mm: from an answer, else from the volume file."""
     for a in annotations:
@@ -67,7 +82,7 @@ def _spacing(annotations: List[Dict[str, Any]]):
 
 
 def volume_report(rows: Dict[str, Dict[str, Any]], scheme: Dict[str, Any]) -> Dict[str, Any]:
-    from potato.media.volume_masks import dice, label_volume
+    from potato.media.volume_masks import check_shape, dice, label_volume
     from potato.media.volume_metrics import (DEFAULT_NSD_TOLERANCE_MM, detection_f1,
                                              surface_metrics)
     tolerance = float(scheme.get("nsd_tolerance_mm") or DEFAULT_NSD_TOLERANCE_MM)
@@ -92,6 +107,13 @@ def volume_report(rows: Dict[str, Dict[str, Any]], scheme: Dict[str, Any]) -> Di
         if len(shapes) != 1 or len(next(iter(shapes))) != 3:
             continue                    # drawn on different versions of the file
         shape = next(iter(shapes))
+        try:
+            check_shape(shape)
+        except ValueError:
+            continue                    # not a shape any volume has
+        on_file = _volume_shape(list(parsed.values()))
+        if on_file is not None and tuple(int(n) for n in shape) != on_file:
+            continue                    # painted on an older version of the file
         items_scored += 1
         volumes = {uid: {name: label_volume(a, shape, name) for name in names}
                    for uid, a in parsed.items()}

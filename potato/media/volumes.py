@@ -570,6 +570,45 @@ def _raw_dtype(volume: Volume) -> str:
     return cached
 
 
+#: The most voxels the browser's 3D engine is sent. A float32 volume of this
+#: size is 256 MB on the wire before gzip and in GPU memory after.
+MAX_ENGINE_VOXELS = 64_000_000
+
+
+def engine_nifti(volume: Volume) -> bytes:
+    """engine_nifti, built once per loaded volume: every annotator opening an
+    item asks for the same file, and building it copies the volume twice and
+    compresses it. Kept on the volume, so it goes when load_volume's cache
+    lets the volume go."""
+    count = int(np.prod(volume.shape))
+    if count > MAX_ENGINE_VOXELS:
+        raise VolumeError(f"the volume has {count:,} voxels, more than the 3D view's "
+                          f"{MAX_ENGINE_VOXELS:,}; the slice views still work")
+    cached = getattr(volume, "_engine_nifti", None)
+    if cached is None:
+        cached = _engine_nifti(volume)
+        object.__setattr__(volume, "_engine_nifti", cached)
+    return cached
+
+
+def _engine_nifti(volume: Volume) -> bytes:
+    """The volume as .nii.gz bytes in canonical order, for the 3D engine.
+
+    A fresh header: the voxels, the canonical affine, nothing else from the
+    file (a NIfTI's free-text fields and a DICOM's tags stay on the server).
+    int16 when the values allow (see raw_slice), else float32.
+    """
+    import gzip
+    import nibabel as nib
+    dtype = np.int16 if _raw_dtype(volume) == "i2" else np.float32
+    image = nib.Nifti1Image(np.asarray(volume.data, dtype=dtype), volume.affine)
+    image.header.set_xyzt_units("mm")
+    buffer = io.BytesIO()
+    with gzip.GzipFile(fileobj=buffer, mode="wb", mtime=0, compresslevel=4) as gz:
+        gz.write(image.to_bytes())
+    return buffer.getvalue()
+
+
 def describe(volume: Volume, display_tags=(), allow_identifying_tags=()) -> Dict[str, Any]:
     finite = volume.data[np.isfinite(volume.data)]
     return {
