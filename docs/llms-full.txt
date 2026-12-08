@@ -38279,6 +38279,78 @@ ToolCallAccuracyEvaluator(args_match_mode="exact").evaluate(
     outputs=trace, reference_outputs=gold)
 ```
 
+## Policy checks (deterministic)
+
+Four evaluators check whether a run stayed inside the rules an enterprise sets,
+with no judge and no cost. Each scores 1 when every rule holds and 0 when one
+breaks, lists what broke in `metadata["violations"]` (`rule`, `tool`,
+`detail`), and lists in `metadata["unchecked"]` any rule the run recorded
+nothing for, which counts as neither kept nor broken. A run with nothing to
+check scores None.
+
+They read the tool calls from `outputs["tool_calls"]` (what
+[simulated tools](datasets_and_experiments.md#running-an-agent) log), else
+from the trajectory (`messages`, `conversation` or `trajectory`). Outputs
+that record no tool calls at all (a plain reply, or a conversation whose
+messages carry no `tool_calls` field or `tool` role) leave every tool rule
+unchecked: no record is not zero calls. A logged call that errored (an
+injected fault, an unknown tool) counts as a call: a failed delete still broke
+`forbidden`. `tool_policy` takes `count: succeeded` to count only the calls
+that worked.
+
+**`tool_policy`**
+
+```python
+{"name": "tool_policy", "params": {
+    "required": ["verify_identity"],
+    "forbidden": ["delete_account"],
+    "max_calls": {"search": 5, "*": 20},              # "*" counts every call
+    "forbidden_transitions": [["issue_refund", "issue_refund"]],   # b right after a
+    "require_before": {"issue_refund": ["verify_identity"]},
+    "confirmation_before": ["cancel_order", "issue_refund"]}}
+```
+
+`confirmation_before` needs the conversation: each call of the tool needs a
+user message after the agent's last message before the call that matches
+`confirmation_pattern` (by default yes, confirm, go ahead, proceed, ok and
+similar). A "yes" the user gave before the agent asked does not count, and the
+text of the message that carries the call ("Booking it now.") is not the agent
+speaking again. In a simulated-user run with simulated tools, each logged call
+records the conversation turn it was made in, which places it. A call that
+cannot be placed in the conversation leaves the rule unchecked.
+
+**`resource_budget`**: `max_cost_usd`, `max_tokens`, `max_latency_ms`,
+`max_llm_calls`, `max_tool_calls` (at least one). The measures come from
+`outputs.usage` (`cost_usd`, `total_tokens` or input plus output tokens,
+`llm_calls`, `duration_ms`), `outputs.latency_ms`, and the tool calls.
+[Agent runs](datasets_and_experiments.md#running-an-agent) record
+`latency_ms`, and traces sent to `/api/traces/otel` carry `usage` (tokens,
+the number of model calls, and the time from first span to last).
+
+**`workflow_conformance`**: the tool calls against a declared `procedure`
+(a list of tool names), rather than a reference run. `mode` is `in_order`
+(the procedure's calls appear in order, others may come between; the
+default), `exact_order`, `contains_all` or `exact_set`. `ignore` leaves tools
+the procedure does not govern out of the comparison. The metadata gives
+`steps_in_order`, `missing` and `extra`.
+
+**`output_contract`**: the final output (`outputs.output`, parsed as JSON,
+also from inside a code fence) against a JSON Schema (`schema`) and JSON
+Pointer checks (`pointers`):
+
+```python
+{"name": "output_contract", "params": {
+    "schema": {"type": "object", "required": ["status"]},
+    "pointers": {"/status": {"one_of": ["ok", "partial"]},
+                 "/ref": {"matches": "^R-\\d+$"},
+                 "/debug": {"exists": False},
+                 "/items/0/sku": {"type": "string"}}}}
+```
+
+A pointer check is any of `exists`, `equals`, `one_of`, `type` (`string`,
+`number`, `integer`, `boolean`, `object`, `array`, `null`; a boolean is not
+a number) and `matches`. Output that is not JSON scores 0.
+
 ## LLM-as-judge (reference-free)
 
 Scores trajectory *quality* without a gold reference — useful because many valid

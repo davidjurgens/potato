@@ -246,6 +246,9 @@ class ToolSession:
         self.calls: List[Dict[str, Any]] = []
         self.counts: Dict[str, int] = {}
         self.same_calls: Dict[tuple, int] = {}   # (tool, replay key) -> calls so far
+        #: The conversation turn the agent is answering (a simulated-user run
+        #: sets it), stamped on each call so policy checks can place the call.
+        self.turn: Optional[int] = None
         self._lock = threading.Lock()
         # The seed comes from the example, the run index and the plan (and a
         # run's fault_seed), not the experiment: two agents run under one plan
@@ -292,6 +295,8 @@ class ToolSession:
             fault = self._pick_fault(tool, index)
         entry: Dict[str, Any] = {"tool": tool, "arguments": arguments, "call": index,
                                  "mode": (spec or {}).get("mode", "unknown")}
+        if self.turn is not None:
+            entry["turn"] = self.turn
         started = time.monotonic()
         try:
             if spec is None:

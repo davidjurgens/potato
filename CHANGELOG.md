@@ -79,6 +79,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   remote agents through `/datasets/api/tools/<tool>` with a token that
   belongs to one run of one example. Every call is on the outputs as
   `tool_calls`.
+- **Policy checks.** Four deterministic evaluators: `tool_policy` (required,
+  forbidden and limited tools, forbidden transitions, prerequisites,
+  confirmation before state-changing tools), `resource_budget` (cost, tokens,
+  latency, model calls, tool calls), `workflow_conformance` (tool calls
+  against a declared procedure) and `output_contract` (JSON Schema and JSON
+  Pointer checks). Each lists its violations, and what it could not check.
+  Traces from `/api/traces/otel` now carry `usage` (tokens, model calls,
+  duration), and agent runs record `latency_ms`.
 - **Fault injection.** A tool simulation's `faults` make chosen tools fail
   (`error`, `timeout`, `truncate`, `corrupt`, `empty`) on the Nth call or with
   a probability. The draw for each call depends on the example, run, plan and

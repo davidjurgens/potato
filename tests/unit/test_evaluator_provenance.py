@@ -53,6 +53,9 @@ REQUIRED_PARAMS = {
     "tool_use": {"expected_tool": "search"},
     # A stub embedder, so the test loads no model.
     "embedding_similarity": {"embed_fn": lambda text: [1.0, float(len(text))]},
+    "resource_budget": {"max_tool_calls": 3},
+    "workflow_conformance": {"procedure": ["a"]},
+    "output_contract": {"pointers": {"/x": {"exists": True}}},
 }
 
 

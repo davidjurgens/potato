@@ -599,9 +599,9 @@ class OTELConverter(BaseTraceConverter):
 
         # An agent span often reports the total of the chat spans inside it;
         # count a span's tokens only when no span nested in it reports any.
-        total_tokens = sum(
-            n for sid, n in usage_of.items()
-            if not any(is_ancestor(sid, other) for other in usage_of if other != sid))
+        leaf_usage = [n for sid, n in usage_of.items()
+                      if not any(is_ancestor(sid, other) for other in usage_of if other != sid)]
+        total_tokens = sum(leaf_usage)
 
         # An agent span's name is "invoke_agent <agent>", which names the agent,
         # not the task: the task is what the user asked.
@@ -638,6 +638,26 @@ class OTELConverter(BaseTraceConverter):
             extra_fields["conversation_id"] = conversation_id
         if retrieval:
             extra_fields["retrieval"] = retrieval
+        # What the run consumed, for budget checks (resource_budget): tokens,
+        # model calls (the spans that report tokens, counted once each, as
+        # above) and the wall-clock time from the first span to the last.
+        usage: Dict[str, Any] = {}
+        if total_tokens:
+            usage["total_tokens"] = total_tokens
+            usage["llm_calls"] = len(leaf_usage)
+        starts, ends = [], []
+        for span in spans:
+            try:
+                start, end = int(span.get("start_time_nano") or 0), int(span.get("end_time_nano") or 0)
+            except (TypeError, ValueError):
+                continue
+            if start and end >= start:
+                starts.append(start)
+                ends.append(end)
+        if starts:
+            usage["duration_ms"] = round((max(ends) - min(starts)) / 1_000_000, 1)
+        if usage:
+            extra_fields["usage"] = usage
 
         return CanonicalTrace(
             id=trace_id,

@@ -403,6 +403,10 @@ class AgentTarget:
         ended_by = "max_turns"
         try:
             for turn in range(user.max_turns):
+                if ctx.tools is not None:
+                    # Tool calls the agent makes now belong before its reply,
+                    # which will be messages[len(history)].
+                    ctx.tools.turn = len(history)
                 if session is None:
                     out = self._call_python({**(inputs if isinstance(inputs, dict) else {}),
                                              "messages": list(history)})
@@ -567,9 +571,12 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
                 session.close()
                 tool_calls = session.logged_calls()
             ctx.tools = None
+    latency = round((time.monotonic() - started) * 1000, 1)
+    if isinstance(outputs, dict):
+        # For budget checks (resource_budget); an agent's own value wins.
+        outputs.setdefault("latency_ms", latency)
     run = {"run_index": ctx.run_index, "status": status, "outputs": outputs, "error": error,
-           "latency_ms": round((time.monotonic() - started) * 1000, 1),
-           "attempts": attempts, "trace_id": ctx.trace_id}
+           "latency_ms": latency, "attempts": attempts, "trace_id": ctx.trace_id}
     if tool_calls is not None:
         # On the outputs for evaluators and annotators; on the run as well,
         # so a failed run still shows what its tools answered.

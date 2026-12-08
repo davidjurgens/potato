@@ -32,6 +32,10 @@ from potato.evaluators.rag_triad import (
 )
 from potato.evaluators.agent_as_judge import AgentAsJudgeEvaluator
 from potato.evaluators.goal import GoalSuccessEvaluator
+from potato.evaluators.policy import (
+    OutputContractEvaluator, ResourceBudgetEvaluator, ToolPolicyEvaluator,
+    WorkflowConformanceEvaluator,
+)
 from potato.evaluators.retrieval import (
     MRREvaluator, NDCGEvaluator, SetPrecisionEvaluator, SetRecallEvaluator,
 )
@@ -47,6 +51,10 @@ _REGISTRY: Dict[str, tuple] = {
     "groundedness": (GroundednessEvaluator, "RAG: answer faithfulness via claim decomposition"),
     "answer_relevance": (AnswerRelevanceEvaluator, "RAG: does the answer address the question"),
     "agent_as_judge": (AgentAsJudgeEvaluator, "Per-requirement trajectory judging with evidence (HITL spot-check)"),
+    "tool_policy": (ToolPolicyEvaluator, "Policy: required, forbidden and limited tools, forbidden transitions, prerequisites, confirmation before actions"),
+    "resource_budget": (ResourceBudgetEvaluator, "Policy: cost, tokens, latency, model calls and tool calls within a budget"),
+    "workflow_conformance": (WorkflowConformanceEvaluator, "Policy: tool calls follow a declared procedure (exact order, in order, all, exact set)"),
+    "output_contract": (OutputContractEvaluator, "Policy: final output meets a JSON Schema and JSON Pointer checks"),
     "goal_success": (GoalSuccessEvaluator, "Conversation: did it reach the expected outcome (judge; for simulated-user runs)"),
     "contextual_precision": (ContextualPrecisionEvaluator, "Retrieval, no labels: judge-rated relevance of each retrieved item, rank-weighted"),
     "contextual_recall": (ContextualRecallEvaluator, "Retrieval, no labels: share of the expected answer's claims the retrieved context supports"),
