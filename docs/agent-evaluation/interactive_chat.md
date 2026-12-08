@@ -16,7 +16,7 @@ From `examples/agent-testing/interactive-agent-test/`:
 
 ```yaml
 agent_proxy:
-  type: echo                 # echo, http, openai, subprocess_coding, docker_coding
+  type: echo                 # echo, http, openai, mcp, a2a, subprocess_coding, docker_coding
   responses:
     - "I understand your request. Let me look into that for you."
     - "Here's what I recommend based on my research."
@@ -120,7 +120,7 @@ the finished conversation.
 
 | Key | Applies to | Default | Description |
 |-----|-----------|---------|-------------|
-| `type` | all | required | `echo`, `http`, `openai`, `subprocess_coding` or `docker_coding` |
+| `type` | all | required | `echo`, `http`, `openai`, `mcp`, `a2a`, `subprocess_coding` or `docker_coding` |
 | `enabled` | all | `true` | `false` turns the proxy off without deleting the block |
 | `sandbox.max_steps` | all | 20 | Messages allowed per session |
 | `sandbox.max_session_seconds` | all | 600 | Session length limit |
@@ -140,6 +140,16 @@ the finished conversation.
 | `system_prompt` | `openai` | empty | System message sent before the task |
 | `temperature` | `openai` | 0.7 | Sampling temperature |
 | `max_tokens` | `openai` | 1024 | Reply length limit |
+| `url` / `command`, `args`, `env` | `mcp` | required (one of) | The MCP server: a streamable HTTP URL, or a command to launch over stdio |
+| `tool` | `mcp` | required | The tool each message calls |
+| `arguments` | `mcp` | `{message: "{message}"}` | The tool's arguments; `{message}` is the annotator's message, and a string that is exactly one field keeps that value's type |
+| `headers` | `mcp` (HTTP), `a2a` | `{}` | Extra request headers |
+| `idle_close_seconds` | `mcp` | 300 | Close a session unused this long; the next message opens a new one, so the server's session state starts over |
+| `url` | `a2a` | required unless `endpoint` | Where the Agent Card is served (`/.well-known/agent-card.json`) |
+| `endpoint` | `a2a` | from the card | The JSON-RPC endpoint, skipping the card |
+| `protocol_version` | `a2a` | `1.0` | `1.0`, or `0.3` for servers on the earlier wire format (not yet checked against a 0.3 server) |
+| `poll_interval_seconds` | `a2a` | 1 | How often a working task is checked |
+| `allow_cross_host_endpoint` | `a2a` | `false` | Accept a card whose endpoint has another scheme, host or port than `url` |
 | `llm.*` | coding | `endpoint_type: ollama` | Model that plans each step: `endpoint_type`, `model`, `base_url`, `api_key`, `temperature` (0.2), `max_tokens` (800) |
 | `execution.per_step_timeout` | coding | 8 | Seconds allowed for one code step |
 | `execution.max_output_chars` | coding | 4000 | Output kept from each step |
@@ -152,6 +162,9 @@ the finished conversation.
 The `openai` connection settings (`api_key`, `base_url`, `model`,
 `system_prompt`, `temperature`, `max_tokens`) can also go under `ai_config`
 inside the block. The flat form wins when both are given.
+
+The `http`, `mcp` and `a2a` proxies do not follow redirects; a redirect is an
+error, so a 307 cannot send the configured headers to another host.
 
 `subprocess_coding` runs the agent's code as a local subprocess in a temporary
 directory, with a reduced environment and a per-step timeout. That is not a

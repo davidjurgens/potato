@@ -4080,7 +4080,7 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "datasets.agents": _D(
         "Named agents an experiment can call for each example, by name only: "
         "a run request names the agent and its URL, headers and keys come from "
-        "here. Each entry has a type (http, openai, python or echo) and that "
+        "here. Each entry has a type (http, openai, mcp, a2a, python or echo) and that "
         "type's settings, as in agent_proxy, plus input_key or input_template, "
         "response_fields, version, timeout_seconds, concurrency and retries. "
         "${VAR} in a value is read from the environment",

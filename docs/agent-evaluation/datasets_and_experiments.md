@@ -122,7 +122,7 @@ datasets:
   enabled: true
   agents:
     support-bot:
-      type: http                       # http | openai | python | echo
+      type: http                       # http | openai | mcp | a2a | python | echo
       url: https://agent.internal/chat
       headers: {Authorization: "Bearer ${SUPPORT_BOT_TOKEN}"}
       message_key: message             # request field for the user message
@@ -139,7 +139,7 @@ datasets:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `type` | required | `http` and `openai` take the same settings as [`agent_proxy`](interactive_chat.md); `python` calls `function: "module:callable"` with the example's inputs; `echo` replies from a fixed list, for tests |
+| `type` | required | `http`, `openai`, `mcp` and `a2a` take the same settings as [`agent_proxy`](interactive_chat.md#agent_proxy-options); `python` calls `function: "module:callable"` with the example's inputs; `echo` replies from a fixed list, for tests |
 | `input_key` / `input_template` | the first of `input`, `question`, `query`, `prompt`, `message`, `text` | Which inputs field is the message, or a template filled from the inputs |
 | `turns_key` | none | An inputs field holding a list of user turns, sent in order in one session |
 | `response_fields` | none | Output name to a dotted path in the reply JSON (`http` only) |
@@ -149,6 +149,55 @@ datasets:
 | `retries` | 2 | Retries of a call that timed out, could not connect, or got 408, 425, 429 or a 5xx; other failures are not retried. A retry sends the whole request again, so set `retries: 0` for an agent whose calls have side effects (bookings, writes) |
 
 `${VAR}` in a value is read from the environment when the run starts.
+
+An agent served as an **MCP tool** is called once per message, in one MCP
+session per example (so the turns of a multi-turn example share it). It needs
+the `mcp` extra (`pip install 'potato-annotation[mcp]'`):
+
+```yaml
+    research-bot:
+      type: mcp
+      url: https://agent.internal/mcp          # streamable HTTP; or, for a local server:
+      # command: python
+      # args: [-m, research_bot.mcp_server]
+      tool: ask
+      arguments: {question: "{message}", product: "{product}", limit: "{k}"}  # from the message and the inputs
+      response_fields: {sources: sources}      # from the tool's structured (or JSON) result
+```
+
+A string that is exactly one field, such as `"{k}"`, passes that field's value
+with its type (a number or list stays one); any other string is filled in as
+text. The reply is the tool result's text, and a result marked as an error is a
+failed call; if the connection or the server goes away, the call fails at once
+and the next message opens a new session. The trace context goes in the request's `_meta` (and, over HTTP,
+in the headers). A `command` starts a process on the Potato server, so it can
+only come from the config file.
+
+An agent reached over **A2A** (protocol 1.0, or `protocol_version: "0.3"`)
+needs only where its Agent Card is. The 1.0 wire format follows the published
+1.0 specification; the 0.3 one (`message/send`, `tasks/get`, `kind`-tagged
+parts, lowercase states) has not been checked against the 0.3 specification
+or a 0.3 server yet.
+
+```yaml
+    travel-bot:
+      type: a2a
+      url: https://travel.internal             # Agent Card at /.well-known/agent-card.json
+      headers: {Authorization: "Bearer ${TRAVEL_TOKEN}"}
+```
+
+Each message is a `SendMessage` request; a task still working is polled with
+`GetTask` until it finishes or asks for input. The reply is the task's
+artifacts (or its status message), and `outputs.a2a` records the task id,
+context id and final state. A task that ends `failed`, `canceled`, `rejected`
+or `auth-required` is a failed call; one left `input-required` after the last
+turn is an answer whose state says so. With `turns_key`, the next turn
+continues the waiting task. An Agent Card whose endpoint has another scheme,
+host or port than `url` is refused unless `allow_cross_host_endpoint: true`.
+
+None of the HTTP agent types (`http`, `mcp`, `a2a`) follows a redirect: a
+307 would send the request, configured headers included, wherever the agent
+pointed. A redirect is a failed call that names where it pointed.
 
 Start a run with `run_agent`; it runs in the background:
 

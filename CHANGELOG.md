@@ -54,7 +54,7 @@ All notable changes to the Potato annotation platform are documented in this fil
   documents under its turn. The `rag-evaluation` example now uses it in place of a fixed
   four-row `multirate`.
 - **Experiments can call the agent.** Agents named under `datasets.agents`
-  (`http`, `openai`, `python`, `echo`) are run for each example with
+  (`http`, `openai`, `mcp`, `a2a`, `python`, `echo`) are run for each example with
   `POST /datasets/api/experiments/run` and `run_agent`; the request names the
   agent, and its URL and keys stay in the config. Runs go in the background
   (progress at `/datasets/api/experiments/jobs/<id>`), with a worker pool,
@@ -65,6 +65,12 @@ All notable changes to the Potato annotation platform are documented in this fil
   action `run_experiment` starts the same run. A `target` callable that
   raises no longer stops `run_experiment`; that example is recorded as an
   error.
+- **MCP and A2A agents.** `agent_proxy` and `datasets.agents` take `type: mcp`
+  (one tool of an MCP server, over streamable HTTP or a stdio command, one
+  session per conversation; needs the `mcp` extra) and `type: a2a` (Agent2Agent
+  protocol 1.0 JSON-RPC, or 0.3; the endpoint comes from the Agent Card and must
+  have the card's scheme, host and port unless `allow_cross_host_endpoint` is
+  set). Neither follows redirects.
 - **Judge verdicts are cached.** A judge question asked again (same provider,
   model, settings, evaluator version, prompt and reply format) is answered
   from `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite` without a
@@ -82,6 +88,10 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **The `http` agent proxy followed redirects.** A 307 from the agent replayed
+  the POST, with every configured header except `Authorization`, to whatever
+  host it named. Redirects are no longer followed; one is an error that names
+  where it pointed.
 - **An `http` agent that replied with a bare JSON string or list failed.** The
   proxy read the reply as an object, so the live chat turn errored. The string
   is now the reply, and a list is shown as JSON.

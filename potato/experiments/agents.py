@@ -10,7 +10,7 @@ URLs, headers and keys stay in the config file, never in a request body.
       enabled: true
       agents:
         support-bot:
-          type: http                     # http | openai | python | echo
+          type: http                     # http | openai | mcp | a2a | python | echo
           url: https://agent.internal/chat
           headers: {Authorization: "Bearer ${SUPPORT_BOT_TOKEN}"}
           message_key: message
@@ -22,7 +22,7 @@ URLs, headers and keys stay in the config file, never in a request body.
           concurrency: 4
           retries: 2
 
-``http`` and ``openai`` reuse the live-agent proxies (``potato/agent_proxy``),
+``http``, ``openai``, ``mcp`` and ``a2a`` reuse the live-agent proxies (``potato/agent_proxy``),
 so a block that works as ``agent_proxy`` works here. ``python`` calls
 ``function: "module:callable"`` with the example's inputs.
 
@@ -45,7 +45,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
-AGENT_TYPES = ("http", "openai", "python", "echo")
+AGENT_TYPES = ("http", "openai", "mcp", "a2a", "python", "echo")
 
 #: Keys the runner reads; everything else in a block goes to the proxy.
 RUNNER_KEYS = {"type", "version", "timeout_seconds", "concurrency", "retries",
@@ -64,7 +64,7 @@ MAX_RETRIES = 5
 TRANSIENT_ERRORS = {
     "timeout", "Timeout", "ConnectTimeout", "ReadTimeout", "ConnectionError",
     "TimeoutError", "APITimeoutError", "APIConnectionError", "RateLimitError",
-    "InternalServerError", "ServiceUnavailableError",
+    "InternalServerError", "ServiceUnavailableError", "ConnectError",
 }
 #: HTTP statuses worth a retry.
 TRANSIENT_STATUS = {408, 425, 429, 500, 502, 503, 504}
@@ -86,6 +86,16 @@ def settings_problem(name: str, block: Any) -> Optional[str]:
         return f"agent '{name}': type must be one of {', '.join(AGENT_TYPES)}"
     if kind == "http" and not block.get("url"):
         return f"agent '{name}': an http agent needs a url"
+    if kind == "mcp":
+        if bool(block.get("url")) == bool(block.get("command")):
+            return f"agent '{name}': an mcp agent needs url (streamable HTTP) or command (stdio)"
+        if not block.get("tool"):
+            return f"agent '{name}': an mcp agent needs the tool to call"
+    if kind == "a2a":
+        if not (block.get("url") or block.get("endpoint")):
+            return f"agent '{name}': an a2a agent needs url (where its Agent Card is) or endpoint"
+        if str(block.get("protocol_version", "1.0")) not in ("1.0", "0.3"):
+            return f"agent '{name}': protocol_version must be 1.0 or 0.3"
     if kind == "python":
         fn = block.get("function")
         if not isinstance(fn, str) or ":" not in fn:
@@ -262,6 +272,7 @@ class AgentTarget:
         turns = self.messages(inputs)
         session = self._proxy.start_session("")
         session["headers"] = ctx.headers()
+        session["inputs"] = inputs if isinstance(inputs, dict) else {}
         transcript: List[Dict[str, str]] = []
         last = None
         try:
@@ -283,6 +294,8 @@ class AgentTarget:
                 logger.debug("end_session failed", exc_info=True)
         outputs: Dict[str, Any] = {"output": last.message.content if last else "",
                                    "messages": transcript}
+        if last and last.message.metadata.get("a2a"):
+            outputs["a2a"] = last.message.metadata["a2a"]
         raw = last.message.metadata.get("response") if last else None
         for name, path in self.response_fields.items():
             value = _path(raw, path)

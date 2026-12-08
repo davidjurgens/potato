@@ -20,6 +20,7 @@ Configuration:
 import json
 import logging
 import uuid
+from urllib.parse import urlparse
 
 import requests
 
@@ -72,7 +73,21 @@ class GenericHTTPProxy(BaseAgentProxy):
                 json=payload,
                 headers={**self.headers, **(session_context.get("headers") or {})},
                 timeout=self.timeout,
+                # A 307 would replay the POST, headers and all, to wherever
+                # the agent points; requests strips only Authorization.
+                allow_redirects=False,
             )
+            if 300 <= resp.status_code < 400:
+                target = urlparse(resp.headers.get("Location", "")).hostname or "?"
+                logger.error("HTTP agent redirected to %s; not followed", target)
+                return AgentResponse(
+                    message=AgentMessage(
+                        role="error",
+                        content=f"The agent redirected elsewhere ({target}); "
+                                f"redirects are not followed.",
+                        metadata={"status": resp.status_code}),
+                    error="redirect",
+                )
             resp.raise_for_status()
             data = resp.json()
 

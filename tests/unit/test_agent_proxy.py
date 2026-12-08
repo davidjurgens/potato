@@ -113,6 +113,7 @@ class TestGenericHTTPProxy:
         mock_response = MagicMock()
         mock_response.json.return_value = {"response": "Agent says hello"}
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
 
         ctx = proxy.start_session("test task")
 
@@ -136,6 +137,7 @@ class TestGenericHTTPProxy:
         mock_response = MagicMock()
         mock_response.json.return_value = {"output": "Custom response"}
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
 
         ctx = proxy.start_session("task")
 
@@ -159,6 +161,7 @@ class TestGenericHTTPProxy:
         mock_response = MagicMock()
         mock_response.json.return_value = {"response": "Got it"}
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
 
         ctx = proxy.start_session("task")
 
