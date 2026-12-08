@@ -10916,6 +10916,72 @@
         "x-potato-requires-config": "datasets.enabled: true"
       }
     },
+    "/datasets/api/redteam/{experiment_id}/review": {
+      "get": {
+        "operationId": "get_datasets_redteam_review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Judge-human agreement per plugin for a red-team run's reviewed attacks.",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      },
+      "post": {
+        "operationId": "post_datasets_redteam_send_for_review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Send a red-team run's flagged attacks, and a sample of the withstood",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
     "/datasets/api/tools/{tool}": {
       "post": {
         "operationId": "post_datasets_api_simulated_tool",

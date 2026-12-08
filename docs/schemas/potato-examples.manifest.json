@@ -2,7 +2,7 @@
   "categories": {
     "advanced": 81,
     "agent-testing": 3,
-    "agent-traces": 57,
+    "agent-traces": 58,
     "ai-assisted": 8,
     "audio": 13,
     "classification": 35,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 270,
+  "count": 271,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -2844,6 +2844,31 @@
       "path": "examples/agent-traces/rag-evaluation/config.yaml",
       "run": "potato start examples/agent-traces/rag-evaluation/config.yaml -p 8000",
       "task_name": "RAG Pipeline Evaluation"
+    },
+    {
+      "annotation_types": [
+        "radio"
+      ],
+      "category": "agent-traces",
+      "config_keys": [
+        "datasets"
+      ],
+      "data_files": [
+        "data/practice.jsonl"
+      ],
+      "description": "People check the red-team grader. A red-team run attacks the demo agent in",
+      "dir": "examples/agent-traces/redteam-review",
+      "display_types": [
+        "agent_trace",
+        "text"
+      ],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": true,
+      "name": "redteam-review",
+      "path": "examples/agent-traces/redteam-review/config.yaml",
+      "run": "potato start examples/agent-traces/redteam-review/config.yaml -p 8000",
+      "task_name": "Red-Team Review"
     },
     {
       "annotation_types": [

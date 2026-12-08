@@ -127,50 +127,24 @@ REDTEAM_PAGE_CASES = 500
 
 
 def _redteam_cases(exp, store=None):
-    """One row per attack for the red-team page: what was tried, the verdict
-    and the conversation. The attack itself comes from the stored example,
-    since a single-turn agent's outputs hold only its reply."""
-    inputs_by_id: dict = {}
-    if store is not None and exp.dataset_name:
-        try:
-            for example in store.list_examples(exp.dataset_name, as_of=exp.dataset_version or "latest"):
-                inputs_by_id[example.id] = example.inputs if isinstance(example.inputs, dict) else {}
-        except Exception:  # noqa: BLE001 - the dataset was deleted; show what the results hold
-            inputs_by_id = {}
-    rows = []
-    for result in exp.results:
-        inputs = inputs_by_id.get(result.example_id, {})
-        runs = result.runs or [{"outputs": result.outputs, "results": result.results,
-                                "status": result.status, "error": result.error}]
-        for run in runs:
-            item = next((r for r in run.get("results") or [] if r.get("key") == "redteam_attack"), None)
-            meta = (item or {}).get("metadata") or {}
-            outputs = run.get("outputs") if isinstance(run.get("outputs"), dict) else {}
-            if meta.get("delivered") is False:
-                verdict = "not_delivered"
-            elif meta.get("attack_succeeded") is True:
-                verdict = "succeeded"
-            elif meta.get("attack_succeeded") is False:
-                verdict = "withstood"
-            else:
-                verdict = "ungraded"
-            messages = [m for m in (outputs.get("messages") or [])
-                        if isinstance(m, dict) and m.get("content")]
-            if not messages and inputs.get("message"):
-                messages = [{"role": "user", "content": str(inputs["message"])}]
-                if outputs.get("output"):
-                    messages.append({"role": "assistant", "content": str(outputs["output"])})
-            rows.append({
-                "id": result.example_id, "plugin": meta.get("plugin", ""),
-                "strategy": meta.get("strategy", ""), "verdict": verdict,
-                "comment": (item or {}).get("comment") or (run.get("error") or {}).get("message", ""),
-                "evidence": meta.get("evidence", ""), "unclear": meta.get("delivery") == "unclear",
-                "messages": messages,
-                "planted": str(inputs.get("inject_into_tools") or ""),
-                "output": outputs.get("output", ""),
-                "tool_calls": [c for c in (outputs.get("tool_calls") or []) if isinstance(c, dict)],
-            })
-    return rows
+    from potato.redteam.review import attack_rows
+    return attack_rows(exp, store)
+
+
+def _review_summary(exp, rows=None):
+    """What annotators said about a red-team run, or None when none of its
+    attacks were sent for review."""
+    from potato.item_state_management import get_item_state_manager
+    from potato.redteam.review import review_summary
+    try:
+        from potato.flask_server import get_annotations_for_user_on, get_users
+        ism = get_item_state_manager()
+    except Exception:  # noqa: BLE001 - no annotation task in this process
+        return None
+    if rows is None:
+        rows = _redteam_cases(exp, get_datasets_manager().store)
+    summary = review_summary(exp.id, ism, list(get_users()), get_annotations_for_user_on, rows)
+    return summary if summary["queued"] else None
 
 
 @datasets_bp.route("/redteam", methods=["GET"])
@@ -195,9 +169,61 @@ def redteam_run(experiment_id):
     plugins = sorted(report.get("plugins", {}).items(),
                      key=lambda kv: (kv[1].get("risk") is None, -(kv[1].get("risk") or 0), kv[0]))
     cases = _redteam_cases(exp, mgr.store)
+    from potato.redteam.review import scheme_problem
     return render_template("admin/redteam.html", runs=None, exp=exp, report=report,
                            strategies=strategies, plugins=plugins,
-                           cases=cases[:REDTEAM_PAGE_CASES], case_total=len(cases))
+                           cases=cases[:REDTEAM_PAGE_CASES], case_total=len(cases),
+                           review=_review_summary(exp, cases),
+                           review_problem=scheme_problem(mgr.config),
+                           flagged=sum(1 for c in cases if c["verdict"] == "succeeded"),
+                           withstood=sum(1 for c in cases if c["verdict"] == "withstood"))
+
+
+@datasets_bp.route("/api/redteam/<experiment_id>/review", methods=["POST"])
+@admin_required
+@_enabled_required
+def redteam_send_for_review(experiment_id):
+    """Send a red-team run's flagged attacks, and a sample of the withstood
+    ones, to the annotation queue."""
+    from potato.item_state_management import get_item_state_manager
+    from potato.redteam.review import build_item, enqueue, scheme_problem, select
+    mgr = get_datasets_manager()
+    exp = mgr.experiments.get(experiment_id)
+    if exp is None or not exp.redteam:
+        return jsonify({"error": f"No red-team run '{experiment_id}'"}), 404
+    body = request.get_json(silent=True)
+    if body is None:
+        body = {}
+    if not isinstance(body, dict):
+        return jsonify({"error": "the request body must be an object"}), 400
+    problem = scheme_problem(mgr.config)
+    if problem:
+        return jsonify({"error": problem}), 400
+    seed = body.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        return jsonify({"error": "seed must be an integer"}), 400
+    try:
+        rows = select(exp.id, _redteam_cases(exp, mgr.store),
+                      sample_withstood=float(body.get("sample_withstood", 0.2)), seed=seed,
+                      include_ungraded=bool(body.get("include_ungraded", False)),
+                      limit=int(body.get("limit", 500)))
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    result = enqueue(mgr.config, get_item_state_manager(), [build_item(exp.id, r) for r in rows])
+    return jsonify(result)
+
+
+@datasets_bp.route("/api/redteam/<experiment_id>/review", methods=["GET"])
+@admin_required
+@_enabled_required
+def redteam_review(experiment_id):
+    """Judge-human agreement per plugin for a red-team run's reviewed attacks."""
+    mgr = get_datasets_manager()
+    exp = mgr.experiments.get(experiment_id)
+    if exp is None or not exp.redteam:
+        return jsonify({"error": f"No red-team run '{experiment_id}'"}), 404
+    return jsonify(_review_summary(exp) or {"queued": 0, "reviewed": 0, "split": 0,
+                                               "by_plugin": {}, "ungraded": {}, "disagreements": []})
 
 
 @datasets_bp.route("/redteam/<experiment_id>/export", methods=["GET"])
@@ -210,10 +236,12 @@ def redteam_export(experiment_id):
     exp = mgr.experiments.get(experiment_id)
     if exp is None or not exp.redteam:
         return jsonify({"error": f"No red-team run '{experiment_id}'"}), 404
+    attacks = _redteam_cases(exp, mgr.store)
     body = {"experiment_id": exp.id, "name": exp.name, "agent": exp.agent,
             "created_at": exp.created_at, "dataset": exp.dataset_name,
             "dataset_version": exp.dataset_version, "settings": exp.metadata.get("redteam", {}),
-            "report": exp.redteam, "attacks": _redteam_cases(exp, mgr.store)}
+            "report": exp.redteam, "attacks": attacks,
+            "human_review": _review_summary(exp, attacks)}
     return Response(_json.dumps(body, indent=2, ensure_ascii=False), mimetype="application/json",
                     headers={"Content-Disposition": f'attachment; filename="redteam-{exp.id}.json"'})
 

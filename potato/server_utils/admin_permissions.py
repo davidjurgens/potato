@@ -88,6 +88,7 @@ EXPORT_READS = frozenset({
     "datasets.api_export_dataset",
     "datasets.api_optimize_export",
     "datasets.api_export_rewards",
+    "datasets.redteam_export",
 })
 
 #: Admin routes outside /admin whose guard is written inline in the view, so

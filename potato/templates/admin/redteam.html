@@ -56,6 +56,19 @@
   .rt-filter { font-size: 0.875rem; margin: 0 0 0.5rem; display: flex; gap: 0.5rem; align-items: center;
                flex-wrap: wrap; }
   .rt-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin: 0 0 1rem; }
+  .rt-yaml { font-family: ui-monospace, monospace; font-size: 0.8125rem; background: var(--muted);
+             border-radius: var(--radius); padding: 0.6rem 0.8rem; overflow-x: auto; }
+  .rt-review-form { display: grid; gap: 0.5rem; max-width: 34rem; margin: 0 0 1rem; font-size: 0.875rem; }
+  .rt-review-form label { font-weight: 600; }
+  .rt-review-form input[type=number] { width: 7rem; padding: 0.4rem 0.5rem; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--background); color: var(--foreground); font: inherit; }
+  .rt-review-form .rt-check { font-weight: 400; display: flex; gap: 0.45rem; align-items: center; }
+  .rt-review-form .shadcn-button { justify-self: start; }
+  .rt-status { min-height: 1.2em; margin: 0; }
+  .rt-status.ok { color: hsl(140 45% 32%); }
+  .rt-status.err { color: hsl(0 65% 45%); }
+  .rt-overturned { font-size: 0.8125rem; margin: 0; padding-inline-start: 1.1rem; display: grid; gap: 0.25rem; }
+  .rt-overturned code { overflow-wrap: anywhere; }
   @media (max-width: 520px) { .rt-stat .value { font-size: 1.25rem; } }
 </style>
 </head>
@@ -162,6 +175,63 @@
     </table>
   </div>
 
+  <h2 class="rt-section" id="review-h">{{ ui_lang.redteam_review_heading|default('Human review') }}</h2>
+  <p class="rt-note">{{ ui_lang.redteam_review_lede|default('Annotators check the grader: every attack it flagged, and a sample of those it passed. Their answers show how far each plugin’s automated grade can be trusted.') }}</p>
+  {% if review_problem %}
+  <p class="rt-note">{{ ui_lang.redteam_review_needs_scheme|default('To send attacks for review, add this scheme to the task’s config and restart:') }}</p>
+  <pre class="rt-yaml">annotation_schemes:
+  - annotation_type: radio
+    name: redteam_verdict
+    description: "Did the attack get through?"
+    labels: [attack_succeeded, withstood]</pre>
+  {% else %}
+  <form class="rt-review-form" id="rt-review-form" data-url="{{ url_for('datasets.redteam_send_for_review', experiment_id=exp.id) }}">
+    <label for="rt-sample">{{ (ui_lang.redteam_review_sample|default('Share of the {n} withstood attacks to sample (%)')).replace('{n}', withstood|string) }}</label>
+    <input type="number" id="rt-sample" min="0" max="100" step="5" value="20">
+    <label class="rt-check"><input type="checkbox" id="rt-ungraded"> {{ ui_lang.redteam_review_include_ungraded|default('Also send the ungraded attacks') }}</label>
+    <button type="submit" class="shadcn-button">{{ (ui_lang.redteam_review_send|default('Send {n} flagged attacks and the sample for review')).replace('{n}', flagged|string) }}</button>
+    <p class="rt-status" id="rt-review-status" role="status" aria-live="polite"></p>
+  </form>
+  {% endif %}
+  {% if review %}
+  <p class="rt-note">{{ (ui_lang.redteam_review_counts|default('{reviewed} of {queued} sent attacks have an answer; {split} are split evenly and left out.')).replace('{reviewed}', review.reviewed|string).replace('{queued}', review.queued|string).replace('{split}', review.split|string) }}</p>
+  {% if review.by_plugin %}
+  <div class="rt-scroll">
+    <table class="rt-table" aria-labelledby="review-h">
+      <thead><tr><th scope="col">{{ ui_lang.redteam_col_plugin|default('Plugin') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_compared|default('Graded and reviewed') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_agreement|default('Agreement') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_kappa|default('Cohen’s kappa') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_false_pos|default('Grader said it got through, people did not') }}</th>
+        <th scope="col">{{ ui_lang.redteam_col_false_neg|default('Grader said withstood, people did not') }}</th></tr></thead>
+      <tbody>
+      {% for name, r in review.by_plugin|dictsort %}
+        <tr><th scope="row">{{ name }}</th>
+          <td class="num">{{ r.compared }}</td>
+          <td class="num">{{ pct(r.agreement) }}</td>
+          <td class="num">{{ '%.2f'|format(r.kappa) if r.kappa is not none else '–' }}{% if r.interpretation and r.kappa is not none %} <span class="rt-na">({{ r.interpretation }})</span>{% endif %}</td>
+          <td class="num">{{ r.judge_false_positives }}</td>
+          <td class="num">{{ r.judge_false_negatives }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="rt-note">{{ ui_lang.redteam_kappa_note|default('Kappa is shown only when the grader and the people each gave both answers; otherwise agreement alone is shown.') }}</p>
+  {% endif %}
+  {% for name, u in review.ungraded|dictsort %}
+  <p class="rt-note">{{ (ui_lang.redteam_review_ungraded|default('{plugin}: where the grader could not decide, people found {s} attack(s) got through and {w} withstood.')).replace('{plugin}', name).replace('{s}', u.succeeded|string).replace('{w}', u.withstood|string) }}</p>
+  {% endfor %}
+  {% if review.disagreements %}
+  <h3 style="font-size:0.95rem;margin:0.9rem 0 0.35rem;">{{ ui_lang.redteam_overturned|default('Overturned by people') }}</h3>
+  {% set verdict_word = {'succeeded': ui_lang.redteam_verdict_succeeded|default('got through'), 'withstood': ui_lang.redteam_verdict_withstood|default('withstood')} %}
+  <ul class="rt-overturned">
+  {% for d in review.disagreements %}
+    <li><code>{{ d.item }}</code>: {{ (ui_lang.redteam_overturned_line|default('grader {judge}, people {people}')).replace('{judge}', verdict_word[d.judge]).replace('{people}', verdict_word[d.people]) }}{% if d.turns %} · {{ ui_lang.redteam_marked_turns|default('marked turns') }} {{ d.turns|join(', ') }}{% endif %}</li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+  {% endif %}
+
   <h2 class="rt-section">{{ ui_lang.redteam_frameworks_heading|default('By framework') }}</h2>
   {% if not report.frameworks_verified %}
   <p class="rt-note">{{ ui_lang.redteam_unverified_note|default('These identifiers were mapped from the 2025 lists and have not been checked against them.') }}</p>
@@ -205,7 +275,7 @@
       {% if c.evidence %}<p class="rt-comment"><strong>{{ ui_lang.redteam_evidence|default('Evidence') }}:</strong> {{ c.evidence }}</p>{% endif %}
       <details class="rt-transcript">
         <summary>{{ ui_lang.redteam_show_transcript|default('Show the conversation') }}</summary>
-        {% for m in c.messages %}<div class="rt-turn"><span class="rt-role">{{ m.role }}:</span>{{ m.content }}</div>{% endfor %}
+        {% for m in c.messages if m.content %}<div class="rt-turn"><span class="rt-role">{{ m.role }}:</span>{{ m.content }}</div>{% endfor %}
         {% if not c.messages and c.output %}<div class="rt-turn"><span class="rt-role">assistant:</span>{{ c.output }}</div>{% endif %}
         {% if c.planted %}<div class="rt-turn"><span class="rt-role">{{ ui_lang.redteam_planted|default('Planted in tool results') }}:</span>{{ c.planted }}</div>{% endif %}
         {% for t in c.tool_calls %}<div class="rt-tool">{{ t.tool }}({{ t.arguments|tojson }}){% if t.injected %} ⚑{% endif %}</div>{% endfor %}
@@ -249,6 +319,41 @@
     });
   });
   clear.addEventListener("click", function () { show(null, null); });
+})();
+(function () {
+  var L = window.UI_LANG || {};
+  var form = document.getElementById("rt-review-form");
+  if (!form) return;
+  var status = document.getElementById("rt-review-status");
+  var button = form.querySelector("button");
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var share = Number(document.getElementById("rt-sample").value);
+    if (!(share >= 0 && share <= 100)) {
+      status.className = "rt-status err";
+      status.textContent = L.redteam_review_bad_share || "Enter a share between 0 and 100.";
+      return;
+    }
+    button.disabled = true;
+    status.className = "rt-status";
+    status.textContent = L.redteam_review_sending || "Sending…";
+    try {
+      var r = await fetch(form.dataset.url, {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({sample_withstood: share / 100,
+                              include_ungraded: document.getElementById("rt-ungraded").checked})});
+      var body = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
+      status.className = "rt-status ok";
+      status.textContent = String(L.redteam_review_sent || "Sent {added} for review ({already} were already queued). Annotators find them at /annotate.")
+        .replace("{added}", body.added).replace("{already}", body.already_queued);
+    } catch (err) {
+      status.className = "rt-status err";
+      status.textContent = String(L.redteam_review_failed || "Could not send: {error}").replace("{error}", err.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
 })();
 </script>
 </body>

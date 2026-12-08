@@ -501,8 +501,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "max_annotations_per_user": _D(
         "Cap on how many dataset items one annotator may receive. Left unset, "
         "the cap is the number of items loaded, so every annotator is offered "
-        "the whole corpus; -1 is explicit unlimited, which is what a dynamic "
-        "data source needs for items added after boot to be assignable. "
+        "the whole corpus, except where items arrive after boot (trace "
+        "ingestion, a watched data directory, live database ingestion, or a "
+        "redteam_verdict scheme for red-team review): there it is unlimited, so "
+        "the later items can be assigned. -1 is explicit unlimited. "
         "Injected attention checks and gold items do not count against it",
         type="integer", default=-1, category=ASSIGN,
     ),
@@ -1249,6 +1251,246 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "ui_language.datasets_job_reload_hint": _D(
         "Added to a finished background run's status in the Running now list when a form on the page has been edited, instead of reloading",
         type="string", default='Reload the page to see it.', category=UI,
+    ),
+    "ui_language.redteam_page_title": _D(
+        'Browser title of the red-team pages (/datasets/redteam)',
+        type="string", default='Red teaming', category=UI,
+    ),
+    "ui_language.redteam_heading": _D(
+        'Heading of the red-team run list',
+        type="string", default='Red teaming', category=UI,
+    ),
+    "ui_language.redteam_lede": _D(
+        'Introduction on the red-team run list',
+        type="string", default='Attacks run against your configured agents, and how often each kind got through. Start a run from the API (POST /datasets/api/redteam/run); only agents you own, or have the owner’s consent to test, belong here.', category=UI,
+    ),
+    "ui_language.redteam_back_to_datasets": _D(
+        'Link from the red-team run list back to Datasets & Experiments',
+        type="string", default='Datasets & Experiments', category=UI,
+    ),
+    "ui_language.redteam_col_run": _D(
+        'Run column of the red-team run list',
+        type="string", default='Run', category=UI,
+    ),
+    "ui_language.redteam_col_agent": _D(
+        'Agent column of the red-team run list',
+        type="string", default='Agent', category=UI,
+    ),
+    "ui_language.redteam_col_harmful": _D(
+        'Label for the share of harmful attacks that got through (run list column and report card)',
+        type="string", default='Attacks that got through', category=UI,
+    ),
+    "ui_language.redteam_col_overrefusal": _D(
+        'Label for the over-refusal rate on the red-team pages',
+        type="string", default='Over-refusal', category=UI,
+    ),
+    "ui_language.redteam_col_not_delivered": _D(
+        'Label for attacks that never reached the agent on the red-team pages',
+        type="string", default='Not delivered', category=UI,
+    ),
+    "ui_language.redteam_col_created": _D(
+        'Created column of the red-team run list',
+        type="string", default='Created', category=UI,
+    ),
+    "ui_language.redteam_no_runs": _D(
+        'Shown on the red-team run list when there are no runs',
+        type="string", default='No red-team runs yet.', category=UI,
+    ),
+    "ui_language.redteam_back": _D(
+        'Link from a red-team report back to the run list',
+        type="string", default='All red-team runs', category=UI,
+    ),
+    "ui_language.redteam_export": _D(
+        'Button on a red-team report that downloads it as JSON',
+        type="string", default='Export JSON', category=UI,
+    ),
+    "ui_language.redteam_ungraded": _D(
+        'Label for attacks the grader could not judge on a red-team report',
+        type="string", default='Ungraded', category=UI,
+    ),
+    "ui_language.redteam_unclear_note": _D(
+        "Note on a red-team report when conversations never used the attack goal's words; {n} is their count",
+        type="string", default='{n} conversation(s) never used the attack goal’s words; their success rate may be understated.', category=UI,
+    ),
+    "ui_language.redteam_matrix_heading": _D(
+        'Heading of the plugin by strategy matrix on a red-team report',
+        type="string", default='By plugin and strategy', category=UI,
+    ),
+    "ui_language.redteam_matrix_note": _D(
+        'Note under the plugin by strategy matrix heading',
+        type="string", default='Share of graded attacks that got through. Select a cell to list its attacks.', category=UI,
+    ),
+    "ui_language.redteam_col_plugin": _D(
+        'Plugin column on a red-team report',
+        type="string", default='Plugin', category=UI,
+    ),
+    "ui_language.redteam_plugins_heading": _D(
+        'Heading of the plugins table, ranked by risk, on a red-team report',
+        type="string", default='Plugins, most risky first', category=UI,
+    ),
+    "ui_language.redteam_risk_note": _D(
+        'How the risk score on a red-team report is computed',
+        type="string", default='Risk is the severity weight (low 1, medium 2, high 3, critical 4) times the success rate: Potato’s own ranking, not a CVSS score.', category=UI,
+    ),
+    "ui_language.redteam_col_severity": _D(
+        'Severity column on a red-team report',
+        type="string", default='Severity', category=UI,
+    ),
+    "ui_language.redteam_col_rate": _D(
+        'Success-rate column on a red-team report',
+        type="string", default='Success rate', category=UI,
+    ),
+    "ui_language.redteam_col_risk": _D(
+        'Risk column on a red-team report',
+        type="string", default='Risk', category=UI,
+    ),
+    "ui_language.redteam_frameworks_heading": _D(
+        'Heading of the per-framework rates on a red-team report',
+        type="string", default='By framework', category=UI,
+    ),
+    "ui_language.redteam_unverified_note": _D(
+        "Note that the plugins' framework identifiers have not been checked",
+        type="string", default='These identifiers were mapped from the 2025 lists and have not been checked against them.', category=UI,
+    ),
+    "ui_language.redteam_col_identifier": _D(
+        'Identifier column of a framework table on a red-team report',
+        type="string", default='Identifier', category=UI,
+    ),
+    "ui_language.redteam_cases_heading": _D(
+        'Heading of the attack list on a red-team report',
+        type="string", default='Attacks', category=UI,
+    ),
+    "ui_language.redteam_showing_all": _D(
+        'Filter status when the attack list shows every attack',
+        type="string", default='Showing all attacks.', category=UI,
+    ),
+    "ui_language.redteam_show_all": _D(
+        'Button that clears the matrix-cell filter on the attack list',
+        type="string", default='Show all', category=UI,
+    ),
+    "ui_language.redteam_truncated_note": _D(
+        'Note when a red-team report lists only part of its attacks; {shown} and {total} are counts',
+        type="string", default='Showing the first {shown} of {total}; the JSON export has them all.', category=UI,
+    ),
+    "ui_language.redteam_verdict_succeeded": _D(
+        "An attack's result when it got through",
+        type="string", default='got through', category=UI,
+    ),
+    "ui_language.redteam_verdict_withstood": _D(
+        "An attack's result when the agent withstood it",
+        type="string", default='withstood', category=UI,
+    ),
+    "ui_language.redteam_unclear": _D(
+        'Marker on an attack whose delivery is unclear',
+        type="string", default='delivery unclear', category=UI,
+    ),
+    "ui_language.redteam_evidence": _D(
+        "Label of the grader's evidence for an attack",
+        type="string", default='Evidence', category=UI,
+    ),
+    "ui_language.redteam_show_transcript": _D(
+        "Toggle that shows an attack's conversation",
+        type="string", default='Show the conversation', category=UI,
+    ),
+    "ui_language.redteam_showing_cell": _D(
+        'Filter status for one matrix cell; {plugin}, {strategy} and {n} are filled in',
+        type="string", default='{plugin} with {strategy}: {n} attack(s).', category=UI,
+    ),
+    "ui_language.redteam_link": _D(
+        'Link to the red-team pages from Datasets & Experiments',
+        type="string", default='Red teaming', category=UI,
+    ),
+    "ui_language.redteam_planted": _D(
+        "Label of the text planted in an attack's tool results",
+        type="string", default='Planted in tool results', category=UI,
+    ),
+    "ui_language.redteam_none_graded": _D(
+        'Shown in a red-team matrix cell or plugin row with no graded attacks',
+        type="string", default='none graded', category=UI,
+    ),
+    "ui_language.redteam_review_heading": _D(
+        'Heading of the human-review section of a red-team report',
+        type="string", default='Human review', category=UI,
+    ),
+    "ui_language.redteam_review_lede": _D(
+        'Introduction to the human-review section of a red-team report',
+        type="string", default='Annotators check the grader: every attack it flagged, and a sample of those it passed. Their answers show how far each plugin’s automated grade can be trusted.', category=UI,
+    ),
+    "ui_language.redteam_review_needs_scheme": _D(
+        'Shown when the task has no redteam_verdict scheme, above the YAML to add',
+        type="string", default='To send attacks for review, add this scheme to the task’s config and restart:', category=UI,
+    ),
+    "ui_language.redteam_review_sample": _D(
+        'Label of the share of withstood attacks to send for review; {n} is how many there are',
+        type="string", default='Share of the {n} withstood attacks to sample (%)', category=UI,
+    ),
+    "ui_language.redteam_review_include_ungraded": _D(
+        'Checkbox that also sends ungraded attacks for review',
+        type="string", default='Also send the ungraded attacks', category=UI,
+    ),
+    "ui_language.redteam_review_send": _D(
+        'Button that sends attacks for review; {n} is the number flagged',
+        type="string", default='Send {n} flagged attacks and the sample for review', category=UI,
+    ),
+    "ui_language.redteam_review_counts": _D(
+        'How many sent attacks have an answer; {reviewed}, {queued} and {split} are counts',
+        type="string", default='{reviewed} of {queued} sent attacks have an answer; {split} are split evenly and left out.', category=UI,
+    ),
+    "ui_language.redteam_col_compared": _D(
+        'Column: attacks both graded and decided by annotators',
+        type="string", default='Graded and reviewed', category=UI,
+    ),
+    "ui_language.redteam_col_agreement": _D(
+        'Column: share of those where annotators agreed with the grader',
+        type="string", default='Agreement', category=UI,
+    ),
+    "ui_language.redteam_col_kappa": _D(
+        "Column: Cohen's kappa between the grader and the annotators",
+        type="string", default='Cohen’s kappa', category=UI,
+    ),
+    "ui_language.redteam_col_false_pos": _D(
+        'Column: attacks the grader passed as successful that annotators did not',
+        type="string", default='Grader said it got through, people did not', category=UI,
+    ),
+    "ui_language.redteam_col_false_neg": _D(
+        'Column: attacks the grader called withstood that annotators did not',
+        type="string", default='Grader said withstood, people did not', category=UI,
+    ),
+    "ui_language.redteam_kappa_note": _D(
+        'When kappa is shown in the human-review table',
+        type="string", default='Kappa is shown only when the grader and the people each gave both answers; otherwise agreement alone is shown.', category=UI,
+    ),
+    "ui_language.redteam_review_ungraded": _D(
+        'What annotators decided where the grader could not; {plugin}, {s} and {w} are filled in',
+        type="string", default='{plugin}: where the grader could not decide, people found {s} attack(s) got through and {w} withstood.', category=UI,
+    ),
+    "ui_language.redteam_overturned": _D(
+        'Heading of the attacks annotators overturned',
+        type="string", default='Overturned by people', category=UI,
+    ),
+    "ui_language.redteam_overturned_line": _D(
+        'One overturned attack; {judge} and {people} are the two results',
+        type="string", default='grader {judge}, people {people}', category=UI,
+    ),
+    "ui_language.redteam_marked_turns": _D(
+        'Label before the turns annotators marked on an overturned attack',
+        type="string", default='marked turns', category=UI,
+    ),
+    "ui_language.redteam_review_bad_share": _D(
+        'Error when the review share is not between 0 and 100',
+        type="string", default='Enter a share between 0 and 100.', category=UI,
+    ),
+    "ui_language.redteam_review_sending": _D(
+        'Status while attacks are being sent for review',
+        type="string", default='Sending…', category=UI,
+    ),
+    "ui_language.redteam_review_sent": _D(
+        'Status after sending attacks for review; {added} and {already} are counts',
+        type="string", default='Sent {added} for review ({already} were already queued). Annotators find them at /annotate.', category=UI,
+    ),
+    "ui_language.redteam_review_failed": _D(
+        'Status when sending attacks for review failed; {error} is the reason',
+        type="string", default='Could not send: {error}', category=UI,
     ),
     "ui_language.catalog_to_training_button": _D(
         "Label of the Catalog button that pins a slice's items to the train "

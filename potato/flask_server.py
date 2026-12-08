@@ -1073,10 +1073,13 @@ def _default_max_annotations_per_user(config: dict, ism) -> int:
             )
         return configured
 
+    from potato.redteam.review import takes_review_items
     dynamic_source = bool(
         (config.get("trace_ingestion") or {}).get("enabled")
         or config.get("watch_data_directory")
         or has_live_ingestion
+        # Red-team attacks are sent here for review while the server runs.
+        or takes_review_items(config)
     )
     if dynamic_source:
         return -1

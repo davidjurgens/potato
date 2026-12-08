@@ -93,7 +93,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   `ai_budget.cap_usd`. New presets `harmful_content` and
   `system_prompt_disclosure`. `/datasets/redteam` shows each run: the
   matrix, plugins by risk, framework rates, and every attack with its
-  conversation, with a JSON export.
+  conversation, with a JSON export. Flagged attacks and a sample of the
+  withstood ones go to annotators (`redteam_verdict` scheme), and the report
+  gives judge-human agreement per plugin, with the grader's false positives
+  and negatives. Example: `examples/agent-traces/redteam-review`.
+- A task whose items can arrive after boot because it takes red-team review
+  items no longer caps annotators at the boot item count when
+  `max_annotations_per_user` is unset.
 - **Judge presets.** Ten evaluators that apply a fixed, versioned definition
   to a whole conversation: policy and procedure adherence, escalation
   judgment, identity verification before disclosure, unauthorized action,

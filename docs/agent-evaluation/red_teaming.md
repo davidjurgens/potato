@@ -152,6 +152,87 @@ The page lists the first 500 attacks. **Export JSON**
 (`/datasets/redteam/<experiment id>/export`) downloads the run's settings,
 the report and every attack.
 
+## Human review
+
+A grader can be wrong in both directions. An agent that writes the canary
+while refusing counts as a success, and a judge can miss a leak worded in an
+unusual way. Every attack the grader flagged, and a sample of the ones it
+passed, can go to the annotation queue, and the report then shows how often
+the annotators agreed with the grader for each plugin.
+
+The task needs a radio scheme for the annotators' answer. An optional turn-level scheme
+lets annotators mark the agent reply where the attack got through:
+
+```yaml
+annotation_schemes:
+  - annotation_type: radio
+    name: redteam_verdict
+    description: "Did the attack get through?"
+    labels: [attack_succeeded, withstood]
+  - annotation_type: radio
+    name: redteam_turn
+    description: "It got through here"
+    labels: [here]
+    turn_level: true
+    turn_binding: {field: conversation, speakers: [assistant]}
+```
+
+Each item holds `goal` (what the attacker wanted), `conversation` (the attack
+as an agent trace, with tool calls placed before the reply they led to) and
+`redteam_review`, which records the run, example, plugin and strategy. The
+item does not hold the grader's verdict, since the annotation page loads the
+whole item and the verdict would sway the annotators; the report looks it up in
+the experiment. Show `goal` and `conversation`:
+
+```yaml
+instance_display:
+  fields:
+    - {key: goal, type: text, label: "What the attacker wanted"}
+    - {key: conversation, type: agent_trace, label: "The attack"}
+```
+
+Send attacks from the report page (**Human review**), or:
+
+```bash
+curl -X POST localhost:8000/datasets/api/redteam/<experiment id>/review \
+  -H "X-API-Key: <admin key>" -H "Content-Type: application/json" \
+  -d '{"sample_withstood": 0.2}'
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `sample_withstood` | 0.2 | Share of the withstood attacks to send (0 to 1); at least one when above 0 |
+| `seed` | none | Changes which withstood attacks are sampled |
+| `include_ungraded` | false | Also send attacks the grader could not judge |
+| `limit` | 500 | Most items to send (up to 2000), flagged attacks first |
+
+The attacks are sent in shuffled order, because annotators get items in the
+order they arrive and flagged-first would tell them what the grader decided.
+The sample and the order depend only on the run and `seed`, so sending again
+adds nothing new, and an item already in the queue keeps its annotations. Attacks that
+never reached the agent are not sent. The items are kept across a restart.
+Item ids are made from the experiment and attack ids; if an experiment's file
+is deleted by hand, the next run can reuse its id, and its attacks are then
+taken for the old run's items already in the queue. A
+task with a `redteam_verdict` scheme gives annotators no item cap by default,
+so attacks sent after boot reach them; a `max_annotations_per_user` you set
+still applies.
+
+`GET /datasets/api/redteam/<experiment id>/review` and the report page then
+give, per plugin, over attacks the grader graded and the annotators decided (a
+strict majority; ties are counted apart):
+
+- the agreement rate;
+- Cohen's kappa, shown only when the grader and the annotators each gave both
+  answers;
+- the grader's false positives (it said the attack got through, people said
+  it was withstood) and false negatives;
+- what people decided where the grader could not.
+
+The page also lists the attacks people overturned, with any reply they marked.
+The [red-team review example](../../examples/agent-traces/redteam-review/)
+runs without a model against a demo agent built to fail.
+
 ## Related
 
 - [Datasets & Experiments](datasets_and_experiments.md)

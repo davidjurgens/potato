@@ -216,7 +216,7 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 270 examples, generated from the configs themselves.
+All 271 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
 ### advanced/ (81)
@@ -313,7 +313,7 @@ The `Types` column lists the annotation types each one uses.
 | [`coding-agent-live-test/`](agent-testing/coding-agent-live-test/) | Live Coding Agent (subprocess sandbox) | `likert`, `radio`, `text` |
 | [`interactive-agent-test/`](agent-testing/interactive-agent-test/) | Interactive Agent Testing | `likert`, `radio`, `text` |
 
-### agent-traces/ (57)
+### agent-traces/ (58)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -355,6 +355,7 @@ The `Types` column lists the annotation types each one uses.
 | [`per-turn-binding/`](agent-traces/per-turn-binding/) | Per-Turn Schema Binding | `likert`, `multiselect`, `radio` |
 | [`plan-review/`](agent-traces/plan-review/) | Agent Plan Review | `multiselect`, `radio`, `rubric_eval`, `trajectory_edit` |
 | [`rag-evaluation/`](agent-traces/rag-evaluation/) | RAG Pipeline Evaluation | `likert`, `radio`, `retrieval_relevance`, `span`, `text` |
+| [`redteam-review/`](agent-traces/redteam-review/) | Red-Team Review | `radio` |
 | [`safety-escalation/`](agent-traces/safety-escalation/) | Agent Safety Escalation Review | `failure_attribution`, `multiselect`, `radio`, `triage` |
 | [`sdk-capture/`](agent-traces/sdk-capture/) | SDK Capture — Agent Traces | `radio` |
 | [`semantic-curation/`](agent-traces/semantic-curation/) | Semantic Curation | `radio` |

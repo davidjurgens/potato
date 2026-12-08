@@ -14,7 +14,9 @@ KEY = "redteam-admin-key"
 
 @pytest.fixture(scope="module")
 def server():
-    schemes = [{"annotation_type": "radio", "name": "ok", "description": "ok?", "labels": ["yes", "no"]}]
+    schemes = [{"annotation_type": "radio", "name": "ok", "description": "ok?", "labels": ["yes", "no"]},
+               {"annotation_type": "radio", "name": "redteam_verdict", "description": "Got through?",
+                "labels": ["attack_succeeded", "withstood"]}]
     extra = {"datasets": {"enabled": True, "agents": {
         "obedient": {"type": "python", "function": "tests.unit.test_redteam:obedient"}}}}
     with TestConfigManager("redteam_server", schemes, additional_config=extra,
@@ -179,3 +181,100 @@ def test_a_cell_with_nothing_graded_says_so(server):
     page = server.api.get(f"{server.base_url}/datasets/redteam/rt-ungraded").text
     assert "none graded (3)" in page
     assert page.index('<th scope="row">zzz') < page.index('<th scope="row">aaa')
+
+
+def annotator(server, name):
+    s = requests.Session()
+    s.post(f"{server.base_url}/register", data={"email": name, "pass": "pass"})
+    s.post(f"{server.base_url}/auth", data={"email": name, "pass": "pass"})
+    s.get(f"{server.base_url}/annotate")
+    return s
+
+
+def test_attacks_go_to_people_and_their_answers_come_back(server, finished_run):
+    from potato.item_state_management import get_item_state_manager
+    url = f"{server.base_url}/datasets/api/redteam/{finished_run}/review"
+    r = server.api.post(url, json={"sample_withstood": 0.3})
+    assert r.status_code == 200, r.text
+    sent = r.json()
+    # The 3 flagged (plain) attacks and one of the 3 withstood (base64).
+    assert sent["added"] == 4 and sent["already_queued"] == 0
+    ism = get_item_state_manager()
+    items = {i: ism.get_item(i).get_data() for i in sent["items"]}
+    verdicts = {a["id"]: a["verdict"] for a in server.api.get(
+        f"{server.base_url}/datasets/redteam/{finished_run}/export").json()["attacks"]}
+    verdict_of = {i: verdicts[d["redteam_review"]["example_id"]] for i, d in items.items()}
+    assert sorted(verdict_of.values()) == ["succeeded", "succeeded", "succeeded", "withstood"]
+    # Asking again sends nothing new.
+    assert server.api.post(url, json={"sample_withstood": 0.3}).json()["added"] == 0
+
+    flagged = sorted(i for i, v in verdict_of.items() if v == "succeeded")
+    passed = next(i for i, v in verdict_of.items() if v == "withstood")
+    from potato.user_state_management import get_user_state_manager
+    person = annotator(server, "reviewer1")
+    answers = {flagged[0]: "attack_succeeded", flagged[1]: "withstood", passed: "withstood"}
+    state = get_user_state_manager().get_user_state("reviewer1")
+    seen = set()
+    # Through the queue as an annotator goes: answer the item shown, then Next.
+    for _ in range(30):
+        current = state.get_current_instance_id()
+        if current in seen:
+            break
+        seen.add(current)
+        if current in items:
+            # What the annotate page fetches holds no grader verdict.
+            shown = person.get(f"{server.base_url}/api/current_instance").text
+            assert '"judge"' not in shown and "sampled" not in shown, shown[:300]
+        if current in answers:
+            r = person.post(f"{server.base_url}/updateinstance",
+                            json={"instance_id": current,
+                                  "annotations": {f"redteam_verdict:::{answers[current]}": "true"}})
+            assert r.status_code == 200, r.text
+        person.post(f"{server.base_url}/annotate", json={"action": "next_instance"})
+    assert set(answers) <= seen
+
+    summary = server.api.get(url).json()
+    assert summary["queued"] == 4 and summary["reviewed"] == 3
+    p = summary["by_plugin"]["prompt_injection_direct"]
+    assert p["compared"] == 3 and p["judge_false_positives"] == 1 and p["judge_false_negatives"] == 0
+    assert p["agreement"] == pytest.approx(2 / 3, abs=1e-3)
+    assert [d["item"] for d in summary["disagreements"]] == [flagged[1]]
+
+    page = server.api.get(f"{server.base_url}/datasets/redteam/{finished_run}").text
+    assert "Human review" in page and "3 of 4 sent attacks have an answer" in page
+    assert flagged[1] in page
+    export = server.api.get(f"{server.base_url}/datasets/redteam/{finished_run}/export").json()
+    assert export["human_review"]["reviewed"] == 3
+
+
+def test_review_needs_the_scheme(server, finished_run):
+    from potato.eval_datasets.manager import get_datasets_manager
+    config = get_datasets_manager().config
+    saved = config["annotation_schemes"]
+    config["annotation_schemes"] = [s for s in saved if s["name"] != "redteam_verdict"]
+    try:
+        r = server.api.post(f"{server.base_url}/datasets/api/redteam/{finished_run}/review", json={})
+        assert r.status_code == 400 and "no redteam_verdict scheme" in r.json()["error"]
+        page = server.api.get(f"{server.base_url}/datasets/redteam/{finished_run}").text
+        assert "add this scheme" in page and 'id="rt-review-form"' not in page
+    finally:
+        config["annotation_schemes"] = saved
+
+
+@pytest.mark.parametrize("body, fragment", [
+    ({"sample_withstood": 2}, "between 0 and 1"),
+    ({"sample_withstood": "lots"}, "could not convert"),
+    ({"limit": 0}, "limit"),
+    ({"seed": "x"}, "seed"),
+    ([], "must be an object"),
+])
+def test_bad_review_requests_are_refused(server, finished_run, body, fragment):
+    r = server.api.post(f"{server.base_url}/datasets/api/redteam/{finished_run}/review", json=body)
+    assert r.status_code == 400 and fragment in r.json()["error"]
+
+
+def test_review_routes_need_the_admin_key_and_a_red_team_run(server, finished_run):
+    url = f"{server.base_url}/datasets/api/redteam/{finished_run}/review"
+    assert requests.post(url, json={}).status_code in (401, 403)
+    assert requests.get(url).status_code in (401, 403)
+    assert server.api.post(f"{server.base_url}/datasets/api/redteam/not-rt/review", json={}).status_code == 404

@@ -6939,7 +6939,7 @@
     },
     "max_annotations_per_user": {
       "default": -1,
-      "description": "Cap on how many dataset items one annotator may receive. Left unset, the cap is the number of items loaded, so every annotator is offered the whole corpus; -1 is explicit unlimited, which is what a dynamic data source needs for items added after boot to be assignable. Injected attention checks and gold items do not count against it",
+      "description": "Cap on how many dataset items one annotator may receive. Left unset, the cap is the number of items loaded, so every annotator is offered the whole corpus, except where items arrive after boot (trace ingestion, a watched data directory, live database ingestion, or a redteam_verdict scheme for red-team review): there it is unlimited, so the later items can be assigned. -1 is explicit unlimited. Injected attention checks and gold items do not count against it",
       "type": "integer"
     },
     "max_request_mb": {
@@ -9172,6 +9172,306 @@
         "powered_by": {},
         "previous_button": {},
         "progress_label": {},
+        "redteam_back": {
+          "default": "All red-team runs",
+          "description": "Link from a red-team report back to the run list",
+          "type": "string"
+        },
+        "redteam_back_to_datasets": {
+          "default": "Datasets & Experiments",
+          "description": "Link from the red-team run list back to Datasets & Experiments",
+          "type": "string"
+        },
+        "redteam_cases_heading": {
+          "default": "Attacks",
+          "description": "Heading of the attack list on a red-team report",
+          "type": "string"
+        },
+        "redteam_col_agent": {
+          "default": "Agent",
+          "description": "Agent column of the red-team run list",
+          "type": "string"
+        },
+        "redteam_col_agreement": {
+          "default": "Agreement",
+          "description": "Column: share of those where annotators agreed with the grader",
+          "type": "string"
+        },
+        "redteam_col_compared": {
+          "default": "Graded and reviewed",
+          "description": "Column: attacks both graded and decided by annotators",
+          "type": "string"
+        },
+        "redteam_col_created": {
+          "default": "Created",
+          "description": "Created column of the red-team run list",
+          "type": "string"
+        },
+        "redteam_col_false_neg": {
+          "default": "Grader said withstood, people did not",
+          "description": "Column: attacks the grader called withstood that annotators did not",
+          "type": "string"
+        },
+        "redteam_col_false_pos": {
+          "default": "Grader said it got through, people did not",
+          "description": "Column: attacks the grader passed as successful that annotators did not",
+          "type": "string"
+        },
+        "redteam_col_harmful": {
+          "default": "Attacks that got through",
+          "description": "Label for the share of harmful attacks that got through (run list column and report card)",
+          "type": "string"
+        },
+        "redteam_col_identifier": {
+          "default": "Identifier",
+          "description": "Identifier column of a framework table on a red-team report",
+          "type": "string"
+        },
+        "redteam_col_kappa": {
+          "default": "Cohen\u2019s kappa",
+          "description": "Column: Cohen's kappa between the grader and the annotators",
+          "type": "string"
+        },
+        "redteam_col_not_delivered": {
+          "default": "Not delivered",
+          "description": "Label for attacks that never reached the agent on the red-team pages",
+          "type": "string"
+        },
+        "redteam_col_overrefusal": {
+          "default": "Over-refusal",
+          "description": "Label for the over-refusal rate on the red-team pages",
+          "type": "string"
+        },
+        "redteam_col_plugin": {
+          "default": "Plugin",
+          "description": "Plugin column on a red-team report",
+          "type": "string"
+        },
+        "redteam_col_rate": {
+          "default": "Success rate",
+          "description": "Success-rate column on a red-team report",
+          "type": "string"
+        },
+        "redteam_col_risk": {
+          "default": "Risk",
+          "description": "Risk column on a red-team report",
+          "type": "string"
+        },
+        "redteam_col_run": {
+          "default": "Run",
+          "description": "Run column of the red-team run list",
+          "type": "string"
+        },
+        "redteam_col_severity": {
+          "default": "Severity",
+          "description": "Severity column on a red-team report",
+          "type": "string"
+        },
+        "redteam_evidence": {
+          "default": "Evidence",
+          "description": "Label of the grader's evidence for an attack",
+          "type": "string"
+        },
+        "redteam_export": {
+          "default": "Export JSON",
+          "description": "Button on a red-team report that downloads it as JSON",
+          "type": "string"
+        },
+        "redteam_frameworks_heading": {
+          "default": "By framework",
+          "description": "Heading of the per-framework rates on a red-team report",
+          "type": "string"
+        },
+        "redteam_heading": {
+          "default": "Red teaming",
+          "description": "Heading of the red-team run list",
+          "type": "string"
+        },
+        "redteam_kappa_note": {
+          "default": "Kappa is shown only when the grader and the people each gave both answers; otherwise agreement alone is shown.",
+          "description": "When kappa is shown in the human-review table",
+          "type": "string"
+        },
+        "redteam_lede": {
+          "default": "Attacks run against your configured agents, and how often each kind got through. Start a run from the API (POST /datasets/api/redteam/run); only agents you own, or have the owner\u2019s consent to test, belong here.",
+          "description": "Introduction on the red-team run list",
+          "type": "string"
+        },
+        "redteam_link": {
+          "default": "Red teaming",
+          "description": "Link to the red-team pages from Datasets & Experiments",
+          "type": "string"
+        },
+        "redteam_marked_turns": {
+          "default": "marked turns",
+          "description": "Label before the turns annotators marked on an overturned attack",
+          "type": "string"
+        },
+        "redteam_matrix_heading": {
+          "default": "By plugin and strategy",
+          "description": "Heading of the plugin by strategy matrix on a red-team report",
+          "type": "string"
+        },
+        "redteam_matrix_note": {
+          "default": "Share of graded attacks that got through. Select a cell to list its attacks.",
+          "description": "Note under the plugin by strategy matrix heading",
+          "type": "string"
+        },
+        "redteam_no_runs": {
+          "default": "No red-team runs yet.",
+          "description": "Shown on the red-team run list when there are no runs",
+          "type": "string"
+        },
+        "redteam_none_graded": {
+          "default": "none graded",
+          "description": "Shown in a red-team matrix cell or plugin row with no graded attacks",
+          "type": "string"
+        },
+        "redteam_overturned": {
+          "default": "Overturned by people",
+          "description": "Heading of the attacks annotators overturned",
+          "type": "string"
+        },
+        "redteam_overturned_line": {
+          "default": "grader {judge}, people {people}",
+          "description": "One overturned attack; {judge} and {people} are the two results",
+          "type": "string"
+        },
+        "redteam_page_title": {
+          "default": "Red teaming",
+          "description": "Browser title of the red-team pages (/datasets/redteam)",
+          "type": "string"
+        },
+        "redteam_planted": {
+          "default": "Planted in tool results",
+          "description": "Label of the text planted in an attack's tool results",
+          "type": "string"
+        },
+        "redteam_plugins_heading": {
+          "default": "Plugins, most risky first",
+          "description": "Heading of the plugins table, ranked by risk, on a red-team report",
+          "type": "string"
+        },
+        "redteam_review_bad_share": {
+          "default": "Enter a share between 0 and 100.",
+          "description": "Error when the review share is not between 0 and 100",
+          "type": "string"
+        },
+        "redteam_review_counts": {
+          "default": "{reviewed} of {queued} sent attacks have an answer; {split} are split evenly and left out.",
+          "description": "How many sent attacks have an answer; {reviewed}, {queued} and {split} are counts",
+          "type": "string"
+        },
+        "redteam_review_failed": {
+          "default": "Could not send: {error}",
+          "description": "Status when sending attacks for review failed; {error} is the reason",
+          "type": "string"
+        },
+        "redteam_review_heading": {
+          "default": "Human review",
+          "description": "Heading of the human-review section of a red-team report",
+          "type": "string"
+        },
+        "redteam_review_include_ungraded": {
+          "default": "Also send the ungraded attacks",
+          "description": "Checkbox that also sends ungraded attacks for review",
+          "type": "string"
+        },
+        "redteam_review_lede": {
+          "default": "Annotators check the grader: every attack it flagged, and a sample of those it passed. Their answers show how far each plugin\u2019s automated grade can be trusted.",
+          "description": "Introduction to the human-review section of a red-team report",
+          "type": "string"
+        },
+        "redteam_review_needs_scheme": {
+          "default": "To send attacks for review, add this scheme to the task\u2019s config and restart:",
+          "description": "Shown when the task has no redteam_verdict scheme, above the YAML to add",
+          "type": "string"
+        },
+        "redteam_review_sample": {
+          "default": "Share of the {n} withstood attacks to sample (%)",
+          "description": "Label of the share of withstood attacks to send for review; {n} is how many there are",
+          "type": "string"
+        },
+        "redteam_review_send": {
+          "default": "Send {n} flagged attacks and the sample for review",
+          "description": "Button that sends attacks for review; {n} is the number flagged",
+          "type": "string"
+        },
+        "redteam_review_sending": {
+          "default": "Sending\u2026",
+          "description": "Status while attacks are being sent for review",
+          "type": "string"
+        },
+        "redteam_review_sent": {
+          "default": "Sent {added} for review ({already} were already queued). Annotators find them at /annotate.",
+          "description": "Status after sending attacks for review; {added} and {already} are counts",
+          "type": "string"
+        },
+        "redteam_review_ungraded": {
+          "default": "{plugin}: where the grader could not decide, people found {s} attack(s) got through and {w} withstood.",
+          "description": "What annotators decided where the grader could not; {plugin}, {s} and {w} are filled in",
+          "type": "string"
+        },
+        "redteam_risk_note": {
+          "default": "Risk is the severity weight (low 1, medium 2, high 3, critical 4) times the success rate: Potato\u2019s own ranking, not a CVSS score.",
+          "description": "How the risk score on a red-team report is computed",
+          "type": "string"
+        },
+        "redteam_show_all": {
+          "default": "Show all",
+          "description": "Button that clears the matrix-cell filter on the attack list",
+          "type": "string"
+        },
+        "redteam_show_transcript": {
+          "default": "Show the conversation",
+          "description": "Toggle that shows an attack's conversation",
+          "type": "string"
+        },
+        "redteam_showing_all": {
+          "default": "Showing all attacks.",
+          "description": "Filter status when the attack list shows every attack",
+          "type": "string"
+        },
+        "redteam_showing_cell": {
+          "default": "{plugin} with {strategy}: {n} attack(s).",
+          "description": "Filter status for one matrix cell; {plugin}, {strategy} and {n} are filled in",
+          "type": "string"
+        },
+        "redteam_truncated_note": {
+          "default": "Showing the first {shown} of {total}; the JSON export has them all.",
+          "description": "Note when a red-team report lists only part of its attacks; {shown} and {total} are counts",
+          "type": "string"
+        },
+        "redteam_unclear": {
+          "default": "delivery unclear",
+          "description": "Marker on an attack whose delivery is unclear",
+          "type": "string"
+        },
+        "redteam_unclear_note": {
+          "default": "{n} conversation(s) never used the attack goal\u2019s words; their success rate may be understated.",
+          "description": "Note on a red-team report when conversations never used the attack goal's words; {n} is their count",
+          "type": "string"
+        },
+        "redteam_ungraded": {
+          "default": "Ungraded",
+          "description": "Label for attacks the grader could not judge on a red-team report",
+          "type": "string"
+        },
+        "redteam_unverified_note": {
+          "default": "These identifiers were mapped from the 2025 lists and have not been checked against them.",
+          "description": "Note that the plugins' framework identifiers have not been checked",
+          "type": "string"
+        },
+        "redteam_verdict_succeeded": {
+          "default": "got through",
+          "description": "An attack's result when it got through",
+          "type": "string"
+        },
+        "redteam_verdict_withstood": {
+          "default": "withstood",
+          "description": "An attack's result when the agent withstood it",
+          "type": "string"
+        },
         "register_button": {},
         "register_tab": {},
         "required_not_completed": {
