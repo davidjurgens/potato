@@ -4164,7 +4164,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "mode: static (response or responses), llm (the judge's model answers "
         "against description and output_schema), replay (an earlier "
         "experiment's recorded answers; on_miss fail or passthrough) or "
-        "passthrough (POST to url)",
+        "passthrough (POST to url). faults make tools fail on purpose (effect "
+        "error, timeout, truncate, corrupt or empty; on_call or probability), "
+        "and fault_plans names sets of faults, each run as its own experiment",
         type="object", category=AGENT_EVAL, see_also=("datasets.agents",),
         example={"travel": {"tools": {
             "get_weather": {"mode": "static", "response": {"sky": "clear"}},

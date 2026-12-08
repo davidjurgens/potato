@@ -78,6 +78,8 @@ class DatasetsManager:
         experiment_id: str = "",
         simulated_user: Optional[Dict[str, Any]] = None,
         simulated_tools: str = "",
+        fault_plan: str = "",
+        fault_seed: Any = None,
     ) -> "Experiment":  # noqa: F821 - lazily imported below
         """Run evaluators over a dataset version and save the experiment.
 
@@ -94,6 +96,15 @@ class DatasetsManager:
             from potato.experiments.agents import build_simulated_user
             user = build_simulated_user(simulated_user, self.config)
         simulation = self._simulation(simulated_tools, agent_target) if simulated_tools else None
+        if fault_plan:
+            if simulation is None:
+                raise ValueError("a fault plan needs simulated_tools")
+            simulation = simulation.with_plan(fault_plan)
+            name = f"{name} · {fault_plan}" if name else fault_plan
+        if fault_seed not in (None, ""):
+            if simulation is None:
+                raise ValueError("a fault_seed needs simulated_tools")
+            simulation = simulation.with_seed(fault_seed)
         exp = run_experiment(
             self.store,
             dataset_name,
@@ -138,7 +149,9 @@ class DatasetsManager:
                         metadata: Optional[Dict[str, Any]] = None,
                         if_not_running: bool = False,
                         simulated_user: Optional[Dict[str, Any]] = None,
-                        simulated_tools: str = "") -> Dict[str, Any]:
+                        simulated_tools: str = "",
+                        fault_plans: Optional[List[str]] = None,
+                        fault_seed: Any = None) -> Dict[str, Any]:
         """Run an experiment against a named agent in the background.
 
         Checks the agent, the evaluators and the dataset first, so a bad
@@ -149,12 +162,31 @@ class DatasetsManager:
         dataset is returned instead (marked ``already_running``) and nothing
         starts; the check and the start happen under one lock, so two
         triggers at once start one run.
+
+        When the tool simulation has ``fault_plans``, the dataset runs once
+        per plan (``fault_plans`` picks some; all by default), each as its own
+        experiment (``experiment_ids``), so one plan is compared with another
+        example by example like any two experiments.
         """
         from potato.evaluators.registry import build_evaluator
         from potato.experiments.agents import build_agent
         target = build_agent(agent_name, self.config)
+        plans: List[str] = []
         if simulated_tools:
-            self._simulation(simulated_tools, target)
+            simulation = self._simulation(simulated_tools, target)
+            available = list(simulation.fault_plans)
+            if fault_plans is not None:
+                unknown = [p for p in fault_plans if p not in available]
+                if unknown or not fault_plans:
+                    raise KeyError(f"Unknown fault plan(s) {unknown or fault_plans}; "
+                                   f"'{simulated_tools}' has {available or 'none'}")
+                plans = list(fault_plans)
+            else:
+                plans = available
+        elif fault_plans:
+            raise ValueError("fault_plans need simulated_tools")
+        if fault_seed not in (None, "") and not simulated_tools:
+            raise ValueError("a fault_seed needs simulated_tools")
         if simulated_user is not None:
             from potato.experiments.agents import build_simulated_user
             build_simulated_user(simulated_user, self.config)
@@ -164,17 +196,23 @@ class DatasetsManager:
             raise KeyError(f"Unknown dataset '{dataset_name}'")
         if self.store.resolve_version(dataset_name, as_of) is None:
             raise ValueError(f"Dataset '{dataset_name}' has no version '{as_of}'")
+        runs = plans or [""]
         with self._lock:
             if if_not_running:
                 running = self.running_job(dataset_name, agent_name)
                 if running:
                     return {**running, "already_running": True}
-            experiment_id = self.next_experiment_id()
-            self._reserved.add(experiment_id)
-            job_id = f"job-{experiment_id}"
-            job = {"id": job_id, "experiment_id": experiment_id, "dataset": dataset_name,
-                   "agent": agent_name, "status": "running", "phase": "agent",
-                   "done": 0, "total": 0, "error": ""}
+            experiment_ids = []
+            for _ in runs:
+                experiment_ids.append(self.next_experiment_id())
+                self._reserved.add(experiment_ids[-1])
+            job_id = f"job-{experiment_ids[0]}"
+            job = {"id": job_id, "experiment_id": experiment_ids[0],
+                   "dataset": dataset_name, "agent": agent_name, "status": "running",
+                   "phase": "agent", "done": 0, "total": 0, "error": ""}
+            if plans:
+                job.update(experiment_ids=list(experiment_ids), fault_plans=list(plans),
+                           fault_plan=plans[0], plans_done=0)
             self._jobs[job_id] = job
 
         def progress(phase, done, total):
@@ -182,23 +220,37 @@ class DatasetsManager:
                 job.update(phase=phase, done=done, total=total)
 
         def work():
+            statuses, failed = [], 0
             try:
-                exp = self.run(dataset_name, evaluator_specs, name=name, as_of=as_of,
-                               splits=splits, metadata=metadata, agent_name=agent_name,
-                               repeat=repeat, concurrency=concurrency,
-                               on_progress=progress, experiment_id=experiment_id,
-                               simulated_user=simulated_user,
-                               simulated_tools=simulated_tools)
+                for plan, experiment_id in zip(runs, experiment_ids):
+                    with self._lock:
+                        if plan:
+                            job.update(fault_plan=plan)
+                    exp = self.run(dataset_name, evaluator_specs, name=name, as_of=as_of,
+                                   splits=splits, metadata=metadata, agent_name=agent_name,
+                                   repeat=repeat, concurrency=concurrency,
+                                   on_progress=progress, experiment_id=experiment_id,
+                                   simulated_user=simulated_user,
+                                   simulated_tools=simulated_tools, fault_plan=plan,
+                                   fault_seed=fault_seed)
+                    statuses.append(exp.status)
+                    failed += exp.run.get("failed_examples", 0)
+                    with self._lock:
+                        self._reserved.discard(experiment_id)
+                        if plan:
+                            job["plans_done"] += 1
+                overall = ("completed" if all(st == "completed" for st in statuses) else
+                           "failed" if all(st == "failed" for st in statuses) else "partial")
                 with self._lock:
-                    job.update(status=exp.status, phase="done",
-                               failed_examples=exp.run.get("failed_examples", 0))
+                    job.update(status=overall, phase="done", failed_examples=failed)
             except Exception as e:  # the thread is the only place this surfaces
                 logger.exception("Agent run %s failed", job_id)
                 with self._lock:
                     job.update(status="error", error=f"{type(e).__name__}: {e}"[:500])
             finally:
                 with self._lock:
-                    self._reserved.discard(experiment_id)
+                    for experiment_id in experiment_ids:
+                        self._reserved.discard(experiment_id)
 
         threading.Thread(target=work, name=job_id, daemon=True).start()
         return dict(job)

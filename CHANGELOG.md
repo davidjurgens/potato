@@ -79,6 +79,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   remote agents through `/datasets/api/tools/<tool>` with a token that
   belongs to one run of one example. Every call is on the outputs as
   `tool_calls`.
+- **Fault injection.** A tool simulation's `faults` make chosen tools fail
+  (`error`, `timeout`, `truncate`, `corrupt`, `empty`) on the Nth call or with
+  a probability. The draw for each call depends on the example, run, plan and
+  call alone, so two agents under one plan meet the same faults; `fault_seed`
+  gives a fresh draw. `fault_plans` run the
+  dataset once per plan, each as its own experiment with unchanged example
+  ids, so a plan compares with the baseline example by example. Each fault is
+  recorded on the tool call it hit.
 - **MCP and A2A agents.** `agent_proxy` and `datasets.agents` take `type: mcp`
   (one tool of an MCP server, over streamable HTTP or a stdio command, one
   session per conversation; needs the `mcp` extra) and `type: a2a` (Agent2Agent

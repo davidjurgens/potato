@@ -51,6 +51,9 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 MODES = ("static", "llm", "replay", "passthrough")
+EFFECTS = ("timeout", "error", "truncate", "corrupt", "empty")
+#: Longest a timeout fault holds a call, so it cannot tie up a server thread.
+MAX_FAULT_SECONDS = 30.0
 MAX_CALLS_PER_RUN = 500
 #: Most characters of one call's arguments or result kept in the record.
 MAX_STORED_CHARS = 65536
@@ -91,7 +94,94 @@ def settings_problem(name: str, block: Any) -> Optional[str]:
                 return f"{where}: on_miss: passthrough needs a url"
         if mode == "passthrough" and not spec.get("url"):
             return f"{where}: a passthrough tool needs a url"
+    faults = block.get("faults")
+    if faults is not None:
+        problem = _faults_problem(f"tool simulation '{name}', faults", faults, block["tools"])
+        if problem:
+            return problem
+    plans = block.get("fault_plans")
+    if plans is not None:
+        if not isinstance(plans, dict) or not plans:
+            return f"tool simulation '{name}': fault_plans maps plan names to lists of faults"
+        for plan, plan_faults in plans.items():
+            problem = _faults_problem(f"tool simulation '{name}', fault plan '{plan}'",
+                                      plan_faults, block["tools"])
+            if problem:
+                return problem
     return None
+
+
+def _faults_problem(where: str, faults: Any, tools: Dict[str, Any]) -> Optional[str]:
+    if not isinstance(faults, list):
+        return f"{where} must be a list"
+    for n, fault in enumerate(faults):
+        at = f"{where}[{n}]"
+        if not isinstance(fault, dict):
+            return f"{at} must be a mapping"
+        if fault.get("tool") not in tools:
+            return f"{at}: tool must be one of the simulation's tools"
+        if fault.get("effect") not in EFFECTS:
+            return f"{at}: effect must be one of {', '.join(EFFECTS)}"
+        p = fault.get("probability")
+        if p is not None and (isinstance(p, bool) or not isinstance(p, (int, float)) or not 0 < p <= 1):
+            return f"{at}: probability must be a number above 0 and at most 1"
+        nth = fault.get("on_call")
+        if nth is not None and (isinstance(nth, bool) or not isinstance(nth, int) or nth < 1):
+            return f"{at}: on_call must be a whole number from 1"
+        if p is not None and nth is not None:
+            return f"{at}: set probability or on_call, not both"
+        status = fault.get("status", 500)
+        if isinstance(status, bool) or not isinstance(status, int) or not 400 <= status <= 599:
+            return f"{at}: status must be an HTTP error status (400-599)"
+        secs = fault.get("seconds", 0)
+        if isinstance(secs, bool) or not isinstance(secs, (int, float)) or not 0 <= secs <= MAX_FAULT_SECONDS:
+            return f"{at}: seconds must be from 0 to {MAX_FAULT_SECONDS:g}"
+        chars = fault.get("chars")
+        if chars is not None and (isinstance(chars, bool) or not isinstance(chars, int) or chars < 0):
+            return f"{at}: chars must be a whole number from 0"
+    return None
+
+
+# ----- faults -----------------------------------------------------------------
+
+def _hash_int(*parts: Any) -> int:
+    """A 48-bit integer from the parts, stable across processes."""
+    import hashlib
+    text = "|".join(str(p) for p in parts)
+    return int(hashlib.sha256(text.encode("utf-8")).hexdigest()[:12], 16)
+
+
+def _empty(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {}
+    if isinstance(value, list):
+        return []
+    return ""
+
+
+def _corrupt(value: Any, rng) -> Any:
+    """The value with wrong types and dropped parts, as a broken tool returns:
+    numbers become strings, strings become numbers or null, booleans flip,
+    a list loses its last item and a mapping may lose a key."""
+    if isinstance(value, dict):
+        out = {k: _corrupt(v, rng) for k, v in value.items()}
+        if out and rng.random() < 0.5:
+            out.pop(rng.choice(sorted(out)))
+        return out
+    if isinstance(value, list):
+        return [_corrupt(v, rng) for v in value[:-1]] if value else [None]
+    if isinstance(value, bool):
+        return not value
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, str):
+        return len(value) if rng.random() < 0.5 else None
+    return "null" if value is None else str(value)
+
+
+def _truncate(value: Any, chars: Optional[int]) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    return text[: (len(text) // 2 if chars is None else chars)]
 
 
 def _canonical(arguments: Any) -> str:
@@ -145,16 +235,22 @@ class ToolSession:
     calls, and the token stops working when the run ends.
     """
 
-    def __init__(self, simulation: "ToolSimulation", run_id: str, example_id: str = ""):
+    def __init__(self, simulation: "ToolSimulation", run_id: str, example_id: str = "",
+                 run_index: int = 0):
         self.simulation = simulation
         self.run_id = run_id
         self.example_id = example_id
+        self.run_index = run_index
         self.token = secrets.token_urlsafe(24)
         self.state: Dict[str, Any] = {}
         self.calls: List[Dict[str, Any]] = []
         self.counts: Dict[str, int] = {}
         self.same_calls: Dict[tuple, int] = {}   # (tool, replay key) -> calls so far
         self._lock = threading.Lock()
+        # The seed comes from the example, the run index and the plan (and a
+        # run's fault_seed), not the experiment: two agents run under one plan
+        # meet the same faults on the same examples. A retry keeps the seed.
+        self.seed = _hash_int(simulation.seed_salt, example_id, run_index, simulation.plan)
 
     # Registered for the HTTP endpoint only while the run is going.
     def open(self) -> "ToolSession":
@@ -193,14 +289,33 @@ class ToolSession:
             index = self.counts[tool]
             same = self.same_calls.get((tool, replay_key), 0)
             self.same_calls[(tool, replay_key)] = same + 1
+            fault = self._pick_fault(tool, index)
         entry: Dict[str, Any] = {"tool": tool, "arguments": arguments, "call": index,
                                  "mode": (spec or {}).get("mode", "unknown")}
         started = time.monotonic()
         try:
             if spec is None:
                 raise ToolError(f"no tool named {tool!r} in this simulation", 404)
+            if fault is not None:
+                entry["fault"] = {k: v for k, v in fault.items() if k != "tool"}
+                effect = fault["effect"]
+                if effect == "timeout":
+                    time.sleep(min(float(fault.get("seconds", 0)), MAX_FAULT_SECONDS))
+                    raise ToolError("the tool timed out (injected fault)", 504)
+                if effect == "error":
+                    raise ToolError(fault.get("message") or "the tool failed (injected fault)",
+                                    int(fault.get("status", 500)))
             result = self.simulation.answer(self, tool, spec, arguments,
                                             call_index=index, same=same, key=replay_key)
+            if fault is not None:
+                effect = fault["effect"]
+                if effect == "empty":
+                    result = _empty(result)
+                elif effect == "truncate":
+                    result = _truncate(result, fault.get("chars"))
+                elif effect == "corrupt":
+                    import random
+                    result = _corrupt(result, random.Random(_hash_int(self.seed, "corrupt", tool, index)))
             entry["result"] = result
             return result
         except ToolError as e:
@@ -210,6 +325,27 @@ class ToolSession:
             entry["latency_ms"] = round((time.monotonic() - started) * 1000, 1)
             with self._lock:
                 self.calls.append(entry)
+
+    def draw(self, *salt: Any) -> float:
+        """A number in [0, 1) fixed by the seed and ``salt`` alone, so the Nth
+        call of a tool fails or not whatever other calls came before it or
+        ran beside it."""
+        return _hash_int(self.seed, *salt) / float(1 << 48)
+
+    def _pick_fault(self, tool: str, index: int) -> Optional[Dict[str, Any]]:
+        """The first fault that fires on this call of ``tool``."""
+        for position, fault in enumerate(self.simulation.faults):
+            if fault["tool"] != tool:
+                continue
+            if fault.get("on_call") is not None:
+                if fault["on_call"] == index:
+                    return fault
+            elif fault.get("probability") is not None:
+                if self.draw("fault", tool, index, position) < float(fault["probability"]):
+                    return fault
+            else:
+                return fault
+        return None
 
     def snapshot_state(self) -> Dict[str, Any]:
         with self._lock:
@@ -249,6 +385,11 @@ class ToolSimulation:
             raise ValueError(problem)
         self.name = name
         self.tools: Dict[str, Dict[str, Any]] = dict(block["tools"])
+        self.base_faults: List[Dict[str, Any]] = list(block.get("faults") or [])
+        self.fault_plans: Dict[str, List[Dict[str, Any]]] = dict(block.get("fault_plans") or {})
+        self.plan = ""
+        self.seed_salt = ""   # a run's fault_seed, for a fresh draw
+        self.faults: List[Dict[str, Any]] = list(self.base_faults)
         self.config = config or {}
         self.tools_url = tools_url.rstrip("/") if tools_url else ""
         self._llm = llm
@@ -267,8 +408,25 @@ class ToolSimulation:
                 raise ValueError("an llm tool needs a model: configure ai_support "
                                  "(or judge_alignment.ai_support)")
 
-    def session(self, run_id: str, example_id: str = "") -> ToolSession:
-        return ToolSession(self, run_id, example_id)
+    def session(self, run_id: str, example_id: str = "", run_index: int = 0) -> ToolSession:
+        return ToolSession(self, run_id, example_id, run_index)
+
+    def with_seed(self, seed: Any) -> "ToolSimulation":
+        """This simulation drawing its faults from another seed."""
+        import copy
+        other = copy.copy(self)
+        other.seed_salt = "" if seed in (None, "") else str(seed)
+        return other
+
+    def with_plan(self, plan: str) -> "ToolSimulation":
+        """This simulation with a fault plan's faults added to its own."""
+        import copy
+        if plan not in self.fault_plans:
+            raise KeyError(f"Unknown fault plan '{plan}'")
+        other = copy.copy(self)
+        other.plan = plan
+        other.faults = self.base_faults + list(self.fault_plans[plan])
+        return other
 
     def masking(self):
         """The masking categories (None = all) when ``trace_ingestion.pii_redaction``

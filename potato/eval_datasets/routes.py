@@ -375,6 +375,22 @@ def _name_or_empty(value, what):
     return value
 
 
+def _seed_or_none(value):
+    if value in (None, ""):
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, str)) or len(str(value)) > 100:
+        raise ValueError("fault_seed must be a number or a short string")
+    return value
+
+
+def _names_or_none(value, what):
+    if value is None:
+        return None
+    if not (isinstance(value, list) and all(isinstance(v, str) and v for v in value)):
+        raise ValueError(f"{what} must be a list of names")
+    return value
+
+
 def _start_agent_run(mgr, body, dataset_name, specs):
     """Run the dataset against an agent named in ``datasets.agents``.
 
@@ -394,7 +410,9 @@ def _start_agent_run(mgr, body, dataset_name, specs):
             concurrency=concurrency, as_of=body.get("as_of", "latest"),
             splits=body.get("splits"), metadata=body.get("metadata"),
             simulated_user=body.get("simulated_user"),
-            simulated_tools=_name_or_empty(body.get("simulated_tools"), "simulated_tools"))
+            simulated_tools=_name_or_empty(body.get("simulated_tools"), "simulated_tools"),
+            fault_plans=_names_or_none(body.get("fault_plans"), "fault_plans"),
+            fault_seed=_seed_or_none(body.get("fault_seed")))
     except (KeyError, ValueError) as e:
         return jsonify({"error": str(e).strip("'\"")}), 400
     return jsonify(job), 202

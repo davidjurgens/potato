@@ -541,7 +541,7 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
         attempts += 1
         # A new tool session per attempt: a retry starts over, state and all,
         # and the last attempt's token stops working before the next exists.
-        session = simulation.session(ctx.run_id, ctx.example_id) if simulation else None
+        session = simulation.session(ctx.run_id, ctx.example_id, ctx.run_index) if simulation else None
         ctx.tools = session
         try:
             if session is not None:
@@ -574,6 +574,8 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
         # On the outputs for evaluators and annotators; on the run as well,
         # so a failed run still shows what its tools answered.
         run["tool_calls"] = tool_calls
+        if simulation.faults:
+            run["fault_seed"] = session.seed
         if isinstance(outputs, dict):
             outputs["tool_calls"] = tool_calls
     return run

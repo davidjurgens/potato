@@ -50,8 +50,12 @@ def setup():
         "tools_url": "http://localhost:1/placeholder",  # set below, once the port is known
         "agents": {"weather-bot": {"type": "http", "url": f"http://127.0.0.1:{agent.server_port}/",
                                    "input_key": "city", "concurrency": 2}},
-        "tool_simulations": {"forecast": {"tools": {
-            "weather": {"mode": "static", "response": {"sky": "clear"}}}}},
+        "tool_simulations": {
+            "forecast": {"tools": {"weather": {"mode": "static", "response": {"sky": "clear"}}}},
+            "outage": {"tools": {"weather": {"mode": "static", "response": {"sky": "clear"}}},
+                       "fault_plans": {"down": [{"tool": "weather", "effect": "error",
+                                                 "status": 503, "message": "weather service down"}]}},
+        },
     }}
     with TestConfigManager("simulated_tools_server", schemes, additional_config=extra,
                            admin_api_key="tools-admin-key") as cfg:
@@ -119,9 +123,25 @@ def test_the_tool_endpoint_needs_a_live_token(setup):
         assert r.status_code == 401, headers
 
 
+def test_a_remote_agent_meets_an_injected_fault(setup):
+    srv, s, _agent = setup
+    r = _run(srv, s, simulated_tools="outage")
+    assert r.status_code == 202, r.text
+    job = _finish(srv, s, r.json())
+    assert job["fault_plans"] == ["down"]
+    exp = s.get(f"{srv.base_url}/datasets/api/experiments/{job['experiment_id']}").json()
+    assert exp["run"]["fault_plan"] == "down"
+    for result in exp["results"]:
+        assert result["outputs"]["output"] == "tool error 503"
+        call = result["outputs"]["tool_calls"][0]
+        assert call["fault"]["effect"] == "error" and call["error"]["status"] == 503
+
+
 @pytest.mark.parametrize("body, fragment", [
     ({"simulated_tools": "nope"}, "Unknown tool simulation"),
     ({"simulated_tools": {"tools": {}}}, "must name an entry"),
+    ({"simulated_tools": "outage", "fault_plans": ["nope"]}, "Unknown fault plan"),
+    ({"simulated_tools": "outage", "fault_plans": "down"}, "list of names"),
 ])
 def test_a_bad_simulation_is_refused(setup, body, fragment):
     srv, s, _agent = setup

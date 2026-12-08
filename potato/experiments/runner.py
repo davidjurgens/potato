@@ -173,8 +173,15 @@ def run_experiment(
             run_info["simulated_user"] = {**simulated_user.spec,
                                           "usage": simulated_user.usage()}
         if simulated_tools is not None:
+            injected = sum(1 for runs in agent_runs.values() for r in runs
+                           for call in (r.get("tool_calls") or []) if call.get("fault"))
             run_info["simulated_tools"] = {"name": simulated_tools.name,
-                                           "usage": simulated_tools.usage()}
+                                           "usage": simulated_tools.usage(),
+                                           "faults_injected": injected}
+            if simulated_tools.plan:
+                run_info["fault_plan"] = simulated_tools.plan
+            if simulated_tools.seed_salt:
+                run_info["simulated_tools"]["fault_seed"] = simulated_tools.seed_salt
 
     return Experiment(
         id=experiment_id,
@@ -221,7 +228,7 @@ def _score_runs(ex: Example, runs: List[Dict[str, Any]], score, repeat: int) -> 
     if not ok:
         first = scored[0] if scored else {"error": {"phase": "agent_call", "message": "no run"}}
         # A failed run's tool calls are its only record of what happened.
-        keep_runs = repeat > 1 or any(r.get("tool_calls") for r in scored)
+        keep_runs = repeat > 1 or any(r.get("tool_calls") or "fault_seed" in r for r in scored)
         return ExperimentResult(outputs=None, scores={}, results=[], status="error",
                                 error=first.get("error"),
                                 runs=_run_records(scored) if keep_runs else [], **base)
@@ -230,17 +237,20 @@ def _score_runs(ex: Example, runs: List[Dict[str, Any]], score, repeat: int) -> 
     for key in keys:
         values = [r["scores"].get(key) for r in ok if r["scores"].get(key) is not None]
         means[key] = sum(values) / len(values) if values else None
+    # With faults injected, each run's seed is kept so its faults can be reproduced.
+    keep_runs = repeat > 1 or any("fault_seed" in r for r in scored)
     return ExperimentResult(
         outputs=ok[0]["outputs"], scores=means,
         results=ok[0]["results"] if repeat == 1 else [],
         status="ok", error=None,
-        runs=_run_records(scored) if repeat > 1 else [], **base)
+        runs=_run_records(scored) if keep_runs else [], **base)
 
 
 def _run_records(scored: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     keep = ("run_index", "status", "outputs", "error", "latency_ms", "attempts",
-            "trace_id", "scores", "results", "tool_calls")
-    return [{k: r.get(k) for k in keep if k in r or k not in ("tool_calls",)} for r in scored]
+            "trace_id", "scores", "results", "tool_calls", "fault_seed")
+    optional = ("tool_calls", "fault_seed")
+    return [{k: r.get(k) for k in keep if k in r or k not in optional} for r in scored]
 
 
 def _latency_summary(results: List[ExperimentResult]) -> Dict[str, Any]:

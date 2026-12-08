@@ -151,7 +151,9 @@ def _run_experiment(action, ctx) -> Dict[str, Any]:
                                   metadata={"automation_rule": ctx.get("rule")},
                                   if_not_running=True,
                                   simulated_user=action.get("simulated_user"),
-                                  simulated_tools=action.get("simulated_tools") or "")
+                                  simulated_tools=action.get("simulated_tools") or "",
+                                  fault_plans=action.get("fault_plans"),
+                                  fault_seed=action.get("fault_seed"))
     except Exception as e:
         return _outcome("run_experiment", "error", f"{type(e).__name__}: {e}")
     if job.get("already_running"):

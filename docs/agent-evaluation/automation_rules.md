@@ -60,7 +60,7 @@ a reassuring "AutomationManager initialized with 1 rule(s)" and then threw on
 | `run_evaluator` | background worker | Score the item with an [evaluator](evaluators.md); the score is stored on the item (`metadata.automation_eval`). Params: `evaluator`, `params`. |
 | `fire_webhook` | background worker | POST `{rule, item_id, item_data}` to an external URL. Params: `url`, `headers`. |
 | `refresh_topics` | background worker | Re-cluster the curation index and persist the clusters as [topics](semantic_curation.md). Params: `k`, `min_indexed`, `use_llm`. |
-| `run_experiment` | background worker | Run a dataset against an agent named in [`datasets.agents`](datasets_and_experiments.md#running-an-agent), in the background; a run of the same agent on the same dataset still in progress is not started again. Params: `dataset`, `agent`, `evaluators`, `repeat`, `name`, `simulated_user`, `simulated_tools`. |
+| `run_experiment` | background worker | Run a dataset against an agent named in [`datasets.agents`](datasets_and_experiments.md#running-an-agent), in the background; a run of the same agent on the same dataset still in progress is not started again. Params: `dataset`, `agent`, `evaluators`, `repeat`, `name`, `simulated_user`, `simulated_tools`, `fault_plans`, `fault_seed`. |
 
 **Fast actions** run inline in the ingestion path (cheap, in-process). **Heavy
 actions** (`run_evaluator`, `fire_webhook`, `refresh_topics`, `run_experiment`) are dispatched to a

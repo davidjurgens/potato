@@ -5276,7 +5276,7 @@
           "type": "string"
         },
         "tool_simulations": {
-          "description": "Named sets of simulated tools an agent run can use instead of the real ones (a run request names one with simulated_tools). Each tool has a mode: static (response or responses), llm (the judge's model answers against description and output_schema), replay (an earlier experiment's recorded answers; on_miss fail or passthrough) or passthrough (POST to url)",
+          "description": "Named sets of simulated tools an agent run can use instead of the real ones (a run request names one with simulated_tools). Each tool has a mode: static (response or responses), llm (the judge's model answers against description and output_schema), replay (an earlier experiment's recorded answers; on_miss fail or passthrough) or passthrough (POST to url). faults make tools fail on purpose (effect error, timeout, truncate, corrupt or empty; on_call or probability), and fault_plans names sets of faults, each run as its own experiment",
           "examples": [
             {
               "travel": {

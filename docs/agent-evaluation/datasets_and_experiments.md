@@ -286,8 +286,8 @@ would not have applied to it. `agreement` and `mean_spread` read only the runs
 that were scored.
 
 **Simulated tools.** Potato can answer the agent's tool calls instead of the
-real tools: to run without side effects or cost, or to replay what the tools
-said in an earlier run. Define the tools in the
+real tools: to run without side effects or cost, to replay what the tools
+said in an earlier run, or to make chosen tools fail. Define the tools in the
 config and name the set in the run request (`"simulated_tools": "travel"`):
 
 ```yaml
@@ -345,6 +345,51 @@ share a recording.
 
 A real tool's error reaches the agent as 502 with the tool's status in the
 message, so a real tool's 401 is not mistaken for a refused token.
+
+**Fault injection.** A simulation's `faults` make its tools fail on purpose,
+to see whether the agent notices, tells the user, and recovers:
+
+```yaml
+    travel:
+      tools: {...}
+      faults:                      # in every run that uses the simulation
+        - {tool: search_flights, effect: error, status: 503, message: "upstream down", probability: 0.2}
+      fault_plans:                 # each plan is its own experiment
+        baseline: []
+        search_down: [{tool: search_flights, effect: error, status: 503, on_call: 1}]
+        slow_booking: [{tool: book_flight, effect: timeout, seconds: 10}]
+        bad_data: [{tool: search_flights, effect: corrupt}]
+```
+
+| Effect | The agent gets |
+|---|---|
+| `error` | An error with `status` (default 500) and `message`, without the tool running |
+| `timeout` | Nothing for `seconds` (default 0, at most 30), then a 504; to make the agent's own client time out, set `seconds` past its timeout |
+| `truncate` | The answer's JSON cut to `chars` characters (default half), as a string |
+| `corrupt` | The answer with wrong types and parts missing: numbers as strings, strings as numbers or null, booleans flipped, a list's last item and possibly a key dropped |
+| `empty` | `{}`, `[]` or `""` in place of the answer |
+
+A fault fires on the `on_call`-th call of its tool in a run, with
+`probability` on each call, or on every call when neither is set; the first
+matching fault in the list wins. Whether a probability fault fires on the
+Nth call of a tool is fixed by the example, the run index, the plan and that
+call, not by the experiment or by what else the agent called first: agent v1
+and agent v2 run under one plan meet the same faults on the same examples,
+which is what makes their scores comparable. Each run records its
+`fault_seed`. For a different draw, add `"fault_seed": 7` (any number or
+short string) to the run request; it is recorded under
+`run.simulated_tools.fault_seed`. A retry meets the same faults as the
+attempt before it, so retries do not draw a luckier pattern. A fault is
+recorded on the call it hit (`tool_calls[].fault`), and
+`run.simulated_tools.faults_injected` counts them.
+
+With `fault_plans`, a run request with `simulated_tools` runs the dataset once
+per plan (`"fault_plans": ["search_down"]` picks some), each as its own
+experiment, named `<name> · <plan>` and recording `run.fault_plan`. The job
+lists `experiment_ids` and reports `fault_plan` and `plans_done` as it goes.
+Example ids stay the same in every plan, so **Compare** pairs a plan's
+results with the baseline's example by example. A plan's faults are added to
+the simulation's own `faults`.
 
 Background runs, their tool tokens and their progress live in the server's
 memory, so agent runs need Potato to run as a single process: under several
