@@ -73,14 +73,15 @@ def _trace_file_path(traces_dir: str, trace_id) -> str:
 
     The id comes from the request body (an OTLP traceId is passed through
     as-is), so it is never used as a path. An id made only of safe characters
-    keeps its name; any other id, or one too long for a file name (macOS
-    allows 255 bytes), is cleaned, cut to 100 characters and suffixed with a
-    hash of the original, so two ids that clean to the same text get
-    different files.
+    and no capital letters keeps its name; any other id, or one too long for
+    a file name (macOS allows 255 bytes), is cleaned, cut to 100 characters
+    and suffixed with a hash of the original, so two ids that clean to the
+    same text get different files, and so do "Item1" and "item1" on a file
+    system that does not tell case apart (macOS, Windows).
     """
     raw = str(trace_id)
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", raw).lstrip(".")
-    if not safe or safe != raw or len(safe) > 100:
+    if not safe or safe != raw or len(safe) > 100 or safe != safe.lower():
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
         safe = f"{safe[:100] or 'trace'}_{digest}"
     root = os.path.realpath(traces_dir)
@@ -355,10 +356,26 @@ def _ingest_otel(converter, trace_id: str, spans: list = (), events: list = ()):
     meta = trace.get("metadata") if isinstance(trace.get("metadata"), dict) else {}
     trace["metadata"] = {**meta, "source": "otel", "original_id": str(trace_id),
                          "span_id": _root_span_id(merged)}
+    # An agent run by an experiment sends its trace context; its spans then
+    # say which run they are.
+    run = _experiment_run(trace_id)
+    if run:
+        trace["metadata"]["experiment_run"] = run
     outcome = _inject_trace(trace, update_existing=ours)
     if outcome:
         _save_otel_store(trace_id, merged, all_events, True)
     return ct, outcome
+
+
+def _experiment_run(trace_id: str):
+    try:
+        from potato.eval_datasets.manager import get_datasets_manager
+        from potato.experiments.agents import run_for_trace
+        mgr = get_datasets_manager()
+        return run_for_trace(str(trace_id), mgr.experiments if mgr is not None else None)
+    except Exception:  # noqa: BLE001 - a link is a convenience, never a reason to drop spans
+        logger.debug("experiment run lookup failed for %s", trace_id, exc_info=True)
+        return None
 
 
 def _mask_events(events: list) -> list:

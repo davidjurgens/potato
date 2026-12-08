@@ -34,6 +34,8 @@ spans the agent exports to ``/api/traces/otel`` can be matched to it.
 from __future__ import annotations
 
 import importlib
+import threading
+from collections import OrderedDict
 import logging
 import os
 import re
@@ -169,6 +171,7 @@ class RunContext:
     def __post_init__(self):
         self.trace_id = self.trace_id or secrets.token_hex(16)
         self.span_id = self.span_id or secrets.token_hex(8)
+        _remember_trace(self)
 
     @property
     def run_id(self) -> str:
@@ -183,6 +186,55 @@ class RunContext:
 
 
 _current: ContextVar[Optional[RunContext]] = ContextVar("potato_agent_run", default=None)
+
+
+#: Trace id -> the run it belongs to, for linking the spans an agent exports
+#: back to the experiment run (most recent runs; bounded).
+_TRACE_RUNS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+_TRACE_RUNS_MAX = 20000
+_TRACE_LOCK = threading.Lock()
+#: Trace id -> run, from the experiments saved before this process started
+#: looking (read once, on the first lookup that misses).
+_TRACE_SAVED: Dict[str, Dict[str, Any]] = {}
+_SAVED_INDEXED = False
+
+
+def _remember_trace(ctx: "RunContext") -> None:
+    with _TRACE_LOCK:
+        _TRACE_RUNS[ctx.trace_id] = {"experiment_id": ctx.experiment_id, "example_id": ctx.example_id,
+                                     "run_index": ctx.run_index}
+        _TRACE_RUNS.move_to_end(ctx.trace_id)
+        while len(_TRACE_RUNS) > _TRACE_RUNS_MAX:
+            _TRACE_RUNS.popitem(last=False)
+
+
+def run_for_trace(trace_id: str, experiments: Any = None) -> Optional[Dict[str, Any]]:
+    """The experiment run a trace id came from: a run made by this process,
+    else one recorded in a saved experiment (``experiments``), else None."""
+    global _SAVED_INDEXED
+    with _TRACE_LOCK:
+        found = _TRACE_RUNS.get(str(trace_id))
+        if found is not None or experiments is None:
+            return dict(found) if found else None
+        # Most traces are not from experiment runs, so a miss must stay
+        # cheap: the saved experiments are read once, and runs made since
+        # register through their RunContext.
+        if not _SAVED_INDEXED:
+            _SAVED_INDEXED = True
+            try:
+                saved = experiments.list()
+            except Exception:  # noqa: BLE001 - an unreadable store is no link
+                saved = []
+            for exp in saved:
+                for result in exp.results:
+                    runs = result.runs or [{"trace_id": result.trace_id, "run_index": 0}]
+                    for run in runs:
+                        if run.get("trace_id") and run["trace_id"] not in _TRACE_SAVED:
+                            _TRACE_SAVED[run["trace_id"]] = {
+                                "experiment_id": exp.id, "example_id": str(result.example_id),
+                                "run_index": int(run.get("run_index") or 0)}
+        found = _TRACE_SAVED.get(str(trace_id))
+        return dict(found) if found else None
 
 
 def current_run() -> Optional[RunContext]:

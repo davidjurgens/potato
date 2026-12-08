@@ -726,7 +726,19 @@ def api_get_experiment(experiment_id):
     exp = mgr.experiments.get(experiment_id)
     if exp is None:
         return jsonify({"error": "not found"}), 404
-    return jsonify(exp.to_dict())
+    body = exp.to_dict()
+    # A result whose agent exported its spans here: the item that holds them.
+    try:
+        from potato.item_state_management import get_item_state_manager
+        ism = get_item_state_manager()
+    except Exception:  # noqa: BLE001 - no annotation task in this process
+        ism = None
+    if ism is not None:
+        for result in body.get("results") or []:
+            trace = result.get("trace_id")
+            if trace and ism.has_item(str(trace)):
+                result["trace_item"] = str(trace)
+    return jsonify(body)
 
 
 @datasets_bp.route("/api/specs", methods=["POST"])

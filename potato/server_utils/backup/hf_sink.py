@@ -68,6 +68,21 @@ class HuggingFaceSink:
             logger.error("Could not write the annotators' responses for %s: %s",
                          self.describe(), exc)
 
+    def output_ignore_patterns(self) -> List[str]:
+        """What the output directory's upload leaves out. An output directory
+        that is the task directory itself (".") would otherwise upload the
+        snapshot staging area and the responses export a second time. A
+        public repo also leaves out the replay key, which beside the recorded
+        experiments' digests would undo their masking."""
+        patterns = [f"{SNAPSHOT_DIRNAME}/**", f"{HUB_EXPORT_DIRNAME}/**"]
+        if not self.private:
+            patterns += ["replay_secret", "**/replay_secret"]
+            logger.warning(
+                "The backup to %s is public, so it leaves out eval_store/replay_secret: "
+                "exact replay of masked tool recordings will not survive a restore "
+                "from it", self.repo_id)
+        return patterns
+
     def describe(self) -> str:
         return f"HuggingFace dataset {self.repo_id or '(no repo_id)'}"
 
@@ -97,12 +112,9 @@ class HuggingFaceSink:
         common = dict(repo_id=self.repo_id, repo_type=self.repo_type,
                       token=_token(self.spec), private=self.private,
                       every=schedule_minutes)
-        # An output directory that is the task directory itself (".") would
-        # otherwise upload the snapshot staging area and the responses export
-        # a second time from here.
         self._schedulers.append(CommitScheduler(
             folder_path=output_dir(self.config),
-            ignore_patterns=[f"{SNAPSHOT_DIRNAME}/**", f"{HUB_EXPORT_DIRNAME}/**"],
+            ignore_patterns=self.output_ignore_patterns(),
             **common))
         # Snapshots are written to a .partial file and renamed; a commit that
         # caught one mid-write would upload half a file.

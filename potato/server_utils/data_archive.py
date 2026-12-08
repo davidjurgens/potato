@@ -38,11 +38,15 @@ DATABASES = ("project.sqlite", "datasets.sqlite", "engine.sqlite")
 
 # Never archived. `.item_cache.sqlite` is rebuilt from the data files on demand,
 # and `admin_api_key.txt` is the credential guarding this very endpoint.
+# `replay_secret` keys the digests of masked tool arguments in recorded
+# experiments: with it, a short value (an SSN, a phone number) could be
+# recovered from a digest by trying every candidate.
 EXCLUDED_NAMES = frozenset({
     ".item_cache.sqlite",
     ".item_cache.sqlite-wal",
     ".item_cache.sqlite-shm",
     "admin_api_key.txt",
+    "replay_secret",
     ".DS_Store",
 })
 EXCLUDED_SUFFIXES = (".pyc",)

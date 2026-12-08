@@ -35,3 +35,15 @@ def test_a_long_id_still_makes_a_valid_file_name(tmp_path):
     assert len(os.path.basename(long_a)) <= 120
     assert long_a != long_b
     open(long_a, "w").close()
+
+
+def test_ids_differing_only_in_case_get_different_files(tmp_path):
+    """On a case-insensitive file system "Item1.json" and "item1.json" are one file."""
+    from potato.routes_trace_ingestion import _trace_file_path
+    upper = _trace_file_path(str(tmp_path), "Item1")
+    lower = _trace_file_path(str(tmp_path), "item1")
+    assert upper.lower() != lower.lower()
+    # A plain lower-case id (an OTLP hex trace id) keeps its own name.
+    assert lower.endswith("item1.json")
+    assert _trace_file_path(str(tmp_path), "4bf92f3577b34da6a3ce929d0e0e4736").endswith(
+        "4bf92f3577b34da6a3ce929d0e0e4736.json")

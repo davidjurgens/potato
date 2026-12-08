@@ -39205,7 +39205,7 @@ datasets:
 |---|---|
 | `static` | `response`, or the next of `responses` |
 | `llm` | A JSON result the judge's model writes from the tool's `description`, `output_schema`, the arguments and the run's shared state; it can update that state, so a booking one tool makes shows up in another. Never cached; `run.simulated_tools.usage` totals the calls |
-| `replay` | What the tool answered in an earlier experiment (`experiment`): the same example's recording first, then any example's (`match: example` keeps to the same example's), matched on the arguments, and the Nth identical call gets the Nth recorded answer. A miss fails, or with `on_miss: passthrough` goes to `url` |
+| `replay` | What the tool answered in an earlier experiment (`experiment`): the same example's recording first, then any example's (`match: example` keeps to the same example's), matched on the arguments, and the Nth identical call gets the Nth recorded answer. With `trace_ingestion.pii_redaction` on, the recording stores masked arguments and a keyed digest of the arguments as made (`args_key`, under a secret in `<eval store>/replay_secret`), so calls that differ only in masked data still get their own answers. The secret is a key: anyone holding it and a recording could recover a short masked value by trying every candidate. The data archive and a public Hugging Face backup leave it out; S3 and private Hugging Face backups keep it, as the server's own restore path, so a restore from them keeps exact replay. A recording replayed in another deployment matches its digests only if that deployment has the same `replay_secret`; copy it there by hand. A miss fails, or with `on_miss: passthrough` goes to `url` |
 | `passthrough` | The real tool: a POST of the arguments to `url` (redirects are not followed) |
 
 Each run of each example has its own tools: its own call counts, shared state
@@ -74137,6 +74137,14 @@ That makes OTel traces count as ingested traces for
 (`import_traces` with `"source": "otel"`) and lets
 [write-back](../agent-evaluation/trace_writeback.md) send annotators' verdicts
 back to the collector.
+
+An agent that an [experiment run](../agent-evaluation/datasets_and_experiments.md#running-an-agent)
+called receives the run's trace context (`traceparent`). When it exports its
+spans here under that trace id, the item also records
+`metadata.experiment_run` (experiment, example and run), and the experiment's
+result for that example (`GET /datasets/api/experiments/<id>`) names the item
+in `trace_item`, so a scored run and the trace annotators read find each
+other.
 
 ### Masking personal data on arrival
 

@@ -5,6 +5,7 @@ the run's token (the HTTP side is in tests/server/test_simulated_tools_server.py
 """
 
 import json
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -18,8 +19,14 @@ from potato.experiments.tools import (
 )
 
 
+#: Where a masking simulation keeps its replay key: a test folder, not the
+#: directory the tests run from.
+_OUTPUT = os.path.join(os.path.dirname(__file__), "..", "output", "simulated_tools")
+
+
 def sim(tools, config=None, **kw):
-    return ToolSimulation("t", {"tools": tools}, config or {}, **kw)
+    return ToolSimulation("t", {"tools": tools},
+                          {"output_annotation_dir": _OUTPUT, **(config or {})}, **kw)
 
 
 class TestSettings:

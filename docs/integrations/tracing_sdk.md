@@ -186,6 +186,14 @@ That makes OTel traces count as ingested traces for
 [write-back](../agent-evaluation/trace_writeback.md) send annotators' verdicts
 back to the collector.
 
+An agent that an [experiment run](../agent-evaluation/datasets_and_experiments.md#running-an-agent)
+called receives the run's trace context (`traceparent`). When it exports its
+spans here under that trace id, the item also records
+`metadata.experiment_run` (experiment, example and run), and the experiment's
+result for that example (`GET /datasets/api/experiments/<id>`) names the item
+in `trace_item`, so a scored run and the trace annotators read find each
+other.
+
 ### Masking personal data on arrival
 
 ```yaml

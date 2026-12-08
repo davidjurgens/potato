@@ -23,12 +23,14 @@ def _restore_global_config():
 
 
 @pytest.fixture
-def study_dir(monkeypatch):
+def study_dir(monkeypatch, request):
     # load_study resolves data paths as the server does; the unit-suite's
     # path-validation skip would bypass that.
     monkeypatch.delenv("POTATO_SKIP_CONFIG_PATH_VALIDATION", raising=False)
+    # One folder per test and process: parallel workers sharing one folder
+    # deleted each other's study mid-test.
     d = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "output",
-                                     "engine_sdk_test"))
+                                     f"engine_sdk_test_{os.getpid()}_{request.node.name}"))
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(os.path.join(d, "data"))
     with open(os.path.join(d, "data", "items.jsonl"), "w") as f:

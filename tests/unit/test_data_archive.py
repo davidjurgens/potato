@@ -52,6 +52,9 @@ def task(tmp_path):
     (tmp_path / "admin_api_key.txt").write_text("SECRET-ADMIN-KEY")
     (output / "admin_api_key.txt").write_text("SECRET-ADMIN-KEY")
     (tmp_path / ".item_cache.sqlite").write_bytes(b"cache")
+    # The key behind recorded tool-argument digests (experiments' replay).
+    (output / "eval_store").mkdir()
+    (output / "eval_store" / "replay_secret").write_text("ab" * 32)
 
     database = tmp_path / "project.sqlite"
     connection = sqlite3.connect(str(database))
@@ -127,6 +130,9 @@ class TestArchiveContents:
     def test_never_carries_the_admin_key(self, task):
         """It is the credential guarding this very endpoint."""
         assert not any("admin_api_key" in n for n in self._names(task))
+
+    def test_never_carries_the_replay_secret(self, task):
+        assert not any("replay_secret" in n for n in self._names(task))
 
     def test_never_carries_the_item_cache(self, task):
         """Regenerable from the data files, and often the largest file there."""

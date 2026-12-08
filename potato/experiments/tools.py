@@ -43,6 +43,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import os
 import secrets
 import threading
 import time
@@ -198,6 +199,23 @@ def _truncate(value: Any, chars: Optional[int]) -> str:
     return text[: (len(text) // 2 if chars is None else chars)]
 
 
+_SECRET_LOCK = threading.Lock()
+
+
+def _replay_secret(config: Optional[Dict[str, Any]]) -> bytes:
+    """The key for argument digests, kept beside the experiments (in
+    ``<eval store>/replay_secret``) so a recording and its replay share it."""
+    from potato.eval_datasets.manager import DatasetsManager
+    path = os.path.join(DatasetsManager._resolve_base_dir(config or {}), "replay_secret")
+    with _SECRET_LOCK:
+        if not os.path.isfile(path):
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write(secrets.token_hex(32))
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip().encode("utf-8")
+
+
 def _canonical(arguments: Any) -> str:
     return json.dumps(arguments, sort_keys=True, ensure_ascii=False, default=str)
 
@@ -298,7 +316,7 @@ class ToolSession:
         """Answer one tool call. Raises ToolError if the tool fails."""
         arguments = {} if arguments is None else arguments
         spec = self.simulation.tools.get(tool)
-        replay_key = self.simulation.replay_key(arguments)
+        replay_key = self.simulation.match_key(arguments)
         # Counted under the lock at the start of the call, so two calls the
         # agent makes at once get different numbers (and replay answers).
         with self._lock:
@@ -311,6 +329,8 @@ class ToolSession:
             fault = self._pick_fault(tool, index)
         entry: Dict[str, Any] = {"tool": tool, "arguments": arguments, "call": index,
                                  "mode": (spec or {}).get("mode", "unknown")}
+        if replay_key.startswith("hmac:"):
+            entry["args_key"] = replay_key
         if self.turn is not None:
             entry["turn"] = self.turn
         started = time.monotonic()
@@ -385,10 +405,16 @@ class ToolSession:
         the same pass ingested traces get."""
         with self._lock:
             calls = [dict(c) for c in self.calls]
+        # Kept out of masking: a digest, not data, and masking patterns could
+        # match runs of its digits.
+        keys = [c.pop("args_key", None) for c in calls]
         categories = self.simulation.masking()
         if categories is not False:
             from potato.labeling_engine.governance.redact import redact_value
             calls, _counts = redact_value(calls, categories)
+        for call, key in zip(calls, keys):
+            if key:
+                call["args_key"] = key
         for call in calls:
             for field in ("arguments", "result"):
                 if field in call:
@@ -458,6 +484,20 @@ class ToolSimulation:
         settings = (self.config.get("trace_ingestion") or {}).get("pii_redaction") or {}
         return settings.get("categories") if settings.get("enabled") else False
 
+    def match_key(self, arguments: Any) -> str:
+        """The key replay matches a call on. With masking on, recordings hold
+        masked arguments, and two calls differing only in, say, an email
+        address would mask alike; so the call is matched on a keyed digest
+        of its arguments as made (``hmac:...``), which is stored with the
+        recording instead of the arguments themselves."""
+        if self.masking() is False:
+            return self.replay_key(arguments)
+        import hashlib
+        import hmac
+        digest = hmac.new(_replay_secret(self.config), _canonical(arguments).encode("utf-8"),
+                          hashlib.sha256).hexdigest()
+        return f"hmac:{digest}"
+
     def replay_key(self, arguments: Any) -> str:
         """The arguments as replay matches them. Recordings store masked
         arguments when masking is on, so live ones are masked the same way."""
@@ -484,14 +524,23 @@ class ToolSimulation:
             responses = spec["responses"]
             return responses[(call_index - 1) % len(responses)]
         if mode == "replay":
-            key = key or self.replay_key(arguments)
-            # The same example's recording first: a stateful tool answers the
-            # same arguments differently for different examples.
-            # match: example keeps to it: another example's answer to a
-            # stateful tool would be a wrong answer presented as recorded.
-            recorded = self._replays[tool].get((session.example_id, key))
-            if not recorded and spec.get("match", "any") == "any":
-                recorded = self._replays[tool].get(("", key))
+            key = key or self.match_key(arguments)
+            keys = [key]
+            if key.startswith("hmac:"):
+                # A recording made before calls kept their digest matches on
+                # the masked arguments, as it always did.
+                keys.append(self.replay_key(arguments))
+            recorded = None
+            for k in keys:
+                # The same example's recording first: a stateful tool answers the
+                # same arguments differently for different examples.
+                # match: example keeps to it: another example's answer to a
+                # stateful tool would be a wrong answer presented as recorded.
+                recorded = self._replays[tool].get((session.example_id, k))
+                if not recorded and spec.get("match", "any") == "any":
+                    recorded = self._replays[tool].get(("", k))
+                if recorded:
+                    break
             if recorded:
                 # The Nth identical call gets the Nth recorded answer (the last one after that).
                 return recorded[min(same, len(recorded) - 1)]
@@ -579,7 +628,9 @@ class ToolSimulation:
                 outputs = run.get("outputs")
                 for call in (outputs.get("tool_calls") or [] if isinstance(outputs, dict) else []):
                     if call.get("tool") == tool and "result" in call:
-                        key = _canonical(call.get("arguments"))
+                        # A digest of the arguments as made, when the recording
+                        # has one; else the stored (possibly masked) arguments.
+                        key = call.get("args_key") or _canonical(call.get("arguments"))
                         answers.setdefault((str(result.example_id), key), []).append(call["result"])
                         answers.setdefault(("", key), []).append(call["result"])
         return answers

@@ -393,3 +393,21 @@ class TestEmptiness:
         open(accounts, "w").write("{}")
         backup.restore_on_boot(config)
         assert open(accounts).read() == '{"alice": 1}'
+
+
+class TestReplayKeyInHubBackups:
+    """The replay key stays with private backups (their restore needs it) and
+    out of public ones (beside the digests it would undo their masking)."""
+
+    def _sink(self, private):
+        from potato.server_utils.backup.hf_sink import HuggingFaceSink
+        return HuggingFaceSink({"repo_id": "me/study", "private": private}, {"task_dir": "."})
+
+    def test_a_public_repo_leaves_it_out_and_says_so(self, caplog):
+        patterns = self._sink(False).output_ignore_patterns()
+        assert "**/replay_secret" in patterns and "replay_secret" in patterns
+        assert "replay_secret" in caplog.text
+
+    def test_a_private_repo_keeps_it(self):
+        patterns = self._sink(True).output_ignore_patterns()
+        assert not any("replay_secret" in p for p in patterns)
