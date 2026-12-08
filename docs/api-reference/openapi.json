@@ -11089,6 +11089,119 @@
         "x-potato-requires-config": "datasets.enabled: true"
       }
     },
+    "/datasets/api/specs": {
+      "get": {
+        "operationId": "get_datasets_api_list_specs",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      },
+      "post": {
+        "operationId": "post_datasets_api_create_spec",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Extract a behaviour spec from an agent's instructions. Body: ``name``,",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
+    "/datasets/api/specs/{name}": {
+      "get": {
+        "operationId": "get_datasets_api_get_spec",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The spec, each rule's review status, and the accepted rules as",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
+    "/datasets/api/specs/{name}/review": {
+      "post": {
+        "operationId": "post_datasets_api_review_spec",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Send a spec's rules to the annotation queue, each beside its source.",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
     "/datasets/api/tools/{tool}": {
       "post": {
         "operationId": "post_datasets_api_simulated_tool",

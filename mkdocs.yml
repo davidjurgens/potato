@@ -187,6 +187,7 @@ nav:
         - Session-Level Scoring: agent-evaluation/session_level_scoring.md
         - Retrieval Relevance: agent-evaluation/retrieval_relevance.md
         - Red Teaming: agent-evaluation/red_teaming.md
+        - Behaviour Specs: agent-evaluation/behaviour_specs.md
         - Run Tree: agent-evaluation/run_tree.md
         - Review Workflow: agent-evaluation/review_workflow.md
     - Labeling Engine:

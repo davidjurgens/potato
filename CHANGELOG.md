@@ -97,6 +97,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   withstood ones go to annotators (`redteam_verdict` scheme), and the report
   gives judge-human agreement per plugin, with the grader's false positives
   and negatives. Example: `examples/agent-traces/redteam-review`.
+- Behaviour specs: a model extracts the rules an agent's system prompt
+  gives (`POST /datasets/api/specs`), each quoting its source sentence and,
+  where it constrains tools alone, as a tool constraint; annotators accept,
+  reject or reword each rule beside its source; the accepted rules come back
+  as `agent_as_judge` requirements and a `tool_policy` to run.
 - Counterfactual replay: `POST /datasets/api/experiments/<id>/counterfactual`
   runs an agent experiment's sessions again with one change (another agent,
   or a variant, `name@variant`, declared under the agent), with the tools

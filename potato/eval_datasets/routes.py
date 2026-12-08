@@ -729,6 +729,97 @@ def api_get_experiment(experiment_id):
     return jsonify(exp.to_dict())
 
 
+@datasets_bp.route("/api/specs", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_create_spec():
+    """Extract a behaviour spec from an agent's instructions. Body: ``name``,
+    and ``system_prompt`` (with ``tools``: [{name, description, parameters}])
+    or ``agent``, a configured agent whose ``system_prompt`` and ``tools``
+    are read."""
+    from potato.evaluators.judge_calls import JudgeClient
+    from potato.evaluators.specs import SpecProblem, create
+    from potato.experiments.agents import agents_config
+    mgr = get_datasets_manager()
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "the request body must be an object"}), 400
+    prompt, tools, agent = body.get("system_prompt"), body.get("tools"), body.get("agent") or ""
+    if agent:
+        block = agents_config(mgr.config).get(agent)
+        if not isinstance(block, dict):
+            return jsonify({"error": f"Unknown agent '{agent}'"}), 404
+        prompt = prompt or block.get("system_prompt") or block.get("instructions")
+        tools = tools if tools is not None else block.get("tools")
+    tools = tools or []
+    if not (isinstance(tools, list) and all(isinstance(t, dict) and t.get("name") for t in tools)):
+        return jsonify({"error": "tools must be a list of {name, description, parameters}"}), 400
+    try:
+        spec = create(mgr, body.get("name"), prompt if isinstance(prompt, str) else "", tools,
+                      JudgeClient(mgr.config, owner="SpecExtraction"), agent=agent)
+    except SpecProblem as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(spec), 201
+
+
+@datasets_bp.route("/api/specs", methods=["GET"])
+@admin_required
+@_enabled_required
+def api_list_specs():
+    from potato.evaluators.specs import names
+    return jsonify({"specs": names(get_datasets_manager())})
+
+
+def _resolved_spec(name):
+    from potato.evaluators.specs import SpecProblem, load, resolve
+    mgr = get_datasets_manager()
+    try:
+        spec = load(mgr, name)
+    except SpecProblem as exc:
+        return None, (jsonify({"error": str(exc)}), 400)
+    if spec is None:
+        return None, (jsonify({"error": f"No spec '{name}'"}), 404)
+    try:
+        from potato.flask_server import get_annotations_for_user_on, get_users
+        users, read = list(get_users()), get_annotations_for_user_on
+    except Exception:  # noqa: BLE001 - no annotation task in this process
+        users, read = [], (lambda u, i: {})
+    return (spec, resolve(spec, users, read)), None
+
+
+@datasets_bp.route("/api/specs/<name>", methods=["GET"])
+@admin_required
+@_enabled_required
+def api_get_spec(name):
+    """The spec, each rule's review status, and the accepted rules as
+    evaluator specs to run."""
+    from potato.evaluators.specs import derive
+    found, error = _resolved_spec(name)
+    if error:
+        return error
+    spec, resolved = found
+    return jsonify({**{k: v for k, v in spec.items() if k != "rules"}, **resolved,
+                    **derive(resolved)})
+
+
+@datasets_bp.route("/api/specs/<name>/review", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_review_spec(name):
+    """Send a spec's rules to the annotation queue, each beside its source."""
+    from potato.item_state_management import get_item_state_manager
+    from potato.evaluators.specs import review_items, scheme_problem
+    from potato.redteam.review import enqueue
+    mgr = get_datasets_manager()
+    found, error = _resolved_spec(name)
+    if error:
+        return error
+    problem = scheme_problem(mgr.config)
+    if problem:
+        return jsonify({"error": problem}), 400
+    return jsonify(enqueue(mgr.config, get_item_state_manager(), review_items(found[0])))
+
+
 @datasets_bp.route("/api/experiments/<experiment_id>/counterfactual", methods=["POST"])
 @admin_required
 @_enabled_required
