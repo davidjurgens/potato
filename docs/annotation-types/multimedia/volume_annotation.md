@@ -61,6 +61,7 @@ NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 | `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so fixed CT presets for NIfTI data come from here |
 | `brush_size` | `2` | Starting brush radius, in voxels of the finest axis; a positive number |
 | `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
+| `prefill_model` | none | `{server, model}`: start items that name no RTSTRUCT or label map from a MONAI Label model (see [Starting from a model](#starting-from-a-model-monai-label)) |
 | `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
 | `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
 | `engine` | `canvas` | `niivue` adds a 3D panel under the slice views (see [The 3D view](#the-3d-view)) |
@@ -275,6 +276,9 @@ views counts the nodes and trees.
 
 ## Inputs
 
+- **DICOMweb**: `dicomweb://<server>/studies/<StudyInstanceUID>/series/<SeriesInstanceUID>`,
+  where `<server>` is a name under `dicomweb.servers` in the config (see
+  [Series on a DICOMweb server](#series-on-a-dicomweb-server)).
 - **DICOM**: a directory holding one series, either classic (one file per
   slice) or one multi-frame (enhanced) file, whose per-frame position,
   orientation, spacing and rescale come from its functional groups. Slices
@@ -307,6 +311,74 @@ views counts the nodes and trees.
   without editing accepts the starting contours as their answer, and they are
   stored and exported as that annotator's masks. To measure how much
   annotators change the contours, compare each export with the RTSTRUCT.
+
+### Series on a DICOMweb server
+
+An item can name a series on a PACS or another DICOMweb server instead of a
+folder in the media directory:
+
+```yaml
+dicomweb:
+  servers:
+    pacs:
+      url: https://pacs.example.org/dicom-web
+      token_env: PACS_TOKEN          # a bearer token, read from the environment
+```
+
+```json
+{"id": "case_017", "volume": "dicomweb://pacs/studies/1.2.840.113619.2.55/series/1.2.840.113619.2.55.3"}
+```
+
+The first time someone opens the item, the server fetches the series with
+WADO-RS (up to 2 GB, no redirects followed) and keeps it under
+`<task_dir>/.potato/dicomweb/` (or `dicomweb.cache_dir`): outside the media
+directory, and outside the output directory, which the data archive and the
+backup sinks copy, since the files keep their patient headers. After that it
+reads from there. It is read like a folder of DICOM files, with the
+same tag filter and refusals, and the browser never contacts the PACS. Items
+name a server, never a URL, so item data cannot send Potato to another
+host. A series that no item names is refused, even with
+`media_access: signed_in`, unless the caller is an administrator or holds
+another role beyond annotating, so a signed-in account cannot use Potato to
+read the rest of the archive.
+
+```bash
+# Items (JSON lines) for every series of a study, or every CT series:
+potato dicomweb list config.yaml --server pacs --study 1.2.840.113619.2.55 > data/items.jsonl
+potato dicomweb list config.yaml --server pacs --modality CT > data/items.jsonl
+# Send exported DICOM SEG and SR files back (STOW-RS):
+potato dicomweb push config.yaml --server pacs out/seg/*/*.dcm
+```
+
+The listed items' text is the modality and image count only: series
+descriptions and patient attributes can identify someone.
+
+### Starting from a model (MONAI Label)
+
+A scheme can start each item from a [MONAI Label](https://monai.io/label.html)
+model when the item names no RTSTRUCT or label map:
+
+```yaml
+monai_label:
+  servers:
+    local: {url: "http://127.0.0.1:8000"}
+
+annotation_schemes:
+  - annotation_type: volume_annotation
+    name: spleen
+    labels: [Spleen]
+    prefill_model: {server: local, model: segmentation_spleen}
+```
+
+Opening an item sends its volume (as the 3D view gets it: NIfTI with a fresh
+header) to the model's `infer` endpoint. The label map that comes back is laid
+on the item like `prefill_labelmap_field`: each label takes the model's value
+for the label of the same name (from the server's `/info/`), or its own
+`value` when the model has no such name, and a map on another grid is refused.
+The model runs once per item, and as with any starting point, pressing Next
+without editing saves it as the annotator's answer. MONAI Label has no
+authentication of its own beyond an optional token: name only servers on a
+trusted network.
 
 ## What is stored
 

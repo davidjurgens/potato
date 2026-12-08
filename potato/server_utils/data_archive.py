@@ -50,7 +50,8 @@ EXCLUDED_NAMES = frozenset({
     ".DS_Store",
 })
 EXCLUDED_SUFFIXES = (".pyc",)
-EXCLUDED_DIRS = frozenset({"__pycache__", ".git", ".potato", "exports"})
+# .dicomweb: series fetched from a PACS, headers and all (potato/media/dicomweb.py).
+EXCLUDED_DIRS = frozenset({"__pycache__", ".git", ".potato", "exports", ".dicomweb"})
 
 
 def snapshot_sqlite(source_path: str, destination_path: str) -> bool:
@@ -97,7 +98,9 @@ def collect_entries(output_dir: str, task_dir: str) -> List[Tuple[str, str]]:
     if os.path.isdir(output_dir):
         base = _archive_base(output_dir)
         for dirpath, dirnames, filenames in os.walk(output_dir):
-            dirnames[:] = [d for d in dirnames if d not in EXCLUDED_DIRS]
+            # A folder still being written (".partial") is not a file yet.
+            dirnames[:] = [d for d in dirnames
+                           if d not in EXCLUDED_DIRS and not d.endswith(".partial")]
             for filename in sorted(filenames):
                 if _skip(filename):
                     continue

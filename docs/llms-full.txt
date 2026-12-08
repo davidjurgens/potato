@@ -7529,6 +7529,8 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
 | `audio_annotation` |  | object |  | Server-side waveform service backing audio_annotation schemes. Only read when the task actually has one | `client_fallback_max_duration`, `waveform_cache_dir`, `waveform_cache_max_size`, `waveform_look_ahead` |
+| `dicomweb` |  | object |  | DICOMweb servers volume_annotation items can name a series on (dicomweb://<server>/studies/<UID>/series/<UID>). The series is fetched with WADO-RS on first use and kept under output_annotation_dir/.dicomweb | `cache_dir`, `servers` |
+| `monai_label` |  | object |  | MONAI Label servers a volume_annotation scheme's prefill_model can start items from. Run them on a trusted network: MONAI Label has no authentication of its own beyond an optional token | `servers` |
 | `serve_raw_medical_files` |  | boolean | `False` | Let /media/ hand out DICOM and NIfTI files as-is. Off by default: their headers carry patient information that volume_annotation's display_tags filter withholds. When on, they are served without sign-in like other /media/ files |  |
 
 ## External Integrations
@@ -7712,7 +7714,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `video_annotation` | `labels` | `mode`, `segment_schemes`, `min_segments`, `max_segments`, `timeline_height`, `overview_height`, `zoom_enabled`, `playback_rate_control`, `frame_stepping`, `show_timecode`, `video_fps`, `tracking_options`, `ai_support`, `source_field`, `propagation`, `attributes`, `point_marks`, `point_fade_frames`, `speech_activity_key`, `description_fit`, `relations` | Video annotation with temporal segments, frame classification, keyframes, and object tracking | `examples/video/video-frame-annotation/config.yaml` |
 | `viewer_selection` | `viewer_field` | `labels`, `min_selections`, `max_selections`, `instructions`, `label_requirement` | Selection made in a viewer display (residues in a protein_structure, features and locus in a genome_locus), with optional labels | `examples/advanced/protein-binding-site/config.yaml` |
 | `voice_interaction` | (none beyond name/description) | `turns_key`, `audio_key`, `speaker_key`, `user_speakers`, `overlap_labels`, `rating_scale`, `text_key` | Voice/full-duplex turn-taking: dual-track timeline + barge-in/overlap classification | `examples/agent-traces/voice-interaction/config.yaml` |
-| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `prefill_labelmap_field`, `label_lut`, `label_lut_values`, `bids_subject_field`, `bids_session_field`, `bids_desc`, `sequences`, `nsd_tolerance_mm`, `engine`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
+| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `prefill_labelmap_field`, `label_lut`, `label_lut_values`, `bids_subject_field`, `bids_session_field`, `bids_desc`, `sequences`, `nsd_tolerance_mm`, `engine`, `prefill_model`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
 
 ## Label Structure
 
@@ -23574,6 +23576,11 @@ for it, then cached. Nothing is decoded whole, so the pixel ceiling does not
 apply and a 100,000 × 80,000 px scan opens as quickly as a small one. A
 `.tif`/`.tiff` is read the same way when openslide recognises it as a slide or
 as a tiled TIFF with several levels; other TIFFs use the Pillow path above.
+A DICOM whole-slide image (VL Whole Slide Microscopy, `.dcm`) is read the same
+way with openslide 4.0 or later, which finds the slide's other levels in the
+same folder: name one of its files (`/media/tiles/slide_01/level0.dcm.dzi`).
+Only tiles and the slide's size reach the browser, never its DICOM header.
+The image proxy refuses such a file rather than decode every tile at once.
 
 Install the optional dependency, which bundles the openslide library:
 
@@ -23715,6 +23722,7 @@ NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 | `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so fixed CT presets for NIfTI data come from here |
 | `brush_size` | `2` | Starting brush radius, in voxels of the finest axis; a positive number |
 | `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
+| `prefill_model` | none | `{server, model}`: start items that name no RTSTRUCT or label map from a MONAI Label model (see [Starting from a model](#starting-from-a-model-monai-label)) |
 | `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
 | `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
 | `engine` | `canvas` | `niivue` adds a 3D panel under the slice views (see [The 3D view](#the-3d-view)) |
@@ -23929,6 +23937,9 @@ views counts the nodes and trees.
 
 ## Inputs
 
+- **DICOMweb**: `dicomweb://<server>/studies/<StudyInstanceUID>/series/<SeriesInstanceUID>`,
+  where `<server>` is a name under `dicomweb.servers` in the config (see
+  [Series on a DICOMweb server](#series-on-a-dicomweb-server)).
 - **DICOM**: a directory holding one series, either classic (one file per
   slice) or one multi-frame (enhanced) file, whose per-frame position,
   orientation, spacing and rescale come from its functional groups. Slices
@@ -23961,6 +23972,74 @@ views counts the nodes and trees.
   without editing accepts the starting contours as their answer, and they are
   stored and exported as that annotator's masks. To measure how much
   annotators change the contours, compare each export with the RTSTRUCT.
+
+### Series on a DICOMweb server
+
+An item can name a series on a PACS or another DICOMweb server instead of a
+folder in the media directory:
+
+```yaml
+dicomweb:
+  servers:
+    pacs:
+      url: https://pacs.example.org/dicom-web
+      token_env: PACS_TOKEN          # a bearer token, read from the environment
+```
+
+```json
+{"id": "case_017", "volume": "dicomweb://pacs/studies/1.2.840.113619.2.55/series/1.2.840.113619.2.55.3"}
+```
+
+The first time someone opens the item, the server fetches the series with
+WADO-RS (up to 2 GB, no redirects followed) and keeps it under
+`<task_dir>/.potato/dicomweb/` (or `dicomweb.cache_dir`): outside the media
+directory, and outside the output directory, which the data archive and the
+backup sinks copy, since the files keep their patient headers. After that it
+reads from there. It is read like a folder of DICOM files, with the
+same tag filter and refusals, and the browser never contacts the PACS. Items
+name a server, never a URL, so item data cannot send Potato to another
+host. A series that no item names is refused, even with
+`media_access: signed_in`, unless the caller is an administrator or holds
+another role beyond annotating, so a signed-in account cannot use Potato to
+read the rest of the archive.
+
+```bash
+# Items (JSON lines) for every series of a study, or every CT series:
+potato dicomweb list config.yaml --server pacs --study 1.2.840.113619.2.55 > data/items.jsonl
+potato dicomweb list config.yaml --server pacs --modality CT > data/items.jsonl
+# Send exported DICOM SEG and SR files back (STOW-RS):
+potato dicomweb push config.yaml --server pacs out/seg/*/*.dcm
+```
+
+The listed items' text is the modality and image count only: series
+descriptions and patient attributes can identify someone.
+
+### Starting from a model (MONAI Label)
+
+A scheme can start each item from a [MONAI Label](https://monai.io/label.html)
+model when the item names no RTSTRUCT or label map:
+
+```yaml
+monai_label:
+  servers:
+    local: {url: "http://127.0.0.1:8000"}
+
+annotation_schemes:
+  - annotation_type: volume_annotation
+    name: spleen
+    labels: [Spleen]
+    prefill_model: {server: local, model: segmentation_spleen}
+```
+
+Opening an item sends its volume (as the 3D view gets it: NIfTI with a fresh
+header) to the model's `infer` endpoint. The label map that comes back is laid
+on the item like `prefill_labelmap_field`: each label takes the model's value
+for the label of the same name (from the server's `/info/`), or its own
+`value` when the model has no such name, and a map on another grid is refused.
+The model runs once per item, and as with any starting point, pressing Next
+without editing saves it as the annotator's answer. MONAI Label has no
+authentication of its own beyond an optional token: name only servers on a
+trusted network.
 
 ## What is stored
 
@@ -79726,6 +79805,17 @@ what re-identifies the data, so the command refuses to write it inside the
 output directory; keep it where annotators and the server cannot reach it.
 The same `--salt` gives the same UIDs on a later run, so a series
 de-identified twice keeps its references.
+
+## Images from a PACS
+
+A study can read series from a DICOMweb server instead of copying files into
+the media directory (see [Series on a DICOMweb
+server](../annotation-types/multimedia/volume_annotation.md#series-on-a-dicomweb-server)).
+The series are fetched on first use and kept, headers included, under
+`<task_dir>/.potato/dicomweb/`, which no backup or archive copies, so the same
+rules apply as for files on disk: only de-identified data, and that folder
+protected like the media one.
+Potato fetches only series that an item names, from servers the config names.
 
 ## Where to run it
 

@@ -371,6 +371,10 @@ KNOWN_CONFIG_KEYS = {
     },
     "media_directory": None,
     "serve_raw_medical_files": None,
+    # Series fetched from DICOMweb servers (potato/media/dicomweb.py).
+    "dicomweb": {"servers", "cache_dir"},
+    # MONAI Label servers a volume scheme's prefill_model runs on.
+    "monai_label": {"servers"},
 
     # === External integrations ===
     # Crowd-provider selection + per-provider sub-blocks (validated by the
@@ -5137,6 +5141,11 @@ def _validate_volume_annotation(scheme: Dict[str, Any], path: str) -> None:
         if isinstance(tol, bool) or not isinstance(tol, (int, float)) or tol <= 0:
             raise ConfigValidationError(f"{path}.nsd_tolerance_mm must be a positive number of "
                                         f"millimetres")
+    model = scheme.get("prefill_model")
+    if model is not None and not (isinstance(model, dict) and isinstance(model.get("server"), str)
+                                  and isinstance(model.get("model"), str)):
+        raise ConfigValidationError(f"{path}.prefill_model must be {{server, model}}: a server "
+                                    f"named under monai_label.servers and one of its models")
     if scheme.get("bids_desc") not in (None, "rater", "user_id"):
         raise ConfigValidationError(f"{path}.bids_desc must be rater (rater1, rater2, ...) "
                                     f"or user_id")

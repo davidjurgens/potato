@@ -57,6 +57,9 @@ DEFAULT_SCHEDULE_MINUTES = 5
 
 #: Where database snapshots are staged inside task_dir before upload.
 SNAPSHOT_DIRNAME = ".potato-backup"
+#: Folders no backup sink uploads, wherever they are: Potato's own caches,
+#: which include series fetched from a PACS with their patient headers.
+NEVER_BACKED_UP_DIRS = frozenset({".potato", ".dicomweb"})
 #: Remote subdirectory holding the snapshots, on every sink.
 REMOTE_DB_DIR = "_databases"
 #: Subdirectory of the snapshot dir holding a MySQL study's annotators.

@@ -79,6 +79,17 @@ output directory; keep it where annotators and the server cannot reach it.
 The same `--salt` gives the same UIDs on a later run, so a series
 de-identified twice keeps its references.
 
+## Images from a PACS
+
+A study can read series from a DICOMweb server instead of copying files into
+the media directory (see [Series on a DICOMweb
+server](../annotation-types/multimedia/volume_annotation.md#series-on-a-dicomweb-server)).
+The series are fetched on first use and kept, headers included, under
+`<task_dir>/.potato/dicomweb/`, which no backup or archive copies, so the same
+rules apply as for files on disk: only de-identified data, and that folder
+protected like the media one.
+Potato fetches only series that an item names, from servers the config names.
+
 ## Where to run it
 
 Run a task with medical images on a machine your institution controls: your

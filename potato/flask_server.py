@@ -7548,6 +7548,12 @@ def main():
         from potato.media.deid import main as deid_main
         sys.exit(deid_main(sys.argv[2:]))
 
+    # ``dicomweb`` lists series on (QIDO-RS) or pushes files to (STOW-RS) a
+    # DICOMweb server named in a config.
+    if len(sys.argv) > 1 and sys.argv[1] == 'dicomweb':
+        from potato.media.dicomweb import main as dicomweb_main
+        sys.exit(dicomweb_main(sys.argv[2:]))
+
     # ``deploy`` puts a task on a host and takes it down again. It has its own
     # subcommands and flag set, so it does not fit the mode + config_file
     # positional shape the server parser uses.

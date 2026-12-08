@@ -163,6 +163,11 @@ def _open_dicom(path: Path, page: int = 0):
         ds = pydicom.dcmread(str(path))
     except Exception as exc:
         raise ImageTranscodeError(f"Could not read {path.name} as DICOM: {exc}")
+    if str(getattr(ds, "SOPClassUID", "")) == "1.2.840.10008.5.1.4.1.1.77.1.6":
+        # Thousands of tiles; decoded whole it would fill the server's memory.
+        raise ImageTranscodeError(
+            f"{path.name} is a whole-slide image: show it in the deep-zoom viewer "
+            "(/media/tiles/...), which reads it a tile at a time.")
     if str(getattr(ds, "BurnedInAnnotation", "")).upper() == "YES":
         raise ImageTranscodeError(
             f"{path.name} is marked BurnedInAnnotation YES: patient details may be "

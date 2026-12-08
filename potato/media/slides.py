@@ -74,6 +74,11 @@ def is_slide(path: str) -> bool:
     suffix = Path(path).suffix.lower()
     if suffix in SLIDE_EXTENSIONS:
         return True
+    if suffix == ".dcm":
+        # DICOM whole-slide images (VL Whole Slide Microscopy), read by
+        # openslide 4.0 and later, which finds the other levels in the same
+        # folder. Only the pixels and the geometry leave the server.
+        return is_dicom_slide(path)
     if suffix not in (".tif", ".tiff") or not openslide_available():
         return False
     import openslide
@@ -90,6 +95,21 @@ def is_slide(path: str) -> bool:
     try:
         return _handle(str(path)).level_count > 1
     except TileError:
+        return False
+
+
+#: SOP Class UID of a VL Whole Slide Microscopy Image.
+WSI_SOP_CLASS = "1.2.840.10008.5.1.4.1.1.77.1.6"
+
+
+def is_dicom_slide(path: str) -> bool:
+    """A DICOM whole-slide image that this openslide can read."""
+    if not openslide_available():
+        return False
+    import openslide
+    try:
+        return openslide.OpenSlide.detect_format(str(path)) == "dicom"
+    except Exception:  # noqa: BLE001 - unreadable, or openslide older than 4.0
         return False
 
 

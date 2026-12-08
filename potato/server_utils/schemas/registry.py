@@ -786,7 +786,7 @@ def _register_builtin_schemas():
             optional_fields=["tools", "views", "source_field", "prefill_rtstruct_field",
                              "prefill_labelmap_field", "label_lut", "label_lut_values",
                              "bids_subject_field", "bids_session_field", "bids_desc",
-                             "sequences", "nsd_tolerance_mm", "engine",
+                             "sequences", "nsd_tolerance_mm", "engine", "prefill_model",
                              "display_tags", "allow_identifying_tags", "default_window",
                              "window_presets", "brush_size"],
             supports_keybindings=True,

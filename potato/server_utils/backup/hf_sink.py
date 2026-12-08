@@ -74,7 +74,11 @@ class HuggingFaceSink:
         snapshot staging area and the responses export a second time. A
         public repo also leaves out the replay key, which beside the recorded
         experiments' digests would undo their masking."""
+        from potato.server_utils.backup import NEVER_BACKED_UP_DIRS
         patterns = [f"{SNAPSHOT_DIRNAME}/**", f"{HUB_EXPORT_DIRNAME}/**"]
+        for name in sorted(NEVER_BACKED_UP_DIRS):
+            patterns += [f"{name}/**", f"**/{name}/**"]
+        patterns += ["*.partial/**", "**/*.partial/**"]
         if not self.private:
             patterns += ["replay_secret", "**/replay_secret"]
             logger.warning(

@@ -252,6 +252,38 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "data_cache.max_size_mb": _D(
         "Cache size ceiling in megabytes", type="integer", category=DATA,
     ),
+    "dicomweb": _D(
+        "DICOMweb servers volume_annotation items can name a series on "
+        "(dicomweb://<server>/studies/<UID>/series/<UID>). The series is fetched "
+        "with WADO-RS on first use and kept under output_annotation_dir/.dicomweb",
+        type="object", category=MEDIA,
+    ),
+    "dicomweb.servers": _D(
+        "Servers by name, each with url (the DICOMweb root) and token_env (an "
+        "environment variable holding a bearer token, optional). Items name a "
+        "server, never a URL",
+        type="object", category=MEDIA,
+        example={"pacs": {"url": "https://pacs.example.org/dicom-web",
+                          "token_env": "PACS_TOKEN"}},
+    ),
+    "dicomweb.cache_dir": _D(
+        "Where fetched series are kept. Default <task_dir>/.potato/dicomweb: "
+        "outside the output directory, which backups copy, since the files keep "
+        "their patient headers",
+        type="string", category=MEDIA,
+    ),
+    "monai_label": _D(
+        "MONAI Label servers a volume_annotation scheme's prefill_model can "
+        "start items from. Run them on a trusted network: MONAI Label has no "
+        "authentication of its own beyond an optional token",
+        type="object", category=MEDIA,
+    ),
+    "monai_label.servers": _D(
+        "Servers by name, each with url and token_env (an environment variable "
+        "holding a bearer token, optional)",
+        type="object", category=MEDIA,
+        example={"local": {"url": "http://127.0.0.1:8000"}},
+    ),
     "serve_raw_medical_files": _D(
         "Let /media/ hand out DICOM and NIfTI files as-is. Off by default: "
         "their headers carry patient information that volume_annotation's "

@@ -1703,6 +1703,7 @@
           "prefill_field": {},
           "prefill_format": {},
           "prefill_labelmap_field": {},
+          "prefill_model": {},
           "prefill_rtstruct_field": {},
           "preset": {},
           "previous_key": {},
@@ -5338,6 +5339,29 @@
       ],
       "type": "string"
     },
+    "dicomweb": {
+      "additionalProperties": true,
+      "description": "DICOMweb servers volume_annotation items can name a series on (dicomweb://<server>/studies/<UID>/series/<UID>). The series is fetched with WADO-RS on first use and kept under output_annotation_dir/.dicomweb",
+      "properties": {
+        "cache_dir": {
+          "description": "Where fetched series are kept. Default <task_dir>/.potato/dicomweb: outside the output directory, which backups copy, since the files keep their patient headers",
+          "type": "string"
+        },
+        "servers": {
+          "description": "Servers by name, each with url (the DICOMweb root) and token_env (an environment variable holding a bearer token, optional). Items name a server, never a URL",
+          "examples": [
+            {
+              "pacs": {
+                "token_env": "PACS_TOKEN",
+                "url": "https://pacs.example.org/dicom-web"
+              }
+            }
+          ],
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "diversity_ordering": {
       "additionalProperties": true,
       "description": "Embed and cluster the corpus, then serve items round-robin across clusters so an annotator sees the range of the data early",
@@ -7315,6 +7339,24 @@
               "type": "array"
             }
           },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "monai_label": {
+      "additionalProperties": true,
+      "description": "MONAI Label servers a volume_annotation scheme's prefill_model can start items from. Run them on a trusted network: MONAI Label has no authentication of its own beyond an optional token",
+      "properties": {
+        "servers": {
+          "description": "Servers by name, each with url and token_env (an environment variable holding a bearer token, optional)",
+          "examples": [
+            {
+              "local": {
+                "url": "http://127.0.0.1:8000"
+              }
+            }
+          ],
           "type": "object"
         }
       },

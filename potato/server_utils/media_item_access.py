@@ -408,6 +408,73 @@ def _elevated(request, session) -> bool:
     return False
 
 
+def _dicomweb_refs(endpoint: str, request) -> List[str]:
+    """The DICOMweb series a volume request names (canonical form), if any."""
+    from potato.media import dicomweb
+    if endpoint == "media_volume":
+        candidates = [str((request.view_args or {}).get("filepath", ""))]
+    elif endpoint == "media_volume_prefill":
+        candidates = [str(request.args.get("volume") or "")]
+    else:
+        return []
+    refs = []
+    for value in candidates:
+        if dicomweb.is_ref(value):
+            try:
+                refs.append(dicomweb.canonical_ref(value))
+            except dicomweb.DicomWebError:
+                refs.append(value)      # malformed: no item names it, so refused
+    return refs
+
+
+_dicomweb_index: Dict[str, object] = {"key": None, "refs": {}}
+_dicomweb_lock = threading.Lock()
+
+
+def _strings(value) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from _strings(v)
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            yield from _strings(v)
+
+
+def _dicomweb_holders(ref: str) -> Set[str]:
+    """Items that name the series ``ref`` (canonical form), exactly.
+
+    From an index of every DICOMweb reference in item data, built once and
+    rebuilt when the items change. Exact, not a substring search: series
+    ``1.2.3`` is a prefix of ``1.2.34``, and sequential UIDs are the norm.
+    """
+    from potato.item_state_management import get_item_state_manager
+    from potato.media import dicomweb
+    try:
+        manager = get_item_state_manager()
+        ids = manager.get_instance_ids()
+    except Exception:  # noqa: BLE001 - no items loaded: nobody holds it
+        return set()
+    key = (id(manager), len(ids), ids[-1] if ids else None)
+    with _dicomweb_lock:
+        if _dicomweb_index["key"] != key:
+            refs: Dict[str, Set[str]] = {}
+            for iid in ids:
+                try:
+                    data = manager.get_item(iid).get_data()
+                except Exception:  # noqa: BLE001 - an item that went away
+                    continue
+                for text in _strings(data):
+                    if dicomweb.is_ref(text):
+                        try:
+                            refs.setdefault(dicomweb.canonical_ref(text), set()).add(str(iid))
+                        except dicomweb.DicomWebError:
+                            continue
+            _dicomweb_index["key"], _dicomweb_index["refs"] = key, refs
+        return set(_dicomweb_index["refs"].get(ref, ()))
+
+
 def media_item_gate():
     """``before_request`` hook: 403 for a media file named only by items the
     signed-in caller does not have."""
@@ -417,7 +484,25 @@ def media_item_gate():
     if endpoint not in PER_ITEM_ENDPOINTS and endpoint not in QUERY_PATH_ENDPOINTS:
         return None
     from potato.server_utils.config_module import config
-    if (config.get("media_access") or "per_item") == "signed_in":
+    per_item = (config.get("media_access") or "per_item") != "signed_in"
+    refs = _dicomweb_refs(endpoint, request)
+    if refs and session.get("username"):
+        # A DICOMweb series is fetched from a hospital's archive on request,
+        # so unlike a local file, one that no item names is refused even with
+        # media_access: signed_in: else a signed-in account could read any
+        # series the server can reach.
+        username = session.get("username")
+        for ref in refs:
+            holders = _dicomweb_holders(ref)
+            allowed = bool(holders) and (not per_item or may_read_one_of(username, holders))
+            if not allowed and not _elevated(request, session):
+                response = jsonify({"error": "This series belongs to no item of yours"})
+                response.status_code = 403
+                response.headers["Cache-Control"] = "no-store"
+                return response
+        if endpoint == "media_volume":
+            return None
+    if not per_item:
         return None
     if endpoint in QUERY_PATH_ENDPOINTS:
         if not session.get("username"):

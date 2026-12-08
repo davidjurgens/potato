@@ -49,11 +49,9 @@ def _volume_shape(annotations: List[Dict[str, Any]]):
     if not path:
         return None
     try:
-        from potato.media.paths import resolve_media_path
-        from potato.media.volumes import load_volume
+        from potato.media.volumes import open_item_volume
         from potato.server_utils.config_module import config
-        _root, resolved = resolve_media_path(config, path, context="Volume agreement")
-        return tuple(load_volume(resolved).shape) if resolved else None
+        return tuple(open_item_volume(config, path).shape)
     except Exception:  # noqa: BLE001 - no file, no extra: compare answers only
         return None
 

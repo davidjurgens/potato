@@ -428,6 +428,22 @@ def _version(path: str) -> float:
     return os.path.getmtime(path)
 
 
+def open_item_volume(config: Dict[str, Any], path: str) -> Volume:
+    """The volume an item names: a path in the media directory, or a
+    ``dicomweb://`` series (fetched once into the server's cache)."""
+    from potato.media import dicomweb
+    if dicomweb.is_ref(path):
+        try:
+            return load_volume(str(dicomweb.fetch_series(config, path)))
+        except dicomweb.DicomWebError as exc:
+            raise VolumeError(str(exc)) from None
+    from potato.media.paths import resolve_media_path
+    _root, resolved = resolve_media_path(config, path, context="Volume")
+    if resolved is None or not os.path.exists(resolved):
+        raise VolumeError(f"volume {path} not found in the media directory")
+    return load_volume(resolved)
+
+
 def load_volume(path: str) -> Volume:
     """read_volume with a small in-process cache keyed by path and mtime."""
     key = (os.path.abspath(path), _version(path))

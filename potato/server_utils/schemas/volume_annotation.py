@@ -260,6 +260,7 @@ def viewer_config(annotation_scheme: Dict[str, Any]) -> Dict[str, Any]:
         "sourceField": annotation_scheme.get("source_field", "volume"),
         "prefillField": annotation_scheme.get("prefill_rtstruct_field"),
         "prefillLabelmapField": annotation_scheme.get("prefill_labelmap_field"),
+        "prefillModel": bool(annotation_scheme.get("prefill_model")),
         "defaultWindow": annotation_scheme.get("default_window"),
         "windowPresets": _window_presets(annotation_scheme.get("window_presets")),
         "brushSize": float(annotation_scheme.get("brush_size", 2.0)),

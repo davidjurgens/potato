@@ -122,7 +122,7 @@
             // A read-only display loads its label map too (to be judged), and
             // never saves it.
             if (!this._hasAnything()
-                && (this.config.prefillField || this.config.prefillLabelmapField)) {
+                && (this.config.prefillField || this.config.prefillLabelmapField || this.config.prefillModel)) {
                 await this._prefill();
             }
             this._setupSequences();
@@ -192,8 +192,11 @@
         /** A volume route URL: the shown sequence's, or ``path``'s. */
         _url(params, path) {
             const query = new URLSearchParams(params).toString();
-            const target = (path || this.imagePath || this.path).split('/')
-                .map(encodeURIComponent).join('/');
+            let source = path || this.imagePath || this.path;
+            // A DICOMweb series travels as _dicomweb/<server>/studies/...: the
+            // // of dicomweb:// would be merged away in a URL path.
+            if (source.startsWith('dicomweb://')) source = '_dicomweb/' + source.slice(11);
+            const target = source.split('/').map(encodeURIComponent).join('/');
             return `/media/volume/${target}?${query}`;
         }
 
@@ -1610,15 +1613,18 @@
             const named = (field) => (field && typeof record[field] === 'string' && record[field])
                 ? record[field] : null;
             const rtstruct = named(this.config.prefillField);
-            const source = rtstruct ? 'rtstruct' : 'labelmap';
-            const file = rtstruct || named(this.config.prefillLabelmapField);
-            if (!file) return false;
+            const labelmap = !rtstruct && named(this.config.prefillLabelmapField);
+            // Neither file on the item: the scheme's model, when it has one.
+            const source = rtstruct ? 'rtstruct' : labelmap ? 'labelmap'
+                : this.config.prefillModel ? 'model' : null;
+            if (!source) return false;
             const query = new URLSearchParams({volume: this.path, schema: this.config.schema});
-            query.set(source, file);
+            query.set(source, source === 'model' ? '1' : (rtstruct || labelmap));
             const response = await fetch(`/media/volume-tools/prefill?${query}`);
             const body = await response.json().catch(() => ({}));
             if (stillWanted && !stillWanted()) return false;
-            const what = source === 'labelmap' ? 'label map' : 'RTSTRUCT';
+            const what = source === 'labelmap' ? 'label map'
+                : source === 'model' ? 'model\u2019s segmentation' : 'RTSTRUCT';
             if (!response.ok) {
                 this._status(body.error || `The ${what} could not be loaded.`, 'error');
                 return false;
@@ -1626,11 +1632,11 @@
             this._loadMasks(body.masks || {});
             this.prefilledFrom = source;
             const unmatched = body.unmatched || [];
-            const note = !unmatched.length ? '' : source === 'labelmap'
+            const note = !unmatched.length ? '' : source !== 'rtstruct'
                 ? ` Not loaded (no label has that value): ${unmatched.join(', ')}.`
                 : ` Not loaded (no label of that name): ${unmatched.join(', ')}.`;
-            this._status(this.readOnly ? `Showing the item's ${what}.${note}`
-                                       : `Started from the item's ${what}.${note}`);
+            const whose = source === 'model' ? `the ${what}` : `the item's ${what}`;
+            this._status(this.readOnly ? `Showing ${whose}.${note}` : `Started from ${whose}.${note}`);
             if (stillWanted) return true;
             // Written but not announced: opening an item is not answering it.
             // The value goes with the next save (Next, or any edit).
@@ -1720,7 +1726,7 @@
             this._status('');
             this._renderShapeList();
             this._refreshOverlays();
-            if (!this._hasAnything() && (this.config.prefillField || this.config.prefillLabelmapField)) {
+            if (!this._hasAnything() && (this.config.prefillField || this.config.prefillLabelmapField || this.config.prefillModel)) {
                 this._prefill(() => this._replaced === replaced && !this._hasAnything()).then((loaded) => {
                     if (loaded) this._refreshOverlays();
                 }).catch(() => { /* no prefill: the cleared answer stays empty */ });

@@ -13804,13 +13804,11 @@ def adjudicate_api_volume_consensus():
     # The stored shape comes from the browser: check it against the file
     # before allocating a mask of that size, and so that masks drawn on an
     # older version of the file are not laid over the new one.
-    from potato.media.paths import resolve_media_path
-    from potato.media.volumes import VolumeError, load_volume
+    from potato.media.volumes import VolumeError, open_item_volume
     path = (get_adjudication_manager().get_item_data(instance_id) or {}).get(
         scheme.get("source_field") or "volume")
-    _root, resolved = resolve_media_path(config, str(path or ""), context="Volume consensus")
     try:
-        volume = load_volume(resolved) if resolved else None
+        volume = open_item_volume(config, str(path or ""))
     except VolumeError as exc:
         return jsonify({"error": public_error(exc)}), 415
     if volume is None or list(next(iter(shapes))) != list(volume.shape):

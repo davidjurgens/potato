@@ -61,6 +61,16 @@ All notable changes to the Potato annotation platform are documented in this fil
   the volume viewer, started from a majority vote, a STAPLE consensus or one
   reader, with reader outlines and a disagreement heat map. Decisions export
   as `adjudicated/` (`volume_nifti`) and `desc-adjudicated` (`bids_dseg`).
+- **DICOMweb**: a `volume_annotation` item can name
+  `dicomweb://<server>/studies/<UID>/series/<UID>`; the series is fetched with
+  WADO-RS from a server named in `dicomweb.servers`, cached outside the media
+  directory, and refused unless an item names it. `potato dicomweb list`
+  (QIDO-RS) writes items, `potato dicomweb push` (STOW-RS) sends exported SEG
+  and SR files back.
+- **MONAI Label prefill**: `prefill_model: {server, model}` starts items from
+  a MONAI Label model's segmentation.
+- **DICOM whole-slide images** open in the deep-zoom viewer through openslide
+  4.
 - **`potato deid`** makes a de-identified copy of DICOM and NIfTI/MGZ files:
   identifying and private DICOM attributes removed, patients pseudonymised,
   UIDs replaced with references kept, a pseudonym key written outside the

@@ -644,6 +644,16 @@ def _open_volume(filepath):
 
     from potato.media.volumes import VolumeError, load_volume
 
+    from potato.media import dicomweb
+    if dicomweb.is_ref(filepath):
+        # A series on a DICOMweb server (per-item access was checked by the
+        # media gate, which refuses a series no item names).
+        try:
+            return load_volume(str(dicomweb.fetch_series(_config(), filepath))), None
+        except dicomweb.DicomWebError as exc:
+            return None, (jsonify({"error": _public_error(exc)}), 502)
+        except VolumeError as exc:
+            return None, (jsonify({"error": _public_error(exc)}), 415)
     _media_dir, resolved = _resolve_media_path(_config(), filepath)
     if resolved is None:
         return None, (jsonify({"error": "forbidden"}), 403)
@@ -789,6 +799,25 @@ def volume_prefill():
     vol, error = _open_volume(request.args.get("volume", ""))
     if error:
         return error
+    if request.args.get("model") in ("1", "true", "yes"):
+        # The scheme's MONAI Label model (prefill_model): its label map for
+        # this volume, laid on as a label-map prefill.
+        from potato.media.monai_label import MonaiLabelError, infer, scheme_values
+        spec = scheme.get("prefill_model") if isinstance(scheme.get("prefill_model"), dict) else None
+        if not spec:
+            return jsonify({"error": "this schema has no prefill_model"}), 400
+        try:
+            labels_volume, model_values = infer(
+                _config(), str(spec.get("server")), str(spec.get("model")), vol,
+                cache_key=str(request.args.get("volume", "")))
+            found, unmatched = labelmap_masks(labels_volume, vol, scheme_values(scheme, model_values))
+        except MonaiLabelError as exc:
+            return jsonify({"error": _public_error(exc)}), 502
+        except ValueError as exc:
+            return jsonify({"error": _public_error(exc)}), 422
+        return jsonify({"masks": {label: masks_from_volume(mask)
+                                  for label, mask in found.items() if mask.any()},
+                        "unmatched": [str(v) for v in unmatched]})
     if request.args.get("labelmap"):
         from potato.server_utils.schemas.volume_annotation import label_values
         labels_volume, error = _open_volume(request.args.get("labelmap", ""))

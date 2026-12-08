@@ -155,6 +155,11 @@ for it, then cached. Nothing is decoded whole, so the pixel ceiling does not
 apply and a 100,000 × 80,000 px scan opens as quickly as a small one. A
 `.tif`/`.tiff` is read the same way when openslide recognises it as a slide or
 as a tiled TIFF with several levels; other TIFFs use the Pillow path above.
+A DICOM whole-slide image (VL Whole Slide Microscopy, `.dcm`) is read the same
+way with openslide 4.0 or later, which finds the slide's other levels in the
+same folder: name one of its files (`/media/tiles/slide_01/level0.dcm.dzi`).
+Only tiles and the slide's size reach the browser, never its DICOM header.
+The image proxy refuses such a file rather than decode every tile at once.
 
 Install the optional dependency, which bundles the openslide library:
 

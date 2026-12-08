@@ -92,15 +92,11 @@ def _records(context, scheme):
 
 
 def _open(context, scheme, item, annotation):
-    from potato.media.paths import resolve_media_path
-    from potato.media.volumes import load_volume
+    from potato.media.volumes import open_item_volume
     path = item.get(scheme.get("source_field") or "volume") or annotation.get("volume")
     if not isinstance(path, str) or not path:
         raise ValueError("the item names no volume")
-    _root, resolved = resolve_media_path(context.config, path, context="Volume export")
-    if resolved is None or not os.path.exists(resolved):
-        raise ValueError(f"volume {path} not found in the media directory")
-    return load_volume(resolved)
+    return open_item_volume(context.config, path)
 
 
 class _VolumeExporter(BaseExporter):

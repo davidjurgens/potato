@@ -109,7 +109,11 @@ class S3Sink:
         if not os.path.isdir(root):
             return 0
         sent = 0
-        for dirpath, _dirnames, filenames in os.walk(root):
+        from potato.server_utils.backup import NEVER_BACKED_UP_DIRS
+        for dirpath, dirnames, filenames in os.walk(root):
+            # A cache folder, or one still being written (".partial").
+            dirnames[:] = [d for d in dirnames
+                           if d not in NEVER_BACKED_UP_DIRS and not d.endswith(".partial")]
             for filename in filenames:
                 if filename.endswith(".partial"):
                     continue
