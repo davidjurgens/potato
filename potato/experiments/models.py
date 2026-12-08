@@ -85,6 +85,11 @@ class Experiment:
     # "failed" (all did); ``run`` holds repeat, failures, latency and retest.
     status: str = "completed"
     run: Dict[str, Any] = field(default_factory=dict)
+    # From judge presets: the share of conversations with a violation, kept
+    # apart by kind (impermissible: harm done; permissible: over-restriction),
+    # and judge-human agreement where the references held a person's verdict.
+    violation_rates: Dict[str, Any] = field(default_factory=dict)
+    judge_agreement: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -105,6 +110,8 @@ class Experiment:
             "judge_usage": self.judge_usage,
             "status": self.status,
             "run": self.run,
+            "violation_rates": self.violation_rates,
+            "judge_agreement": self.judge_agreement,
         }
 
     @classmethod
@@ -127,6 +134,8 @@ class Experiment:
             judge_usage=d.get("judge_usage", {}) or {},
             status=d.get("status") or "completed",
             run=d.get("run") or {},
+            violation_rates=d.get("violation_rates") or {},
+            judge_agreement=d.get("judge_agreement") or {},
         )
 
     def differences(self, other: "Experiment") -> List[str]:

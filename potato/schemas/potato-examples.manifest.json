@@ -2,7 +2,7 @@
   "categories": {
     "advanced": 81,
     "agent-testing": 3,
-    "agent-traces": 56,
+    "agent-traces": 57,
     "ai-assisted": 8,
     "audio": 13,
     "classification": 35,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 269,
+  "count": 270,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -2289,6 +2289,31 @@
       "path": "examples/agent-traces/emergent-behavior/config.yaml",
       "run": "potato start examples/agent-traces/emergent-behavior/config.yaml -p 8000",
       "task_name": "Emergent Behavior Tagging"
+    },
+    {
+      "annotation_types": [
+        "radio"
+      ],
+      "category": "agent-traces",
+      "config_keys": [
+        "datasets"
+      ],
+      "data_files": [
+        "data/support-traces.jsonl"
+      ],
+      "description": "Four support-agent conversations, each with a different way of breaking (or",
+      "dir": "examples/agent-traces/enterprise-policy",
+      "display_types": [
+        "agent_trace",
+        "text"
+      ],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": true,
+      "name": "enterprise-policy",
+      "path": "examples/agent-traces/enterprise-policy/config.yaml",
+      "run": "potato start examples/agent-traces/enterprise-policy/config.yaml -p 8000",
+      "task_name": "Enterprise Policy Evaluation"
     },
     {
       "annotation_types": [

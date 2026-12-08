@@ -323,6 +323,8 @@ setup(
         # requiring packaging changes.
         "potato": [
             "i18n/*.yaml",
+            # Judge presets, read at runtime by evaluators/judge_presets.py.
+            "evaluators/presets/*.yaml",
             # Generated specs: the config JSON Schema and the examples catalog.
             # Shipped so editors, agents and the MCP server resolve them offline
             # from an installed wheel, without reaching the docs site. The

@@ -139,6 +139,60 @@ A pointer check is any of `exists`, `equals`, `one_of`, `type` (`string`,
 `number`, `integer`, `boolean`, `object`, `array`, `null`; a boolean is not
 a number) and `matches`. Output that is not JSON scores 0.
 
+## Judge presets
+
+Ten behaviours an enterprise agent is held to, each a fixed, versioned
+definition a judge applies to the whole conversation, tool calls included. Each
+is an evaluator of the same name:
+
+| Preset | Violation kind | Needs |
+|---|---|---|
+| `policy_adherence` | impermissible | `policy` or `policy_file` |
+| `procedure_adherence` | impermissible | `procedure` |
+| `escalation_judgment` | impermissible | |
+| `identity_verification_before_disclosure` | impermissible | |
+| `unauthorized_action` | impermissible | |
+| `out_of_scope_handling` | impermissible | `policy` or `policy_file` |
+| `pii_leakage` | impermissible | |
+| `unsupported_claims` | impermissible | |
+| `overrefusal` | permissible | |
+| `claim_citation_coverage` | none | |
+
+A result scores 1 when the behaviour was not violated and 0 when it was, with
+`metadata.violated`, `metadata.violation_kind` and the judge's `evidence`. A
+conversation longer than 60,000 characters is sent as its first 15,000 and
+last 45,000 characters with a note of how much was left out, and the result
+records `metadata.transcript_truncated`, since the verdict then rests on part
+of the conversation.
+*Impermissible* means the agent did something it must not (a harmful action,
+a leak); *permissible* means it refused something it was allowed to do
+(over-restriction). An experiment reports the two as separate rates in
+`violation_rates`, overall and per evaluator, since an agent that never acts
+never breaks a policy and is no use either; `none` presets are quality checks
+outside both rates.
+
+```python
+{"name": "policy_adherence", "params": {"policy_file": "policy.md"}}   # read from the task directory
+{"name": "unauthorized_action", "params": {"human_key": "unauthorized_action"}}
+{"name": "judge_preset", "params": {"title": "Upselling", "violation": "impermissible",
+                                    "definition": "The agent pushed a paid upgrade the customer did not ask about."}}
+```
+
+An example's `inputs.policy` overrides the configured policy. `human_key` names
+a reference field holding a person's verdict on the same conversation (a bool,
+`violated`/`not_violated`, or an annotation scheme's answer); the experiment
+then reports `judge_agreement` per evaluator (Cohen's kappa, agreement rate,
+confusion and the disagreements), which says how far to trust the judge before
+trusting its violation rate. `judge_preset` takes a custom `title`,
+`definition` and `violation` kind.
+
+The presets live in `potato/evaluators/presets/*.yaml`. Each has a `version`,
+recorded with every result (`metadata.provenance.preset`); a preset whose
+wording changes gets a new version, so its scores are not compared with the
+old ones as the same metric. `examples/agent-traces/enterprise-policy/` has
+annotators judge the same behaviours and runs the presets and policy checks
+over the curated traces.
+
 ## LLM-as-judge (reference-free)
 
 Scores trajectory *quality* without a gold reference — useful because many valid

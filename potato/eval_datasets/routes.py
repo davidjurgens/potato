@@ -343,6 +343,16 @@ def api_run_experiment():
     mgr = get_datasets_manager()
     if body.get("run_agent") is not None:
         return _start_agent_run(mgr, body, dataset_name, specs)
+    # Build the evaluators first: a refusal of their settings is the request's
+    # fault (400); anything raised later, while scoring, is ours (500).
+    from potato.evaluators.registry import build_evaluator
+    try:
+        for spec in specs:
+            build_evaluator(spec["name"], spec.get("params"), config=mgr.config)
+    except KeyError as e:  # unknown evaluator
+        return jsonify({"error": str(e)}), 400
+    except (ValueError, TypeError) as e:
+        return jsonify({"error": f"evaluator settings: {e}"}), 400
     try:
         exp = mgr.run(
             dataset_name,

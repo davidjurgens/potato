@@ -201,7 +201,19 @@ def run_experiment(
         rescored_from=rescored_from,
         status=status,
         run=run_info,
+        violation_rates=_violation_rates(results),
+        judge_agreement=_judge_agreement(results),
     )
+
+
+def _violation_rates(results):
+    from potato.evaluators.judge_presets import violation_rates
+    return violation_rates(results)
+
+
+def _judge_agreement(results):
+    from potato.evaluators.judge_presets import judge_agreement
+    return judge_agreement(results)
 
 
 def _score_runs(ex: Example, runs: List[Dict[str, Any]], score, repeat: int) -> ExperimentResult:
@@ -375,9 +387,12 @@ def _judge_usage(results: List[ExperimentResult]) -> Dict[str, Any]:
               "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
               "cost_usd": 0.0, "unpriced_calls": 0, "errors": 0}
     for result in results:
-        items = list(result.results)
-        for run in result.runs:
-            items.extend(run.get("results") or [])
+        # Kept runs hold every run's results, the first included: read them
+        # alone when present, or the first run's calls count twice.
+        if result.runs:
+            items = [item for run in result.runs for item in (run.get("results") or [])]
+        else:
+            items = list(result.results)
         for item in items:
             for call in (item.get("metadata") or {}).get("judge_calls") or []:
                 totals["calls"] += 1

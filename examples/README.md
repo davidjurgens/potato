@@ -216,7 +216,7 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 269 examples, generated from the configs themselves.
+All 270 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
 ### advanced/ (81)
@@ -313,7 +313,7 @@ The `Types` column lists the annotation types each one uses.
 | [`coding-agent-live-test/`](agent-testing/coding-agent-live-test/) | Live Coding Agent (subprocess sandbox) | `likert`, `radio`, `text` |
 | [`interactive-agent-test/`](agent-testing/interactive-agent-test/) | Interactive Agent Testing | `likert`, `radio`, `text` |
 
-### agent-traces/ (56)
+### agent-traces/ (57)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -332,6 +332,7 @@ The `Types` column lists the annotation types each one uses.
 | [`cot-process-reward/`](agent-traces/cot-process-reward/) | Chain-of-Thought Process Reward | `process_reward`, `radio` |
 | [`debate-judging/`](agent-traces/debate-judging/) | Debate Judging | `consensus_tracking`, `likert`, `radio`, `rubric_eval`, `text` |
 | [`emergent-behavior/`](agent-traces/emergent-behavior/) | Emergent Behavior Tagging | `emergent_behavior` |
+| [`enterprise-policy/`](agent-traces/enterprise-policy/) | Enterprise Policy Evaluation | `radio` |
 | [`experiments/`](agent-traces/experiments/) | Agent Eval — Datasets & Experiments | `radio` |
 | [`failure-attribution/`](agent-traces/failure-attribution/) | Multi-Agent Failure Attribution | `failure_attribution`, `radio` |
 | [`failure-taxonomy/`](agent-traces/failure-taxonomy/) | Agent Failure-Mode Taxonomy (MAST) | `hierarchical_multiselect`, `radio`, `text` |

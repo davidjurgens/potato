@@ -79,6 +79,15 @@ All notable changes to the Potato annotation platform are documented in this fil
   remote agents through `/datasets/api/tools/<tool>` with a token that
   belongs to one run of one example. Every call is on the outputs as
   `tool_calls`.
+- **Judge presets.** Ten evaluators that apply a fixed, versioned definition
+  to a whole conversation: policy and procedure adherence, escalation
+  judgment, identity verification before disclosure, unauthorized action,
+  out-of-scope handling, over-refusal, personal-data leakage, unsupported
+  claims and claim citation coverage, plus `judge_preset` for a custom one.
+  Experiments report `violation_rates` with harmful violations
+  (impermissible) and over-restriction (permissible) apart, and
+  `judge_agreement` against people's verdicts named by `human_key`. New
+  example: `examples/agent-traces/enterprise-policy/`.
 - **Policy checks.** Four deterministic evaluators: `tool_policy` (required,
   forbidden and limited tools, forbidden transitions, prerequisites,
   confirmation before state-changing tools), `resource_budget` (cost, tokens,
@@ -118,6 +127,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **A run with bad evaluator settings is a 400.** A missing limit, an unknown
+  parameter or an unreadable file used to answer 500.
 - **The `http` agent proxy followed redirects.** A 307 from the agent replayed
   the POST, with every configured header except `Authorization`, to whatever
   host it named. Redirects are no longer followed; one is an error that names

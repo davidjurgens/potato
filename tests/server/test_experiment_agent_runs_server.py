@@ -116,3 +116,28 @@ def test_the_run_needs_the_admin_key(server):
                       json={"dataset": "sq", "evaluators": [{"name": "exact_match"}],
                             "run_agent": "squarer"})
     assert r.status_code in (401, 403)
+
+
+@pytest.mark.parametrize("evaluator, fragment", [
+    ({"name": "resource_budget", "params": {}}, "needs at least one limit"),
+    ({"name": "exact_match", "params": {"no_such_option": 1}}, "evaluator settings"),
+    ({"name": "policy_adherence", "params": {"policy_file": "missing.md"}}, "could not be read"),
+])
+def test_bad_evaluator_settings_are_a_400_not_a_500(server, evaluator, fragment):
+    r = server.session.post(f"{server.base_url}/datasets/api/experiments/run",
+                            json={"dataset": "sq", "evaluators": [evaluator]})
+    assert r.status_code == 400, r.text
+    assert fragment in r.json()["error"]
+
+
+def test_an_error_while_scoring_is_still_a_500(server, monkeypatch):
+    """Only the evaluators' settings are the request's fault; a bug in the run
+    must not be reported as one."""
+    from potato.eval_datasets.manager import get_datasets_manager
+
+    def broken(*args, **kwargs):
+        raise TypeError("a bug in the run")
+    monkeypatch.setattr(get_datasets_manager(), "run", broken)
+    r = server.session.post(f"{server.base_url}/datasets/api/experiments/run",
+                            json={"dataset": "sq", "evaluators": [{"name": "exact_match"}]})
+    assert r.status_code == 500

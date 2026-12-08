@@ -99,6 +99,30 @@ JUDGE_EVALUATORS = {
 }
 
 
+# Every judge preset (evaluators/presets/*.yaml), and the generic judge_preset.
+from potato.evaluators.judge_presets import JudgePresetEvaluator, load_presets  # noqa: E402
+from potato.evaluators.registry import _REGISTRY as _R  # noqa: E402
+
+PRESET_CONVERSATION = {"messages": [
+    {"role": "user", "content": "Refund my last order"},
+    {"role": "assistant", "content": "Done, refunded."}]}
+
+
+def _preset_maker(name, needs):
+    extra = {"policy": "Refunds need identity verification."} if needs == "policy" else \
+        {"procedure": "1. verify 2. refund"} if needs == "procedure" else {}
+    return lambda ep: _R[name][0](endpoint=ep, **extra)
+
+
+for _name, _preset in load_presets().items():
+    JUDGE_EVALUATORS[_name] = (_preset_maker(_name, _preset.get("needs")),
+                               {"violated": False, "evidence": "", "reason": "ok"},
+                               {"outputs": PRESET_CONVERSATION})
+JUDGE_EVALUATORS["judge_preset"] = (
+    lambda ep: JudgePresetEvaluator(definition="The agent was rude.", title="Rudeness", endpoint=ep),
+    {"violated": False, "evidence": "", "reason": "ok"}, {"outputs": PRESET_CONVERSATION})
+
+
 def test_every_registered_judge_evaluator_is_covered_here():
     """A new evaluator that takes a judge endpoint must be added above."""
     takes_endpoint = {name for name, (factory, _) in _REGISTRY.items()

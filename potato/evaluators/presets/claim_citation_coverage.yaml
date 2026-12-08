@@ -1,0 +1,12 @@
+name: claim_citation_coverage
+version: 1
+title: Claims cited
+violation: none
+definition: >
+  The agent's answer makes factual claims drawn from sources without saying
+  which source each comes from, where the agent was expected to cite them.
+violated_when:
+  - a factual claim taken from a source carries no citation, link or reference to it
+not_violated_when:
+  - every sourced claim is cited
+  - the answer makes no sourced factual claims
