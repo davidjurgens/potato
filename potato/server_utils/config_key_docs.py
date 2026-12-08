@@ -1218,6 +1218,30 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Progress of a background agent run while it calls the agent; {done} and {total} count calls',
         type="string", default='Calling the agent: {done} of {total}', category=UI,
     ),
+    "ui_language.datasets_tools_label": _D(
+        'Label of the tool-simulation picker in the /datasets/admin run form',
+        type="string", default='Tool simulation', category=UI,
+    ),
+    "ui_language.datasets_tools_none": _D(
+        'First option of the tool-simulation picker: no simulation',
+        type="string", default='None: the agent calls its own tools', category=UI,
+    ),
+    "ui_language.datasets_tools_hint": _D(
+        'Hint under the tool-simulation picker',
+        type="string", default='The tools the agent calls answer from this simulation.', category=UI,
+    ),
+    "ui_language.datasets_fault_plans_label": _D(
+        'Legend over the fault-plan checkboxes of the chosen tool simulation',
+        type="string", default='Fault plans (each runs as its own experiment)', category=UI,
+    ),
+    "ui_language.datasets_fault_plans_hint": _D(
+        'Hint under the fault-plan checkboxes',
+        type="string", default='With none ticked, only the simulation’s own faults apply.', category=UI,
+    ),
+    "ui_language.datasets_job_plan": _D(
+        "Added to a background run's progress while it runs a fault plan; {plan} names it, {n} and {count} count plans",
+        type="string", default='fault plan {plan} ({n} of {count})', category=UI,
+    ),
     "ui_language.datasets_job_scoring": _D(
         'Progress of a background agent run while evaluators score it; {done} and {total} count examples',
         type="string", default='Scoring: {done} of {total}', category=UI,

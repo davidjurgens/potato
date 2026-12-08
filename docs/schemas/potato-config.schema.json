@@ -8837,6 +8837,16 @@
         "datasets_examples_label": {},
         "datasets_experiments_heading": {},
         "datasets_failed": {},
+        "datasets_fault_plans_hint": {
+          "default": "With none ticked, only the simulation\u2019s own faults apply.",
+          "description": "Hint under the fault-plan checkboxes",
+          "type": "string"
+        },
+        "datasets_fault_plans_label": {
+          "default": "Fault plans (each runs as its own experiment)",
+          "description": "Legend over the fault-plan checkboxes of the chosen tool simulation",
+          "type": "string"
+        },
         "datasets_heading": {},
         "datasets_job_calling": {
           "default": "Calling the agent: {done} of {total}",
@@ -8866,6 +8876,11 @@
         "datasets_job_partial": {
           "default": "Done, but {n} example(s) failed; see the experiment.",
           "description": "Shown when a background agent run finishes with failed examples; {n} is their number",
+          "type": "string"
+        },
+        "datasets_job_plan": {
+          "default": "fault plan {plan} ({n} of {count})",
+          "description": "Added to a background run's progress while it runs a fault plan; {plan} names it, {n} and {count} count plans",
           "type": "string"
         },
         "datasets_job_reload_hint": {
@@ -8930,6 +8945,21 @@
           "type": "string"
         },
         "datasets_status_unavailable": {},
+        "datasets_tools_hint": {
+          "default": "The tools the agent calls answer from this simulation.",
+          "description": "Hint under the tool-simulation picker",
+          "type": "string"
+        },
+        "datasets_tools_label": {
+          "default": "Tool simulation",
+          "description": "Label of the tool-simulation picker in the /datasets/admin run form",
+          "type": "string"
+        },
+        "datasets_tools_none": {
+          "default": "None: the agent calls its own tools",
+          "description": "First option of the tool-simulation picker: no simulation",
+          "type": "string"
+        },
         "datasets_version_label": {},
         "datasets_versions_label": {},
         "done_click_to_copy": {

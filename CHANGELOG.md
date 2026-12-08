@@ -107,6 +107,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   fetch a time window of traces from Phoenix or Logfire into the queue.
   A trace that crosses the window's edge is left out and listed under
   `partial`.
+- The run form on `/datasets/admin` picks a tool simulation and which of its
+  fault plans to run, and the progress line names the plan running.
 - Issue discovery from judge rationales
   (`POST /datasets/api/experiments/<id>/issues`): a model names the issues
   recurring in an experiment's low-score critiques and maps each failed

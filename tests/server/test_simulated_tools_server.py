@@ -147,3 +147,17 @@ def test_a_bad_simulation_is_refused(setup, body, fragment):
     srv, s, _agent = setup
     r = _run(srv, s, **body)
     assert r.status_code == 400 and fragment in r.json()["error"]
+
+
+def test_the_run_form_offers_simulations_and_their_fault_plans(setup):
+    """The picker lists simulation and plan names, never what the tools answer."""
+    from bs4 import BeautifulSoup
+    srv, s, _ = setup
+    page = s.get(f"{srv.base_url}/datasets/admin")
+    assert page.status_code == 200
+    soup = BeautifulSoup(page.text, "html.parser")
+    options = {o["value"]: o.get("data-plans") for o in soup.select("#run-tools option")}
+    assert set(options) == {"", "forecast", "outage"}
+    assert json.loads(options["outage"]) == ["down"] and json.loads(options["forecast"]) == []
+    form = str(soup.select_one("#run-form"))
+    assert "weather service down" not in form and "sky" not in form and "503" not in form

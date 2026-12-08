@@ -61,6 +61,8 @@
   .de-form input[type=number]:disabled { opacity: 0.5; cursor: not-allowed; }
   .de-progress progress { width: 100%; height: 0.5rem; accent-color: var(--primary); }
   .de-running { margin: 0 0 1rem; }
+  .de-plans { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0; }
+  .de-plans legend { font-size: 0.8125rem; font-weight: 600; color: var(--heading-color); padding: 0 0.25rem; }
   .de-running h3 { font-size: 0.95rem; margin: 0 0 0.4rem; }
   .de-running ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
   .de-running-job { display: grid; grid-template-columns: minmax(0, 1fr) 8rem minmax(0, 1.2fr);
@@ -173,6 +175,23 @@
             <input type="number" id="run-repeat" name="repeat" min="1" max="20" value="1" inputmode="numeric" disabled>
           </div>
         </div>
+        {% if simulations %}
+        <div>
+          <label for="run-tools">{{ ui_lang.datasets_tools_label|default('Tool simulation') }}</label>
+          <select id="run-tools" name="simulated_tools" aria-describedby="run-tools-hint" disabled>
+            <option value="">{{ ui_lang.datasets_tools_none|default('None: the agent calls its own tools') }}</option>
+            {% for sim in simulations %}
+            <option value="{{ sim.name }}" data-plans="{{ sim.fault_plans|tojson|forceescape }}">{{ sim.name }}</option>
+            {% endfor %}
+          </select>
+          <small id="run-tools-hint" class="de-empty">{{ ui_lang.datasets_tools_hint|default('The tools the agent calls answer from this simulation.') }}</small>
+        </div>
+        <fieldset id="run-plans" class="de-plans" hidden>
+          <legend>{{ ui_lang.datasets_fault_plans_label|default('Fault plans (each runs as its own experiment)') }}</legend>
+          <div id="run-plans-list" class="de-eval-list"></div>
+          <small class="de-empty">{{ ui_lang.datasets_fault_plans_hint|default('With none ticked, only the simulation’s own faults apply.') }}</small>
+        </fieldset>
+        {% endif %}
         {% endif %}
         <div class="de-progress" id="run-progress" hidden>
           <progress id="run-progress-bar" max="1" value="0"></progress>
@@ -324,6 +343,13 @@
     if (agent) {
       body.run_agent = agent;
       body.repeat = parseInt(document.getElementById("run-repeat").value, 10) || 1;
+      const tools = document.getElementById("run-tools");
+      if (tools && tools.value) {
+        body.simulated_tools = tools.value;
+        if (!document.getElementById("run-plans").hidden) {
+          body.fault_plans = [...document.querySelectorAll('input[name=fault_plan]:checked')].map((c) => c.value);
+        }
+      }
     }
     const res = await post("{{ url_for('datasets.api_run_experiment') }}", body);
     if (!res.ok) {
@@ -394,7 +420,12 @@
       if (j.status === "running") {
         const template = j.phase === "score" ? (L.datasets_job_scoring || "Scoring: {done} of {total}")
                                              : (L.datasets_job_calling || "Calling the agent: {done} of {total}");
-        status.className = "de-status"; status.textContent = fill(template, {done: j.done || 0, total});
+        let text = fill(template, {done: j.done || 0, total});
+        if (j.fault_plan && Array.isArray(j.fault_plans)) {
+          text += " · " + fill(L.datasets_job_plan || "fault plan {plan} ({n} of {count})",
+                               {plan: j.fault_plan, n: (j.plans_done || 0) + 1, count: j.fault_plans.length});
+        }
+        status.className = "de-status"; status.textContent = text;
         setTimeout(poll, 1000);
       } else if (j.status === "completed") {
         finish("ok", L.datasets_done || "Done.", true);
@@ -418,7 +449,30 @@
   const agentSel = document.getElementById("run-agent");
   if (agentSel) {
     const repeat = document.getElementById("run-repeat");
-    const sync = () => { repeat.disabled = !agentSel.value; };
+    const tools = document.getElementById("run-tools");
+    const plans = document.getElementById("run-plans");
+    const planList = document.getElementById("run-plans-list");
+    const showPlans = () => {
+      if (!tools) return;
+      const option = tools.selectedOptions[0];
+      const names = option && option.value && !tools.disabled ? JSON.parse(option.dataset.plans || "[]") : [];
+      planList.textContent = "";
+      names.forEach((name) => {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox"; box.name = "fault_plan"; box.value = name; box.checked = true;
+        const text = document.createElement("span");
+        text.textContent = name;
+        label.append(box, text);
+        planList.append(label);
+      });
+      plans.hidden = names.length === 0;
+    };
+    if (tools) tools.addEventListener("change", showPlans);
+    const sync = () => {
+      repeat.disabled = !agentSel.value;
+      if (tools) { tools.disabled = !agentSel.value; showPlans(); }
+    };
     agentSel.addEventListener("change", sync);
     // A back/forward restore brings the chosen agent back without a change event.
     sync();

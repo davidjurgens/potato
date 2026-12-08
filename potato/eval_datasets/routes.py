@@ -104,6 +104,10 @@ def admin():
                 merged = _with_variant(block, changes)
                 agents.append({"name": f"{name}@{variant}", "type": str(merged.get("type", "")),
                                "version": str(merged.get("version") or "")})
+    from potato.experiments.tools import simulations_config
+    # Names and fault-plan names only: what the tools answer stays server-side.
+    simulations = [{"name": name, "fault_plans": sorted((block.get("fault_plans") or {}))}
+                   for name, block in simulations_config(mgr.config).items() if isinstance(block, dict)]
     return render_template(
         "admin/datasets.html",
         datasets=datasets,
@@ -111,6 +115,7 @@ def admin():
         storage=mgr.settings.storage,
         evaluators=_ordered_evaluators(),
         agents=agents,
+        simulations=simulations,
         running=mgr.running_jobs(),
     )
 
