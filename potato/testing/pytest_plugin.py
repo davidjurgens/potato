@@ -16,9 +16,15 @@ Run with gating:
 
     pytest --potato-threshold correct=0.8 --potato-experiment my-suite
 
-If the mean ``correct`` across eval tests drops below 0.8, the run fails. With
-``--potato-experiment`` the run is also recorded as an Experiment (written to
-``$POTATO_EVAL_STORE`` / ``./eval_store``) so it shows in the comparison view.
+If the mean ``correct`` across eval tests drops below 0.8, the run fails.
+``--potato-threshold-mode noise_tolerant`` fails only when the whole confidence
+interval is below the minimum, ``strict`` unless the whole interval is above it.
+
+With ``--potato-experiment`` the run is also recorded as an Experiment (written
+to ``$POTATO_EVAL_STORE`` / ``./eval_store``) so it shows in the comparison view.
+``--potato-baseline <experiment id>`` compares this run with an earlier one on
+the same tests and fails when a metric got worse beyond noise (McNemar or a
+paired bootstrap, Holm-corrected; see potato.experiments.regression_gate).
 
 The plugin is inert unless eval tests run or thresholds are set, so it's safe to
 auto-load alongside an existing suite.
@@ -96,6 +102,19 @@ def pytest_addoption(parser):
                     metavar="DATASET", help="Record results as an Experiment for this dataset.")
     group.addoption("--potato-no-sync", action="store_true",
                     help="Disable experiment recording even if --potato-experiment is set.")
+    group.addoption("--potato-threshold-mode", default="mean",
+                    choices=("mean", "noise_tolerant", "strict"),
+                    help="mean (default): compare the mean; noise_tolerant: fail only when the "
+                         "confidence interval is wholly below; strict: pass only when it is wholly above.")
+    group.addoption("--potato-baseline", default=os.environ.get("POTATO_EVAL_BASELINE"),
+                    metavar="EXPERIMENT_ID",
+                    help="Fail when a metric regressed against this earlier experiment, beyond noise.")
+    group.addoption("--potato-alpha", type=float, default=0.05,
+                    help="Significance level for --potato-baseline (default 0.05).")
+    group.addoption("--potato-min-pairs", type=int, default=20,
+                    help="Shared tests a metric needs before --potato-baseline judges it (default 20).")
+    group.addoption("--potato-tolerance", type=float, default=0.0,
+                    help="A drop smaller than this never counts as a regression (default 0).")
 
 
 @pytest.fixture
@@ -118,15 +137,60 @@ def _parse_thresholds(raw: List[str]) -> Dict[str, float]:
 
 
 def compute_violations(aggregates: Dict[str, float],
-                       thresholds: Dict[str, float]) -> List[tuple]:
+                       thresholds: Dict[str, float],
+                       per_case: Optional[Dict[str, List[float]]] = None,
+                       mode: str = "mean") -> List[tuple]:
     """Return (key, actual, minimum) for each threshold not met. Missing key
-    counts as a violation (actual=None)."""
+    counts as a violation (actual=None). Outside ``mean`` mode the decision
+    uses the confidence interval over ``per_case`` scores."""
     violations = []
     for key, minimum in thresholds.items():
         actual = aggregates.get(key)
-        if actual is None or actual < minimum:
+        if actual is None:
             violations.append((key, actual, minimum))
+        elif mode == "mean" or per_case is None:
+            if actual < minimum:
+                violations.append((key, actual, minimum))
+        else:
+            from potato.experiments.regression_gate import threshold_check
+            if not threshold_check(per_case.get(key) or [], minimum, mode)["passed"]:
+                violations.append((key, actual, minimum))
     return violations
+
+
+def _store():
+    from potato.experiments.storage import create_experiment_store
+    return create_experiment_store(os.environ.get("POTATO_EVAL_STORAGE", "file"),
+                                   os.environ.get("POTATO_EVAL_STORE", "./eval_store"))
+
+
+def _this_run(collector: "EvalCollector", aggregates: Dict[str, float], exp_id: str = "this-run",
+              dataset: str = ""):
+    from potato.experiments.models import Experiment, ExperimentResult
+    results = [ExperimentResult(example_id=rec["test_id"], outputs=rec["outputs"],
+                                scores=rec["feedback"], results=[])
+               for rec in collector.records.values()]
+    return Experiment(id=exp_id, dataset_name=dataset, dataset_version="ci",
+                      created_at=datetime.now().isoformat(timespec="seconds"),
+                      aggregate_scores=aggregates, example_count=len(results), results=results)
+
+
+def _baseline_gate(config, aggregates: Dict[str, float]) -> Optional[Dict[str, Any]]:
+    baseline_id = config.getoption("--potato-baseline")
+    if not baseline_id:
+        return None
+    from potato.experiments.regression_gate import gate
+    baseline = _store().get(baseline_id)
+    if baseline is None:
+        return {"error": f"baseline experiment {baseline_id} not found in "
+                         f"{os.environ.get('POTATO_EVAL_STORE', './eval_store')}"}
+    try:
+        return gate(_this_run(config._potato_collector, aggregates), baseline,
+                    alpha=config.getoption("--potato-alpha"),
+                    min_pairs=config.getoption("--potato-min-pairs"),
+                    tolerance=config.getoption("--potato-tolerance"))
+    except ValueError as exc:
+        return {"error": str(exc)}
 
 
 def _sync_experiment(config, aggregates: Dict[str, float]) -> Optional[str]:
@@ -134,24 +198,12 @@ def _sync_experiment(config, aggregates: Dict[str, float]) -> Optional[str]:
     if not dataset or config.getoption("--potato-no-sync"):
         return None
     try:
-        from potato.experiments.models import Experiment, ExperimentResult
-        from potato.experiments.storage import create_experiment_store
-        base = os.environ.get("POTATO_EVAL_STORE", "./eval_store")
-        backend = os.environ.get("POTATO_EVAL_STORAGE", "file")
-        store = create_experiment_store(backend, base)
+        store = _store()
         exp_id = f"ci-{len(store.list(dataset)) + 1:04d}"
-        collector: EvalCollector = config._potato_collector
-        results = [ExperimentResult(
-            example_id=rec["test_id"], outputs=rec["outputs"],
-            scores=rec["feedback"], results=[],
-        ) for rec in collector.records.values()]
-        store.save(Experiment(
-            id=exp_id, dataset_name=dataset, dataset_version="ci",
-            created_at=datetime.now().isoformat(timespec="seconds"),
-            name=os.environ.get("POTATO_EVAL_SUITE", "ci"),
-            metadata={"source": "pytest", "git_sha": os.environ.get("GITHUB_SHA", "")},
-            aggregate_scores=aggregates, example_count=len(results), results=results,
-        ))
+        exp = _this_run(config._potato_collector, aggregates, exp_id, dataset)
+        exp.name = os.environ.get("POTATO_EVAL_SUITE", "ci")
+        exp.metadata = {"source": "pytest", "git_sha": os.environ.get("GITHUB_SHA", "")}
+        store.save(exp)
         return exp_id
     except Exception as e:  # never let sync break the run
         config._potato_report["sync_error"] = str(e)
@@ -166,17 +218,27 @@ def pytest_sessionfinish(session, exitstatus):
 
     aggregates = collector.aggregate()
     thresholds = _parse_thresholds(config.getoption("--potato-threshold"))
-    violations = compute_violations(aggregates, thresholds)
+    per_case: Dict[str, List[float]] = {}
+    for rec in collector.records.values():
+        for key, value in rec["feedback"].items():
+            per_case.setdefault(key, []).append(value)
+    violations = compute_violations(aggregates, thresholds, per_case,
+                                    config.getoption("--potato-threshold-mode"))
+    # Compared before this run is recorded, so a baseline id that is the
+    # experiment just written cannot be compared with itself.
+    regression = _baseline_gate(config, aggregates)
 
     synced = _sync_experiment(config, aggregates)
     config._potato_report.update({
         "aggregates": aggregates, "violations": violations,
         "thresholds": thresholds, "synced": synced,
-        "n_cases": len(collector.records),
+        "n_cases": len(collector.records), "regression": regression,
     })
 
-    # Gate the build: fail the session if a threshold was violated.
-    if violations and session.exitstatus == 0:
+    # Gate the build: fail the session if a threshold was violated, the
+    # baseline comparison found a regression, or the baseline could not be read.
+    failed_gate = regression is not None and (regression.get("error") or not regression.get("passed"))
+    if (violations or failed_gate) and session.exitstatus == 0:
         session.exitstatus = 1
 
 
@@ -197,4 +259,14 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         tr.write_line(f"experiment sync failed: {report['sync_error']}")
     for key, actual, minimum in report.get("violations", []):
         shown = "n/a" if actual is None else f"{actual:.3f}"
-        tr.write_line(f"THRESHOLD FAILED: {key} = {shown} < {minimum}")
+        mode = config.getoption("--potato-threshold-mode")
+        how = "" if mode == "mean" else f" ({mode}: the confidence interval decides)"
+        tr.write_line(f"THRESHOLD FAILED: {key} = {shown} < {minimum}{how}")
+    regression = report.get("regression")
+    if regression:
+        if regression.get("error"):
+            tr.write_line(f"REGRESSION GATE FAILED: {regression['error']}")
+        else:
+            from potato.experiments.regression_gate import format_report
+            for line in format_report(regression).splitlines():
+                tr.write_line(line)

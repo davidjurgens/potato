@@ -10849,6 +10849,40 @@
         "x-potato-requires-config": "datasets.enabled: true"
       }
     },
+    "/datasets/api/experiments/{experiment_id}/gate": {
+      "get": {
+        "operationId": "get_datasets_api_regression_gate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Did this experiment regress against ``?baseline=<id>``, beyond noise?",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
     "/datasets/api/experiments/{experiment_id}/rescore": {
       "post": {
         "operationId": "post_datasets_api_rescore_experiment",

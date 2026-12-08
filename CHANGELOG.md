@@ -97,6 +97,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   withstood ones go to annotators (`redteam_verdict` scheme), and the report
   gives judge-human agreement per plugin, with the grader's false positives
   and negatives. Example: `examples/agent-traces/redteam-review`.
+- A statistical regression gate: `pytest --potato-baseline <experiment>`,
+  `python -m potato.experiments.regression_gate`, or
+  `GET /datasets/api/experiments/<id>/gate` compares a run with a baseline
+  on the same examples (exact McNemar for pass/fail metrics, a paired
+  bootstrap for graded ones, Holm-corrected, with a minimum pair count) and
+  fails on a regression beyond noise. `--potato-threshold-mode
+  noise_tolerant|strict` decides thresholds on the confidence interval.
 - Red-team results from promptfoo, garak and ASSERT can be imported
   (`POST /datasets/api/redteam/import`, or the form on `/datasets/redteam`)
   as a run with the same report and human review.

@@ -719,6 +719,34 @@ def api_get_experiment(experiment_id):
     return jsonify(exp.to_dict())
 
 
+@datasets_bp.route("/api/experiments/<experiment_id>/gate", methods=["GET"])
+@admin_required
+@_enabled_required
+def api_regression_gate(experiment_id):
+    """Did this experiment regress against ``?baseline=<id>``, beyond noise?
+
+    Query: ``baseline`` (required), ``metric`` (repeatable), ``alpha``,
+    ``min_pairs``, ``tolerance``, ``skip_errors``. See
+    potato/experiments/regression_gate.py.
+    """
+    from potato.experiments.regression_gate import gate
+    mgr = get_datasets_manager()
+    baseline_id = request.args.get("baseline", "")
+    candidate, baseline = mgr.experiments.get(experiment_id), mgr.experiments.get(baseline_id)
+    if candidate is None or baseline is None:
+        missing = experiment_id if candidate is None else (baseline_id or "(no baseline given)")
+        return jsonify({"error": f"experiment not found: {missing}"}), 404
+    try:
+        report = gate(candidate, baseline, metrics=request.args.getlist("metric") or None,
+                      alpha=float(request.args.get("alpha", 0.05)),
+                      min_pairs=int(request.args.get("min_pairs", 20)),
+                      tolerance=float(request.args.get("tolerance", 0.0)),
+                      errors_as_failures=request.args.get("skip_errors", "").lower() not in ("1", "true", "yes"))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(report)
+
+
 @datasets_bp.route("/api/experiments/<experiment_id>/export_rewards", methods=["GET"])
 @admin_required
 @_enabled_required
