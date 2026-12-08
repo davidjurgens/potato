@@ -334,6 +334,8 @@ def api_run_experiment():
     if not dataset_name or not specs:
         return jsonify({"error": "dataset and evaluators are required"}), 400
     mgr = get_datasets_manager()
+    if body.get("run_agent") is not None:
+        return _start_agent_run(mgr, body, dataset_name, specs)
     try:
         exp = mgr.run(
             dataset_name,
@@ -348,6 +350,47 @@ def api_run_experiment():
     except KeyError as e:  # unknown evaluator
         return jsonify({"error": str(e)}), 400
     return jsonify(exp.to_dict()), 201
+
+
+def _whole(value, default, low, high, what):
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise ValueError(f"{what} must be a whole number from {low} to {high}")
+    return value
+
+
+def _start_agent_run(mgr, body, dataset_name, specs):
+    """Run the dataset against an agent named in ``datasets.agents``.
+
+    The request names the agent; where it lives and how to reach it come
+    from the config only. Runs in the background: 202 with the job, whose
+    progress is at ``/api/experiments/jobs/<id>``.
+    """
+    from potato.experiments.agents import MAX_CONCURRENCY
+    agent_name = body.get("run_agent")
+    if not isinstance(agent_name, str) or not agent_name:
+        return jsonify({"error": "run_agent must name an agent in datasets.agents"}), 400
+    try:
+        repeat = _whole(body.get("repeat"), 1, 1, 20, "repeat")
+        concurrency = _whole(body.get("concurrency"), None, 1, MAX_CONCURRENCY, "concurrency")
+        job = mgr.start_agent_run(
+            dataset_name, specs, agent_name, name=body.get("name", ""), repeat=repeat,
+            concurrency=concurrency, as_of=body.get("as_of", "latest"),
+            splits=body.get("splits"), metadata=body.get("metadata"))
+    except (KeyError, ValueError) as e:
+        return jsonify({"error": str(e).strip("'\"")}), 400
+    return jsonify(job), 202
+
+
+@datasets_bp.route("/api/experiments/jobs/<job_id>", methods=["GET"])
+@admin_required
+@_enabled_required
+def api_experiment_job(job_id):
+    job = get_datasets_manager().job(job_id)
+    if job is None:
+        return jsonify({"error": f"Unknown job '{job_id}'"}), 404
+    return jsonify(job)
 
 
 def _agent_field(value):

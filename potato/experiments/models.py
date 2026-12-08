@@ -20,14 +20,29 @@ class ExperimentResult:
     outputs: Any = None
     scores: Dict[str, Optional[float]] = field(default_factory=dict)  # evaluator key -> score
     results: List[Dict[str, Any]] = field(default_factory=list)       # full EvaluationResult dicts
+    # Set when an agent produced the outputs (see experiments/agents.py).
+    status: str = "ok"             # "ok" | "error" (no run of the agent succeeded)
+    error: Optional[Dict[str, Any]] = None   # {"phase", "message"} when status is error
+    latency_ms: Optional[float] = None       # mean over the example's runs
+    trace_id: str = ""             # the first run's W3C trace id
+    runs: List[Dict[str, Any]] = field(default_factory=list)  # each run, when repeated
+    spread: Dict[str, float] = field(default_factory=dict)    # max - min per metric, repeated
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        out = {
             "example_id": self.example_id,
             "outputs": self.outputs,
             "scores": self.scores,
             "results": self.results,
         }
+        # Only what an agent run set, so other experiments' records are unchanged.
+        if self.status != "ok":
+            out["status"] = self.status
+        for name in ("error", "latency_ms", "trace_id", "runs", "spread"):
+            value = getattr(self, name)
+            if value not in (None, "", [], {}):
+                out[name] = value
+        return out
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "ExperimentResult":
@@ -36,6 +51,12 @@ class ExperimentResult:
             outputs=d.get("outputs"),
             scores=d.get("scores", {}) or {},
             results=d.get("results", []) or [],
+            status=d.get("status") or "ok",
+            error=d.get("error"),
+            latency_ms=d.get("latency_ms"),
+            trace_id=d.get("trace_id") or "",
+            runs=d.get("runs") or [],
+            spread=d.get("spread") or {},
         )
 
 
@@ -60,6 +81,10 @@ class Experiment:
     potato_version: str = ""
     rescored_from: str = ""        # the experiment whose outputs were scored again
     judge_usage: Dict[str, Any] = field(default_factory=dict)  # totals of every judge call
+    # "completed", or for an agent run "partial" (some examples failed) or
+    # "failed" (all did); ``run`` holds repeat, failures, latency and retest.
+    status: str = "completed"
+    run: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -78,6 +103,8 @@ class Experiment:
             "potato_version": self.potato_version,
             "rescored_from": self.rescored_from,
             "judge_usage": self.judge_usage,
+            "status": self.status,
+            "run": self.run,
         }
 
     @classmethod
@@ -98,6 +125,8 @@ class Experiment:
             potato_version=d.get("potato_version", "") or "",
             rescored_from=d.get("rescored_from", "") or "",
             judge_usage=d.get("judge_usage", {}) or {},
+            status=d.get("status") or "completed",
+            run=d.get("run") or {},
         )
 
     def differences(self, other: "Experiment") -> List[str]:

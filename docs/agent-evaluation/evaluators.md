@@ -388,9 +388,11 @@ Without `path` the cache is `<output_annotation_dir>/eval_cache/judge_verdicts.s
 A reply that was cut off at the output token limit, or that does not parse to
 the format the evaluator asked for, is not stored, so the next run asks again.
 With neither `output_annotation_dir` nor `task_dir` in the config (a pytest run
-that builds evaluators directly), nothing is cached. To measure how much a
-judge's verdicts vary from run to run, turn the cache off: otherwise a second
-run returns the first run's answers.
+that builds evaluators directly), nothing is cached. The repeated runs of an
+[agent experiment](datasets_and_experiments.md#running-an-agent) are cached
+apart, so each asks the judge afresh. To measure how much a judge's verdicts
+vary on the same outputs (a rescore, or a rerun of an experiment), turn the
+cache off: otherwise the second scoring returns the first one's answers.
 
 ### Shared prompt prefixes
 

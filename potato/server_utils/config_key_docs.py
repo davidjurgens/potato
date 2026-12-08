@@ -4077,6 +4077,19 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Where datasets are stored: file or sqlite. Anything else falls back to file",
         type="string", default="file", category=AGENT_EVAL,
     ),
+    "datasets.agents": _D(
+        "Named agents an experiment can call for each example, by name only: "
+        "a run request names the agent and its URL, headers and keys come from "
+        "here. Each entry has a type (http, openai, python or echo) and that "
+        "type's settings, as in agent_proxy, plus input_key or input_template, "
+        "response_fields, version, timeout_seconds, concurrency and retries. "
+        "${VAR} in a value is read from the environment",
+        type="object", category=AGENT_EVAL, see_also=("agent_proxy",),
+        example={"support-bot": {"type": "http", "url": "https://agent.internal/chat",
+                                 "headers": {"Authorization": "Bearer ${SUPPORT_BOT_TOKEN}"},
+                                 "response_key": "answer", "input_key": "question",
+                                 "version": "2026-12-01", "concurrency": 4}},
+    ),
     "automation": _D(
         "Rules engine over incoming items: filter, sample, then act",
         type="object", category=AGENT_EVAL, see_also=("triage",),

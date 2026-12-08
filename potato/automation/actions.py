@@ -21,7 +21,7 @@ from typing import Any, Dict
 logger = logging.getLogger("potato.automation")
 
 FAST_ACTIONS = {"add_to_queue", "add_to_dataset", "notify", "enroll_review"}
-HEAVY_ACTIONS = {"run_evaluator", "fire_webhook", "refresh_topics"}
+HEAVY_ACTIONS = {"run_evaluator", "fire_webhook", "refresh_topics", "run_experiment"}
 
 
 def is_heavy(action: Dict[str, Any]) -> bool:
@@ -128,6 +128,36 @@ def _run_evaluator(action, ctx) -> Dict[str, Any]:
     return _outcome("run_evaluator", "ok", f"{result.key}={result.score}")
 
 
+def _run_experiment(action, ctx) -> Dict[str, Any]:
+    """Run a dataset against a named agent (``datasets.agents``) in the background.
+
+    For a regression run when a rule fires, e.g. on a trace from a new agent
+    version: ``{"type": "run_experiment", "dataset": "golden", "agent":
+    "support-bot", "evaluators": [{"name": "exact_match"}]}``. A run of the
+    same agent on the same dataset that is still going is not started again.
+    """
+    from potato.eval_datasets.manager import get_datasets_manager
+    mgr = get_datasets_manager()
+    if mgr is None:
+        return _outcome("run_experiment", "skipped", "datasets not enabled")
+    dataset, agent = action.get("dataset"), action.get("agent")
+    specs = action.get("evaluators") or []
+    if not dataset or not agent or not specs:
+        return _outcome("run_experiment", "error", "needs 'dataset', 'agent' and 'evaluators'")
+    try:
+        job = mgr.start_agent_run(dataset, specs, agent,
+                                  name=action.get("name") or f"{agent} on {dataset} (automation)",
+                                  repeat=int(action.get("repeat", 1)),
+                                  metadata={"automation_rule": ctx.get("rule")},
+                                  if_not_running=True)
+    except Exception as e:
+        return _outcome("run_experiment", "error", f"{type(e).__name__}: {e}")
+    if job.get("already_running"):
+        return _outcome("run_experiment", "skipped",
+                        f"a run of {agent} on {dataset} is in progress ({job['id']})")
+    return _outcome("run_experiment", "ok", f"{job['id']} -> {job['experiment_id']}")
+
+
 def _refresh_topics(action, ctx) -> Dict[str, Any]:
     """Re-discover trace clusters and persist them as topics (D2 Topics).
 
@@ -181,6 +211,7 @@ _EXECUTORS = {
     "run_evaluator": _run_evaluator,
     "fire_webhook": _fire_webhook,
     "refresh_topics": _refresh_topics,
+    "run_experiment": _run_experiment,
 }
 
 

@@ -53,6 +53,18 @@ All notable changes to the Potato annotation platform are documented in this fil
   were judged and unjudged. The `agent_trace` display lists a search's
   documents under its turn. The `rag-evaluation` example now uses it in place of a fixed
   four-row `multirate`.
+- **Experiments can call the agent.** Agents named under `datasets.agents`
+  (`http`, `openai`, `python`, `echo`) are run for each example with
+  `POST /datasets/api/experiments/run` and `run_agent`; the request names the
+  agent, and its URL and keys stay in the config. Runs go in the background
+  (progress at `/datasets/api/experiments/jobs/<id>`), with a worker pool,
+  retries of timeouts, 429s and 5xx, and `repeat` with per-example spread
+  and a retest agreement figure. A failing example is recorded with its
+  error and left out of the aggregates; the experiment is `partial` or
+  `failed`. Calls carry `traceparent` and `X-Potato-Run-Id`. The automation
+  action `run_experiment` starts the same run. A `target` callable that
+  raises no longer stops `run_experiment`; that example is recorded as an
+  error.
 - **Judge verdicts are cached.** A judge question asked again (same provider,
   model, settings, evaluator version, prompt and reply format) is answered
   from `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite` without a
@@ -70,6 +82,9 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **An `http` agent that replied with a bare JSON string or list failed.** The
+  proxy read the reply as an object, so the live chat turn errored. The string
+  is now the reply, and a list is shown as JSON.
 - **LangSmith retriever runs keep their documents.** A retriever run was reduced
   to its `output` string, which is empty for a retriever, so the documents it
   returned were lost.

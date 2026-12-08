@@ -1,0 +1,396 @@
+"""
+Named agent targets: experiments that call an agent for each example.
+
+An experiment's outputs used to come from a stored map, the example itself, or
+a Python callable handed to ``run_experiment``. A named agent in the config
+lets an admin run a dataset against a live agent from the API, by name only:
+URLs, headers and keys stay in the config file, never in a request body.
+
+    datasets:
+      enabled: true
+      agents:
+        support-bot:
+          type: http                     # http | openai | python | echo
+          url: https://agent.internal/chat
+          headers: {Authorization: "Bearer ${SUPPORT_BOT_TOKEN}"}
+          message_key: message
+          response_key: answer
+          response_fields: {trajectory: steps, retrieval: retrieval}
+          input_key: question            # or input_template: "{question}"
+          version: "2026-12-01"
+          timeout_seconds: 60
+          concurrency: 4
+          retries: 2
+
+``http`` and ``openai`` reuse the live-agent proxies (``potato/agent_proxy``),
+so a block that works as ``agent_proxy`` works here. ``python`` calls
+``function: "module:callable"`` with the example's inputs.
+
+Each call carries a W3C ``traceparent`` header and ``X-Potato-Run-Id``
+(``<experiment>:<example>:<run>``); the trace id is recorded on the run, so
+spans the agent exports to ``/api/traces/otel`` can be matched to it.
+"""
+
+from __future__ import annotations
+
+import importlib
+import logging
+import os
+import re
+import secrets
+import time
+from contextvars import ContextVar
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+
+AGENT_TYPES = ("http", "openai", "python", "echo")
+
+#: Keys the runner reads; everything else in a block goes to the proxy.
+RUNNER_KEYS = {"type", "version", "timeout_seconds", "concurrency", "retries",
+               "input_key", "input_template", "turns_key", "response_fields",
+               "function", "description"}
+
+#: Input fields tried, in order, when a block names neither input_key nor
+#: input_template.
+DEFAULT_INPUT_KEYS = ("input", "question", "query", "prompt", "message", "text")
+
+MAX_CONCURRENCY = 32
+MAX_RETRIES = 5
+
+#: Error names (exception class names, or a proxy's ``error`` value) worth a
+#: retry: the request may succeed if sent again.
+TRANSIENT_ERRORS = {
+    "timeout", "Timeout", "ConnectTimeout", "ReadTimeout", "ConnectionError",
+    "TimeoutError", "APITimeoutError", "APIConnectionError", "RateLimitError",
+    "InternalServerError", "ServiceUnavailableError",
+}
+#: HTTP statuses worth a retry.
+TRANSIENT_STATUS = {408, 425, 429, 500, 502, 503, 504}
+
+_ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def agents_config(config: Optional[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    block = ((config or {}).get("datasets") or {}).get("agents") or {}
+    return block if isinstance(block, dict) else {}
+
+
+def settings_problem(name: str, block: Any) -> Optional[str]:
+    """Why one agent block is unusable, or None."""
+    if not isinstance(block, dict):
+        return f"agent '{name}' must be a mapping"
+    kind = block.get("type")
+    if kind not in AGENT_TYPES:
+        return f"agent '{name}': type must be one of {', '.join(AGENT_TYPES)}"
+    if kind == "http" and not block.get("url"):
+        return f"agent '{name}': an http agent needs a url"
+    if kind == "python":
+        fn = block.get("function")
+        if not isinstance(fn, str) or ":" not in fn:
+            return f"agent '{name}': a python agent needs function: \"module:callable\""
+    for key, top in (("concurrency", MAX_CONCURRENCY), ("retries", MAX_RETRIES)):
+        value = block.get(key)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int)
+                                  or not (0 if key == "retries" else 1) <= value <= top):
+            low = 0 if key == "retries" else 1
+            return f"agent '{name}': {key} must be a whole number from {low} to {top}"
+    timeout = block.get("timeout_seconds")
+    if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+                                or timeout <= 0):
+        return f"agent '{name}': timeout_seconds must be a positive number"
+    if block.get("input_key") is not None and block.get("input_template") is not None:
+        return f"agent '{name}': set input_key or input_template, not both"
+    fields = block.get("response_fields")
+    if fields is not None and not (isinstance(fields, dict)
+                                   and all(isinstance(v, str) and v for v in fields.values())):
+        return f"agent '{name}': response_fields maps an output name to a response path"
+    return None
+
+
+def _expand_env(value: Any) -> Any:
+    """``${VAR}`` in a string, from the environment (unset reads as empty)."""
+    if isinstance(value, str):
+        return _ENV.sub(lambda m: os.environ.get(m.group(1), ""), value)
+    if isinstance(value, dict):
+        return {k: _expand_env(v) for k, v in value.items()}
+    return value
+
+
+# ----- one call's identity --------------------------------------------------
+
+@dataclass
+class RunContext:
+    """Who a call is for, and the trace context it carries."""
+    experiment_id: str
+    example_id: str
+    run_index: int
+    trace_id: str = ""
+    span_id: str = ""
+
+    def __post_init__(self):
+        self.trace_id = self.trace_id or secrets.token_hex(16)
+        self.span_id = self.span_id or secrets.token_hex(8)
+
+    @property
+    def run_id(self) -> str:
+        return f"{self.experiment_id}:{self.example_id}:{self.run_index}"
+
+    def headers(self) -> Dict[str, str]:
+        return {"traceparent": f"00-{self.trace_id}-{self.span_id}-01",
+                "X-Potato-Run-Id": self.run_id}
+
+
+_current: ContextVar[Optional[RunContext]] = ContextVar("potato_agent_run", default=None)
+
+
+def current_run() -> Optional[RunContext]:
+    """The run a ``python`` agent is being called for (its trace headers)."""
+    return _current.get()
+
+
+class AgentCallError(Exception):
+    """An agent call that produced no usable answer."""
+
+    def __init__(self, message: str, transient: bool = False):
+        super().__init__(message)
+        self.transient = transient
+
+
+def _is_transient(name: str, status: Any = None) -> bool:
+    return name in TRANSIENT_ERRORS or (isinstance(status, int) and status in TRANSIENT_STATUS)
+
+
+def _path(data: Any, path: str) -> Any:
+    """``a.b.0.c`` into nested dicts and lists; None when absent."""
+    for part in path.split("."):
+        if isinstance(data, dict):
+            data = data.get(part)
+        elif isinstance(data, list) and part.isdigit() and int(part) < len(data):
+            data = data[int(part)]
+        else:
+            return None
+    return data
+
+
+# ----- targets ----------------------------------------------------------------
+
+class AgentTarget:
+    """One named agent, ready to call per example."""
+
+    def __init__(self, name: str, block: Dict[str, Any]):
+        problem = settings_problem(name, block)
+        if problem:
+            raise ValueError(problem)
+        self.name = name
+        self.block = block
+        self.kind = block["type"]
+        self.version = str(block.get("version") or "")
+        self.concurrency = int(block.get("concurrency", 4))
+        self.retries = int(block.get("retries", 2))
+        self.timeout = float(block.get("timeout_seconds", 60))
+        self.response_fields = dict(block.get("response_fields") or {})
+        self._fn: Optional[Callable] = None
+        self._proxy = None
+        if self.kind == "python":
+            module, _, attr = block["function"].partition(":")
+            self._fn = getattr(importlib.import_module(module), attr)
+        else:
+            from potato.agent_proxy import AgentProxyFactory  # registers the proxies
+            proxy_block = {k: _expand_env(v) for k, v in block.items() if k not in RUNNER_KEYS}
+            proxy_block["type"] = self.kind
+            proxy_block.setdefault("sandbox", {})["request_timeout_seconds"] = self.timeout
+            self._proxy = AgentProxyFactory._proxies[self.kind](proxy_block)
+
+    def describe(self) -> Dict[str, str]:
+        out = {"name": self.name}
+        if self.version:
+            out["version"] = self.version
+        return out
+
+    def messages(self, inputs: Any) -> List[str]:
+        """The user turns to send for one example."""
+        block = self.block
+        if not isinstance(inputs, dict):
+            return [str(inputs)]
+        turns_key = block.get("turns_key")
+        if turns_key:
+            turns = inputs.get(turns_key)
+            if not isinstance(turns, list) or not turns:
+                raise AgentCallError(f"inputs have no list of turns under '{turns_key}'")
+            return [str(t.get("content", t.get("text", "")) if isinstance(t, dict) else t)
+                    for t in turns]
+        template = block.get("input_template")
+        if template:
+            try:
+                return [str(template).format_map(inputs)]
+            except (KeyError, IndexError, ValueError) as e:
+                raise AgentCallError(f"input_template could not be filled: {e}")
+        key = block.get("input_key")
+        if key:
+            if key not in inputs:
+                raise AgentCallError(f"inputs have no '{key}'")
+            return [str(inputs[key])]
+        for key in DEFAULT_INPUT_KEYS:
+            if key in inputs:
+                return [str(inputs[key])]
+        raise AgentCallError("inputs name no message; set input_key or input_template "
+                             f"(tried {', '.join(DEFAULT_INPUT_KEYS)})")
+
+    def call(self, inputs: Any, ctx: RunContext) -> Dict[str, Any]:
+        """The agent's outputs for one example. Raises AgentCallError."""
+        token = _current.set(ctx)
+        try:
+            if self._fn is not None:
+                return self._call_python(inputs)
+            return self._call_proxy(inputs, ctx)
+        finally:
+            _current.reset(token)
+
+    def _call_python(self, inputs: Any) -> Dict[str, Any]:
+        try:
+            result = self._fn(inputs)
+        except AgentCallError:
+            raise
+        except Exception as e:
+            raise AgentCallError(f"{type(e).__name__}: {e}",
+                                 transient=_is_transient(type(e).__name__))
+        return result if isinstance(result, dict) else {"output": result}
+
+    def _call_proxy(self, inputs: Any, ctx: RunContext) -> Dict[str, Any]:
+        turns = self.messages(inputs)
+        session = self._proxy.start_session("")
+        session["headers"] = ctx.headers()
+        transcript: List[Dict[str, str]] = []
+        last = None
+        try:
+            for turn in turns:
+                response = self._proxy.send_message(turn, session)
+                if response.error:
+                    status = response.message.metadata.get("status")
+                    raise AgentCallError(
+                        f"{response.error}{f' (HTTP {status})' if status else ''}: "
+                        f"{response.message.content}",
+                        transient=_is_transient(str(response.error), status))
+                transcript.append({"role": "user", "content": turn})
+                transcript.append({"role": "assistant", "content": response.message.content})
+                last = response
+        finally:
+            try:
+                self._proxy.end_session(session)
+            except Exception:  # cleanup must not hide the call's own result
+                logger.debug("end_session failed", exc_info=True)
+        outputs: Dict[str, Any] = {"output": last.message.content if last else "",
+                                   "messages": transcript}
+        raw = last.message.metadata.get("response") if last else None
+        for name, path in self.response_fields.items():
+            value = _path(raw, path)
+            if value is not None:
+                outputs[name] = value
+        return outputs
+
+
+class CallableTarget:
+    """A Python callable handed to ``run_experiment(target=)``, run like an agent."""
+
+    def __init__(self, fn: Callable[[Any], Any], name: str = ""):
+        self._fn = fn
+        self.name = name
+        self.version = ""
+        self.concurrency = 1
+        self.retries = 0
+
+    def describe(self) -> Dict[str, str]:
+        return {"name": self.name} if self.name else {}
+
+    def call(self, inputs: Any, ctx: RunContext) -> Any:
+        token = _current.set(ctx)
+        try:
+            return self._fn(inputs)
+        except Exception as e:
+            raise AgentCallError(f"{type(e).__name__}: {e}")
+        finally:
+            _current.reset(token)
+
+
+def build_agent(name: str, config: Optional[Dict[str, Any]]) -> AgentTarget:
+    """The named agent from ``datasets.agents``. Raises KeyError if unknown."""
+    agents = agents_config(config)
+    if name not in agents:
+        raise KeyError(f"Unknown agent '{name}'. Configured: {sorted(agents) or 'none'}")
+    return AgentTarget(name, agents[name])
+
+
+# ----- running ----------------------------------------------------------------
+
+def call_with_retries(target, inputs: Any, ctx: RunContext,
+                      sleep: Callable[[float], None] = time.sleep) -> Dict[str, Any]:
+    """One run of one example: the outputs, or the error, with timing.
+
+    Returns ``{"run_index", "status": "ok"|"error", "outputs", "error",
+    "latency_ms", "attempts", "trace_id"}``. Transient failures (timeouts,
+    connection errors, 429 and 5xx) are retried with backoff; others are not.
+    """
+    attempts = 0
+    started = time.monotonic()
+    while True:
+        attempts += 1
+        try:
+            outputs = target.call(inputs, ctx)
+            status, error = "ok", None
+            break
+        except AgentCallError as e:
+            if e.transient and attempts <= target.retries:
+                sleep(min(0.5 * 2 ** (attempts - 1), 8.0))
+                continue
+            outputs, status = None, "error"
+            error = {"phase": "agent_call", "message": str(e)[:500]}
+            break
+        except Exception as e:  # any other failure is this run's, not the job's
+            logger.warning("Agent call %s failed", ctx.run_id, exc_info=True)
+            outputs, status = None, "error"
+            error = {"phase": "agent_call", "message": f"{type(e).__name__}: {e}"[:500]}
+            break
+    return {"run_index": ctx.run_index, "status": status, "outputs": outputs, "error": error,
+            "latency_ms": round((time.monotonic() - started) * 1000, 1),
+            "attempts": attempts, "trace_id": ctx.trace_id}
+
+
+def run_agent(target, examples, *, experiment_id: str, repeat: int = 1,
+              concurrency: Optional[int] = None,
+              on_progress: Optional[Callable[[int, int], None]] = None,
+              sleep: Callable[[float], None] = time.sleep) -> Dict[str, List[Dict[str, Any]]]:
+    """Every example's runs, ``{example_id: [run, ...]}`` in run order.
+
+    Calls go through a shared pool of ``concurrency`` workers (the agent's own
+    setting by default). A failing call is confined to its run.
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    jobs = [(ex, i) for ex in examples for i in range(repeat)]
+    total = len(jobs)
+    runs: Dict[str, List[Optional[Dict[str, Any]]]] = {ex.id: [None] * repeat for ex in examples}
+    workers = max(1, min(int(concurrency or target.concurrency), MAX_CONCURRENCY, total or 1))
+    done = 0
+    if on_progress:
+        on_progress(0, total)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {
+            pool.submit(call_with_retries, target, ex.inputs,
+                        RunContext(experiment_id, ex.id, i), sleep): (ex.id, i)
+            for ex, i in jobs
+        }
+        for future in as_completed(futures):
+            ex_id, i = futures[future]
+            try:
+                runs[ex_id][i] = future.result()
+            except Exception as e:  # call_with_retries does not raise; belt and braces
+                runs[ex_id][i] = {"run_index": i, "status": "error", "outputs": None,
+                                  "error": {"phase": "agent_call",
+                                            "message": f"{type(e).__name__}: {e}"[:500]},
+                                  "latency_ms": None, "attempts": 0, "trace_id": ""}
+            done += 1
+            if on_progress:
+                on_progress(done, total)
+    return {k: [r for r in v if r is not None] for k, v in runs.items()}

@@ -281,7 +281,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `automation` |  | object |  | Rules engine over incoming items: filter, sample, then act | `enabled`, `rules` |
 | `cot_segmentation` |  | object |  | Split a long chain-of-thought string into labelable steps once, at load time, so the cot_trace display and the process_reward scheme read the same cached list | `llm_max_chars`, `markers`, `max_steps`, `min_step_chars`, `sentences_per_step`, `source_key`, `strategy`, `target_key` |
 | `curation` |  | object |  | Semantic curation (the Catalog): an embedding index over items, similarity search, and saved slices that stay live as data arrives | `embed_on_ingest`, `enabled`, `model_name`, `text_key` |
-| `datasets` |  | object |  | Versioned evaluation datasets and experiment runs, served at /datasets | `enabled`, `storage` |
+| `datasets` |  | object |  | Versioned evaluation datasets and experiment runs, served at /datasets | `agents`, `enabled`, `storage` |
 | `judge_alignment` |  | object |  | LLM-as-judge alignment: score items with a judge, compare against the humans, and track the agreement across prompt versions | `ai_support`, `enabled`, `few_shot`, `inline`, `schemas` |
 | `judge_calibration` |  | object |  | Judge calibration: auto-label a sample with one or more judges, have humans re-label the same items blind, and report the agreement and calibration curve | `calibration`, `enabled`, `fraction`, `human`, `k_samples`, `max_items`, `models`, `output`, `prompt`, `sampling`, `schemas`, `state_dir` |
 

@@ -34,6 +34,10 @@ class DatasetsManager:
         from potato.experiments.storage import create_experiment_store
         self.experiments = create_experiment_store(self.settings.storage, base_dir)
         self._lock = threading.RLock()
+        # Background agent runs: job id -> status dict, and the experiment
+        # ids they have reserved but not saved yet.
+        self._jobs: Dict[str, Dict[str, Any]] = {}
+        self._reserved: set = set()
         logger.info(
             f"DatasetsManager initialized (storage={self.settings.storage}, base={base_dir})"
         )
@@ -49,7 +53,11 @@ class DatasetsManager:
 
     def next_experiment_id(self) -> str:
         with self._lock:
-            return f"exp-{len(self.experiments.list()) + 1:04d}"
+            taken = {e.id for e in self.experiments.list()} | self._reserved
+            n = len(taken) + 1
+            while f"exp-{n:04d}" in taken:
+                n += 1
+            return f"exp-{n:04d}"
 
     def run(
         self,
@@ -63,13 +71,28 @@ class DatasetsManager:
         metadata: Optional[Dict[str, Any]] = None,
         agent: Optional[Dict[str, Any]] = None,
         rescored_from: str = "",
+        agent_name: str = "",
+        repeat: int = 1,
+        concurrency: Optional[int] = None,
+        on_progress=None,
+        experiment_id: str = "",
     ) -> "Experiment":  # noqa: F821 - lazily imported below
+        """Run evaluators over a dataset version and save the experiment.
+
+        ``agent_name`` names an agent in ``datasets.agents``; each example's
+        outputs then come from calling it (``repeat`` times). Raises KeyError
+        for an unknown agent or evaluator.
+        """
         from potato.experiments.runner import run_experiment
+        agent_target = None
+        if agent_name:
+            from potato.experiments.agents import build_agent
+            agent_target = build_agent(agent_name, self.config)
         exp = run_experiment(
             self.store,
             dataset_name,
             evaluator_specs,
-            experiment_id=self.next_experiment_id(),
+            experiment_id=experiment_id or self.next_experiment_id(),
             name=name,
             outputs_map=outputs_map,
             as_of=as_of,
@@ -78,9 +101,89 @@ class DatasetsManager:
             evaluator_config=self.config,
             agent=agent,
             rescored_from=rescored_from,
+            agent_target=agent_target,
+            repeat=repeat,
+            concurrency=concurrency,
+            on_progress=on_progress,
         )
         self.experiments.save(exp)
         return exp
+
+    def start_agent_run(self, dataset_name: str, evaluator_specs: List[Dict[str, Any]],
+                        agent_name: str, *, name: str = "", repeat: int = 1,
+                        concurrency: Optional[int] = None, as_of: str = "latest",
+                        splits: Optional[List[str]] = None,
+                        metadata: Optional[Dict[str, Any]] = None,
+                        if_not_running: bool = False) -> Dict[str, Any]:
+        """Run an experiment against a named agent in the background.
+
+        Checks the agent, the evaluators and the dataset first, so a bad
+        request fails here (KeyError / ValueError) rather than in the
+        thread. Returns the job; ``job(id)`` reports its progress.
+
+        With ``if_not_running``, a job still running this agent on this
+        dataset is returned instead (marked ``already_running``) and nothing
+        starts; the check and the start happen under one lock, so two
+        triggers at once start one run.
+        """
+        from potato.evaluators.registry import build_evaluator
+        from potato.experiments.agents import build_agent
+        build_agent(agent_name, self.config)
+        for spec in evaluator_specs:
+            build_evaluator(spec["name"], spec.get("params"), config=self.config)
+        if self.store.get_dataset(dataset_name) is None:
+            raise KeyError(f"Unknown dataset '{dataset_name}'")
+        if self.store.resolve_version(dataset_name, as_of) is None:
+            raise ValueError(f"Dataset '{dataset_name}' has no version '{as_of}'")
+        with self._lock:
+            if if_not_running:
+                running = self.running_job(dataset_name, agent_name)
+                if running:
+                    return {**running, "already_running": True}
+            experiment_id = self.next_experiment_id()
+            self._reserved.add(experiment_id)
+            job_id = f"job-{experiment_id}"
+            job = {"id": job_id, "experiment_id": experiment_id, "dataset": dataset_name,
+                   "agent": agent_name, "status": "running", "phase": "agent",
+                   "done": 0, "total": 0, "error": ""}
+            self._jobs[job_id] = job
+
+        def progress(phase, done, total):
+            with self._lock:
+                job.update(phase=phase, done=done, total=total)
+
+        def work():
+            try:
+                exp = self.run(dataset_name, evaluator_specs, name=name, as_of=as_of,
+                               splits=splits, metadata=metadata, agent_name=agent_name,
+                               repeat=repeat, concurrency=concurrency,
+                               on_progress=progress, experiment_id=experiment_id)
+                with self._lock:
+                    job.update(status=exp.status, phase="done")
+            except Exception as e:  # the thread is the only place this surfaces
+                logger.exception("Agent run %s failed", job_id)
+                with self._lock:
+                    job.update(status="error", error=f"{type(e).__name__}: {e}"[:500])
+            finally:
+                with self._lock:
+                    self._reserved.discard(experiment_id)
+
+        threading.Thread(target=work, name=job_id, daemon=True).start()
+        return dict(job)
+
+    def running_job(self, dataset_name: str, agent_name: str) -> Optional[Dict[str, Any]]:
+        """A job still running this agent on this dataset, if there is one."""
+        with self._lock:
+            for job in self._jobs.values():
+                if job["status"] == "running" and job["dataset"] == dataset_name \
+                        and job["agent"] == agent_name:
+                    return dict(job)
+        return None
+
+    def job(self, job_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            return dict(job) if job else None
 
     def rescore(self, experiment_id: str, evaluator_specs: Optional[List[Dict[str, Any]]] = None,
                 *, name: str = "") -> "Experiment":  # noqa: F821
@@ -105,11 +208,18 @@ class DatasetsManager:
             evaluator_specs = [{"name": e["name"], "key": e.get("key", e["name"]),
                                 "params": dict(e.get("params") or {})} for e in recorded]
         outputs_map = {r.example_id: r.outputs for r in source.results}
+        # A repeated run stored each example's first successful run as its
+        # outputs; say which run that was.
+        run_used = {r.example_id: next((run.get("run_index") for run in r.runs
+                                        if run.get("status") == "ok"), None)
+                    for r in source.results if r.runs}
         return self.run(
             source.dataset_name, evaluator_specs,
             name=name or f"{source.name or source.id} (rescored)",
             outputs_map=outputs_map, as_of=source.dataset_version,
-            splits=None, metadata=dict(source.metadata), agent=dict(source.agent),
+            splits=None,
+            metadata={**source.metadata, **({"run_index_used": run_used} if run_used else {})},
+            agent=dict(source.agent),
             rescored_from=source.id,
         )
 

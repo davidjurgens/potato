@@ -17,6 +17,7 @@ Configuration:
       history_key: "messages"       # key for history array in request body
 """
 
+import json
 import logging
 import uuid
 
@@ -64,18 +65,24 @@ class GenericHTTPProxy(BaseAgentProxy):
             payload[self.history_key] = session_context.get("history", [])
 
         try:
+            # Per-call headers (an experiment's trace context) go on top of
+            # the configured ones.
             resp = requests.post(
                 self.url,
                 json=payload,
-                headers=self.headers,
+                headers={**self.headers, **(session_context.get("headers") or {})},
                 timeout=self.timeout,
             )
             resp.raise_for_status()
             data = resp.json()
 
-            response_text = data.get(self.response_key, "")
-            if not response_text and isinstance(data, str):
-                response_text = data
+            # An agent may reply with a bare JSON string (or list) rather
+            # than an object; .get() on it raised AttributeError, which no
+            # caller expected.
+            if isinstance(data, dict):
+                response_text = data.get(self.response_key, "")
+            else:
+                response_text = data if isinstance(data, str) else json.dumps(data)
 
             # Update history
             session_context.setdefault("history", []).append(
@@ -86,7 +93,8 @@ class GenericHTTPProxy(BaseAgentProxy):
             )
 
             return AgentResponse(
-                message=AgentMessage(role="agent", content=str(response_text))
+                message=AgentMessage(role="agent", content=str(response_text),
+                                     metadata={"response": data})
             )
 
         except requests.Timeout:
@@ -98,10 +106,12 @@ class GenericHTTPProxy(BaseAgentProxy):
             # The exception text names the agent's host and port, which the
             # annotator's page has no use for; it stays in the log.
             logger.error("HTTP proxy request failed", exc_info=True)
+            status = getattr(getattr(e, "response", None), "status_code", None)
             return AgentResponse(
                 message=AgentMessage(
                     role="error",
-                    content=f"The agent could not be reached ({type(e).__name__})."
+                    content=f"The agent could not be reached ({type(e).__name__}).",
+                    metadata={"status": status} if status else {},
                 ),
                 error=type(e).__name__,
             )

@@ -74,7 +74,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 31 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 578 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 579 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -7583,7 +7583,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `automation` |  | object |  | Rules engine over incoming items: filter, sample, then act | `enabled`, `rules` |
 | `cot_segmentation` |  | object |  | Split a long chain-of-thought string into labelable steps once, at load time, so the cot_trace display and the process_reward scheme read the same cached list | `llm_max_chars`, `markers`, `max_steps`, `min_step_chars`, `sentences_per_step`, `source_key`, `strategy`, `target_key` |
 | `curation` |  | object |  | Semantic curation (the Catalog): an embedding index over items, similarity search, and saved slices that stay live as data arrives | `embed_on_ingest`, `enabled`, `model_name`, `text_key` |
-| `datasets` |  | object |  | Versioned evaluation datasets and experiment runs, served at /datasets | `enabled`, `storage` |
+| `datasets` |  | object |  | Versioned evaluation datasets and experiment runs, served at /datasets | `agents`, `enabled`, `storage` |
 | `judge_alignment` |  | object |  | LLM-as-judge alignment: score items with a judge, compare against the humans, and track the agreement across prompt versions | `ai_support`, `enabled`, `few_shot`, `inline`, `schemas` |
 | `judge_calibration` |  | object |  | Judge calibration: auto-label a sample with one or more judges, have humans re-label the same items blind, and report the agreement and calibration curve | `calibration`, `enabled`, `fraction`, `human`, `k_samples`, `max_items`, `models`, `output`, `prompt`, `sampling`, `schemas`, `state_dir` |
 
@@ -38600,9 +38600,11 @@ Without `path` the cache is `<output_annotation_dir>/eval_cache/judge_verdicts.s
 A reply that was cut off at the output token limit, or that does not parse to
 the format the evaluator asked for, is not stored, so the next run asks again.
 With neither `output_annotation_dir` nor `task_dir` in the config (a pytest run
-that builds evaluators directly), nothing is cached. To measure how much a
-judge's verdicts vary from run to run, turn the cache off: otherwise a second
-run returns the first run's answers.
+that builds evaluators directly), nothing is cached. The repeated runs of an
+[agent experiment](datasets_and_experiments.md#running-an-agent) are cached
+apart, so each asks the judge afresh. To measure how much a judge's verdicts
+vary on the same outputs (a rescore, or a rerun of an experiment), turn the
+cache off: otherwise the second scoring returns the first one's answers.
 
 ### Shared prompt prefixes
 
@@ -38761,6 +38763,90 @@ curl -X POST localhost:8000/datasets/api/experiments/run \
        "outputs_map": {"ex1": "...", "ex2": "..."}}'
 ```
 
+### Running an agent
+
+An experiment can call the agent itself for each example instead of scoring
+outputs someone already collected. Name the agent in the config; a run request
+then names it, and the URL, headers and keys never travel in a request:
+
+```yaml
+datasets:
+  enabled: true
+  agents:
+    support-bot:
+      type: http                       # http | openai | python | echo
+      url: https://agent.internal/chat
+      headers: {Authorization: "Bearer ${SUPPORT_BOT_TOKEN}"}
+      message_key: message             # request field for the user message
+      response_key: answer             # response field holding the reply
+      response_fields:                 # more response fields to keep, by path
+        trajectory: steps
+        retrieval: retrieval
+      input_key: question              # or input_template: "{question} ({product})"
+      version: "2026-12-01"
+      timeout_seconds: 60
+      concurrency: 4
+      retries: 2
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `type` | required | `http` and `openai` take the same settings as [`agent_proxy`](interactive_chat.md); `python` calls `function: "module:callable"` with the example's inputs; `echo` replies from a fixed list, for tests |
+| `input_key` / `input_template` | the first of `input`, `question`, `query`, `prompt`, `message`, `text` | Which inputs field is the message, or a template filled from the inputs |
+| `turns_key` | none | An inputs field holding a list of user turns, sent in order in one session |
+| `response_fields` | none | Output name to a dotted path in the reply JSON (`http` only) |
+| `version` | none | Recorded as the experiment's agent version |
+| `timeout_seconds` | 60 | Per request |
+| `concurrency` | 4 | Calls in flight at once (at most 32) |
+| `retries` | 2 | Retries of a call that timed out, could not connect, or got 408, 425, 429 or a 5xx; other failures are not retried. A retry sends the whole request again, so set `retries: 0` for an agent whose calls have side effects (bookings, writes) |
+
+`${VAR}` in a value is read from the environment when the run starts.
+
+Start a run with `run_agent`; it runs in the background:
+
+```bash
+curl -X POST localhost:8000/datasets/api/experiments/run \
+  -H "X-API-Key: <admin key>" -H "Content-Type: application/json" \
+  -d '{"dataset": "qa", "evaluators": [{"name": "exact_match"}],
+       "run_agent": "support-bot", "repeat": 3}'
+# 202 {"id": "job-exp-0007", "experiment_id": "exp-0007", "status": "running", ...}
+curl localhost:8000/datasets/api/experiments/jobs/job-exp-0007 -H "X-API-Key: <admin key>"
+```
+
+The job reports `phase` (`agent` while calling, `score` while scoring), `done`
+and `total`, and ends `completed`, `partial` or `failed` (or `error` if the run
+itself could not finish, with the reason in `error`).
+
+Each example's outputs are `{"output": <last reply>, "messages": [...]}` plus
+the `response_fields`. A `python` agent's dict is used as it is.
+
+**Failed calls.** An example whose calls all failed gets
+`status: "error"` and `error: {"phase": "agent_call", "message": ...}`, no
+scores, and is left out of the aggregates. The experiment's `status` is
+`partial` when some examples failed and `failed` when all did, and `run`
+records `failed_examples` and the mean, median and longest latency.
+
+**Repeats.** With `repeat: N` (at most 20), each example is run N times. Its
+score per metric is the mean over its successful runs, each run is kept under
+`runs`, and `spread` gives each metric's max minus min. `run.retest` gives, per
+metric, the share of examples whose runs all scored the same (`agreement`) and
+the mean spread. Each run is scored as its own judge run: its judge verdicts
+are asked afresh rather than served from another run's
+[cached verdicts](evaluators.md#judge-verdict-cache), so `retest` includes the
+judge's variation as well as the agent's, and a judge evaluator costs N times
+as much. A rescore uses each example's first successful run and records which
+in `metadata.run_index_used`.
+
+**Trace linking.** Every call carries a W3C `traceparent` header and
+`X-Potato-Run-Id: <experiment>:<example>:<run>`. Each run records its
+`trace_id`, so an agent that propagates the header and exports its spans to
+[`/api/traces/otel`](../integrations/tracing_sdk.md) produces a trace with
+the same id. A `python` agent reads the same values from
+`potato.experiments.agents.current_run()`.
+
+An [automation rule](automation_rules.md) can start the same run with the
+`run_experiment` action.
+
 ### Rescoring stored outputs
 
 `POST /datasets/api/experiments/<id>/rescore` runs evaluators over the outputs
@@ -38857,7 +38943,8 @@ All endpoints require admin auth (`X-API-Key` header or admin session).
 | GET | `/datasets/api/datasets/<name>/export?format=sft\|dpo` | Export JSONL |
 | POST | `/datasets/api/datasets/<name>/import_instances` | Curate from loaded instances (`include_annotations`) |
 | POST | `/datasets/api/datasets/<name>/import_traces` | Curate from ingested traces (`source`, `include_annotations`) |
-| POST | `/datasets/api/experiments/run` | Run an experiment (`agent` names the agent version) |
+| POST | `/datasets/api/experiments/run` | Run an experiment (`agent` names the agent version; `run_agent` calls a configured agent in the background) |
+| GET | `/datasets/api/experiments/jobs/<id>` | Progress of a background agent run |
 | POST | `/datasets/api/experiments/<id>/rescore` | Score an experiment's stored outputs again |
 | GET | `/datasets/api/experiments` | List experiments (summaries) |
 | GET | `/datasets/api/experiments/<id>` | Experiment detail |
@@ -38973,9 +39060,10 @@ a reassuring "AutomationManager initialized with 1 rule(s)" and then threw on
 | `run_evaluator` | background worker | Score the item with an [evaluator](evaluators.md); the score is stored on the item (`metadata.automation_eval`). Params: `evaluator`, `params`. |
 | `fire_webhook` | background worker | POST `{rule, item_id, item_data}` to an external URL. Params: `url`, `headers`. |
 | `refresh_topics` | background worker | Re-cluster the curation index and persist the clusters as [topics](semantic_curation.md). Params: `k`, `min_indexed`, `use_llm`. |
+| `run_experiment` | background worker | Run a dataset against an agent named in [`datasets.agents`](datasets_and_experiments.md#running-an-agent), in the background; a run of the same agent on the same dataset still in progress is not started again. Params: `dataset`, `agent`, `evaluators`, `repeat`, `name`. |
 
 **Fast actions** run inline in the ingestion path (cheap, in-process). **Heavy
-actions** (`run_evaluator`, `fire_webhook`, `refresh_topics`) are dispatched to a
+actions** (`run_evaluator`, `fire_webhook`, `refresh_topics`, `run_experiment`) are dispatched to a
 background worker so ingestion never blocks.
 
 Rules run over the items in `data_files` as well as over runtime-ingested ones.
@@ -80171,7 +80259,7 @@ display types, invalid `assignment_strategy` values, a missing
 
 ## OpenAPI 3.1 spec
 
-An index of Potato's HTTP surface: **578 paths / 627 operations**, generated by
+An index of Potato's HTTP surface: **579 paths / 628 operations**, generated by
 walking the live Flask `url_map`.
 
 Two extensions carry information a plain OpenAPI document cannot:

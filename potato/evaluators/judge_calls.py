@@ -37,6 +37,26 @@ logger = logging.getLogger(__name__)
 #: The judge calls made by the evaluation in progress, if one is collecting.
 _CALLS: contextvars.ContextVar = contextvars.ContextVar("potato_judge_calls", default=None)
 
+#: Which repeated run of an agent the evaluation in progress is scoring. Each
+#: run's verdicts are cached apart, so N repeats ask the judge N times and a
+#: retest figure includes the judge's own variation.
+_RUN: contextvars.ContextVar = contextvars.ContextVar("potato_judge_run", default=0)
+
+
+class judging_run:
+    """``with judging_run(i):`` judge calls inside score agent run ``i``."""
+
+    def __init__(self, run_index: int):
+        self.run_index = int(run_index or 0)
+
+    def __enter__(self):
+        self._token = _RUN.set(self.run_index)
+        return self
+
+    def __exit__(self, *exc):
+        _RUN.reset(self._token)
+        return False
+
 
 def text_hash(text: str) -> str:
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()[:16]
@@ -237,7 +257,7 @@ class JudgeClient:
             self._cache = verdict_store_for(self.config)
         return self._cache
 
-    def _cache_key(self, text: str, template: str, output_format: Any, sample: int) -> str:
+    def _cache_key(self, text: str, template: str, output_format: Any, sample: Any) -> str:
         fmt = ""
         if output_format is not None:
             fields = getattr(output_format, "model_fields", None) or {}
@@ -278,7 +298,10 @@ class JudgeClient:
         record.prompt_hash = text_hash(prefix + prompt)
 
         cache = self.cache
-        key = self._cache_key(prefix + prompt, template, output_format, sample) if cache else None
+        run = _RUN.get()
+        # Run 0 keeps the key a single run always had, so stored verdicts stay valid.
+        sample_key = sample if not run else f"{run}:{sample}"
+        key = self._cache_key(prefix + prompt, template, output_format, sample_key) if cache else None
         if cache is not None:
             try:
                 stored = cache.get(key)

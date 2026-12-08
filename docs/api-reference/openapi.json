@@ -10711,6 +10711,39 @@
         "x-potato-requires-config": "datasets.enabled: true"
       }
     },
+    "/datasets/api/experiments/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_datasets_api_experiment_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
     "/datasets/api/experiments/run": {
       "post": {
         "operationId": "post_datasets_api_run_experiment",

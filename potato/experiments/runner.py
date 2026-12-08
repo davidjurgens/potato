@@ -6,6 +6,9 @@ Executes a set of evaluators against a dataset version and produces an
 is pluggable:
 
   - ``target`` callable: ``outputs = target(inputs)`` (SDK / pytest / live app)
+  - ``agent_target``: a named agent from ``datasets.agents`` (see
+    ``potato/experiments/agents.py``), called per example with retries,
+    repeats and a worker pool; a failing call is confined to its example
   - ``outputs_map``: a precomputed ``{example_id: outputs}`` (offline scoring)
   - otherwise outputs are read from ``example.metadata['outputs']`` or
     ``example.inputs['outputs']`` (traces already carrying the agent run)
@@ -64,11 +67,19 @@ def run_experiment(
     evaluator_config: Optional[Dict[str, Any]] = None,
     agent: Optional[Dict[str, Any]] = None,
     rescored_from: str = "",
+    agent_target: Any = None,
+    repeat: int = 1,
+    concurrency: Optional[int] = None,
+    on_progress: Optional[Callable[[str, int, int], None]] = None,
 ) -> Experiment:
     """Run evaluators over a dataset version and return an Experiment record.
 
     ``evaluator_config`` is the task config handed to evaluators that take one,
     which is where judge evaluators find ``ai_support``.
+
+    With ``agent_target`` (or ``target``), each example's outputs come from
+    calling it, ``repeat`` times. ``on_progress(phase, done, total)`` reports
+    the calls ("agent") and then the scoring ("score").
     """
     version_id = dataset_store.resolve_version(dataset_name, as_of) or as_of
     examples = dataset_store.list_examples(dataset_name, as_of=as_of, splits=splits)
@@ -92,8 +103,7 @@ def run_experiment(
     results: List[ExperimentResult] = []
     score_accum: Dict[str, List[float]] = {}
 
-    for ex in examples:
-        outputs = _example_outputs(ex, target, outputs_map)
+    def score(ex, outputs):
         ex_scores: Dict[str, Optional[float]] = {}
         ex_results: List[Dict[str, Any]] = []
         for key, ev in evaluators:
@@ -110,13 +120,48 @@ def run_experiment(
                 continue
             ex_scores[key] = r.score
             ex_results.append(r.to_dict())
-            if r.score is not None:
-                score_accum.setdefault(key, []).append(r.score)
-        results.append(ExperimentResult(
-            example_id=ex.id, outputs=outputs, scores=ex_scores, results=ex_results,
-        ))
+        return ex_scores, ex_results
+
+    if target is not None and agent_target is None:
+        from potato.experiments.agents import CallableTarget
+        agent_target = CallableTarget(target)
+    repeat = max(1, int(repeat or 1))
+    agent_runs = None
+    if agent_target is not None:
+        from potato.experiments.agents import run_agent
+        agent_runs = run_agent(
+            agent_target, examples, experiment_id=experiment_id, repeat=repeat,
+            concurrency=concurrency,
+            on_progress=(lambda d, t: on_progress("agent", d, t)) if on_progress else None)
+        if not agent:
+            agent = agent_target.describe()
+
+    for n, ex in enumerate(examples):
+        if agent_runs is None:
+            outputs = _example_outputs(ex, None, outputs_map)
+            ex_scores, ex_results = score(ex, outputs)
+            result = ExperimentResult(example_id=ex.id, outputs=outputs,
+                                      scores=ex_scores, results=ex_results)
+        else:
+            result = _score_runs(ex, agent_runs.get(ex.id) or [], score, repeat)
+        for key, value in result.scores.items():
+            if value is not None:
+                score_accum.setdefault(key, []).append(value)
+        results.append(result)
+        if on_progress:
+            on_progress("score", n + 1, len(examples))
 
     aggregate = {k: (sum(v) / len(v)) for k, v in score_accum.items() if v}
+    run_info: Dict[str, Any] = {}
+    status = "completed"
+    if agent_runs is not None:
+        failed = sum(1 for r in results if r.status == "error")
+        status = ("failed" if results and failed == len(results)
+                  else "partial" if failed else "completed")
+        run_info = {"repeat": repeat, "failed_examples": failed,
+                    "latency_ms": _latency_summary(results)}
+        if repeat > 1:
+            run_info["retest"] = _retest(results)
 
     return Experiment(
         id=experiment_id,
@@ -134,7 +179,91 @@ def run_experiment(
         judge_usage=_judge_usage(results),
         potato_version=_potato_version(),
         rescored_from=rescored_from,
+        status=status,
+        run=run_info,
     )
+
+
+def _score_runs(ex: Example, runs: List[Dict[str, Any]], score, repeat: int) -> ExperimentResult:
+    """One example's result from its agent runs.
+
+    Each successful run is scored. The example's score per metric is the mean
+    over its scored runs; with one run, that run's results stand as they are.
+    An example none of whose runs succeeded has no scores and the first error.
+    """
+    scored = []
+    from potato.evaluators.judge_calls import judging_run
+    for run in runs:
+        if run["status"] == "ok":
+            with judging_run(run["run_index"]):
+                run_scores, run_results = score(ex, run["outputs"])
+            scored.append({**run, "scores": run_scores, "results": run_results})
+        else:
+            scored.append({**run, "scores": {}, "results": []})
+    ok = [r for r in scored if r["status"] == "ok"]
+    latency = [r["latency_ms"] for r in scored if r.get("latency_ms") is not None]
+    base = dict(example_id=ex.id,
+                latency_ms=round(sum(latency) / len(latency), 1) if latency else None,
+                trace_id=scored[0]["trace_id"] if scored else "")
+    if not ok:
+        first = scored[0] if scored else {"error": {"phase": "agent_call", "message": "no run"}}
+        return ExperimentResult(outputs=None, scores={}, results=[], status="error",
+                                error=first.get("error"),
+                                runs=_run_records(scored) if repeat > 1 else [], **base)
+    keys = list(ok[0]["scores"])
+    means: Dict[str, Optional[float]] = {}
+    for key in keys:
+        values = [r["scores"].get(key) for r in ok if r["scores"].get(key) is not None]
+        means[key] = sum(values) / len(values) if values else None
+    return ExperimentResult(
+        outputs=ok[0]["outputs"], scores=means,
+        results=ok[0]["results"] if repeat == 1 else [],
+        status="ok", error=None,
+        runs=_run_records(scored) if repeat > 1 else [], **base)
+
+
+def _run_records(scored: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    keep = ("run_index", "status", "outputs", "error", "latency_ms", "attempts",
+            "trace_id", "scores", "results")
+    return [{k: r.get(k) for k in keep} for r in scored]
+
+
+def _latency_summary(results: List[ExperimentResult]) -> Dict[str, Any]:
+    values = sorted(r.latency_ms for r in results if r.latency_ms is not None)
+    if not values:
+        return {}
+    return {"mean": round(sum(values) / len(values), 1),
+            "p50": values[len(values) // 2],
+            "max": values[-1]}
+
+
+def _retest(results: List[ExperimentResult]) -> Dict[str, Dict[str, Any]]:
+    """How much repeated runs of one example agree, per metric.
+
+    ``agreement`` is the share of examples (with two or more scored runs)
+    whose runs all scored the same; ``mean_spread`` the mean of each such
+    example's max minus min. Each example also records its own spread.
+    """
+    out: Dict[str, Dict[str, Any]] = {}
+    per_metric: Dict[str, List[List[float]]] = {}
+    for result in results:
+        by_key: Dict[str, List[float]] = {}
+        for run in result.runs:
+            for key, value in (run.get("scores") or {}).items():
+                if value is not None:
+                    by_key.setdefault(key, []).append(value)
+        spread = {}
+        for key, values in by_key.items():
+            if len(values) >= 2:
+                per_metric.setdefault(key, []).append(values)
+                spread[key] = round(max(values) - min(values), 4)
+        result.spread = spread
+    for key, groups in per_metric.items():
+        agree = sum(1 for g in groups if max(g) - min(g) == 0)
+        out[key] = {"examples": len(groups),
+                    "agreement": round(agree / len(groups), 4),
+                    "mean_spread": round(sum(max(g) - min(g) for g in groups) / len(groups), 4)}
+    return out
 
 
 #: Spec params never written to an experiment record: where the judge runs is
@@ -180,7 +309,10 @@ def _judge_usage(results: List[ExperimentResult]) -> Dict[str, Any]:
               "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
               "cost_usd": 0.0, "unpriced_calls": 0, "errors": 0}
     for result in results:
-        for item in result.results:
+        items = list(result.results)
+        for run in result.runs:
+            items.extend(run.get("results") or [])
+        for item in items:
             for call in (item.get("metadata") or {}).get("judge_calls") or []:
                 totals["calls"] += 1
                 totals["cache_hits"] += 1 if call.get("cache_hit") else 0

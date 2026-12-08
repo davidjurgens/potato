@@ -311,3 +311,23 @@ def test_judge_usage_totals_cache_writes_too():
         {"metadata": {"judge_calls": calls}}])])
     assert totals["cache_creation_input_tokens"] == 100
     assert totals["cache_read_input_tokens"] == 90
+
+
+def test_each_repeated_agent_run_asks_the_judge_afresh(tmp_path):
+    """Repeats of an agent run (experiments' `repeat`) are scored apart, so a
+    retest figure includes the judge's variation; run 0 keeps the key a single
+    run always had."""
+    from potato.evaluators.judge_calls import judging_run
+    endpoint = _Counter()
+    client = JudgeClient(_config(tmp_path), endpoint)
+    client.query("q", template="t")                      # a plain, unrepeated run
+    with judging_run(0):
+        _, run0 = client.query("q", template="t")
+    with judging_run(1):
+        _, run1 = client.query("q", template="t")
+    with judging_run(1):
+        _, run1_again = client.query("q", template="t")
+    with judging_run(1):
+        client.query("q", template="t", sample=1)
+    assert run0.cache_hit and not run1.cache_hit and run1_again.cache_hit
+    assert len(endpoint.prompts) == 3

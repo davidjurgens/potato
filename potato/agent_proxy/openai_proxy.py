@@ -106,11 +106,13 @@ class OpenAIChatProxy(BaseAgentProxy):
         messages = []
         if self.system_prompt:
             messages.append({"role": "system", "content": self.system_prompt})
-        # Include task description as system context
-        messages.append({
-            "role": "system",
-            "content": f"The user's task: {task_description}",
-        })
+        # Include task description as system context (an experiment run has
+        # none: the example's input is the first message).
+        if task_description:
+            messages.append({
+                "role": "system",
+                "content": f"The user's task: {task_description}",
+            })
         return {"messages": messages}
 
     def send_message(self, message: str, session_context: dict) -> AgentResponse:
@@ -124,6 +126,7 @@ class OpenAIChatProxy(BaseAgentProxy):
                 temperature=self.temperature,
                 max_tokens=self.max_tokens,
                 timeout=self.timeout,
+                extra_headers=session_context.get("headers") or None,
             )
 
             content = response.choices[0].message.content or ""

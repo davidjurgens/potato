@@ -527,7 +527,7 @@ KNOWN_CONFIG_KEYS = {
     "triage": {"enabled", "order", "default_priority", "show_badge",
                "signal_field", "invert_signal", "rules"},
     # Datasets / Experiments: versioned eval datasets + experiment runs.
-    "datasets": {"enabled", "storage"},
+    "datasets": {"enabled", "storage", "agents"},
     # Automation rules: filter -> sample -> actions over incoming items.
     "automation": {"enabled", "rules"},
     # Semantic curation: embedding index, similarity search, dynamic slices.
@@ -2080,6 +2080,25 @@ def validate_labeling_engine_config(config_data: Dict[str, Any]) -> None:
                 + "; ".join(f"{name!r} ({'; '.join(why)})" for name, why in bad.items()))
 
 
+def validate_dataset_agents_config(config_data: Dict[str, Any]) -> None:
+    """``datasets.agents``: the named agents experiments may call.
+
+    Checked at startup so a run started from the API does not fail on a
+    typo in the agent's type or settings.
+    """
+    block = config_data.get("datasets")
+    if not isinstance(block, dict) or block.get("agents") is None:
+        return
+    agents = block["agents"]
+    if not isinstance(agents, dict):
+        raise ConfigValidationError("datasets.agents must map agent names to settings")
+    from potato.experiments.agents import settings_problem
+    for name, settings in agents.items():
+        problem = settings_problem(str(name), settings)
+        if problem:
+            raise ConfigValidationError(f"datasets.agents: {problem}")
+
+
 def validate_pii_redaction_config(config_data: Dict[str, Any]) -> None:
     """``evaluators.pii_redaction`` and ``trace_ingestion.pii_redaction``.
 
@@ -3346,6 +3365,7 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     # Validate judge_calibration configuration if present
     validate_judge_calibration_config(config_data)
     validate_pii_redaction_config(config_data)
+    validate_dataset_agents_config(config_data)
     validate_evaluator_cache_config(config_data)
 
     validate_solo_mode_config(config_data)
