@@ -152,6 +152,25 @@ datasets:
 
 `${VAR}` in a value is read from the environment when the run starts.
 
+**Variants.** An agent can declare variants, each the settings it changes
+(another model, another system prompt, another URL). A run names one as
+`name@variant`; it is the agent's settings with the variant's laid over them,
+nested mappings such as `headers` merged key by key, and it is recorded as the
+experiment's agent:
+
+```yaml
+    support-bot:
+      type: openai
+      model: gpt-4o-mini
+      system_prompt: "You are Acme support."
+      variants:
+        bigger: {model: gpt-4o, version: "2026-12-08-bigger"}
+        stricter: {system_prompt: "You are Acme support. Never promise a refund."}
+```
+
+Variants appear in the agent picker, and are what a
+[counterfactual replay](#counterfactual-replay) changes.
+
 An agent served as an **MCP tool** is called once per message, in one MCP
 session per example (so the turns of a multi-turn example share it). It needs
 the `mcp` extra (`pip install 'potato-annotation[mcp]'`):
@@ -312,7 +331,7 @@ datasets:
 |---|---|
 | `static` | `response`, or the next of `responses` |
 | `llm` | A JSON result the judge's model writes from the tool's `description`, `output_schema`, the arguments and the run's shared state; it can update that state, so a booking one tool makes shows up in another. Never cached; `run.simulated_tools.usage` totals the calls |
-| `replay` | What the tool answered in an earlier experiment (`experiment`): the same example's recording first, then any example's, matched on the arguments, and the Nth identical call gets the Nth recorded answer. A miss fails, or with `on_miss: passthrough` goes to `url` |
+| `replay` | What the tool answered in an earlier experiment (`experiment`): the same example's recording first, then any example's (`match: example` keeps to the same example's), matched on the arguments, and the Nth identical call gets the Nth recorded answer. A miss fails, or with `on_miss: passthrough` goes to `url` |
 | `passthrough` | The real tool: a POST of the arguments to `url` (redirects are not followed) |
 
 Each run of each example has its own tools: its own call counts, shared state
@@ -419,6 +438,42 @@ server's current config. Token-count settings such as `max_tokens` and
 `tokenizer` are kept. An evaluator built in Python with settings that are not
 plain JSON, such as an `embed_fn`, stores none; rescoring that experiment needs
 the evaluators named in the request.
+
+### Counterfactual replay
+
+`POST /datasets/api/experiments/<id>/counterfactual` runs an agent
+experiment's sessions again with one change, the agent named in the request,
+which is usually a [variant](#running-an-agent) of the baseline's (a bigger
+model, a stricter prompt). Everything else is held to what the baseline saw:
+
+- every tool the baseline called answers with its recorded answers for the
+  same example, matched on the tool and its arguments; a call the baseline
+  never made in that example gets an error, recorded with the run, not an
+  answer recorded for another example;
+- in a conversation, the user says what the baseline's user said, turn by turn
+  for each example, and stops where it stopped (`"user": "replay"`, the
+  default); `"user": "simulate"` has the baseline's simulated user play again,
+  which keeps the persona but not the words.
+
+```bash
+curl -X POST localhost:8000/datasets/api/experiments/exp-0007/counterfactual \
+  -H "X-API-Key: <admin key>" -H "Content-Type: application/json" \
+  -d '{"agent": "support-bot@stricter"}'
+```
+
+It scores with the baseline's evaluators (or `evaluators` in the request), on
+the baseline's dataset version and with its `repeat`, and starts in the
+background like any agent run (`202`, with the job). When it finishes, the
+[regression gate](ci_evaluation.md#compare-with-a-baseline) compares it with
+the baseline example by example, and `metadata.counterfactual` holds the
+change and the comparison (`alpha` and `min_pairs` in the request set the
+gate's). A replayed answer is what the baseline's tool returned then, so a tool whose
+data has changed since does not move the comparison. It is the recorded answer,
+though, which can differ from what the baseline's agent received: masked when
+`trace_ingestion.pii_redaction` was on (`[EMAIL]` for an address), and cut at
+the 64 KB a recording keeps. Either can change what the agent does by itself;
+`metadata.counterfactual.recording` counts the answers that were cut and those
+with masked data.
 
 ### Comparing experiments
 

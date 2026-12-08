@@ -104,10 +104,15 @@ class DatasetsManager:
         if agent_name:
             from potato.experiments.agents import build_agent
             agent_target = build_agent(agent_name, self.config)
-        if simulated_user is not None:
+        if isinstance(simulated_user, dict):
             from potato.experiments.agents import build_simulated_user
             user = build_simulated_user(simulated_user, self.config)
-        simulation = self._simulation(simulated_tools, agent_target) if simulated_tools else None
+        elif simulated_user is not None:
+            user = simulated_user  # built already (a counterfactual's recorded user)
+        if isinstance(simulated_tools, str):
+            simulation = self._simulation(simulated_tools, agent_target) if simulated_tools else None
+        else:
+            simulation = simulated_tools
         if fault_plan:
             if simulation is None:
                 raise ValueError("a fault plan needs simulated_tools")
@@ -181,7 +186,7 @@ class DatasetsManager:
                         simulated_tools: str = "",
                         fault_plans: Optional[List[str]] = None,
                         fault_seed: Any = None,
-                        on_finish=None) -> Dict[str, Any]:
+                        on_finish=None, on_experiment=None) -> Dict[str, Any]:
         """Run an experiment against a named agent in the background.
 
         Checks the agent, the evaluators and the dataset first, so a bad
@@ -203,14 +208,16 @@ class DatasetsManager:
         target = build_agent(agent_name, self.config)
         plans: List[str] = []
         if simulated_tools:
-            simulation = self._simulation(simulated_tools, target)
+            simulation = (self._simulation(simulated_tools, target)
+                          if isinstance(simulated_tools, str) else simulated_tools)
             available = list(simulation.fault_plans)
             if fault_plans is not None:
                 # An empty list: the simulation's own faults only, no plans.
                 unknown = [p for p in fault_plans if p not in available]
                 if unknown:
                     raise KeyError(f"Unknown fault plan(s) {unknown}; "
-                                   f"'{simulated_tools}' has {available or 'none'}")
+                                   f"'{getattr(simulation, 'name', simulated_tools)}' has "
+                                   f"{available or 'none'}")
                 plans = list(fault_plans)
             else:
                 plans = available
@@ -218,7 +225,7 @@ class DatasetsManager:
             raise ValueError("fault_plans need simulated_tools")
         if fault_seed not in (None, "") and not simulated_tools:
             raise ValueError("a fault_seed needs simulated_tools")
-        if simulated_user is not None:
+        if isinstance(simulated_user, dict):
             from potato.experiments.agents import build_simulated_user
             build_simulated_user(simulated_user, self.config)
         for spec in evaluator_specs:
@@ -264,6 +271,11 @@ class DatasetsManager:
                                    simulated_user=simulated_user,
                                    simulated_tools=simulated_tools, fault_plan=plan,
                                    fault_seed=fault_seed)
+                    if on_experiment is not None:
+                        try:
+                            on_experiment(exp)
+                        except Exception:
+                            logger.exception("Agent run %s: on_experiment failed", job_id)
                     statuses.append(exp.status)
                     failed += exp.run.get("failed_examples", 0)
                     examples_done += exp.example_count
@@ -311,6 +323,21 @@ class DatasetsManager:
             job = self._jobs.get(job_id)
             return dict(job) if job else None
 
+    @staticmethod
+    def recorded_evaluators(source) -> List[Dict[str, Any]]:
+        """The evaluator specs an experiment recorded, to run again. ValueError
+        when it recorded none, or could not store their settings."""
+        recorded = [e for e in source.evaluators if e.get("name")]
+        if not recorded:
+            raise ValueError(f"Experiment '{source.id}' records no evaluators; "
+                             "name the evaluators to run")
+        unstored = [e["key"] for e in recorded if e.get("params_stored") is False]
+        if unstored:
+            raise ValueError(f"Experiment '{source.id}' could not store the settings "
+                             f"of {unstored} (not plain JSON); name the evaluators to run")
+        return [{"name": e["name"], "key": e.get("key", e["name"]),
+                 "params": dict(e.get("params") or {})} for e in recorded]
+
     def rescore(self, experiment_id: str, evaluator_specs: Optional[List[Dict[str, Any]]] = None,
                 *, name: str = "") -> "Experiment":  # noqa: F821
         """Score a finished experiment's stored outputs again, without the agent.
@@ -323,16 +350,7 @@ class DatasetsManager:
         if source is None:
             raise KeyError(f"Unknown experiment '{experiment_id}'")
         if not evaluator_specs:
-            recorded = [e for e in source.evaluators if e.get("name")]
-            if not recorded:
-                raise ValueError(f"Experiment '{experiment_id}' records no evaluators; "
-                                 "name the evaluators to run")
-            unstored = [e["key"] for e in recorded if e.get("params_stored") is False]
-            if unstored:
-                raise ValueError(f"Experiment '{experiment_id}' could not store the settings "
-                                 f"of {unstored} (not plain JSON); name the evaluators to run")
-            evaluator_specs = [{"name": e["name"], "key": e.get("key", e["name"]),
-                                "params": dict(e.get("params") or {})} for e in recorded]
+            evaluator_specs = self.recorded_evaluators(source)
         outputs_map = {r.example_id: r.outputs for r in source.results}
         # A repeated run stored each example's first successful run as its
         # outputs; say which run that was.

@@ -50,7 +50,7 @@ AGENT_TYPES = ("http", "openai", "mcp", "a2a", "python", "echo")
 #: Keys the runner reads; everything else in a block goes to the proxy.
 RUNNER_KEYS = {"type", "version", "timeout_seconds", "concurrency", "retries",
                "input_key", "input_template", "turns_key", "response_fields",
-               "function", "description"}
+               "function", "description", "variants"}
 
 #: Input fields tried, in order, when a block names neither input_key nor
 #: input_template.
@@ -116,7 +116,31 @@ def settings_problem(name: str, block: Any) -> Optional[str]:
     if fields is not None and not (isinstance(fields, dict)
                                    and all(isinstance(v, str) and v for v in fields.values())):
         return f"agent '{name}': response_fields maps an output name to a response path"
+    variants = block.get("variants")
+    if variants is not None:
+        if not isinstance(variants, dict) or not all(isinstance(v, dict) for v in variants.values()):
+            return f"agent '{name}': variants maps a variant name to the settings it changes"
+        for variant, changes in variants.items():
+            if "@" in str(variant) or not str(variant):
+                return f"agent '{name}': a variant name cannot be empty or contain @"
+            if "variants" in changes:
+                return f"agent '{name}@{variant}': a variant cannot have variants"
+            problem = settings_problem(f"{name}@{variant}", _with_variant(block, changes))
+            if problem:
+                return problem
     return None
+
+
+def _with_variant(block: Dict[str, Any], changes: Dict[str, Any]) -> Dict[str, Any]:
+    """An agent's settings with a variant's changes laid over them; nested
+    mappings (headers, parameters) are merged key by key."""
+    merged = {k: v for k, v in block.items() if k != "variants"}
+    for key, value in changes.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _with_variant(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
 
 
 def _expand_env(value: Any) -> Any:
@@ -521,11 +545,20 @@ class CallableTarget:
 
 
 def build_agent(name: str, config: Optional[Dict[str, Any]]) -> AgentTarget:
-    """The named agent from ``datasets.agents``. Raises KeyError if unknown."""
+    """The named agent from ``datasets.agents``, or ``name@variant`` for one
+    of its variants (the agent's settings with the variant's changes). Raises
+    KeyError if unknown."""
     agents = agents_config(config)
-    if name not in agents:
-        raise KeyError(f"Unknown agent '{name}'. Configured: {sorted(agents) or 'none'}")
-    return AgentTarget(name, agents[name])
+    base, _, variant = name.partition("@")
+    if base not in agents:
+        raise KeyError(f"Unknown agent '{base}'. Configured: {sorted(agents) or 'none'}")
+    if not variant:
+        return AgentTarget(name, agents[base])
+    variants = agents[base].get("variants") or {}
+    if variant not in variants:
+        raise KeyError(f"Agent '{base}' has no variant '{variant}'. "
+                       f"Variants: {sorted(variants) or 'none'}")
+    return AgentTarget(name, _with_variant(agents[base], variants[variant]))
 
 
 # ----- running ----------------------------------------------------------------

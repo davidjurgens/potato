@@ -10815,6 +10815,40 @@
         "x-potato-requires-config": "datasets.enabled: true"
       }
     },
+    "/datasets/api/experiments/{experiment_id}/counterfactual": {
+      "post": {
+        "operationId": "post_datasets_api_counterfactual",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Run an agent experiment's sessions again with one change, tools and",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
     "/datasets/api/experiments/{experiment_id}/export_rewards": {
       "get": {
         "operationId": "get_datasets_api_export_rewards",

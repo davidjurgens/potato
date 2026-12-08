@@ -92,6 +92,8 @@ def settings_problem(name: str, block: Any) -> Optional[str]:
                 return f"{where}: on_miss must be fail or passthrough"
             if spec.get("on_miss") == "passthrough" and not spec.get("url"):
                 return f"{where}: on_miss: passthrough needs a url"
+            if spec.get("match", "any") not in ("any", "example"):
+                return f"{where}: match must be any or example"
         if mode == "passthrough" and not spec.get("url"):
             return f"{where}: a passthrough tool needs a url"
     faults = block.get("faults")
@@ -485,8 +487,11 @@ class ToolSimulation:
             key = key or self.replay_key(arguments)
             # The same example's recording first: a stateful tool answers the
             # same arguments differently for different examples.
-            recorded = (self._replays[tool].get((session.example_id, key))
-                        or self._replays[tool].get(("", key)))
+            # match: example keeps to it: another example's answer to a
+            # stateful tool would be a wrong answer presented as recorded.
+            recorded = self._replays[tool].get((session.example_id, key))
+            if not recorded and spec.get("match", "any") == "any":
+                recorded = self._replays[tool].get(("", key))
             if recorded:
                 # The Nth identical call gets the Nth recorded answer (the last one after that).
                 return recorded[min(same, len(recorded) - 1)]

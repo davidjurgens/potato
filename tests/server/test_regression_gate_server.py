@@ -13,7 +13,9 @@ KEY = "gate-admin-key"
 @pytest.fixture(scope="module")
 def server():
     schemes = [{"annotation_type": "radio", "name": "ok", "description": "ok?", "labels": ["yes", "no"]}]
-    with TestConfigManager("gate_server", schemes, additional_config={"datasets": {"enabled": True}},
+    from tests.unit.test_counterfactual import AGENTS
+    with TestConfigManager("gate_server", schemes,
+                           additional_config={"datasets": {"enabled": True, "agents": AGENTS}},
                            admin_api_key=KEY) as cfg:
         srv = FlaskTestServer(port=find_free_port(preferred_port=9412), config_file=cfg.config_path)
         if not srv.start():
@@ -25,6 +27,12 @@ def server():
             mgr.experiments.save(Experiment(id=eid, dataset_name="d", dataset_version="v1", results=[
                 ExperimentResult(example_id=f"e{i}", scores={"correct": 0.0 if i < failing else 1.0})
                 for i in range(30)]))
+        from tests.unit.test_counterfactual import baseline
+        mgr.store.create_dataset("orders")
+        from potato.eval_datasets.models import Example
+        mgr.store.add_examples("orders", [Example(id=f"q{i}", inputs={"message": f"order {i}?"})
+                                          for i in range(25)])
+        baseline(mgr).id  # saved as exp-0001
         yield srv
         srv.stop()
 
@@ -62,3 +70,38 @@ def test_the_gate_needs_the_admin_key(server):
     r = requests.get(f"{server.base_url}/datasets/api/experiments/gate-cand/gate",
                      params={"baseline": "gate-base"})
     assert r.status_code in (401, 403)
+
+
+def test_a_counterfactual_over_http(server):
+    """The baseline here has no agent: the route says so rather than running."""
+    r = requests.post(f"{server.base_url}/datasets/api/experiments/gate-base/counterfactual",
+                      json={"agent": "bot"}, headers={"X-API-Key": KEY})
+    assert r.status_code in (400, 404)
+    for body, status in (([], 400), ({}, 400), ({"agent": "bot"}, 404)):
+        r = requests.post(f"{server.base_url}/datasets/api/experiments/nope/counterfactual",
+                          json=body, headers={"X-API-Key": KEY})
+        assert r.status_code == status, (body, r.text)
+    r = requests.post(f"{server.base_url}/datasets/api/experiments/gate-base/counterfactual",
+                      json={"agent": "bot"})
+    assert r.status_code in (401, 403)
+
+
+def test_a_counterfactual_run_over_http_reports_the_regression(server):
+    import time
+    r = requests.post(f"{server.base_url}/datasets/api/experiments/exp-0001/counterfactual",
+                      json={"agent": "bot@hasty", "name": "without the lookup"},
+                      headers={"X-API-Key": KEY})
+    assert r.status_code == 202, r.text
+    job = r.json()["job"]
+    for _ in range(300):
+        state = requests.get(f"{server.base_url}/datasets/api/experiments/jobs/{job['id']}",
+                             headers={"X-API-Key": KEY}).json()
+        if state["status"] != "running":
+            break
+        time.sleep(0.02)
+    exp = get(server, job["experiment_id"]).json()
+    cf = exp["metadata"]["counterfactual"]
+    assert cf["agent"] == "bot@hasty" and cf["comparison"]["regressions"] == ["contains"]
+    bad = requests.post(f"{server.base_url}/datasets/api/experiments/exp-0001/counterfactual",
+                        json={"agent": "bot@nope"}, headers={"X-API-Key": KEY})
+    assert bad.status_code == 404 and "no variant" in bad.json()["error"]

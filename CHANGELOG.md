@@ -97,6 +97,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   withstood ones go to annotators (`redteam_verdict` scheme), and the report
   gives judge-human agreement per plugin, with the grader's false positives
   and negatives. Example: `examples/agent-traces/redteam-review`.
+- Counterfactual replay: `POST /datasets/api/experiments/<id>/counterfactual`
+  runs an agent experiment's sessions again with one change (another agent,
+  or a variant, `name@variant`, declared under the agent), with the tools
+  answering from the baseline's recording and the user saying what it said,
+  and stores the regression-gate comparison with the run.
 - Judge panels and long conversations for the judge presets: `panel`
   (named in `evaluators.judge_panels`), `epochs` and `consolidate`
   (majority, any, all) keep every vote; `long_transcripts: chunk` judges a

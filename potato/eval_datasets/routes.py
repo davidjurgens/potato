@@ -91,9 +91,19 @@ def admin():
     experiments = mgr.experiments.list()
     from potato.experiments.agents import agents_config
     # Names, types and versions only: where an agent lives stays server-side.
-    agents = [{"name": name, "type": str(block.get("type", "")),
-               "version": str(block.get("version") or "")}
-              for name, block in agents_config(mgr.config).items() if isinstance(block, dict)]
+    from potato.experiments.agents import _with_variant
+    agents = []
+    for name, block in agents_config(mgr.config).items():
+        if not isinstance(block, dict):
+            continue
+        agents.append({"name": name, "type": str(block.get("type", "")),
+                       "version": str(block.get("version") or "")})
+        # Each variant runs as name@variant.
+        for variant, changes in (block.get("variants") or {}).items():
+            if isinstance(changes, dict):
+                merged = _with_variant(block, changes)
+                agents.append({"name": f"{name}@{variant}", "type": str(merged.get("type", "")),
+                               "version": str(merged.get("version") or "")})
     return render_template(
         "admin/datasets.html",
         datasets=datasets,
@@ -717,6 +727,37 @@ def api_get_experiment(experiment_id):
     if exp is None:
         return jsonify({"error": "not found"}), 404
     return jsonify(exp.to_dict())
+
+
+@datasets_bp.route("/api/experiments/<experiment_id>/counterfactual", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_counterfactual(experiment_id):
+    """Run an agent experiment's sessions again with one change, tools and
+    user replayed, and compare with it. Body: ``agent`` (a configured agent,
+    or ``name@variant``), ``user`` (replay or simulate), ``evaluators``
+    (default the baseline's), ``name``, ``alpha``, ``min_pairs``."""
+    from potato.experiments.counterfactual import start
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "the request body must be an object"}), 400
+    agent = body.get("agent")
+    if not isinstance(agent, str) or not agent:
+        return jsonify({"error": "agent must name a configured agent (or name@variant)"}), 400
+    evaluators = body.get("evaluators")
+    if evaluators is not None and not (isinstance(evaluators, list)
+                                       and all(isinstance(e, dict) and e.get("name") for e in evaluators)):
+        return jsonify({"error": "evaluators must be a list of {name, params}"}), 400
+    try:
+        job = start(get_datasets_manager(), experiment_id, agent,
+                    user=str(body.get("user", "replay")), evaluators=evaluators,
+                    name=str(body.get("name") or ""), alpha=float(body.get("alpha", 0.05)),
+                    min_pairs=int(body.get("min_pairs", 20)))
+    except KeyError as exc:
+        return jsonify({"error": str(exc.args[0]) if exc.args else str(exc)}), 404
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"job": job}), 202
 
 
 @datasets_bp.route("/api/experiments/<experiment_id>/gate", methods=["GET"])
