@@ -27,7 +27,6 @@ import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, TypeVar
-from urllib.parse import urlparse
 
 from ..model.records import ModelCall, SourceVersion, canonical_json, content_hash
 from ..governance.redact import redact
@@ -64,6 +63,8 @@ class SpendTally:
     cost_usd: Optional[float] = None
     any_estimated: bool = False
     endpoint_type: str = ""
+    #: Every call in the tally went to a server the study runs.
+    local: bool = False
 
 
 def _is_transient(exc: Exception) -> bool:
@@ -84,32 +85,16 @@ def _is_transient(exc: Exception) -> bool:
     return False
 
 
-#: Endpoint types that send the prompt to a third-party service even though
-#: the price table does not charge for them.
-HOSTED_ENDPOINT_TYPES = frozenset({"huggingface"})
-
-
-def _is_local(endpoint_type: str, base_url: Optional[str]) -> bool:
-    """Whether the request stays with servers the study runs itself.
-
-    Self-hosted endpoint types (vLLM, Ollama, in-process models) count as
-    local wherever they run: redaction is for text sent to a third-party API.
-    Any endpoint reached on this machine (a tunnel to a self-hosted server)
-    is local too.
+def _is_local(endpoint_type: str, base_url: Optional[str],
+              model: Optional[str] = None) -> bool:
+    """Whether the prompt stays with servers the study runs itself, for PII
+    redaction: see ``cost.prompt_stays_local``. Self-hosted endpoint types
+    (vLLM, Ollama, in-process models) count wherever they run; anything else
+    only on this machine, and not when it is a proxy to a priced API.
+    Pricing uses the looser ``cost.is_self_hosted``.
     """
-    from potato.ai.cost import LOCAL_ENDPOINTS
-    kind = (endpoint_type or "").lower()
-    # "huggingface" is in LOCAL_ENDPOINTS for pricing, but the endpoint is the
-    # hosted Inference API: a prompt sent to it leaves the study. It ignores
-    # base_url, so a local-looking one (copied from a vLLM block) changes nothing.
-    if kind in HOSTED_ENDPOINT_TYPES:
-        return False
-    if kind in LOCAL_ENDPOINTS:
-        return True
-    if base_url:
-        host = (urlparse(base_url).hostname or "").lower()
-        return host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost")
-    return False
+    from potato.ai.cost import prompt_stays_local
+    return prompt_stays_local(endpoint_type, base_url, model)
 
 
 _SEMAPHORES: Dict[str, threading.BoundedSemaphore] = {}
@@ -199,7 +184,7 @@ class RunContext:
         endpoint_type = sv.endpoint_type
         model = sv.model
         redaction = None
-        if self._feature("pii_redaction") and not _is_local(endpoint_type, base_url):
+        if self._feature("pii_redaction") and not _is_local(endpoint_type, base_url, model):
             cats = (self.engine_cfg.redaction or {}).get("categories")
             prompt, redaction = redact(prompt, cats)
 
@@ -219,8 +204,9 @@ class RunContext:
                     cache_hit=True, redaction=redaction))
                 return CallResult(reply=reply, call_id=call_id, cache_hit=True)
 
-        projected = self._projected_cost(prompt, model, endpoint_type, max_output_tokens)
-        self._reserve(projected)
+        projected = self._projected_cost(prompt, model, endpoint_type, max_output_tokens,
+                                         base_url)
+        self._reserve(projected, model)
 
         sem = endpoint_semaphore(f"{endpoint_type}|{base_url or model}",
                                  concurrency or self.default_concurrency)
@@ -284,7 +270,9 @@ class RunContext:
             cost_usd=cost_usd, estimated=estimated, cache_hit=False,
             redaction=redaction, error=error,
             payload_ref=self._capture(prompt, reply, input_hash)))
-        self._add_tally(model, endpoint_type, tin, tout, cost_usd, estimated)
+        from potato.ai.cost import is_self_hosted
+        self._add_tally(model, endpoint_type, tin, tout, cost_usd, estimated,
+                        is_self_hosted(endpoint_type, base_url, model) and cost_usd == 0)
         return call_id
 
     # === Cost and budget ===================================================
@@ -292,21 +280,21 @@ class RunContext:
     def _price_overrides(self):
         return (self.app_config.get("ai_budget") or {}).get("prices")
 
-    def _projected_cost(self, prompt, model, endpoint_type, max_out) -> Optional[float]:
+    def _projected_cost(self, prompt, model, endpoint_type, max_out,
+                        base_url: Optional[str] = None) -> Optional[float]:
         from potato.ai import cost
         est = cost.estimate([prompt], model=model, endpoint_type=endpoint_type,
                             max_output_tokens=max_out,
-                            price_overrides=self._price_overrides())
+                            price_overrides=self._price_overrides(), base_url=base_url)
         return est.cost_usd
 
     def _actual_cost(self, prompt, model, endpoint_type, max_out, usage, failed,
                      base_url: Optional[str] = None):
         from potato.ai import cost
-        prices = cost.price_for(model, endpoint_type, self._price_overrides())
-        if prices is None and _is_local(endpoint_type, base_url):
-            # A server on this machine (or a tunnel to one the study runs)
-            # costs nothing per call; "unpriced" would read as a missing price.
-            prices = (0.0, 0.0)
+        # price_for prices a server on this machine (or a tunnel to one the
+        # study runs) at zero when no row matches, so it agrees with the
+        # projection the budget was reserved against.
+        prices = cost.price_for(model, endpoint_type, self._price_overrides(), base_url)
         if usage and (usage.get("input_tokens") is not None
                       or usage.get("output_tokens") is not None):
             tin = int(usage.get("input_tokens") or 0)
@@ -324,10 +312,19 @@ class RunContext:
             return None
         return self.engine_cfg.budgets.get("model_usd")
 
-    def _reserve(self, projected: Optional[float]) -> None:
+    def _reserve(self, projected: Optional[float], model: str = "") -> None:
         limit = self._budget_limit()
-        if limit is None or projected is None:
+        if limit is None:
             return
+        if projected is None:
+            # A budget that cannot price the call cannot hold it either. As
+            # with ai_budget.cap_usd: refuse, and say how to give it a price.
+            raise BudgetExhausted(
+                f"budgets.model_usd is set, and {model or 'this model'!r} has no "
+                f"price on record, so the call cannot be checked against the "
+                f"budget. Nothing was sent. Give it a price under "
+                f"ai_budget.prices (USD per million input and output tokens; "
+                f"[0, 0] for a model you host yourself).")
         with self._budget_lock:
             b = self.store.get_budget("model_usd")
             spent = b.spent if b else 0.0
@@ -353,9 +350,12 @@ class RunContext:
         if delta:
             self.store.add_spend("model_usd", delta)
 
-    def _add_tally(self, model, endpoint_type, tin, tout, cost_usd, estimated):
+    def _add_tally(self, model, endpoint_type, tin, tout, cost_usd, estimated,
+                   local: bool = False):
         with self._tally_lock:
+            fresh = model not in self._tally
             t = self._tally.setdefault(model, SpendTally(endpoint_type=endpoint_type))
+            t.local = local if fresh else (t.local and local)
             t.n_calls += 1
             t.input_tokens += tin or 0
             t.output_tokens += tout or 0
@@ -373,7 +373,7 @@ class RunContext:
         with self._tally_lock:
             tally, self._tally = self._tally, {}
         for model, t in tally.items():
-            local = (t.endpoint_type or "").lower() in cost.LOCAL_ENDPOINTS
+            local = t.local
             cost.record_spend(self.app_config, action, cost.CostEstimate(
                 n_items=n_items, input_tokens=t.input_tokens,
                 output_tokens=t.output_tokens, model=model,

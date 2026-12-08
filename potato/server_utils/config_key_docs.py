@@ -3979,7 +3979,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="object", category=AI,
     ),
     "labeling_engine.budgets.model_usd": _D(
-        "Most the engine may spend on model calls, in US dollars",
+        "Most the engine may spend on model calls, in US dollars. A call to a "
+        "model with no price is refused while this is set; ai_budget.prices "
+        "gives it one",
         type="number", category=AI,
     ),
     "labeling_engine.budgets.human_usd": _D(
@@ -4673,9 +4675,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "ai_budget.cap_usd": _D(
         "Dollar ceiling for this project's AI spend. A run projected to cross "
         "it is refused BEFORE it starts rather than halted partway, so it does "
-        "not leave a part-labelled dataset and a bill for it. Binds only a "
-        "model Potato can price: an unpriced model logs a warning and runs, "
-        "because a dollar ceiling has no dollar figure to compare against",
+        "not leave a part-labelled dataset and a bill for it. A run whose model "
+        "has no price is refused too, since it cannot be checked against the "
+        "ceiling; ai_budget.prices gives it one ([0, 0] for a model you host "
+        "yourself)",
         type="number", category=AI, example=25.0,
     ),
     "ai_budget.prices": _D(
@@ -4683,8 +4686,8 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "{model_substring: [input, output]}. Merged over the built-in table "
         "and matched by the same longest-substring rule, so a family name or "
         "one dated snapshot both work. A table shipped in a release is stale "
-        "the moment a vendor ships a model, and an unpriced model means "
-        "cap_usd does not bind; this prices one without waiting for a release",
+        "the moment a vendor ships a model, and cap_usd refuses a model with "
+        "no price; this prices one without waiting for a release",
         type="object", category=AI, see_also=("ai_budget.cap_usd",),
     ),
     "calibration": _D(

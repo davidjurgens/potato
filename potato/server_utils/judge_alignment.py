@@ -421,6 +421,7 @@ def estimate_batch_cost(cfg: Dict[str, Any], texts: List[str],
         # A model newer than this release has no row, so without this the cap
         # would not bind at all for the studies most likely to be expensive.
         price_overrides=(cfg.get("ai_budget") or {}).get("prices"),
+        base_url=ai_config.get("base_url") or ai_config.get("api_base"),
     )
 
 

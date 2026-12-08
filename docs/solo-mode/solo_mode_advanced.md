@@ -458,7 +458,7 @@ ai_budget:
 
 The estimate counts one labeling call per item plus the uncertainty estimator's calls: one more for `direct_confidence`, `direct_uncertainty` and `token_entropy`, and `num_samples` more for `sampling_diversity`. It counts output at `max_tokens`, so it is a ceiling rather than a quote. Labeling functions cost nothing, but the estimate does not know in advance which items they will catch.
 
-Prices come from Potato's price table or from `ai_budget.prices`. A model with no price on record reports tokens and no dollar figure, and it never blocks a run, because there is no dollar figure to compare with the cap. Self-hosted endpoints (`vllm`, `ollama`, `huggingface`, `laya`) are priced at zero.
+Prices come from Potato's price table or from `ai_budget.prices`. A model with no price on record reports tokens and no dollar figure. With `cap_usd` set, labeling with it is refused until `ai_budget.prices` gives it a price (`[0, 0]` for a model you host yourself). Self-hosted endpoints (`vllm`, `ollama`, `laya`, and `systemone` on your own server) are priced at zero; `huggingface` and hosted Jev bill per use, so they have no built-in price. See [AI costs](../ai-intelligence/ai_costs.md#self-hosted-models).
 
 The dashboard's **AI Spend** card shows the running total, the cap, the tokens used and the estimate for what is left. `GET /solo/api/spend` returns the same.
 

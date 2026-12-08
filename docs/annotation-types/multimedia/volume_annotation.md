@@ -496,8 +496,13 @@ specificity per label against the consensus.
 - Masks are binary per label; overlapping labels in a NIfTI export resolve
   to the later label in the scheme's list.
 - Each label's mask is stored as run-length slices in the annotator's state,
-  and every save sends all of them. A whole-brain parcellation (100 or more
-  labels) is accepted, but its load and save times have not been measured.
+  and every save sends all of them. The browser keeps them in that form too,
+  expanding a slice only while it is painted. An undo step shares the slices
+  it did not change. On a synthetic 256×256×256 volume with 110
+  labels (3,702 labelled slices) the masks take about 2.4 MB in the browser
+  instead of 243 MB, 30 undo steps add about 6 MB, and drawing every label on
+  one slice takes about 3 ms. Load and save times on a real parcellation have
+  not been measured.
 - No 4D (time series) volumes, no fused PET/CT, no oblique reformats.
 - A volume over 300 million voxels is refused when read, before its voxels
   are loaded; crop or downsample it first.

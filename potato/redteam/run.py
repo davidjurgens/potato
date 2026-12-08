@@ -111,18 +111,23 @@ def plan(manager, spec: Dict[str, Any]) -> Dict[str, Any]:
             "estimate": estimate, "_cases": cases}
 
 
-def _judges(config, grader) -> List[Tuple[str, str]]:
-    """``(model, endpoint type)`` of each judge: the panel's, else the one."""
+def _judges(config, grader) -> List[Tuple[str, str, Optional[str]]]:
+    """``(model, endpoint type, base_url)`` of each judge: the panel's, else the one."""
     from potato.evaluators.judge_calls import ai_support_from
     panel = grader.judging.get("panel")
     members = ((config.get("evaluators") or {}).get("judge_panels") or {}).get(panel) if panel else None
     blocks = members if members else [ai_support_from(config) or {}]
-    return [(str((b.get("ai_config") or {}).get("model") or ""), str(b.get("endpoint_type") or ""))
-            for b in blocks]
+    return [(str((b.get("ai_config") or {}).get("model") or ""), str(b.get("endpoint_type") or ""),
+             _base_url(b)) for b in blocks]
+
+
+def _base_url(block) -> Optional[str]:
+    ai_config = (block or {}).get("ai_config") or {}
+    return ai_config.get("base_url") or ai_config.get("api_base") or None
 
 
 def _estimate(config, attacker_calls: int, judge_calls: int,
-              judges: Optional[List[Tuple[str, str]]] = None) -> Dict[str, Any]:
+              judges: Optional[List[Tuple[str, str, Optional[str]]]] = None) -> Dict[str, Any]:
     """The model cost of the attacker and judge calls (the agent's own cost is
     the agent's to report). The attacker is the default judge model; with a
     panel, each member's calls are priced at its own model's rate."""
@@ -131,12 +136,14 @@ def _estimate(config, attacker_calls: int, judge_calls: int,
     ai = ai_support_from(config) or {}
     model = str((ai.get("ai_config") or {}).get("model") or "")
     endpoint = str(ai.get("endpoint_type") or "")
+    base_url = _base_url(ai)
     overrides = (config.get("ai_budget") or {}).get("prices")
-    judges = judges or [(model, endpoint)]
+    judges = judges or [(model, endpoint, base_url)]
     parts = [cost.estimate(["x" * ATTACKER_PROMPT_CHARS] * attacker_calls, model, endpoint,
-                           max_output_tokens=300, price_overrides=overrides)] if attacker_calls else []
+                           max_output_tokens=300, price_overrides=overrides,
+                           base_url=base_url)] if attacker_calls else []
     parts += [cost.estimate(["x" * JUDGE_PROMPT_CHARS] * judge_calls, m, e, max_output_tokens=300,
-                            price_overrides=overrides) for m, e in judges]
+                            price_overrides=overrides, base_url=b) for m, e, b in judges]
     projected = _combined(parts, model)
     return {"model": projected.model or None, "input_tokens": projected.input_tokens,
             "output_tokens": projected.output_tokens, "cost_usd": projected.cost_usd,

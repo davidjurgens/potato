@@ -155,9 +155,110 @@ PRICE_TABLE: Dict[str, tuple] = {
 
 #: Endpoint types that run on hardware you already pay for. Zero is the right
 #: marginal price, not a missing one, so these are priced rather than unknown.
-LOCAL_ENDPOINTS = frozenset({"vllm", "ollama", "huggingface", "yolo", "sam",
+#: Not "huggingface": that endpoint is Hugging Face's hosted inference, billed
+#: per use, and it ignores base_url, so it cannot be pointed at your own server.
+LOCAL_ENDPOINTS = frozenset({"vllm", "ollama", "yolo", "sam",
                              "sam2", "sam3", "laya", "trained", "fixture",
                              "static", "jury"})
+
+#: Hosted services whose endpoint ignores base_url: never self-hosted, whatever
+#: the config's base_url says.
+HOSTED_ENDPOINT_TYPES = frozenset({"huggingface"})
+
+#: ``systemone`` is an API, not a host. OpenJev behind vLLM and laya-serve
+#: speak it on a server the study runs; so does hosted Jev (TypeSafe AI),
+#: which bills per call. It counts as self-hosted unless the base_url is
+#: TypeSafe's or the model is one of hosted Jev's (``jev-latest``,
+#: ``jev-1.13.0``). OpenJev's names (``openjev``, ``wev-8b``) do not match.
+DECISION_API_ENDPOINTS = frozenset({"systemone"})
+_HOSTED_DECISION_HOSTS = ("typesafe.ai",)
+_HOSTED_DECISION_MODEL = re.compile(r"^jev(?:[-_.]|$)", re.IGNORECASE)
+_LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def _host(base_url: Optional[str]) -> str:
+    """The host of ``base_url``, lower case, without a trailing dot
+    (``typesafe.ai.`` is typesafe.ai). A URL written without a scheme
+    (``localhost:8000``) is read as one with ``//`` in front."""
+    from urllib.parse import urlparse
+    url = (base_url or "").strip()
+    if url and "://" not in url:
+        url = "//" + url
+    try:
+        return (urlparse(url).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return ""
+
+
+def _is_loopback(base_url: Optional[str]) -> bool:
+    host = _host(base_url)
+    return host in _LOOPBACK_HOSTS or host.endswith(".localhost")
+
+
+def _is_free_type(endpoint_type: str, base_url: Optional[str] = None,
+                  model: Optional[str] = None) -> bool:
+    """Free because of what the endpoint type is (and, for ``systemone``,
+    where it points), before any price row is consulted."""
+    kind = (endpoint_type or "").lower()
+    if kind in LOCAL_ENDPOINTS:
+        return True
+    if kind in DECISION_API_ENDPOINTS:
+        host = _host(base_url)
+        if not host:
+            return False   # cannot tell OpenJev from hosted Jev
+        if any(host == h or host.endswith("." + h) for h in _HOSTED_DECISION_HOSTS):
+            return False
+        if _HOSTED_DECISION_MODEL.match((model or "").strip()):
+            return False
+        return True
+    return False
+
+
+def prompt_stays_local(endpoint_type: str, base_url: Optional[str] = None,
+                       model: Optional[str] = None,
+                       overrides: Optional[Dict[str, Any]] = None) -> bool:
+    """Whether a prompt stays on servers the study runs, for PII redaction.
+
+    Stricter than `is_self_hosted`, which is about money: ``systemone`` on a
+    remote host that is not TypeSafe is priced at zero, but the prompt still
+    leaves this machine, and Potato cannot tell who runs that host. So:
+    self-hosted endpoint types count wherever they run; any other type
+    counts only on this machine (``localhost``) and only when no price row
+    matches the model, since ``gpt-4o`` on localhost is a proxy to OpenAI;
+    a hosted Jev model on localhost is a proxy to hosted Jev.
+    """
+    kind = (endpoint_type or "").lower()
+    if kind in HOSTED_ENDPOINT_TYPES:
+        return False
+    if kind in LOCAL_ENDPOINTS:
+        return True
+    if not _is_loopback(base_url):
+        return False
+    if kind in DECISION_API_ENDPOINTS:
+        return _is_free_type(kind, base_url, model)
+    return _price_match(model or "", "", overrides) is None
+
+
+def is_self_hosted(endpoint_type: str, base_url: Optional[str] = None,
+                   model: Optional[str] = None) -> bool:
+    """Whether calls cost nothing per call because the study runs the server
+    (pricing; redaction uses the stricter `prompt_stays_local`).
+
+    Self-hosted endpoint types count wherever they run; ``systemone`` counts
+    unless it points at hosted Jev; any other type counts when its base_url
+    is on this machine (a tunnel to a self-hosted server). A hosted service
+    that ignores base_url never counts.
+    """
+    kind = (endpoint_type or "").lower()
+    if kind in HOSTED_ENDPOINT_TYPES:
+        return False
+    if kind in DECISION_API_ENDPOINTS:
+        # Already decided by host and model; a hosted Jev model behind a
+        # localhost proxy is still hosted Jev.
+        return _is_free_type(kind, base_url, model)
+    if _is_free_type(kind, base_url, model):
+        return True
+    return _is_loopback(base_url)
 
 #: Characters per token. A rule of thumb, and stated as one: real tokenizers
 #: vary by 20-30% and by language, so this is for deciding "is this run
@@ -259,7 +360,8 @@ _SNAPSHOT_HEAD = re.compile(r"^(?:20\d{2}|20\d{6})$")
 
 
 def _price_match(model: str, endpoint_type: str = "",
-                 overrides: Optional[Dict[str, Any]] = None) -> Optional[tuple]:
+                 overrides: Optional[Dict[str, Any]] = None,
+                 base_url: Optional[str] = None) -> Optional[tuple]:
     """``(matched_prefix, prices)`` or None. The prefix is what makes an
     inexact match reportable.
 
@@ -271,7 +373,7 @@ def _price_match(model: str, endpoint_type: str = "",
     longest-substring rule, so naming a whole family or one dated snapshot both
     work.
     """
-    if (endpoint_type or "").lower() in LOCAL_ENDPOINTS:
+    if _is_free_type(endpoint_type, base_url, model):
         return ("", (0.0, 0.0))
 
     table = PRICE_TABLE
@@ -284,11 +386,18 @@ def _price_match(model: str, endpoint_type: str = "",
     for prefix, prices in table.items():
         if prefix in name and (best is None or len(prefix) > len(best[0])):
             best = (prefix, prices)
+    if (best is None and (endpoint_type or "").lower() not in
+            HOSTED_ENDPOINT_TYPES | DECISION_API_ENDPOINTS and _is_loopback(base_url)):
+        # A server on this machine (or a tunnel to one the study runs) costs
+        # nothing per call. Only when no row matched: a proxy on localhost in
+        # front of a paid API still carries that API's model name and price.
+        return ("", (0.0, 0.0))
     return best
 
 
 def price_for(model: str, endpoint_type: str = "",
-              overrides: Optional[Dict[str, Any]] = None) -> Optional[tuple]:
+              overrides: Optional[Dict[str, Any]] = None,
+              base_url: Optional[str] = None) -> Optional[tuple]:
     """
     ``(input, output)`` USD per million tokens, or None if unknown.
 
@@ -301,12 +410,13 @@ def price_for(model: str, endpoint_type: str = "",
     for "gpt-4o-mini" and commits it for "gpt-4.1-nano", which inherits its
     parent's row. `price_matched_exactly` is how a caller finds out.
     """
-    match = _price_match(model, endpoint_type, overrides)
+    match = _price_match(model, endpoint_type, overrides, base_url)
     return match[1] if match else None
 
 
 def price_matched_exactly(model: str, endpoint_type: str = "",
-                          overrides: Optional[Dict[str, Any]] = None) -> bool:
+                          overrides: Optional[Dict[str, Any]] = None,
+                          base_url: Optional[str] = None) -> bool:
     """Did this model get its OWN price, or its family's?
 
     True when the model is not priced by prefix at all (local, or absent from
@@ -325,7 +435,7 @@ def price_matched_exactly(model: str, endpoint_type: str = "",
     were affordable. The second is the one that makes someone believe the
     feature is broken.
     """
-    match = _price_match(model, endpoint_type, overrides)
+    match = _price_match(model, endpoint_type, overrides, base_url)
     if match is None or not match[0]:
         return True
     prefix = match[0]
@@ -355,7 +465,8 @@ def estimate_tokens(texts: Sequence[str], prompt_overhead_chars: int = 0,
 def estimate(texts: Sequence[str], model: str, endpoint_type: str = "",
              prompt_overhead_chars: int = 0, max_output_tokens: int = 100,
              calls_per_item: int = 1,
-             price_overrides: Optional[Dict[str, Any]] = None) -> CostEstimate:
+             price_overrides: Optional[Dict[str, Any]] = None,
+             base_url: Optional[str] = None) -> CostEstimate:
     """
     Project the cost of running a model over ``texts``.
 
@@ -367,13 +478,16 @@ def estimate(texts: Sequence[str], model: str, endpoint_type: str = "",
         price_overrides: `ai_budget.prices` from the config. Lets a study price
             a model this release has never heard of, instead of running
             uncapped or against a neighbour's rate.
+        base_url: The endpoint's server. It decides whether a ``systemone``
+            endpoint is OpenJev on your own server or hosted Jev, and prices
+            an unlisted model on this machine at zero.
     """
     input_tokens, output_tokens = estimate_tokens(
         texts, prompt_overhead_chars, max_output_tokens)
     input_tokens *= max(1, calls_per_item)
     output_tokens *= max(1, calls_per_item)
 
-    prices = price_for(model, endpoint_type, price_overrides)
+    prices = price_for(model, endpoint_type, price_overrides, base_url)
     result = CostEstimate(
         n_items=len(texts), input_tokens=input_tokens,
         output_tokens=output_tokens, model=model,
@@ -386,7 +500,7 @@ def estimate(texts: Sequence[str], model: str, endpoint_type: str = "",
         return result
 
     result.priced = True
-    result.local = (endpoint_type or "").lower() in LOCAL_ENDPOINTS
+    result.local = prices == (0.0, 0.0) and is_self_hosted(endpoint_type, base_url, model)
     # Six decimals, not four. Individual runs are often fractions of a cent,
     # and rounding each one to 4dp before the running total sums them makes
     # the total drift from the invoice by more than the rounding saves in
@@ -418,6 +532,10 @@ class SpendCapExceeded(RuntimeError):
         self.cap = cap
 
 
+class UnpricedUnderCap(SpendCapExceeded):
+    """Raised instead of starting a capped run whose model has no price."""
+
+
 def cap_for(config: Dict[str, Any]) -> Optional[float]:
     """The configured USD ceiling for this project, or None."""
     settings = config.get("ai_budget") or {}
@@ -438,9 +556,13 @@ def check_before_running(config: Dict[str, Any], projected: CostEstimate,
     part-labelled dataset and a bill for it, which is the worst of both --
     refusing up front is the only refusal that actually saves money.
 
-    An unpriced model does not block: the cap is a dollar ceiling and there is
-    no dollar figure to compare it against. Saying so is better than either
-    refusing a run that might be free or waving through one that might not be.
+    An unpriced model is refused too. The cap is a dollar ceiling, and a run
+    with no dollar figure cannot be checked against it; someone who set a cap
+    wants to be stopped, and a log line does not stop anything. The refusal
+    says how to give the model a price (``ai_budget.prices``; ``[0, 0]`` for
+    one you host yourself). A projection that is only partly priced (a red-team
+    panel with one unpriced judge) is refused the same way. An empty run is
+    not refused: there is nothing to spend.
 
     A model priced from its FAMILY rather than its own row does not block
     either, but it does say so. That is the quieter of the two failures: an
@@ -448,17 +570,27 @@ def check_before_running(config: Dict[str, Any], projected: CostEstimate,
     a confident number nobody was told to doubt.
 
     Raises:
-        SpendCapExceeded: When the projection crosses the cap.
+        SpendCapExceeded: When the projection crosses the cap, or has no
+            price to check it with (`UnpricedUnderCap`).
     """
     cap = cap_for(config)
     if cap is None:
         return
-    if projected.cost_usd is None:
+    if projected.total_tokens == 0:
+        return
+    if projected.cost_usd is None or not projected.priced:
         logger.warning(
             "ai_budget.cap_usd is set but %r has no price on record, so this "
-            "run cannot be checked against it. Projected %s tokens.",
-            projected.model, f"{projected.total_tokens:,}")
-        return
+            "run cannot be checked against it and has been refused. Projected "
+            "%s tokens.", projected.model, f"{projected.total_tokens:,}")
+        raise UnpricedUnderCap(
+            f"ai_budget.cap_usd is set, and {projected.model or 'this model'!r} "
+            f"has no price on record, so this run cannot be checked against "
+            f"the cap. Nothing has been run. Give it a price under "
+            f"ai_budget.prices (USD per million input and output tokens, for "
+            f"example [0.15, 0.60]; [0, 0] for a model you host yourself), or "
+            f"remove the cap.",
+            estimate=projected, spent=spent_usd, cap=cap)
     # Read with the same overrides the estimate was priced with. Checking
     # against the bare table would warn that a model has no row while the
     # study's own ai_budget.prices row is the one that priced it -- telling

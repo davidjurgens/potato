@@ -86,13 +86,18 @@ class TestTheCapReadsTheOverride:
 
     def test_an_override_can_make_a_run_cross_the_cap(self):
         """The point of the feature, stated as an outcome rather than a
-        returned number: a model that ran uncapped now refuses."""
+        returned number. Without a price the run is refused for having none
+        (since 2026-12-08); with one it is refused for what it costs, and a
+        cheap one runs."""
         model = "some-vendor-model-v9"
         assert cost.price_for(model) is None
 
         uncapped = cost.estimate(TEXTS, model, "")
         assert uncapped.cost_usd is None
-        cost.check_before_running({"ai_budget": {"cap_usd": 1.00}}, uncapped)
+        with pytest.raises(cost.UnpricedUnderCap):
+            cost.check_before_running({"ai_budget": {"cap_usd": 1.00}}, uncapped)
+        cheap = cost.estimate(TEXTS, model, "", price_overrides={model: [0.01, 0.01]})
+        cost.check_before_running({"ai_budget": {"cap_usd": 1.00}}, cheap)
 
         overrides = {model: [50.00, 200.00]}
         priced = cost.estimate(TEXTS, model, "", price_overrides=overrides)

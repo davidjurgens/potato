@@ -228,19 +228,18 @@ class JudgeClient:
 
     def _is_local(self) -> bool:
         from potato.labeling_engine.runtime.calls import _is_local
-        return _is_local(self.provider, self.base_url)
+        return _is_local(self.provider, self.base_url, self.model)
 
     def _cost(self, usage: Optional[Dict[str, Any]]) -> Optional[float]:
         if not usage or usage.get("input_tokens") is None or usage.get("output_tokens") is None:
             return None
         from potato.ai import cost
-        if self.provider.lower() in cost.LOCAL_ENDPOINTS and not self._is_local():
-            # A hosted service the price table lists as free: not known, not 0.
-            return None
         overrides = (self.config.get("ai_budget") or {}).get("prices")
-        prices = cost.price_for(self.model, self.provider, overrides)
+        # Self-hosted types, systemone off hosted Jev, and unlisted models on
+        # this machine come back as (0, 0); a hosted service with no row, None.
+        prices = cost.price_for(self.model, self.provider, overrides, self.base_url)
         if prices is None:
-            return 0.0 if self._is_local() else None
+            return None
         total = usage["input_tokens"] * prices[0] + usage["output_tokens"] * prices[1]
         if self.provider.lower() == "anthropic":
             # Anthropic reports cached prompt tokens apart from input_tokens:

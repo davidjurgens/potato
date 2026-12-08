@@ -63,6 +63,7 @@ def estimate(texts: Sequence[str], model_config, prompt_chars: int,
         max_output_tokens=0 if decision else int(model_config.max_tokens or 100),
         calls_per_item=calls,
         price_overrides=(app_config.get('ai_budget') or {}).get('prices'),
+        base_url=getattr(model_config, 'base_url', None),
     )
 
 

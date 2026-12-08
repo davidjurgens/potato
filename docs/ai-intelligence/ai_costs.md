@@ -118,9 +118,9 @@ A model absent from the price table reports its token count and
 "Free" and "unknown" are different, and only one is safe to budget against. A
 guessed price would be believed.
 
-An unpriced model does not block a capped run either. The cap is a dollar
-ceiling with no dollar figure to compare against, so Potato logs a warning
-saying so and lets the run proceed.
+Under a cap, an unpriced model is refused. The cap is a dollar ceiling, and
+a run with no dollar figure cannot be checked against it. The refusal says
+`has no price on record` and how to give the model one.
 
 What `ai_budget.cap_usd` does and does not bind:
 
@@ -129,13 +129,18 @@ What `ai_budget.cap_usd` does and does not bind:
 | priced above the cap | refuses before the first call |
 | priced below the cap | runs |
 | a local endpoint (vLLM, Ollama, …) | runs; priced at zero, not unpriced |
-| absent from the price table | runs, with a warning; the cap does not bind |
+| absent from the price table | refuses before the first call, and says how to price it |
 
-The last row is the one to know about, because the models most likely to be
-missing are the newest ones — which is what a study starting today reaches
-for — and the provider meter is running either way. Set `ai_budget.prices`
-for the model, or add it to `PRICE_TABLE` in `potato/ai/cost.py`. The log
-says `has no price on record` either way.
+The last row is the one you are most likely to hit: the models most often
+missing are the newest ones, and a study starting today is likely to use one. Set `ai_budget.prices` for the model (`[0, 0]` for one you host
+yourself), or add it to `PRICE_TABLE` in `potato/ai/cost.py`. Without a cap,
+an unpriced model runs and its spend is reported as unpriced.
+
+A red-team run whose judges are partly priced is refused the same way: the
+cap cannot cover the judge it has no price for. A run with nothing to send is
+never refused.
+
+Before 2026-12-08 an unpriced model logged a warning and ran under a cap.
 
 ### Prices matched from a model's family
 
@@ -161,10 +166,35 @@ Set `ai_budget.prices` to give a model its own price without editing Potato.
 
 ### Self-hosted models
 
-vLLM, Ollama and the local vision models report `cost_usd: 0` and
+vLLM, Ollama, Laya and the local vision models report `cost_usd: 0` and
 `local: true`. The marginal cost of a local call is electricity.
 
 The token count is still reported, since it predicts how long the run takes.
+
+For these endpoints the type alone does not set the price:
+
+| Endpoint | Priced as |
+|---|---|
+| `systemone` on your own server (OpenJev, `laya-serve`) | zero |
+| `systemone` at `typesafe.ai`, or a hosted Jev model (`jev-latest`, `jev-1.13.0`) on any host | unpriced: hosted Jev bills per call |
+| `systemone` with no `base_url` | unpriced: Potato cannot tell which it is |
+| `huggingface` | unpriced: it is Hugging Face's hosted inference, billed per use, and it ignores `base_url` |
+| any other type whose `base_url` is on this machine (`localhost`, `127.0.0.1`), for a model with no price row | zero: a tunnel to a server you run |
+
+A model that has a price row keeps it behind a `localhost` proxy, since a
+proxy in front of a paid API still bills that API's rate.
+
+PII redaction in the labeling engine and the judges uses a stricter rule,
+because a free endpoint can still be someone else's server. A prompt counts as
+staying local only for a self-hosted endpoint type (vLLM, Ollama, Laya, …), or
+for a `base_url` on this machine whose model has no price row. So a
+`systemone` server on another host is priced at zero and its prompts are still
+masked, and so are prompts to `gpt-4o` through a `localhost` proxy, hosted
+Jev and Hugging Face.
+
+Before 2026-12-08 `huggingface` was priced at zero, so a cap never counted
+it, and `systemone` was unpriced except for the labeling engine's calls to
+`localhost`, which it charged at zero after the call.
 
 ### The price table goes stale
 

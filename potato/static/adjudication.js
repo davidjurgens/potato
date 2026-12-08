@@ -16,6 +16,7 @@
     var queue = [];
     var currentItemId = null;
     var currentQueueIndex = -1;
+    var loadSeq = 0;              // the newest loadItem; an older response is dropped
     var itemStartTime = null;
     var currentFilter = 'pending';
     var navHistory = [];
@@ -325,8 +326,15 @@
     function selectQueueItem(index, skipHistory) {
         if (index < 0 || index >= queue.length) return;
 
-        currentQueueIndex = index;
         var item = queue[index];
+        if (!skipHistory && item.instance_id === currentItemId && index === currentQueueIndex) {
+            // The item already open (or opening): reloading it would redraw
+            // the decision form and drop the adjudicator's unsaved edits.
+            markActive(index);
+            if (isNarrow()) setDrawerOpen(false);
+            return;
+        }
+        currentQueueIndex = index;
         currentItemId = item.instance_id;
 
         if (!skipHistory) {
@@ -343,11 +351,16 @@
      * Load full item data from API
      */
     function loadItem(instanceId) {
+        var seq = ++loadSeq;
         fetch('/adjudicate/api/item/' + encodeURIComponent(instanceId))
             .then(function (r) { return r.json(); })
             .then(function (data) {
+                // A newer load started meanwhile: rendering this one would
+                // show the item the adjudicator moved away from.
+                if (seq !== loadSeq) return;
                 if (data.error) {
                     console.error('Error loading item:', data.error);
+                    currentItemId = null;     // so clicking it again retries
                     return;
                 }
                 renderItem(data);
@@ -368,6 +381,7 @@
             })
             .catch(function (err) {
                 console.error('Failed to load item:', err);
+                if (seq === loadSeq) currentItemId = null;   // so clicking it again retries
             });
     }
 

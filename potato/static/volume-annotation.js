@@ -46,6 +46,137 @@
         return out;
     }
 
+    /** Whether stored counts mark any voxel (a run at an odd index). */
+    function rleAny(counts) {
+        if (!counts) return false;
+        for (let n = 1; n < counts.length; n += 2) if (counts[n] > 0) return true;
+        return false;
+    }
+
+    /**
+     * Call ``cb(start, end)`` for each run of set voxels in ``counts``,
+     * clipped to ``size``.
+     */
+    function rleRuns(counts, size, cb) {
+        let pos = 0;
+        for (let n = 0; n < counts.length && pos < size; n++) {
+            const end = Math.min(size, pos + counts[n]);
+            if (n % 2 && end > pos) cb(pos, end);
+            pos = end;
+        }
+    }
+
+    /**
+     * One label's axial slices, kept as the run-length counts they are
+     * stored in. A slice is expanded to a plane only while it is painted,
+     * and folded back by ``compact()`` (each stroke, each save). A
+     * whole-brain parcellation (110 labels on 256^3) is ~0.35 GB as planes
+     * and a few MB as counts.
+     *
+     * Counts are never changed in place, so a copy (``clone()``, used by
+     * undo) shares them: an undo step costs one Map entry per slice, not a
+     * copy of every voxel.
+     *
+     * It reads like the ``Map(k -> plane)`` it replaced: ``get(k)`` returns
+     * a plane (decoded, a copy, unless the slice is being painted),
+     * ``keys()``, ``size`` and iteration yield ``[k, plane]``.
+     */
+    class LabelSlices {
+        constructor(planeSize) {
+            this.planeSize = planeSize;
+            this.counts = new Map();      // k -> counts (read-only arrays)
+            this.planes = new Map();      // k -> Uint8Array being painted
+        }
+
+        static fromStored(slices, planeSize) {
+            const out = new LabelSlices(planeSize);
+            for (const [k, counts] of Object.entries(slices || {})) {
+                if (Array.isArray(counts) && rleAny(counts)) out.counts.set(Number(k), counts);
+            }
+            return out;
+        }
+
+        get size() { return this.counts.size + this.planes.size; }
+
+        has(k) { return this.planes.has(k) || this.counts.has(k); }
+
+        keys() { return [...this.counts.keys(), ...this.planes.keys()][Symbol.iterator](); }
+
+        /** A plane for slice ``k`` (a decoded copy unless it is being painted). */
+        get(k) {
+            const plane = this.planes.get(k);
+            if (plane) return plane;
+            const counts = this.counts.get(k);
+            return counts ? rleDecode(counts, this.planeSize) : undefined;
+        }
+
+        * [Symbol.iterator]() {
+            for (const k of [...this.keys()]) yield [k, this.get(k)];
+        }
+
+        /** The plane to paint slice ``k`` into; null when it is empty and
+         * ``create`` is false (erasing nothing). */
+        plane(k, create) {
+            let plane = this.planes.get(k);
+            if (plane) return plane;
+            const counts = this.counts.get(k);
+            if (!counts && !create) return null;
+            plane = counts ? rleDecode(counts, this.planeSize) : new Uint8Array(this.planeSize);
+            this.counts.delete(k);
+            this.planes.set(k, plane);
+            return plane;
+        }
+
+        /** Fold painted planes back into counts; drop empty slices. */
+        compact() {
+            for (const [k, plane] of this.planes) {
+                const counts = rleEncode(plane);
+                if (counts.length > 1) this.counts.set(k, counts);
+            }
+            this.planes.clear();
+            return this;
+        }
+
+        clone() {
+            this.compact();
+            const out = new LabelSlices(this.planeSize);
+            out.counts = new Map(this.counts);
+            return out;
+        }
+
+        any() {
+            for (const counts of this.counts.values()) if (rleAny(counts)) return true;
+            for (const plane of this.planes.values()) if (plane.some(v => v)) return true;
+            return false;
+        }
+
+        /** Call ``cb(start, end)`` for each run of set voxels of slice ``k``. */
+        runs(k, cb) {
+            const plane = this.planes.get(k);
+            if (plane) {
+                let start = -1;
+                for (let n = 0; n <= plane.length; n++) {
+                    const on = n < plane.length && plane[n];
+                    if (on && start < 0) start = n;
+                    else if (!on && start >= 0) { cb(start, n); start = -1; }
+                }
+                return;
+            }
+            const counts = this.counts.get(k);
+            if (counts) rleRuns(counts, this.planeSize, cb);
+        }
+
+        /** ``{k: counts}`` for the stored answer, slices in order. */
+        toStored() {
+            this.compact();
+            const out = {};
+            for (const k of [...this.counts.keys()].sort((a, b) => a - b)) {
+                out[String(k)] = Array.from(this.counts.get(k));
+            }
+            return out;
+        }
+    }
+
     function hexToRgb(hex) {
         const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
         const n = m ? parseInt(m[1], 16) : 0xe6553a;
@@ -72,7 +203,7 @@
             this.labels = config.labels || [];
             this.label = this.labels.length ? this.labels[0].name : null;
             this.tool = 'navigate';
-            this.masks = {};          // label -> Map(k -> Uint8Array)
+            this.masks = {};          // label -> LabelSlices (axial slice k -> counts)
             this.shapes = [];         // {label, axis, index, type, points: [[i,j,k]...]}
             this.nodes = [];          // skeleton: {id, label, position: [i,j,k], radius, parent}
             this.selectedNode = null; // the node the next skeleton node joins
@@ -317,9 +448,10 @@
             for (const label of shown) {
                 const map = this.masks[label.name];
                 if (!map) continue;
-                for (const [k, slice] of map) {
+                const value = label.value || 1;
+                for (const k of map.keys()) {
                     const base = k * plane;
-                    for (let n = 0; n < plane; n++) if (slice[n]) data[base + n] = label.value || 1;
+                    map.runs(k, (start, end) => data.fill(value, base + start, base + end));
                 }
             }
             const buffer = niftiBytes(data, [this.nI, this.nJ, this.nK], [this.dI, this.dJ, this.dK],
@@ -844,24 +976,27 @@
 
         // -- masks ---------------------------------------------------------
 
+        /** The plane of ``label``'s axial slice ``k`` to paint into (see
+         * LabelSlices); ``compact()`` folds it back. */
         _slice(label, k, create) {
             let map = this.masks[label];
             if (!map) {
                 if (!create) return null;
-                map = this.masks[label] = new Map();
+                map = this.masks[label] = new LabelSlices(this.nI * this.nJ);
             }
-            let plane = map.get(k);
-            if (!plane && create) {
-                plane = new Uint8Array(this.nI * this.nJ);
-                map.set(k, plane);
-            }
-            return plane || null;
+            return map.plane(k, create);
         }
 
+        _compactMasks() {
+            for (const map of Object.values(this.masks)) map.compact();
+        }
+
+        /** An undo step. The slices' counts are shared, not copied: they are
+         * never changed in place, so a step costs one entry per slice. */
         _snapshot() {
             const copy = {};
             for (const [label, map] of Object.entries(this.masks)) {
-                copy[label] = new Map([...map].map(([k, plane]) => [k, plane.slice()]));
+                copy[label] = map.clone();
             }
             this.history.push({masks: copy, shapes: JSON.parse(JSON.stringify(this.shapes)),
                                nodes: JSON.parse(JSON.stringify(this.nodes || []))});
@@ -919,6 +1054,23 @@
             }
         }
 
+        /**
+         * Paint from the last brush position to (col, row). Pointer events
+         * arrive far apart on a fast stroke; painting only at each event
+         * left a row of dots. Steps of half the brush radius, in cells.
+         */
+        _paintTo(view, col, row, erase) {
+            const last = this._lastPaint || [col, row];
+            const radius = Number(this.brushInput ? this.brushInput.value : this.config.brushSize) || 2;
+            const step = Math.max(0.5, radius / 2);
+            const n = Math.min(500, Math.ceil(Math.hypot(col - last[0], row - last[1]) / step));
+            for (let t = 1; t <= n; t++) {
+                this._paint(view, last[0] + (col - last[0]) * t / n, last[1] + (row - last[1]) * t / n, erase);
+            }
+            if (!n) this._paint(view, col, row, erase);
+            this._lastPaint = [col, row];
+        }
+
         _pointerDown(view, event) {
             view.stage.focus();
             const [col, row] = this._eventCell(view, event);
@@ -962,6 +1114,7 @@
                 this._painting = view;
                 view.overlay.setPointerCapture(event.pointerId);
                 this._paint(view, col, row, this.tool === 'eraser');
+                this._lastPaint = [col, row];
                 this._drawOverlay(view);
                 return;
             }
@@ -1009,7 +1162,7 @@
             const [col, row] = this._eventCell(view, event);
             this._readout(view, event);
             if (this._painting === view) {
-                this._paint(view, col, row, this.tool === 'eraser');
+                this._paintTo(view, col, row, this.tool === 'eraser');
                 this._drawOverlay(view);
             } else if (this._box && this._box.view === view) {
                 this._box.end = [col, row];
@@ -1267,25 +1420,44 @@
         /** Mark in ``cell`` (cols x rows, screen order) the voxels of one
          * label's ``map`` on a view's slice. Returns whether any were set. */
         _sliceInto(cell, map, axis, index, cols, rows) {
+            // Walks the runs of set voxels rather than expanding slices: a
+            // coronal or sagittal view reads one line from every axial slice.
             const nI = this.nI, nJ = this.nJ, nK = this.nK;
             let found = false;
             if (axis === 'axial') {
-                const plane = map.get(index);
-                if (!plane) return false;
-                for (let r = 0; r < rows; r++) {
-                    const base = (nJ - 1 - r) * nI;
-                    for (let c = 0; c < cols; c++) {
-                        if (plane[base + nI - 1 - c]) { cell[r * cols + c] = 1; found = true; }
+                if (!map.has(index)) return false;
+                map.runs(index, (start, end) => {
+                    for (let p = start; p < end; p++) {
+                        const j = (p / nI) | 0, i = p - j * nI;
+                        cell[(nJ - 1 - j) * cols + (nI - 1 - i)] = 1;
                     }
-                }
+                    found = true;
+                });
                 return found;
             }
-            for (let r = 0; r < rows; r++) {
-                const plane = map.get(nK - 1 - r);
-                if (!plane) continue;
-                for (let c = 0; c < cols; c++) {
-                    const at = axis === 'coronal' ? index * nI + (nI - 1 - c) : (nJ - 1 - c) * nI + index;
-                    if (plane[at]) { cell[r * cols + c] = 1; found = true; }
+            for (const k of map.keys()) {
+                if (k < 0 || k >= nK) continue;
+                const r = nK - 1 - k;
+                if (axis === 'coronal') {
+                    // Row j = index of the slice: positions [index*nI, index*nI + nI).
+                    const lo = index * nI, hi = lo + nI;
+                    map.runs(k, (start, end) => {
+                        const a = Math.max(start, lo), b = Math.min(end, hi);
+                        for (let p = a; p < b; p++) {
+                            cell[r * cols + (nI - 1 - (p - lo))] = 1;
+                            found = true;
+                        }
+                    });
+                } else {
+                    // Column i = index: positions j*nI + index, one per row j.
+                    map.runs(k, (start, end) => {
+                        let j = Math.ceil((start - index) / nI);
+                        for (let p = j * nI + index; p < end; p += nI, j++) {
+                            if (j < 0 || j >= nJ) continue;
+                            cell[r * cols + (nJ - 1 - j)] = 1;
+                            found = true;
+                        }
+                    });
                 }
             }
             return found;
@@ -1305,10 +1477,7 @@
             this.layers = (layers || []).map(layer => {
                 const maps = {};
                 for (const [label, slices] of Object.entries(layer.masks || {})) {
-                    const map = maps[label] = new Map();
-                    for (const [k, counts] of Object.entries(slices || {})) {
-                        map.set(Number(k), rleDecode(counts, size));
-                    }
+                    maps[label] = LabelSlices.fromStored(slices, size);
                 }
                 return {name: layer.name, color: layer.color, maps};
             });
@@ -1531,23 +1700,23 @@
             const [width, height, count, voxel] = geometry;
             const planes = {};
             if (map) {
-                for (let n = 0; n < count; n++) {
-                    let plane = null;
-                    if (axis === 'axial') {
-                        plane = map.get(n) || null;
-                    } else {
-                        for (let r = 0; r < height; r++) {
-                            for (let c = 0; c < width; c++) {
-                                const [i, j, k] = voxel(n, r, c);
-                                const axial = map.get(k);
-                                if (axial && axial[j * nI + i]) {
-                                    plane = plane || new Uint8Array(width * height);
-                                    plane[r * width + c] = 1;
-                                }
-                            }
+                // Scatter each axial slice's set voxels into the planes along
+                // ``axis`` (the inverse of ``voxel``).
+                const place = {
+                    axial: (i, j, k) => [k, j, i],
+                    coronal: (i, j, k) => [j, k, i],
+                    sagittal: (i, j, k) => [i, k, j],
+                }[axis];
+                for (const k of map.keys()) {
+                    map.runs(k, (start, end) => {
+                        for (let p = start; p < end; p++) {
+                            const j = (p / nI) | 0, i = p - j * nI;
+                            const [n, r, c] = place(i, j, k);
+                            if (n < 0 || n >= count) continue;
+                            const plane = planes[n] || (planes[n] = new Uint8Array(width * height));
+                            plane[r * width + c] = 1;
                         }
-                    }
-                    if (plane && plane.some(v => v)) planes[n] = plane;
+                    });
                 }
             }
             if (Object.keys(planes).length < 2) {
@@ -1591,6 +1760,7 @@
                     }
                 }
             }
+            this._compactMasks();
             this._status(`Filled ${filled.length} ${axis} slice${filled.length === 1 ? '' : 's'} of `
                 + `${this.label}. ` + (gaps.length ? `${gaps.join('; ')}. ` : '') + 'Undo removes them.');
             this._refreshOverlays();
@@ -1651,16 +1821,13 @@
             this._maskVersion++;
             for (const [label, slices] of Object.entries(stored || {})) {
                 if (!this.labels.some(l => l.name === label)) continue;
-                const map = this.masks[label] = new Map();
-                for (const [k, counts] of Object.entries(slices || {})) {
-                    map.set(Number(k), rleDecode(counts, this.nI * this.nJ));
-                }
+                this.masks[label] = LabelSlices.fromStored(slices, this.nI * this.nJ);
             }
         }
 
         _hasAnything() {
             return this.shapes.length > 0 || (this.nodes || []).length > 0
-                || Object.values(this.masks).some(map => [...map.values()].some(p => p.some(v => v)));
+                || Object.values(this.masks).some(map => map.any());
         }
 
         _restoreFromInput() {
@@ -1737,10 +1904,7 @@
         serialize() {
             const masks = {};
             for (const [label, map] of Object.entries(this.masks)) {
-                const slices = {};
-                for (const [k, plane] of [...map].sort((a, b) => a[0] - b[0])) {
-                    if (plane.some(v => v)) slices[String(k)] = rleEncode(plane);
-                }
+                const slices = map.toStored();
                 if (Object.keys(slices).length) masks[label] = slices;
             }
             // spacing: the voxel size in mm, so agreement can report
@@ -1826,7 +1990,7 @@
     }
 
     root.VolumeAnnotationManager = VolumeAnnotationManager;
-    root.VolumeAnnotationRLE = {encode: rleEncode, decode: rleDecode};
+    root.VolumeAnnotationRLE = {encode: rleEncode, decode: rleDecode, LabelSlices};
     root.VolumeAnnotationGrid = {sameGrid};
     root.VolumeAnnotationNifti = {niftiBytes};
     VolumeAnnotationManager.newShapeId = newShapeId;

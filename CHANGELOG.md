@@ -23,6 +23,27 @@ All notable changes to the Potato annotation platform are documented in this fil
   The startup log states the rule in force.
 - **`min_correct` above the number of training questions stops startup.** No
   annotator could pass such a study.
+- **A spend cap refuses a model it cannot price.** With `ai_budget.cap_usd` or
+  the labeling engine's `budgets.model_usd` set, a run whose model has no price
+  on record is refused before the first call; it used to log a warning and run.
+  The message says how to fix it: give the model a price under
+  `ai_budget.prices`, `[0, 0]` for one you host yourself.
+- **`huggingface` is no longer priced at zero.** It is Hugging Face's hosted
+  inference, billed per use, so a cap never counted it. It is now unpriced, and
+  with a cap set it needs an `ai_budget.prices` row. PII redaction already
+  treated it as a third-party call.
+- **`systemone` on your own server is priced at zero.** OpenJev or
+  `laya-serve` behind a `systemone` endpoint costs nothing per call. Hosted Jev
+  speaks the same API and bills per call, so a `base_url` at `typesafe.ai`, or
+  a hosted Jev model (`jev-latest`, `jev-1.13.0`) on any host, stays unpriced.
+  A `systemone` endpoint with no `base_url` also stays unpriced.
+- **PII redaction masks prompts to a priced model behind a `localhost`
+  proxy.** With PII redaction on (`labeling_engine.features.pii_redaction` or
+  `evaluators.pii_redaction`), any endpoint on `localhost` used
+  to count as local and was not masked, including a proxy such as LiteLLM in
+  front of OpenAI. It now counts as local only when no price row matches the
+  model. A `systemone` server on another host is priced at zero, and its
+  prompts are still masked.
 
 ### Added
 
@@ -249,6 +270,19 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Volume masks no longer fill the browser's memory with many labels.** The
+  viewer kept a full plane per label per slice, and every undo step copied all
+  of them: about 243 MB for a synthetic 110-label 256³ volume, times up to 30
+  undo steps. Slices now stay run-length encoded and are expanded only while
+  painted (about 2.4 MB), and an undo step shares the slices it did not change.
+  The stored answer is unchanged.
+- **A fast brush stroke on a volume left a row of dots.** The brush painted
+  only where pointer events landed; it now fills between them.
+- **Clicking the open item in the adjudication queue dropped unsaved edits.**
+  On a wide screen the page opens the first item itself, so clicking it loaded
+  and redrew it again, and a volume decision lost what the adjudicator had
+  painted. Clicking the open item now does nothing, and when two loads overlap
+  only the newer one is shown.
 - **Keyword highlights in a live session answered 403.** The request did not
   name the session, so the item, which is the team's, counted as not the
   member's. Every page in a session logged the error.

@@ -200,6 +200,49 @@ class TestBudgets:
         assert spent == pytest.approx(10 * len(ep.prompts))
         assert 0 < len(ep.prompts) < 30
 
+    def test_model_budget_refuses_an_unpriced_model_before_sending(
+            self, store, tmp_path, monkeypatch):
+        """A budget that cannot price a call cannot hold it (2026-12-08)."""
+        app = _app(tmp_path)
+        eng = _engine(app, [LLM_SRC], budgets={"model_usd": 100},
+                      runtime={"batch_size": 50, "concurrency": 1})
+        ep = FakeEndpoint(usage=(10, 1))
+        src = _llm(app, eng, ep, monkeypatch)
+        s = Runner(store, app, eng).predict(src, SCHEMESPEC, _items(3))
+        assert s.status == "paused" and "no price on record" in s.message
+        assert ep.prompts == []
+
+    def test_model_budget_lets_a_tunnelled_server_run(self, store, tmp_path, monkeypatch):
+        app = _app(tmp_path)
+        tunnel = dict(LLM_SRC, base_url="http://127.0.0.1:18001/v1")
+        eng = _engine(app, [tunnel], budgets={"model_usd": 1},
+                      runtime={"batch_size": 50, "concurrency": 1})
+        ep = FakeEndpoint(usage=(10, 1))
+        src = _llm(app, eng, ep, monkeypatch)
+        s = Runner(store, app, eng).predict(src, SCHEMESPEC, _items(3))
+        assert s.status != "paused", s.message
+        assert len(ep.prompts) == 3
+
+    def test_project_cap_refuses_an_unpriced_model(self, store, tmp_path, monkeypatch):
+        app = _app(tmp_path, ai_budget={"cap_usd": 1000.0})
+        eng = _engine(app, [LLM_SRC])
+        ep = FakeEndpoint()
+        src = _llm(app, eng, ep, monkeypatch)
+        s = Runner(store, app, eng).predict(src, SCHEMESPEC, _items(3))
+        assert s.status == "paused" and "no price on record" in s.message
+        assert ep.prompts == []
+
+    def test_project_cap_lets_a_tunnelled_server_run(self, store, tmp_path, monkeypatch):
+        """The up-front check sees base_url, so an unlisted model on this
+        machine is priced at zero rather than refused as unpriced."""
+        app = _app(tmp_path, ai_budget={"cap_usd": 1.0})
+        eng = _engine(app, [dict(LLM_SRC, base_url="http://localhost:18001/v1")])
+        ep = FakeEndpoint()
+        src = _llm(app, eng, ep, monkeypatch)
+        s = Runner(store, app, eng).predict(src, SCHEMESPEC, _items(3))
+        assert s.status != "paused", s.message
+        assert len(ep.prompts) == 3
+
     def test_project_cap_pauses_before_a_chunk(self, store, tmp_path, monkeypatch):
         app = _app(tmp_path, ai_budget={"prices": self.PRICES, "cap_usd": 1.0})
         eng = _engine(app, [LLM_SRC])
@@ -502,7 +545,8 @@ class TestRetries:
 def test_loopback_endpoint_without_a_price_costs_nothing(tmp_path):
     """A self-hosted model behind localhost (an OpenJev server through an SSH
     tunnel) is free per call; logging it as unpriced made the spend a lower
-    bound for no reason. A remote host with no price stays unpriced."""
+    bound for no reason. A remote host with no price stays unpriced, and so
+    does hosted Jev on the same systemone API."""
     from potato.labeling_engine.runtime.calls import RunContext
     from potato.labeling_engine.store import EngineStore
     from potato.persistence import clear_db_cache
@@ -510,10 +554,13 @@ def test_loopback_endpoint_without_a_price_costs_nothing(tmp_path):
     ctx = RunContext(EngineStore(str(tmp_path)), {"task_dir": str(tmp_path)}, None)
     local = ctx._actual_cost("hi", "wev-8b", "systemone", 0, None, False,
                              base_url="http://127.0.0.1:18009")
-    remote = ctx._actual_cost("hi", "wev-8b", "systemone", 0, None, False,
+    remote = ctx._actual_cost("hi", "some-model", "openai", 0, None, False,
                               base_url="https://api.example.com")
+    hosted_jev = ctx._actual_cost("hi", "jev-latest", "systemone", 0, None, False,
+                                  base_url="https://api.typesafe.ai")
     assert local[0] == 0.0
     assert remote[0] is None
+    assert hosted_jev[0] is None
     clear_db_cache()
 
 

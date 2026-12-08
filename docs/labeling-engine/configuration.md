@@ -152,7 +152,7 @@ do. Spending money needs `features.crowd_live_spend: true` and a
 
 | Key | Meaning |
 |---|---|
-| `model_usd` | Stop calling priced models once this much is spent. Each call reserves its projected cost first. Models with no price (and self-hosted models on `localhost`) are not limited by it. |
+| `model_usd` | Stop calling models once this much is spent. Each call reserves its projected cost first. A model with no price is refused before its first call; give it one under `ai_budget.prices` (`[0, 0]` for a model you host yourself). Self-hosted endpoints, and models with no price row on `localhost`, cost zero. |
 | `human_usd` | Ceiling on crowd spend. Required for live crowd spend. |
 | `human_labels` | Maximum human requests the engine may open, counted when each request is opened. |
 

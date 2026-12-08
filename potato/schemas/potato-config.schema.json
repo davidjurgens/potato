@@ -266,14 +266,14 @@
       "description": "Cost estimate and spend cap for AI actions. The complaint about commercial platforms is not the price but the surprise -- credits consumed by auto-labelling and discovered at export time",
       "properties": {
         "cap_usd": {
-          "description": "Dollar ceiling for this project's AI spend. A run projected to cross it is refused BEFORE it starts rather than halted partway, so it does not leave a part-labelled dataset and a bill for it. Binds only a model Potato can price: an unpriced model logs a warning and runs, because a dollar ceiling has no dollar figure to compare against",
+          "description": "Dollar ceiling for this project's AI spend. A run projected to cross it is refused BEFORE it starts rather than halted partway, so it does not leave a part-labelled dataset and a bill for it. A run whose model has no price is refused too, since it cannot be checked against the ceiling; ai_budget.prices gives it one ([0, 0] for a model you host yourself)",
           "examples": [
             25.0
           ],
           "type": "number"
         },
         "prices": {
-          "description": "Per-model prices, USD per million tokens, as {model_substring: [input, output]}. Merged over the built-in table and matched by the same longest-substring rule, so a family name or one dated snapshot both work. A table shipped in a release is stale the moment a vendor ships a model, and an unpriced model means cap_usd does not bind; this prices one without waiting for a release",
+          "description": "Per-model prices, USD per million tokens, as {model_substring: [input, output]}. Merged over the built-in table and matched by the same longest-substring rule, so a family name or one dated snapshot both work. A table shipped in a release is stale the moment a vendor ships a model, and cap_usd refuses a model with no price; this prices one without waiting for a release",
           "type": "object"
         }
       },
@@ -6337,7 +6337,7 @@
               "type": "number"
             },
             "model_usd": {
-              "description": "Most the engine may spend on model calls, in US dollars",
+              "description": "Most the engine may spend on model calls, in US dollars. A call to a model with no price is refused while this is set; ai_budget.prices gives it one",
               "type": "number"
             }
           },

@@ -492,6 +492,32 @@ ADJ = "document.querySelector('.adj-volume').volumeManager"
 @pytest.mark.playwright
 class TestVolumeAdjudication(BasePlaywrightTest):
 
+    def test_clicking_an_item_whose_load_failed_retries(self, page, adjudication_server):
+        """Clicking the open item does not reload it (that dropped unsaved
+        edits), but an item whose load failed is not open: the click retries."""
+        base = adjudication_server.base_url
+        page.request.post(f"{base}/auth", form={"email": "adjudicator", "pass": "p"})
+        calls = []
+
+        def fail_first(route):
+            calls.append(route.request.url)
+            if len(calls) == 1:
+                route.abort()
+            else:
+                route.continue_()
+        page.route("**/adjudicate/api/item/**", fail_first)
+        page.goto(f"{base}/adjudicate")
+        page.wait_for_selector(".adj-queue-item", timeout=20_000)
+        page.wait_for_function("document.querySelector('.adj-queue-item.active')", timeout=10_000)
+        page.wait_for_timeout(500)
+        assert len(calls) == 1 and page.locator(".adj-volume").count() == 0
+        page.locator(".adj-queue-item").first.click()
+        page.wait_for_function("(() => { const b = document.querySelector('.adj-volume');"
+                               " return !!(b && b.volumeManager && b.volumeManager.info); })()",
+                               timeout=30_000)
+        assert len(calls) == 2
+        page.unroute("**/adjudicate/api/item/**")
+
     def test_start_from_a_consensus_edit_and_submit(self, page, adjudication_server):
         # Every item has its three readers, so the adjudicator has nothing to
         # annotate: sign in and go straight to the adjudication page.

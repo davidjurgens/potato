@@ -87,9 +87,22 @@ class TestCapAtStart:
             assert mgr.start_background_labeling()
         assert mgr.get_spend_refusal() is None
 
-    def test_unpriced_model_does_not_block(self, tmp_path):
-        mgr, _ = _manager(tmp_path, cap=0.0001, labeling_models=[
+    def test_unpriced_model_is_refused_under_a_cap(self, tmp_path):
+        """Decided 2026-12-08: a cap that cannot price a run refuses it."""
+        mgr, _ = _manager(tmp_path, cap=1000.0, labeling_models=[
             {'endpoint_type': 'openai', 'model': 'never-heard-of-it'}])
+        with patch('threading.Thread') as thread:
+            assert mgr.start_background_labeling() is False
+        thread.assert_not_called()
+        assert 'no price on record' in mgr.get_spend_refusal()
+        assert 'ai_budget.prices' in mgr.get_spend_refusal()
+
+    def test_openjev_on_a_tunnel_is_free(self, tmp_path):
+        mgr, _ = _manager(tmp_path, cap=0.0001, labeling_models=[
+            {'endpoint_type': 'systemone', 'model': 'wev-8b',
+             'base_url': 'http://127.0.0.1:18009'}])
+        est = mgr.estimate_remaining_labeling_cost()
+        assert est.local and est.cost_usd == 0.0
         with patch('threading.Thread'):
             assert mgr.start_background_labeling()
 

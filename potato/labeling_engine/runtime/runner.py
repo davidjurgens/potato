@@ -86,7 +86,8 @@ class Runner:
             endpoint_type=source.cfg.endpoint_type, prompt_overhead_chars=prompt_chars,
             max_output_tokens=0 if source.kind == "decision" else source.cfg.max_tokens,
             calls_per_item=calls,
-            price_overrides=(self.app_config.get("ai_budget") or {}).get("prices"))
+            price_overrides=(self.app_config.get("ai_budget") or {}).get("prices"),
+            base_url=source.cfg.base_url)
         spent = cost.total_spend(self.app_config).get("cost_usd", 0.0) or 0.0
         cost.check_before_running(self.app_config, projected, spent)
 

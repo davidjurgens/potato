@@ -160,16 +160,43 @@ class TestTheCap:
         with pytest.raises(cost.SpendCapExceeded):
             cost.check_before_running(config, projected, spent_usd=0.99)
 
-    def test_an_unpriced_model_does_not_block(self, caplog):
+    def test_an_unpriced_model_is_refused_under_a_cap(self, caplog):
         """
         The cap is a dollar ceiling and there is no dollar figure to compare
-        against. Refusing a run that might be free, or waving through one that
-        might not be, are both worse than saying so.
+        against. Someone who set a cap wants to be stopped; a warning in a log
+        stops nothing (decided 2026-12-08). The refusal says how to price it.
         """
-        config = {"ai_budget": {"cap_usd": 0.01}}
-        with caplog.at_level("WARNING"):
+        config = {"ai_budget": {"cap_usd": 1000.0}}
+        with caplog.at_level("WARNING"), \
+                pytest.raises(cost.UnpricedUnderCap) as exc:
             cost.check_before_running(config, cost.estimate(["x"], "mystery-9000"))
+        assert isinstance(exc.value, cost.SpendCapExceeded)
         assert "no price on record" in caplog.text
+        message = str(exc.value)
+        assert "Nothing has been run" in message
+        assert "ai_budget.prices" in message and "[0, 0]" in message
+
+    def test_an_unpriced_model_runs_without_a_cap(self):
+        cost.check_before_running({}, cost.estimate(["x"], "mystery-9000"))
+
+    def test_a_price_override_lets_it_run(self):
+        config = {"ai_budget": {"cap_usd": 1000.0, "prices": {"mystery-9000": [1, 2]}}}
+        cost.check_before_running(config, cost.estimate(
+            ["x"], "mystery-9000", price_overrides=config["ai_budget"]["prices"]))
+
+    def test_an_empty_unpriced_run_is_not_refused(self):
+        """Nothing to send, nothing to spend."""
+        cost.check_before_running({"ai_budget": {"cap_usd": 1.0}},
+                                  cost.estimate([], "mystery-9000"))
+
+    def test_a_partly_priced_projection_is_refused(self):
+        """A red-team panel with one unpriced judge carries the priced
+        judges' dollars and ``priced=False``: the cap cannot cover the rest."""
+        partial = cost.CostEstimate(n_items=10, input_tokens=100, output_tokens=10,
+                                    model="gpt-4o+mystery-9000", cost_usd=0.01,
+                                    priced=False)
+        with pytest.raises(cost.UnpricedUnderCap):
+            cost.check_before_running({"ai_budget": {"cap_usd": 1000.0}}, partial)
 
     def test_a_malformed_cap_is_ignored_with_a_warning(self, caplog):
         with caplog.at_level("WARNING"):
