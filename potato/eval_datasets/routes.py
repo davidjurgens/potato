@@ -820,6 +820,98 @@ def api_review_spec(name):
     return jsonify(enqueue(mgr.config, get_item_state_manager(), review_items(found[0])))
 
 
+@datasets_bp.route("/api/experiments/<experiment_id>/issues", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_discover_issues(experiment_id):
+    """Find the recurring issues in an experiment's judge critiques and map
+    each failed example to them. Body: ``threshold`` (0.5), ``keys``
+    (evaluators to read; default all), ``max_issues`` (12), ``seed``."""
+    from potato.curation.issue_discovery import IssueProblem, discover
+    from potato.evaluators.judge_calls import JudgeClient
+    mgr = get_datasets_manager()
+    exp = mgr.experiments.get(experiment_id)
+    if exp is None:
+        return jsonify({"error": f"Unknown experiment '{experiment_id}'"}), 404
+    body = request.get_json(silent=True)
+    if body is None:
+        body = {}
+    if not isinstance(body, dict):
+        return jsonify({"error": "the request body must be an object"}), 400
+    keys = body.get("keys")
+    if keys is not None and not (isinstance(keys, list) and all(isinstance(k, str) for k in keys)):
+        return jsonify({"error": "keys must be a list of evaluator keys"}), 400
+    try:
+        report = discover(mgr, exp, JudgeClient(mgr.config, owner="IssueDiscovery"),
+                          threshold=float(body.get("threshold", 0.5)), keys=keys,
+                          max_issues=int(body.get("max_issues", 12)), seed=int(body.get("seed", 0)))
+    except (IssueProblem, TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(report), 201
+
+
+def _issue_report(experiment_id):
+    from potato.curation.issue_discovery import IssueProblem, load
+    mgr = get_datasets_manager()
+    exp = mgr.experiments.get(experiment_id)
+    if exp is None:
+        return None, None, (jsonify({"error": f"Unknown experiment '{experiment_id}'"}), 404)
+    try:
+        report = load(mgr, experiment_id)
+    except IssueProblem as exc:
+        return None, None, (jsonify({"error": str(exc)}), 400)
+    if report is None:
+        return None, None, (jsonify({"error": f"No issues found for '{experiment_id}' yet; "
+                                              f"POST to discover them"}), 404)
+    return exp, report, None
+
+
+@datasets_bp.route("/api/experiments/<experiment_id>/issues", methods=["GET"])
+@admin_required
+@_enabled_required
+def api_get_issues(experiment_id):
+    """The issues, their counts, and what annotators said about the mapping."""
+    from potato.curation.issue_discovery import review_summary
+    from potato.item_state_management import get_item_state_manager
+    exp, report, error = _issue_report(experiment_id)
+    if error:
+        return error
+    try:
+        from potato.flask_server import get_annotations_for_user_on, get_users
+        review = review_summary(report, get_item_state_manager(), list(get_users()),
+                                get_annotations_for_user_on)
+    except Exception:  # noqa: BLE001 - no annotation task in this process
+        review = None
+    return jsonify({**report, "review": review})
+
+
+@datasets_bp.route("/api/experiments/<experiment_id>/issues/review", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_review_issues(experiment_id):
+    """Send the mapped (example, issue) pairs, and a sample of the pairs the
+    model left out, to annotators. Body: ``sample_absent`` (0.1), ``seed``."""
+    from potato.curation.issue_discovery import IssueProblem, review_items, scheme_problem
+    from potato.item_state_management import get_item_state_manager
+    from potato.redteam.review import enqueue
+    mgr = get_datasets_manager()
+    exp, report, error = _issue_report(experiment_id)
+    if error:
+        return error
+    problem = scheme_problem(mgr.config)
+    if problem:
+        return jsonify({"error": problem}), 400
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"error": "the request body must be an object"}), 400
+    try:
+        items = review_items(report, exp, sample_absent=float(body.get("sample_absent", 0.1)),
+                             seed=int(body.get("seed", 0)))
+    except (IssueProblem, TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(enqueue(mgr.config, get_item_state_manager(), items))
+
+
 @datasets_bp.route("/api/experiments/<experiment_id>/counterfactual", methods=["POST"])
 @admin_required
 @_enabled_required

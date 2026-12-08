@@ -97,6 +97,12 @@ All notable changes to the Potato annotation platform are documented in this fil
   withstood ones go to annotators (`redteam_verdict` scheme), and the report
   gives judge-human agreement per plugin, with the grader's false positives
   and negatives. Example: `examples/agent-traces/redteam-review`.
+- Issue discovery from judge rationales
+  (`POST /datasets/api/experiments/<id>/issues`): a model names the issues
+  recurring in an experiment's low-score critiques and maps each failed
+  example to every issue it shows, counted per evaluator and overall;
+  annotators confirm the mapped pairs and a sample of the rest
+  (`issue_present`), and the report gives agreement per issue.
 - Behaviour specs: a model extracts the rules an agent's system prompt
   gives (`POST /datasets/api/specs`), each quoting its source sentence and,
   where it constrains tools alone, as a tool constraint; annotators accept,

@@ -116,6 +116,48 @@ endpoint was available, no representative text could be read, or the model was
 asked and returned nothing. Those need different fixes, and the endpoint warning
 goes to the server log, which whoever called the API is not reading.
 
+### Issues from judge rationales
+
+Clustering puts each trace in one group. A failing conversation often fails in
+several ways at once, and the judges that scored it already said how. Issue
+discovery reads an experiment's judge critiques instead of its traces:
+
+1. the reasons behind its scores below `threshold` (0.5), with the evaluator
+   that wrote each, are collected;
+2. a model names the issues that recur in them (at most `max_issues`, 12),
+   merging ones that are the same problem worded differently;
+3. each failed example is mapped to every issue its critiques show, and the
+   issues are counted over the whole system and per evaluator.
+
+```bash
+curl -X POST localhost:8000/datasets/api/experiments/exp-0012/issues \
+  -H "X-API-Key: <key>" -H "Content-Type: application/json" \
+  -d '{"threshold": 0.5, "keys": ["policy_adherence", "unauthorized_action"]}'
+# -> {"issues": [{id, name, description}], "assignments": {example: [issue ids]},
+#     "counts": {"system": {...}, "by_evaluator": {...}, "unassigned": n}, ...}
+```
+
+The model is the judge's. `keys` limits it to some evaluators; up to 500 failed
+examples are read, 20 to a request when mapping. The result is stored in
+`<eval store>/issues/<experiment id>.json` and returned by a `GET` on the same
+path.
+
+The mapping is then checked by people. With a radio scheme `issue_present`
+(labels `yes` and `no`) in the task,
+`POST /datasets/api/experiments/<id>/issues/review` sends each mapped
+(example, issue) pair, and a share `sample_absent` (0.1) of the pairs the model
+left out, to the queue in mixed order. Each item holds the issue, the
+conversation (`conversation_text`) and the critiques, and not the model's
+decision. Display `issue` and `conversation_text`; showing `critiques` as well
+tends to steer reviewers toward the issue a critique suggests, so leave it out
+when the check should be independent (and add `private_keys: [critiques]` to
+`item_properties` to keep it out of what the annotation page loads, too). A later discovery on the same experiment
+gets new item ids, so its review starts fresh. The `GET` then reports per issue the pairs reviewed, the mappings
+people confirmed, those they rejected (`wrongly_mapped`), the issues they saw
+that the model missed (`missed`), the agreement rate, and Cohen's kappa when
+both sides gave both answers. An issue with low agreement is one to recount by
+hand.
+
 ## Topics (persisted auto-grouping)
 
 Where discovery is a one-shot analysis, **Topics** are the durable artifact:

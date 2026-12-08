@@ -1074,15 +1074,17 @@ def _default_max_annotations_per_user(config: dict, ism) -> int:
         return configured
 
     from potato.evaluators.specs import scheme_problem as spec_scheme_problem
+    from potato.curation.issue_discovery import scheme_problem as issue_scheme_problem
     from potato.redteam.review import takes_review_items
     dynamic_source = bool(
         (config.get("trace_ingestion") or {}).get("enabled")
         or config.get("watch_data_directory")
         or has_live_ingestion
-        # Red-team attacks, or a spec's rules, are sent here for review while
-        # the server runs.
+        # Red-team attacks, a spec's rules, or discovered issues are sent here
+        # for review while the server runs.
         or takes_review_items(config)
         or spec_scheme_problem(config) is None
+        or issue_scheme_problem(config) is None
     )
     if dynamic_source:
         return -1
