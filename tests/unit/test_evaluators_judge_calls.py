@@ -15,6 +15,7 @@ import pytest
 
 from potato.evaluators import build_evaluator
 from potato.evaluators.agent_as_judge import AgentAsJudgeEvaluator
+from potato.evaluators.goal import GoalSuccessEvaluator
 from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls
 from potato.evaluators.llm_judge import LLMTrajectoryJudge
 from potato.evaluators.rag_triad import (
@@ -85,6 +86,12 @@ JUDGE_EVALUATORS = {
         lambda ep: ContextualRecallEvaluator(endpoint=ep),
         {"claims": ["Paris is the capital of France"], "supported": True, "reasoning": "ok"},
         {"outputs": RAG_TRACE, "reference_outputs": {"output": "Paris is the capital."}}),
+    "goal_success": (
+        lambda ep: GoalSuccessEvaluator(endpoint=ep), {"success": True, "reason": "ok"},
+        {"outputs": {"output": "Booked.", "messages": [
+            {"role": "user", "content": "Book Tuesday"},
+            {"role": "assistant", "content": "Booked."}]},
+         "reference_outputs": {"expected_outcome": "A booking is confirmed."}}),
     "rubric_dag": (
         lambda ep: RubricDagEvaluator(dag=DAG, endpoint=ep),
         '{"choice": "yes", "reasoning": "ok"}',

@@ -61,6 +61,13 @@ A single success can be luck; `pass^k` surfaces how *reliably* the agent handles
 the scenario — the metric τ-bench introduced and commercial eval tools rarely
 report.
 
+## In experiments
+
+The same personas can drive a configured agent in an experiment, run in the
+background against a whole dataset, with `simulated_user` in the run request
+and `goal_success` as the judge; see
+[Running an agent](datasets_and_experiments.md#running-an-agent).
+
 ## Related documentation
 
 - [Agent-as-a-judge](evaluators.md#agent-as-a-judge-per-requirement-with-evidence) —

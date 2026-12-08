@@ -54,7 +54,7 @@ RUNNER_KEYS = {"type", "version", "timeout_seconds", "concurrency", "retries",
 
 #: Input fields tried, in order, when a block names neither input_key nor
 #: input_template.
-DEFAULT_INPUT_KEYS = ("input", "question", "query", "prompt", "message", "text")
+DEFAULT_INPUT_KEYS = ("input", "question", "query", "prompt", "message", "text", "scenario")
 
 MAX_CONCURRENCY = 32
 MAX_RETRIES = 5
@@ -161,11 +161,134 @@ def current_run() -> Optional[RunContext]:
 
 
 class AgentCallError(Exception):
-    """An agent call that produced no usable answer."""
+    """An agent call that produced no usable answer.
 
-    def __init__(self, message: str, transient: bool = False):
+    ``phase`` names the part that failed: ``agent_call``, or
+    ``simulated_user`` when the user simulator could not produce a turn.
+    """
+
+    def __init__(self, message: str, transient: bool = False, phase: str = "agent_call"):
         super().__init__(message)
         self.transient = transient
+        self.phase = phase
+
+
+# ----- a simulated user ---------------------------------------------------------
+
+MAX_USER_TURNS = 20
+
+
+def simulated_user_problem(spec: Any) -> Optional[str]:
+    """Why a run's ``simulated_user`` settings are unusable, or None."""
+    from potato.simulator.persona_simulator import PERSONA_LIBRARY
+    if not isinstance(spec, dict):
+        return "simulated_user must be an object"
+    persona = spec.get("persona", "cooperative")
+    if isinstance(persona, str):
+        if persona not in PERSONA_LIBRARY:
+            return (f"simulated_user.persona must be one of {', '.join(sorted(PERSONA_LIBRARY))}, "
+                    f"or {{name, goal, style}}")
+    elif not (isinstance(persona, dict) and str(persona.get("goal", "")).strip()):
+        return "a simulated_user.persona object needs a goal"
+    turns = spec.get("max_turns", 6)
+    if isinstance(turns, bool) or not isinstance(turns, int) or not 1 <= turns <= MAX_USER_TURNS:
+        return f"simulated_user.max_turns must be a whole number from 1 to {MAX_USER_TURNS}"
+    extra = sorted(set(spec) - {"persona", "max_turns"})
+    if extra:
+        return f"simulated_user has unknown keys {extra}"
+    return None
+
+
+def _persona(value):
+    from potato.simulator.persona_simulator import PERSONA_LIBRARY, Persona
+    if isinstance(value, dict):
+        return Persona(str(value.get("name") or "custom"), str(value["goal"]),
+                       str(value.get("style") or ""))
+    return PERSONA_LIBRARY[value]
+
+
+class SimulatedUser:
+    """An LLM playing the user for a multi-turn run (the persona simulator's
+    user, driven turn by turn against a live agent).
+
+    Each example opens with its own message; the user model then replies to
+    every agent turn until it says it is done or ``max_turns`` agent replies
+    have been given. An example may pick its persona with ``inputs.persona``
+    (a library name or ``{name, goal, style}``).
+    """
+
+    def __init__(self, spec: Dict[str, Any], llm, config: Optional[Dict[str, Any]] = None):
+        import threading
+        from potato.evaluators.judge_calls import JudgeClient
+        self.spec = dict(spec)
+        self.default = _persona(spec.get("persona", "cooperative"))
+        self.max_turns = int(spec.get("max_turns", 6))
+        self.llm = llm
+        # The judge's call path (retries, masking, token and cost records),
+        # without the verdict cache: a repeated run must get its own user.
+        self._client = JudgeClient(config or {}, llm, owner="SimulatedUser", use_cache=False)
+        self._lock = threading.Lock()
+        self._usage = {"calls": 0, "errors": 0, "input_tokens": 0, "output_tokens": 0,
+                       "cost_usd": 0.0, "unpriced_calls": 0}
+
+    def usage(self) -> Dict[str, Any]:
+        """Totals of every user-model call this run made, failed and retried
+        conversations included."""
+        with self._lock:
+            out = dict(self._usage)
+        out["cost_usd"] = round(out["cost_usd"], 6)
+        return out
+
+    def _record(self, call) -> None:
+        with self._lock:
+            u = self._usage
+            u["calls"] += 1
+            u["errors"] += 1 if call.error else 0
+            u["input_tokens"] += call.input_tokens or 0
+            u["output_tokens"] += call.output_tokens or 0
+            if call.cost_usd is not None:
+                u["cost_usd"] += call.cost_usd
+            elif not call.error:
+                u["unpriced_calls"] += 1
+
+    def persona_for(self, inputs: Any):
+        own = inputs.get("persona") if isinstance(inputs, dict) else None
+        if own is not None and simulated_user_problem({"persona": own}) is None:
+            return _persona(own)
+        return self.default
+
+    def next_turn(self, persona, history: List[Dict[str, str]]) -> Optional[str]:
+        """The user's next message, or None when the user is done."""
+        from potato.simulator.persona_simulator import is_done, user_turn_prompt
+        try:
+            reply, call = self._client.query(user_turn_prompt(persona, history),
+                                             template="simulated_user")
+        except Exception as e:
+            raise AgentCallError(f"the simulated user could not reply: {type(e).__name__}: {e}",
+                                 phase="simulated_user")
+        self._record(call)
+        if reply is None:
+            # The client already retried what was worth retrying.
+            raise AgentCallError(f"the simulated user could not reply: {call.error}",
+                                 phase="simulated_user")
+        text = str(reply).strip()
+        return None if is_done(text) else text
+
+
+def build_simulated_user(spec: Dict[str, Any], config: Optional[Dict[str, Any]],
+                         llm=None) -> SimulatedUser:
+    """A simulated user from a run's settings. Its model is the judge's
+    (``judge_alignment.ai_support``, else ``ai_support``). Raises ValueError."""
+    problem = simulated_user_problem(spec)
+    if problem:
+        raise ValueError(problem)
+    if llm is None:
+        from potato.simulator.persona_simulator import _endpoint_from
+        llm = _endpoint_from(config or {})
+    if llm is None:
+        raise ValueError("a simulated user needs a model: configure ai_support "
+                         "(or judge_alignment.ai_support)")
+    return SimulatedUser(spec, llm, config)
 
 
 def _is_transient(name: str, status: Any = None) -> bool:
@@ -248,15 +371,73 @@ class AgentTarget:
         raise AgentCallError("inputs name no message; set input_key or input_template "
                              f"(tried {', '.join(DEFAULT_INPUT_KEYS)})")
 
-    def call(self, inputs: Any, ctx: RunContext) -> Dict[str, Any]:
+    def call(self, inputs: Any, ctx: RunContext, user: Optional[SimulatedUser] = None
+             ) -> Dict[str, Any]:
         """The agent's outputs for one example. Raises AgentCallError."""
         token = _current.set(ctx)
         try:
+            if user is not None:
+                return self._converse(inputs, ctx, user)
             if self._fn is not None:
                 return self._call_python(inputs)
             return self._call_proxy(inputs, ctx)
         finally:
             _current.reset(token)
+
+    def _converse(self, inputs: Any, ctx: RunContext, user: SimulatedUser) -> Dict[str, Any]:
+        """A conversation with a simulated user, opened by the example's message."""
+        persona = user.persona_for(inputs)
+        history: List[Dict[str, str]] = [{"role": "user", "content": self.messages(inputs)[0]}]
+        session = None
+        if self._proxy is not None:
+            session = self._proxy.start_session("")
+            session["headers"] = ctx.headers()
+            session["inputs"] = inputs if isinstance(inputs, dict) else {}
+        last = None
+        ended_by = "max_turns"
+        try:
+            for turn in range(user.max_turns):
+                if session is None:
+                    out = self._call_python({**(inputs if isinstance(inputs, dict) else {}),
+                                             "messages": list(history)})
+                    reply = str(out.get("output", "")) if isinstance(out, dict) else str(out)
+                else:
+                    response = self._proxy.send_message(history[-1]["content"], session)
+                    if response.error:
+                        status = response.message.metadata.get("status")
+                        raise AgentCallError(
+                            f"{response.error}{f' (HTTP {status})' if status else ''}: "
+                            f"{response.message.content}",
+                            transient=_is_transient(str(response.error), status))
+                    reply, last = response.message.content, response
+                history.append({"role": "assistant", "content": reply})
+                if turn + 1 == user.max_turns:
+                    break
+                nxt = user.next_turn(persona, history)
+                if nxt is None:
+                    ended_by = "user_done"
+                    break
+                history.append({"role": "user", "content": nxt})
+        finally:
+            if session is not None:
+                try:
+                    self._proxy.end_session(session)
+                except Exception:
+                    logger.debug("end_session failed", exc_info=True)
+        outputs: Dict[str, Any] = {
+            "output": history[-1]["content"] if history[-1]["role"] == "assistant" else "",
+            "messages": history,
+            "simulated_user": {"persona": persona.name, "ended_by": ended_by,
+                               "user_turns": sum(1 for m in history if m["role"] == "user")},
+        }
+        if last and last.message.metadata.get("a2a"):
+            outputs["a2a"] = last.message.metadata["a2a"]
+        raw = last.message.metadata.get("response") if last else None
+        for name, path in self.response_fields.items():
+            value = _path(raw, path)
+            if value is not None:
+                outputs[name] = value
+        return outputs
 
     def _call_python(self, inputs: Any) -> Dict[str, Any]:
         try:
@@ -338,7 +519,8 @@ def build_agent(name: str, config: Optional[Dict[str, Any]]) -> AgentTarget:
 # ----- running ----------------------------------------------------------------
 
 def call_with_retries(target, inputs: Any, ctx: RunContext,
-                      sleep: Callable[[float], None] = time.sleep) -> Dict[str, Any]:
+                      sleep: Callable[[float], None] = time.sleep,
+                      user: Optional[SimulatedUser] = None) -> Dict[str, Any]:
     """One run of one example: the outputs, or the error, with timing.
 
     Returns ``{"run_index", "status": "ok"|"error", "outputs", "error",
@@ -350,7 +532,8 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
     while True:
         attempts += 1
         try:
-            outputs = target.call(inputs, ctx)
+            outputs = (target.call(inputs, ctx, user=user) if user is not None
+                       else target.call(inputs, ctx))
             status, error = "ok", None
             break
         except AgentCallError as e:
@@ -358,7 +541,7 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
                 sleep(min(0.5 * 2 ** (attempts - 1), 8.0))
                 continue
             outputs, status = None, "error"
-            error = {"phase": "agent_call", "message": str(e)[:500]}
+            error = {"phase": e.phase, "message": str(e)[:500]}
             break
         except Exception as e:  # any other failure is this run's, not the job's
             logger.warning("Agent call %s failed", ctx.run_id, exc_info=True)
@@ -373,7 +556,8 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
 def run_agent(target, examples, *, experiment_id: str, repeat: int = 1,
               concurrency: Optional[int] = None,
               on_progress: Optional[Callable[[int, int], None]] = None,
-              sleep: Callable[[float], None] = time.sleep) -> Dict[str, List[Dict[str, Any]]]:
+              sleep: Callable[[float], None] = time.sleep,
+              user: Optional[SimulatedUser] = None) -> Dict[str, List[Dict[str, Any]]]:
     """Every example's runs, ``{example_id: [run, ...]}`` in run order.
 
     Calls go through a shared pool of ``concurrency`` workers (the agent's own
@@ -391,7 +575,7 @@ def run_agent(target, examples, *, experiment_id: str, repeat: int = 1,
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
             pool.submit(call_with_retries, target, ex.inputs,
-                        RunContext(experiment_id, ex.id, i), sleep): (ex.id, i)
+                        RunContext(experiment_id, ex.id, i), sleep, user): (ex.id, i)
             for ex, i in jobs
         }
         for future in as_completed(futures):

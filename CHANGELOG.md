@@ -66,6 +66,12 @@ All notable changes to the Potato annotation platform are documented in this fil
   `/datasets/admin` takes an agent and shows the run's progress. A `target` callable that
   raises no longer stops `run_experiment`; that example is recorded as an
   error.
+- **Simulated users in agent runs.** A run request's `simulated_user`
+  (`persona` from the persona library or `{name, goal, style}`, `max_turns`)
+  has a model play the user: each example's message opens a conversation
+  with the agent, and the user answers until it is done. New evaluator
+  `goal_success` judges whether the conversation reached
+  `expected_outcome`; with `repeat`, `run.retest` reports `pass_hat_k`.
 - **MCP and A2A agents.** `agent_proxy` and `datasets.agents` take `type: mcp`
   (one tool of an MCP server, over streamable HTTP or a stdio command, one
   session per conversation; needs the `mcp` extra) and `type: a2a` (Agent2Agent

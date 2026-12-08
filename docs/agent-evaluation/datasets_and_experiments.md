@@ -244,6 +244,47 @@ in `metadata.run_index_used`.
 the same id. A `python` agent reads the same values from
 `potato.experiments.agents.current_run()`.
 
+**Simulated users.** For multi-turn agents, a model can play the user. Add
+`simulated_user` to the run request (or the automation action):
+
+```json
+{"dataset": "bookings", "run_agent": "travel-bot", "repeat": 3,
+ "evaluators": [{"name": "goal_success"}],
+ "simulated_user": {"persona": "info_withholding", "max_turns": 6}}
+```
+
+Each example's message (`input_key`, or the first of the usual fields, now
+including `scenario`) opens the conversation. The user model then answers
+every agent reply until it says it is done (a reply whose first line is
+`DONE`) or the agent has replied `max_turns` times, in one session with the
+agent. A retry after a transient error starts the conversation over, user
+model calls included, so a long conversation with `retries: 2` can cost up to
+three times its turns. `persona` is one of the
+[persona library](persona_simulation.md)'s users (`cooperative`, `terse`,
+`impatient`, `info_withholding`) or `{name, goal, style}`, and an example can
+choose its own with `inputs.persona`. The user model is the judge's
+(`judge_alignment.ai_support`, else `ai_support`). Its calls are never served
+from the verdict cache, so each repeat gets its own user, and
+`run.simulated_user.usage` totals them (calls, tokens, cost), failed and
+retried conversations included; they are not in `judge_usage`.
+
+The outputs are the whole conversation (`messages`), the last reply
+(`output`), and `simulated_user` with the persona, `ended_by` (`user_done` or
+`max_turns`) and the number of user turns. A `python` agent is called once per
+turn with the inputs plus `messages` so far. An A2A agent that asks for input
+gets the user's answer as the next turn. A failure of the user model is its
+own phase, `simulated_user`, in the example's error.
+
+[`goal_success`](evaluators.md#goal-success) judges whether a conversation
+reached `reference_outputs.expected_outcome`. With `repeat`, `run.retest`
+gives each metric's `pass_hat_k`: the share of examples every run of which
+succeeded and scored 1, which for `goal_success` is the pass^k reliability of
+the persona simulator. A run that errored (the agent's call or the simulated
+user's) is a failed trial, and `errored_runs` counts them; an example whose
+runs all errored is a failed trial for every metric of the run, even one that
+would not have applied to it. `agreement` and `mean_spread` read only the runs
+that were scored.
+
 An [automation rule](automation_rules.md) can start the same run with the
 `run_experiment` action.
 

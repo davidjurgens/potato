@@ -295,7 +295,8 @@ class TestRuns:
         assert result.scores["exact_match"] == pytest.approx(0.5)
         assert result.spread == {"exact_match": 1.0}
         assert exp.run["retest"]["exact_match"] == {"examples": 1, "agreement": 0.0,
-                                                    "mean_spread": 1.0}
+                                                    "mean_spread": 1.0, "pass_hat_k": 0.0,
+                                                    "errored_runs": 0}
 
     def test_a_consistent_agent_agrees_with_itself(self):
         exp = run(EXAMPLES, AgentTarget("t", py("square")), repeat=3)

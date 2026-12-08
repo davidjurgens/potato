@@ -102,11 +102,25 @@ def _endpoint_from(config: Dict[str, Any], injected=None):
         return None
 
 
-def _user_turn(llm, persona: Persona, history: List[Dict[str, str]]) -> str:
+def user_turn_prompt(persona: Persona, history: List[Dict[str, str]]) -> str:
+    """The prompt that asks the user model for its next message."""
     convo = "\n".join(f"{t['role']}: {t['content']}" for t in history)
-    prompt = (f"{persona.system_prompt()}\n\nConversation so far:\n{convo}\n\n"
-              f"Your next message as the user:")
-    out = llm.query(prompt, None)
+    return (f"{persona.system_prompt()}\n\nConversation so far:\n{convo}\n\n"
+            f"Your next message as the user:")
+
+
+def is_done(message: str) -> bool:
+    """Whether a user message ends the conversation: empty, or a first line
+    that is DONE (any case, surrounding punctuation ignored). A message that
+    merely starts with "Done" ("Done with that, but what about...") goes on."""
+    if not message or not message.strip():
+        return True
+    first = message.strip().splitlines()[0]
+    return first.strip(" \t.!:;,'\"*").upper() == "DONE"
+
+
+def _user_turn(llm, persona: Persona, history: List[Dict[str, str]]) -> str:
+    out = llm.query(user_turn_prompt(persona, history), None)
     return (out or "").strip()
 
 
@@ -134,7 +148,7 @@ def simulate_conversation(persona, agent_fn: Callable[[List[Dict[str, str]]], st
             break
         history.append({"role": "assistant", "content": str(reply)})
         nxt = _user_turn(llm, persona, history)
-        if not nxt or nxt.strip().upper().startswith("DONE"):
+        if is_done(nxt):
             ended_by = "user_done"
             break
         history.append({"role": "user", "content": nxt})

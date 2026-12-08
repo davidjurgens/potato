@@ -95,6 +95,10 @@ def test_a_failing_example_leaves_a_partial_run(server):
     ({"run_agent": "squarer", "repeat": 0}, "repeat"),
     ({"run_agent": "squarer", "concurrency": True}, "concurrency"),
     ({"run_agent": "squarer", "dataset": "missing"}, "Unknown dataset"),
+    ({"run_agent": "squarer", "simulated_user": {"persona": "grumpy"}}, "persona must be one of"),
+    ({"run_agent": "squarer", "simulated_user": {"max_turns": 99}}, "max_turns"),
+    # This server has no ai_support, so no model can play the user.
+    ({"run_agent": "squarer", "simulated_user": {"persona": "terse"}}, "needs a model"),
 ])
 def test_a_bad_request_is_refused_before_anything_runs(server, body, fragment):
     r = _run(server, **body)

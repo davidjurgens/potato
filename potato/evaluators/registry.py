@@ -31,6 +31,7 @@ from potato.evaluators.rag_triad import (
     ContextualPrecisionEvaluator, ContextualRecallEvaluator,
 )
 from potato.evaluators.agent_as_judge import AgentAsJudgeEvaluator
+from potato.evaluators.goal import GoalSuccessEvaluator
 from potato.evaluators.retrieval import (
     MRREvaluator, NDCGEvaluator, SetPrecisionEvaluator, SetRecallEvaluator,
 )
@@ -46,6 +47,7 @@ _REGISTRY: Dict[str, tuple] = {
     "groundedness": (GroundednessEvaluator, "RAG: answer faithfulness via claim decomposition"),
     "answer_relevance": (AnswerRelevanceEvaluator, "RAG: does the answer address the question"),
     "agent_as_judge": (AgentAsJudgeEvaluator, "Per-requirement trajectory judging with evidence (HITL spot-check)"),
+    "goal_success": (GoalSuccessEvaluator, "Conversation: did it reach the expected outcome (judge; for simulated-user runs)"),
     "contextual_precision": (ContextualPrecisionEvaluator, "Retrieval, no labels: judge-rated relevance of each retrieved item, rank-weighted"),
     "contextual_recall": (ContextualRecallEvaluator, "Retrieval, no labels: share of the expected answer's claims the retrieved context supports"),
     "set_precision": (SetPrecisionEvaluator, "Retrieval: share of retrieved items labeled relevant"),

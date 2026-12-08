@@ -259,6 +259,16 @@ Both send the shared part of their prompts (the question and expected answer,
 or the context) as a [prefix](#shared-prompt-prefixes), so per-item calls can
 read it from the provider's prompt cache.
 
+## Goal success
+
+`goal_success` reads a whole conversation, `outputs.messages` (or the outputs
+themselves when they are a list of `{role, content}` messages), and asks the
+judge whether it reached `reference_outputs.expected_outcome` (or `goal`). It
+scores 1 or 0, with the judge's reason as the comment. It is the check for
+[simulated-user runs](datasets_and_experiments.md#running-an-agent), and with
+`repeat` its `pass_hat_k` in `run.retest` is pass^k. An example with no
+expected outcome scores None.
+
 ## Agent-as-a-judge (per-requirement, with evidence)
 
 A flat LLM judge gives one holistic score; an **agent-as-judge** inspects the

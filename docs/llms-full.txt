@@ -38471,6 +38471,16 @@ Both send the shared part of their prompts (the question and expected answer,
 or the context) as a [prefix](#shared-prompt-prefixes), so per-item calls can
 read it from the provider's prompt cache.
 
+## Goal success
+
+`goal_success` reads a whole conversation, `outputs.messages` (or the outputs
+themselves when they are a list of `{role, content}` messages), and asks the
+judge whether it reached `reference_outputs.expected_outcome` (or `goal`). It
+scores 1 or 0, with the judge's reason as the comment. It is the check for
+[simulated-user runs](datasets_and_experiments.md#running-an-agent), and with
+`repeat` its `pass_hat_k` in `run.retest` is pass^k. An example with no
+expected outcome scores None.
+
 ## Agent-as-a-judge (per-requirement, with evidence)
 
 A flat LLM judge gives one holistic score; an **agent-as-judge** inspects the
@@ -38896,6 +38906,47 @@ in `metadata.run_index_used`.
 the same id. A `python` agent reads the same values from
 `potato.experiments.agents.current_run()`.
 
+**Simulated users.** For multi-turn agents, a model can play the user. Add
+`simulated_user` to the run request (or the automation action):
+
+```json
+{"dataset": "bookings", "run_agent": "travel-bot", "repeat": 3,
+ "evaluators": [{"name": "goal_success"}],
+ "simulated_user": {"persona": "info_withholding", "max_turns": 6}}
+```
+
+Each example's message (`input_key`, or the first of the usual fields, now
+including `scenario`) opens the conversation. The user model then answers
+every agent reply until it says it is done (a reply whose first line is
+`DONE`) or the agent has replied `max_turns` times, in one session with the
+agent. A retry after a transient error starts the conversation over, user
+model calls included, so a long conversation with `retries: 2` can cost up to
+three times its turns. `persona` is one of the
+[persona library](persona_simulation.md)'s users (`cooperative`, `terse`,
+`impatient`, `info_withholding`) or `{name, goal, style}`, and an example can
+choose its own with `inputs.persona`. The user model is the judge's
+(`judge_alignment.ai_support`, else `ai_support`). Its calls are never served
+from the verdict cache, so each repeat gets its own user, and
+`run.simulated_user.usage` totals them (calls, tokens, cost), failed and
+retried conversations included; they are not in `judge_usage`.
+
+The outputs are the whole conversation (`messages`), the last reply
+(`output`), and `simulated_user` with the persona, `ended_by` (`user_done` or
+`max_turns`) and the number of user turns. A `python` agent is called once per
+turn with the inputs plus `messages` so far. An A2A agent that asks for input
+gets the user's answer as the next turn. A failure of the user model is its
+own phase, `simulated_user`, in the example's error.
+
+[`goal_success`](evaluators.md#goal-success) judges whether a conversation
+reached `reference_outputs.expected_outcome`. With `repeat`, `run.retest`
+gives each metric's `pass_hat_k`: the share of examples every run of which
+succeeded and scored 1, which for `goal_success` is the pass^k reliability of
+the persona simulator. A run that errored (the agent's call or the simulated
+user's) is a failed trial, and `errored_runs` counts them; an example whose
+runs all errored is a failed trial for every metric of the run, even one that
+would not have applied to it. `agreement` and `mean_spread` read only the runs
+that were scored.
+
 An [automation rule](automation_rules.md) can start the same run with the
 `run_experiment` action.
 
@@ -39112,7 +39163,7 @@ a reassuring "AutomationManager initialized with 1 rule(s)" and then threw on
 | `run_evaluator` | background worker | Score the item with an [evaluator](evaluators.md); the score is stored on the item (`metadata.automation_eval`). Params: `evaluator`, `params`. |
 | `fire_webhook` | background worker | POST `{rule, item_id, item_data}` to an external URL. Params: `url`, `headers`. |
 | `refresh_topics` | background worker | Re-cluster the curation index and persist the clusters as [topics](semantic_curation.md). Params: `k`, `min_indexed`, `use_llm`. |
-| `run_experiment` | background worker | Run a dataset against an agent named in [`datasets.agents`](datasets_and_experiments.md#running-an-agent), in the background; a run of the same agent on the same dataset still in progress is not started again. Params: `dataset`, `agent`, `evaluators`, `repeat`, `name`. |
+| `run_experiment` | background worker | Run a dataset against an agent named in [`datasets.agents`](datasets_and_experiments.md#running-an-agent), in the background; a run of the same agent on the same dataset still in progress is not started again. Params: `dataset`, `agent`, `evaluators`, `repeat`, `name`, `simulated_user`. |
 
 **Fast actions** run inline in the ingestion path (cheap, in-process). **Heavy
 actions** (`run_evaluator`, `fire_webhook`, `refresh_topics`, `run_experiment`) are dispatched to a
@@ -40742,6 +40793,13 @@ report["pass_hat_k"]   # e.g. 0.6  -> succeeded in 3 of 5 independent trials
 A single success can be luck; `pass^k` surfaces how *reliably* the agent handles
 the scenario — the metric τ-bench introduced and commercial eval tools rarely
 report.
+
+## In experiments
+
+The same personas can drive a configured agent in an experiment, run in the
+background against a whole dataset, with `simulated_user` in the run request
+and `goal_success` as the judge; see
+[Running an agent](datasets_and_experiments.md#running-an-agent).
 
 ## Related documentation
 

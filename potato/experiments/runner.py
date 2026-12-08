@@ -71,6 +71,7 @@ def run_experiment(
     repeat: int = 1,
     concurrency: Optional[int] = None,
     on_progress: Optional[Callable[[str, int, int], None]] = None,
+    simulated_user: Any = None,
 ) -> Experiment:
     """Run evaluators over a dataset version and return an Experiment record.
 
@@ -126,13 +127,16 @@ def run_experiment(
         from potato.experiments.agents import CallableTarget
         agent_target = CallableTarget(target)
     repeat = max(1, int(repeat or 1))
+    if simulated_user is not None and agent_target is None:
+        raise ValueError("a simulated user needs an agent to talk to")
     agent_runs = None
     if agent_target is not None:
         from potato.experiments.agents import run_agent
         agent_runs = run_agent(
             agent_target, examples, experiment_id=experiment_id, repeat=repeat,
             concurrency=concurrency,
-            on_progress=(lambda d, t: on_progress("agent", d, t)) if on_progress else None)
+            on_progress=(lambda d, t: on_progress("agent", d, t)) if on_progress else None,
+            user=simulated_user)
         if not agent:
             agent = agent_target.describe()
 
@@ -161,7 +165,10 @@ def run_experiment(
         run_info = {"repeat": repeat, "failed_examples": failed,
                     "latency_ms": _latency_summary(results)}
         if repeat > 1:
-            run_info["retest"] = _retest(results)
+            run_info["retest"] = _retest(results, [key for key, _ in evaluators])
+        if simulated_user is not None:
+            run_info["simulated_user"] = {**simulated_user.spec,
+                                          "usage": simulated_user.usage()}
 
     return Experiment(
         id=experiment_id,
@@ -237,32 +244,73 @@ def _latency_summary(results: List[ExperimentResult]) -> Dict[str, Any]:
             "max": values[-1]}
 
 
-def _retest(results: List[ExperimentResult]) -> Dict[str, Dict[str, Any]]:
+def _retest(results: List[ExperimentResult],
+            evaluator_keys: Optional[List[str]] = None) -> Dict[str, Dict[str, Any]]:
     """How much repeated runs of one example agree, per metric.
 
-    ``agreement`` is the share of examples (with two or more scored runs)
-    whose runs all scored the same; ``mean_spread`` the mean of each such
-    example's max minus min. Each example also records its own spread.
+    Over the examples with two or more runs:
+
+    - ``pass_hat_k``: the share whose every run succeeded and scored 1 (pass^k
+      for a pass/fail metric, k being the runs per example). A run that
+      errored, the agent's call or the simulated user's, is a failed trial:
+      an agent that times out half the time is not reliable.
+    - ``agreement`` and ``mean_spread``: over the runs that were scored, the
+      share of examples whose runs all scored the same, and the mean of each
+      example's max minus min (examples with fewer than two scored runs are
+      left out of these two).
+    - ``errored_runs``: how many runs errored. ``examples`` counts the
+      examples in pass_hat_k.
+
+    An example whose runs all errored is a failed trial for every metric,
+    including one that would not have applied to it: the agent never
+    produced anything to score. ``evaluator_keys`` are the run's metrics, so
+    a run in which everything errored still reports them (pass_hat_k 0).
+
+    Each example also records its own spread.
     """
-    out: Dict[str, Dict[str, Any]] = {}
-    per_metric: Dict[str, List[List[float]]] = {}
+    keys: List[str] = list(evaluator_keys or [])
     for result in results:
-        by_key: Dict[str, List[float]] = {}
         for run in result.runs:
-            for key, value in (run.get("scores") or {}).items():
-                if value is not None:
-                    by_key.setdefault(key, []).append(value)
+            for key in (run.get("scores") or {}):
+                if key not in keys:
+                    keys.append(key)
+    out: Dict[str, Dict[str, Any]] = {}
+    for key in keys:
+        trials = passed = errored = 0
+        spreads: List[float] = []
+        for result in results:
+            if len(result.runs) < 2:
+                continue
+            failed = [r for r in result.runs if r.get("status") != "ok"]
+            scored = [r["scores"][key] for r in result.runs
+                      if r.get("status") == "ok" and (r.get("scores") or {}).get(key) is not None]
+            unscored_ok = len(result.runs) - len(failed) - len(scored)
+            if not scored and not failed:
+                continue  # the metric does not apply to this example
+            if unscored_ok and not failed:
+                continue  # the evaluator could not score it, which says nothing of the agent
+            trials += 1
+            errored += len(failed)
+            if not failed and not unscored_ok and min(scored) >= 1.0:
+                passed += 1
+            if len(scored) >= 2:
+                spreads.append(max(scored) - min(scored))
+        if not trials:
+            continue
+        out[key] = {"examples": trials,
+                    "pass_hat_k": round(passed / trials, 4),
+                    "agreement": round(sum(1 for d in spreads if d == 0) / len(spreads), 4)
+                    if spreads else None,
+                    "mean_spread": round(sum(spreads) / len(spreads), 4) if spreads else None,
+                    "errored_runs": errored}
+    for result in results:
         spread = {}
-        for key, values in by_key.items():
+        for key in keys:
+            values = [r["scores"][key] for r in result.runs
+                      if r.get("status") == "ok" and (r.get("scores") or {}).get(key) is not None]
             if len(values) >= 2:
-                per_metric.setdefault(key, []).append(values)
                 spread[key] = round(max(values) - min(values), 4)
         result.spread = spread
-    for key, groups in per_metric.items():
-        agree = sum(1 for g in groups if max(g) - min(g) == 0)
-        out[key] = {"examples": len(groups),
-                    "agreement": round(agree / len(groups), 4),
-                    "mean_spread": round(sum(max(g) - min(g) for g in groups) / len(groups), 4)}
     return out
 
 

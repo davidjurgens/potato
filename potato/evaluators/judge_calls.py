@@ -168,12 +168,14 @@ class JudgeClient:
 
     def __init__(self, config: Optional[Dict[str, Any]] = None, endpoint: Any = None,
                  *, owner: str = "evaluator", retries: int = 2,
-                 cache: Optional[VerdictStore] = None):
+                 cache: Optional[VerdictStore] = None, use_cache: bool = True):
         self.config = config or {}
         self.owner = owner
         self.retries = max(0, int(retries))
-        self._cache = cache
-        self._cache_resolved = cache is not None
+        self._cache = cache if use_cache else None
+        # use_cache=False: every query is a request (a simulated user's turn,
+        # which must vary from run to run, is not a verdict to reuse).
+        self._cache_resolved = cache is not None or not use_cache
         self._endpoint = endpoint
         self._endpoint_initialized = endpoint is not None
         ai_support = ai_support_from(self.config) or {}

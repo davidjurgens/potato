@@ -384,7 +384,8 @@ def _start_agent_run(mgr, body, dataset_name, specs):
         job = mgr.start_agent_run(
             dataset_name, specs, agent_name, name=body.get("name", ""), repeat=repeat,
             concurrency=concurrency, as_of=body.get("as_of", "latest"),
-            splits=body.get("splits"), metadata=body.get("metadata"))
+            splits=body.get("splits"), metadata=body.get("metadata"),
+            simulated_user=body.get("simulated_user"))
     except (KeyError, ValueError) as e:
         return jsonify({"error": str(e).strip("'\"")}), 400
     return jsonify(job), 202

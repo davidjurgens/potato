@@ -76,6 +76,7 @@ class DatasetsManager:
         concurrency: Optional[int] = None,
         on_progress=None,
         experiment_id: str = "",
+        simulated_user: Optional[Dict[str, Any]] = None,
     ) -> "Experiment":  # noqa: F821 - lazily imported below
         """Run evaluators over a dataset version and save the experiment.
 
@@ -84,10 +85,13 @@ class DatasetsManager:
         for an unknown agent or evaluator.
         """
         from potato.experiments.runner import run_experiment
-        agent_target = None
+        agent_target = user = None
         if agent_name:
             from potato.experiments.agents import build_agent
             agent_target = build_agent(agent_name, self.config)
+        if simulated_user is not None:
+            from potato.experiments.agents import build_simulated_user
+            user = build_simulated_user(simulated_user, self.config)
         exp = run_experiment(
             self.store,
             dataset_name,
@@ -105,6 +109,7 @@ class DatasetsManager:
             repeat=repeat,
             concurrency=concurrency,
             on_progress=on_progress,
+            simulated_user=user,
         )
         self.experiments.save(exp)
         return exp
@@ -114,7 +119,8 @@ class DatasetsManager:
                         concurrency: Optional[int] = None, as_of: str = "latest",
                         splits: Optional[List[str]] = None,
                         metadata: Optional[Dict[str, Any]] = None,
-                        if_not_running: bool = False) -> Dict[str, Any]:
+                        if_not_running: bool = False,
+                        simulated_user: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Run an experiment against a named agent in the background.
 
         Checks the agent, the evaluators and the dataset first, so a bad
@@ -129,6 +135,9 @@ class DatasetsManager:
         from potato.evaluators.registry import build_evaluator
         from potato.experiments.agents import build_agent
         build_agent(agent_name, self.config)
+        if simulated_user is not None:
+            from potato.experiments.agents import build_simulated_user
+            build_simulated_user(simulated_user, self.config)
         for spec in evaluator_specs:
             build_evaluator(spec["name"], spec.get("params"), config=self.config)
         if self.store.get_dataset(dataset_name) is None:
@@ -157,7 +166,8 @@ class DatasetsManager:
                 exp = self.run(dataset_name, evaluator_specs, name=name, as_of=as_of,
                                splits=splits, metadata=metadata, agent_name=agent_name,
                                repeat=repeat, concurrency=concurrency,
-                               on_progress=progress, experiment_id=experiment_id)
+                               on_progress=progress, experiment_id=experiment_id,
+                               simulated_user=simulated_user)
                 with self._lock:
                     job.update(status=exp.status, phase="done",
                                failed_examples=exp.run.get("failed_examples", 0))

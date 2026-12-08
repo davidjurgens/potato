@@ -149,7 +149,8 @@ def _run_experiment(action, ctx) -> Dict[str, Any]:
                                   name=action.get("name") or f"{agent} on {dataset} (automation)",
                                   repeat=int(action.get("repeat", 1)),
                                   metadata={"automation_rule": ctx.get("rule")},
-                                  if_not_running=True)
+                                  if_not_running=True,
+                                  simulated_user=action.get("simulated_user"))
     except Exception as e:
         return _outcome("run_experiment", "error", f"{type(e).__name__}: {e}")
     if job.get("already_running"):

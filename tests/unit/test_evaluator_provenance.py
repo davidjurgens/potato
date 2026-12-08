@@ -27,6 +27,7 @@ PROMPT_PINS = {
     "context_relevance": (1, "d4e913a700ec8866"),
     "contextual_precision": (1, "128a6f3bdaa4819b"),
     "contextual_recall": (1, "4b716835c1d3209d"),
+    "goal_success": (1, "e7a43308578771ba"),
     "groundedness": (1, "19dd9efa6296e164"),
     "llm_trajectory_judge": (1, "57f21a7441ae3d0c"),
     "rubric_dag": (1, "0d4dda1423a0ebe0"),
