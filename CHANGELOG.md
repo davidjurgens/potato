@@ -72,6 +72,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   with the agent, and the user answers until it is done. New evaluator
   `goal_success` judges whether the conversation reached
   `expected_outcome`; with `repeat`, `run.retest` reports `pass_hat_k`.
+- **Simulated tools in agent runs.** `datasets.tool_simulations` defines tools
+  Potato answers instead of the real ones (`static`, `llm`, `replay` from an
+  earlier experiment, or `passthrough`), and a run request names a set with
+  `simulated_tools`. Python agents call them through `current_run().tools`;
+  remote agents through `/datasets/api/tools/<tool>` with a token that
+  belongs to one run of one example. Every call is on the outputs as
+  `tool_calls`.
 - **MCP and A2A agents.** `agent_proxy` and `datasets.agents` take `type: mcp`
   (one tool of an MCP server, over streamable HTTP or a stdio command, one
   session per conversation; needs the `mcp` extra) and `type: a2a` (Agent2Agent

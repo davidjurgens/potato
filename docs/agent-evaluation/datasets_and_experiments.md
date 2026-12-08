@@ -285,6 +285,72 @@ runs all errored is a failed trial for every metric of the run, even one that
 would not have applied to it. `agreement` and `mean_spread` read only the runs
 that were scored.
 
+**Simulated tools.** Potato can answer the agent's tool calls instead of the
+real tools: to run without side effects or cost, or to replay what the tools
+said in an earlier run. Define the tools in the
+config and name the set in the run request (`"simulated_tools": "travel"`):
+
+```yaml
+datasets:
+  tool_simulations:
+    travel:
+      tools:
+        search_flights:
+          mode: llm                      # the judge's model invents a plausible answer
+          description: "Flights between two airports on a date"
+          output_schema: {type: array, items: {type: object}}
+        get_weather: {mode: static, response: {temp_c: 21, sky: clear}}
+        get_balance: {mode: static, responses: [120, 95]}   # answered in turn
+        book_flight: {mode: replay, experiment: exp-0004, on_miss: fail}
+        convert:     {mode: passthrough, url: https://fx.internal/convert}
+  tools_url: https://potato.example.org/datasets/api/tools   # for remote agents
+```
+
+| Mode | Answers with |
+|---|---|
+| `static` | `response`, or the next of `responses` |
+| `llm` | A JSON result the judge's model writes from the tool's `description`, `output_schema`, the arguments and the run's shared state; it can update that state, so a booking one tool makes shows up in another. Never cached; `run.simulated_tools.usage` totals the calls |
+| `replay` | What the tool answered in an earlier experiment (`experiment`): the same example's recording first, then any example's, matched on the arguments, and the Nth identical call gets the Nth recorded answer. A miss fails, or with `on_miss: passthrough` goes to `url` |
+| `passthrough` | The real tool: a POST of the arguments to `url` (redirects are not followed) |
+
+Each run of each example has its own tools: its own call counts, shared state
+and call log, so examples running at the same time do not see each other's
+calls. A retry starts the tools over.
+
+A `python` agent calls a tool with
+`potato.experiments.agents.current_run().tools.call(name, arguments)`. That
+is a context variable: in a thread the agent starts itself, pass the run along
+(`contextvars.copy_context().run(...)`) or the tools are not there.
+
+A remote agent receives two headers with every request,
+`X-Potato-Tools-Url` and `X-Potato-Tools-Token`, and calls a tool with
+`POST <url>/<tool>`, body `{"arguments": {...}}` and `Authorization: Bearer
+<token>`; the reply is `{"result": ...}`, or an error status with
+`{"error": ...}`. The token belongs to that one run of that one example, works
+only while it runs and only for the simulation's tools, and is never stored.
+The URL is `datasets.tools_url`, else the server's own `host` and `port` over
+plain HTTP (`0.0.0.0` read as `127.0.0.1`), which suits an agent on the same
+machine; behind TLS, a proxy, or for an agent elsewhere, set `tools_url`. A
+remote agent's run with neither is refused.
+
+Every call is on the outputs as `tool_calls` (`tool`, `arguments`, `call`,
+`mode`, `result` or `error`, `latency_ms`), and on the run record of a run
+that failed. Arguments or a result longer than 64 KB are cut, with
+`arguments_truncated` or `result_truncated` giving the full length. With
+`trace_ingestion.pii_redaction` on, the calls are masked the same way
+ingested traces are, since passthrough results are real data; replay then
+matches the live arguments masked the same way, and replays the masked
+results. Calls that differ only in a masked value (two email addresses) then
+share a recording.
+
+A real tool's error reaches the agent as 502 with the tool's status in the
+message, so a real tool's 401 is not mistaken for a refused token.
+
+Background runs, their tool tokens and their progress live in the server's
+memory, so agent runs need Potato to run as a single process: under several
+worker processes, a tool call or a progress check can reach a process that
+does not know the run.
+
 An [automation rule](automation_rules.md) can start the same run with the
 `run_experiment` action.
 

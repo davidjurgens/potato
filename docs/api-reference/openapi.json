@@ -10868,6 +10868,31 @@
         "x-potato-requires-config": "datasets.enabled: true"
       }
     },
+    "/datasets/api/tools/{tool}": {
+      "post": {
+        "operationId": "post_datasets_api_simulated_tool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "A simulated tool, called by an agent during an experiment run.",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
     "/datasets/experiments/compare": {
       "get": {
         "operationId": "get_datasets_compare_experiments",

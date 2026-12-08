@@ -138,6 +138,9 @@ class RunContext:
     run_index: int
     trace_id: str = ""
     span_id: str = ""
+    #: The run's simulated tools (a ``tools.ToolSession``), when it has any:
+    #: a python agent calls ``current_run().tools.call(name, arguments)``.
+    tools: Any = None
 
     def __post_init__(self):
         self.trace_id = self.trace_id or secrets.token_hex(16)
@@ -148,8 +151,11 @@ class RunContext:
         return f"{self.experiment_id}:{self.example_id}:{self.run_index}"
 
     def headers(self) -> Dict[str, str]:
-        return {"traceparent": f"00-{self.trace_id}-{self.span_id}-01",
-                "X-Potato-Run-Id": self.run_id}
+        out = {"traceparent": f"00-{self.trace_id}-{self.span_id}-01",
+               "X-Potato-Run-Id": self.run_id}
+        if self.tools is not None:
+            out.update(self.tools.headers())
+        return out
 
 
 _current: ContextVar[Optional[RunContext]] = ContextVar("potato_agent_run", default=None)
@@ -520,7 +526,8 @@ def build_agent(name: str, config: Optional[Dict[str, Any]]) -> AgentTarget:
 
 def call_with_retries(target, inputs: Any, ctx: RunContext,
                       sleep: Callable[[float], None] = time.sleep,
-                      user: Optional[SimulatedUser] = None) -> Dict[str, Any]:
+                      user: Optional[SimulatedUser] = None,
+                      simulation: Any = None) -> Dict[str, Any]:
     """One run of one example: the outputs, or the error, with timing.
 
     Returns ``{"run_index", "status": "ok"|"error", "outputs", "error",
@@ -529,9 +536,16 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
     """
     attempts = 0
     started = time.monotonic()
+    tool_calls = None
     while True:
         attempts += 1
+        # A new tool session per attempt: a retry starts over, state and all,
+        # and the last attempt's token stops working before the next exists.
+        session = simulation.session(ctx.run_id, ctx.example_id) if simulation else None
+        ctx.tools = session
         try:
+            if session is not None:
+                session.open()
             outputs = (target.call(inputs, ctx, user=user) if user is not None
                        else target.call(inputs, ctx))
             status, error = "ok", None
@@ -548,16 +562,29 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
             outputs, status = None, "error"
             error = {"phase": "agent_call", "message": f"{type(e).__name__}: {e}"[:500]}
             break
-    return {"run_index": ctx.run_index, "status": status, "outputs": outputs, "error": error,
-            "latency_ms": round((time.monotonic() - started) * 1000, 1),
-            "attempts": attempts, "trace_id": ctx.trace_id}
+        finally:
+            if session is not None:
+                session.close()
+                tool_calls = session.logged_calls()
+            ctx.tools = None
+    run = {"run_index": ctx.run_index, "status": status, "outputs": outputs, "error": error,
+           "latency_ms": round((time.monotonic() - started) * 1000, 1),
+           "attempts": attempts, "trace_id": ctx.trace_id}
+    if tool_calls is not None:
+        # On the outputs for evaluators and annotators; on the run as well,
+        # so a failed run still shows what its tools answered.
+        run["tool_calls"] = tool_calls
+        if isinstance(outputs, dict):
+            outputs["tool_calls"] = tool_calls
+    return run
 
 
 def run_agent(target, examples, *, experiment_id: str, repeat: int = 1,
               concurrency: Optional[int] = None,
               on_progress: Optional[Callable[[int, int], None]] = None,
               sleep: Callable[[float], None] = time.sleep,
-              user: Optional[SimulatedUser] = None) -> Dict[str, List[Dict[str, Any]]]:
+              user: Optional[SimulatedUser] = None,
+              simulation: Any = None) -> Dict[str, List[Dict[str, Any]]]:
     """Every example's runs, ``{example_id: [run, ...]}`` in run order.
 
     Calls go through a shared pool of ``concurrency`` workers (the agent's own
@@ -575,7 +602,7 @@ def run_agent(target, examples, *, experiment_id: str, repeat: int = 1,
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {
             pool.submit(call_with_retries, target, ex.inputs,
-                        RunContext(experiment_id, ex.id, i), sleep, user): (ex.id, i)
+                        RunContext(experiment_id, ex.id, i), sleep, user, simulation): (ex.id, i)
             for ex, i in jobs
         }
         for future in as_completed(futures):

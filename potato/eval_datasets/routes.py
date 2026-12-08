@@ -367,6 +367,14 @@ def _whole(value, default, low, high, what):
     return value
 
 
+def _name_or_empty(value, what):
+    if value in (None, ""):
+        return ""
+    if not isinstance(value, str):
+        raise ValueError(f"{what} must name an entry in the config")
+    return value
+
+
 def _start_agent_run(mgr, body, dataset_name, specs):
     """Run the dataset against an agent named in ``datasets.agents``.
 
@@ -385,10 +393,36 @@ def _start_agent_run(mgr, body, dataset_name, specs):
             dataset_name, specs, agent_name, name=body.get("name", ""), repeat=repeat,
             concurrency=concurrency, as_of=body.get("as_of", "latest"),
             splits=body.get("splits"), metadata=body.get("metadata"),
-            simulated_user=body.get("simulated_user"))
+            simulated_user=body.get("simulated_user"),
+            simulated_tools=_name_or_empty(body.get("simulated_tools"), "simulated_tools"))
     except (KeyError, ValueError) as e:
         return jsonify({"error": str(e).strip("'\"")}), 400
     return jsonify(job), 202
+
+
+@datasets_bp.route("/api/tools/<tool>", methods=["POST"])
+@_enabled_required
+def api_simulated_tool(tool):
+    """A simulated tool, called by an agent during an experiment run.
+
+    Not an admin route: the caller is the agent under test, and its bearer
+    token (``X-Potato-Tools-Token`` from the run's request) is the only thing
+    that says which example run the call belongs to. The token works only
+    while that run is going and only for its simulation's tools.
+    """
+    from potato.experiments.tools import ToolError, session_for_token
+    auth = request.headers.get("Authorization", "")
+    token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+    session = session_for_token(token)
+    if session is None:
+        return jsonify({"error": "no run is open for this token"}), 401
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "send {\"arguments\": {...}}"}), 400
+    try:
+        return jsonify({"result": session.call(tool, body.get("arguments") or {})})
+    except ToolError as e:
+        return jsonify({"error": str(e)}), e.status
 
 
 @datasets_bp.route("/api/experiments/jobs/<job_id>", methods=["GET"])

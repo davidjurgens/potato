@@ -527,7 +527,7 @@ KNOWN_CONFIG_KEYS = {
     "triage": {"enabled", "order", "default_priority", "show_badge",
                "signal_field", "invert_signal", "rules"},
     # Datasets / Experiments: versioned eval datasets + experiment runs.
-    "datasets": {"enabled", "storage", "agents"},
+    "datasets": {"enabled", "storage", "agents", "tool_simulations", "tools_url"},
     # Automation rules: filter -> sample -> actions over incoming items.
     "automation": {"enabled", "rules"},
     # Semantic curation: embedding index, similarity search, dynamic slices.
@@ -2099,6 +2099,26 @@ def validate_dataset_agents_config(config_data: Dict[str, Any]) -> None:
             raise ConfigValidationError(f"datasets.agents: {problem}")
 
 
+def validate_tool_simulations_config(config_data: Dict[str, Any]) -> None:
+    """``datasets.tool_simulations`` and ``datasets.tools_url``."""
+    block = config_data.get("datasets")
+    if not isinstance(block, dict):
+        return
+    url = block.get("tools_url")
+    if url is not None and not (isinstance(url, str) and url.startswith(("http://", "https://"))):
+        raise ConfigValidationError("datasets.tools_url must be an http(s) URL")
+    sims = block.get("tool_simulations")
+    if sims is None:
+        return
+    if not isinstance(sims, dict):
+        raise ConfigValidationError("datasets.tool_simulations must map names to settings")
+    from potato.experiments.tools import settings_problem
+    for name, settings in sims.items():
+        problem = settings_problem(str(name), settings)
+        if problem:
+            raise ConfigValidationError(f"datasets.tool_simulations: {problem}")
+
+
 def validate_pii_redaction_config(config_data: Dict[str, Any]) -> None:
     """``evaluators.pii_redaction`` and ``trace_ingestion.pii_redaction``.
 
@@ -3366,6 +3386,7 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     validate_judge_calibration_config(config_data)
     validate_pii_redaction_config(config_data)
     validate_dataset_agents_config(config_data)
+    validate_tool_simulations_config(config_data)
     validate_evaluator_cache_config(config_data)
 
     validate_solo_mode_config(config_data)

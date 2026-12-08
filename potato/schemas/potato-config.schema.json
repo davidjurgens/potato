@@ -5274,6 +5274,32 @@
           "default": "file",
           "description": "Where datasets are stored: file or sqlite. Anything else falls back to file",
           "type": "string"
+        },
+        "tool_simulations": {
+          "description": "Named sets of simulated tools an agent run can use instead of the real ones (a run request names one with simulated_tools). Each tool has a mode: static (response or responses), llm (the judge's model answers against description and output_schema), replay (an earlier experiment's recorded answers; on_miss fail or passthrough) or passthrough (POST to url)",
+          "examples": [
+            {
+              "travel": {
+                "tools": {
+                  "get_weather": {
+                    "mode": "static",
+                    "response": {
+                      "sky": "clear"
+                    }
+                  },
+                  "search_flights": {
+                    "description": "Flights on a date",
+                    "mode": "llm"
+                  }
+                }
+              }
+            }
+          ],
+          "type": "object"
+        },
+        "tools_url": {
+          "description": "Where remote agents send simulated tool calls (this server's /datasets/api/tools, as the agent reaches it). Defaults to the server's own host and port",
+          "type": "string"
         }
       },
       "type": "object"
@@ -8672,9 +8698,29 @@
         "dash_stat_total_items": {},
         "dash_subtitle": {},
         "dash_your_progress": {},
+        "datasets_agent_hint": {
+          "default": "Call this agent for every example, in the background.",
+          "description": "Hint under the agent picker on /datasets/admin",
+          "type": "string"
+        },
+        "datasets_agent_label": {
+          "default": "Agent",
+          "description": "Label of the agent picker in the Run experiment form on /datasets/admin",
+          "type": "string"
+        },
+        "datasets_agent_none": {
+          "default": "None: score the outputs already stored",
+          "description": "Agent picker option that runs evaluators over stored outputs without calling an agent",
+          "type": "string"
+        },
         "datasets_annotation_process": {},
         "datasets_assignment_active": {},
         "datasets_assignment_paused": {},
+        "datasets_col_agent": {
+          "default": "Agent",
+          "description": "Experiments table column naming the agent that produced the outputs",
+          "type": "string"
+        },
         "datasets_col_cmp": {},
         "datasets_col_created": {},
         "datasets_col_dataset": {},
@@ -8696,6 +8742,46 @@
         "datasets_experiments_heading": {},
         "datasets_failed": {},
         "datasets_heading": {},
+        "datasets_job_calling": {
+          "default": "Calling the agent: {done} of {total}",
+          "description": "Progress of a background agent run while it calls the agent; {done} and {total} count calls",
+          "type": "string"
+        },
+        "datasets_job_error": {
+          "default": "The run stopped: {error}",
+          "description": "Shown when a background agent run could not finish; {error} is the reason",
+          "type": "string"
+        },
+        "datasets_job_failed": {
+          "default": "Every example failed; see the experiment.",
+          "description": "Shown when every example of a background agent run failed",
+          "type": "string"
+        },
+        "datasets_job_gone": {
+          "default": "the server no longer has it; it may have restarted",
+          "description": "Reason given when the server does not know a background run (filled into datasets_job_error)",
+          "type": "string"
+        },
+        "datasets_job_lost": {
+          "default": "Lost track of the run; reload the page to check on it.",
+          "description": "Shown when a background agent run's progress could not be read several times in a row; the run itself may still be going",
+          "type": "string"
+        },
+        "datasets_job_partial": {
+          "default": "Done, but {n} example(s) failed; see the experiment.",
+          "description": "Shown when a background agent run finishes with failed examples; {n} is their number",
+          "type": "string"
+        },
+        "datasets_job_reload_hint": {
+          "default": "Reload the page to see it.",
+          "description": "Added to a finished background run's status in the Running now list when a form on the page has been edited, instead of reloading",
+          "type": "string"
+        },
+        "datasets_job_scoring": {
+          "default": "Scoring: {done} of {total}",
+          "description": "Progress of a background agent run while evaluators score it; {done} and {total} count examples",
+          "type": "string"
+        },
         "datasets_lede": {},
         "datasets_llm_judge_note": {},
         "datasets_loading_status": {},
@@ -8708,10 +8794,25 @@
         "datasets_page_title": {},
         "datasets_pause_assignment": {},
         "datasets_pick_dataset_evaluator": {},
+        "datasets_repeat_label": {
+          "default": "Runs per example",
+          "description": "Label of the repeat field (how many times each example is run against the agent)",
+          "type": "string"
+        },
         "datasets_resume_assignment": {},
         "datasets_run_btn": {},
         "datasets_run_experiment": {},
         "datasets_running": {},
+        "datasets_running_item": {
+          "default": "{agent} on {dataset}",
+          "description": "One background run in the Running now list; {agent} and {dataset} are names",
+          "type": "string"
+        },
+        "datasets_running_now": {
+          "default": "Running now",
+          "description": "Heading of the list of background agent runs still in progress on /datasets/admin",
+          "type": "string"
+        },
         "datasets_select_dataset": {},
         "datasets_select_label": {},
         "datasets_stat_annotated": {},
@@ -8722,6 +8823,16 @@
         "datasets_stat_instances": {},
         "datasets_stat_multi_annotated": {},
         "datasets_stat_remaining": {},
+        "datasets_status_failed": {
+          "default": "every example failed",
+          "description": "Tag on an experiment in which every example's agent call failed",
+          "type": "string"
+        },
+        "datasets_status_partial": {
+          "default": "some examples failed",
+          "description": "Tag on an experiment in which some examples' agent calls failed",
+          "type": "string"
+        },
         "datasets_status_unavailable": {},
         "datasets_version_label": {},
         "datasets_versions_label": {},

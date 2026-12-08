@@ -4158,6 +4158,24 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
                                  "response_key": "answer", "input_key": "question",
                                  "version": "2026-12-01", "concurrency": 4}},
     ),
+    "datasets.tool_simulations": _D(
+        "Named sets of simulated tools an agent run can use instead of the real "
+        "ones (a run request names one with simulated_tools). Each tool has a "
+        "mode: static (response or responses), llm (the judge's model answers "
+        "against description and output_schema), replay (an earlier "
+        "experiment's recorded answers; on_miss fail or passthrough) or "
+        "passthrough (POST to url)",
+        type="object", category=AGENT_EVAL, see_also=("datasets.agents",),
+        example={"travel": {"tools": {
+            "get_weather": {"mode": "static", "response": {"sky": "clear"}},
+            "search_flights": {"mode": "llm", "description": "Flights on a date"}}}},
+    ),
+    "datasets.tools_url": _D(
+        "Where remote agents send simulated tool calls (this server's "
+        "/datasets/api/tools, as the agent reaches it). Defaults to the "
+        "server's own host and port",
+        type="string", category=AGENT_EVAL, see_also=("datasets.tool_simulations",),
+    ),
     "automation": _D(
         "Rules engine over incoming items: filter, sample, then act",
         type="object", category=AGENT_EVAL, see_also=("triage",),

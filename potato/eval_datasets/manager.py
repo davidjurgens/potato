@@ -77,6 +77,7 @@ class DatasetsManager:
         on_progress=None,
         experiment_id: str = "",
         simulated_user: Optional[Dict[str, Any]] = None,
+        simulated_tools: str = "",
     ) -> "Experiment":  # noqa: F821 - lazily imported below
         """Run evaluators over a dataset version and save the experiment.
 
@@ -92,6 +93,7 @@ class DatasetsManager:
         if simulated_user is not None:
             from potato.experiments.agents import build_simulated_user
             user = build_simulated_user(simulated_user, self.config)
+        simulation = self._simulation(simulated_tools, agent_target) if simulated_tools else None
         exp = run_experiment(
             self.store,
             dataset_name,
@@ -110,9 +112,24 @@ class DatasetsManager:
             concurrency=concurrency,
             on_progress=on_progress,
             simulated_user=user,
+            simulated_tools=simulation,
         )
         self.experiments.save(exp)
         return exp
+
+    def _simulation(self, name: str, agent_target):
+        """The named tool simulation for a run of ``agent_target``.
+
+        A remote agent reaches the tools over HTTP, so it needs a URL for
+        them; a python agent calls them in process and does not."""
+        from potato.experiments.tools import build_simulation, tools_url_for
+        tools_url = tools_url_for(self.config)
+        if agent_target is not None and getattr(agent_target, "kind", "python") != "python" \
+                and not tools_url:
+            raise ValueError("a remote agent reaches simulated tools over HTTP: set "
+                             "datasets.tools_url (or the server's host and port)")
+        return build_simulation(name, self.config, tools_url=tools_url,
+                                experiments=self.experiments)
 
     def start_agent_run(self, dataset_name: str, evaluator_specs: List[Dict[str, Any]],
                         agent_name: str, *, name: str = "", repeat: int = 1,
@@ -120,7 +137,8 @@ class DatasetsManager:
                         splits: Optional[List[str]] = None,
                         metadata: Optional[Dict[str, Any]] = None,
                         if_not_running: bool = False,
-                        simulated_user: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                        simulated_user: Optional[Dict[str, Any]] = None,
+                        simulated_tools: str = "") -> Dict[str, Any]:
         """Run an experiment against a named agent in the background.
 
         Checks the agent, the evaluators and the dataset first, so a bad
@@ -134,7 +152,9 @@ class DatasetsManager:
         """
         from potato.evaluators.registry import build_evaluator
         from potato.experiments.agents import build_agent
-        build_agent(agent_name, self.config)
+        target = build_agent(agent_name, self.config)
+        if simulated_tools:
+            self._simulation(simulated_tools, target)
         if simulated_user is not None:
             from potato.experiments.agents import build_simulated_user
             build_simulated_user(simulated_user, self.config)
@@ -167,7 +187,8 @@ class DatasetsManager:
                                splits=splits, metadata=metadata, agent_name=agent_name,
                                repeat=repeat, concurrency=concurrency,
                                on_progress=progress, experiment_id=experiment_id,
-                               simulated_user=simulated_user)
+                               simulated_user=simulated_user,
+                               simulated_tools=simulated_tools)
                 with self._lock:
                     job.update(status=exp.status, phase="done",
                                failed_examples=exp.run.get("failed_examples", 0))

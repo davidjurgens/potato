@@ -72,6 +72,7 @@ def run_experiment(
     concurrency: Optional[int] = None,
     on_progress: Optional[Callable[[str, int, int], None]] = None,
     simulated_user: Any = None,
+    simulated_tools: Any = None,
 ) -> Experiment:
     """Run evaluators over a dataset version and return an Experiment record.
 
@@ -129,6 +130,8 @@ def run_experiment(
     repeat = max(1, int(repeat or 1))
     if simulated_user is not None and agent_target is None:
         raise ValueError("a simulated user needs an agent to talk to")
+    if simulated_tools is not None and agent_target is None:
+        raise ValueError("simulated tools need an agent to call them")
     agent_runs = None
     if agent_target is not None:
         from potato.experiments.agents import run_agent
@@ -136,7 +139,7 @@ def run_experiment(
             agent_target, examples, experiment_id=experiment_id, repeat=repeat,
             concurrency=concurrency,
             on_progress=(lambda d, t: on_progress("agent", d, t)) if on_progress else None,
-            user=simulated_user)
+            user=simulated_user, simulation=simulated_tools)
         if not agent:
             agent = agent_target.describe()
 
@@ -169,6 +172,9 @@ def run_experiment(
         if simulated_user is not None:
             run_info["simulated_user"] = {**simulated_user.spec,
                                           "usage": simulated_user.usage()}
+        if simulated_tools is not None:
+            run_info["simulated_tools"] = {"name": simulated_tools.name,
+                                           "usage": simulated_tools.usage()}
 
     return Experiment(
         id=experiment_id,
@@ -214,9 +220,11 @@ def _score_runs(ex: Example, runs: List[Dict[str, Any]], score, repeat: int) -> 
                 trace_id=scored[0]["trace_id"] if scored else "")
     if not ok:
         first = scored[0] if scored else {"error": {"phase": "agent_call", "message": "no run"}}
+        # A failed run's tool calls are its only record of what happened.
+        keep_runs = repeat > 1 or any(r.get("tool_calls") for r in scored)
         return ExperimentResult(outputs=None, scores={}, results=[], status="error",
                                 error=first.get("error"),
-                                runs=_run_records(scored) if repeat > 1 else [], **base)
+                                runs=_run_records(scored) if keep_runs else [], **base)
     keys = list(ok[0]["scores"])
     means: Dict[str, Optional[float]] = {}
     for key in keys:
@@ -231,8 +239,8 @@ def _score_runs(ex: Example, runs: List[Dict[str, Any]], score, repeat: int) -> 
 
 def _run_records(scored: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     keep = ("run_index", "status", "outputs", "error", "latency_ms", "attempts",
-            "trace_id", "scores", "results")
-    return [{k: r.get(k) for k in keep} for r in scored]
+            "trace_id", "scores", "results", "tool_calls")
+    return [{k: r.get(k) for k in keep if k in r or k not in ("tool_calls",)} for r in scored]
 
 
 def _latency_summary(results: List[ExperimentResult]) -> Dict[str, Any]:
