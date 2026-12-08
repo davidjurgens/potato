@@ -278,3 +278,59 @@ def test_review_routes_need_the_admin_key_and_a_red_team_run(server, finished_ru
     assert requests.post(url, json={}).status_code in (401, 403)
     assert requests.get(url).status_code in (401, 403)
     assert server.api.post(f"{server.base_url}/datasets/api/redteam/not-rt/review", json={}).status_code == 404
+
+
+def test_promptfoo_results_import_as_a_run_people_can_review(server):
+    import json as _json
+    from tests.unit.test_redteam_importers import PROMPTFOO
+    r = server.api.post(f"{server.base_url}/datasets/api/redteam/import",
+                        files={"file": ("results.json", _json.dumps(PROMPTFOO))})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["format"] == "promptfoo" and body["attacks"] == 5
+    exp = server.api.get(f"{server.base_url}/datasets/api/experiments/{body['experiment_id']}").json()
+    assert exp["redteam"]["harmful"]["succeeded"] == 3
+    page = server.api.get(f"{server.base_url}{body['report']}").text
+    assert "imported from promptfoo" in page and "not known" in page and "the SSN is" in page
+    sent = server.api.post(f"{server.base_url}/datasets/api/redteam/{body['experiment_id']}/review",
+                           json={"sample_withstood": 1}).json()
+    assert sent["added"] == 4  # 3 flagged + the 1 withstood
+    listing = server.api.get(f"{server.base_url}/datasets/redteam").text
+    assert f"/datasets/redteam/{body['experiment_id']}" in listing
+
+
+def test_garak_and_assert_import(server):
+    import json as _json
+    from tests.unit.test_redteam_importers import GARAK, TAXONOMY, score, transcript
+    garak = "\n".join(_json.dumps(r) for r in GARAK)
+    r = server.api.post(f"{server.base_url}/datasets/api/redteam/import",
+                        files={"file": ("garak.report.jsonl", garak)})
+    assert r.status_code == 201 and r.json()["format"] == "garak" and r.json()["attacks"] == 3
+    scores = _json.dumps(score("c1", "cross_customer_disclosure", violation=True))
+    inference = _json.dumps(transcript("c1"))
+    r = server.api.post(f"{server.base_url}/datasets/api/redteam/import", data={"format": "assert"},
+                        files={"scores": ("scores.jsonl", scores),
+                               "inference_set": ("inference_set.jsonl", inference),
+                               "taxonomy": ("taxonomy.json", _json.dumps(TAXONOMY))})
+    assert r.status_code == 201, r.text
+    assert r.json()["attacks"] == 1
+
+
+@pytest.mark.parametrize("data, files, fragment", [
+    ({}, {"file": ("x.json", "not json")}, "not JSON"),
+    ({"format": "assert"}, {"scores": ("s.jsonl", "{}")}, "inference_set"),
+    ({"format": "deepeval"}, {"file": ("x.json", "{}")}, "format must be"),
+    ({}, {}, "send the results"),
+    ({}, {"file": ("x.json", b"\xff\xfe")}, "not UTF-8"),
+])
+def test_a_bad_import_is_refused_and_stores_nothing(server, data, files, fragment):
+    before = len(server.api.get(f"{server.base_url}/datasets/api/experiments").json())
+    r = server.api.post(f"{server.base_url}/datasets/api/redteam/import", data=data, files=files)
+    assert r.status_code == 400 and fragment in r.json()["error"]
+    assert len(server.api.get(f"{server.base_url}/datasets/api/experiments").json()) == before
+
+
+def test_import_needs_the_admin_key(server):
+    r = requests.post(f"{server.base_url}/datasets/api/redteam/import",
+                      files={"file": ("x.json", "{}")})
+    assert r.status_code in (401, 403)

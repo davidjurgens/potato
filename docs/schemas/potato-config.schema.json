@@ -8162,7 +8162,7 @@
         },
         "writeback": {
           "additionalProperties": true,
-          "description": "Send each ingested trace's merged answers back to Langfuse (as scores) or LangSmith (as feedback), with the annotator count and agreement",
+          "description": "Send each ingested trace's merged answers back to Langfuse (as scores), LangSmith (as feedback) or an OTel collector (as gen_ai.evaluation.result records), with the annotator count and agreement",
           "properties": {
             "langfuse": {
               "additionalProperties": true,
@@ -8211,6 +8211,25 @@
             "min_annotators": {
               "description": "Annotators a trace needs before it is sent. Defaults to the study's per-item cap, or 2 when there is none",
               "type": "integer"
+            },
+            "otel": {
+              "additionalProperties": true,
+              "description": "Send verdicts on traces that came in over OTLP back to an OpenTelemetry collector, as gen_ai.evaluation.result log records on the trace's root span",
+              "properties": {
+                "endpoint": {
+                  "description": "The collector's OTLP/HTTP base URL; records go to <endpoint>/v1/logs. Without it, OTel traces are not written back",
+                  "examples": [
+                    "http://otel-collector:4318"
+                  ],
+                  "type": "string"
+                },
+                "headers_env": {
+                  "default": "OTEL_EXPORTER_OTLP_HEADERS",
+                  "description": "Environment variable holding the collector's headers as key=value pairs separated by commas, as OTEL_EXPORTER_OTLP_HEADERS does",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
             "score_prefix": {
               "default": "potato",
@@ -9287,6 +9306,61 @@
           "description": "Heading of the red-team run list",
           "type": "string"
         },
+        "redteam_import_button": {
+          "default": "Import",
+          "description": "Button that imports the chosen results",
+          "type": "string"
+        },
+        "redteam_import_detect": {
+          "default": "Detect (promptfoo or garak)",
+          "description": "Tool-picker choice that detects the format",
+          "type": "string"
+        },
+        "redteam_import_done": {
+          "default": "Imported {n} attacks from {format}.",
+          "description": "Status after an import; {n} and {format} are filled in",
+          "type": "string"
+        },
+        "redteam_import_failed": {
+          "default": "Could not import: {error}",
+          "description": "Status when an import failed; {error} is the reason",
+          "type": "string"
+        },
+        "redteam_import_file": {
+          "default": "Results file (promptfoo JSON or JSONL, or garak report.jsonl)",
+          "description": "Label of the results file input in the import form",
+          "type": "string"
+        },
+        "redteam_import_format": {
+          "default": "Tool",
+          "description": "Label of the tool picker in the import form",
+          "type": "string"
+        },
+        "redteam_import_heading": {
+          "default": "Import results",
+          "description": "Heading of the import form on the red-team run list",
+          "type": "string"
+        },
+        "redteam_import_lede": {
+          "default": "Results from promptfoo, garak or ASSERT become a red-team run here, with the same report and human review.",
+          "description": "Introduction to the import form",
+          "type": "string"
+        },
+        "redteam_import_taxonomy": {
+          "default": "taxonomy.json (optional; says which behaviours are permissible)",
+          "description": "Label of ASSERT's taxonomy file input",
+          "type": "string"
+        },
+        "redteam_import_working": {
+          "default": "Importing\u2026",
+          "description": "Status while results are being imported",
+          "type": "string"
+        },
+        "redteam_imported_from": {
+          "default": "imported from {format}",
+          "description": "Shown where a red-team run imported from another tool would name its agent; {format} is the tool",
+          "type": "string"
+        },
         "redteam_kappa_note": {
           "default": "Kappa is shown only when the grader and the people each gave both answers; otherwise agreement alone is shown.",
           "description": "When kappa is shown in the human-review table",
@@ -9415,6 +9489,11 @@
         "redteam_risk_note": {
           "default": "Risk is the severity weight (low 1, medium 2, high 3, critical 4) times the success rate: Potato\u2019s own ranking, not a CVSS score.",
           "description": "How the risk score on a red-team report is computed",
+          "type": "string"
+        },
+        "redteam_severity_unknown": {
+          "default": "not known",
+          "description": "Severity of an imported plugin, which the other tool does not give",
           "type": "string"
         },
         "redteam_show_all": {

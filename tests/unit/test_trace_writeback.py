@@ -70,7 +70,8 @@ def queue(service):
     folder = create_test_directory("trace_writeback")
     cfg = {"trigger": "fully_annotated", "prefix": "potato", "min_annotators": 2,
            "langfuse": {"host": service.url, "public_key": "pk-1", "secret_key": "sk-1"},
-           "langsmith": {"api_url": service.url, "api_key": "ls-1"}}
+           "langsmith": {"api_url": service.url, "api_key": "ls-1"},
+           "otel": {"endpoint": f"{service.url}/v1/logs", "headers": {"x-tenant": "t1"}}}
     q = wb.WritebackQueue(f"{folder}/q.sqlite", cfg)
     yield q
     cleanup_test_directory(folder)
@@ -455,3 +456,69 @@ class TestYamlKey:
         from potato.server_utils.config_module import validate_unknown_keys
         validate_unknown_keys({"trace_ingestion": {"enabled": True, "writeback": {True: "x", 3: "y"}}})
         assert any("not a string" in r.getMessage() for r in caplog.records)
+
+
+class TestOtel:
+    """Verdicts on OTLP-ingested traces go back as gen_ai.evaluation.result."""
+
+    def _export(self, scheme=RADIO, answers=None):
+        summary = wb.summarize(scheme, answers or {"a": "success", "b": "success"})
+        return wb.otel_evaluation("4bf9" * 8, "00f067aa0ba902b7", f"potato.{scheme['name']}",
+                                  summary, instance_id="4bf9" * 8)
+
+    def test_an_otel_trace_is_a_target(self):
+        assert wb.trace_target({"metadata": {"source": "otel", "original_id": "t1"}}) == ("otel", "t1")
+
+    def test_the_record_sent(self, queue, service):
+        queue.enqueue("otel", "item", "outcome", self._export())
+        assert queue.deliver_due() == 1
+        request = service.requests[0]
+        assert (request["method"], request["path"]) == ("POST", "/v1/logs")
+        assert request["headers"]["x-tenant"] == "t1"
+        [record] = request["body"]["resourceLogs"][0]["scopeLogs"][0]["logRecords"]
+        assert record["eventName"] == "gen_ai.evaluation.result"
+        assert (record["traceId"], record["spanId"]) == ("4bf9" * 8, "00f067aa0ba902b7")
+        attrs = {a["key"]: a["value"] for a in record["attributes"]}
+        assert attrs["gen_ai.evaluation.name"] == {"stringValue": "potato.outcome"}
+        assert attrs["gen_ai.evaluation.score.label"] == {"stringValue": "success"}
+        assert attrs["potato.evaluator.type"] == {"stringValue": "human"}
+        assert attrs["potato.annotators"] == {"intValue": "2"}
+        assert attrs["potato.agreement"] == {"doubleValue": 1.0}
+        assert "2 of 2" in attrs["gen_ai.evaluation.explanation"]["stringValue"]
+        assert int(record["timeUnixNano"]) > 0
+
+    def test_a_number_is_a_score_value(self):
+        export = self._export({"annotation_type": "slider", "name": "quality"}, {"a": 4, "b": 2})
+        record = export["resourceLogs"][0]["scopeLogs"][0]["logRecords"][0]
+        attrs = {a["key"]: a["value"] for a in record["attributes"]}
+        assert attrs["gen_ai.evaluation.score.value"] == {"doubleValue": 3.0}
+        assert "gen_ai.evaluation.score.label" not in attrs
+
+    def test_the_same_answer_is_not_sent_twice(self, queue, service):
+        """Logs are append-only: the queued payload carries no time, so an
+        unchanged answer is one payload and is not sent again."""
+        queue.enqueue("otel", "item", "outcome", self._export())
+        queue.deliver_due()
+        assert queue.enqueue("otel", "item", "outcome", self._export()) is False
+        assert len(service.requests) == 1
+
+    def test_settings_read_the_endpoint_and_headers(self, monkeypatch):
+        monkeypatch.setenv("OTEL_EXPORTER_OTLP_HEADERS", "authorization=Bearer%20abc,x-org=7")
+        cfg = wb.settings({"trace_ingestion": {"enabled": True, "writeback": {
+            "otel": {"endpoint": "http://collector:4318/"}}}})
+        assert cfg["otel"] == {"endpoint": "http://collector:4318/v1/logs",
+                               "headers": {"authorization": "Bearer abc", "x-org": "7"}}
+        assert wb.settings({"trace_ingestion": {"enabled": True, "writeback": {}}})["otel"]["endpoint"] == ""
+
+    def test_without_an_endpoint_otel_traces_queue_nothing(self, queue, service, monkeypatch):
+        """Write-back on for Langfuse, OTel traces ingested too, no collector:
+        those traces are not queued to fail forever."""
+        monkeypatch.setattr(wb, "_item_data", lambda iid: {
+            "metadata": {"source": "otel", "original_id": "t1", "span_id": "s1"}})
+        summary = wb.summarize(RADIO, {"a": "success", "b": "success"})
+        queue.cfg = {**queue.cfg, "otel": {"endpoint": "", "headers": {}}}
+        assert wb._queue_item({"annotation_schemes": [RADIO]}, queue, queue.cfg, "t1",
+                              {"outcome": summary}) == 0
+        queue.cfg = {**queue.cfg, "otel": {"endpoint": f"{service.url}/v1/logs", "headers": {}}}
+        assert wb._queue_item({"annotation_schemes": [RADIO]}, queue, queue.cfg, "t1",
+                              {"outcome": summary}) == 1

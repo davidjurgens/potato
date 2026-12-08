@@ -407,11 +407,13 @@ KNOWN_CONFIG_KEYS = {
         "allow_unauthenticated": None,
         # Mask personal data in a trace before it is stored (routes_trace_ingestion).
         "pii_redaction": {"enabled", "categories"},
-        # Scores back to Langfuse / LangSmith (trace_ingestion/writeback.py).
+        # Scores back to Langfuse / LangSmith, or gen_ai.evaluation.result
+        # records to an OTLP collector (trace_ingestion/writeback.py).
         "writeback": {
             "trigger": None, "score_prefix": None, "min_annotators": None,
             "langfuse": {"host", "public_key_env", "secret_key_env", "score_configs"},
             "langsmith": {"api_url", "api_key_env"},
+            "otel": {"endpoint", "headers_env"},
         },
     },
     "cot_segmentation": {

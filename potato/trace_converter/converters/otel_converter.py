@@ -736,15 +736,19 @@ class OTELConverter(BaseTraceConverter):
         outputs: List[dict] = []
         for ev in events:
             ev_attrs = ev["attributes"]
+            # Sent as a log record, the event's fields are its body, a map
+            # ({"content": ..., "tool_calls": ...}; a choice's {"message": ...}).
+            body = _maybe_json(ev.get("body"))
+            fields = {**body, **ev_attrs} if isinstance(body, dict) else ev_attrs
             if ev["name"] in _MESSAGE_EVENTS:
                 role = _MESSAGE_EVENTS[ev["name"]]
-                content = ev_attrs.get("content", ev.get("body"))
+                content = fields.get("content", body if not isinstance(body, dict) else None)
                 msg = {"role": role, "content": content,
-                       "tool_calls": ev_attrs.get("tool_calls"),
-                       "tool_call_id": ev_attrs.get("id")}
+                       "tool_calls": fields.get("tool_calls"),
+                       "tool_call_id": fields.get("id")}
                 inputs.extend(_normalize_messages([msg], role))
             elif ev["name"] == "gen_ai.choice":
-                message = _maybe_json(ev_attrs.get("message", ev.get("body")))
+                message = _maybe_json(fields.get("message", body))
                 outputs.extend(_normalize_messages(
                     [message] if isinstance(message, dict) else message, "assistant"))
         if inputs or outputs:

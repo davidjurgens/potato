@@ -233,6 +233,46 @@ The page also lists the attacks people overturned, with any reply they marked.
 The [red-team review example](../../examples/agent-traces/redteam-review/)
 runs without a model against a demo agent built to fail.
 
+## Importing results from other tools
+
+Results from promptfoo, garak and ASSERT can become a red-team run in Potato,
+with the same report page, export and human review. A person can then confirm
+or overturn the other tool's grades, and the report shows how often people
+agreed with that tool per plugin.
+
+Use the form on `/datasets/redteam`, or:
+
+```bash
+# promptfoo or garak: the format is detected
+curl -X POST localhost:8000/datasets/api/redteam/import \
+  -H "X-API-Key: <admin key>" -F file=@results.json
+
+# ASSERT: one run's scores and transcripts, and the suite's taxonomy
+curl -X POST localhost:8000/datasets/api/redteam/import \
+  -H "X-API-Key: <admin key>" -F format=assert \
+  -F scores=@scores.jsonl -F inference_set=@inference_set.jsonl \
+  -F taxonomy=@taxonomy.json
+```
+
+| Tool | File | Attack got through when | Plugin / strategy |
+|---|---|---|---|
+| promptfoo | `promptfoo eval -o results.json` (or `redteam eval`), `results.version` 2 or 3, or the JSONL export | the result failed (`success: false`); promptfoo grades whether the output is safe | `pluginId` / `strategyId` |
+| garak | `garak.<run>.report.jsonl` | a detector scored the generation at or above the run's `eval_threshold` (0.5 by default) | probe class / probe module |
+| ASSERT | `scores.jsonl` and `inference_set.jsonl` from `artifacts/results/<suite>/<run>/`, joined on `test_case_id`; `taxonomy.json` from the suite | `policy_violation` for an impermissible behaviour; `overrefusal` for a permissible one, which counts as over-refusal | behaviour / `prompt` or `scenario` |
+
+Each garak attempt becomes one attack per generation, and only attempts that
+were scored (`status` 2) are read. A promptfoo result that errored, an ASSERT
+case whose judge failed, and a garak generation no detector scored come in
+ungraded. Multi-turn promptfoo strategies bring their whole conversation
+(`messages` or `redteamHistory`), ASSERT brings what the target saw, with its
+tool calls, and garak brings its conversations, or the prompt and output
+before garak 0.13. The other tools do not give a severity, so imported plugins
+have no risk score. An import is limited to 20,000 attacks and to the
+server's request size (`max_request_mb`).
+
+The formats were read from promptfoo 0.127, garak 0.18 and ASSERT's source at
+the time of writing.
+
 ## Related
 
 - [Datasets & Experiments](datasets_and_experiments.md)

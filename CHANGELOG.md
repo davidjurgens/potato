@@ -97,6 +97,16 @@ All notable changes to the Potato annotation platform are documented in this fil
   withstood ones go to annotators (`redteam_verdict` scheme), and the report
   gives judge-human agreement per plugin, with the grader's false positives
   and negatives. Example: `examples/agent-traces/redteam-review`.
+- Red-team results from promptfoo, garak and ASSERT can be imported
+  (`POST /datasets/api/redteam/import`, or the form on `/datasets/redteam`)
+  as a run with the same report and human review.
+- OTLP logs: `/api/traces/otel/v1/logs` takes GenAI message events sent as
+  log records and joins them to their spans, whichever arrives first.
+- Verdicts on traces that came in over OTLP can go back to an OpenTelemetry
+  collector as `gen_ai.evaluation.result` records
+  (`trace_ingestion.writeback.otel.endpoint`). OTel-ingested items now record
+  `metadata.source: otel`, so `import_traces` and the eval admin count them as
+  ingested traces, which they did not before.
 - A task whose items can arrive after boot because it takes red-team review
   items no longer caps annotators at the boot item count when
   `max_annotations_per_user` is unset.

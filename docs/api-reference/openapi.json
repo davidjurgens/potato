@@ -7847,6 +7847,21 @@
         "x-potato-requires-config": "trace_ingestion configured"
       }
     },
+    "/api/traces/otel/v1/logs": {
+      "post": {
+        "operationId": "post_trace_ingestion_otel_logs_endpoint",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "The OTLP logs signal: GenAI events exported as log records.",
+        "tags": [
+          "trace_ingestion"
+        ],
+        "x-potato-requires-config": "trace_ingestion configured"
+      }
+    },
     "/api/traces/otel/v1/traces": {
       "post": {
         "operationId": "post_trace_ingestion_otel_endpoint__api_traces_otel_v1_traces",
@@ -10859,6 +10874,30 @@
           }
         },
         "summary": "Run evaluators again over an experiment's stored outputs.",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
+    "/datasets/api/redteam/import": {
+      "post": {
+        "operationId": "post_datasets_redteam_import",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Import promptfoo, garak or ASSERT results as a red-team experiment.",
         "tags": [
           "datasets"
         ],

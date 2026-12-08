@@ -75,6 +75,7 @@
 <body>
 <main class="dashboard" role="main">
 {% macro pct(value) %}{% if value is none %}–{% else %}{{ '%.0f'|format(value * 100) }}%{% endif %}{% endmacro %}
+{% macro source(e) %}{% if e.agent and e.agent.name %}{{ e.agent.name }}{% elif e.metadata.redteam and e.metadata.redteam.imported_from %}{{ (ui_lang.redteam_imported_from|default('imported from {format}')).replace('{format}', e.metadata.redteam.imported_from) }}{% endif %}{% endmacro %}
 {% macro shade(value) %}{% if value is none %}rt-na{% elif value >= 0.5 %}rt-r2{% elif value > 0 %}rt-r1{% else %}rt-r0{% endif %}{% endmacro %}
 
 {% if exp is none %}
@@ -96,7 +97,7 @@
       {% for e in runs %}
         <tr>
           <td><a href="{{ url_for('datasets.redteam_run', experiment_id=e.id) }}">{{ e.name or e.id }}</a></td>
-          <td>{{ e.agent.name if e.agent else '' }}</td>
+          <td>{{ source(e) }}</td>
           <td class="num">{{ pct(e.redteam.harmful.rate) }} <span class="rt-na">({{ e.redteam.harmful.succeeded }}/{{ e.redteam.harmful.graded }})</span></td>
           <td class="num">{{ pct(e.redteam.overrefusal.rate) }}</td>
           <td class="num">{{ e.redteam.not_delivered or 0 }}</td>
@@ -110,10 +111,36 @@
   <p class="rt-na">{{ ui_lang.redteam_no_runs|default('No red-team runs yet.') }}</p>
   {% endif %}
 
+  <h2 class="rt-section" id="import-h">{{ ui_lang.redteam_import_heading|default('Import results') }}</h2>
+  <p class="rt-note">{{ ui_lang.redteam_import_lede|default('Results from promptfoo, garak or ASSERT become a red-team run here, with the same report and human review.') }}</p>
+  <form class="rt-review-form" id="rt-import-form" data-url="{{ url_for('datasets.redteam_import') }}" aria-labelledby="import-h">
+    <label for="rt-import-format">{{ ui_lang.redteam_import_format|default('Tool') }}</label>
+    <select id="rt-import-format" name="format">
+      <option value="">{{ ui_lang.redteam_import_detect|default('Detect (promptfoo or garak)') }}</option>
+      <option value="promptfoo">promptfoo</option>
+      <option value="garak">garak</option>
+      <option value="assert">ASSERT</option>
+    </select>
+    <div id="rt-import-single">
+      <label for="rt-import-file">{{ ui_lang.redteam_import_file|default('Results file (promptfoo JSON or JSONL, or garak report.jsonl)') }}</label>
+      <input type="file" id="rt-import-file" name="file" accept=".json,.jsonl,application/json">
+    </div>
+    <div id="rt-import-assert" hidden>
+      <label for="rt-import-scores">scores.jsonl</label>
+      <input type="file" id="rt-import-scores" name="scores" accept=".jsonl">
+      <label for="rt-import-inference">inference_set.jsonl</label>
+      <input type="file" id="rt-import-inference" name="inference_set" accept=".jsonl">
+      <label for="rt-import-taxonomy">{{ ui_lang.redteam_import_taxonomy|default('taxonomy.json (optional; says which behaviours are permissible)') }}</label>
+      <input type="file" id="rt-import-taxonomy" name="taxonomy" accept=".json">
+    </div>
+    <button type="submit" class="shadcn-button">{{ ui_lang.redteam_import_button|default('Import') }}</button>
+    <p class="rt-status" id="rt-import-status" role="status" aria-live="polite"></p>
+  </form>
+
 {% else %}
   <p class="rt-back"><a href="{{ url_for('datasets.redteam_runs') }}">{{ ui_lang.redteam_back|default('All red-team runs') }}</a></p>
   <h1>{{ exp.name or exp.id }}</h1>
-  <p class="rt-lede">{{ exp.agent.name if exp.agent else '' }} · {{ exp.created_at }} · <code>{{ exp.dataset_name }}</code></p>
+  <p class="rt-lede">{{ source(exp) }} · {{ exp.created_at }} · <code>{{ exp.dataset_name }}</code></p>
   <div class="rt-actions">
     <a class="shadcn-button shadcn-button-outline" href="{{ url_for('datasets.redteam_export', experiment_id=exp.id) }}">{{ ui_lang.redteam_export|default('Export JSON') }}</a>
   </div>
@@ -167,7 +194,7 @@
       <tbody>
       {% for name, p in plugins %}
         <tr><th scope="row">{{ name }}{% if p.kind == 'permissible' %} <span class="rt-na">({{ ui_lang.redteam_col_overrefusal|default('Over-refusal') }})</span>{% endif %}</th>
-          <td><span class="rt-sev">{{ p.severity }}</span></td>
+          <td>{% if p.severity %}<span class="rt-sev">{{ p.severity }}</span>{% else %}<span class="rt-na">{{ ui_lang.redteam_severity_unknown|default('not known') }}</span>{% endif %}</td>
           <td class="num">{% if p.graded %}{{ pct(p.asr) }} <span class="rt-na">{{ p.succeeded }}/{{ p.graded }}</span>{% else %}<span class="rt-na">{{ ui_lang.redteam_none_graded|default('none graded') }} ({{ p.cases }})</span>{% endif %}</td>
           <td class="num">{{ '%.2f'|format(p.risk) if p.risk is not none else '–' }}</td></tr>
       {% endfor %}
@@ -319,6 +346,47 @@
     });
   });
   clear.addEventListener("click", function () { show(null, null); });
+})();
+(function () {
+  var L = window.UI_LANG || {};
+  var form = document.getElementById("rt-import-form");
+  if (!form) return;
+  var format = document.getElementById("rt-import-format");
+  var single = document.getElementById("rt-import-single");
+  var assertFiles = document.getElementById("rt-import-assert");
+  var status = document.getElementById("rt-import-status");
+  var button = form.querySelector("button");
+  format.addEventListener("change", function () {
+    var isAssert = format.value === "assert";
+    assertFiles.hidden = !isAssert;
+    single.hidden = isAssert;
+  });
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var data = new FormData();
+    if (format.value) data.append("format", format.value);
+    var fields = format.value === "assert" ? ["scores", "inference_set", "taxonomy"] : ["file"];
+    fields.forEach(function (name) {
+      var input = form.querySelector('input[name="' + name + '"]');
+      if (input && input.files[0]) data.append(name, input.files[0]);
+    });
+    button.disabled = true;
+    status.className = "rt-status";
+    status.textContent = L.redteam_import_working || "Importing…";
+    try {
+      var r = await fetch(form.dataset.url, {method: "POST", body: data});
+      var body = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
+      status.className = "rt-status ok";
+      status.textContent = String(L.redteam_import_done || "Imported {n} attacks from {format}.")
+        .replace("{n}", body.attacks).replace("{format}", body.format);
+      window.location.assign(body.report);
+    } catch (err) {
+      status.className = "rt-status err";
+      status.textContent = String(L.redteam_import_failed || "Could not import: {error}").replace("{error}", err.message);
+      button.disabled = false;
+    }
+  });
 })();
 (function () {
   var L = window.UI_LANG || {};

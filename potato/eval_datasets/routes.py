@@ -179,6 +179,46 @@ def redteam_run(experiment_id):
                            withstood=sum(1 for c in cases if c["verdict"] == "withstood"))
 
 
+@datasets_bp.route("/api/redteam/import", methods=["POST"])
+@admin_required
+@_enabled_required
+def redteam_import():
+    """Import promptfoo, garak or ASSERT results as a red-team experiment.
+
+    Multipart: ``format`` (promptfoo, garak or assert; promptfoo and garak are
+    detected when left out), and ``file``, or for ASSERT ``scores`` and
+    ``inference_set`` with an optional ``taxonomy``. ``name`` names the run.
+    """
+    from potato.redteam.importers import ImportProblem, detect, parse, store
+    files = {}
+    for field in ("file", "scores", "inference_set", "taxonomy"):
+        upload = request.files.get(field)
+        if upload is not None:
+            try:
+                files[field] = upload.read().decode("utf-8")
+            except UnicodeDecodeError:
+                return jsonify({"error": f"{field} is not UTF-8 text"}), 400
+    fmt = (request.form.get("format") or "").strip().lower()
+    try:
+        if not fmt:
+            if "file" not in files:
+                raise ImportProblem("send the results as `file`, or name the format")
+            fmt = detect(files["file"])
+        rows = parse(fmt, files)
+        upload = request.files.get("file") or request.files.get("scores")
+        exp = store(get_datasets_manager(), fmt, rows, name=(request.form.get("name") or "").strip(),
+                    source_name=getattr(upload, "filename", "") or "")
+    except ImportProblem as exc:
+        message = str(exc)
+        tool = {"promptfoo": "promptfoo", "garak": "garak", "assert": "ASSERT"}.get(fmt)
+        if tool and tool.lower() not in message.lower():
+            message = f"{tool}: {message}"
+        return jsonify({"error": message}), 400
+    return jsonify({"experiment_id": exp.id, "format": fmt, "attacks": len(rows),
+                    "dataset": exp.dataset_name,
+                    "report": url_for("datasets.redteam_run", experiment_id=exp.id)}), 201
+
+
 @datasets_bp.route("/api/redteam/<experiment_id>/review", methods=["POST"])
 @admin_required
 @_enabled_required

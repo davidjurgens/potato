@@ -1492,6 +1492,54 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Status when sending attacks for review failed; {error} is the reason',
         type="string", default='Could not send: {error}', category=UI,
     ),
+    "ui_language.redteam_imported_from": _D(
+        'Shown where a red-team run imported from another tool would name its agent; {format} is the tool',
+        type="string", default='imported from {format}', category=UI,
+    ),
+    "ui_language.redteam_severity_unknown": _D(
+        'Severity of an imported plugin, which the other tool does not give',
+        type="string", default='not known', category=UI,
+    ),
+    "ui_language.redteam_import_heading": _D(
+        'Heading of the import form on the red-team run list',
+        type="string", default='Import results', category=UI,
+    ),
+    "ui_language.redteam_import_lede": _D(
+        'Introduction to the import form',
+        type="string", default='Results from promptfoo, garak or ASSERT become a red-team run here, with the same report and human review.', category=UI,
+    ),
+    "ui_language.redteam_import_format": _D(
+        'Label of the tool picker in the import form',
+        type="string", default='Tool', category=UI,
+    ),
+    "ui_language.redteam_import_detect": _D(
+        'Tool-picker choice that detects the format',
+        type="string", default='Detect (promptfoo or garak)', category=UI,
+    ),
+    "ui_language.redteam_import_file": _D(
+        'Label of the results file input in the import form',
+        type="string", default='Results file (promptfoo JSON or JSONL, or garak report.jsonl)', category=UI,
+    ),
+    "ui_language.redteam_import_taxonomy": _D(
+        "Label of ASSERT's taxonomy file input",
+        type="string", default='taxonomy.json (optional; says which behaviours are permissible)', category=UI,
+    ),
+    "ui_language.redteam_import_button": _D(
+        'Button that imports the chosen results',
+        type="string", default='Import', category=UI,
+    ),
+    "ui_language.redteam_import_working": _D(
+        'Status while results are being imported',
+        type="string", default='Importing…', category=UI,
+    ),
+    "ui_language.redteam_import_done": _D(
+        'Status after an import; {n} and {format} are filled in',
+        type="string", default='Imported {n} attacks from {format}.', category=UI,
+    ),
+    "ui_language.redteam_import_failed": _D(
+        'Status when an import failed; {error} is the reason',
+        type="string", default='Could not import: {error}', category=UI,
+    ),
     "ui_language.catalog_to_training_button": _D(
         "Label of the Catalog button that pins a slice's items to the train "
         "split of later training runs",
@@ -2133,8 +2181,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="boolean", category=INTEG,
     ),
     "trace_ingestion.writeback": _D(
-        "Send each ingested trace's merged answers back to Langfuse (as scores) "
-        "or LangSmith (as feedback), with the annotator count and agreement",
+        "Send each ingested trace's merged answers back to Langfuse (as scores), "
+        "LangSmith (as feedback) or an OTel collector (as gen_ai.evaluation.result "
+        "records), with the annotator count and agreement",
         type="object", category=INTEG,
     ),
     "trace_ingestion.writeback.trigger": _D(
@@ -2187,6 +2236,21 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "trace_ingestion.writeback.langsmith.api_key_env": _D(
         "Environment variable holding the LangSmith API key",
         type="string", default="LANGSMITH_API_KEY", category=INTEG,
+    ),
+    "trace_ingestion.writeback.otel": _D(
+        "Send verdicts on traces that came in over OTLP back to an OpenTelemetry "
+        "collector, as gen_ai.evaluation.result log records on the trace's root span",
+        type="object", category=INTEG,
+    ),
+    "trace_ingestion.writeback.otel.endpoint": _D(
+        "The collector's OTLP/HTTP base URL; records go to <endpoint>/v1/logs. "
+        "Without it, OTel traces are not written back",
+        type="string", example="http://otel-collector:4318", category=INTEG,
+    ),
+    "trace_ingestion.writeback.otel.headers_env": _D(
+        "Environment variable holding the collector's headers as key=value pairs "
+        "separated by commas, as OTEL_EXPORTER_OTLP_HEADERS does",
+        type="string", default="OTEL_EXPORTER_OTLP_HEADERS", category=INTEG,
     ),
     "agent_proxy": _D(
         "Run an agent as the subject of annotation. This block only configures "

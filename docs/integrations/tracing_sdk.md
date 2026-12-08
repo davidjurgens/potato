@@ -157,6 +157,35 @@ restart still merges.
   the exporter's batch interval (`OTEL_BSP_SCHEDULE_DELAY`) reduces the number
   of batches.
 
+#### Messages sent as logs
+
+Some instrumentations record the chat span with no message content and send
+the messages as OTLP log records instead: `gen_ai.user.message`,
+`gen_ai.choice` and the other per-message events, or
+`gen_ai.client.inference.operation.details`. With
+`OTEL_EXPORTER_OTLP_ENDPOINT` pointed at `/api/traces/otel`, the SDK's log
+exporter posts them to `/api/traces/otel/v1/logs`, which takes JSON or
+protobuf, gzipped or not, with the same key.
+
+Each record joins the span named by its `traceId` and `spanId`, and the trace
+is converted again, so the conversation comes out the same whether the spans or
+the logs arrive first. Records whose spans have not arrived yet are kept with
+the trace's spans and wait for them (`"waiting_for_spans"` in the JSON
+response). The event name is read from the record's `eventName`, or from an
+`event.name` attribute for SDKs before OTLP 1.5. A record sent twice is kept
+once. Records that are not GenAI events are ignored, and GenAI records with no
+trace or span id are counted under `"skipped"`.
+
+#### Where a trace came from
+
+Each item from this endpoint records `metadata.source: otel`,
+`metadata.original_id` (the trace id) and `metadata.span_id` (the root span).
+That makes OTel traces count as ingested traces for
+[curating a dataset](../agent-evaluation/datasets_and_experiments.md)
+(`import_traces` with `"source": "otel"`) and lets
+[write-back](../agent-evaluation/trace_writeback.md) send annotators' verdicts
+back to the collector.
+
 ### Masking personal data on arrival
 
 ```yaml

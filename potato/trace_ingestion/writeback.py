@@ -1,12 +1,16 @@
 """
-Send Potato's judgement of an ingested trace back to Langfuse or LangSmith.
+Send Potato's judgement of an ingested trace back to Langfuse, LangSmith, or an
+OpenTelemetry collector.
 
 A trace that came in through the webhook receiver or the Langfuse poller keeps
 where it came from in its item data (``metadata.source`` and
 ``metadata.original_id``). Once enough people have annotated it, or an
 adjudicator has decided it, each scheme's merged answer goes back to that
 trace: a Langfuse score or a LangSmith feedback, with the annotator count and
-how far they agreed in the comment and metadata.
+how far they agreed in the comment and metadata. A trace that came in over
+OTLP goes back as a ``gen_ai.evaluation.result`` log record (the GenAI
+semantic conventions' evaluation event) on its root span, sent to the
+collector named in ``writeback.otel.endpoint``.
 
 Delivery is a small SQLite queue in the task directory, one row per (target,
 item, scheme), worked by a background thread with exponential backoff, so a
@@ -33,7 +37,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-TARGETS = ("langfuse", "langsmith")
+TARGETS = ("langfuse", "langsmith", "otel")
 QUEUE_FILE = "trace_writeback.sqlite"
 MAX_ATTEMPTS = 8
 #: Not values: what the page stores beside an answer.
@@ -285,6 +289,41 @@ def langsmith_feedback(run_id: str, key: str, summary: Dict[str, Any], *,
     return body
 
 
+def otel_evaluation(trace_id: str, span_id: str, name: str, summary: Dict[str, Any], *,
+                    instance_id: str) -> Dict[str, Any]:
+    """One ``gen_ai.evaluation.result`` log record, as an OTLP/JSON export.
+
+    ``gen_ai.evaluation.*`` are the semantic conventions' names; the annotator
+    count and agreement, which the conventions have no names for, go under
+    ``potato.*``. The time is added when it is sent, so the same answer queued
+    twice is one payload.
+    """
+    attrs: List[Dict[str, Any]] = [
+        {"key": "event.name", "value": {"stringValue": "gen_ai.evaluation.result"}},
+        {"key": "gen_ai.evaluation.name", "value": {"stringValue": name}},
+        {"key": "gen_ai.evaluation.explanation", "value": {"stringValue": summary["comment"]}},
+        {"key": "potato.evaluator.type", "value": {"stringValue": "human"}},
+        {"key": "potato.item_id", "value": {"stringValue": str(instance_id)}},
+        {"key": "potato.annotators", "value": {"intValue": str(int(summary.get("n") or 0))}},
+    ]
+    if summary["data_type"] == "NUMERIC":
+        attrs.append({"key": "gen_ai.evaluation.score.value",
+                      "value": {"doubleValue": float(summary["value"])}})
+    else:
+        attrs.append({"key": "gen_ai.evaluation.score.label",
+                      "value": {"stringValue": str(summary["value"])}})
+    agreement = (summary.get("metadata") or {}).get("pairwise_agreement")
+    if isinstance(agreement, (int, float)):
+        attrs.append({"key": "potato.agreement", "value": {"doubleValue": float(agreement)}})
+    record = {"eventName": "gen_ai.evaluation.result", "severityNumber": 9,
+              "traceId": trace_id, "attributes": attrs}
+    if span_id:
+        record["spanId"] = span_id
+    return {"resourceLogs": [{
+        "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "potato"}}]},
+        "scopeLogs": [{"scope": {"name": "potato.writeback"}, "logRecords": [record]}]}]}
+
+
 def _label_names(scheme: dict) -> List[str]:
     names = []
     for label in scheme.get("labels") or []:
@@ -347,6 +386,17 @@ def settings(config: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                    if isinstance(s, dict) and s.get("type") == "langfuse"), {})
     lf = block.get("langfuse") or {}
     ls = block.get("langsmith") or {}
+    ot = block.get("otel") or {}
+    endpoint = str(ot.get("endpoint") or "").rstrip("/")
+    if endpoint and not endpoint.endswith("/v1/logs"):
+        endpoint += "/v1/logs"
+    headers = {}
+    raw_headers = os.environ.get(str(ot.get("headers_env") or "OTEL_EXPORTER_OTLP_HEADERS")) or ""
+    for pair in raw_headers.split(","):
+        key, sep, value = pair.partition("=")
+        if sep and key.strip():
+            from urllib.parse import unquote
+            headers[key.strip()] = unquote(value.strip())
     from potato.server_utils.config_module import resolve_num_annotators_per_item
     try:
         cap = resolve_num_annotators_per_item(config)
@@ -368,6 +418,9 @@ def settings(config: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             "api_url": str(ls.get("api_url") or "https://api.smith.langchain.com").rstrip("/"),
             "api_key": os.environ.get(str(ls.get("api_key_env") or "LANGSMITH_API_KEY")) or "",
         },
+        # An OTLP/HTTP collector's logs endpoint; none, and OTel traces are
+        # not written back.
+        "otel": {"endpoint": endpoint, "headers": headers},
     }
 
 
@@ -488,6 +541,8 @@ class WritebackQueue:
         try:
             if target == "langfuse":
                 return self._send_langfuse(payload)
+            if target == "otel":
+                return self._send_otel(payload)
             return self._send_langsmith(payload, already_sent)
         except Exception as exc:  # noqa: BLE001 - network errors are retried
             return False, True, f"{type(exc).__name__}: {exc}"
@@ -561,6 +616,21 @@ class WritebackQueue:
             return None
         cache[name] = found.get("id")
         return cache[name]
+
+    def _send_otel(self, export: Dict[str, Any]) -> Tuple[bool, bool, str]:
+        endpoint = self.cfg["otel"]["endpoint"]
+        if not endpoint:
+            return False, False, "no writeback.otel.endpoint"
+        stamped = json.loads(json.dumps(export))
+        now = str(time.time_ns())
+        for rl in stamped.get("resourceLogs") or []:
+            for sl in rl.get("scopeLogs") or []:
+                for record in sl.get("logRecords") or []:
+                    record["timeUnixNano"] = record["observedTimeUnixNano"] = now
+        response = self.session.post(endpoint, json=stamped, timeout=15,
+                                     headers={"Content-Type": "application/json",
+                                              **self.cfg["otel"]["headers"]})
+        return self._verdict(response)
 
     def _send_langsmith(self, feedback: Dict[str, Any], already_sent: bool) -> Tuple[bool, bool, str]:
         ls = self.cfg["langsmith"]
@@ -663,6 +733,8 @@ def _queue_item(config, queue, cfg, instance_id: str, summaries: Dict[str, Optio
     if target is None:
         return 0
     service, trace_id = target
+    if service == "otel" and not cfg["otel"]["endpoint"]:
+        return 0  # OTel ingestion without a collector to send verdicts to
     schemes_by_name = {s["name"]: s for s in _schemes(config)}
     for scheme, reason in (held or {}).items():
         queue.hold(service, instance_id, scheme, reason)
@@ -673,9 +745,13 @@ def _queue_item(config, queue, cfg, instance_id: str, summaries: Dict[str, Optio
             continue
         name = f"{cfg['prefix']}.{scheme}"
         uid = score_id(service, instance_id, scheme)
-        payload = (langfuse_score(trace_id, name, summary, instance_id=instance_id, score_uuid=uid)
-                   if service == "langfuse" else
-                   langsmith_feedback(trace_id, name, summary, instance_id=instance_id, score_uuid=uid))
+        if service == "langfuse":
+            payload = langfuse_score(trace_id, name, summary, instance_id=instance_id, score_uuid=uid)
+        elif service == "otel":
+            payload = otel_evaluation(trace_id, str((item_data.get("metadata") or {}).get("span_id") or ""),
+                                      name, summary, instance_id=instance_id)
+        else:
+            payload = langsmith_feedback(trace_id, name, summary, instance_id=instance_id, score_uuid=uid)
         if service == "langfuse" and cfg["langfuse"].get("score_configs"):
             spec = score_config_spec(schemes_by_name.get(scheme, {}))
             if spec:

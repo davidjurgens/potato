@@ -238,38 +238,142 @@ def _otel_spans_path(trace_id: str) -> str:
     return os.path.join(spans_dir, f"{digest}.json")
 
 
-def _merge_otel_spans(trace_id: str, spans: list):
-    """``(spans, ours)``: this trace's spans so far plus ``spans``.
+def _load_otel_store(trace_id: str):
+    """``(spans, log_events, ours)`` kept for a trace so far.
 
-    A span sent again replaces its copy. ``ours`` says whether an earlier batch
-    of this trace came through this route: the span store under
-    ``ingested_traces/otel_spans/`` is written only after the item is added or
-    updated, so it exists only for items this route made. It also lets a batch
-    that arrives after a restart merge.
+    ``ours`` says whether an earlier batch of this trace became an item through
+    this route. The store under ``ingested_traces/otel_spans/`` can also hold
+    log events that came before any of their spans, with no item yet; only a
+    store marked ``ingested`` (or written before that mark existed, when a
+    store was saved only after the item was) makes the trace ours.
     """
-    from potato.trace_converter.converters.otel_converter import OTELConverter
     path = _otel_spans_path(trace_id)
+    if not os.path.isfile(path):
+        return [], [], False
+    try:
+        with open(path, encoding="utf-8") as f:
+            store = json.load(f)
+    except (OSError, ValueError, TypeError):
+        logger.warning("Unreadable span store for trace %s; starting over", trace_id)
+        return [], [], False
+    # The store names the trace it belongs to; only that exact id is ours.
+    if not isinstance(store, dict) or store.get("trace_id") != str(trace_id):
+        return [], [], False
+    return (list(store.get("spans") or []), list(store.get("log_events") or []),
+            bool(store.get("ingested", True)))
+
+
+def _merge_otel_spans(trace_id: str, spans: list):
+    """``(spans, ours)``: this trace's spans so far plus ``spans``. A span sent
+    again replaces its copy."""
+    old, _events, ours = _load_otel_store(trace_id)
+    return _merged_spans(old, spans), ours
+
+
+def _merged_spans(old: list, new: list) -> list:
+    from potato.trace_converter.converters.otel_converter import OTELConverter
     merged = {}
-    ours = False
-    if os.path.isfile(path):
-        try:
-            with open(path, encoding="utf-8") as f:
-                store = json.load(f)
-            # The store names the trace it belongs to; only that exact id is ours.
-            if isinstance(store, dict) and store.get("trace_id") == str(trace_id):
-                ours = True
-                for i, span in enumerate(store.get("spans") or []):
-                    merged[OTELConverter.span_key(span) or f"_old{i}"] = span
-        except (OSError, ValueError, TypeError):
-            logger.warning("Unreadable span store for trace %s; starting over", trace_id)
-    for i, span in enumerate(spans):
+    for i, span in enumerate(old):
+        merged[OTELConverter.span_key(span) or f"_old{i}"] = span
+    for i, span in enumerate(new):
         merged[OTELConverter.span_key(span) or f"_new{len(merged)}_{i}"] = span
-    return list(merged.values()), ours
+    return list(merged.values())
+
+
+def _event_key(event: dict) -> str:
+    """The same log record sent twice (an exporter retry) is kept once."""
+    return hashlib.sha256(json.dumps(event, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def _merged_events(old: list, new: list) -> list:
+    seen, out = set(), []
+    for event in list(old) + list(new):
+        key = _event_key(event)
+        if key not in seen:
+            seen.add(key)
+            out.append(event)
+    return out
+
+
+def _with_log_events(spans: list, events: list) -> list:
+    """Spans with each log event added to its span's events, in time order,
+    so the converter reads a message sent as a log as it reads a span event."""
+    from potato.trace_converter.converters.otel_converter import OTELConverter
+    by_span: dict = {}
+    for event in sorted(events, key=lambda e: _nanos(e.get("time_nano"))):
+        by_span.setdefault(str(event.get("span_id") or ""), []).append(
+            {"name": event.get("name", ""), "attributes": event.get("attributes") or {},
+             "body": event.get("body")})
+    out = []
+    for span in spans:
+        extra = by_span.get(OTELConverter.span_key(span))
+        if extra:
+            span = dict(span)
+            span["events"] = list(span.get("events") or []) + extra
+        out.append(span)
+    return out
+
+
+def _save_otel_store(trace_id: str, spans: list, events: list, ingested: bool) -> None:
+    with open(_otel_spans_path(trace_id), "w", encoding="utf-8") as f:
+        json.dump({"trace_id": str(trace_id), "spans": spans, "log_events": events,
+                   "ingested": ingested}, f)
 
 
 def _save_otel_spans(trace_id: str, spans: list) -> None:
-    with open(_otel_spans_path(trace_id), "w", encoding="utf-8") as f:
-        json.dump({"trace_id": str(trace_id), "spans": spans}, f)
+    _old, events, _ours = _load_otel_store(trace_id)
+    _save_otel_store(trace_id, spans, events, True)
+
+
+def _root_span_id(spans: list) -> str:
+    """The span with no parent in the trace (the first, if several)."""
+    from potato.trace_converter.converters.otel_converter import OTELConverter
+    ids = {OTELConverter.span_key(s) for s in spans}
+    for span in sorted(spans, key=lambda s: int(s.get("start_time_nano") or 0)):
+        parent = span.get("parent_span_id", span.get("parentSpanId", ""))
+        if not parent or parent not in ids:
+            return OTELConverter.span_key(span)
+    return ""
+
+
+def _ingest_otel(converter, trace_id: str, spans: list = (), events: list = ()):
+    """Merge a batch of spans and log events into a trace and add or update its
+    item. ``(trace, outcome)``; ``(None, "pending")`` when the trace has no
+    spans yet (its log events wait in the store for them)."""
+    spans = _mask_spans(list(spans))
+    events = _mask_events(list(events))
+    old_spans, old_events, ours = _load_otel_store(trace_id)
+    merged = _merged_spans(old_spans, spans)
+    all_events = _merged_events(old_events, events)
+    if not merged:
+        _save_otel_store(trace_id, [], all_events, ours)
+        return None, "pending"
+    ct = converter.convert_trace(trace_id, _with_log_events(merged, all_events))
+    trace = ct.to_dict()
+    # Where the trace came from, so its verdicts can go back to it
+    # (trace_ingestion.writeback.otel) and it counts as an ingested trace.
+    meta = trace.get("metadata") if isinstance(trace.get("metadata"), dict) else {}
+    trace["metadata"] = {**meta, "source": "otel", "original_id": str(trace_id),
+                         "span_id": _root_span_id(merged)}
+    outcome = _inject_trace(trace, update_existing=ours)
+    if outcome:
+        _save_otel_store(trace_id, merged, all_events, True)
+    return ct, outcome
+
+
+def _mask_events(events: list) -> list:
+    """Log events with their attributes and body masked; ids and times kept."""
+    if _pii_settings() is None:
+        return events
+    out = []
+    for event in events:
+        if isinstance(event, dict):
+            event = dict(event)
+            for key in ("attributes", "body"):
+                if key in event:
+                    event[key], _ = _mask(event[key])
+        out.append(event)
+    return out
 
 
 @trace_ingestion_bp.route("/api/traces/webhook", methods=["POST"])
@@ -424,6 +528,139 @@ def _otlp_payload():
         raise _OtlpBodyError("Invalid JSON payload", 400)
 
 
+def _otlp_logs_payload():
+    """``(payload, is_protobuf)`` for an OTLP/HTTP logs request."""
+    body = _otlp_body_bytes()
+    if (request.mimetype or "").lower() == "application/x-protobuf":
+        try:
+            from google.protobuf.json_format import MessageToDict
+            from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
+                ExportLogsServiceRequest,
+            )
+        except ImportError:
+            raise _OtlpBodyError(
+                "OTLP/protobuf needs the opentelemetry-proto package "
+                "(pip install 'potato-annotation[otel]'); or export OTLP/JSON instead", 415)
+        message = ExportLogsServiceRequest()
+        try:
+            message.ParseFromString(body)
+        except Exception:
+            raise _OtlpBodyError("Body is not an OTLP ExportLogsServiceRequest", 400)
+        payload = MessageToDict(message)
+        _hex_ids(payload)
+        return payload, True
+    try:
+        return json.loads(body), False
+    except (ValueError, UnicodeDecodeError):
+        raise _OtlpBodyError("Invalid JSON payload", 400)
+
+
+#: Log events that carry a GenAI conversation; any other log record is ignored.
+_GENAI_LOG_EVENTS = ("gen_ai.system.message", "gen_ai.user.message", "gen_ai.assistant.message",
+                     "gen_ai.tool.message", "gen_ai.choice",
+                     "gen_ai.client.inference.operation.details")
+
+
+def _genai_log_events(payload) -> tuple:
+    """``({trace id: [event]}, skipped)`` from an OTLP logs export.
+
+    The event name is the record's ``eventName`` (OTLP 1.5+) or its
+    ``event.name`` attribute (earlier SDKs). A GenAI record without a trace
+    and span id cannot be placed in a conversation, and is counted as skipped.
+    """
+    from potato.trace_converter.converters.otel_converter import OTELConverter, _any_value
+    flatten = OTELConverter()._flatten_otlp_attributes
+    by_trace: dict = {}
+    skipped = 0
+    for rl in (payload or {}).get("resourceLogs") or []:
+        for sl in (rl or {}).get("scopeLogs") or []:
+            for record in (sl or {}).get("logRecords") or []:
+                if not isinstance(record, dict):
+                    continue
+                attrs = flatten(record.get("attributes") or [])
+                name = record.get("eventName") or attrs.pop("event.name", "")
+                if name not in _GENAI_LOG_EVENTS:
+                    continue
+                trace_id, span_id = record.get("traceId") or "", record.get("spanId") or ""
+                if not trace_id or not span_id:
+                    skipped += 1
+                    continue
+                by_trace.setdefault(trace_id, []).append({
+                    "name": name, "span_id": span_id, "attributes": attrs,
+                    "body": _any_value(record.get("body")) if record.get("body") else None,
+                    "time_nano": _nanos(record.get("timeUnixNano") or record.get("observedTimeUnixNano")),
+                })
+    return by_trace, skipped
+
+
+def _nanos(value) -> int:
+    """A log record's time as integer nanoseconds; 0 when it is not a number.
+
+    OTLP/JSON sends it as a string, but some exporters send a JSON number
+    ("1.7e+18"), and a value that cannot be read must not stop the trace."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return 0
+        return int(number) if number == number and abs(number) < 1e20 else 0
+
+
+@trace_ingestion_bp.route("/api/traces/otel/v1/logs", methods=["POST"])
+def otel_logs_endpoint():
+    """The OTLP logs signal: GenAI events exported as log records.
+
+    Some instrumentations put message content only in log events
+    (``gen_ai.user.message``, ``gen_ai.choice``, or
+    ``gen_ai.client.inference.operation.details``), sent apart from the spans.
+    Each event joins its span in the trace's store, so the conversation is
+    rebuilt whichever signal arrives first; events whose spans have not
+    arrived wait for them.
+    """
+    receiver = _get_webhook_receiver()
+    if not receiver.validate_auth(dict(request.headers)):
+        return jsonify({"error": "Unauthorized"}), 401
+    try:
+        payload, is_protobuf = _otlp_logs_payload()
+    except _OtlpBodyError as e:
+        return jsonify({"error": str(e)}), e.status
+    if not payload:
+        if is_protobuf:
+            return Response(b"", status=200, mimetype="application/x-protobuf")
+        return jsonify({"error": "Invalid JSON payload"}), 400
+    _stats["received"] += 1
+    _stats["last_received"] = time.time()
+    by_trace, skipped = _genai_log_events(payload)
+
+    from potato.trace_converter.converters.otel_converter import OTELConverter
+    converter = OTELConverter()
+    updated, pending, held = [], [], []
+    for trace_id, events in by_trace.items():
+        with _otel_merge_lock:
+            try:
+                ct, outcome = _ingest_otel(converter, trace_id, events=events)
+            except Exception:
+                logger.warning("OTLP logs merge failed for trace %s", trace_id, exc_info=True)
+                _stats["errors"] += 1
+                continue
+        if outcome == "pending":
+            pending.append(trace_id)
+        elif outcome == "held":
+            held.append(ct.id)
+        elif outcome:
+            updated.append(ct.id)
+    if is_protobuf:
+        return Response(b"", status=200, mimetype="application/x-protobuf")
+    body = {"status": "accepted", "trace_ids": updated, "waiting_for_spans": pending}
+    if held:
+        body["held"] = held
+    if skipped:
+        body["skipped"] = skipped
+    return jsonify(body)
+
+
 @trace_ingestion_bp.route("/api/traces/otel", methods=["POST"])
 @trace_ingestion_bp.route("/api/traces/otel/v1/traces", methods=["POST"])
 def otel_endpoint():
@@ -472,19 +709,14 @@ def otel_endpoint():
         # other id already in use fails as a duplicate, as it always did.
         with _otel_merge_lock:
             try:
-                # Mask the new spans before they meet the stored, masked ones,
-                # so the repeated history in each chat span still lines up.
-                spans = _mask_spans(spans)
-                merged, ours = _merge_otel_spans(trace_id, spans)
-                ct = converter.convert_trace(trace_id, merged)
+                # The new spans are masked before they meet the stored, masked
+                # ones, so the repeated history in each chat span lines up.
+                ct, outcome = _ingest_otel(converter, trace_id, spans=spans)
             except Exception:
                 logger.warning("OTLP convert failed for trace %s", trace_id, exc_info=True)
                 _stats["errors"] += 1
                 continue
             traces.append(ct)
-            outcome = _inject_trace(ct.to_dict(), update_existing=ours)
-            if outcome:
-                _save_otel_spans(trace_id, merged)
             if outcome == "held":
                 held.append(ct.id)
             elif outcome:

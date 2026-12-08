@@ -5,7 +5,9 @@ per trace. Potato can take the same traces in (the trace webhook, or the
 Langfuse poller), have several people judge each one blind, and then send the
 result back to the trace: a Langfuse score or a LangSmith feedback holding the
 merged answer, the number of annotators, and how far they agreed. The team
-sees it next to the trace, in the tool it already uses.
+sees it next to the trace, in the tool it already uses. Traces that came in
+over OTLP go back to an OpenTelemetry collector as `gen_ai.evaluation.result`
+records; see [OpenTelemetry](#opentelemetry).
 
 ## Configuration
 
@@ -34,6 +36,8 @@ trace_ingestion:
 | `langfuse.public_key_env`, `langfuse.secret_key_env` | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Environment variables holding the keys. Without them, the langfuse source's keys are used |
 | `langsmith.api_url` | `https://api.smith.langchain.com` | LangSmith API base URL |
 | `langsmith.api_key_env` | `LANGSMITH_API_KEY` | Environment variable holding the key |
+| `otel.endpoint` | none | An OTLP/HTTP collector's base URL; records go to `<endpoint>/v1/logs`. Without it, OTel traces are not sent |
+| `otel.headers_env` | `OTEL_EXPORTER_OTLP_HEADERS` | Environment variable holding the collector's headers, as `key=value` pairs separated by commas |
 
 Keys are read from the environment, not from the config, so they stay out of
 the project folder and out of [snapshots](../tools/snapshots.md).
@@ -46,11 +50,12 @@ API and Python client and has not been run against the service.
 
 ## Eligible traces
 
-Only traces Potato ingested from one of the two services. The webhook receiver
-and the Langfuse poller record where each trace came from in its item data
-(`metadata.source` is `langfuse` or `langsmith`, and `metadata.original_id` is
-the trace or root run id), and write-back sends to that trace. Items from data
-files, and traces posted to the generic webhook, are never sent.
+Only traces Potato ingested from Langfuse, LangSmith or over OTLP. The webhook
+receiver, the Langfuse poller and the OTLP endpoint record where each trace
+came from in its item data (`metadata.source` is `langfuse`, `langsmith` or
+`otel`, and `metadata.original_id` is the trace or root run id), and write-back
+sends to that trace. Items from data files, and traces posted to the generic
+webhook, are never sent.
 
 ## Score values
 
@@ -127,6 +132,40 @@ because neither answer is the group's. The trace shows up as `held` in
 `/admin/api/trace_writeback`, with the reason, for example
 `tie: fail 1, pass 1; adjudicate to send`. An adjudication decision, or a
 later answer that breaks the tie, sends it.
+
+## OpenTelemetry
+
+```yaml
+trace_ingestion:
+  enabled: true
+  api_key: ingest-secret
+  writeback:
+    otel:
+      endpoint: http://otel-collector:4318
+```
+
+A trace that came in through
+[`/api/traces/otel`](../integrations/tracing_sdk.md#live-otlp-openinference-ingest-endpoint)
+gets one log record per scheme, sent as OTLP/JSON. The record is the GenAI
+semantic conventions' evaluation event, on the trace's root span:
+
+| Field | Value |
+|---|---|
+| `eventName` (and an `event.name` attribute) | `gen_ai.evaluation.result` |
+| `traceId`, `spanId` | the trace and its root span |
+| `gen_ai.evaluation.name` | `<score_prefix>.<scheme name>` |
+| `gen_ai.evaluation.score.value` | the number, for sliders, number fields and unlabelled Likert scales |
+| `gen_ai.evaluation.score.label` | the label, for every other scheme type |
+| `gen_ai.evaluation.explanation` | the same text as the Langfuse comment |
+| `potato.evaluator.type` | `human` |
+| `potato.annotators`, `potato.agreement` | the number of annotators and their pairwise agreement |
+
+The conventions have no names for who judged and how far they agreed, so those
+go under `potato.*`. The conventions' evaluation event was still at
+Development stability when this was written. A log record cannot be updated
+once sent: a changed answer goes as a new record, and an unchanged one is not
+sent again. Records are not sent for step-level schemes, since an OTel trace's
+steps carry no span ids in the item.
 
 ## Delivery
 

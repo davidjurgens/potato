@@ -59,6 +59,19 @@ class DatasetsManager:
                 n += 1
             return f"exp-{n:04d}"
 
+    def reserve_experiment_id(self) -> str:
+        """A new experiment id no one else can take until it is released (or
+        saved): two writers asking at once would otherwise get the same id,
+        and one save would replace the other."""
+        with self._lock:
+            experiment_id = self.next_experiment_id()
+            self._reserved.add(experiment_id)
+            return experiment_id
+
+    def release_experiment_id(self, experiment_id: str) -> None:
+        with self._lock:
+            self._reserved.discard(experiment_id)
+
     def run(
         self,
         dataset_name: str,
@@ -87,7 +100,6 @@ class DatasetsManager:
         outputs then come from calling it (``repeat`` times). Raises KeyError
         for an unknown agent or evaluator.
         """
-        from potato.experiments.runner import run_experiment
         agent_target = user = None
         if agent_name:
             from potato.experiments.agents import build_agent
@@ -105,11 +117,28 @@ class DatasetsManager:
             if simulation is None:
                 raise ValueError("a fault_seed needs simulated_tools")
             simulation = simulation.with_seed(fault_seed)
+        reserved = "" if experiment_id else self.reserve_experiment_id()
+        try:
+            exp = self._run_and_save(dataset_name, evaluator_specs, experiment_id or reserved,
+                                     name=name, outputs_map=outputs_map, as_of=as_of,
+                                     splits=splits, metadata=metadata, agent=agent,
+                                     rescored_from=rescored_from, agent_target=agent_target,
+                                     repeat=repeat, concurrency=concurrency,
+                                     on_progress=on_progress, user=user, simulation=simulation)
+        finally:
+            if reserved:
+                self.release_experiment_id(reserved)
+        return exp
+
+    def _run_and_save(self, dataset_name, evaluator_specs, experiment_id, *, name, outputs_map,
+                      as_of, splits, metadata, agent, rescored_from, agent_target, repeat,
+                      concurrency, on_progress, user, simulation):
+        from potato.experiments.runner import run_experiment
         exp = run_experiment(
             self.store,
             dataset_name,
             evaluator_specs,
-            experiment_id=experiment_id or self.next_experiment_id(),
+            experiment_id=experiment_id,
             name=name,
             outputs_map=outputs_map,
             as_of=as_of,
@@ -330,7 +359,7 @@ class DatasetsManager:
     # ----- curate from the live annotation task -----
 
     # id prefixes / source markers that identify a runtime-ingested trace
-    _TRACE_SOURCES = ("webhook", "langsmith", "langfuse")
+    _TRACE_SOURCES = ("webhook", "langsmith", "langfuse", "otel")
     _TRACE_ID_PREFIXES = ("webhook_", "langsmith_", "langfuse_")
 
     @staticmethod
@@ -442,7 +471,7 @@ class DatasetsManager:
                            include_annotations: bool = False,
                            note: str = "") -> DatasetVersion:
         """Curate examples from runtime-ingested traces only (webhook / langsmith
-        / langfuse), optionally filtered to a single ``source``.
+        / langfuse / otel), optionally filtered to a single ``source``.
         """
         from potato.item_state_management import get_item_state_manager
         ism = get_item_state_manager()

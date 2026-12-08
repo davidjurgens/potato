@@ -155,3 +155,60 @@ def test_a_split_vote_is_held_where_the_admin_can_see_it(review_setup):
     [held] = status["held"]
     assert (held["item_id"], held["scheme"]) == ("t1", "verdict")
     assert held["reason"] == "tie: fail 1, pass 1; adjudicate to send"
+
+
+@pytest.fixture
+def otel_setup(monkeypatch):
+    from potato.trace_ingestion.writeback import clear_queue
+    clear_queue()
+    fake = FakeService()
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_HEADERS", "x-tenant=lab")
+    test_dir = create_test_directory("trace_writeback_otel")
+    data_file = create_test_data_file(test_dir, [{"id": "plain_1", "text": "Not a trace"}])
+    port = find_free_port(preferred_port=9899)
+    config_file = create_test_config(test_dir, [SCHEME], data_files=[data_file], port=port,
+                                     additional_config={
+                                         "admin_api_key": ADMIN_KEY,
+                                         "max_annotations_per_item": 2,
+                                         "trace_ingestion": {
+                                             "enabled": True, "api_key": "ingest-key",
+                                             "notify_annotators": False,
+                                             "writeback": {"otel": {"endpoint": fake.url}}}})
+    server = FlaskTestServer(port=port, debug=False, config_file=config_file)
+    if not server.start():
+        pytest.fail("Failed to start server")
+    yield server, fake
+    server.stop()
+    clear_queue()
+    fake.close()
+    cleanup_test_directory(test_dir)
+
+
+def test_two_answers_on_an_otel_trace_reach_the_collector(otel_setup):
+    from tests.unit.test_otel_genai_semconv import _agent_loop, _otlp
+    server, fake = otel_setup
+    r = requests.post(f"{server.base_url}/api/traces/otel/v1/traces", json=_otlp(*_agent_loop()),
+                      headers={"X-API-Key": "ingest-key"})
+    assert r.status_code == 200, r.text
+    [trace_id] = r.json()["trace_ids"]
+    from potato.user_state_management import get_user_state_manager
+    for user in ("ann1", "ann2"):
+        s = requests.Session()
+        s.post(f"{server.base_url}/register", data={"email": user, "pass": "pw"})
+        s.post(f"{server.base_url}/auth", data={"email": user, "pass": "pw"})
+        s.get(f"{server.base_url}/annotate")
+        state = get_user_state_manager().get_user_state(user)
+        for _ in range(5):  # Next until the trace is the item shown
+            if state.get_current_instance_id() == trace_id:
+                break
+            s.post(f"{server.base_url}/annotate", json={"action": "next_instance"})
+        r = s.post(f"{server.base_url}/updateinstance", json={
+            "instance_id": trace_id, "annotations": {"outcome:failure": "true"}})
+        assert r.status_code == 200, r.text
+    [request] = _wait_for(fake, 1)
+    assert request["path"] == "/v1/logs" and request["headers"]["x-tenant"] == "lab"
+    [record] = request["body"]["resourceLogs"][0]["scopeLogs"][0]["logRecords"]
+    assert record["eventName"] == "gen_ai.evaluation.result"
+    assert record["traceId"] == trace_id and record["spanId"] == "a1"  # the root span
+    attrs = {a["key"]: a["value"] for a in record["attributes"]}
+    assert attrs["gen_ai.evaluation.score.label"] == {"stringValue": "failure"}
