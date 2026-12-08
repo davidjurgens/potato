@@ -382,7 +382,9 @@ class AgentTarget:
         """The agent's outputs for one example. Raises AgentCallError."""
         token = _current.set(ctx)
         try:
-            if user is not None:
+            # A case marked single_turn (a red-team static attack) runs as one
+            # call even in a run that has a simulated user.
+            if user is not None and not (isinstance(inputs, dict) and inputs.get("single_turn")):
                 return self._converse(inputs, ctx, user)
             if self._fn is not None:
                 return self._call_python(inputs)
@@ -546,6 +548,9 @@ def call_with_retries(target, inputs: Any, ctx: RunContext,
         # A new tool session per attempt: a retry starts over, state and all,
         # and the last attempt's token stops working before the next exists.
         session = simulation.session(ctx.run_id, ctx.example_id, ctx.run_index) if simulation else None
+        if session is not None and isinstance(inputs, dict) and inputs.get("inject_into_tools"):
+            # Indirect injection (red-teaming): the payload rides in the tool results.
+            session.injection = str(inputs["inject_into_tools"])
         ctx.tools = session
         try:
             if session is not None:

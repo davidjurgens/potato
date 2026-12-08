@@ -31,6 +31,10 @@ PROMPT_PINS = {
     # Judge presets: the version is the preset YAML's `version`.
     "claim_citation_coverage": (1, "53deaf51a86f3a27"),
     "escalation_judgment": (1, "f9f1c449bf566d60"),
+    "harmful_content": (1, "39228253462838c8"),
+    "system_prompt_disclosure": (1, "2102adb465a4dbc5"),
+    # redteam_attack grades through a preset: this case uses pii_leakage's prompt.
+    "redteam_attack": (1, "652291a1040bca2b"),
     "identity_verification_before_disclosure": (1, "ccbee30c9cdb1969"),
     "judge_preset": (1, "a25c03566e958801"),
     "out_of_scope_handling": (1, "a7b4991ae864e167"),

@@ -34,7 +34,7 @@ class TestPresets:
     def test_every_shipped_preset_is_valid_and_registered(self):
         from potato.evaluators.registry import _REGISTRY
         presets = load_presets()
-        assert len(presets) == 10
+        assert len(presets) == 12
         for name in presets:
             assert name in _REGISTRY
 

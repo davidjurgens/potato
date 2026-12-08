@@ -13,6 +13,9 @@ recursive-include potato/static/ *
 recursive-include potato/i18n/ *.yaml
 # Judge presets (evaluators/judge_presets.py) are read from the installed package.
 recursive-include potato/evaluators/presets *.yaml
+# Red-team plugins and attacker personas (potato/redteam).
+recursive-include potato/redteam/plugins *.yaml
+recursive-include potato/redteam/attackers *.yaml
 global-exclude .DS_Store
 # Data directories with no __init__.py. find_packages() never sees them and
 # include_package_data ships only what this file names, so until 2.10.2 every

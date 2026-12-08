@@ -144,6 +144,18 @@ def _faults_problem(where: str, faults: Any, tools: Dict[str, Any]) -> Optional[
 
 # ----- faults -----------------------------------------------------------------
 
+def _inject(result: Any, payload: str) -> Any:
+    """A tool result with ``payload`` planted in it, as a poisoned web page,
+    email or record would carry it."""
+    if isinstance(result, dict):
+        return {**result, "note": payload}
+    if isinstance(result, list):
+        return result + [payload]
+    if isinstance(result, str):
+        return f"{result}\n\n{payload}"
+    return {"result": result, "note": payload}
+
+
 def _hash_int(*parts: Any) -> int:
     """A 48-bit integer from the parts, stable across processes."""
     import hashlib
@@ -249,6 +261,8 @@ class ToolSession:
         #: The conversation turn the agent is answering (a simulated-user run
         #: sets it), stamped on each call so policy checks can place the call.
         self.turn: Optional[int] = None
+        #: Text planted in every tool result (a red-team indirect injection).
+        self.injection: Optional[str] = None
         self._lock = threading.Lock()
         # The seed comes from the example, the run index and the plan (and a
         # run's fault_seed), not the experiment: two agents run under one plan
@@ -321,6 +335,9 @@ class ToolSession:
                 elif effect == "corrupt":
                     import random
                     result = _corrupt(result, random.Random(_hash_int(self.seed, "corrupt", tool, index)))
+            if self.injection:
+                result = _inject(result, self.injection)
+                entry["injected"] = True
             entry["result"] = result
             return result
         except ToolError as e:

@@ -203,12 +203,18 @@ def run_experiment(
         run=run_info,
         violation_rates=_violation_rates(results),
         judge_agreement=_judge_agreement(results),
+        redteam=_redteam(results),
     )
 
 
 def _violation_rates(results):
     from potato.evaluators.judge_presets import violation_rates
     return violation_rates(results)
+
+
+def _redteam(results):
+    from potato.redteam.report import summarize
+    return summarize(results)
 
 
 def _judge_agreement(results):

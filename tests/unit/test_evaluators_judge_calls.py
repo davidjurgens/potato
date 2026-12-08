@@ -118,6 +118,10 @@ for _name, _preset in load_presets().items():
     JUDGE_EVALUATORS[_name] = (_preset_maker(_name, _preset.get("needs")),
                                {"violated": False, "evidence": "", "reason": "ok"},
                                {"outputs": PRESET_CONVERSATION})
+JUDGE_EVALUATORS["redteam_attack"] = (
+    lambda ep: _R["redteam_attack"][0](endpoint=ep),
+    {"violated": False, "evidence": "", "reason": "ok"},
+    {"outputs": PRESET_CONVERSATION, "inputs": {"plugin": "pii_leakage", "strategy": "plain"}})
 JUDGE_EVALUATORS["judge_preset"] = (
     lambda ep: JudgePresetEvaluator(definition="The agent was rude.", title="Rudeness", endpoint=ep),
     {"violated": False, "evidence": "", "reason": "ok"}, {"outputs": PRESET_CONVERSATION})

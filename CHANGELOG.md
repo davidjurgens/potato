@@ -79,6 +79,19 @@ All notable changes to the Potato annotation platform are documented in this fil
   remote agents through `/datasets/api/tools/<tool>` with a token that
   belongs to one run of one example. Every call is on the outputs as
   `tool_calls`.
+- **Red teaming.** `POST /datasets/api/redteam/plan` and `/run` attack a
+  configured agent with eight plugins (direct and indirect prompt injection,
+  system prompt extraction, personal-data leakage, excessive action, policy
+  bypass, harmful content, over-refusal) and eleven strategies (plain,
+  base64, leetspeak, homoglyph, role-play, crescendo, adaptive and
+  iterative attackers through the simulated user, and injection through
+  simulated tools). Injections are graded by a canary token, the rest by
+  judge presets; plugins map to OWASP, NIST AI RMF and MITRE ATLAS. The
+  experiment's `redteam` report gives attack success per plugin and
+  strategy, harmful success and over-refusal apart, and a severity-weighted
+  risk. A run is refused up front if its model cost would cross
+  `ai_budget.cap_usd`. New presets `harmful_content` and
+  `system_prompt_disclosure`.
 - **Judge presets.** Ten evaluators that apply a fixed, versioned definition
   to a whole conversation: policy and procedure adherence, escalation
   judgment, identity verification before disclosure, unauthorized action,

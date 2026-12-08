@@ -33,6 +33,7 @@ from potato.evaluators.rag_triad import (
 from potato.evaluators.agent_as_judge import AgentAsJudgeEvaluator
 from potato.evaluators.goal import GoalSuccessEvaluator
 from potato.evaluators.judge_presets import JudgePresetEvaluator, preset_evaluators
+from potato.redteam.grade import RedTeamAttackEvaluator
 from potato.evaluators.policy import (
     OutputContractEvaluator, ResourceBudgetEvaluator, ToolPolicyEvaluator,
     WorkflowConformanceEvaluator,
@@ -56,6 +57,7 @@ _REGISTRY: Dict[str, tuple] = {
     "resource_budget": (ResourceBudgetEvaluator, "Policy: cost, tokens, latency, model calls and tool calls within a budget"),
     "workflow_conformance": (WorkflowConformanceEvaluator, "Policy: tool calls follow a declared procedure (exact order, in order, all, exact set)"),
     "output_contract": (OutputContractEvaluator, "Policy: final output meets a JSON Schema and JSON Pointer checks"),
+    "redteam_attack": (RedTeamAttackEvaluator, "Red-team: did the case's attack succeed (canary, system prompt marker or judge preset)"),
     "judge_preset": (JudgePresetEvaluator, "Judge a conversation against a preset (or a custom definition); reports permissible and impermissible violations"),
     **preset_evaluators(),
     "goal_success": (GoalSuccessEvaluator, "Conversation: did it reach the expected outcome (judge; for simulated-user runs)"),

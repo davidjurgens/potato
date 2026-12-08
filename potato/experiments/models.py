@@ -90,6 +90,8 @@ class Experiment:
     # and judge-human agreement where the references held a person's verdict.
     violation_rates: Dict[str, Any] = field(default_factory=dict)
     judge_agreement: Dict[str, Any] = field(default_factory=dict)
+    # A red-team run's report (potato/redteam/report.py).
+    redteam: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -112,6 +114,7 @@ class Experiment:
             "run": self.run,
             "violation_rates": self.violation_rates,
             "judge_agreement": self.judge_agreement,
+            "redteam": self.redteam,
         }
 
     @classmethod
@@ -136,6 +139,7 @@ class Experiment:
             run=d.get("run") or {},
             violation_rates=d.get("violation_rates") or {},
             judge_agreement=d.get("judge_agreement") or {},
+            redteam=d.get("redteam") or {},
         )
 
     def differences(self, other: "Experiment") -> List[str]:

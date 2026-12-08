@@ -247,7 +247,10 @@ class TestTokens:
         assert session_for_token(s.token) is None
         with s:
             assert session_for_token(s.token) is s
-            assert session_for_token(s.token[:-1] + "x") is None
+            # A different last character (replacing it with a fixed "x" matched
+            # the real token whenever it already ended in "x", 1 time in 64).
+            forged = s.token[:-1] + ("y" if s.token[-1] == "x" else "x")
+            assert session_for_token(forged) is None
             assert session_for_token("") is None
         assert session_for_token(s.token) is None
 

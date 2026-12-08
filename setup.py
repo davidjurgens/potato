@@ -325,6 +325,9 @@ setup(
             "i18n/*.yaml",
             # Judge presets, read at runtime by evaluators/judge_presets.py.
             "evaluators/presets/*.yaml",
+            # Red-team plugins and attacker personas, read by potato/redteam.
+            "redteam/plugins/*.yaml",
+            "redteam/attackers/*.yaml",
             # Generated specs: the config JSON Schema and the examples catalog.
             # Shipped so editors, agents and the MCP server resolve them offline
             # from an installed wheel, without reaching the docs site. The

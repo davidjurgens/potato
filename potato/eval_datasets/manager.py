@@ -151,7 +151,8 @@ class DatasetsManager:
                         simulated_user: Optional[Dict[str, Any]] = None,
                         simulated_tools: str = "",
                         fault_plans: Optional[List[str]] = None,
-                        fault_seed: Any = None) -> Dict[str, Any]:
+                        fault_seed: Any = None,
+                        on_finish=None) -> Dict[str, Any]:
         """Run an experiment against a named agent in the background.
 
         Checks the agent, the evaluators and the dataset first, so a bad
@@ -176,9 +177,10 @@ class DatasetsManager:
             simulation = self._simulation(simulated_tools, target)
             available = list(simulation.fault_plans)
             if fault_plans is not None:
+                # An empty list: the simulation's own faults only, no plans.
                 unknown = [p for p in fault_plans if p not in available]
-                if unknown or not fault_plans:
-                    raise KeyError(f"Unknown fault plan(s) {unknown or fault_plans}; "
+                if unknown:
+                    raise KeyError(f"Unknown fault plan(s) {unknown}; "
                                    f"'{simulated_tools}' has {available or 'none'}")
                 plans = list(fault_plans)
             else:
@@ -220,7 +222,7 @@ class DatasetsManager:
                 job.update(phase=phase, done=done, total=total)
 
         def work():
-            statuses, failed = [], 0
+            statuses, failed, examples_done = [], 0, 0
             try:
                 for plan, experiment_id in zip(runs, experiment_ids):
                     with self._lock:
@@ -235,6 +237,7 @@ class DatasetsManager:
                                    fault_seed=fault_seed)
                     statuses.append(exp.status)
                     failed += exp.run.get("failed_examples", 0)
+                    examples_done += exp.example_count
                     with self._lock:
                         self._reserved.discard(experiment_id)
                         if plan:
@@ -251,6 +254,11 @@ class DatasetsManager:
                 with self._lock:
                     for experiment_id in experiment_ids:
                         self._reserved.discard(experiment_id)
+                if on_finish is not None:
+                    try:
+                        on_finish(examples_done)
+                    except Exception:
+                        logger.exception("Agent run %s: on_finish failed", job_id)
 
         threading.Thread(target=work, name=job_id, daemon=True).start()
         return dict(job)

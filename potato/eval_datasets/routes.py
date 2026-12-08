@@ -428,6 +428,41 @@ def _start_agent_run(mgr, body, dataset_name, specs):
     return jsonify(job), 202
 
 
+@datasets_bp.route("/api/redteam/plan", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_redteam_plan():
+    """The cases a red-team run would make and its model cost, without running it."""
+    from potato.redteam.run import plan
+    try:
+        planned = plan(get_datasets_manager(), request.get_json(silent=True))
+    except (KeyError, ValueError) as e:
+        return jsonify({"error": str(e).strip("'\"")}), 400
+    planned.pop("_cases", None)
+    planned["estimate"] = {k: v for k, v in planned["estimate"].items() if not k.startswith("_")}
+    return jsonify(planned)
+
+
+@datasets_bp.route("/api/redteam/run", methods=["POST"])
+@admin_required
+@_enabled_required
+def api_redteam_run():
+    """Attack a configured agent: generated cases, run in the background.
+
+    Only agents named in datasets.agents can be targeted, and the run is
+    refused if its model cost would cross ai_budget.cap_usd.
+    """
+    from potato.ai.cost import SpendCapExceeded
+    from potato.redteam.run import start
+    try:
+        started = start(get_datasets_manager(), request.get_json(silent=True))
+    except (KeyError, ValueError) as e:
+        return jsonify({"error": str(e).strip("'\"")}), 400
+    except SpendCapExceeded as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify(started), 202
+
+
 @datasets_bp.route("/api/tools/<tool>", methods=["POST"])
 @_enabled_required
 def api_simulated_tool(tool):

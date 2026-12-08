@@ -10868,6 +10868,54 @@
         "x-potato-requires-config": "datasets.enabled: true"
       }
     },
+    "/datasets/api/redteam/plan": {
+      "post": {
+        "operationId": "post_datasets_api_redteam_plan",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The cases a red-team run would make and its model cost, without running it.",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
+    "/datasets/api/redteam/run": {
+      "post": {
+        "operationId": "post_datasets_api_redteam_run",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Attack a configured agent: generated cases, run in the background.",
+        "tags": [
+          "datasets"
+        ],
+        "x-potato-auth": [
+          "admin_required"
+        ],
+        "x-potato-requires-config": "datasets.enabled: true"
+      }
+    },
     "/datasets/api/tools/{tool}": {
       "post": {
         "operationId": "post_datasets_api_simulated_tool",
