@@ -42,6 +42,9 @@ logger = logging.getLogger(__name__)
 INSTALL_HINT = "Volumes need pydicom and nibabel: pip install 'potato-annotation[volumes]'"
 
 NIFTI_SUFFIXES = (".nii", ".nii.gz")
+#: FreeSurfer's own formats: compressed and plain MGH. nibabel reads both.
+MGH_SUFFIXES = (".mgz", ".mgh")
+VOLUME_FILE_SUFFIXES = NIFTI_SUFFIXES + MGH_SUFFIXES
 AXES = ("axial", "coronal", "sagittal")
 
 #: Window presets (center, width) by modality.
@@ -49,6 +52,11 @@ PRESETS = {
     "CT": [("Soft tissue", 40, 400), ("Lung", -600, 1500), ("Bone", 400, 1800),
            ("Brain", 40, 80)],
 }
+
+#: Windows from the volume's own intensity percentiles, for everything but
+#: CT: MR and PET values have no fixed scale (an MR's numbers depend on the
+#: scanner and sequence), so a fixed centre and width means nothing.
+PERCENTILE_PRESETS = [("Narrow (5-95%)", 5.0, 95.0), ("Wide (0.5-99.5%)", 0.5, 99.5)]
 
 #: Attributes DICOM PS3.15's basic confidentiality profile removes or
 #: replaces. They never reach an annotator unless an administrator names them
@@ -77,6 +85,22 @@ IDENTIFYING_TAGS = frozenset({
 
 class VolumeError(Exception):
     """A volume that cannot be read. The message says why and what to do."""
+
+
+#: The most voxels a volume may have. Volumes are held in memory as float32
+#: (4 bytes a voxel, so this is 1.2 GB), and a .nii.gz or .mgz is a
+#: compressed file that can expand far past its size on disk. Checked from
+#: the header, before the voxels are read.
+MAX_VOXELS = 300_000_000
+
+
+def _check_size(shape, name: str) -> None:
+    count = 1
+    for n in shape:
+        count *= max(int(n), 1)
+    if count > MAX_VOXELS:
+        raise VolumeError(f"{name} has {count:,} voxels (shape {list(shape)}), more than "
+                          f"{MAX_VOXELS:,}. Crop or downsample it first")
 
 
 def volumes_available() -> bool:
@@ -126,7 +150,7 @@ def is_raw_medical_file(path: str) -> bool:
     descrip / aux_file / db_name fields) that the volume routes filter.
     """
     lowered = str(path).lower()
-    if lowered.endswith(NIFTI_SUFFIXES + (".hdr",)):
+    if lowered.endswith(VOLUME_FILE_SUFFIXES + (".hdr",)):
         return True
     try:
         with open(path, "rb") as handle:
@@ -142,7 +166,7 @@ def is_raw_medical_file(path: str) -> bool:
 
 def is_volume_path(path: str) -> bool:
     lowered = path.lower()
-    if lowered.endswith(NIFTI_SUFFIXES):
+    if lowered.endswith(VOLUME_FILE_SUFFIXES):
         return True
     return os.path.isdir(path)
 
@@ -162,14 +186,14 @@ def read_volume(path: str) -> Volume:
     if os.path.isdir(path):
         _require()
         return _read_dicom_series(path)
-    if str(path).lower().endswith(NIFTI_SUFFIXES):
+    if str(path).lower().endswith(VOLUME_FILE_SUFFIXES):
         try:
             import nibabel  # noqa: F401
         except ImportError as exc:
             raise VolumeError(INSTALL_HINT) from exc
         return _read_nifti(path)
-    raise VolumeError(f"{Path(path).name} is not a NIfTI file (.nii, .nii.gz) or a "
-                      "directory of DICOM files")
+    raise VolumeError(f"{Path(path).name} is not a NIfTI file (.nii, .nii.gz), a FreeSurfer "
+                      "volume (.mgz, .mgh) or a directory of DICOM files")
 
 
 def _canonical(image, kind, **extra) -> Volume:
@@ -192,13 +216,18 @@ def _canonical(image, kind, **extra) -> Volume:
 
 
 def _read_nifti(path: str) -> Volume:
+    """A NIfTI or MGH/MGZ file. MGH headers are not NIfTI headers, so only the
+    affine is carried over; nothing else in them is shown or exported."""
     import nibabel as nib
+    mgh = str(path).lower().endswith(MGH_SUFFIXES)
     try:
         image = nib.load(path)
     except Exception as exc:
-        raise VolumeError(f"{Path(path).name} could not be read as NIfTI: {exc}") from exc
+        kind = "a FreeSurfer volume" if mgh else "NIfTI"
+        raise VolumeError(f"{Path(path).name} could not be read as {kind}: {exc}") from exc
+    _check_size(image.shape, Path(path).name)
     image = nib.Nifti1Image(np.asanyarray(image.dataobj).astype(np.float32),
-                            image.affine, image.header)
+                            image.affine, None if mgh else image.header)
     return _canonical(image, "nifti")
 
 
@@ -233,6 +262,9 @@ def _read_dicom_series(directory: str) -> Volume:
     if multiframe and (len(multiframe) > 1 or len(series) > 1):
         raise VolumeError("this series mixes several multi-frame files, or multi-frame and "
                           "single-frame files; put one multi-frame file in its own directory")
+    _check_size((int(getattr(first, "Rows", 0) or 0), int(getattr(first, "Columns", 0) or 0),
+                 int(getattr(multiframe[0][1], "NumberOfFrames", 1) or 1) if multiframe
+                 else len(series)), f"{Path(directory).name}/")
     frames = _enhanced_frames(*multiframe[0]) if multiframe else [_classic_frame(f, ds)
                                                                   for f, ds in series]
     for key, attr in (("orientation", "ImageOrientationPatient"),
@@ -438,14 +470,31 @@ def view_slice(volume: Volume, axis: str, index: int) -> np.ndarray:
 
 
 def windows(volume: Volume) -> List[Dict[str, Any]]:
-    """Window presets to offer: the file's own, the modality's, a fallback."""
+    """Window presets to offer: the file's own, the modality's, a fallback.
+
+    Computed once per loaded volume: the slice route asks for the default on
+    every request, and the percentiles read the whole array."""
+    cached = getattr(volume, "_windows", None)
+    if cached is None:
+        cached = _windows(volume)
+        object.__setattr__(volume, "_windows", cached)
+    return [dict(w) for w in cached]
+
+
+def _windows(volume: Volume) -> List[Dict[str, Any]]:
     out = [{"name": f"From file{'' if i == 0 else f' {i + 1}'}", "center": c, "width": w}
            for i, (c, w) in enumerate(volume.dicom_windows) if w > 0]
     out += [{"name": n, "center": c, "width": w}
             for n, c, w in PRESETS.get(volume.modality.upper(), [])]
-    lo, hi = np.percentile(volume.data[np.isfinite(volume.data)], [1, 99])
+    finite = volume.data[np.isfinite(volume.data)]
+    lo, hi = np.percentile(finite, [1, 99])
     out.append({"name": "Auto", "center": float((lo + hi) / 2),
                 "width": float(max(hi - lo, 1e-6))})
+    if volume.modality.upper() != "CT":
+        for name, low, high in PERCENTILE_PRESETS:
+            lo, hi = np.percentile(finite, [low, high])
+            out.append({"name": name, "center": float((lo + hi) / 2),
+                        "width": float(max(hi - lo, 1e-6))})
     return out
 
 
@@ -496,12 +545,40 @@ def _shared_functional_value(header, keyword: str):
     return None
 
 
+def raw_slice(volume: Volume, axis: str, index: int) -> Tuple[bytes, str]:
+    """A view's slice as little-endian values in screen orientation, row by
+    row, for the viewer's intensity readout and intensity-limited brush.
+
+    ``("i2", bytes)`` when every value in the volume is a whole number that
+    fits in int16 (CT in HU, most MR), else ``("f4", bytes)``. The values are
+    the same pixels the PNG shows, before the window.
+    """
+    plane = view_slice(volume, axis, index)
+    dtype = _raw_dtype(volume)
+    return np.ascontiguousarray(plane, dtype=np.dtype(dtype).newbyteorder("<")).tobytes(), dtype
+
+
+def _raw_dtype(volume: Volume) -> str:
+    cached = getattr(volume, "_raw_dtype", None)
+    if cached is None:
+        data = volume.data
+        finite = np.isfinite(data).all()
+        whole = finite and bool(np.all(np.equal(np.mod(data, 1), 0)))
+        fits = whole and data.size and -32768 <= float(data.min()) and float(data.max()) <= 32767
+        cached = "i2" if fits else "f4"
+        object.__setattr__(volume, "_raw_dtype", cached)
+    return cached
+
+
 def describe(volume: Volume, display_tags=(), allow_identifying_tags=()) -> Dict[str, Any]:
     finite = volume.data[np.isfinite(volume.data)]
     return {
         "kind": volume.kind,
         "shape": list(volume.shape),
         "spacing": [round(s, 6) for s in volume.spacing],
+        # Canonical voxel (i, j, k, 1) -> RAS mm: the viewer's mm readout and
+        # ruler lengths, and the grid check between sequences of one item.
+        "affine": [[round(float(v), 6) for v in row] for row in volume.affine],
         "modality": volume.modality,
         "range": [float(finite.min()), float(finite.max())] if finite.size else [0, 0],
         "windows": windows(volume),

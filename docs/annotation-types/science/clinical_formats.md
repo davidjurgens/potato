@@ -9,6 +9,18 @@ Potato reads and writes three clinical file formats:
   the [deep-zoom viewer](../multimedia/deep_zoom.md#whole-slide-images): import
   as pre-annotations, export the annotators' regions back.
 
+Potato is an annotation tool, not a medical device. Its viewers and exports
+are for building and checking datasets, not for diagnosis or treatment.
+
+Potato expects de-identified data. It keeps identifying DICOM tags from
+annotators (see `display_tags`) and refuses images whose BurnedInAnnotation
+tag says YES, but that check trusts the tag: scanned film, secondary captures
+and some ultrasound carry the patient's name in the pixels with the tag absent
+or wrong, and such an image passes. Removing identifying text from pixels is
+the data owner's job before the files reach Potato. `potato deid` makes a de-identified copy of DICOM and
+NIfTI files; see [Medical Imaging Data](../../deployment/medical_data.md) for
+what it does and does not cover.
+
 Potato does not embed OHIF or Cornerstone3D. Both are full viewer
 applications rather than components that fit inside an annotation page, so
 the volume viewer is Potato's own. Open the exported SEG and SR in any

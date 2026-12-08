@@ -397,6 +397,7 @@ instance_display:
 | `text` | Plain text content |
 | `html` | Sanitized HTML content |
 | `image` | Image display with zoom |
+| `volume` | 3D medical volume (DICOM, NIfTI, MGZ) in three linked views, read-only; can overlay a label map ([guide](../annotation-types/multimedia/volume_annotation.md#a-volume-to-look-at-the-volume-display)) |
 | `video` | Video player |
 | `audio` | Audio player |
 | `dialogue` | Conversation turns |

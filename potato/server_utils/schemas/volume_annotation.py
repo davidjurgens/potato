@@ -30,13 +30,19 @@ from .identifier_utils import (escape_html_content, generate_layout_attributes,
 
 logger = logging.getLogger(__name__)
 
-VALID_TOOLS = ("navigate", "brush", "eraser", "box", "polygon", "skeleton")
+VALID_TOOLS = ("navigate", "brush", "eraser", "box", "polygon", "skeleton", "point", "ruler")
 DEFAULT_TOOLS = ["navigate", "brush", "eraser", "box", "polygon"]
 TOOL_KEYS = {"navigate": "n", "brush": "b", "eraser": "e", "box": "x", "polygon": "p",
-             "skeleton": "k"}
+             "skeleton": "k", "point": "t", "ruler": "r"}
 TOOL_LABELS = {"navigate": "Navigate", "brush": "Brush", "eraser": "Eraser",
-               "box": "Box", "polygon": "Polygon", "skeleton": "Skeleton"}
+               "box": "Box", "polygon": "Polygon", "skeleton": "Skeleton",
+               "point": "Point", "ruler": "Ruler"}
 VIEWS = ("axial", "coronal", "sagittal")
+#: Label values are stored in a uint16 label map; 0 is background.
+MAX_LABEL_VALUE = 65535
+#: Enough for a whole-brain parcellation (aparc+aseg has about 110 labels,
+#: the Destrieux variant about 190).
+MAX_LABELS = 1000
 PALETTE = ["#e6553a", "#3a8ee6", "#2bb673", "#e6b93a", "#a35ce6", "#e63a9b",
            "#3ad4e6", "#8bc34a"]
 
@@ -128,15 +134,40 @@ def _labels(raw) -> List[Dict[str, Any]]:
             raise ValueError(f"volume_annotation label '{item['name']}': swc_type must be a "
                              f"whole number from 0 to 255 (1 soma, 2 axon, 3 basal dendrite, "
                              f"4 apical dendrite)")
+        value = item.get("value")
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool)
+                                  or not 1 <= value <= MAX_LABEL_VALUE):
+            raise ValueError(f"volume_annotation label '{item['name']}': value must be a whole "
+                             f"number from 1 to {MAX_LABEL_VALUE} (0 is background)")
         out.append({"name": str(item["name"]),
                     "color": item.get("color") or PALETTE[index % len(PALETTE)],
-                    "key_value": item.get("key_value")})
+                    "key_value": item.get("key_value"), "value": value})
     names = [label["name"] for label in out]
     if len(set(names)) != len(names):
         raise ValueError("volume_annotation label names must be unique")
-    if len(out) > 254:
-        raise ValueError("volume_annotation supports at most 254 labels")
+    if len(out) > MAX_LABELS:
+        raise ValueError(f"volume_annotation supports at most {MAX_LABELS} labels; restrict a "
+                         f"label table with label_lut_values")
+    given = [label["value"] for label in out if label["value"] is not None]
+    repeated = sorted({v for v in given if given.count(v) > 1})
+    if repeated:
+        raise ValueError(f"volume_annotation label values must be unique; {repeated} "
+                         f"appear more than once")
+    # A label without a value takes the smallest number no other label uses,
+    # in order: with no values given, label n is n, as before values existed.
+    used, candidate = set(given), 1
+    for label in out:
+        if label["value"] is None:
+            while candidate in used:
+                candidate += 1
+            label["value"] = candidate
+            used.add(candidate)
     return out
+
+
+def label_values(scheme) -> Dict[str, int]:
+    """``{label name: value}``: the integer a label map stores for each label."""
+    return {label["name"]: label["value"] for label in _labels(scheme.get("labels"))}
 
 
 def _window_presets(raw) -> List[Dict[str, Any]]:
@@ -150,6 +181,28 @@ def _window_presets(raw) -> List[Dict[str, Any]]:
                              "center and width")
         if out[-1]["width"] <= 0:
             raise ValueError("volume_annotation window_presets width must be positive")
+    return out
+
+
+def _sequences(raw, source_field: str) -> List[Dict[str, str]]:
+    """``[{name, field}]``: the image sequences an item offers, the
+    ``source_field`` volume first. Masks are painted on the first; the others
+    must be on its grid (the viewer checks and disables any that is not)."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("volume_annotation sequences must be a list of {name, field}")
+    out = []
+    for item in raw:
+        if not isinstance(item, dict) or not item.get("name") or not item.get("field"):
+            raise ValueError("each volume_annotation sequence needs a name and a field "
+                             "(the item field naming that sequence's volume)")
+        out.append({"name": str(item["name"]), "field": str(item["field"])})
+    if source_field not in [s["field"] for s in out]:
+        out.insert(0, {"name": "Primary", "field": source_field})
+    names = [s["name"] for s in out]
+    if len(set(names)) != len(names) or len({s["field"] for s in out}) != len(out):
+        raise ValueError("volume_annotation sequence names and fields must be unique")
     return out
 
 
@@ -169,6 +222,8 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
         raise ValueError(f"Invalid volume_annotation tools {invalid}; valid: {list(VALID_TOOLS)}")
     if "navigate" not in tools:
         tools = ["navigate"] + list(tools)
+    if annotation_scheme.get("_read_only"):
+        tools = ["navigate"]
     views = annotation_scheme.get("views") or list(VIEWS)
     bad_views = [v for v in views if v not in VIEWS]
     if bad_views:
@@ -192,9 +247,13 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
         "views": list(views),
         "sourceField": annotation_scheme.get("source_field", "volume"),
         "prefillField": annotation_scheme.get("prefill_rtstruct_field"),
+        "prefillLabelmapField": annotation_scheme.get("prefill_labelmap_field"),
         "defaultWindow": annotation_scheme.get("default_window"),
         "windowPresets": _window_presets(annotation_scheme.get("window_presets")),
         "brushSize": float(annotation_scheme.get("brush_size", 2.0)),
+        "sequences": _sequences(annotation_scheme.get("sequences"),
+                                annotation_scheme.get("source_field", "volume")),
+        "readOnly": bool(annotation_scheme.get("_read_only")),
     }
     layout_attrs = generate_layout_attributes(annotation_scheme)
     description = escape_html_content(annotation_scheme.get("description", ""))
@@ -207,10 +266,21 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
         f'title="{TOOL_LABELS[t]} ({TOOL_KEYS[t]})">{TOOL_LABELS[t]}</button>'
         for t in tools)
     label_buttons = "".join(
+        f'<span class="vol-label-item">'
         f'<button type="button" class="vol-label-btn" data-label="{escape_html_content(l["name"])}" '
         f'aria-pressed="false" style="--vol-label-color: {escape_html_content(l["color"])}">'
         f'<span class="vol-label-dot" aria-hidden="true"></span>{escape_html_content(l["name"])}'
-        f'</button>' for l in labels)
+        f'</button><button type="button" class="vol-label-eye" '
+        f'data-label="{escape_html_content(l["name"])}" aria-pressed="true" '
+        f'aria-label="Show {escape_html_content(l["name"])}" title="Show or hide this label">'
+        f'<span aria-hidden="true">&#9673;</span></button></span>' for l in labels)
+    sequences = config["sequences"]
+    sequence_picker = ""
+    if sequences:
+        options = "".join(f'<option value="{n}">{escape_html_content(seq["name"])}</option>'
+                          for n, seq in enumerate(sequences))
+        sequence_picker = (f'<label class="vol-window">Sequence <select class="vol-sequence-select" '
+                           f'aria-label="Image sequence">{options}</select></label>')
     view_panels = "".join(
         f'<div class="vol-view" data-axis="{v}">'
         f'<div class="vol-view-head"><span class="vol-view-name">{v.capitalize()}</span>'
@@ -223,12 +293,47 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
         f'aria-label="{v.capitalize()} slice"></div>'
         for v in views)
 
-    html = f"""
-    <div class="volume-annotation-container annotation-form" data-schema="{escaped_name}"
-         data-annotation-type="volume_annotation" data-schema-name="{escaped_name}" {layout_attrs}>
-        <fieldset>
-            <legend>{description}</legend>
-            <div class="vol-toolbar" role="toolbar" aria-label="Volume tools">
+    read_only = config["readOnly"]
+    if read_only:
+        # The read-only display (instance_display type `volume`): look and
+        # navigate only. No paint tools, no answer input, and not an
+        # annotation form, so the page's save code never reads it.
+        label_buttons = "".join(
+            f'<span class="vol-label-item vol-label-key" '
+            f'style="--vol-label-color: {escape_html_content(l["color"])}">'
+            f'<span class="vol-label-dot" aria-hidden="true"></span>{escape_html_content(l["name"])}'
+            f'<button type="button" class="vol-label-eye" data-label="{escape_html_content(l["name"])}" '
+            f'aria-pressed="true" aria-label="Show {escape_html_content(l["name"])}" '
+            f'title="Show or hide this label"><span aria-hidden="true">&#9673;</span></button></span>'
+            for l in labels) if config.get("prefillLabelmapField") else ""
+        wrapper = (f'<div class="volume-annotation-container volume-display" data-schema="{escaped_name}" '
+                   f'data-read-only="true">')
+        toolbar = f"""<div class="vol-toolbar" role="toolbar" aria-label="Volume viewer">
+                <label class="vol-window">Window
+                    <select class="vol-window-select" aria-label="Window preset"></select>
+                </label>
+                {sequence_picker}
+                <button type="button" class="tool-btn" data-action="fit"
+                        title="Undo zoom and pan in every view (0)">Fit</button>
+            </div>"""
+        display_controls = """<div class="vol-display" role="group" aria-label="Overlay display">
+                <label class="vol-opacity">Opacity
+                    <input type="range" class="vol-opacity-input" min="0.1" max="1" step="0.05"
+                           value="0.45" aria-label="Label opacity">
+                </label>
+                <label class="vol-outline"><input type="checkbox" class="vol-outline-input">
+                    Outlines only</label>
+            </div>""" if label_buttons else ""
+        answer_input = ""
+        help_text = """<p class="vol-help">Scroll or <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to change
+               slice. <kbd>Ctrl</kbd>+scroll or <kbd>+</kbd>/<kbd>-</kbd> zooms, a drag pans,
+               <kbd>0</kbd> or Fit resets, a click moves the other views to that point.
+               Right-drag adjusts the window.</p>"""
+    else:
+        wrapper = (f'<div class="volume-annotation-container annotation-form" data-schema="{escaped_name}" '
+                   f'data-annotation-type="volume_annotation" data-schema-name="{escaped_name}" '
+                   f'{layout_attrs}>')
+        toolbar = f"""<div class="vol-toolbar" role="toolbar" aria-label="Volume tools">
                 {tool_buttons}
                 <label class="vol-brush">{size_caption}
                     <input type="range" class="vol-brush-size" min="1" max="15" step="0.5"
@@ -237,23 +342,51 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
                 <label class="vol-window">Window
                     <select class="vol-window-select" aria-label="Window preset"></select>
                 </label>
+                {sequence_picker}
+                <button type="button" class="tool-btn" data-action="fit"
+                        title="Undo zoom and pan in every view (0)">Fit</button>
                 <button type="button" class="tool-btn" data-action="interpolate"
                         title="Fill the slices between painted slices of the selected label (i)">
                     Interpolate</button>
                 <button type="button" class="tool-btn" data-action="undo"
                         title="Undo the last edit (Ctrl+Z)">Undo</button>
-            </div>
+            </div>"""
+        display_controls = """<div class="vol-display" role="group" aria-label="Overlay display">
+                <label class="vol-opacity">Opacity
+                    <input type="range" class="vol-opacity-input" min="0.1" max="1" step="0.05"
+                           value="0.45" aria-label="Label opacity">
+                </label>
+                <label class="vol-outline"><input type="checkbox" class="vol-outline-input">
+                    Outlines only</label>
+                <label class="vol-limit"><input type="checkbox" class="vol-limit-input">
+                    Brush only on intensities from</label>
+                <input type="number" class="vol-limit-low" step="any" aria-label="Lowest intensity the brush paints">
+                <span aria-hidden="true">to</span>
+                <input type="number" class="vol-limit-high" step="any" aria-label="Highest intensity the brush paints">
+            </div>"""
+        answer_input = (f'<input type="hidden" name="{escaped_name}" id="input-{escaped_name}" '
+                        f'class="annotation-data-input" value="">')
+        help_text = """<p class="vol-help">Scroll or <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to change slice.
+               <kbd>Ctrl</kbd>+scroll or <kbd>+</kbd>/<kbd>-</kbd> zooms, middle-drag (or a
+               drag in Navigate mode) pans, <kbd>0</kbd> or Fit resets.
+               Right-drag on an image adjusts the window. In Navigate mode a click moves the
+               other views to that point. Polygon: click points, double-click or <kbd>Enter</kbd>
+               to close, <kbd>Esc</kbd> to cancel.</p>"""
+
+    html = f"""
+    {wrapper}
+        <fieldset>
+            {"" if read_only else f"<legend>{description}</legend>"}
+            {toolbar}
             <div class="vol-labels" role="group" aria-label="Labels">{label_buttons}</div>
+            {display_controls}
             <div class="vol-views">{view_panels}</div>
             <dl class="vol-tags" hidden></dl>
             <ul class="vol-shapes" aria-label="Boxes and polygons"></ul>
+            <p class="vol-readout" aria-live="off"></p>
             <p class="vol-status" role="status" aria-live="polite"></p>
-            <p class="vol-help">Scroll or <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to change slice.
-               Right-drag on an image adjusts the window. In Navigate mode a click moves the
-               other views to that point. Polygon: click points, double-click or <kbd>Enter</kbd>
-               to close, <kbd>Esc</kbd> to cancel.</p>
-            <input type="hidden" name="{escaped_name}" id="input-{escaped_name}"
-                   class="annotation-data-input" value="">
+            {help_text}
+            {answer_input}
         </fieldset>
     </div>
     <script>
@@ -287,6 +420,8 @@ def _generate(annotation_scheme: Dict[str, Any]) -> Tuple[str, list]:
     </script>
     """
 
+    if read_only:
+        return html, []
     keybindings = [{"key": TOOL_KEYS[t], "description": TOOL_LABELS[t]} for t in tools]
     keybindings += [{"key": "Up / Down", "description": "Next / previous slice"},
                     {"key": "i", "description": "Interpolate the selected label"},

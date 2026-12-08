@@ -123,7 +123,8 @@ def _register_builtin_exporters():
     from .davis_exporter import DAVISExporter
     from .kitti_exporter import KITTIExporter
     from .kitti3d_exporter import KITTI3DExporter
-    from .volume_exporter import DicomSegExporter, DicomSrExporter, VolumeNiftiExporter
+    from .volume_exporter import (BidsDsegExporter, DicomSegExporter, DicomSrExporter,
+                                  VolumeNiftiExporter)
     from .swc_exporter import SwcExporter
     from .pathology_exporter import AsapXmlExporter, QuPathGeoJSONExporter
     from .labelme_exporter import LabelMeExporter
@@ -193,6 +194,7 @@ def _register_builtin_exporters():
         KITTIExporter(),
         KITTI3DExporter(),
         VolumeNiftiExporter(),
+        BidsDsegExporter(),
         DicomSegExporter(),
         DicomSrExporter(),
         # Skeletons traced in a volume (neurons), for morphology tools.

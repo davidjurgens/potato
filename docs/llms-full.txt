@@ -73,7 +73,7 @@ Generated, machine-checkable specs built from the running code — prefer these
 over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
-- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 31 display types
+- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 32 display types
 - [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 596 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
@@ -973,7 +973,7 @@ Most of the tools below are very good at what they were built for, and several b
 | Crowdsourcing (Prolific, Connect, SONA and six more) | Yes | - | - | - | - | - | - | - |
 | Keyboard shortcuts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | YAML configuration (no code) | Yes | XML templates | - | Python | Java config | Config files | GUI | - |
-| Export formats | 77 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
+| Export formats | 78 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
 | COCO import (incl. RLE masks) | Yes | - | Yes | - | - | - | - | - |
 
 \* Experimental.
@@ -1025,7 +1025,7 @@ Most annotation platforms report agreement as raw IoU, exact match, or percent a
 
 ### Breadth of Annotation Types
 
-Potato has 86 annotation schemas and 31 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
+Potato has 86 annotation schemas and 32 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
 
 ### AI and LLM Integration
 
@@ -1059,7 +1059,7 @@ Load data from 10 source types: local files, URLs, Google Drive, Dropbox, Amazon
 
 ### Export Format Coverage
 
-Export annotations in 77 formats and import from 41 (16 computer-vision formats, 6 text formats, and 19 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, and QuPath GeoJSON and ASAP XML whole-slide regions. Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals and BIDS events, ontology terms. Study outputs: adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
+Export annotations in 78 formats and import from 41 (16 computer-vision formats, 6 text formats, and 19 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, and QuPath GeoJSON and ASAP XML whole-slide regions. Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals and BIDS events, ontology terms. Study outputs: adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
 
 **Darwin is bidirectional**, which matters if you are leaving a platform rather than joining one: an import-only path lets you take work out once but never hand it back. See the [format matrix](data-export/format_matrix.md), which is generated from the registries and tested against them, so it cannot drift from what the code actually supports.
 
@@ -1157,7 +1157,7 @@ doccano is a lightweight open-source text annotation tool supporting text classi
 
 ### Image and Video Annotation
 
-Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 16 CV formats and exports 77 formats of all kinds, so you can bring existing work in and take it back out.
+Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 16 CV formats and exports 78 formats of all kinds, so you can bring existing work in and take it back out.
 
 **vs. CVAT.** CVAT is the reference open-source CV tool and remains the better choice for high-volume, CV-only pipelines: deeper task/job management, a larger format ecosystem through Datumaro, and a very large community. Choose Potato when the CV work sits alongside text, audio, or evaluation tasks, or when you need agreement statistics between annotators rather than accuracy against a ground-truth job.
 
@@ -1379,8 +1379,8 @@ AWS-integrated annotation with built-in active learning and workforce management
 | Feature Category | Potato |
 |-----------------|:---:|
 | Annotation schemas | 86 |
-| Display types | 31 |
-| Export formats | 77 |
+| Display types | 32 |
+| Export formats | 78 |
 | Import formats (16 CV, 6 text, 19 whole-project) | 41 |
 | AI/LLM endpoint types | 15 |
 | Data source types | 10 |
@@ -3423,7 +3423,7 @@ participant and exported with the rest.
 | Writing process | `keystroke_logging` | Content-blind keystroke timing on free-text fields |
 | Prolific URL variables, completion redirect | `login.type: url_direct` (or `prolific`) and `completion_code` | Completion and screen-out codes; `login.type: prolific` adds API monitoring |
 | SONA | `crowdsourcing.sona` | Automatic credit |
-| `jsPsych.data.get().csv()` | `python -m potato.export` | 77 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
+| `jsPsych.data.get().csv()` | `python -m potato.export` | 78 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
 | JATOS, Pavlovia, Cognition.run | `potato deploy`, Hugging Face Spaces | Potato is the server |
 | `simulation` mode | `python -m potato.simulator` | Simulated annotators against a running server |
 
@@ -6411,6 +6411,7 @@ instance_display:
 | `text` | Plain text content |
 | `html` | Sanitized HTML content |
 | `image` | Image display with zoom |
+| `volume` | 3D medical volume (DICOM, NIfTI, MGZ) in three linked views, read-only; can overlay a label map ([guide](../annotation-types/multimedia/volume_annotation.md#a-volume-to-look-at-the-volume-display)) |
 | `video` | Video player |
 | `audio` | Audio player |
 | `dialogue` | Conversation turns |
@@ -7711,7 +7712,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `video_annotation` | `labels` | `mode`, `segment_schemes`, `min_segments`, `max_segments`, `timeline_height`, `overview_height`, `zoom_enabled`, `playback_rate_control`, `frame_stepping`, `show_timecode`, `video_fps`, `tracking_options`, `ai_support`, `source_field`, `propagation`, `attributes`, `point_marks`, `point_fade_frames`, `speech_activity_key`, `description_fit`, `relations` | Video annotation with temporal segments, frame classification, keyframes, and object tracking | `examples/video/video-frame-annotation/config.yaml` |
 | `viewer_selection` | `viewer_field` | `labels`, `min_selections`, `max_selections`, `instructions`, `label_requirement` | Selection made in a viewer display (residues in a protein_structure, features and locus in a genome_locus), with optional labels | `examples/advanced/protein-binding-site/config.yaml` |
 | `voice_interaction` | (none beyond name/description) | `turns_key`, `audio_key`, `speaker_key`, `user_speakers`, `overlap_labels`, `rating_scale`, `text_key` | Voice/full-duplex turn-taking: dual-track timeline + barge-in/overlap classification | `examples/agent-traces/voice-interaction/config.yaml` |
-| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
+| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `prefill_labelmap_field`, `label_lut`, `label_lut_values`, `bids_subject_field`, `bids_session_field`, `bids_desc`, `sequences`, `nsd_tolerance_mm`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
 
 ## Label Structure
 
@@ -7773,7 +7774,7 @@ read them for any scheme, even where the annotation page does not show them.
 | `spectrogram_annotation` | `key_value` |
 | `triad_test` | `image`, `text` |
 | `video_annotation` | `key_value` |
-| `volume_annotation` | `dicom`, `key_value`, `swc_type` |
+| `volume_annotation` | `dicom`, `key_value`, `swc_type`, `value` |
 
 Labels on `multirate`, `pairwise`, `pure_display`, `text` must be plain strings; a structured label there is refused.
 `geo_annotation`, `interval_label`, `viewer_selection` check their own label keys and refuse unknown ones.
@@ -13212,6 +13213,7 @@ still ignored. When an option appears in both places, `display_options` wins.
 | `fits_cutout` | **FITS cutouts**: one image, or science / reference / difference side by side, with an RA/Dec readout and a light curve; see [Astronomical images](science/astronomy.md) | No |
 | `time_series` | **Multi-channel signal** (EDF/EDF+, BDF, WFDB, CSV, Parquet) in uPlot: lanes or one axis, zoom, pan, an overview strip; labelled with `interval_label`; see [Time series](science/time_series.md) | No |
 | `depth_map` | **Depth map**: near/far window, colormap, overlay on RGB, and the distance in metres under the cursor | No |
+| `volume` | **3D medical volume** (DICOM, NIfTI, MGZ), read-only: three linked views, zoom, window presets and a voxel readout, with an optional label map drawn over it. See [3D Medical Volumes](multimedia/volume_annotation.md#a-volume-to-look-at-the-volume-display) | No |
 | `dialogue` | Conversation turns | Yes |
 | `conversation_tree` | Conversation tree with collapsible branching nodes | No |
 | `multi_agent_discussion` | Multi-agent discussion with agent legend, colors, addressees, and filtering | Yes |
@@ -23226,6 +23228,7 @@ re-render and nothing else.
 | HEIC / HEIF | `pip install pillow-heif` | iPhone photos |
 | Camera RAW (`.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.orf`, `.rw2`, `.raf`) | `pip install rawpy` | |
 | JPEG 2000, PPM/PGM/PBM | Pillow | |
+| DICOM (`.dcm`), 2D | pydicom (`pip install 'potato-annotation[volumes]'`) | Radiographs, mammograms, ultrasound frames; see below |
 
 Output is WebP.
 
@@ -23384,7 +23387,20 @@ which spells the media directory's name twice. Both spellings work.
 
 ## Medical and whole-slide formats
 
-These are handled by their own viewers rather than by this ingest path:
+A single DICOM image (`/media/proxy/chest_xray.dcm`) goes through this path
+and can be labelled with `image_annotation` like any picture. The pixels are
+rescaled to the modality's values (RescaleSlope and RescaleIntercept),
+MONOCHROME1 images are inverted so that dense is bright, and the file's own
+window (WindowCenter and WindowWidth) is the default window, before the
+percentile stretch. A multi-frame file takes `?page=N` for frame N. Only the
+pixels leave the server: no header tag reaches the browser. A file marked
+BurnedInAnnotation YES is refused, since ultrasound and secondary captures
+often carry the patient's name in the pixels. The check trusts the tag, which
+is often absent on such images; see [Clinical and Pathology
+Formats](../science/clinical_formats.md) for what that leaves to the data owner. JPEG-compressed DICOM needs
+`pip install pylibjpeg pylibjpeg-libjpeg`.
+
+Others are handled by their own viewers rather than by this ingest path:
 whole-slide images (SVS, NDPI and other openslide formats) open in
 [deep zoom](deep_zoom.md#whole-slide-images), and DICOM series and NIfTI
 volumes in [volume annotation](volume_annotation.md).
@@ -23641,8 +23657,14 @@ URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/multimedi
 Segmenting CT and MR volumes: a DICOM series or a NIfTI file is shown in three
 linked views (axial, coronal, sagittal), and annotators paint label masks
 (with the brush, or by closing a polygon), draw boxes on slices, and fill the
-slices between painted ones by interpolation. Masks export as a NIfTI label volume or a DICOM SEG, and an
-RTSTRUCT on the item can provide the starting masks.
+slices between painted ones by interpolation. Masks export as a NIfTI label
+volume, a BIDS `_dseg` derivative or a DICOM SEG. An RTSTRUCT, or an integer
+label map from an automated segmentation (FreeSurfer, TotalSegmentator,
+nnU-Net), can provide the starting masks, so annotators correct a model's
+output instead of painting from nothing.
+
+Potato is an annotation tool, not a medical device: do not use it, or the
+labels it shows, for diagnosis or treatment.
 
 ```yaml
 annotation_schemes:
@@ -23663,14 +23685,15 @@ annotation_schemes:
 ```
 
 `volume` is relative to `media_directory`: a directory holding one DICOM
-series, or a `.nii` / `.nii.gz` file. It needs the `volumes` extra:
+series, a `.nii` / `.nii.gz` file, or a FreeSurfer `.mgz` / `.mgh` file. It
+needs the `volumes` extra:
 
 ```bash
 pip install 'potato-annotation[volumes]'     # pydicom, nibabel, highdicom
 ```
 
 Runnable example, with a generated CT phantom as both a DICOM series and
-NIfTI plus an RTSTRUCT:
+NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 [`examples/image/ct-volume/`](https://github.com/davidjurgens/potato/tree/master/examples/image/ct-volume)
 (run `generate_volume.py` in it first).
 
@@ -23682,16 +23705,45 @@ NIfTI plus an RTSTRUCT:
 |---|---|---|
 | `name` | required | Scheme name |
 | `description` | required | The question shown above the viewer |
-| `labels` | required | Names, or `{name, color, key_value, swc_type}`. `swc_type` is the SWC structure type of a label's skeleton nodes (see [Tracing skeletons](#tracing-skeletons)) |
+| `labels` | required unless `label_lut` gives them | Names, or `{name, color, key_value, value, swc_type}`. `value` is the integer the label has in label maps, 1 to 65535 (see [Label values and label tables](#label-values-and-label-tables)). `swc_type` is the SWC structure type of a label's skeleton nodes (see [Tracing skeletons](#tracing-skeletons)). At most 1000 labels |
+| `label_lut` | none | A FreeSurfer colour LUT or a BIDS `dseg.tsv`, relative to `task_dir`, that supplies label names, colours and values |
+| `label_lut_values` | all rows | The table's values to make labels of, such as `[17, 53]` for the two hippocampi |
 | `source_field` | `volume` | Item field holding the volume path |
-| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton` (`navigate` is always added; `skeleton` only when listed) |
+| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton`, `point` and `ruler` (`navigate` is always added; the last three only when listed) |
 | `views` | all three | Any of `axial`, `coronal`, `sagittal` |
-| `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, or a built-in CT preset (Soft tissue, Lung, Bone, Brain) |
-| `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so CT or MR presets for NIfTI data come from here |
+| `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, a built-in CT preset (Soft tissue, Lung, Bone, Brain), `Auto`, or a percentile preset (`Narrow (5-95%)`, `Wide (0.5-99.5%)`) |
+| `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so fixed CT presets for NIfTI data come from here |
 | `brush_size` | `2` | Starting brush radius, in voxels of the finest axis; a positive number |
 | `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
+| `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
+| `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
+| `sequences` | none | Other volumes of the item to show, `[{name, field}]` (each `field` an item field naming a volume on the same grid). The `source_field` volume is listed first, as `Primary` unless an entry names it |
+| `bids_desc` | `rater` | What `desc` holds in `bids_dseg` file names: `rater` (`rater1`, `rater2`, ...) or `user_id` |
 | `display_tags` | none | DICOM header keywords shown under the views |
 | `allow_identifying_tags` | none | Identifying keywords from `display_tags` that may be shown (see below) |
+
+### Label values and label tables
+
+Each label has an integer `value`: the number it has in a label map, on the
+way in (`prefill_labelmap_field`) and on the way out (`volume_nifti`,
+`bids_dseg`). A label without one takes the smallest number no other label
+uses, so with no values given the first label is 1, the second 2, as before.
+
+`label_lut` reads the names, colours and values from a table instead:
+
+```yaml
+    label_lut: luts/FreeSurferColorLUT.txt
+    label_lut_values: [17, 53]        # Left- and Right-Hippocampus
+    prefill_labelmap_field: aseg      # an item field naming aseg.mgz
+```
+
+A FreeSurfer LUT is whitespace separated `value name R G B A` with `#`
+comments; a BIDS `dseg.tsv` has the columns `index` and `name`, and
+optionally `color` as `#rrggbb`. Value 0 is background. Labels listed under
+`labels` come first and keep their own settings, taking the table's value
+when their name is in it; the table's other rows follow, limited to
+`label_lut_values` when that is set. A table with a repeated value or name
+is refused when the config loads.
 
 ### Patient information in DICOM headers
 
@@ -23732,7 +23784,16 @@ images, as DICOM requires; a NIfTI export carries none.
 - **Slices.** Scroll over a view, use the slider under it, or <kbd>&uarr;</kbd>
   / <kbd>&darr;</kbd> (and Page Up / Page Down) on the focused view. The
   yellow crosshair shows where the other two views cut this one.
-- **Navigate** (<kbd>n</kbd>): click a point to move the other views to it.
+- **Navigate** (<kbd>n</kbd>): click a point to move the other views to it;
+  drag to pan a zoomed view.
+- **Zoom and pan.** <kbd>Ctrl</kbd>+scroll zooms about the pointer, and
+  <kbd>+</kbd> / <kbd>-</kbd> about the crosshair on the focused view, up to
+  16 times. A middle-button drag pans in any tool. <kbd>0</kbd> or **Fit**
+  shows every whole slice again. The zoom keys give way to a label that uses
+  the same key as its `key_value`.
+- **Readout.** Under the views, the voxel under the pointer, its position in
+  millimetres (R/L, A/P, S/I, from the file's affine) and its value in the
+  file, before the window.
 - **Brush** (<kbd>b</kbd>) and **Eraser** (<kbd>e</kbd>) paint and erase the
   selected label. A stroke on the coronal or sagittal view writes into every
   axial slice it crosses.
@@ -23740,16 +23801,28 @@ images, as DICOM requires; a NIfTI export carries none.
   <kbd>Enter</kbd> to close (<kbd>Esc</kbd> cancels). The closed polygon paints
   its region into the selected label's mask on that slice, as the brush would,
   so it is part of the exported mask and of Dice; undo takes it back.
+- **Point** (<kbd>t</kbd>) and **Ruler** (<kbd>r</kbd>), when listed in
+  `tools`: a point marks one voxel; a ruler is a drag whose length is shown in
+  millimetres while drawing and kept as `length_mm`. Both are listed under the
+  views like boxes and export to `__shapes.json` in voxel coordinates.
 - **Box** (<kbd>x</kbd>): drag a box. Boxes are not mask voxels: they are
   listed under the views, where a click jumps to the slice and **Remove**
   deletes one, and they export to `__shapes.json`.
 - **Skeleton** (<kbd>k</kbd>): trace a branching structure. See
   [Tracing skeletons](#tracing-skeletons).
-- **Labels**: click one, or press its `key_value`.
+- **Labels**: click one, or press its `key_value`. The ◉ button beside a
+  label hides or shows it; painting a hidden label shows it again.
+- **Opacity** and **Outlines only** change how the masks are drawn, not what
+  is stored.
+- **Brush only on intensities from … to …**: tick it and give either bound or
+  both, and the brush paints only voxels whose value in the file is in that
+  range: a stroke over a bone edge in CT takes the bone and leaves the soft
+  tissue. The eraser is not limited.
 - **Window**: pick a preset, or right-drag on an image (left and right
   change the width, up and down the centre).
-- **Interpolate** (<kbd>i</kbd>): fills the slices between painted axial
-  slices of the selected label. Paint the first and last slice and one or
+- **Interpolate** (<kbd>i</kbd>): fills the slices between painted slices of
+  the selected label, along the view it was last painted on: outline every
+  fifth coronal slice and the coronal slices between are filled. Paint the first and last slice and one or
   more in between where the shape changes; the filled slices are ordinary
   mask and can be painted over. **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>)
   removes them. Two outlines that do not overlap blend to nothing in the
@@ -23757,11 +23830,49 @@ images, as DICOM requires; a NIfTI export carries none.
   slice smaller than a tenth of the smaller painted outline counts as empty
   too, instead of leaving a few stray pixels.
 
+- **Sequence**, when the scheme lists `sequences`: shows another volume of
+  the item, such as FLAIR beside T1. The masks are voxels, so they stay where
+  they are; a sequence on another grid (a different shape, or an affine more
+  than 0.001 mm away) is disabled with the reason.
+
 Views are drawn in radiological convention: the patient's right is on the
 viewer's left. Every volume is put in one orientation (RAS) when read, so
 the views are anatomical whatever order the scanner wrote the slices in. For
 an oblique acquisition the three views are the planes of the nearest
 orthogonal grid, not true axial, coronal and sagittal planes.
+
+## A volume to look at: the `volume` display
+
+For a question about a scan rather than a painting task (scan quality, a
+finding present or absent, whether an automated segmentation is acceptable),
+show the volume read-only with the `volume` display and ask with an ordinary
+scheme beside it:
+
+```yaml
+instance_display:
+  fields:
+    - key: t1
+      type: volume
+      label: T1-weighted scan
+      display_options:
+        labelmap_field: aseg          # optional: an item field naming a label map
+        labels:
+          - {name: Left hippocampus, value: 17, color: "#dcd814"}
+          - {name: Right hippocampus, value: 53, color: "#dcd814"}
+
+annotation_schemes:
+  - annotation_type: radio
+    name: segmentation_ok
+    description: Are both hippocampi segmented correctly?
+    labels: [yes, minor errors, major errors]
+```
+
+The display is the same viewer: three views, zoom and pan, window presets,
+the readout, and `sequences`. It has no paint tools and stores nothing. With
+`labelmap_field` the label map is drawn over the scan, each of `labels` from
+its `value`, with the visibility, opacity and outline controls;
+`labelmap_field` needs `labels`. `display_tags`, `allow_identifying_tags`,
+`views`, `default_window` and `window_presets` work as on the scheme.
 
 ## Tracing skeletons
 
@@ -23812,6 +23923,18 @@ views counts the nodes and trees.
   source refers to that file's frames in the file's own order.
 - **NIfTI**: `.nii` and `.nii.gz`, 3D (a 4D file with one volume is read as
   3D).
+- **MGZ / MGH**: FreeSurfer's formats (`T1.mgz`, `aseg.mgz`). Only the voxels
+  and the affine are read.
+- **Label maps** (`prefill_labelmap_field`): an integer volume (NIfTI or MGZ)
+  on exactly the image's grid: same shape, and an affine within 0.001 mm.
+  Each label's mask is the voxels holding its `value`; values no label has
+  are listed in the status line and not loaded. A label map on another grid
+  is refused with the reason and nothing is resampled, because resampling a
+  label map moves the boundaries annotators are asked to check. FreeSurfer's
+  outputs are in its 256-cubed `conformed` space, so bring them back onto the
+  native scan first (`mri_vol2vol --regheader --interp nearest`, or
+  `antsApplyTransforms -n NearestNeighbor`). As with an RTSTRUCT, pressing
+  Next without editing saves the label map as the annotator's answer.
 - **RTSTRUCT**: closed planar contours on axial slices of the series. ROIs
   are matched to labels by name (case-insensitive); unmatched ROIs are
   listed in the status line. Contours on planes that do not fall on a slice
@@ -23851,12 +23974,29 @@ python -m potato.export -c config.yaml -f dicom_sr -o out/
 python -m potato.export -c config.yaml -f swc -o out/
 ```
 
-- `volume_nifti`: per annotator, `<item>__<schema>.nii.gz`, a uint8 label
-  volume in the source file's voxel order and affine (0 is background, 1 the
-  first label), `labels__<schema>.json` mapping values to names, and
+- `volume_nifti`: per annotator, `<item>__<schema>.nii.gz`, a label volume in
+  the source file's voxel order and affine (0 is background, each label its
+  `value`; uint8 when every value is 255 or less, uint16 otherwise),
+  `labels__<schema>.json` mapping values to names, and
   `<item>__<schema>__shapes.json` with the boxes, and any polygons saved by
   2.13.0 or earlier. Works for both
   input kinds.
+- `bids_dseg`: a BIDS derivative dataset: `dataset_description.json`, then
+  per item and annotator
+  `sub-<s>/[ses-<x>/]anat/sub-<s>[_ses-<x>]_desc-rater<N>_dseg.nii.gz`
+  (the same label volume as `volume_nifti`) with a `_dseg.tsv` (index, name,
+  color) and a `_dseg.json` sidecar (`Manual: true`, the source volume under
+  `Sources`). The subject is the item's `bids_subject_field` (the item id when
+  unset) and the session its `bids_session_field`. Annotators are numbered
+  `rater1`, `rater2`, ... in sorted user-id order, and `raters.tsv` at the top
+  of the dataset maps each number to its user id. User ids are often email
+  addresses and a BIDS derivative is usually shared, so remove `raters.tsv`
+  before sharing; the export's warnings say so too. `bids_desc: user_id`
+  puts the user id itself in the file names instead. Entity values keep
+  letters and digits only, so `ann_1` becomes `ann1`; two results that would
+  share a name get a number on the second (`desc-ann12`), and the export says
+  so in its warnings. With more than one volume scheme, `desc` starts with
+  the scheme name.
 - `dicom_seg`: per annotator, `<item>__<schema>.dcm`, a binary DICOM
   Segmentation with one segment per label that has voxels, referencing the
   source series. DICOM sources only. Each segment carries the label's coded
@@ -23886,7 +24026,9 @@ Label codes, the SR's exact contents and how to read both back are in
 The agreement report scores `volume_annotation` by 3D Dice per label between
 each pair of annotators of an item: 2|A∩B| / (|A| + |B|). A pair where
 neither painted a label is left out for that label rather than counted as
-agreeing. Boxes and skeletons are not scored.
+agreeing. Boxes and skeletons are not scored. With three or more annotators
+on an item, STAPLE also estimates each annotator's sensitivity and
+specificity per label against the consensus.
 
 ## Limits
 
@@ -23895,7 +24037,12 @@ agreeing. Boxes and skeletons are not scored.
   used volumes are kept in memory.
 - Masks are binary per label; overlapping labels in a NIfTI export resolve
   to the later label in the scheme's list.
+- Each label's mask is stored as run-length slices in the annotator's state,
+  and every save sends all of them. A whole-brain parcellation (100 or more
+  labels) is accepted, but its load and save times have not been measured.
 - No 4D (time series) volumes, no fused PET/CT, no oblique reformats.
+- A volume over 300 million voxels is refused when read, before its voxels
+  are loaded; crop or downsample it first.
 
 ## Related
 
@@ -26664,6 +26811,18 @@ Potato reads and writes three clinical file formats:
 - **QuPath GeoJSON** and **ASAP XML** for regions on whole-slide images in
   the [deep-zoom viewer](../multimedia/deep_zoom.md#whole-slide-images): import
   as pre-annotations, export the annotators' regions back.
+
+Potato is an annotation tool, not a medical device. Its viewers and exports
+are for building and checking datasets, not for diagnosis or treatment.
+
+Potato expects de-identified data. It keeps identifying DICOM tags from
+annotators (see `display_tags`) and refuses images whose BurnedInAnnotation
+tag says YES, but that check trusts the tag: scanned film, secondary captures
+and some ultrasound carry the patient's name in the pixels with the tag absent
+or wrong, and such an image passes. Removing identifying text from pixels is
+the data owner's job before the files reach Potato. `potato deid` makes a de-identified copy of DICOM and
+NIfTI files; see [Medical Imaging Data](../../deployment/medical_data.md) for
+what it does and does not cover.
 
 Potato does not embed OHIF or Cornerstone3D. Both are full viewer
 applications rather than components that fit inside an annotation page, so
@@ -68103,14 +68262,31 @@ python -m potato.export --config config.yaml --format kitti_3d --output ./kitti/
 
 ### NIfTI label volumes (volume_nifti)
 
-For `volume_annotation`: per annotator and item, a uint8 label volume
-(`<item>__<schema>.nii.gz`) in the source file's voxel order and affine, a
+For `volume_annotation`: per annotator and item, a label volume
+(`<item>__<schema>.nii.gz`) in the source file's voxel order and affine, each
+label written as its `value` (uint8, or uint16 when a value is over 255), a
 `labels__<schema>.json` value-to-name table, and the boxes and polygons as
-JSON. Works for DICOM and NIfTI sources. See
+JSON. Works for DICOM, NIfTI and MGZ sources. See
 [3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#export).
 
 ```bash
 python -m potato.export --config config.yaml --format volume_nifti --output ./labels/
+```
+
+### BIDS segmentations (bids_dseg)
+
+For `volume_annotation`: the same label volumes as a BIDS derivative dataset,
+`sub-<s>/[ses-<x>/]anat/sub-<s>[_ses-<x>]_desc-rater<N>_dseg.nii.gz`, each
+with a `_dseg.tsv` (index, name, color) and a `_dseg.json` sidecar, and a
+`dataset_description.json` at the top. The subject and session come from the
+item fields the scheme's `bids_subject_field` and `bids_session_field` name.
+`raters.tsv` maps each `rater<N>` to an annotator's user id; remove it before
+sharing the dataset (`bids_desc: user_id` puts user ids in the file names
+instead).
+See [3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#export).
+
+```bash
+python -m potato.export --config config.yaml --format bids_dseg --output ./derivatives/potato/
 ```
 
 ### DICOM Segmentation (dicom_seg)
@@ -68738,7 +68914,8 @@ the gap, and the import counts such gaps.
 | `darwin` | ✅ | ✅ | ⚠️ ¹² | ✅ as keypoints | Also ellipses and lines; stable content-derived ids |
 | `kitti` | ✅ | ❌ | ❌ | ❌ | Corners; 3D fields written as the devkit's unset sentinels |
 | `kitti_3d` | ✅ 3D cuboids | ❌ | ❌ | ❌ | Point clouds: `label_2` per cloud, KITTI tracking `label_02` per sequence; needs each item's calibration — see [3D labels](#kitti-3d-labels) |
-| `volume_nifti` | — | — | ✅ 3D label volume | — | `volume_annotation`: uint8 label volume in the source's geometry, plus boxes and polygons as JSON — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
+| `volume_nifti` | — | — | ✅ 3D label volume | — | `volume_annotation`: label volume (each label its value) in the source's geometry, plus boxes and polygons as JSON — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
+| `bids_dseg` | — | — | ✅ 3D label volume | — | `volume_annotation`: BIDS derivative `_dseg` images with `dseg.tsv` tables — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `dicom_seg` | — | — | ✅ 3D, one segment per label | — | `volume_annotation` on DICOM series: binary DICOM SEG referencing the source series |
 | `dicom_sr` | — | — | ✅ 3D, SEG plus report | — | The `dicom_seg` SEG plus a TID 1500 measurement report: each segment's volume, the annotator as observer. See [Clinical formats](../annotation-types/science/clinical_formats.md) |
 | `swc` | — | — | — | ✅ as skeleton nodes | `volume_annotation` with the `skeleton` tool: one SWC morphology file per annotator and item, in the volume's units. See [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#tracing-skeletons) |
@@ -79425,6 +79602,111 @@ Nothing else in a default Potato install reaches the network at runtime.
 
 ---
 
+<!-- source: docs/deployment/medical_data.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/deployment/medical_data/
+
+# Medical Imaging Data
+
+Potato can show DICOM series, NIfTI and MGZ volumes, and 2D DICOM images to
+annotators. This page covers what to do with such data before and while it
+is on a Potato server.
+
+Potato is an annotation tool, not a medical device. Do not use it, or the
+labels it shows, for diagnosis or treatment.
+
+## De-identified data only
+
+Potato expects de-identified data. It has no business associate agreement
+with anyone, keeps annotations and media in ordinary files under the task
+directory, and is not built to the requirements that HIPAA, the GDPR's
+special-category rules or an ethics board may place on identifiable health
+data. Whether a dataset counts as de-identified is for your institution's
+rules to decide.
+
+Within those limits, Potato keeps identifying data from annotators where it
+can:
+
+- Only the DICOM tags a scheme lists in `display_tags` reach the page, and
+  identifying ones only when also listed in `allow_identifying_tags`.
+- Raw DICOM, NIfTI and MGZ files are not served as they are unless an
+  administrator sets `serve_raw_medical_files`; the volume routes send
+  rendered slices and voxel values.
+- A file an item names is served only to people who have that item (the
+  default `media_access: per_item`).
+- Images marked BurnedInAnnotation YES are refused. That check trusts the
+  tag; see [Clinical and Pathology Formats](../annotation-types/science/clinical_formats.md).
+
+## De-identifying before import: `potato deid`
+
+```bash
+potato deid raw_scans/ project/media/ --key ../keys/deid_key.csv --report deid_report.json
+```
+
+It writes a de-identified copy of a directory tree:
+
+- **DICOM**: identifying attributes (patient, visit, procedure, institution,
+  personnel, and OriginalAttributesSequence) and every private attribute
+  are removed at any depth. Beyond that list, every person name is removed
+  and every date and time emptied wherever they appear (an RTSTRUCT's
+  ReviewDate, a reviewer in a nested sequence), and TimezoneOffsetFromUTC
+  is removed. The patient name and ID become a pseudonym
+  (`sub-001`, `sub-002`, ... in sorted order of the original patient IDs)
+  and the study date, accession number and similar are emptied. Every
+  instance UID, and every reference to one, is replaced by a UID derived
+  from the original and `--salt`, so an RTSTRUCT or SEG still points at its
+  images. Files are written as `<pseudonym>/<series>/<nnnn>.dcm`, because
+  original file and folder names often hold a name or a date.
+  `--keep-dates` keeps dates and times.
+- **NIfTI** is copied with its free-text header fields emptied, and **MGZ**
+  with only its voxels and affine. Their relative paths are kept and listed
+  in the report, since a file name can hold a name too.
+- Other files (JSON sidecars, spreadsheets, notes) are not copied, and are
+  listed.
+
+What it does not do:
+
+- It is not a validated implementation of the DICOM PS3.15 Basic
+  Application Confidentiality Profile, whose Annex E lists several hundred
+  attributes. For regulated work use a validated tool, such as the RSNA
+  Clinical Trial Processor.
+- It does not remove free text. Labels, descriptions and comments that are
+  not on its list (an RTSTRUCT's ROI names and structure set label, say) are
+  kept, because some of them are what annotators need, and every value is
+  listed under `check_text` in the report, with its file, for a person to
+  read before the data is released.
+- It does not read pixels. An image marked BurnedInAnnotation YES is not
+  written, and ultrasound, secondary captures and scanned documents are
+  written but listed under `check_pixels` for a person to look at.
+- It does not remove faces. Deface structural MR first (pydeface,
+  `mri_deface`).
+
+The key file (`--key`) maps each pseudonym to its original patient ID. It is
+what re-identifies the data, so the command refuses to write it inside the
+output directory; keep it where annotators and the server cannot reach it.
+The same `--salt` gives the same UIDs on a later run, so a series
+de-identified twice keeps its references.
+
+## Where to run it
+
+Run a task with medical images on a machine your institution controls: your
+own server ([VPS](deploy-vps.md), [local](deploy-local.md)) or an
+[air-gapped one](air_gap.md). Hosted targets such as Hugging Face Spaces and
+temporary share URLs put the data on a third party's machines; use them only
+for data cleared for that, such as public datasets.
+
+Potato records annotations and the time spent on each item, not every image
+request. For a record of who fetched which file, keep your
+[reverse proxy's](reverse-proxy.md) access log.
+
+## Related
+
+- [3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md)
+- [Clinical and Pathology Formats](../annotation-types/science/clinical_formats.md)
+- [Media Ingest](../annotation-types/multimedia/media_ingest.md) (2D DICOM)
+
+
+---
+
 <!-- source: docs/deployment/third_party_licenses.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/deployment/third_party_licenses/
 
@@ -81342,7 +81624,7 @@ from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
 It currently covers **189 top-level config keys**, **86 annotation types**, and
-**31 display types**.
+**32 display types**.
 
 ### Editor validation
 

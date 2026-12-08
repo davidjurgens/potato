@@ -83,6 +83,7 @@ still ignored. When an option appears in both places, `display_options` wins.
 | `fits_cutout` | **FITS cutouts**: one image, or science / reference / difference side by side, with an RA/Dec readout and a light curve; see [Astronomical images](science/astronomy.md) | No |
 | `time_series` | **Multi-channel signal** (EDF/EDF+, BDF, WFDB, CSV, Parquet) in uPlot: lanes or one axis, zoom, pan, an overview strip; labelled with `interval_label`; see [Time series](science/time_series.md) | No |
 | `depth_map` | **Depth map**: near/far window, colormap, overlay on RGB, and the distance in metres under the cursor | No |
+| `volume` | **3D medical volume** (DICOM, NIfTI, MGZ), read-only: three linked views, zoom, window presets and a voxel readout, with an optional label map drawn over it. See [3D Medical Volumes](multimedia/volume_annotation.md#a-volume-to-look-at-the-volume-display) | No |
 | `dialogue` | Conversation turns | Yes |
 | `conversation_tree` | Conversation tree with collapsible branching nodes | No |
 | `multi_agent_discussion` | Multi-agent discussion with agent legend, colors, addressees, and filtering | Yes |

@@ -20,7 +20,7 @@ nib = pytest.importorskip("nibabel")
 from potato.media import volume_masks as vm  # noqa: E402
 from potato.media import volumes as vol  # noqa: E402
 
-GENERATOR = Path("examples/image/ct-volume/generate_volume.py")
+GENERATOR = Path(__file__).resolve().parents[2] / "examples/image/ct-volume/generate_volume.py"
 
 
 @pytest.fixture(scope="module")
@@ -182,7 +182,9 @@ class TestViews:
     def test_presets_come_from_the_file_and_the_modality(self, dicom, nifti):
         names = [w["name"] for w in vol.windows(dicom)]
         assert names[0] == "From file" and "Lung" in names and names[-1] == "Auto"
-        assert [w["name"] for w in vol.windows(nifti)] == ["Auto"]
+        # No modality: the volume's own percentiles (see test_volume_labelmap).
+        assert [w["name"] for w in vol.windows(nifti)] == [
+            "Auto", "Narrow (5-95%)", "Wide (0.5-99.5%)"]
 
 
 class TestPatientTags:

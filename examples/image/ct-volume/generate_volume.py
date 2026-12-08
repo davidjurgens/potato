@@ -6,6 +6,10 @@ Writes, from one array:
 * media/phantom_dicom/  a 48-slice CT series (one file per slice)
 * media/phantom.nii.gz  the same volume as NIfTI, same physical geometry
 * media/phantom_rtstruct.dcm  an RTSTRUCT outlining the "lesion" sphere
+* media/phantom_labels.mgz  an integer label map on the same grid, in
+  FreeSurfer's MGZ format: lesion 3, bone ring 7, body 9 (the numbers in
+  data/phantom_dseg.tsv). Body has no label in the config, so the page says
+  it was not loaded.
 
 The phantom is an elliptical body (40 HU) in air (-1000 HU) with a bone ring
 (700 HU) and a 9 mm-radius sphere (120 HU). The DICOM header carries made-up
@@ -118,6 +122,25 @@ def write_nifti(hu: np.ndarray, out: Path):
     nib.save(image, out)
 
 
+LABEL_VALUES = {"lesion": 3, "bone": 7, "body": 9}
+
+
+def write_labelmap(hu: np.ndarray, out: Path):
+    """The phantom's structures as one integer volume, the way an automated
+    segmentation (FreeSurfer, TotalSegmentator) hands them over."""
+    import nibabel as nib
+    labels = np.zeros(hu.shape, dtype=np.int32)
+    labels[hu > -500] = LABEL_VALUES["body"]
+    labels[hu >= 600] = LABEL_VALUES["bone"]
+    cx, cy, cz = LESION_CENTER
+    z, y, x = np.mgrid[0:SLICES, 0:ROWS, 0:COLS].astype(float)
+    lesion = np.sqrt(((x - cx) * PIXEL) ** 2 + ((y - cy) * PIXEL) ** 2
+                     + ((z - cz) * THICKNESS) ** 2) <= LESION_RADIUS
+    labels[lesion] = LABEL_VALUES["lesion"]
+    ras = np.diag([-1.0, -1.0, 1.0, 1.0]) @ lps_affine()
+    nib.save(nib.MGHImage(labels.transpose(2, 1, 0), ras), out)
+
+
 def write_rtstruct(out: Path, study, series, frame, uids):
     from pydicom.dataset import Dataset, FileMetaDataset
     from pydicom.sequence import Sequence
@@ -199,6 +222,7 @@ def main():
     study, series, frame, uids = write_dicom(hu, media / "phantom_dicom")
     write_nifti(hu, media / "phantom.nii.gz")
     write_rtstruct(media / "phantom_rtstruct.dcm", study, series, frame, uids)
+    write_labelmap(hu, media / "phantom_labels.mgz")
     print(f"wrote {media}")
 
 

@@ -1470,6 +1470,9 @@
           "behaviors": {},
           "best_description": {},
           "bid_label": {},
+          "bids_desc": {},
+          "bids_session_field": {},
+          "bids_subject_field": {},
           "bins": {},
           "blind": {},
           "blur": {},
@@ -1582,6 +1585,8 @@
           "keybinding_strategy": {},
           "label": {},
           "label_image": {},
+          "label_lut": {},
+          "label_lut_values": {},
           "label_max_side": {},
           "label_requirement": {},
           "label_source": {},
@@ -1664,6 +1669,7 @@
           "nonsensitive_statement": {},
           "normalize": {},
           "now_label": {},
+          "nsd_tolerance_mm": {},
           "option_labels": {},
           "option_randomization": {},
           "option_type": {},
@@ -1695,6 +1701,7 @@
           "predictions_field": {},
           "prefill_field": {},
           "prefill_format": {},
+          "prefill_labelmap_field": {},
           "prefill_rtstruct_field": {},
           "preset": {},
           "previous_key": {},
@@ -1751,6 +1758,7 @@
           "segments_key": {},
           "sensitive_item": {},
           "sensitive_position": {},
+          "sequences": {},
           "sequential_key_binding": {},
           "series_shown": {},
           "session_level": {},
@@ -4046,6 +4054,11 @@
               "SeriesDescription",
               "PatientName"
             ],
+            "label_lut": "data/phantom_dseg.tsv",
+            "label_lut_values": [
+              3,
+              7
+            ],
             "labels": [
               {
                 "color": "#e6553a",
@@ -4071,6 +4084,7 @@
               }
             ],
             "name": "ct_segmentation",
+            "prefill_labelmap_field": "labels",
             "prefill_rtstruct_field": "rtstruct",
             "source_field": "volume",
             "window_presets": [
@@ -5996,6 +6010,10 @@
                   {
                     "const": "video",
                     "description": "Video player display"
+                  },
+                  {
+                    "const": "volume",
+                    "description": "3D medical volume (DICOM, NIfTI, MGZ) in three linked views, read-only"
                   },
                   {
                     "const": "web_agent_trace",

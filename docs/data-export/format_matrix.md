@@ -94,7 +94,8 @@ the gap, and the import counts such gaps.
 | `darwin` | ✅ | ✅ | ⚠️ ¹² | ✅ as keypoints | Also ellipses and lines; stable content-derived ids |
 | `kitti` | ✅ | ❌ | ❌ | ❌ | Corners; 3D fields written as the devkit's unset sentinels |
 | `kitti_3d` | ✅ 3D cuboids | ❌ | ❌ | ❌ | Point clouds: `label_2` per cloud, KITTI tracking `label_02` per sequence; needs each item's calibration — see [3D labels](#kitti-3d-labels) |
-| `volume_nifti` | — | — | ✅ 3D label volume | — | `volume_annotation`: uint8 label volume in the source's geometry, plus boxes and polygons as JSON — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
+| `volume_nifti` | — | — | ✅ 3D label volume | — | `volume_annotation`: label volume (each label its value) in the source's geometry, plus boxes and polygons as JSON — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
+| `bids_dseg` | — | — | ✅ 3D label volume | — | `volume_annotation`: BIDS derivative `_dseg` images with `dseg.tsv` tables — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `dicom_seg` | — | — | ✅ 3D, one segment per label | — | `volume_annotation` on DICOM series: binary DICOM SEG referencing the source series |
 | `dicom_sr` | — | — | ✅ 3D, SEG plus report | — | The `dicom_seg` SEG plus a TID 1500 measurement report: each segment's volume, the annotator as observer. See [Clinical formats](../annotation-types/science/clinical_formats.md) |
 | `swc` | — | — | — | ✅ as skeleton nodes | `volume_annotation` with the `skeleton` tool: one SWC morphology file per annotator and item, in the volume's units. See [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#tracing-skeletons) |

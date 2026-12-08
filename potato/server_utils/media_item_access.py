@@ -60,6 +60,13 @@ PER_ITEM_ENDPOINTS = frozenset({
     "serve_trace_screenshot",
 })
 
+#: Endpoints that take media paths as query arguments rather than in the URL
+#: path: each named argument is checked like a URL path. The prefill route
+#: returns an item's masks, which outline its anatomy.
+QUERY_PATH_ENDPOINTS = {
+    "media_volume_prefill": ("volume", "rtstruct", "labelmap"),
+}
+
 #: Sub-routes of /media/ whose remainder is a media path.
 _SUBROUTES = ("proxy/", "info/", "pointcloud/", "volume/", "depth/", "tiles/", "iiif/")
 _ATTR_VALUE = re.compile(r"""=\s*["']([^"'<>]{1,1024})["']""")
@@ -407,26 +414,35 @@ def media_item_gate():
     from flask import jsonify, request, session
 
     endpoint = request.endpoint
-    if endpoint not in PER_ITEM_ENDPOINTS:
+    if endpoint not in PER_ITEM_ENDPOINTS and endpoint not in QUERY_PATH_ENDPOINTS:
         return None
     from potato.server_utils.config_module import config
     if (config.get("media_access") or "per_item") == "signed_in":
         return None
-    path = _requested_path(config, endpoint,
-                           str((request.view_args or {}).get("filepath", "")))
-    if path is None:
+    if endpoint in QUERY_PATH_ENDPOINTS:
+        if not session.get("username"):
+            return None         # these routes answer 401 themselves
+        media, _shots = _roots(config)
+        paths = [_under(media, str(request.args.get(arg) or ""))
+                 for arg in QUERY_PATH_ENDPOINTS[endpoint] if request.args.get(arg)]
+    else:
+        paths = [_requested_path(config, endpoint,
+                                 str((request.view_args or {}).get("filepath", "")))]
+    paths = [p for p in paths if p is not None]
+    if not paths:
         return None             # not a local file; the route decides
     try:
         index = _current_index(config)
     except Exception:  # noqa: BLE001 - no items loaded: nothing to protect
         return None
-    holders = _holders(index, path, _roots(config))
-    if not holders:
-        return None
     username = session.get("username")
-    if username and may_read_one_of(username, holders):
-        return None
-    if _elevated(request, session):
+    refused = False
+    for path in paths:
+        holders = _holders(index, path, _roots(config))
+        if holders and not (username and may_read_one_of(username, holders)):
+            refused = True
+            break
+    if not refused or _elevated(request, session):
         return None
     response = jsonify({"error": "This file belongs to an item that is not yours"})
     response.status_code = 403

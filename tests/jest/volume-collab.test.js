@@ -52,6 +52,9 @@ HTMLCanvasElement.prototype.getContext = function () {
     this._ops = ops;
     this._ctx = {
         clearRect() { ops.length = 0; },
+        // The viewer draws through one zoom/pan transform (identity here).
+        setTransform() {},
+        fillText() {},
         putImageData(image) { canvas._image = image; },
         drawImage(src) {
             const colours = {};

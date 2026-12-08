@@ -11,6 +11,8 @@
 # each segment's volume (see docs/annotation-types/science/clinical_formats.md):
 #   python -m potato.export -c examples/image/ct-volume/config.yaml -f dicom_seg -o out/seg
 #   python -m potato.export -c examples/image/ct-volume/config.yaml -f dicom_sr -o out/sr
+# Or a BIDS derivative dataset of _dseg images with their dseg.tsv:
+#   python -m potato.export -c examples/image/ct-volume/config.yaml -f bids_dseg -o out/bids
 annotation_task_name: CT volume segmentation
 task_dir: .
 output_annotation_dir: annotation_output/
@@ -38,10 +40,16 @@ annotation_schemes:
           category: {code: "49755003", scheme: SCT, meaning: Morphologically Altered Structure}
           type: {code: "52988006", scheme: SCT, meaning: Lesion}
       - {name: Bone, color: "#3a8ee6", key_value: "2"}
+    # Label values from a BIDS dseg.tsv: Lesion is 3 and Bone 7 in label maps,
+    # on import and export. label_lut_values keeps the table's Body (9) out.
+    label_lut: data/phantom_dseg.tsv
+    label_lut_values: [3, 7]
     source_field: volume
     # The first item carries an RTSTRUCT; its "Lesion" ROI becomes the
-    # starting mask.
+    # starting mask. The second carries an integer label map (MGZ, as
+    # FreeSurfer writes) whose 3s and 7s become Lesion and Bone.
     prefill_rtstruct_field: rtstruct
+    prefill_labelmap_field: labels
     default_window: Soft tissue
     # The NIfTI copy has no modality header, so it gets its presets here.
     window_presets:

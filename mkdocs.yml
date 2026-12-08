@@ -325,6 +325,7 @@ nav:
         - Getting Annotations Back: deployment/deploy-pull.md
         - Reverse Proxy: deployment/reverse-proxy.md
         - Air-Gapped Deployment: deployment/air_gap.md
+        - Medical Imaging Data: deployment/medical_data.md
         - Third-Party Components: deployment/third_party_licenses.md
         - Scaling: deployment/scaling.md
     - API Reference:

@@ -3,8 +3,14 @@
 Segmenting CT and MR volumes: a DICOM series or a NIfTI file is shown in three
 linked views (axial, coronal, sagittal), and annotators paint label masks
 (with the brush, or by closing a polygon), draw boxes on slices, and fill the
-slices between painted ones by interpolation. Masks export as a NIfTI label volume or a DICOM SEG, and an
-RTSTRUCT on the item can provide the starting masks.
+slices between painted ones by interpolation. Masks export as a NIfTI label
+volume, a BIDS `_dseg` derivative or a DICOM SEG. An RTSTRUCT, or an integer
+label map from an automated segmentation (FreeSurfer, TotalSegmentator,
+nnU-Net), can provide the starting masks, so annotators correct a model's
+output instead of painting from nothing.
+
+Potato is an annotation tool, not a medical device: do not use it, or the
+labels it shows, for diagnosis or treatment.
 
 ```yaml
 annotation_schemes:
@@ -25,14 +31,15 @@ annotation_schemes:
 ```
 
 `volume` is relative to `media_directory`: a directory holding one DICOM
-series, or a `.nii` / `.nii.gz` file. It needs the `volumes` extra:
+series, a `.nii` / `.nii.gz` file, or a FreeSurfer `.mgz` / `.mgh` file. It
+needs the `volumes` extra:
 
 ```bash
 pip install 'potato-annotation[volumes]'     # pydicom, nibabel, highdicom
 ```
 
 Runnable example, with a generated CT phantom as both a DICOM series and
-NIfTI plus an RTSTRUCT:
+NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 [`examples/image/ct-volume/`](https://github.com/davidjurgens/potato/tree/master/examples/image/ct-volume)
 (run `generate_volume.py` in it first).
 
@@ -44,16 +51,45 @@ NIfTI plus an RTSTRUCT:
 |---|---|---|
 | `name` | required | Scheme name |
 | `description` | required | The question shown above the viewer |
-| `labels` | required | Names, or `{name, color, key_value, swc_type}`. `swc_type` is the SWC structure type of a label's skeleton nodes (see [Tracing skeletons](#tracing-skeletons)) |
+| `labels` | required unless `label_lut` gives them | Names, or `{name, color, key_value, value, swc_type}`. `value` is the integer the label has in label maps, 1 to 65535 (see [Label values and label tables](#label-values-and-label-tables)). `swc_type` is the SWC structure type of a label's skeleton nodes (see [Tracing skeletons](#tracing-skeletons)). At most 1000 labels |
+| `label_lut` | none | A FreeSurfer colour LUT or a BIDS `dseg.tsv`, relative to `task_dir`, that supplies label names, colours and values |
+| `label_lut_values` | all rows | The table's values to make labels of, such as `[17, 53]` for the two hippocampi |
 | `source_field` | `volume` | Item field holding the volume path |
-| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton` (`navigate` is always added; `skeleton` only when listed) |
+| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton`, `point` and `ruler` (`navigate` is always added; the last three only when listed) |
 | `views` | all three | Any of `axial`, `coronal`, `sagittal` |
-| `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, or a built-in CT preset (Soft tissue, Lung, Bone, Brain) |
-| `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so CT or MR presets for NIfTI data come from here |
+| `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, a built-in CT preset (Soft tissue, Lung, Bone, Brain), `Auto`, or a percentile preset (`Narrow (5-95%)`, `Wide (0.5-99.5%)`) |
+| `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so fixed CT presets for NIfTI data come from here |
 | `brush_size` | `2` | Starting brush radius, in voxels of the finest axis; a positive number |
 | `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
+| `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
+| `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
+| `sequences` | none | Other volumes of the item to show, `[{name, field}]` (each `field` an item field naming a volume on the same grid). The `source_field` volume is listed first, as `Primary` unless an entry names it |
+| `bids_desc` | `rater` | What `desc` holds in `bids_dseg` file names: `rater` (`rater1`, `rater2`, ...) or `user_id` |
 | `display_tags` | none | DICOM header keywords shown under the views |
 | `allow_identifying_tags` | none | Identifying keywords from `display_tags` that may be shown (see below) |
+
+### Label values and label tables
+
+Each label has an integer `value`: the number it has in a label map, on the
+way in (`prefill_labelmap_field`) and on the way out (`volume_nifti`,
+`bids_dseg`). A label without one takes the smallest number no other label
+uses, so with no values given the first label is 1, the second 2, as before.
+
+`label_lut` reads the names, colours and values from a table instead:
+
+```yaml
+    label_lut: luts/FreeSurferColorLUT.txt
+    label_lut_values: [17, 53]        # Left- and Right-Hippocampus
+    prefill_labelmap_field: aseg      # an item field naming aseg.mgz
+```
+
+A FreeSurfer LUT is whitespace separated `value name R G B A` with `#`
+comments; a BIDS `dseg.tsv` has the columns `index` and `name`, and
+optionally `color` as `#rrggbb`. Value 0 is background. Labels listed under
+`labels` come first and keep their own settings, taking the table's value
+when their name is in it; the table's other rows follow, limited to
+`label_lut_values` when that is set. A table with a repeated value or name
+is refused when the config loads.
 
 ### Patient information in DICOM headers
 
@@ -94,7 +130,16 @@ images, as DICOM requires; a NIfTI export carries none.
 - **Slices.** Scroll over a view, use the slider under it, or <kbd>&uarr;</kbd>
   / <kbd>&darr;</kbd> (and Page Up / Page Down) on the focused view. The
   yellow crosshair shows where the other two views cut this one.
-- **Navigate** (<kbd>n</kbd>): click a point to move the other views to it.
+- **Navigate** (<kbd>n</kbd>): click a point to move the other views to it;
+  drag to pan a zoomed view.
+- **Zoom and pan.** <kbd>Ctrl</kbd>+scroll zooms about the pointer, and
+  <kbd>+</kbd> / <kbd>-</kbd> about the crosshair on the focused view, up to
+  16 times. A middle-button drag pans in any tool. <kbd>0</kbd> or **Fit**
+  shows every whole slice again. The zoom keys give way to a label that uses
+  the same key as its `key_value`.
+- **Readout.** Under the views, the voxel under the pointer, its position in
+  millimetres (R/L, A/P, S/I, from the file's affine) and its value in the
+  file, before the window.
 - **Brush** (<kbd>b</kbd>) and **Eraser** (<kbd>e</kbd>) paint and erase the
   selected label. A stroke on the coronal or sagittal view writes into every
   axial slice it crosses.
@@ -102,16 +147,28 @@ images, as DICOM requires; a NIfTI export carries none.
   <kbd>Enter</kbd> to close (<kbd>Esc</kbd> cancels). The closed polygon paints
   its region into the selected label's mask on that slice, as the brush would,
   so it is part of the exported mask and of Dice; undo takes it back.
+- **Point** (<kbd>t</kbd>) and **Ruler** (<kbd>r</kbd>), when listed in
+  `tools`: a point marks one voxel; a ruler is a drag whose length is shown in
+  millimetres while drawing and kept as `length_mm`. Both are listed under the
+  views like boxes and export to `__shapes.json` in voxel coordinates.
 - **Box** (<kbd>x</kbd>): drag a box. Boxes are not mask voxels: they are
   listed under the views, where a click jumps to the slice and **Remove**
   deletes one, and they export to `__shapes.json`.
 - **Skeleton** (<kbd>k</kbd>): trace a branching structure. See
   [Tracing skeletons](#tracing-skeletons).
-- **Labels**: click one, or press its `key_value`.
+- **Labels**: click one, or press its `key_value`. The ◉ button beside a
+  label hides or shows it; painting a hidden label shows it again.
+- **Opacity** and **Outlines only** change how the masks are drawn, not what
+  is stored.
+- **Brush only on intensities from … to …**: tick it and give either bound or
+  both, and the brush paints only voxels whose value in the file is in that
+  range: a stroke over a bone edge in CT takes the bone and leaves the soft
+  tissue. The eraser is not limited.
 - **Window**: pick a preset, or right-drag on an image (left and right
   change the width, up and down the centre).
-- **Interpolate** (<kbd>i</kbd>): fills the slices between painted axial
-  slices of the selected label. Paint the first and last slice and one or
+- **Interpolate** (<kbd>i</kbd>): fills the slices between painted slices of
+  the selected label, along the view it was last painted on: outline every
+  fifth coronal slice and the coronal slices between are filled. Paint the first and last slice and one or
   more in between where the shape changes; the filled slices are ordinary
   mask and can be painted over. **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>)
   removes them. Two outlines that do not overlap blend to nothing in the
@@ -119,11 +176,49 @@ images, as DICOM requires; a NIfTI export carries none.
   slice smaller than a tenth of the smaller painted outline counts as empty
   too, instead of leaving a few stray pixels.
 
+- **Sequence**, when the scheme lists `sequences`: shows another volume of
+  the item, such as FLAIR beside T1. The masks are voxels, so they stay where
+  they are; a sequence on another grid (a different shape, or an affine more
+  than 0.001 mm away) is disabled with the reason.
+
 Views are drawn in radiological convention: the patient's right is on the
 viewer's left. Every volume is put in one orientation (RAS) when read, so
 the views are anatomical whatever order the scanner wrote the slices in. For
 an oblique acquisition the three views are the planes of the nearest
 orthogonal grid, not true axial, coronal and sagittal planes.
+
+## A volume to look at: the `volume` display
+
+For a question about a scan rather than a painting task (scan quality, a
+finding present or absent, whether an automated segmentation is acceptable),
+show the volume read-only with the `volume` display and ask with an ordinary
+scheme beside it:
+
+```yaml
+instance_display:
+  fields:
+    - key: t1
+      type: volume
+      label: T1-weighted scan
+      display_options:
+        labelmap_field: aseg          # optional: an item field naming a label map
+        labels:
+          - {name: Left hippocampus, value: 17, color: "#dcd814"}
+          - {name: Right hippocampus, value: 53, color: "#dcd814"}
+
+annotation_schemes:
+  - annotation_type: radio
+    name: segmentation_ok
+    description: Are both hippocampi segmented correctly?
+    labels: [yes, minor errors, major errors]
+```
+
+The display is the same viewer: three views, zoom and pan, window presets,
+the readout, and `sequences`. It has no paint tools and stores nothing. With
+`labelmap_field` the label map is drawn over the scan, each of `labels` from
+its `value`, with the visibility, opacity and outline controls;
+`labelmap_field` needs `labels`. `display_tags`, `allow_identifying_tags`,
+`views`, `default_window` and `window_presets` work as on the scheme.
 
 ## Tracing skeletons
 
@@ -174,6 +269,18 @@ views counts the nodes and trees.
   source refers to that file's frames in the file's own order.
 - **NIfTI**: `.nii` and `.nii.gz`, 3D (a 4D file with one volume is read as
   3D).
+- **MGZ / MGH**: FreeSurfer's formats (`T1.mgz`, `aseg.mgz`). Only the voxels
+  and the affine are read.
+- **Label maps** (`prefill_labelmap_field`): an integer volume (NIfTI or MGZ)
+  on exactly the image's grid: same shape, and an affine within 0.001 mm.
+  Each label's mask is the voxels holding its `value`; values no label has
+  are listed in the status line and not loaded. A label map on another grid
+  is refused with the reason and nothing is resampled, because resampling a
+  label map moves the boundaries annotators are asked to check. FreeSurfer's
+  outputs are in its 256-cubed `conformed` space, so bring them back onto the
+  native scan first (`mri_vol2vol --regheader --interp nearest`, or
+  `antsApplyTransforms -n NearestNeighbor`). As with an RTSTRUCT, pressing
+  Next without editing saves the label map as the annotator's answer.
 - **RTSTRUCT**: closed planar contours on axial slices of the series. ROIs
   are matched to labels by name (case-insensitive); unmatched ROIs are
   listed in the status line. Contours on planes that do not fall on a slice
@@ -213,12 +320,29 @@ python -m potato.export -c config.yaml -f dicom_sr -o out/
 python -m potato.export -c config.yaml -f swc -o out/
 ```
 
-- `volume_nifti`: per annotator, `<item>__<schema>.nii.gz`, a uint8 label
-  volume in the source file's voxel order and affine (0 is background, 1 the
-  first label), `labels__<schema>.json` mapping values to names, and
+- `volume_nifti`: per annotator, `<item>__<schema>.nii.gz`, a label volume in
+  the source file's voxel order and affine (0 is background, each label its
+  `value`; uint8 when every value is 255 or less, uint16 otherwise),
+  `labels__<schema>.json` mapping values to names, and
   `<item>__<schema>__shapes.json` with the boxes, and any polygons saved by
   2.13.0 or earlier. Works for both
   input kinds.
+- `bids_dseg`: a BIDS derivative dataset: `dataset_description.json`, then
+  per item and annotator
+  `sub-<s>/[ses-<x>/]anat/sub-<s>[_ses-<x>]_desc-rater<N>_dseg.nii.gz`
+  (the same label volume as `volume_nifti`) with a `_dseg.tsv` (index, name,
+  color) and a `_dseg.json` sidecar (`Manual: true`, the source volume under
+  `Sources`). The subject is the item's `bids_subject_field` (the item id when
+  unset) and the session its `bids_session_field`. Annotators are numbered
+  `rater1`, `rater2`, ... in sorted user-id order, and `raters.tsv` at the top
+  of the dataset maps each number to its user id. User ids are often email
+  addresses and a BIDS derivative is usually shared, so remove `raters.tsv`
+  before sharing; the export's warnings say so too. `bids_desc: user_id`
+  puts the user id itself in the file names instead. Entity values keep
+  letters and digits only, so `ann_1` becomes `ann1`; two results that would
+  share a name get a number on the second (`desc-ann12`), and the export says
+  so in its warnings. With more than one volume scheme, `desc` starts with
+  the scheme name.
 - `dicom_seg`: per annotator, `<item>__<schema>.dcm`, a binary DICOM
   Segmentation with one segment per label that has voxels, referencing the
   source series. DICOM sources only. Each segment carries the label's coded
@@ -248,7 +372,9 @@ Label codes, the SR's exact contents and how to read both back are in
 The agreement report scores `volume_annotation` by 3D Dice per label between
 each pair of annotators of an item: 2|A∩B| / (|A| + |B|). A pair where
 neither painted a label is left out for that label rather than counted as
-agreeing. Boxes and skeletons are not scored.
+agreeing. Boxes and skeletons are not scored. With three or more annotators
+on an item, STAPLE also estimates each annotator's sensitivity and
+specificity per label against the consensus.
 
 ## Limits
 
@@ -257,7 +383,12 @@ agreeing. Boxes and skeletons are not scored.
   used volumes are kept in memory.
 - Masks are binary per label; overlapping labels in a NIfTI export resolve
   to the later label in the scheme's list.
+- Each label's mask is stored as run-length slices in the annotator's state,
+  and every save sends all of them. A whole-brain parcellation (100 or more
+  labels) is accepted, but its load and save times have not been measured.
 - No 4D (time series) volumes, no fused PET/CT, no oblique reformats.
+- A volume over 300 million voxels is refused when read, before its voxels
+  are loaded; crop or downsample it first.
 
 ## Related
 

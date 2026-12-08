@@ -51,6 +51,9 @@ TRANSCODE_IMAGE_EXTENSIONS = {
     ".arw": "rawpy", ".orf": "rawpy", ".rw2": "rawpy", ".raf": "rawpy",
     ".pef": "rawpy", ".srw": "rawpy",
     ".jp2": "", ".j2k": "", ".ppm": "", ".pgm": "", ".pbm": "", ".pnm": "",
+    # 2D DICOM (radiographs, mammograms, ultrasound frames): decoded with
+    # pydicom, its header never served (see _open_dicom).
+    ".dcm": "pydicom",
 }
 
 #: Percentile stretch used when no explicit window is requested. Clipping the
@@ -103,6 +106,9 @@ def _open(path: Path, page: int = 0):
                 "`pip install pillow-heif`, or convert with "
                 "`heif-convert photo.heic photo.jpg`.")
 
+    if suffix == ".dcm":
+        return _open_dicom(path, page)
+
     if suffix in (".dng", ".cr2", ".cr3", ".nef", ".arw", ".orf", ".rw2",
                   ".raf", ".pef", ".srw"):
         try:
@@ -131,6 +137,79 @@ def _open(path: Path, page: int = 0):
     return image
 
 
+def _open_dicom(path: Path, page: int = 0):
+    """A 2D DICOM image (or one frame of a multi-frame file) as a Pillow image.
+
+    Greyscale is rescaled to the modality's values (RescaleSlope and
+    RescaleIntercept) as a 32-bit float image, MONOCHROME1 inverted so that
+    bright means dense as on every other image, and the file's own window
+    (WindowCenter/WindowWidth) kept in ``image.info["dicom_window"]`` as the
+    default. Colour (RGB, YBR) images are converted to RGB.
+
+    Images marked BurnedInAnnotation YES are refused: ultrasound and secondary
+    captures often carry the patient's name in the pixels, where no header
+    filter reaches. Only pixels leave this function; no tag reaches the
+    browser.
+    """
+    Image = _require_pillow()
+    try:
+        import numpy as np
+        import pydicom
+    except ImportError:
+        raise ImageTranscodeError(
+            "DICOM images need pydicom. Install it with "
+            "`pip install 'potato-annotation[volumes]'`.")
+    try:
+        ds = pydicom.dcmread(str(path))
+    except Exception as exc:
+        raise ImageTranscodeError(f"Could not read {path.name} as DICOM: {exc}")
+    if str(getattr(ds, "BurnedInAnnotation", "")).upper() == "YES":
+        raise ImageTranscodeError(
+            f"{path.name} is marked BurnedInAnnotation YES: patient details may be "
+            "written into the pixels. Remove them from the image before using it.")
+    if "PixelData" not in ds:
+        raise ImageTranscodeError(f"{path.name} holds no image (no PixelData)")
+    frames = int(getattr(ds, "NumberOfFrames", 1) or 1)
+    if not 0 <= page < frames:
+        raise ImageTranscodeError(f"{path.name} has no frame {page}; it has {frames}.")
+    try:
+        pixels = ds.pixel_array
+    except Exception as exc:
+        raise ImageTranscodeError(
+            f"Could not decode {path.name}'s pixels ({exc}). Compressed transfer "
+            "syntaxes need pylibjpeg or GDCM: `pip install pylibjpeg pylibjpeg-libjpeg`.")
+    if frames > 1:
+        pixels = pixels[page]
+    photometric = str(getattr(ds, "PhotometricInterpretation", "MONOCHROME2")).upper()
+    if pixels.ndim == 3:
+        if photometric.startswith("YBR"):
+            from pydicom.pixels import convert_color_space
+            pixels = convert_color_space(pixels, photometric, "RGB")
+        return Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8), mode="RGB")
+    values = pixels.astype(np.float32) * float(getattr(ds, "RescaleSlope", 1) or 1) \
+        + float(getattr(ds, "RescaleIntercept", 0) or 0)
+    window = None
+    center, width = getattr(ds, "WindowCenter", None), getattr(ds, "WindowWidth", None)
+    if center is not None and width is not None:
+        center = float(center[0] if hasattr(center, "__len__") and not isinstance(center, str)
+                       else center)
+        width = float(width[0] if hasattr(width, "__len__") and not isinstance(width, str)
+                      else width)
+        if width > 0:
+            window = (center - width / 2, center + width / 2)
+    if photometric == "MONOCHROME1":
+        # 0 is white: flip, and the window with it.
+        top = float(values.max())
+        values = top - values
+        if window:
+            window = (top - window[1], top - window[0])
+    image = Image.fromarray(values, mode="F")
+    if window:
+        image.info["dicom_window"] = window
+    image.info["dicom_frames"] = frames
+    return image
+
+
 def describe_image(path: str) -> Dict[str, Any]:
     """
     What the UI needs to decide whether to offer windowing controls.
@@ -144,7 +223,7 @@ def describe_image(path: str) -> Dict[str, Any]:
         "width": image.width,
         "height": image.height,
         "mode": image.mode,
-        "pages": int(getattr(image, "n_frames", 1) or 1),
+        "pages": int(image.info.get("dicom_frames") or getattr(image, "n_frames", 1) or 1),
         "high_depth": image.mode in HIGH_DEPTH_MODES,
         "needs_transcode": needs_transcode(path),
     }
@@ -152,7 +231,8 @@ def describe_image(path: str) -> Dict[str, Any]:
         try:
             low, high = image.getextrema()
             info["value_min"], info["value_max"] = low, high
-            stretch_low, stretch_high = _percentile_window(image)
+            stretch_low, stretch_high = (image.info.get("dicom_window")
+                                         or _percentile_window(image))
             info["suggested_window"] = {"min": stretch_low, "max": stretch_high}
         except (TypeError, ValueError):
             pass
@@ -283,7 +363,9 @@ def transcode_image(source: str, destination: str, *,
 
     if image.mode in HIGH_DEPTH_MODES:
         if window_min is None or window_max is None:
-            window_min, window_max = _percentile_window(image)
+            # A DICOM file's own window first: the modality chose it.
+            window_min, window_max = (image.info.get("dicom_window")
+                                      or _percentile_window(image))
         used_window = {"min": window_min, "max": window_max, "gamma": gamma}
         image = _apply_window(image, window_min, window_max, gamma)
     elif image.mode not in ("RGB", "RGBA", "L"):

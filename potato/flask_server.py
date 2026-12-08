@@ -7540,6 +7540,12 @@ def main():
         from potato.vendoring.cli import main as vendor_main
         sys.exit(vendor_main(sys.argv[2:]))
 
+    # ``deid`` makes a de-identified copy of DICOM and NIfTI files before
+    # they go in a media directory. Paths, not a config file.
+    if len(sys.argv) > 1 and sys.argv[1] == 'deid':
+        from potato.media.deid import main as deid_main
+        sys.exit(deid_main(sys.argv[2:]))
+
     # ``deploy`` puts a task on a host and takes it down again. It has its own
     # subcommands and flag set, so it does not fit the mode + config_file
     # positional shape the server parser uses.

@@ -82,6 +82,15 @@
             this.window = {center: 40, width: 400};
             this._hydrating = false;
             this.prefilledFrom = null;
+            this.hidden = new Set();      // labels not drawn
+            this.opacity = 0.45;
+            this.outline = false;
+            this.limit = {on: false, low: null, high: null};
+            this._raw = new Map();        // "path|axis|index" -> {dtype, values}
+            this._maskVersion = 0;        // bumped on every mask change
+            this._lastAxis = {};          // label -> axis it was last painted on
+            this.imagePath = null;        // the sequence shown (masks stay on this.path)
+            this.readOnly = !!config.readOnly;
         }
 
         // -- startup -------------------------------------------------------
@@ -99,6 +108,8 @@
                 return;
             }
             this.info = info;
+            this.imagePath = this.path;
+            this.affine = info.affine || null;
             [this.nI, this.nJ, this.nK] = info.shape;
             [this.dI, this.dJ, this.dK] = info.spacing;
             this.cursor = {i: Math.floor(this.nI / 2), j: Math.floor(this.nJ / 2),
@@ -108,9 +119,13 @@
             this._bindToolbar();
             this._buildViews();
             this._restoreFromInput();
-            if (!this._hasAnything() && this.config.prefillField) {
+            // A read-only display loads its label map too (to be judged), and
+            // never saves it.
+            if (!this._hasAnything()
+                && (this.config.prefillField || this.config.prefillLabelmapField)) {
                 await this._prefill();
             }
+            this._setupSequences();
             this._selectLabel(this.label);
             this._selectTool('navigate');
             this._refreshAll();
@@ -171,10 +186,12 @@
             return typeof value === 'string' && value.trim() ? value.trim() : null;
         }
 
-        _url(params) {
+        /** A volume route URL: the shown sequence's, or ``path``'s. */
+        _url(params, path) {
             const query = new URLSearchParams(params).toString();
-            const path = this.path.split('/').map(encodeURIComponent).join('/');
-            return `/media/volume/${path}?${query}`;
+            const target = (path || this.imagePath || this.path).split('/')
+                .map(encodeURIComponent).join('/');
+            return `/media/volume/${target}?${query}`;
         }
 
         _status(text, kind) {
@@ -206,13 +223,71 @@
             }
             select.value = String(chosen);
             if (windows[chosen]) this.window = {center: windows[chosen].center, width: windows[chosen].width};
+            if (select._volBound) return;
+            select._volBound = true;
             select.addEventListener('change', () => {
-                const w = windows[Number(select.value)];
+                const w = this.windows[Number(select.value)];
                 if (w) {
                     this.window = {center: w.center, width: w.width};
                     this._refreshImages();
                 }
             });
+        }
+
+        // -- sequences (T1, FLAIR, ...) on one grid -------------------------
+
+        /**
+         * Several volumes of one item on one grid: the viewer shows any of
+         * them and the masks, painted in voxel space, stay put. A sequence
+         * on another grid (shape, or affine off by more than 0.001 mm) is
+         * listed but disabled with the reason, since a mask painted over it
+         * would land on other anatomy.
+         */
+        _setupSequences() {
+            const select = this.container.querySelector('.vol-sequence-select');
+            const sequences = this.config.sequences || [];
+            if (!select || !sequences.length) return;
+            const record = this._record();
+            sequences.forEach((seq, n) => {
+                const option = select.options[n];
+                const path = record[seq.field];
+                if (!option) return;
+                if (typeof path !== 'string' || !path.trim()) {
+                    option.disabled = true;
+                    option.textContent = `${seq.name} (not in this item)`;
+                    return;
+                }
+                option.dataset.path = path.trim();
+                if (option.dataset.path === this.path) option.selected = true;
+            });
+            select.addEventListener('change', () => this._showSequence(select));
+        }
+
+        async _showSequence(select) {
+            const option = select.selectedOptions[0];
+            const path = option && option.dataset.path;
+            if (!path) return;
+            if (path === this.path) {
+                this.imagePath = this.path;
+                this._setupWindows(this.info.windows || []);
+                this._refreshImages();
+                return;
+            }
+            const response = await fetch(this._url({info: 1, schema: this.config.schema}, path));
+            const info = await response.json().catch(() => ({}));
+            const problem = !response.ok ? (info.error || `could not be loaded (${response.status})`)
+                : sameGrid(this.info, info);
+            if (problem) {
+                option.disabled = true;
+                option.title = problem;
+                select.value = [...select.options].findIndex(o => o.dataset.path === this.imagePath);
+                this._status(`${option.textContent.trim()} is not shown: ${problem}.`, 'error');
+                return;
+            }
+            this.imagePath = path;
+            this._setupWindows(info.windows || []);
+            this._refreshImages();
+            this._status(`Showing ${option.textContent.trim()}; the masks are the same voxels.`);
         }
 
         _renderTags(tags) {
@@ -243,6 +318,48 @@
             if (undo) undo.addEventListener('click', () => this.undo());
             this.brushInput = this.container.querySelector('.vol-brush-size');
             this.container.addEventListener('keydown', event => this._onKey(event));
+            const fit = this.container.querySelector('[data-action="fit"]');
+            if (fit) fit.addEventListener('click', () => this.fit());
+            this.container.querySelectorAll('.vol-label-eye').forEach(button => {
+                button.addEventListener('click', () => this._toggleLabel(button.dataset.label));
+            });
+            const opacity = this.container.querySelector('.vol-opacity-input');
+            if (opacity) {
+                this.opacity = Number(opacity.value) || this.opacity;
+                opacity.addEventListener('input', () => {
+                    this.opacity = Number(opacity.value) || 0.45;
+                    this._refreshOverlays();
+                });
+            }
+            const outline = this.container.querySelector('.vol-outline-input');
+            if (outline) outline.addEventListener('change', () => {
+                this.outline = outline.checked;
+                this._refreshOverlays();
+            });
+            const limitBox = this.container.querySelector('.vol-limit-input');
+            const low = this.container.querySelector('.vol-limit-low');
+            const high = this.container.querySelector('.vol-limit-high');
+            const readLimit = () => {
+                const number = el => (el && el.value !== '' && Number.isFinite(Number(el.value)))
+                    ? Number(el.value) : null;
+                this.limit = {on: !!(limitBox && limitBox.checked), low: number(low), high: number(high)};
+                if (this.limit.on) Object.values(this.views).forEach(v => this._ensureRaw(v));
+            };
+            [limitBox, low, high].forEach(el => el && el.addEventListener('change', readLimit));
+            if (this.info && this.info.range && low && high) {
+                low.placeholder = String(Math.round(this.info.range[0]));
+                high.placeholder = String(Math.round(this.info.range[1]));
+            }
+        }
+
+        _toggleLabel(name) {
+            if (this.hidden.has(name)) this.hidden.delete(name); else this.hidden.add(name);
+            this.container.querySelectorAll('.vol-label-eye').forEach(b => {
+                if (b.dataset.label !== name) return;
+                // A toggle: one label ("Show Lesion"), the state in aria-pressed.
+                b.setAttribute('aria-pressed', this.hidden.has(name) ? 'false' : 'true');
+            });
+            this._refreshOverlays();
         }
 
         _selectTool(tool) {
@@ -291,6 +408,15 @@
                 return;
             }
             if (key === 'Enter' && this._polygon) { this._closePolygon(); event.preventDefault(); return; }
+            // Zoom keys, unless a label claims the key.
+            const labelKey = this.labels.some(l => l.key_value != null
+                && String(l.key_value).toLowerCase() === key.toLowerCase());
+            if (view && !labelKey && (key === '+' || key === '=' || key === '-' || key === '0')) {
+                event.preventDefault();
+                if (key === '0') this.fit();
+                else this._zoomAt(view, key === '-' ? 1 / 1.25 : 1.25, null);
+                return;
+            }
             // preventDefault on each key used here, or a radio label bound to
             // the same key ticks too: Potato's label shortcuts skip only a
             // key something already took.
@@ -344,6 +470,7 @@
                     slider: el.querySelector('.vol-slider'),
                     label: el.querySelector('.vol-slice-label'),
                     img: new Image(),
+                    zoom: 1, panX: 0, panY: 0,
                 };
                 const [, , , , count] = this._dims(axis);
                 view.slider.max = String(count - 1);
@@ -355,8 +482,13 @@
                 view.img.onload = () => this._drawImage(view);
                 view.stage.addEventListener('wheel', event => {
                     event.preventDefault();
-                    this._step(axis, event.deltaY < 0 ? 1 : -1);
+                    if (event.ctrlKey || event.metaKey) {
+                        this._zoomAt(view, event.deltaY < 0 ? 1.15 : 1 / 1.15, event);
+                    } else {
+                        this._step(axis, event.deltaY < 0 ? 1 : -1);
+                    }
                 }, {passive: false});
+                view.overlay.addEventListener('pointerleave', () => this._readout(null));
                 view.overlay.addEventListener('pointerdown', e => this._pointerDown(view, e));
                 view.overlay.addEventListener('pointermove', e => this._pointerMove(view, e));
                 view.overlay.addEventListener('pointerup', e => this._pointerUp(view, e));
@@ -381,6 +513,7 @@
                     canvas.style.height = `${height}px`;
                 }
                 view.stage.style.height = `${height}px`;
+                this._clampPan(view);
                 if (view.img.complete && view.img.naturalWidth) this._drawImage(view);
             }
             this._refreshOverlays();
@@ -417,20 +550,162 @@
             view.label.textContent = `${index + 1} / ${count}`;
             this._loadImage(view);
             this._drawOverlay(view);
+            if (this.limit.on) this._ensureRaw(view);
+        }
+
+        _sliceUrl(axis, index) {
+            return this._url({axis, index, wc: this.window.center.toFixed(1),
+                              ww: this.window.width.toFixed(1)});
         }
 
         _loadImage(view) {
-            view.img.src = this._url({axis: view.axis, index: this._index(view.axis),
-                                      wc: this.window.center.toFixed(1),
-                                      ww: this.window.width.toFixed(1)});
+            view.img.src = this._sliceUrl(view.axis, this._index(view.axis));
+            this._prefetch(view);
+        }
+
+        /** Warm the browser cache with the slices either side, so stepping
+         * through a stack does not wait on the server for each one. */
+        _prefetch(view) {
+            clearTimeout(view.prefetchTimer);
+            view.prefetchTimer = setTimeout(() => {
+                const [, , , , count] = this._dims(view.axis);
+                const index = this._index(view.axis);
+                view.prefetched = [];
+                for (const delta of [1, -1, 2, -2]) {
+                    const n = index + delta;
+                    if (n < 0 || n >= count) continue;
+                    const image = new Image();
+                    image.src = this._sliceUrl(view.axis, n);
+                    view.prefetched.push(image);
+                }
+            }, 150);
         }
 
         _drawImage(view) {
             const ctx = view.image.getContext('2d');
-            ctx.imageSmoothingEnabled = false;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.fillStyle = '#000';
             ctx.fillRect(0, 0, view.image.width, view.image.height);
+            ctx.setTransform(view.zoom, 0, 0, view.zoom, view.panX, view.panY);
+            ctx.imageSmoothingEnabled = false;
             ctx.drawImage(view.img, 0, 0, view.image.width, view.image.height);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+
+        // -- zoom and pan ----------------------------------------------------
+
+        /** Zoom a view by ``factor`` about the pointer (or the crosshair). */
+        _zoomAt(view, factor, event) {
+            const zoom = Math.max(1, Math.min(16, view.zoom * factor));
+            let x, y;
+            if (event) {
+                const rect = view.overlay.getBoundingClientRect();
+                x = (event.clientX - rect.left) * view.overlay.width / rect.width;
+                y = (event.clientY - rect.top) * view.overlay.height / rect.height;
+            } else {
+                const [c, r] = this._toScreen(view, this.cursor.i, this.cursor.j, this.cursor.k);
+                const [cols, rows] = this._dims(view.axis);
+                x = (c + 0.5) / cols * view.overlay.width * view.zoom + view.panX;
+                y = (r + 0.5) / rows * view.overlay.height * view.zoom + view.panY;
+            }
+            // Keep the point under the pointer where it is.
+            view.panX = x - (x - view.panX) * zoom / view.zoom;
+            view.panY = y - (y - view.panY) * zoom / view.zoom;
+            view.zoom = zoom;
+            this._clampPan(view);
+            this._drawImage(view);
+            this._drawOverlay(view);
+        }
+
+        _clampPan(view) {
+            const w = view.overlay.width, h = view.overlay.height;
+            view.panX = Math.min(0, Math.max(w - w * view.zoom, view.panX));
+            view.panY = Math.min(0, Math.max(h - h * view.zoom, view.panY));
+        }
+
+        /** Every view back to the whole slice. */
+        fit() {
+            for (const view of Object.values(this.views)) {
+                view.zoom = 1; view.panX = 0; view.panY = 0;
+                this._drawImage(view);
+                this._drawOverlay(view);
+            }
+        }
+
+        // -- intensities: readout and the limited brush ----------------------
+
+        _rawKey(view) {
+            return `${this.imagePath}|${view.axis}|${this._index(view.axis)}`;
+        }
+
+        _rawFor(view) {
+            return this._raw.get(this._rawKey(view)) || null;
+        }
+
+        /** Fetch a view's slice values (unwindowed) once; a few are kept. */
+        _ensureRaw(view) {
+            const key = this._rawKey(view);
+            if (this._raw.has(key) || (this._rawLoading || new Set()).has(key)) return;
+            this._rawLoading = this._rawLoading || new Set();
+            this._rawLoading.add(key);
+            fetch(this._url({axis: view.axis, index: this._index(view.axis), raw: 1}))
+                .then(r => r.ok ? r.arrayBuffer().then(buf => ({buf, dtype: r.headers.get('X-Volume-Dtype')})) : null)
+                .then(got => {
+                    if (!got) return;
+                    const values = got.dtype === 'i2' ? new Int16Array(got.buf) : new Float32Array(got.buf);
+                    this._raw.set(key, values);
+                    while (this._raw.size > 12) this._raw.delete(this._raw.keys().next().value);
+                })
+                .catch(() => { /* the readout shows no value */ })
+                .finally(() => this._rawLoading.delete(key));
+        }
+
+        _value(view, col, row) {
+            const values = this._rawFor(view);
+            const [cols, rows] = this._dims(view.axis);
+            if (!values || col < 0 || row < 0 || col >= cols || row >= rows) return null;
+            return values[row * cols + col];
+        }
+
+        /** Voxel, millimetres (RAS) and value under the pointer. */
+        _readout(view, event) {
+            const el = this.container.querySelector('.vol-readout');
+            if (!el) return;
+            if (!view || !event) { el.textContent = ''; return; }
+            const [colF, rowF] = this._eventCell(view, event);
+            const col = Math.floor(colF), row = Math.floor(rowF);
+            const [cols, rows] = this._dims(view.axis);
+            if (col < 0 || row < 0 || col >= cols || row >= rows) { el.textContent = ''; return; }
+            const [i, j, k] = this._toVoxel(view, col, row);
+            let text = `Voxel ${i}, ${j}, ${k}`;
+            const mm = this._mm([i, j, k]);
+            if (mm) {
+                const axis = (v, pos, neg) => `${v >= 0 ? pos : neg} ${Math.abs(v).toFixed(1)}`;
+                text += ` · ${axis(mm[0], 'R', 'L')} ${axis(mm[1], 'A', 'P')} ${axis(mm[2], 'S', 'I')} mm`;
+            }
+            const value = this._value(view, col, row);
+            if (value === null) {
+                clearTimeout(this._readoutTimer);
+                this._readoutTimer = setTimeout(() => this._ensureRaw(view), 120);
+            } else {
+                text += ` · value ${Number.isInteger(value) ? value : value.toPrecision(5)}`;
+            }
+            el.textContent = text;
+        }
+
+        /** RAS millimetres of a (fractional) voxel, from the canonical affine. */
+        _mm([i, j, k]) {
+            const a = this.affine;
+            if (!a) return null;
+            return [0, 1, 2].map(r => a[r][0] * i + a[r][1] * j + a[r][2] * k + a[r][3]);
+        }
+
+        _lengthMm(p, q) {
+            const a = this.affine;
+            const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+            if (!a) return Math.hypot(d[0] * this.dI, d[1] * this.dJ, d[2] * this.dK);
+            const v = [0, 1, 2].map(r => a[r][0] * d[0] + a[r][1] * d[1] + a[r][2] * d[2]);
+            return Math.hypot(...v);
         }
 
         // -- coordinates ---------------------------------------------------
@@ -448,11 +723,15 @@
             return [this.nJ - 1 - j, this.nK - 1 - k];
         }
 
+        /** The (fractional) screen cell under a pointer event, through the
+         * view's zoom and pan. */
         _eventCell(view, event) {
             const rect = view.overlay.getBoundingClientRect();
             const [cols, rows] = this._dims(view.axis);
-            const col = (event.clientX - rect.left) / rect.width * cols;
-            const row = (event.clientY - rect.top) / rect.height * rows;
+            const x = (event.clientX - rect.left) * view.overlay.width / rect.width;
+            const y = (event.clientY - rect.top) * view.overlay.height / rect.height;
+            const col = (x - view.panX) / view.zoom / view.overlay.width * cols;
+            const row = (y - view.panY) / view.zoom / view.overlay.height * rows;
             return [col, row];
         }
 
@@ -485,6 +764,7 @@
         undo() {
             const last = this.history.pop();
             if (!last) return;
+            this._maskVersion++;
             this.masks = last.masks;
             this.shapes = last.shapes;
             this.nodes = last.nodes || [];
@@ -496,6 +776,20 @@
 
         _paint(view, col, row, erase) {
             if (!this.label) return;
+            // Intensity-limited brush: paint only voxels whose value is in
+            // [low, high] (either end may be open). Without the slice's values
+            // yet, nothing is painted rather than painting past the limit.
+            const limited = this.limit.on && !erase;
+            const values = limited ? this._rawFor(view) : null;
+            if (limited && !values) {
+                this._ensureRaw(view);
+                this._status('Loading this slice\'s intensities for the limited brush; paint again in a moment.');
+                return;
+            }
+            const low = this.limit.low, high = this.limit.high;
+            this._maskVersion++;
+            this._lastAxis[this.label] = view.axis;
+            if (this.hidden.has(this.label)) this._toggleLabel(this.label);
             const radius = Number(this.brushInput ? this.brushInput.value : this.config.brushSize) || 2;
             const [, , cmm, rmm] = this._dims(view.axis);
             const unit = Math.min(cmm, rmm);
@@ -507,6 +801,10 @@
                     if (c < 0 || c >= cols) continue;
                     const dc = (c + 0.5 - col) / rc, dr = (r + 0.5 - row) / rr;
                     if (dc * dc + dr * dr > 1) continue;
+                    if (values) {
+                        const v = values[r * cols + c];
+                        if ((low !== null && v < low) || (high !== null && v > high)) continue;
+                    }
                     const [i, j, k] = this._toVoxel(view, c, r);
                     const plane = this._slice(this.label, k, !erase);
                     if (plane) plane[j * this.nI + i] = erase ? 0 : 1;
@@ -517,6 +815,13 @@
         _pointerDown(view, event) {
             view.stage.focus();
             const [col, row] = this._eventCell(view, event);
+            if (event.button === 1) {
+                event.preventDefault();
+                this._pan = {view, x: event.clientX, y: event.clientY, panX: view.panX,
+                             panY: view.panY, moved: true};
+                view.overlay.setPointerCapture(event.pointerId);
+                return;
+            }
             if (event.button === 2) {
                 this._windowDrag = {x: event.clientX, y: event.clientY,
                                     center: this.window.center, width: this.window.width};
@@ -524,10 +829,25 @@
                 return;
             }
             if (event.button !== 0) return;
-            if (this.tool === 'navigate') {
-                const [i, j, k] = this._toVoxel(view, Math.floor(col), Math.floor(row));
-                this.cursor = {i, j, k};
-                this._refreshAll();
+            if (this.tool === 'navigate' || this.readOnly) {
+                // A drag pans; a click (no drag) moves the crosshair.
+                this._pan = {view, x: event.clientX, y: event.clientY, panX: view.panX,
+                             panY: view.panY, moved: false, col, row};
+                view.overlay.setPointerCapture(event.pointerId);
+                return;
+            }
+            if (this.tool === 'point') {
+                this._snapshot();
+                const shape = this._shape(view, 'point', [[Math.floor(col), Math.floor(row)]]);
+                this.shapes.push(shape);
+                this._renderShapeList();
+                this._drawOverlay(view);
+                this._save();
+                return;
+            }
+            if (this.tool === 'ruler') {
+                this._ruler = {view, start: [col, row], end: [col, row]};
+                view.overlay.setPointerCapture(event.pointerId);
                 return;
             }
             if (this.tool === 'brush' || this.tool === 'eraser') {
@@ -557,6 +877,19 @@
         }
 
         _pointerMove(view, event) {
+            if (this._pan && this._pan.view === view) {
+                const pan = this._pan;
+                const rect = view.overlay.getBoundingClientRect();
+                const dx = event.clientX - pan.x, dy = event.clientY - pan.y;
+                if (!pan.moved && Math.hypot(dx, dy) < 4) return;
+                pan.moved = true;
+                view.panX = pan.panX + dx * view.overlay.width / rect.width;
+                view.panY = pan.panY + dy * view.overlay.height / rect.height;
+                this._clampPan(view);
+                this._drawImage(view);
+                this._drawOverlay(view);
+                return;
+            }
             if (this._windowDrag) {
                 const dx = event.clientX - this._windowDrag.x;
                 const dy = event.clientY - this._windowDrag.y;
@@ -567,17 +900,44 @@
                 return;
             }
             const [col, row] = this._eventCell(view, event);
+            this._readout(view, event);
             if (this._painting === view) {
                 this._paint(view, col, row, this.tool === 'eraser');
                 this._drawOverlay(view);
             } else if (this._box && this._box.view === view) {
                 this._box.end = [col, row];
                 this._drawOverlay(view);
+            } else if (this._ruler && this._ruler.view === view) {
+                this._ruler.end = [col, row];
+                this._drawOverlay(view);
             }
         }
 
         _pointerUp(view) {
+            if (this._pan && this._pan.view === view) {
+                const pan = this._pan;
+                this._pan = null;
+                if (!pan.moved) {
+                    const [i, j, k] = this._toVoxel(view, Math.floor(pan.col), Math.floor(pan.row));
+                    this.cursor = {i, j, k};
+                    this._refreshAll();
+                }
+                return;
+            }
             if (this._windowDrag) { this._windowDrag = null; return; }
+            if (this._ruler && this._ruler.view === view) {
+                const {start, end} = this._ruler;
+                this._ruler = null;
+                if (Math.hypot(end[0] - start[0], end[1] - start[1]) >= 1) {
+                    this._snapshot();
+                    const shape = this._shape(view, 'ruler', [start, end]);
+                    shape.length_mm = Math.round(this._lengthMm(...shape.points) * 100) / 100;
+                    this.shapes.push(shape);
+                    this._renderShapeList();
+                    this._save();
+                }
+                this._drawOverlay(view);
+            }
             if (this._painting === view) {
                 this._painting = null;
                 this._refreshOverlays();
@@ -668,6 +1028,8 @@
 
         /** Set every cell whose centre is inside ``points`` (screen cells). */
         _fillPolygon(view, points) {
+            this._maskVersion++;
+            this._lastAxis[this.label] = view.axis;
             const [cols, rows] = this._dims(view.axis);
             const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
             const c0 = Math.max(0, Math.floor(Math.min(...xs)));
@@ -721,7 +1083,9 @@
                 const go = document.createElement('button');
                 go.type = 'button';
                 go.className = 'vol-shape-go';
-                go.textContent = `${shape.label}: ${shape.type} on ${shape.axis} ${shape.index + 1}`;
+                const what = shape.type === 'ruler' && shape.length_mm != null
+                    ? `ruler ${shape.length_mm} mm` : shape.type;
+                go.textContent = `${shape.label}: ${what} on ${shape.axis} ${shape.index + 1}`;
                 go.addEventListener('click', () => {
                     this._setIndex(shape.axis, shape.index);
                     this._refreshAll();
@@ -745,50 +1109,113 @@
 
         // -- overlays ------------------------------------------------------
 
-        _drawOverlay(view) {
-            const canvas = view.overlay;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        /**
+         * The masks of one view's current slice as a cols x rows canvas,
+         * composed once per (slice, mask version, display settings) and
+         * reused for crosshair moves, zoom and pan. Reads the mask planes
+         * directly by index, per the mapping at the top of this file.
+         */
+        _maskLayer(view) {
             const [cols, rows] = this._dims(view.axis);
             const index = this._index(view.axis);
-            const sx = canvas.width / cols, sy = canvas.height / rows;
-
-            // Masks, drawn at voxel resolution then scaled.
+            const key = [index, this._maskVersion, this.opacity, this.outline,
+                         [...this.hidden].join('\u0001')].join('|');
+            if (view.maskKey === key) return view.maskCanvas;
+            const nI = this.nI, nJ = this.nJ, nK = this.nK;
             const image = new ImageData(cols, rows);
+            const alpha = Math.round(255 * this.opacity);
+            const cell = new Uint8Array(cols * rows);
             let any = false;
             for (const label of this.labels) {
+                if (this.hidden.has(label.name)) continue;
                 const map = this.masks[label.name];
                 if (!map || !map.size) continue;
+                cell.fill(0);
+                let found = false;
+                if (view.axis === 'axial') {
+                    const plane = map.get(index);
+                    if (!plane) continue;
+                    for (let r = 0; r < rows; r++) {
+                        const base = (nJ - 1 - r) * nI;
+                        for (let c = 0; c < cols; c++) {
+                            if (plane[base + nI - 1 - c]) { cell[r * cols + c] = 1; found = true; }
+                        }
+                    }
+                } else {
+                    for (let r = 0; r < rows; r++) {
+                        const plane = map.get(nK - 1 - r);
+                        if (!plane) continue;
+                        for (let c = 0; c < cols; c++) {
+                            const at = view.axis === 'coronal' ? index * nI + (nI - 1 - c)
+                                                              : (nJ - 1 - c) * nI + index;
+                            if (plane[at]) { cell[r * cols + c] = 1; found = true; }
+                        }
+                    }
+                }
+                if (!found) continue;
                 const [red, green, blue] = hexToRgb(label.color);
                 for (let r = 0; r < rows; r++) {
                     for (let c = 0; c < cols; c++) {
-                        const [i, j, k] = this._toVoxel(view, c, r);
-                        const plane = map.get(k);
-                        if (!plane || !plane[j * this.nI + i]) continue;
-                        const p = (r * cols + c) * 4;
+                        const n = r * cols + c;
+                        if (!cell[n]) continue;
+                        if (this.outline && c > 0 && r > 0 && c < cols - 1 && r < rows - 1
+                            && cell[n - 1] && cell[n + 1] && cell[n - cols] && cell[n + cols]) continue;
+                        const p = n * 4;
                         image.data[p] = red; image.data[p + 1] = green; image.data[p + 2] = blue;
-                        image.data[p + 3] = 110;
+                        image.data[p + 3] = this.outline ? 255 : alpha;
                         any = true;
                     }
                 }
             }
-            if (any) {
-                const scratch = this._scratch || (this._scratch = document.createElement('canvas'));
-                scratch.width = cols; scratch.height = rows;
-                scratch.getContext('2d').putImageData(image, 0, 0);
+            const canvas = view.maskCanvas || (view.maskCanvas = document.createElement('canvas'));
+            canvas.width = cols; canvas.height = rows;
+            canvas.getContext('2d').putImageData(image, 0, 0);
+            view.maskKey = key;
+            view.maskAny = any;
+            return canvas;
+        }
+
+        _drawOverlay(view) {
+            const canvas = view.overlay;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const [cols, rows] = this._dims(view.axis);
+            const index = this._index(view.axis);
+            const sx = canvas.width / cols, sy = canvas.height / rows;
+            // Everything below is drawn in slice coordinates; the zoom and
+            // pan are one transform, so a stroke lands where the image shows.
+            ctx.setTransform(view.zoom, 0, 0, view.zoom, view.panX, view.panY);
+
+            const layer = this._maskLayer(view);
+            if (view.maskAny) {
                 ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(scratch, 0, 0, canvas.width, canvas.height);
+                ctx.drawImage(layer, 0, 0, canvas.width, canvas.height);
             }
 
             // Boxes and polygons on this slice.
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2 / view.zoom;
             for (const shape of this.shapes) {
                 if (shape.axis !== view.axis || shape.index !== index) continue;
+                if (this.hidden.has(shape.label)) continue;
                 const label = this.labels.find(l => l.name === shape.label);
                 ctx.strokeStyle = label ? label.color : '#e6553a';
                 const pts = shape.points.map(([i, j, k]) => this._toScreen(view, i, j, k));
                 ctx.beginPath();
-                if (shape.type === 'box') {
+                if (shape.type === 'point') {
+                    const [c, r] = pts[0];
+                    const x = (c + 0.5) * sx, y = (r + 0.5) * sy, arm = 6 / view.zoom;
+                    ctx.moveTo(x - arm, y); ctx.lineTo(x + arm, y);
+                    ctx.moveTo(x, y - arm); ctx.lineTo(x, y + arm);
+                } else if (shape.type === 'ruler') {
+                    const [a, b] = pts;
+                    ctx.moveTo(a[0] * sx, a[1] * sy); ctx.lineTo(b[0] * sx, b[1] * sy);
+                    if (shape.length_mm != null) {
+                        ctx.fillStyle = ctx.strokeStyle;
+                        ctx.font = `${12 / view.zoom}px sans-serif`;
+                        ctx.fillText(`${shape.length_mm} mm`, b[0] * sx + 4 / view.zoom, b[1] * sy);
+                    }
+                } else if (shape.type === 'box') {
                     const [a, b] = pts;
                     ctx.rect(Math.min(a[0], b[0]) * sx, Math.min(a[1], b[1]) * sy,
                              Math.abs(b[0] - a[0]) * sx, Math.abs(b[1] - a[1]) * sy);
@@ -806,6 +1233,18 @@
                                Math.abs(end[0] - start[0]) * sx, Math.abs(end[1] - start[1]) * sy);
                 ctx.setLineDash([]);
             }
+            if (this._ruler && this._ruler.view === view) {
+                const {start, end} = this._ruler;
+                ctx.strokeStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(start[0] * sx, start[1] * sy);
+                ctx.lineTo(end[0] * sx, end[1] * sy);
+                ctx.stroke();
+                const a = this._toVoxel(view, ...start), b = this._toVoxel(view, ...end);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `${12 / view.zoom}px sans-serif`;
+                ctx.fillText(`${this._lengthMm(a, b).toFixed(1)} mm`, end[0] * sx + 4 / view.zoom, end[1] * sy);
+            }
             if (this._polygon && this._polygon.view === view) {
                 ctx.strokeStyle = '#ffffff';
                 ctx.beginPath();
@@ -822,7 +1261,7 @@
                 const reach = 3;
                 const colorOf = n => (this.labels.find(l => l.name === n.label) || {}).color || '#e6553a';
                 const alpha = n => Math.max(0.15, 1 - Math.abs(this._depth(view, n) - index) / (reach + 1));
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 2 / view.zoom;
                 for (const n of nodes) {
                     const p = n.parent && byId.get(n.parent);
                     if (!p) continue;
@@ -857,26 +1296,65 @@
             const [ci, cj, ck] = [this.cursor.i, this.cursor.j, this.cursor.k];
             const [hc, hr] = this._toScreen(view, ci, cj, ck);
             ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
-            ctx.lineWidth = 1;
+            ctx.lineWidth = 1 / view.zoom;
             ctx.beginPath();
             ctx.moveTo((hc + 0.5) * sx, 0); ctx.lineTo((hc + 0.5) * sx, canvas.height);
             ctx.moveTo(0, (hr + 0.5) * sy); ctx.lineTo(canvas.width, (hr + 0.5) * sy);
             ctx.stroke();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
         }
 
         // -- interpolation and prefill --------------------------------------
 
+        /**
+         * Fill the slices between painted slices of the selected label,
+         * along the axis it was last painted on: an annotator who outlines
+         * every fifth coronal slice gets the coronal slices between filled.
+         * The server works on 2D planes of any shape, so each axis sends its
+         * own planes (rows x columns as that view shows them, in voxel order).
+         */
         async interpolate() {
             const map = this.masks[this.label];
-            if (!map || map.size < 2) {
-                this._status(`Paint ${this.label} on at least two axial slices to interpolate between them.`);
+            const axis = this._lastAxis[this.label] || 'axial';
+            const nI = this.nI, nJ = this.nJ, nK = this.nK;
+            // A plane per slice along ``axis``: [width, height, count] and the
+            // voxel of each plane cell.
+            const geometry = {
+                axial: [nI, nJ, nK, (n, r, c) => [c, r, n]],
+                coronal: [nI, nK, nJ, (n, r, c) => [c, n, r]],
+                sagittal: [nJ, nK, nI, (n, r, c) => [n, c, r]],
+            }[axis];
+            const [width, height, count, voxel] = geometry;
+            const planes = {};
+            if (map) {
+                for (let n = 0; n < count; n++) {
+                    let plane = null;
+                    if (axis === 'axial') {
+                        plane = map.get(n) || null;
+                    } else {
+                        for (let r = 0; r < height; r++) {
+                            for (let c = 0; c < width; c++) {
+                                const [i, j, k] = voxel(n, r, c);
+                                const axial = map.get(k);
+                                if (axial && axial[j * nI + i]) {
+                                    plane = plane || new Uint8Array(width * height);
+                                    plane[r * width + c] = 1;
+                                }
+                            }
+                        }
+                    }
+                    if (plane && plane.some(v => v)) planes[n] = plane;
+                }
+            }
+            if (Object.keys(planes).length < 2) {
+                this._status(`Paint ${this.label} on at least two ${axis} slices to interpolate between them.`);
                 return;
             }
             const slices = {};
-            for (const [k, plane] of map) if (plane.some(v => v)) slices[k] = rleEncode(plane);
+            for (const [n, plane] of Object.entries(planes)) slices[n] = rleEncode(plane);
             const response = await fetch('/media/volume-tools/interpolate', {
                 method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({shape: [this.nI, this.nJ, this.nK], slices}),
+                body: JSON.stringify({shape: [width, height, count], slices}),
             });
             const body = await response.json().catch(() => ({}));
             if (!response.ok) {
@@ -898,11 +1376,19 @@
                 return;
             }
             this._snapshot();
-            for (const [k, counts] of filled) {
-                map.set(Number(k), rleDecode(counts, this.nI * this.nJ));
+            this._maskVersion++;
+            for (const [n, counts] of filled) {
+                const plane = rleDecode(counts, width * height);
+                for (let r = 0; r < height; r++) {
+                    for (let c = 0; c < width; c++) {
+                        if (!plane[r * width + c]) continue;
+                        const [i, j, k] = voxel(Number(n), r, c);
+                        this._slice(this.label, k, true)[j * nI + i] = 1;
+                    }
+                }
             }
-            this._status(`Filled ${filled.length} slice${filled.length === 1 ? '' : 's'} of ${this.label}. `
-                + (gaps.length ? `${gaps.join('; ')}. ` : '') + 'Undo removes them.');
+            this._status(`Filled ${filled.length} ${axis} slice${filled.length === 1 ? '' : 's'} of `
+                + `${this.label}. ` + (gaps.length ? `${gaps.join('; ')}. ` : '') + 'Undo removes them.');
             this._refreshOverlays();
             this._save();
         }
@@ -916,22 +1402,34 @@
          * Returns whether masks were loaded.
          */
         async _prefill(stillWanted) {
-            const rtstruct = this._record()[this.config.prefillField];
-            if (typeof rtstruct !== 'string' || !rtstruct) return false;
-            const query = new URLSearchParams({volume: this.path, rtstruct,
-                                               schema: this.config.schema});
+            // An item starts from its RTSTRUCT or from an integer label map
+            // (FreeSurfer, TotalSegmentator, nnU-Net output): whichever of the
+            // two configured fields the item fills, the RTSTRUCT first.
+            const record = this._record();
+            const named = (field) => (field && typeof record[field] === 'string' && record[field])
+                ? record[field] : null;
+            const rtstruct = named(this.config.prefillField);
+            const source = rtstruct ? 'rtstruct' : 'labelmap';
+            const file = rtstruct || named(this.config.prefillLabelmapField);
+            if (!file) return false;
+            const query = new URLSearchParams({volume: this.path, schema: this.config.schema});
+            query.set(source, file);
             const response = await fetch(`/media/volume-tools/prefill?${query}`);
             const body = await response.json().catch(() => ({}));
             if (stillWanted && !stillWanted()) return false;
+            const what = source === 'labelmap' ? 'label map' : 'RTSTRUCT';
             if (!response.ok) {
-                this._status(body.error || 'The RTSTRUCT could not be loaded.', 'error');
+                this._status(body.error || `The ${what} could not be loaded.`, 'error');
                 return false;
             }
             this._loadMasks(body.masks || {});
-            this.prefilledFrom = 'rtstruct';
-            const note = (body.unmatched || []).length
-                ? ` Not loaded (no label of that name): ${body.unmatched.join(', ')}.` : '';
-            this._status(`Started from the item's RTSTRUCT.${note}`);
+            this.prefilledFrom = source;
+            const unmatched = body.unmatched || [];
+            const note = !unmatched.length ? '' : source === 'labelmap'
+                ? ` Not loaded (no label has that value): ${unmatched.join(', ')}.`
+                : ` Not loaded (no label of that name): ${unmatched.join(', ')}.`;
+            this._status(this.readOnly ? `Showing the item's ${what}.${note}`
+                                       : `Started from the item's ${what}.${note}`);
             if (stillWanted) return true;
             // Written but not announced: opening an item is not answering it.
             // The value goes with the next save (Next, or any edit).
@@ -943,6 +1441,7 @@
         // -- persistence ---------------------------------------------------
 
         _loadMasks(stored) {
+            this._maskVersion++;
             for (const [label, slices] of Object.entries(stored || {})) {
                 if (!this.labels.some(l => l.name === label)) continue;
                 const map = this.masks[label] = new Map();
@@ -1004,6 +1503,7 @@
             this._hydrating = true;
             try {
                 this.masks = {};
+                this._maskVersion++;
                 this._loadMasks(data.masks || {});
                 this.shapes = Array.isArray(data.shapes) ? data.shapes : [];
                 this.nodes = (data.skeleton && Array.isArray(data.skeleton.nodes)) ? data.skeleton.nodes : [];
@@ -1019,7 +1519,7 @@
             this._status('');
             this._renderShapeList();
             this._refreshOverlays();
-            if (!this._hasAnything() && this.config.prefillField) {
+            if (!this._hasAnything() && (this.config.prefillField || this.config.prefillLabelmapField)) {
                 this._prefill(() => this._replaced === replaced && !this._hasAnything()).then((loaded) => {
                     if (loaded) this._refreshOverlays();
                 }).catch(() => { /* no prefill: the cleared answer stays empty */ });
@@ -1036,7 +1536,10 @@
                 }
                 if (Object.keys(slices).length) masks[label] = slices;
             }
+            // spacing: the voxel size in mm, so agreement can report
+            // distances in millimetres without opening the file.
             const out = {volume: this.path, shape: [this.nI, this.nJ, this.nK],
+                         spacing: [this.dI, this.dJ, this.dK],
                          labels: this.labels.map(l => l.name), masks, shapes: this.shapes};
             if (this.prefilledFrom) out.prefilled_from = this.prefilledFrom;
             // Skeleton nodes in canonical voxel (i, j, k), with the voxel
@@ -1048,13 +1551,32 @@
         }
 
         _save() {
-            if (!this.input) return;
+            if (!this.input || this.readOnly) return;
             this.input.value = JSON.stringify(this.serialize());
             this.input.setAttribute('data-modified', 'true');
             if (!this._hydrating) {
                 this.input.dispatchEvent(new Event('change', {bubbles: true}));
             }
         }
+    }
+
+    /** Why two volumes' grids differ, or '' when one mask fits both. */
+    function sameGrid(a, b) {
+        if (!a || !b || !Array.isArray(a.shape) || !Array.isArray(b.shape)) return 'no geometry to compare';
+        if (a.shape.join('x') !== b.shape.join('x')) {
+            return `its grid is ${b.shape.join(' x ')}, the masks' is ${a.shape.join(' x ')}`;
+        }
+        if (a.affine && b.affine) {
+            const corners = [[0, 0, 0], [a.shape[0] - 1, a.shape[1] - 1, a.shape[2] - 1]];
+            for (const [i, j, k] of corners) {
+                for (let r = 0; r < 3; r++) {
+                    const p = a.affine[r][0] * i + a.affine[r][1] * j + a.affine[r][2] * k + a.affine[r][3];
+                    const q = b.affine[r][0] * i + b.affine[r][1] * j + b.affine[r][2] * k + b.affine[r][3];
+                    if (Math.abs(p - q) > 1e-3) return 'it is positioned differently (another affine)';
+                }
+            }
+        }
+        return '';
     }
 
     /**
@@ -1071,6 +1593,7 @@
 
     root.VolumeAnnotationManager = VolumeAnnotationManager;
     root.VolumeAnnotationRLE = {encode: rleEncode, decode: rleDecode};
+    root.VolumeAnnotationGrid = {sameGrid};
     VolumeAnnotationManager.newShapeId = newShapeId;
 
     // Live collaborative sessions (collab.js): a teammate's saved answer is

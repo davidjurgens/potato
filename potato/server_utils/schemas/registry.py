@@ -78,6 +78,9 @@ INTERNAL_SCHEME_FIELDS = frozenset({
     "_allocated_keys",
     "label2value",
     "codebook_guidance",
+    # Set by the read-only `volume` display on the scheme it builds for
+    # volume_annotation's generator; never in a config.
+    "_read_only",
 })
 
 #: Keys a dict-form label (``labels: [{name: ..., ...}]``) may carry on every
@@ -111,7 +114,8 @@ LABEL_FIELDS = {
     # label_id and supercategory: export/cv_utils.py (COCO categories).
     "image_annotation": frozenset({"key_value", "label_id", "supercategory"}),
     # swc_type: volume_annotation._labels and export/swc_exporter.py (skeleton nodes).
-    "volume_annotation": frozenset({"key_value", "dicom", "swc_type"}),
+    # value: the integer a label map stores (label_values, exports, prefill).
+    "volume_annotation": frozenset({"key_value", "dicom", "swc_type", "value"}),
     "audio_annotation": frozenset({"key_value"}),
     "video_annotation": frozenset({"key_value"}),
     "spectrogram_annotation": frozenset({"key_value"}),
@@ -780,6 +784,9 @@ def _register_builtin_schemas():
             generator=generate_volume_annotation_layout,
             required_fields=["name", "description", "labels"],
             optional_fields=["tools", "views", "source_field", "prefill_rtstruct_field",
+                             "prefill_labelmap_field", "label_lut", "label_lut_values",
+                             "bids_subject_field", "bids_session_field", "bids_desc",
+                             "sequences", "nsd_tolerance_mm",
                              "display_tags", "allow_identifying_tags", "default_window",
                              "window_presets", "brush_size"],
             supports_keybindings=True,

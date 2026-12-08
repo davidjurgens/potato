@@ -938,14 +938,31 @@ python -m potato.export --config config.yaml --format kitti_3d --output ./kitti/
 
 ### NIfTI label volumes (volume_nifti)
 
-For `volume_annotation`: per annotator and item, a uint8 label volume
-(`<item>__<schema>.nii.gz`) in the source file's voxel order and affine, a
+For `volume_annotation`: per annotator and item, a label volume
+(`<item>__<schema>.nii.gz`) in the source file's voxel order and affine, each
+label written as its `value` (uint8, or uint16 when a value is over 255), a
 `labels__<schema>.json` value-to-name table, and the boxes and polygons as
-JSON. Works for DICOM and NIfTI sources. See
+JSON. Works for DICOM, NIfTI and MGZ sources. See
 [3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#export).
 
 ```bash
 python -m potato.export --config config.yaml --format volume_nifti --output ./labels/
+```
+
+### BIDS segmentations (bids_dseg)
+
+For `volume_annotation`: the same label volumes as a BIDS derivative dataset,
+`sub-<s>/[ses-<x>/]anat/sub-<s>[_ses-<x>]_desc-rater<N>_dseg.nii.gz`, each
+with a `_dseg.tsv` (index, name, color) and a `_dseg.json` sidecar, and a
+`dataset_description.json` at the top. The subject and session come from the
+item fields the scheme's `bids_subject_field` and `bids_session_field` name.
+`raters.tsv` maps each `rater<N>` to an annotator's user id; remove it before
+sharing the dataset (`bids_desc: user_id` puts user ids in the file names
+instead).
+See [3D Medical Volumes](../annotation-types/multimedia/volume_annotation.md#export).
+
+```bash
+python -m potato.export --config config.yaml --format bids_dseg --output ./derivatives/potato/
 ```
 
 ### DICOM Segmentation (dicom_seg)

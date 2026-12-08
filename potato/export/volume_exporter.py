@@ -2,11 +2,18 @@
 Exports for volume_annotation: a NIfTI label volume, and a DICOM SEG.
 
 ``volume_nifti`` writes, per annotator and item,
-``<user>/<item>__<schema>.nii.gz``: one uint8 label volume in the source
-file's own voxel order and affine (label n is the scheme's n-th label, 0 is
-background) and ``<item>__<schema>__shapes.json`` with the boxes and polygons
-in voxel coordinates, plus one ``labels__<schema>.json`` per scheme, at the top
-of the export, mapping values to names. Works for NIfTI and DICOM sources.
+``<user>/<item>__<schema>.nii.gz``: one label volume in the source file's own
+voxel order and affine, each label as its ``value`` (the label's position in
+the list unless the config or a ``label_lut`` gives one; 0 is background;
+uint8 when every value fits, uint16 otherwise) and
+``<item>__<schema>__shapes.json`` with the boxes and polygons in voxel
+coordinates, plus one ``labels__<schema>.json`` per scheme, at the top of the
+export, mapping values to names. Works for NIfTI, MGZ and DICOM sources.
+
+``bids_dseg`` writes the same label volumes as a BIDS derivative dataset
+(``dataset_description.json``, then per item
+``sub-<s>/[ses-<x>/]anat/sub-<s>[_ses-<x>]_desc-<annotator>_dseg.nii.gz``
+with its ``_dseg.tsv`` (index, name, color) and ``_dseg.json`` sidecar).
 
 ``dicom_seg`` writes ``<user>/<item>__<schema>.dcm``: a binary DICOM
 Segmentation (one segment per label with voxels) referencing the source
@@ -105,15 +112,17 @@ class VolumeNiftiExporter(_VolumeExporter):
     def export(self, context: ExportContext, output_path: str,
                options: Optional[dict] = None) -> ExportResult:
         from potato.media.volume_masks import labelmap, to_nifti_bytes
+        from potato.server_utils.schemas.volume_annotation import label_values
         files, warnings = [], []
         n_items = 0
         for scheme in _volume_schemes(context):
             names = _label_names(scheme)
+            values = label_values(scheme)
             table = os.path.join(output_path, f"labels__{_safe(scheme['name'])}.json")
             os.makedirs(output_path, exist_ok=True)
             with open(table, "w", encoding="utf-8") as fh:
-                json.dump({"0": "background", **{str(n): name for n, name in
-                                                  enumerate(names, start=1)}}, fh, indent=2)
+                json.dump({"0": "background", **{str(values[name]): name for name in names}},
+                          fh, indent=2)
             files.append(table)
             for record, item, annotation in _records(context, scheme):
                 instance = str(record.get("instance_id"))
@@ -132,7 +141,8 @@ class VolumeNiftiExporter(_VolumeExporter):
                 stem = f"{_safe(instance)}__{_safe(scheme['name'])}"
                 path = os.path.join(folder, f"{stem}.nii.gz")
                 with open(path, "wb") as fh:
-                    fh.write(to_nifti_bytes(labelmap(annotation, volume.shape, names), volume))
+                    fh.write(to_nifti_bytes(labelmap(annotation, volume.shape, names, values),
+                                            volume))
                 files.append(path)
                 shapes = annotation.get("shapes") or []
                 if shapes:
@@ -141,6 +151,124 @@ class VolumeNiftiExporter(_VolumeExporter):
                         json.dump({"coordinates": "canonical RAS+ voxel (i, j, k)",
                                    "shapes": shapes}, fh, indent=2)
                     files.append(shape_path)
+                n_items += 1
+        return ExportResult(success=True, format_name=self.format_name, files_written=files,
+                            warnings=warnings, stats={"num_items": n_items})
+
+
+def _bids_label(text: str) -> str:
+    """A BIDS entity value: letters and digits only."""
+    return re.sub(r"[^A-Za-z0-9]+", "", str(text))
+
+
+class BidsDsegExporter(_VolumeExporter):
+    """Label volumes as a BIDS derivative dataset of ``_dseg`` images.
+
+    The subject is the item field named by the scheme's
+    ``bids_subject_field`` (the item id when unset) and the session the
+    field named by ``bids_session_field`` (none when unset); both are cut
+    down to letters and digits, as BIDS entity values must be. ``desc`` is
+    ``rater<N>``, raters numbered in sorted user-id order, and ``raters.tsv``
+    at the top maps each number to its user id: a derivative is made to be
+    shared, and user ids are often email addresses. ``bids_desc: user_id``
+    puts the user id itself in the name instead. With more than one volume
+    scheme, ``desc`` starts with the scheme name. Each image gets a ``_dseg.tsv`` (index, name,
+    color) and a ``_dseg.json`` sidecar with ``Manual: true`` and the source
+    volume under ``Sources``. Nothing is resampled: an image is in the
+    source's own voxel grid and affine.
+    """
+    format_name = "bids_dseg"
+    description = "Volume masks as a BIDS derivative dataset of _dseg images with dseg.tsv tables"
+    file_extensions = [".nii.gz", ".tsv", ".json"]
+
+    def export(self, context: ExportContext, output_path: str,
+               options: Optional[dict] = None) -> ExportResult:
+        from potato import __version__ as potato_version
+        from potato.media.volume_masks import labelmap, to_nifti_bytes
+        from potato.server_utils.schemas.volume_annotation import _labels, label_values
+        files, warnings, seen = [], [], set()
+        n_items = 0
+        os.makedirs(output_path, exist_ok=True)
+        description = os.path.join(output_path, "dataset_description.json")
+        with open(description, "w", encoding="utf-8") as fh:
+            json.dump({"Name": "Potato manual segmentations", "BIDSVersion": "1.9.0",
+                       "DatasetType": "derivative",
+                       "GeneratedBy": [{"Name": "Potato", "Version": str(potato_version),
+                                        "Description": "Manual segmentation"}]}, fh, indent=2)
+        files.append(description)
+        schemes = _volume_schemes(context)
+        raters = sorted({str(record.get("user_id")) for scheme in schemes
+                         for record, _item, _annotation in _records(context, scheme)})
+        rater_number = {user: n for n, user in enumerate(raters, start=1)}
+        if any((scheme.get("bids_desc") or "rater") == "rater" for scheme in schemes) and raters:
+            table_path = os.path.join(output_path, "raters.tsv")
+            with open(table_path, "w", encoding="utf-8") as fh:
+                fh.write("rater\tuser_id\n" + "".join(
+                    f"rater{rater_number[user]}\t{user}\n" for user in raters))
+            files.append(table_path)
+            warnings.append("raters.tsv maps rater numbers to user ids; remove it before "
+                            "sharing the dataset")
+        for scheme in schemes:
+            labels = _labels(scheme.get("labels"))
+            names = [label["name"] for label in labels]
+            values = label_values(scheme)
+            table = "index\tname\tcolor\n" + "".join(
+                f"{label['value']}\t{label['name']}\t{label['color']}\n" for label in labels)
+            for record, item, annotation in _records(context, scheme):
+                instance = str(record.get("instance_id"))
+                try:
+                    volume = _open(context, scheme, item, annotation)
+                except Exception as exc:
+                    warnings.append(f"{instance}: {exc}")
+                    continue
+                stored_shape = annotation.get("shape")
+                if stored_shape and list(stored_shape) != list(volume.shape):
+                    warnings.append(f"{instance}: the annotation was drawn on a volume of "
+                                    f"shape {stored_shape}, the file is now {list(volume.shape)}; "
+                                    f"skipped")
+                    continue
+                subject_field = scheme.get("bids_subject_field")
+                subject = _bids_label(item.get(subject_field) if subject_field else instance)
+                session_field = scheme.get("bids_session_field")
+                session = _bids_label(item.get(session_field) or "") if session_field else ""
+                if (scheme.get("bids_desc") or "rater") == "user_id":
+                    desc = _bids_label(record.get("user_id")) or "anonymous"
+                else:
+                    desc = f"rater{rater_number[str(record.get('user_id'))]}"
+                if len(schemes) > 1:
+                    desc = _bids_label(scheme["name"]) + desc
+                if not subject:
+                    warnings.append(f"{instance}: no subject (field "
+                                    f"{subject_field or 'id'} is empty); skipped")
+                    continue
+                folder = os.path.join(output_path, f"sub-{subject}",
+                                      *( [f"ses-{session}"] if session else []), "anat")
+                stem = f"sub-{subject}" + (f"_ses-{session}" if session else "") + f"_desc-{desc}"
+                base, n = stem, 2
+                while os.path.join(folder, stem) in seen:
+                    # Two items of one subject and session, or two names that
+                    # are the same once cut to letters and digits.
+                    stem = f"{base}{n}"
+                    n += 1
+                if stem != base:
+                    warnings.append(f"{instance}: {base}_dseg already exists; written as "
+                                    f"{stem}_dseg")
+                seen.add(os.path.join(folder, stem))
+                os.makedirs(folder, exist_ok=True)
+                image = os.path.join(folder, f"{stem}_dseg.nii.gz")
+                with open(image, "wb") as fh:
+                    fh.write(to_nifti_bytes(labelmap(annotation, volume.shape, names, values),
+                                            volume))
+                tsv = os.path.join(folder, f"{stem}_dseg.tsv")
+                with open(tsv, "w", encoding="utf-8") as fh:
+                    fh.write(table)
+                sidecar = os.path.join(folder, f"{stem}_dseg.json")
+                source = item.get(scheme.get("source_field") or "volume") or annotation.get("volume")
+                with open(sidecar, "w", encoding="utf-8") as fh:
+                    json.dump({"Manual": True, "Sources": [str(source)],
+                               "Description": f"Potato item {instance}, schema {scheme['name']}, "
+                                              f"annotator {record.get('user_id')}"}, fh, indent=2)
+                files += [image, tsv, sidecar]
                 n_items += 1
         return ExportResult(success=True, format_name=self.format_name, files_written=files,
                             warnings=warnings, stats={"num_items": n_items})

@@ -620,11 +620,21 @@ def _point_cloud_lod(source: Path, request):
 
 
 def _volume_schema(name):
-    """The volume_annotation scheme called ``name``, or None."""
+    """The volume_annotation scheme called ``name``, or None. A read-only
+    ``volume`` display's viewer names its field as ``display:<key>``; its
+    display options stand in for the scheme (display_tags, labels)."""
     for scheme in _config().get("annotation_schemes") or []:
         if isinstance(scheme, dict) and scheme.get("name") == name \
                 and scheme.get("annotation_type") == "volume_annotation":
             return scheme
+    from potato.server_utils.displays.volume_display import SCHEME_PREFIX, display_scheme
+    if isinstance(name, str) and name.startswith(SCHEME_PREFIX):
+        key = name[len(SCHEME_PREFIX):]
+        for field in ((_config().get("instance_display") or {}).get("fields") or []):
+            if isinstance(field, dict) and field.get("type") == "volume" \
+                    and str(field.get("key")) == key:
+                from potato.server_utils.displays.volume_display import VolumeDisplay
+                return display_scheme(field, VolumeDisplay().get_display_options(field))
     return None
 
 
@@ -655,6 +665,8 @@ def volume(filepath: str):
       ``allow_identifying_tags`` names them, so a request cannot ask for more.
     - ``?axis=axial|coronal|sagittal&index=N&wc=&ww=``: one slice as an 8-bit
       PNG after the window, in radiological orientation.
+    - ``?axis=&index=&raw=1``: the same slice's values, unwindowed, as
+      little-endian int16 or float32 (``X-Volume-Dtype: i2|f4``), row by row.
     """
     from flask import Response, jsonify, request, session
 
@@ -678,6 +690,16 @@ def volume(filepath: str):
         index = int(request.args.get("index", "0"))
     except ValueError:
         return jsonify({"error": "index must be an integer"}), 400
+    if request.args.get("raw") in ("1", "true", "yes"):
+        from potato.media.volumes import raw_slice
+        try:
+            payload, dtype = raw_slice(vol, axis, index)
+        except VolumeError as exc:
+            return jsonify({"error": _public_error(exc)}), 400
+        response = Response(payload, mimetype="application/octet-stream")
+        response.headers["X-Volume-Dtype"] = dtype
+        response.headers["Cache-Control"] = "private, max-age=3600"
+        return response
     default = windows(vol)[0]
     center = _float_arg(request.args, "wc")
     width = _float_arg(request.args, "ww")
@@ -733,14 +755,20 @@ def volume_interpolate():
 
 def volume_prefill():
     """
-    ``GET /media/volume-tools/prefill?volume=&rtstruct=&schema=`` -- an
-    RTSTRUCT's ROIs as starting masks, matched to the schema's labels by
-    name (case-insensitive). ROIs with no matching label are listed in
-    ``unmatched`` and not returned.
+    ``GET /media/volume-tools/prefill?volume=&schema=`` with ``rtstruct=`` or
+    ``labelmap=`` -- starting masks for an item.
+
+    - ``rtstruct``: an RTSTRUCT's ROIs, matched to the schema's labels by name
+      (case-insensitive). ROIs with no matching label are listed in
+      ``unmatched``.
+    - ``labelmap``: an integer label volume (NIfTI or MGZ) on the image's
+      grid, each label read from its ``value``. Values no label has are listed
+      in ``unmatched``. A label map on another grid is refused with the
+      reason (422): nothing is resampled.
     """
     from flask import jsonify, request, session
 
-    from potato.media.volume_masks import masks_from_volume, rtstruct_masks
+    from potato.media.volume_masks import labelmap_masks, masks_from_volume, rtstruct_masks
 
     if not session.get("username"):
         return jsonify({"error": "sign in first"}), 401
@@ -750,6 +778,18 @@ def volume_prefill():
     vol, error = _open_volume(request.args.get("volume", ""))
     if error:
         return error
+    if request.args.get("labelmap"):
+        from potato.server_utils.schemas.volume_annotation import label_values
+        labels_volume, error = _open_volume(request.args.get("labelmap", ""))
+        if error:
+            return error
+        try:
+            found, unmatched = labelmap_masks(labels_volume, vol, label_values(scheme))
+        except ValueError as exc:
+            return jsonify({"error": _public_error(exc)}), 422
+        return jsonify({"masks": {label: masks_from_volume(mask)
+                                  for label, mask in found.items() if mask.any()},
+                        "unmatched": [str(v) for v in unmatched]})
     _media_dir, rt_path = _resolve_media_path(_config(), request.args.get("rtstruct", ""))
     if rt_path is None:
         return jsonify({"error": "forbidden"}), 403

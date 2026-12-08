@@ -24,7 +24,7 @@ from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
 It currently covers **189 top-level config keys**, **86 annotation types**, and
-**31 display types**.
+**32 display types**.
 
 ### Editor validation
 

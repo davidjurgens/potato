@@ -36,6 +36,7 @@ re-render and nothing else.
 | HEIC / HEIF | `pip install pillow-heif` | iPhone photos |
 | Camera RAW (`.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.orf`, `.rw2`, `.raf`) | `pip install rawpy` | |
 | JPEG 2000, PPM/PGM/PBM | Pillow | |
+| DICOM (`.dcm`), 2D | pydicom (`pip install 'potato-annotation[volumes]'`) | Radiographs, mammograms, ultrasound frames; see below |
 
 Output is WebP.
 
@@ -194,7 +195,20 @@ which spells the media directory's name twice. Both spellings work.
 
 ## Medical and whole-slide formats
 
-These are handled by their own viewers rather than by this ingest path:
+A single DICOM image (`/media/proxy/chest_xray.dcm`) goes through this path
+and can be labelled with `image_annotation` like any picture. The pixels are
+rescaled to the modality's values (RescaleSlope and RescaleIntercept),
+MONOCHROME1 images are inverted so that dense is bright, and the file's own
+window (WindowCenter and WindowWidth) is the default window, before the
+percentile stretch. A multi-frame file takes `?page=N` for frame N. Only the
+pixels leave the server: no header tag reaches the browser. A file marked
+BurnedInAnnotation YES is refused, since ultrasound and secondary captures
+often carry the patient's name in the pixels. The check trusts the tag, which
+is often absent on such images; see [Clinical and Pathology
+Formats](../science/clinical_formats.md) for what that leaves to the data owner. JPEG-compressed DICOM needs
+`pip install pylibjpeg pylibjpeg-libjpeg`.
+
+Others are handled by their own viewers rather than by this ingest path:
 whole-slide images (SVS, NDPI and other openslide formats) open in
 [deep zoom](deep_zoom.md#whole-slide-images), and DICOM series and NIfTI
 volumes in [volume annotation](volume_annotation.md).

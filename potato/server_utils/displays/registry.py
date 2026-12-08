@@ -391,6 +391,7 @@ def _register_builtin_displays():
     """
     from .text_display import TextDisplay
     from .depth_display import DepthDisplay
+    from .volume_display import VolumeDisplay
     from .image_display import ImageDisplay
     from .video_display import VideoDisplay
     from .audio_display import AudioDisplay
@@ -441,6 +442,13 @@ def _register_builtin_displays():
             required_fields=["key"],
             supports_span_target=False,
             description="Image display with optional zoom"
+        ),
+        DisplayDefinition(
+            name="volume",
+            renderer=VolumeDisplay(),
+            required_fields=["key"],
+            supports_span_target=False,
+            description="3D medical volume (DICOM, NIfTI, MGZ) in three linked views, read-only"
         ),
         DisplayDefinition(
             name="depth_map",

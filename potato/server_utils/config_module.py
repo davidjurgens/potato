@@ -898,6 +898,8 @@ def normalize_config_before_validation(
     _normalize_runtime_phases(config_data)
     from potato.server_utils.taxonomy_files import apply_taxonomy_files
     apply_taxonomy_files(config_data, config_file_dir)
+    from potato.media.label_luts import apply_label_luts
+    apply_label_luts(config_data, config_file_dir)
     from potato.server_utils.select_label_files import (
         config_schemes, resolve_select_label_files)
     resolve_select_label_files(config_schemes(config_data),
@@ -5102,6 +5104,7 @@ def _validate_volume_annotation(scheme: Dict[str, Any], path: str) -> None:
     try:
         vol._labels(scheme.get("labels"))
         presets = vol._window_presets(scheme.get("window_presets"))
+        vol._sequences(scheme.get("sequences"), scheme.get("source_field", "volume"))
     except ValueError as e:
         raise ConfigValidationError(f"{path}: {e}")
     for key, valid in (("tools", vol.VALID_TOOLS), ("views", vol.VIEWS)):
@@ -5122,11 +5125,26 @@ def _validate_volume_annotation(scheme: Dict[str, Any], path: str) -> None:
         value = scheme.get(key)
         if value is not None and not (isinstance(value, list) and all(isinstance(t, str) for t in value)):
             raise ConfigValidationError(f"{path}.{key} must be a list of DICOM attribute names")
+    for key in ("source_field", "prefill_rtstruct_field", "prefill_labelmap_field",
+                "bids_subject_field", "bids_session_field", "label_lut"):
+        value = scheme.get(key)
+        if value is not None and not (isinstance(value, str) and value.strip()):
+            raise ConfigValidationError(f"{path}.{key} must be a field name" if key != "label_lut"
+                                        else f"{path}.{key} must be a path")
+    if "nsd_tolerance_mm" in scheme:
+        tol = scheme["nsd_tolerance_mm"]
+        if isinstance(tol, bool) or not isinstance(tol, (int, float)) or tol <= 0:
+            raise ConfigValidationError(f"{path}.nsd_tolerance_mm must be a positive number of "
+                                        f"millimetres")
+    if scheme.get("bids_desc") not in (None, "rater", "user_id"):
+        raise ConfigValidationError(f"{path}.bids_desc must be rater (rater1, rater2, ...) "
+                                    f"or user_id")
     window = scheme.get("default_window")
     if window is not None:
-        from potato.media.volumes import PRESETS
+        from potato.media.volumes import PERCENTILE_PRESETS, PRESETS
         known = {p["name"] for p in presets} | {name for group in PRESETS.values()
                                                  for name, _c, _w in group}
+        known |= {"Auto"} | {name for name, _lo, _hi in PERCENTILE_PRESETS}
         if window not in known:
             raise ConfigValidationError(
                 f"{path}.default_window '{window}' is not a window preset "
@@ -10942,7 +10960,7 @@ def validate_instance_display_config(config_data: Dict[str, Any]) -> None:
             "gallery", "conversation_tree", "interactive_chat", "web_agent_trace",
             "live_agent", "coding_trace", "live_coding_agent",
             "multi_agent_discussion", "cot_trace", "audio_dialogue",
-            "depth_map", "image_region",
+            "depth_map", "image_region", "volume",
             "protein_structure", "genome_locus",
             "molecule",
             "spectrum",
@@ -10976,6 +10994,24 @@ def validate_instance_display_config(config_data: Dict[str, Any]) -> None:
         if "label" in field:
             if not isinstance(field["label"], str):
                 raise ConfigValidationError(f"instance_display.fields[{i}].label must be a string")
+
+        if field_type == "volume":
+            # Built by volume_annotation's generator: its label and sequence
+            # rules apply, reported here rather than as an error card.
+            from potato.server_utils.displays.volume_display import VolumeDisplay
+            from potato.server_utils.schemas import volume_annotation as vol
+            options = VolumeDisplay().get_display_options(field)
+            try:
+                if options.get("labels") is not None:
+                    vol._labels(options["labels"])
+                vol._sequences(options.get("sequences"), str(field.get("key")))
+                vol._window_presets(options.get("window_presets"))
+            except ValueError as e:
+                raise ConfigValidationError(f"instance_display.fields[{i}]: {e}")
+            if options.get("labelmap_field") and not options.get("labels"):
+                raise ConfigValidationError(
+                    f"instance_display.fields[{i}]: labelmap_field needs labels, each with the "
+                    f"value it has in the label map")
 
         # Validate span_target
         if field.get("span_target"):

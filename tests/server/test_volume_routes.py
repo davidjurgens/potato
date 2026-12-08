@@ -22,7 +22,7 @@ from tests.helpers.test_utils import (  # noqa: E402
     create_test_directory,
 )
 
-GENERATOR = Path("examples/image/ct-volume/generate_volume.py")
+GENERATOR = Path(__file__).resolve().parents[2] / "examples/image/ct-volume/generate_volume.py"
 SCHEME = {
     "annotation_type": "volume_annotation", "name": "ct", "description": "Segment",
     "labels": ["Lesion", "Bone"], "source_field": "volume",

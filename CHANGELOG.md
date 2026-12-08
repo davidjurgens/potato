@@ -26,6 +26,40 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Label maps for `volume_annotation`.** `prefill_labelmap_field` starts an
+  item from an integer label map (FreeSurfer, TotalSegmentator, nnU-Net
+  output) on the image's grid, so annotators correct a model's segmentation;
+  a map on another grid is refused with the resampling command. Labels take
+  an integer `value`, or names, colours and values from a FreeSurfer LUT or a
+  BIDS `dseg.tsv` (`label_lut`, `label_lut_values`). FreeSurfer `.mgz` /
+  `.mgh` volumes are read; non-CT volumes get percentile window presets; and
+  a new `bids_dseg` export writes BIDS derivative `_dseg` images with their
+  tables. Example: `examples/image/ct-volume` (an MGZ label map item).
+- **Volume viewer tools.** `volume_annotation` views zoom (Ctrl+scroll, +/-)
+  and pan, show the voxel, its position in millimetres and its value under the
+  pointer, and prefetch neighbouring slices. Labels can be hidden, drawn at a
+  chosen opacity or as outlines; the brush can be limited to an intensity
+  range; interpolation runs along the axis a label was painted on; `point`
+  and `ruler` tools (lengths in mm); and `sequences` shows other volumes of an
+  item on the same grid (FLAIR beside T1). Volumes over 300 million voxels
+  are refused before they are read.
+- **`volume` display**: a scan shown read-only in the same viewer, optionally
+  with a label map over it, for questions about a scan or for judging an
+  automated segmentation.
+- **2D DICOM images** (`.dcm`) through `/media/proxy/`, for `image_annotation`
+  on radiographs and mammograms: modality values, MONOCHROME1 inverted, the
+  file's window as the default, burned-in annotations refused.
+- **Volume agreement in millimetres.** The agreement report for
+  `volume_annotation` adds HD95, average surface distance, normalised surface
+  Dice (`nsd_tolerance_mm`, default 2), relative volume difference and
+  lesion-wise detection F1 per label, using the voxel spacing, and shows
+  STAPLE's per-annotator sensitivity and specificity on /admin/iaa.
+- **`potato deid`** makes a de-identified copy of DICOM and NIfTI/MGZ files:
+  identifying and private DICOM attributes removed, patients pseudonymised,
+  UIDs replaced with references kept, a pseudonym key written outside the
+  output, and images likely to carry burned-in text listed for a person to
+  check. Not a validated PS3.15 implementation; see the new Medical Imaging
+  Data page.
 - **`/api/traces/otel` takes an OTel SDK's default export.** Protobuf as well
   as JSON, gzipped or not, and at `/api/traces/otel/v1/traces`, the path an SDK
   posts to when `OTEL_EXPORTER_OTLP_ENDPOINT` names the endpoint. Protobuf
@@ -201,6 +235,9 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **Keyword highlights in a live session answered 403.** The request did not
   name the session, so the item, which is the team's, counted as not the
   member's. Every page in a session logged the error.
+- **The volume prefill route skipped the per-item media check.** Its paths
+  arrive as query arguments, which the check did not read, so a signed-in
+  annotator could load the starting masks of an item that was not theirs.
 - **Attention checks and gold items got AI assistance.** Hints,
   pre-annotations and the other assistance surfaces were shown on them, so an
   answer measured the hint. They now get none, in the same state as an item in

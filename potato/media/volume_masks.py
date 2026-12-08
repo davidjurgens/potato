@@ -74,16 +74,70 @@ def label_volume(annotation: Dict[str, Any], volume_shape: Sequence[int],
 
 
 def labelmap(annotation: Dict[str, Any], volume_shape: Sequence[int],
-             labels: Optional[Sequence[str]] = None) -> np.ndarray:
-    """All labels as a uint8 [i, j, k] array: 0 is background, n is labels[n-1].
+             labels: Optional[Sequence[str]] = None,
+             values: Optional[Dict[str, int]] = None) -> np.ndarray:
+    """All labels as one integer [i, j, k] array, 0 for background.
 
-    Where labels overlap, the later label in the list wins.
+    Without ``values`` label n is ``labels[n-1]`` (uint8; the training path
+    wants class indices). With ``values`` (``{name: value}``, see
+    volume_annotation.label_values) each label is written as its value, uint8
+    when every value fits and uint16 otherwise. Where labels overlap, the
+    later label in the list wins.
     """
     labels = list(labels if labels is not None else annotation.get("labels") or [])
-    out = np.zeros(tuple(int(n) for n in volume_shape), dtype=np.uint8)
-    for index, label in enumerate(labels, start=1):
-        out[label_volume(annotation, volume_shape, label)] = index
+    numbers = ([int(values[label]) for label in labels] if values is not None
+               else list(range(1, len(labels) + 1)))
+    dtype = np.uint8 if max(numbers, default=0) <= 255 else np.uint16
+    out = np.zeros(tuple(int(n) for n in volume_shape), dtype=dtype)
+    for number, label in zip(numbers, labels):
+        out[label_volume(annotation, volume_shape, label)] = number
     return out
+
+
+#: How far a label map's affine may differ from its image's, in mm, before
+#: the two are taken to be on different grids.
+GRID_TOLERANCE_MM = 1e-3
+
+
+def grid_problem(labels_volume, volume) -> Optional[str]:
+    """Why a label map cannot be laid on ``volume`` voxel for voxel, or None.
+
+    Both are canonical (volumes.read_volume), so matching shapes and affines
+    mean voxel (i, j, k) is the same point in both. A FreeSurfer label map in
+    its 256-cubed ``conformed`` space does not match the native T1 it came
+    from; nothing is resampled here, because nearest-neighbour resampling of
+    a label map moves boundaries the annotator would then be asked to trust.
+    """
+    if tuple(labels_volume.shape) != tuple(volume.shape):
+        return (f"the label map's grid is {list(labels_volume.shape)} and the image's is "
+                f"{list(volume.shape)}. Resample the label map onto the image first "
+                f"(mri_vol2vol --regheader --interp nearest, or antsApplyTransforms "
+                f"-n NearestNeighbor)")
+    corners = np.array([[0, 0, 0, 1], [volume.shape[0] - 1, volume.shape[1] - 1,
+                                       volume.shape[2] - 1, 1]], dtype=float).T
+    drift = np.abs(np.asarray(labels_volume.affine) @ corners
+                   - np.asarray(volume.affine) @ corners)[:3].max()
+    if drift > GRID_TOLERANCE_MM:
+        return (f"the label map and the image have the same shape but sit {drift:.3g} mm "
+                f"apart (their affines differ). Resample the label map onto the image first")
+    return None
+
+
+def labelmap_masks(labels_volume, volume, values: Dict[str, int]) -> Tuple[
+        Dict[str, np.ndarray], List[int]]:
+    """``({label: [i, j, k] mask}, values with no label)`` from a label map.
+
+    ``values`` is ``{name: value}``. Values found in the map that no label
+    has are returned so the page can say they were not loaded.
+    """
+    problem = grid_problem(labels_volume, volume)
+    if problem:
+        raise ValueError(problem)
+    data = np.rint(np.asarray(labels_volume.data)).astype(np.int64)
+    present = {int(v) for v in np.unique(data)} - {0}
+    by_value = {int(v): name for name, v in values.items()}
+    masks = {by_value[v]: data == v for v in sorted(present) if v in by_value}
+    return masks, sorted(present - set(by_value))
 
 
 def masks_from_volume(mask: np.ndarray) -> Dict[str, List[int]]:
@@ -211,7 +265,8 @@ def to_nifti_bytes(labels_ijk: np.ndarray, volume) -> bytes:
     import io
     import nibabel as nib
     from potato.media.volumes import to_source_order
-    data = to_source_order(volume, labels_ijk).astype(np.uint8)
+    dtype = np.uint8 if int(np.max(labels_ijk, initial=0)) <= 255 else np.uint16
+    data = to_source_order(volume, labels_ijk).astype(dtype)
     image = nib.Nifti1Image(data, volume.source_affine)
     image.header.set_xyzt_units("mm")
     image.header["descrip"] = b"Potato label volume"

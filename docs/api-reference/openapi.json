@@ -12359,7 +12359,7 @@
             "description": "Authentication required"
           }
         },
-        "summary": "``GET /media/volume-tools/prefill?volume=&rtstruct=&schema=`` -- an",
+        "summary": "``GET /media/volume-tools/prefill?volume=&schema=`` with ``rtstruct=`` or",
         "tags": [
           "core"
         ],

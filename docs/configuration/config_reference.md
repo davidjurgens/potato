@@ -409,7 +409,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `video_annotation` | `labels` | `mode`, `segment_schemes`, `min_segments`, `max_segments`, `timeline_height`, `overview_height`, `zoom_enabled`, `playback_rate_control`, `frame_stepping`, `show_timecode`, `video_fps`, `tracking_options`, `ai_support`, `source_field`, `propagation`, `attributes`, `point_marks`, `point_fade_frames`, `speech_activity_key`, `description_fit`, `relations` | Video annotation with temporal segments, frame classification, keyframes, and object tracking | `examples/video/video-frame-annotation/config.yaml` |
 | `viewer_selection` | `viewer_field` | `labels`, `min_selections`, `max_selections`, `instructions`, `label_requirement` | Selection made in a viewer display (residues in a protein_structure, features and locus in a genome_locus), with optional labels | `examples/advanced/protein-binding-site/config.yaml` |
 | `voice_interaction` | (none beyond name/description) | `turns_key`, `audio_key`, `speaker_key`, `user_speakers`, `overlap_labels`, `rating_scale`, `text_key` | Voice/full-duplex turn-taking: dual-track timeline + barge-in/overlap classification | `examples/agent-traces/voice-interaction/config.yaml` |
-| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
+| `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `prefill_labelmap_field`, `label_lut`, `label_lut_values`, `bids_subject_field`, `bids_session_field`, `bids_desc`, `sequences`, `nsd_tolerance_mm`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
 
 ## Label Structure
 
@@ -471,7 +471,7 @@ read them for any scheme, even where the annotation page does not show them.
 | `spectrogram_annotation` | `key_value` |
 | `triad_test` | `image`, `text` |
 | `video_annotation` | `key_value` |
-| `volume_annotation` | `dicom`, `key_value`, `swc_type` |
+| `volume_annotation` | `dicom`, `key_value`, `swc_type`, `value` |
 
 Labels on `multirate`, `pairwise`, `pure_display`, `text` must be plain strings; a structured label there is refused.
 `geo_annotation`, `interval_label`, `viewer_selection` check their own label keys and refuse unknown ones.
