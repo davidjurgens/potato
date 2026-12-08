@@ -8,6 +8,9 @@ not from the test case, and compare it with relevance labels in the reference:
     reference_outputs = {"relevant_ids": ["doc-warranty", "doc-x200"]}
     reference_outputs = {"relevance": {"doc-warranty": 2, "doc-faq": 1}}  # graded
 
+or annotators' judgements from a ``retrieval_relevance`` scheme, which a
+dataset curated from the task stores under the scheme's name.
+
 A metric that cannot be computed says why and scores None rather than 0:
 
 - no relevance labels in the reference (an unlabeled example);
@@ -28,38 +31,90 @@ from typing import Any, Dict, List, Optional, Tuple
 from potato.evaluators.base import EvaluationResult, Evaluator
 
 
-def _labels(reference: Any) -> Optional[Dict[str, float]]:
-    """Relevance grades by item id from the reference, or None if unlabeled."""
+def _plain_labels(reference: Any) -> Optional[Dict[str, float]]:
+    """Labels written into the reference by hand: ``relevant_ids`` or a
+    numeric ``relevance`` map."""
+    from potato.trace_converter.retrieval import parse_relevance_answer
     if not isinstance(reference, dict):
         return None
     graded = reference.get("relevance")
-    if isinstance(graded, dict):
+    # A scheme named "relevance" puts an annotator answer here, not grades.
+    if isinstance(graded, dict) and parse_relevance_answer(graded) is None:
         out = {}
         for k, v in graded.items():
+            if isinstance(v, bool):
+                continue
             try:
                 out[str(k)] = float(v)
             except (TypeError, ValueError):
                 continue
-        return out
+        if out or not graded:
+            return out
     ids = reference.get("relevant_ids")
     if isinstance(ids, list):
         return {str(i): 1.0 for i in ids}
     return None
 
 
+def _labels(reference: Any, labels_key: Optional[str] = None
+            ) -> Tuple[Optional[Dict[str, float]], str]:
+    """Relevance grades by item id, or None and why there are none.
+
+    Reads hand-written labels at the top of the reference, or annotators'
+    ``retrieval_relevance`` answers under their scheme's name (what curating
+    a dataset from the task writes). ``labels_key`` picks one scheme when
+    several hold relevance answers.
+    """
+    from potato.trace_converter.retrieval import parse_relevance_answer
+
+    def answer(value):
+        plain = _plain_labels(value)
+        if plain is not None:
+            return plain
+        parsed = parse_relevance_answer(value)
+        return {k: float(v) for k, v in parsed.items()} if parsed is not None else None
+
+    if not isinstance(reference, dict):
+        return None, "no relevance labels"
+    if labels_key:
+        if labels_key not in reference:
+            return None, f"no relevance labels under {labels_key!r}"
+        found = answer(reference[labels_key])
+        return (found, "") if found is not None else (
+            None, f"{labels_key!r} holds no relevance labels")
+    # Labels written into the reference by hand, or a bare answer; an answer
+    # nested under one scheme is found below, with the others.
+    top = _plain_labels(reference)
+    if top is None and reference.get("kind") is not None:
+        top = answer(reference)
+    if top is not None:
+        return top, ""
+    nested = {name: parse_relevance_answer(value) for name, value in reference.items()}
+    nested = {name: v for name, v in nested.items() if v is not None}
+    if len(nested) == 1:
+        return {k: float(v) for k, v in next(iter(nested.values())).items()}, ""
+    if len(nested) > 1:
+        return None, (f"relevance labels under several schemes ({', '.join(sorted(nested))}); "
+                      f"set labels_key")
+    return None, "no relevance labels"
+
+
 class _RetrievalMetric(Evaluator):
     """Shared plumbing: find the sets, the labels and the reason to skip."""
 
     def __init__(self, kind: Optional[str] = None, stage: Optional[str] = None,
-                 key: Optional[str] = None):
+                 key: Optional[str] = None, labels_key: Optional[str] = None):
         """
         Args:
             kind: score only sets of this kind ("document", "snippet"); all by default.
             stage: score only sets at this stage ("retrieved", "reranked",
                 "selected"); all by default.
+            labels_key: the reference key (a ``retrieval_relevance`` scheme's
+                name) holding the labels, when several schemes hold some.
         """
         self.kind = kind
         self.stage = stage
+        self.labels_key = labels_key
         if key:
             self.key = key
 
@@ -82,13 +137,26 @@ class _RetrievalMetric(Evaluator):
 
     def evaluate(self, *, outputs: Any = None, reference_outputs: Any = None,
                  inputs: Any = None, **kwargs: Any) -> EvaluationResult:
-        labels = _labels(reference_outputs)
+        labels, why = _labels(reference_outputs, self.labels_key)
         if labels is None:
-            return self._skip("no relevance labels")
+            return self._skip(why)
         sets, reason = self._sets(outputs)
         if sets is None:
             return self._skip(reason)
-        return self.score(sets, labels)
+        result = self.score(sets, labels)
+        # Labels are usually made on one run's retrieval and used to score a
+        # later run, whose new documents nobody judged. They count as not
+        # relevant, so a drop can mean missing labels rather than worse
+        # retrieval; the counts let a reader tell which.
+        scored = self._scored_ids(sets)
+        judged = sum(1 for i in scored if i in labels)
+        result.metadata = {**(result.metadata or {}),
+                           "judged": judged, "unjudged": len(scored) - judged}
+        return result
+
+    def _scored_ids(self, sets) -> List[str]:
+        """The retrieved ids this metric reads (each once)."""
+        return _union_ids(sets)
 
     def score(self, sets, labels) -> EvaluationResult:  # pragma: no cover - abstract
         raise NotImplementedError
@@ -158,6 +226,16 @@ def _ranking(rset) -> List[str]:
     return out
 
 
+def _ranked_ids(sets, depth: Optional[int] = None) -> List[str]:
+    seen, out = set(), []
+    for s in _ranked(sets):
+        for item_id in _ranking(s)[:depth]:
+            if item_id not in seen:
+                seen.add(item_id)
+                out.append(item_id)
+    return out
+
+
 class NDCGEvaluator(_RetrievalMetric):
     """nDCG@k of each ranked set, averaged over the sets.
 
@@ -166,9 +244,12 @@ class NDCGEvaluator(_RetrievalMetric):
     key = "ndcg_at_k"
 
     def __init__(self, k: int = 10, kind: Optional[str] = None, stage: Optional[str] = None,
-                 key: Optional[str] = None):
-        super().__init__(kind=kind, stage=stage, key=key)
+                 key: Optional[str] = None, labels_key: Optional[str] = None):
+        super().__init__(kind=kind, stage=stage, key=key, labels_key=labels_key)
         self.k = int(k)
+
+    def _scored_ids(self, sets):
+        return _ranked_ids(sets, self.k)
 
     def score(self, sets, labels):
         ranked = _ranked(sets)
@@ -193,6 +274,9 @@ class NDCGEvaluator(_RetrievalMetric):
 class MRREvaluator(_RetrievalMetric):
     """Reciprocal rank of the first relevant item, averaged over ranked sets."""
     key = "mrr"
+
+    def _scored_ids(self, sets):
+        return _ranked_ids(sets)
 
     def score(self, sets, labels):
         ranked = _ranked(sets)

@@ -472,6 +472,7 @@ def _register_builtin_schemas():
     from .process_reward import generate_process_reward_layout
     from .failure_attribution import generate_failure_attribution_layout
     from .tool_call_review import generate_tool_call_review_layout
+    from .retrieval_relevance import generate_retrieval_relevance_layout
     from .consensus_tracking import generate_consensus_tracking_layout
     from .context_attribution import generate_context_attribution_layout
     from .agent_scorecard import generate_agent_scorecard_layout
@@ -1101,6 +1102,14 @@ def _register_builtin_schemas():
             optional_fields=["steps_key", "verdict_options"],
             supports_keybindings=False,
             description="Per-tool-call correctness review (right tool / args / ordering)"
+        ),
+        SchemaDefinition(
+            name="retrieval_relevance",
+            generator=generate_retrieval_relevance_layout,
+            required_fields=["name", "description"],
+            optional_fields=["retrieval_key", "grades"],
+            supports_keybindings=False,
+            description="Relevance judgements on each document a RAG agent retrieved, read by the retrieval metrics"
         ),
         SchemaDefinition(
             name="consensus_tracking",

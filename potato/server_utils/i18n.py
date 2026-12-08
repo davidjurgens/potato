@@ -609,6 +609,18 @@ UI_LANG_DEFAULTS = {
     'select_placeholder': '-- select one --',
     'char_count': '{count} characters',
     'char_count_min': '{count}/{n} min characters',
+    # retrieval_relevance scheme ({n}, {done}, {total}, {id} filled by the page).
+    'retrel_none': 'This item has no retrieved documents.',
+    'retrel_search': 'Search {n}',
+    'retrel_not_recorded': 'The results of this search were not recorded.',
+    'retrel_no_items': 'This search returned nothing.',
+    'retrel_show_text': 'Show full text',
+    'retrel_no_text': '(no text recorded)',
+    'retrel_progress': '{done} of {total} judged',
+    'retrel_group_label': 'Relevance of {id}',
+    'retrel_grade_not_relevant': 'Not relevant',
+    'retrel_grade_relevant': 'Relevant',
+    'retrel_show_items': '{count} retrieved items',
     # Annotation page: messages from annotation.js (read from window.UI_LANG).
     'required_question_one': 'Please answer the required question:',
     'required_question_many': 'Please answer the required questions:',

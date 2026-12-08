@@ -45,6 +45,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   `contextual_recall` against an expected answer. The RAG triad now reads its
   context from what the agent retrieved when the trace records it, and says
   which context it used in `context_source`.
+- **`retrieval_relevance` annotation type.** Annotators grade each document a
+  RAG agent retrieved (two to five grades). Curating a dataset combines
+  annotators per document (the lower median), and the retrieval metrics read
+  the grades from the scheme, with `labels_key` to choose between two such
+  schemes. Each retrieval metric reports how many of the documents it scored
+  were judged and unjudged. The `agent_trace` display lists a search's
+  documents under its turn. The `rag-evaluation` example now uses it in place of a fixed
+  four-row `multirate`.
 - **Judge verdicts are cached.** A judge question asked again (same provider,
   model, settings, evaluator version, prompt and reply format) is answered
   from `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite` without a

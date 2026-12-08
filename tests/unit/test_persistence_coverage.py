@@ -109,6 +109,7 @@ PERSISTENCE_TEST_MAP = {
     "table_grid": "tests/selenium/test_table_grid_ui.py",
     "temporal_grounding": "tests/selenium/test_temporal_grounding_ui.py",
     "tool_call_review": "tests/selenium/test_tool_call_review_ui.py",
+    "retrieval_relevance": "tests/selenium/test_retrieval_relevance_ui.py",
     "tool_contention": "tests/selenium/test_tool_contention_ui.py",
     "voice_interaction": "tests/selenium/test_voice_interaction_ui.py",
     # Multi-document event schema (hidden-input JSON persistence)

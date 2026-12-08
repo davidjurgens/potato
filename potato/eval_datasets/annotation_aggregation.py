@@ -18,6 +18,38 @@ from collections import Counter, defaultdict
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 
+def _relevance_reference(answers: List[Dict[str, int]]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Per-item consensus over several annotators' relevance answers.
+
+    Exact-match voting over a whole answer would need every annotator to
+    judge every retrieved item identically before any label counted. Each
+    item instead takes the lower median of the grades it was given (a tie
+    between relevant and not relevant goes to not relevant), from the
+    annotators who judged it.
+    """
+    from statistics import median_low
+    from potato.trace_converter.retrieval import RELEVANCE_ANSWER_KIND
+    by_item: Dict[str, List[int]] = defaultdict(list)
+    for answer in answers:
+        for item_id, grade in answer.items():
+            by_item[item_id].append(grade)
+    grades = {item_id: median_low(vals) for item_id, vals in by_item.items()}
+    agreement = {item_id: round(vals.count(grades[item_id]) / len(vals), 4)
+                 for item_id, vals in by_item.items()}
+    return ({"v": 1, "kind": RELEVANCE_ANSWER_KIND, "relevance": grades},
+            {"method": "per_item_median", "annotators": len(answers),
+             "judged_items": len(grades), "item_agreement": agreement})
+
+
+def _relevance_answers(pairs) -> Optional[List[Dict[str, int]]]:
+    """The relevance maps if every answer to a scheme is one, else None."""
+    from potato.trace_converter.retrieval import parse_relevance_answer
+    parsed = [parse_relevance_answer(value_map) for _, value_map in pairs]
+    if parsed and all(p is not None for p in parsed):
+        return parsed
+    return None
+
+
 def aggregate_instance_annotations(
     instance_id: str,
     usernames: List[str],
@@ -59,6 +91,10 @@ def aggregate_instance_annotations(
     reference: Dict[str, Any] = {}
     votes_meta: Dict[str, Any] = {}
     for scheme, pairs in raw_by_scheme.items():
+        relevance = _relevance_answers(pairs)
+        if relevance is not None:
+            reference[scheme], votes_meta[scheme] = _relevance_reference(relevance)
+            continue
         counter = Counter(c for c, _ in pairs)
         winner_canonical, count = counter.most_common(1)[0]
         winner_dict = next(d for c, d in pairs if c == winner_canonical)
@@ -111,6 +147,19 @@ def consensus_reference_outputs(
     confidence_meta: Dict[str, Dict[str, float]] = defaultdict(dict)
 
     for scheme, observations in obs_by_scheme.items():
+        # Relevance answers are voted per item (see _relevance_reference);
+        # Dawid-Skene over whole answers would treat each distinct set of
+        # judgements as one class.
+        answers_by_iid: Dict[str, list] = defaultdict(list)
+        for _user, iid, canonical in observations:
+            answers_by_iid[iid].append((canonical, canon_to_value[scheme][canonical]))
+        relevance_by_iid = {iid: _relevance_answers(pairs)
+                            for iid, pairs in answers_by_iid.items()}
+        if all(r is not None for r in relevance_by_iid.values()):
+            for iid, answers in relevance_by_iid.items():
+                references[iid][scheme], _ = _relevance_reference(answers)
+            reliability_meta[scheme] = {"method": "per_item_median"}
+            continue
         result = dawid_skene(observations)
         reliability_meta[scheme] = {w: round(r, 4) for w, r in result.reliability.items()}
         for iid, canonical in result.labels.items():

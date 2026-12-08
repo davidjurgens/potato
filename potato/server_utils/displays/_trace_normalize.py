@@ -132,7 +132,8 @@ def format_action_text(action: Any) -> str:
 # Identity keys copied through from source dicts when present (turn-level
 # annotation bindings + multi-agent displays consume these). run_id links a
 # turn to its node in the trace's run tree (sub-agent hierarchy).
-PASSTHROUGH_KEYS = ("turn_id", "step_id", "agent_id", "role", "addressee", "tool", "run_id")
+PASSTHROUGH_KEYS = ("turn_id", "step_id", "agent_id", "role", "addressee", "tool", "run_id",
+                    "retrieval_index")
 
 
 def _passthrough(step: Dict[str, Any], item: Dict[str, Any], skip_ids: bool = False) -> Dict[str, Any]:
@@ -143,7 +144,9 @@ def _passthrough(step: Dict[str, Any], item: Dict[str, Any], skip_ids: bool = Fa
     shared explicit id would collide across the expanded steps.
     """
     for key in PASSTHROUGH_KEYS:
-        if skip_ids and key in ("turn_id", "step_id"):
+        # retrieval_index too: the search's results are the observation, so
+        # the expansion gives it to that step alone (see normalize_steps).
+        if skip_ids and key in ("turn_id", "step_id", "retrieval_index"):
             continue
         if key in item and item[key] not in (None, ""):
             step[key] = item[key]
@@ -257,12 +260,15 @@ def normalize_steps(
                         "text": format_action_text(item["action"]),
                     }, item, skip_ids=True))
                 if item.get("observation"):
-                    steps.append(_passthrough({
+                    step = _passthrough({
                         "type": "observation",
                         "speaker": "Environment",
                         "text": str(item["observation"]),
                         "screenshot": item.get("screenshot", ""),
-                    }, item, skip_ids=True))
+                    }, item, skip_ids=True)
+                    if item.get("retrieval_index") not in (None, ""):
+                        step["retrieval_index"] = item["retrieval_index"]
+                    steps.append(step)
             # Format 3: step_type/content
             elif "step_type" in item:
                 steps.append(_passthrough({

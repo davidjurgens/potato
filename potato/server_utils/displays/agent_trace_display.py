@@ -77,6 +77,10 @@ class AgentTraceDisplay(BaseDisplay):
         run_tree = field_config.get("_run_tree") or []
         show_run_tree = options.get("show_run_tree", True) and bool(run_tree)
 
+        # Retrieved documents (injected via the internal _retrieval key from
+        # the item's retrieval field); a turn's retrieval_index points here.
+        retrieval_sets = field_config.get("_retrieval") or []
+
         # Normalize data to steps
         steps = self._normalize_steps(data, speaker_key, text_key)
 
@@ -156,6 +160,8 @@ class AgentTraceDisplay(BaseDisplay):
                     f'</div>'
                 )
 
+            retrieval_html = self._build_retrieval(retrieval_sets, step.get("retrieval_index"))
+
             # Turn-level annotation slot (proxy widgets; real state lives in
             # the scheme's hidden anchor input — see turn_annotations.py)
             slot_html = ""
@@ -176,6 +182,7 @@ class AgentTraceDisplay(BaseDisplay):
                 </div>
                 <div class="step-body">
                     {text_html}
+                    {retrieval_html}
                     {screenshot_html}
                     {slot_html}
                 </div>
@@ -208,6 +215,36 @@ class AgentTraceDisplay(BaseDisplay):
             </div>
         </div>
         '''
+
+    @staticmethod
+    def _build_retrieval(sets: List[Any], index: Any) -> str:
+        """The items one search returned, as a collapsed list under its turn."""
+        if isinstance(index, bool) or not isinstance(index, int) \
+                or not 0 <= index < len(sets) or not isinstance(sets[index], dict):
+            return ""
+        from potato.server_utils.i18n import ui_text
+        rset = sets[index]
+        # An unrecorded search has nothing to list; its turn text says so.
+        if rset.get("status", "available") != "available":
+            return ""
+        items = [i for i in (rset.get("items") or []) if isinstance(i, dict)]
+        if not items:
+            return ""
+        rows = []
+        for rank, item in enumerate(items, 1):
+            score = item.get("score")
+            score_html = (f'<span class="retrieval-score">{score:.3f}</span>'
+                          if isinstance(score, (int, float)) and not isinstance(score, bool) else "")
+            rows.append(
+                f'<li class="retrieval-item" data-item-id="{html.escape(str(item.get("id", "")), quote=True)}">'
+                f'<div class="retrieval-item-head"><span class="retrieval-rank">{rank}</span>'
+                f'<code class="retrieval-id">{html.escape(str(item.get("id", "")))}</code>{score_html}</div>'
+                f'<div class="retrieval-content">{html.escape(str(item.get("content") or ""))}</div>'
+                f'</li>')
+        summary = html.escape(ui_text("retrel_show_items", count=len(items)))
+        return (f'<details class="agent-trace-retrieval" data-retrieval-index="{index}">'
+                f'<summary>{summary}</summary><ol class="retrieval-items">{"".join(rows)}</ol>'
+                f'</details>')
 
     def _build_run_tree(self, run_tree: List[Dict[str, Any]]) -> str:
         """Render the run hierarchy as a collapsible tree sidebar.
@@ -375,6 +412,24 @@ class AgentTraceDisplay(BaseDisplay):
             cursor: pointer; color: light-dark(#666, #c2c2c2); font-size: 0.9em; padding: 4px 0;
         }}
         .agent-trace-body {{ display: block; }}
+        .agent-trace-retrieval {{ margin-top: 6px; }}
+        .agent-trace-retrieval summary {{
+            cursor: pointer; color: light-dark(#555, #c2c2c2); font-size: 0.9em; padding: 2px 0;
+        }}
+        .retrieval-items {{ list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }}
+        .retrieval-item {{
+            padding: 4px 8px; border-radius: 4px;
+            background: light-dark(rgba(255,255,255,0.7), rgba(0,0,0,0.25));
+            border: 1px solid light-dark(#e0e0e0, #4c4c4c);
+        }}
+        .retrieval-item-head {{ display: flex; align-items: baseline; gap: 8px; }}
+        .retrieval-rank {{ color: light-dark(#666, #c2c2c2); font-size: 0.8em; font-variant-numeric: tabular-nums; }}
+        .retrieval-id {{ font-size: 0.85em; overflow-wrap: anywhere; }}
+        .retrieval-score {{ margin-left: auto; color: light-dark(#666, #c2c2c2); font-size: 0.78em; font-variant-numeric: tabular-nums; }}
+        .retrieval-content {{
+            white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85em;
+            max-height: 160px; overflow-y: auto; margin-top: 2px;
+        }}
         '''
 
         if not show_run_tree:

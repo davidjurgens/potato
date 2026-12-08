@@ -106,6 +106,7 @@ Additional fields are specific to each annotation type and may be required or op
 | `radio` | Single-choice radio button selection | [below](#1-single-choice-radio) | `examples/classification/single-choice/` |
 | `range_slider` | Dual-thumb slider for selecting an acceptable range | [below](#37-range-slider-dual-thumb-range_slider) | `examples/classification/range-slider/` |
 | `ranking` | Drag-and-drop ranking of items by preference or relevance | [below](#36-ranking-drag-and-drop-ranking) | `examples/classification/ranking/` |
+| `retrieval_relevance` | Grade each document a RAG agent retrieved; the grades are the labels the retrieval metrics score against | [Retrieval relevance](../agent-evaluation/retrieval_relevance.md) | `examples/agent-traces/rag-evaluation/` |
 | `record_audio` | Record a spoken clip for each item, listen back and record again; the clips can be exported as items for a rating task | [Recording audio](multimedia/record_audio.md) | `examples/audio/record-audio/` |
 | `tap_along` | Taps recorded with their audio time while a clip plays, with a key per tap type (beat and downbeat tapping) | [Tap-along](multimedia/tap_along.md) | `examples/audio/tap-along/` |
 | `region_caption` | Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions | [vlm grounding](../agent-evaluation/vlm_grounding.md) | `examples/image/region-captioning/` |

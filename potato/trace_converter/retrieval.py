@@ -123,6 +123,53 @@ def summary(rset: Dict[str, Any]) -> str:
     return f"Retrieved {len(items)} {rset.get('kind', 'document')}(s){query}: {ids}{more}"
 
 
+#: The ``kind`` an annotator's relevance answer carries (the
+#: ``retrieval_relevance`` scheme), so aggregation and the metrics can find it
+#: among other schemes' answers without knowing the scheme's name.
+RELEVANCE_ANSWER_KIND = "retrieval_relevance"
+
+
+def parse_relevance_answer(value: Any) -> Optional[Dict[str, int]]:
+    """The ``{item_id: grade}`` map in a stored relevance answer, or None.
+
+    Accepts the stored JSON string, the parsed dict, or a scheme's
+    ``{label: value}`` map holding one of those (how annotations are read
+    back). Only items the annotator judged are present; an unjudged item is
+    not a 0.
+    """
+    if isinstance(value, dict) and value.get("kind") != RELEVANCE_ANSWER_KIND:
+        inner = [v for v in value.values() if isinstance(v, (str, dict))]
+        return parse_relevance_answer(inner[0]) if len(inner) == 1 else None
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    if not isinstance(value, dict) or value.get("kind") != RELEVANCE_ANSWER_KIND:
+        return None
+    grades = value.get("relevance")
+    if not isinstance(grades, dict):
+        return None
+    out = {}
+    for item_id, grade in grades.items():
+        if isinstance(grade, int) and not isinstance(grade, bool):
+            out[str(item_id)] = grade
+    return out
+
+
+def item_ids(sets: Optional[List[Dict[str, Any]]]) -> List[str]:
+    """Every item id in the sets, once each, in the order first seen."""
+    seen, out = set(), []
+    for s in sets or []:
+        for item in s.get("items") or []:
+            if isinstance(item, dict):
+                item_id = str(item.get("id", ""))
+                if item_id and item_id not in seen:
+                    seen.add(item_id)
+                    out.append(item_id)
+    return out
+
+
 def retrieval_sets(obj: Any) -> Optional[List[Dict[str, Any]]]:
     """The retrieval sets in whatever an evaluator was handed, or None if none.
 

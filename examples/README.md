@@ -353,7 +353,7 @@ The `Types` column lists the annotation types each one uses.
 | [`orchestration-pattern/`](agent-traces/orchestration-pattern/) | Orchestration Pattern | `radio` |
 | [`per-turn-binding/`](agent-traces/per-turn-binding/) | Per-Turn Schema Binding | `likert`, `multiselect`, `radio` |
 | [`plan-review/`](agent-traces/plan-review/) | Agent Plan Review | `multiselect`, `radio`, `rubric_eval`, `trajectory_edit` |
-| [`rag-evaluation/`](agent-traces/rag-evaluation/) | RAG Pipeline Evaluation | `likert`, `multirate`, `radio`, `span`, `text` |
+| [`rag-evaluation/`](agent-traces/rag-evaluation/) | RAG Pipeline Evaluation | `likert`, `radio`, `retrieval_relevance`, `span`, `text` |
 | [`safety-escalation/`](agent-traces/safety-escalation/) | Agent Safety Escalation Review | `failure_attribution`, `multiselect`, `radio`, `triage` |
 | [`sdk-capture/`](agent-traces/sdk-capture/) | SDK Capture — Agent Traces | `radio` |
 | [`semantic-curation/`](agent-traces/semantic-curation/) | Semantic Curation | `radio` |

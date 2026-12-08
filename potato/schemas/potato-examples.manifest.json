@@ -2795,8 +2795,8 @@
     {
       "annotation_types": [
         "likert",
-        "multirate",
         "radio",
+        "retrieval_relevance",
         "span",
         "text"
       ],

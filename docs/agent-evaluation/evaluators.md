@@ -223,6 +223,16 @@ reference_outputs = {"relevant_ids": ["doc-warranty", "doc-x200"]}
 reference_outputs = {"relevance": {"doc-warranty": 2, "doc-faq": 1}}   # graded
 ```
 
+Annotators can supply the labels instead. A
+[`retrieval_relevance`](retrieval_relevance.md) scheme grades each retrieved
+item, and curating a dataset from the task with annotations stores the grades
+under the scheme's name; the metrics find them there. When two schemes hold
+relevance grades, name one with `labels_key`:
+
+```python
+{"name": "ndcg_at_k", "params": {"labels_key": "doc_relevance"}}
+```
+
 | Evaluator | Measures | Skips when |
 |---|---|---|
 | `set_precision` | Retrieved items that are relevant / retrieved items. Nothing retrieved scores 1 only when nothing is relevant | no labels, no retrieval |
@@ -232,7 +242,10 @@ reference_outputs = {"relevance": {"doc-warranty": 2, "doc-faq": 1}}   # graded
 
 With several retrievals in one trace, set metrics score the union and rank
 metrics the mean over the ranked sets. `kind` and `stage` parameters restrict
-which sets count. A plain list of ids as `outputs` is scored as one ranking.
+which sets count. An unlabeled retrieved id counts as not relevant; each result's
+metadata gives `judged` and `unjudged`, the counts of scored ids with and
+without a label, so a score drop from a rerun's new, ungraded documents can be
+told apart from worse retrieval. A plain list of ids as `outputs` is scored as one ranking.
 
 **Without labels**, two judge metrics use the expected answer
 (`reference_outputs["output"]`):

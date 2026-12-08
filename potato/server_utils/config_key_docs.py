@@ -1138,6 +1138,50 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
                 "compare them with care:",
         category=UI,
     ),
+    "ui_language.retrel_none": _D(
+        'Shown by a retrieval_relevance scheme when the item has no retrieval sets',
+        type="string", default='This item has no retrieved documents.', category=UI,
+    ),
+    "ui_language.retrel_search": _D(
+        'Heading of each search in a retrieval_relevance scheme; {n} is its number',
+        type="string", default='Search {n}', category=UI,
+    ),
+    "ui_language.retrel_not_recorded": _D(
+        'Shown under a search whose results the trace did not record',
+        type="string", default='The results of this search were not recorded.', category=UI,
+    ),
+    "ui_language.retrel_no_items": _D(
+        'Shown under a search that returned no items',
+        type="string", default='This search returned nothing.', category=UI,
+    ),
+    "ui_language.retrel_show_text": _D(
+        "Toggle that expands a retrieved item's full text",
+        type="string", default='Show full text', category=UI,
+    ),
+    "ui_language.retrel_no_text": _D(
+        'Shown for a retrieved item whose text the trace did not record',
+        type="string", default='(no text recorded)', category=UI,
+    ),
+    "ui_language.retrel_progress": _D(
+        'Progress line of a retrieval_relevance scheme; {done} and {total} count items',
+        type="string", default='{done} of {total} judged', category=UI,
+    ),
+    "ui_language.retrel_group_label": _D(
+        "Screen-reader label of an item's grade buttons; {id} is the item id",
+        type="string", default='Relevance of {id}', category=UI,
+    ),
+    "ui_language.retrel_grade_not_relevant": _D(
+        'Default lower grade of a retrieval_relevance scheme (when grades is not set)',
+        type="string", default='Not relevant', category=UI,
+    ),
+    "ui_language.retrel_grade_relevant": _D(
+        'Default upper grade of a retrieval_relevance scheme (when grades is not set)',
+        type="string", default='Relevant', category=UI,
+    ),
+    "ui_language.retrel_show_items": _D(
+        'Summary of the collapsed list of retrieved items under a search turn in the agent_trace display; {count} is the number',
+        type="string", default='{count} retrieved items', category=UI,
+    ),
     "ui_language.catalog_to_training_button": _D(
         "Label of the Catalog button that pins a slice's items to the train "
         "split of later training runs",

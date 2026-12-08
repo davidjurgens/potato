@@ -1331,6 +1331,10 @@
                 "description": "Region captioning: a free-text description per region drawn on the image, with caption agreement over matched regions"
               },
               {
+                "const": "retrieval_relevance",
+                "description": "Relevance judgements on each document a RAG agent retrieved, read by the retrieval metrics"
+              },
+              {
                 "const": "rollout_evaluation",
                 "description": "World-model rollout evaluation: frame-locked video panels with temporal violation localization, preference and counterfactual plausibility"
               },
@@ -1550,6 +1554,7 @@
           "freeform_brush_size": {},
           "freeform_simplify": {},
           "gloss_field": {},
+          "grades": {},
           "grid_lines": {},
           "groups": {},
           "has_free_response": {},
@@ -1726,6 +1731,7 @@
           "require_verification": {},
           "required": {},
           "resource_key": {},
+          "retrieval_key": {},
           "reward_labels": {},
           "reward_range": {},
           "right_label": {},
@@ -3201,6 +3207,20 @@
             "require_all": true
           },
           "source": "examples/image/region-captioning/config.yaml"
+        },
+        "retrieval_relevance": {
+          "scheme": {
+            "annotation_type": "retrieval_relevance",
+            "description": "Rate the relevance of each retrieved document to the query",
+            "grades": [
+              "Irrelevant",
+              "Somewhat",
+              "Relevant",
+              "Highly relevant"
+            ],
+            "name": "doc_relevance"
+          },
+          "source": "examples/agent-traces/rag-evaluation/config.yaml"
         },
         "rollout_evaluation": {
           "scheme": {
@@ -9037,6 +9057,61 @@
         "required_question_one": {
           "default": "Please answer the required question:",
           "description": "Start of the error when one required question has no answer",
+          "type": "string"
+        },
+        "retrel_grade_not_relevant": {
+          "default": "Not relevant",
+          "description": "Default lower grade of a retrieval_relevance scheme (when grades is not set)",
+          "type": "string"
+        },
+        "retrel_grade_relevant": {
+          "default": "Relevant",
+          "description": "Default upper grade of a retrieval_relevance scheme (when grades is not set)",
+          "type": "string"
+        },
+        "retrel_group_label": {
+          "default": "Relevance of {id}",
+          "description": "Screen-reader label of an item's grade buttons; {id} is the item id",
+          "type": "string"
+        },
+        "retrel_no_items": {
+          "default": "This search returned nothing.",
+          "description": "Shown under a search that returned no items",
+          "type": "string"
+        },
+        "retrel_no_text": {
+          "default": "(no text recorded)",
+          "description": "Shown for a retrieved item whose text the trace did not record",
+          "type": "string"
+        },
+        "retrel_none": {
+          "default": "This item has no retrieved documents.",
+          "description": "Shown by a retrieval_relevance scheme when the item has no retrieval sets",
+          "type": "string"
+        },
+        "retrel_not_recorded": {
+          "default": "The results of this search were not recorded.",
+          "description": "Shown under a search whose results the trace did not record",
+          "type": "string"
+        },
+        "retrel_progress": {
+          "default": "{done} of {total} judged",
+          "description": "Progress line of a retrieval_relevance scheme; {done} and {total} count items",
+          "type": "string"
+        },
+        "retrel_search": {
+          "default": "Search {n}",
+          "description": "Heading of each search in a retrieval_relevance scheme; {n} is its number",
+          "type": "string"
+        },
+        "retrel_show_items": {
+          "default": "{count} retrieved items",
+          "description": "Summary of the collapsed list of retrieved items under a search turn in the agent_trace display; {count} is the number",
+          "type": "string"
+        },
+        "retrel_show_text": {
+          "default": "Show full text",
+          "description": "Toggle that expands a retrieved item's full text",
           "type": "string"
         },
         "retry_button": {},

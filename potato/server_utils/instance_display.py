@@ -367,6 +367,7 @@ class InstanceDisplayRenderer:
 
         field = self._with_turn_schemes(field)
         field = self._with_run_tree(field, instance_data)
+        field = self._with_retrieval(field, instance_data)
         field = self._with_model_peaks(field, instance_data)
 
         try:
@@ -439,6 +440,23 @@ class InstanceDisplayRenderer:
             return field
         field = dict(field)
         field["_run_tree"] = run_tree
+        return field
+
+    def _with_retrieval(self, field: Dict[str, Any], instance_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Return a field config copy carrying the item's retrieval sets.
+
+        Trace converters put retrieved documents at item level
+        (``extra_fields["retrieval"]``) and give the turn that shows the
+        search a ``retrieval_index`` into that list; the agent_trace display
+        lists the items under that turn.
+        """
+        if field.get("type") != "agent_trace":
+            return field
+        sets = instance_data.get("retrieval")
+        if not isinstance(sets, list) or not sets:
+            return field
+        field = dict(field)
+        field["_retrieval"] = sets
         return field
 
     def _with_model_peaks(self, field: Dict[str, Any], instance_data: Dict[str, Any]
@@ -646,8 +664,9 @@ class InstanceDisplayRenderer:
             try:
                 result["display_fields"][key] = display_registry.render(
                     field_type,
-                    self._with_model_peaks(self._with_run_tree(
+                    self._with_model_peaks(self._with_retrieval(self._with_run_tree(
                         self._with_turn_schemes(field), instance_data), instance_data),
+                        instance_data),
                     data)
             except ValueError as e:
                 logger.error(f"Error rendering field '{key}': {e}")

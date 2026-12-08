@@ -563,7 +563,7 @@ Multi-agent traces from CrewAI, AutoGen, and LangGraph with coordination quality
 
 ### Research/RAG Agent
 - Display: `dialogue` for trace + `span` for citation verification
-- Key schemas: Retrieval relevance (multirate), faithfulness (likert), citation accuracy (span)
+- Key schemas: Retrieval relevance ([`retrieval_relevance`](retrieval_relevance.md)), faithfulness (likert), citation accuracy (span)
 
 ### GUI/Computer-Use Agent
 - Display: `image` or `gallery` for screenshots + `dialogue` for actions

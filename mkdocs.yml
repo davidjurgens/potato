@@ -185,6 +185,7 @@ nav:
         - Multi-Agent Discussion: agent-evaluation/multi_agent_discussion.md
         - Process Reward (CoT): agent-evaluation/process_reward_cot.md
         - Session-Level Scoring: agent-evaluation/session_level_scoring.md
+        - Retrieval Relevance: agent-evaluation/retrieval_relevance.md
         - Run Tree: agent-evaluation/run_tree.md
         - Review Workflow: agent-evaluation/review_workflow.md
     - Labeling Engine:

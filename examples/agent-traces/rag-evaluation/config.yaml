@@ -2,8 +2,8 @@
 # RAG Pipeline Evaluation Example
 #
 # This example demonstrates evaluation of Retrieval-Augmented Generation (RAG)
-# pipeline traces, including retrieval relevance, answer faithfulness, and
-# citation accuracy using span annotation.
+# pipeline traces: a relevance grade for each retrieved document, answer
+# faithfulness, and citation accuracy using span annotation.
 #
 # Run from repository root:
 #   python potato/flask_server.py start examples/agent-traces/rag-evaluation/config.yaml -p 8000
@@ -51,24 +51,19 @@ instance_display:
 
 # Annotation Schemes - RAG evaluation dimensions
 annotation_schemes:
-  # Retrieval relevance (per-document assessment via multirate)
-  - annotation_type: multirate
-    name: retrieval_relevance
+  # Retrieval relevance, one grade per retrieved document. The documents come
+  # from each item's `retrieval` field (what the trace converters record for a
+  # retriever step), so a search that returned two documents shows two and one
+  # that returned six shows six. Curated into a dataset, these grades are the
+  # labels set_precision, set_recall, ndcg_at_k and mrr score against.
+  - annotation_type: retrieval_relevance
+    name: doc_relevance
     description: "Rate the relevance of each retrieved document to the query"
-    options:
-      - name: doc_1
-        label: "Document 1"
-      - name: doc_2
-        label: "Document 2"
-      - name: doc_3
-        label: "Document 3"
-      - name: doc_4
-        label: "Document 4 (if present)"
-    labels:
+    grades:
       - "Irrelevant"
       - "Somewhat"
       - "Relevant"
-      - "Highly Relevant"
+      - "Highly relevant"
 
   # Answer faithfulness
   - annotation_type: likert

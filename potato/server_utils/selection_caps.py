@@ -203,7 +203,8 @@ def _message(scheme: Dict[str, Any], cap: int, count: int) -> str:
 #: Types whose answer is a JSON value the page builds, checked on every save
 #: path by :func:`json_answer_problem`.
 JSON_ANSWER_TYPES = ("record_audio", "click_reveal", "tap_along", "cursor_reveal",
-                     "video_annotation", "tiered_annotation", "affect_grid")
+                     "video_annotation", "tiered_annotation", "affect_grid",
+                     "retrieval_relevance")
 
 #: The largest JSON answer of those types stored; a value is copied into the
 #: annotation history on every save.
@@ -244,6 +245,9 @@ def json_answer_problem(scheme: Dict[str, Any], labels: Dict[str, Any],
         elif kind == "tiered_annotation":
             from potato.server_utils.schemas.tiered_annotation import answer_problem
             problem = answer_problem(scheme, value)
+        elif kind == "retrieval_relevance":
+            from potato.server_utils.schemas.retrieval_relevance import answer_problem
+            problem = answer_problem(scheme, value, item_data)
         else:
             problem = None
         if problem:

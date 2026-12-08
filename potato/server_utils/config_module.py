@@ -6036,6 +6036,12 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
         if problem:
             raise ConfigValidationError(f"{path}: {problem}")
 
+    elif annotation_type == 'retrieval_relevance':
+        from potato.server_utils.schemas.retrieval_relevance import settings_problem as _rr_problem
+        problem = _rr_problem(scheme)
+        if problem:
+            raise ConfigValidationError(f"{path}: {problem}")
+
     elif annotation_type == 'tap_along':
         from potato.server_utils.schemas.tap_along import settings_problem as _tap_problem
         problem = _tap_problem(scheme)
