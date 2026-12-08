@@ -29,6 +29,12 @@ def square(inputs):
     return {"output": str(int(inputs["n"]) ** 2)}
 
 
+def slow_square(inputs):
+    """For the browser test: slow enough that progress is visible."""
+    time.sleep(0.3)
+    return square(inputs)
+
+
 def plain_string(inputs):
     return f"echo {inputs['question']}"
 

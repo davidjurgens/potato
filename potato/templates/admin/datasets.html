@@ -54,6 +54,21 @@
   .shadcn-button[disabled], .shadcn-button:disabled { opacity: 0.5; cursor: not-allowed; }
   .de-empty { color: var(--muted-foreground); font-style: italic; }
   .de-status { font-size: 0.85rem; min-height: 1.2em; }
+  .de-agent-row { display: grid; grid-template-columns: minmax(0, 1fr) 9rem; gap: 0.65rem; }
+  @media (max-width: 520px) { .de-agent-row { grid-template-columns: 1fr; } }
+  .de-form input[type=number] { width: 100%; padding: 0.4rem 0.5rem; border: 1px solid var(--border);
+    border-radius: var(--radius, 0.5rem); background: var(--background); color: var(--foreground); }
+  .de-form input[type=number]:disabled { opacity: 0.5; cursor: not-allowed; }
+  .de-progress progress { width: 100%; height: 0.5rem; accent-color: var(--primary); }
+  .de-running { margin: 0 0 1rem; }
+  .de-running h3 { font-size: 0.95rem; margin: 0 0 0.4rem; }
+  .de-running ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .de-running-job { display: grid; grid-template-columns: minmax(0, 1fr) 8rem minmax(0, 1.2fr);
+    gap: 0.6rem; align-items: center; font-size: 0.875rem; }
+  @media (max-width: 520px) { .de-running-job { grid-template-columns: 1fr; } }
+  .de-running-job progress { width: 100%; height: 0.5rem; accent-color: var(--primary); }
+  .de-tag-warn { background: hsl(38 92% 50% / 0.18); color: hsl(28 80% 30%); }
+  .de-tag-err { background: hsl(0 72% 51% / 0.15); color: hsl(0 65% 40%); }
   .de-status.ok { color: hsl(140 45% 32%); }
   .de-status.err { color: hsl(0 65% 45%); }
   .de-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
@@ -140,6 +155,27 @@
           <small class="de-empty" style="display:block;margin-top:0.35rem;">
             {{ ui_lang.datasets_llm_judge_note|default('LLM-judge evaluators call your configured AI endpoint and may take a while on large datasets.') }}</small>
         </div>
+        {% if agents %}
+        <div class="de-agent-row">
+          <div>
+            <label for="run-agent">{{ ui_lang.datasets_agent_label|default('Agent') }}</label>
+            <select id="run-agent" name="agent" aria-describedby="run-agent-hint">
+              <option value="">{{ ui_lang.datasets_agent_none|default('None: score the outputs already stored') }}</option>
+              {% for a in agents %}
+              <option value="{{ a.name }}">{{ a.name }}{% if a.version %} ({{ a.version }}){% endif %} · {{ a.type }}</option>
+              {% endfor %}
+            </select>
+            <small id="run-agent-hint" class="de-empty">{{ ui_lang.datasets_agent_hint|default('Call this agent for every example, in the background.') }}</small>
+          </div>
+          <div>
+            <label for="run-repeat">{{ ui_lang.datasets_repeat_label|default('Runs per example') }}</label>
+            <input type="number" id="run-repeat" name="repeat" min="1" max="20" value="1" inputmode="numeric" disabled>
+          </div>
+        </div>
+        {% endif %}
+        <div class="de-progress" id="run-progress" hidden>
+          <progress id="run-progress-bar" max="1" value="0"></progress>
+        </div>
         <div class="de-actions">
           <button type="submit" class="shadcn-button shadcn-button-primary" id="run-btn">{{ ui_lang.datasets_run_btn|default('Run') }}</button>
           <span class="de-status" id="run-status" role="status" aria-live="polite"></span>
@@ -179,6 +215,20 @@
     <h2>{{ ui_lang.datasets_experiments_heading|default('Experiments') }} <span class="de-empty" style="font-weight:400;">({{ experiments|length }})</span></h2>
     <button class="shadcn-button shadcn-button-outline" id="compare-btn" disabled>{{ ui_lang.datasets_compare_selected|default('Compare selected') }}</button>
   </div>
+  {% if running %}
+  <section class="de-running" aria-labelledby="running-h">
+    <h3 id="running-h">{{ ui_lang.datasets_running_now|default('Running now') }}</h3>
+    <ul>
+      {% for j in running %}
+      <li class="de-running-job" data-job-id="{{ j.id }}">
+        <span>{{ (ui_lang.datasets_running_item|default('{agent} on {dataset}')).replace('{agent}', j.agent).replace('{dataset}', j.dataset) }}</span>
+        <progress max="1" value="0"></progress>
+        <span class="de-status" role="status" aria-live="polite"></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   {% if experiments %}
   <div class="tq-table-wrap" style="overflow-x:auto;">
     <table class="de-table">
@@ -189,6 +239,7 @@
           <th scope="col">{{ ui_lang.datasets_col_dataset|default('Dataset') }}</th>
           <th scope="col">{{ ui_lang.datasets_col_version|default('Version') }}</th>
           <th scope="col">{{ ui_lang.datasets_col_examples|default('Examples') }}</th>
+          <th scope="col">{{ ui_lang.datasets_col_agent|default('Agent') }}</th>
           <th scope="col">{{ ui_lang.datasets_col_scores|default('Scores') }}</th>
           <th scope="col">{{ ui_lang.datasets_col_created|default('Created') }}</th>
         </tr>
@@ -201,6 +252,11 @@
           <td>{{ e.dataset_name }}</td>
           <td><code>{{ e.dataset_version }}</code></td>
           <td class="de-score">{{ e.example_count }}</td>
+          <td>
+            {% if e.agent and e.agent.name %}{{ e.agent.name }}{% if e.agent.version %} <span class="de-empty">{{ e.agent.version }}</span>{% endif %}{% endif %}
+            {% if e.status == 'partial' %}<span class="de-tag de-tag-warn">{{ ui_lang.datasets_status_partial|default('some examples failed') }}</span>
+            {% elif e.status == 'failed' %}<span class="de-tag de-tag-err">{{ ui_lang.datasets_status_failed|default('every example failed') }}</span>{% endif %}
+          </td>
           <td>
             {% for k, v in e.aggregate_scores.items() %}
               <span class="de-tag">{{ k }}: {{ '%.2f'|format(v) }}</span>
@@ -261,11 +317,112 @@
       status.className = "de-status err"; status.textContent = (L.datasets_pick_dataset_evaluator || "Pick a dataset and ≥1 evaluator."); return;
     }
     btn.disabled = true; status.className = "de-status"; status.textContent = (L.datasets_running || "Running…");
-    const res = await post("{{ url_for('datasets.api_run_experiment') }}", {dataset, evaluators});
-    btn.disabled = false;
-    if (res.ok) { status.className = "de-status ok"; status.textContent = (L.datasets_done || "Done."); setTimeout(() => location.reload(), 600); }
-    else { status.className = "de-status err"; status.textContent = res.data.error || (L.datasets_failed || "Failed."); }
+    const agentSel = document.getElementById("run-agent");
+    const agent = agentSel ? agentSel.value : "";
+    const body = {dataset, evaluators};
+    if (agent) {
+      body.run_agent = agent;
+      body.repeat = parseInt(document.getElementById("run-repeat").value, 10) || 1;
+    }
+    const res = await post("{{ url_for('datasets.api_run_experiment') }}", body);
+    if (!res.ok) {
+      btn.disabled = false;
+      status.className = "de-status err"; status.textContent = res.data.error || (L.datasets_failed || "Failed.");
+      return;
+    }
+    if (res.status !== 202) {
+      btn.disabled = false;
+      status.className = "de-status ok"; status.textContent = (L.datasets_done || "Done."); setTimeout(() => location.reload(), 600);
+      return;
+    }
+    const wrap = document.getElementById("run-progress");
+    wrap.hidden = false;
+    followJob(res.data, {bar: document.getElementById("run-progress-bar"), status, btn});
   });
+
+  function fill(template, values) {
+    return String(template).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
+  }
+
+  function formsEdited() {
+    return [...document.querySelectorAll("#create-form, #run-form")].some((form) =>
+      [...form.elements].some((el) => {
+        if (el.type === "checkbox" || el.type === "radio") return el.checked !== el.defaultChecked;
+        if (el.tagName === "SELECT") return [...el.options].some((o) => o.selected !== o.defaultSelected);
+        return "defaultValue" in el && el.value !== el.defaultValue;
+      }));
+  }
+
+  // A background agent run: show how far it has got until it finishes.
+  // ``els`` is {bar, status, btn?}. A failed poll is retried a few times
+  // before the page gives up: the run goes on in its thread whatever a
+  // network blip or an expired session does to one request.
+  function followJob(job, els) {
+    const {bar, status, btn} = els;
+    const jobUrl = "{{ url_for('datasets.api_experiment_job', job_id='__JOB__') }}".replace("__JOB__", encodeURIComponent(job.id));
+    let misses = 0;
+    function finish(cls, text, reload) {
+      if (btn) btn.disabled = false;
+      // A run listed from an earlier visit can finish while the admin is
+      // filling in a form; a reload would throw that away.
+      if (reload && !btn && formsEdited()) {
+        text += " " + (L.datasets_job_reload_hint || "Reload the page to see it.");
+        reload = false;
+      }
+      status.className = "de-status " + cls; status.textContent = text;
+      if (reload) setTimeout(() => location.reload(), 1500);
+    }
+    function miss() {
+      misses += 1;
+      if (misses >= 5) { finish("err", L.datasets_job_lost || "Lost track of the run; reload the page to check on it.", false); return; }
+      setTimeout(poll, 1000 * misses);
+    }
+    async function poll() {
+      let r, j;
+      try { r = await fetch(jobUrl, {headers: {Accept: "application/json"}}); } catch (err) { miss(); return; }
+      if (r.status === 404) {
+        finish("err", fill(L.datasets_job_error || "The run stopped: {error}",
+                           {error: L.datasets_job_gone || "the server no longer has it; it may have restarted"}), false);
+        return;
+      }
+      try { j = await r.json(); } catch (err) { miss(); return; }  // an HTML login page, say
+      if (!r.ok) { miss(); return; }
+      misses = 0;
+      const total = j.total || 0;
+      bar.max = Math.max(total, 1); bar.value = j.done || 0;
+      if (j.status === "running") {
+        const template = j.phase === "score" ? (L.datasets_job_scoring || "Scoring: {done} of {total}")
+                                             : (L.datasets_job_calling || "Calling the agent: {done} of {total}");
+        status.className = "de-status"; status.textContent = fill(template, {done: j.done || 0, total});
+        setTimeout(poll, 1000);
+      } else if (j.status === "completed") {
+        finish("ok", L.datasets_done || "Done.", true);
+      } else if (j.status === "partial") {
+        finish("err", fill(L.datasets_job_partial || "Done, but {n} example(s) failed; see the experiment.", {n: j.failed_examples || 0}), true);
+      } else if (j.status === "failed") {
+        finish("err", L.datasets_job_failed || "Every example failed; see the experiment.", true);
+      } else {
+        finish("err", fill(L.datasets_job_error || "The run stopped: {error}", {error: j.error || j.status}), false);
+      }
+    }
+    poll();
+  }
+
+  // Runs started before this page loaded (a reload during a run).
+  document.querySelectorAll(".de-running-job").forEach((li) => {
+    followJob({id: li.dataset.jobId}, {bar: li.querySelector("progress"),
+                                      status: li.querySelector(".de-status")});
+  });
+
+  const agentSel = document.getElementById("run-agent");
+  if (agentSel) {
+    const repeat = document.getElementById("run-repeat");
+    const sync = () => { repeat.disabled = !agentSel.value; };
+    agentSel.addEventListener("change", sync);
+    // A back/forward restore brings the chosen agent back without a change event.
+    sync();
+    window.addEventListener("pageshow", sync);
+  }
 
   // Eval status panel + assignment pause/resume control
   const statsEl = document.getElementById("eval-stats");

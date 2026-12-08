@@ -199,7 +199,10 @@ None of the HTTP agent types (`http`, `mcp`, `a2a`) follows a redirect: a
 307 would send the request, configured headers included, wherever the agent
 pointed. A redirect is a failed call that names where it pointed.
 
-Start a run with `run_agent`; it runs in the background:
+On `/datasets/admin`, the **Run experiment** form lists the configured agents
+(by name, version and type) under **Agent**; choose one and set **Runs per
+example**, and **Run** shows the run's progress until it finishes. From the
+API, start a run with `run_agent`; it runs in the background:
 
 ```bash
 curl -X POST localhost:8000/datasets/api/experiments/run \

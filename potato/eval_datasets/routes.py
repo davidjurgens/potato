@@ -89,12 +89,19 @@ def admin():
     mgr = get_datasets_manager()
     datasets = mgr.store.list_datasets()
     experiments = mgr.experiments.list()
+    from potato.experiments.agents import agents_config
+    # Names, types and versions only: where an agent lives stays server-side.
+    agents = [{"name": name, "type": str(block.get("type", "")),
+               "version": str(block.get("version") or "")}
+              for name, block in agents_config(mgr.config).items() if isinstance(block, dict)]
     return render_template(
         "admin/datasets.html",
         datasets=datasets,
         experiments=experiments,
         storage=mgr.settings.storage,
         evaluators=_ordered_evaluators(),
+        agents=agents,
+        running=mgr.running_jobs(),
     )
 
 

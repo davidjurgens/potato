@@ -1182,6 +1182,74 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Summary of the collapsed list of retrieved items under a search turn in the agent_trace display; {count} is the number',
         type="string", default='{count} retrieved items', category=UI,
     ),
+    "ui_language.datasets_agent_label": _D(
+        'Label of the agent picker in the Run experiment form on /datasets/admin',
+        type="string", default='Agent', category=UI,
+    ),
+    "ui_language.datasets_agent_none": _D(
+        'Agent picker option that runs evaluators over stored outputs without calling an agent',
+        type="string", default='None: score the outputs already stored', category=UI,
+    ),
+    "ui_language.datasets_agent_hint": _D(
+        'Hint under the agent picker on /datasets/admin',
+        type="string", default='Call this agent for every example, in the background.', category=UI,
+    ),
+    "ui_language.datasets_repeat_label": _D(
+        'Label of the repeat field (how many times each example is run against the agent)',
+        type="string", default='Runs per example', category=UI,
+    ),
+    "ui_language.datasets_col_agent": _D(
+        'Experiments table column naming the agent that produced the outputs',
+        type="string", default='Agent', category=UI,
+    ),
+    "ui_language.datasets_status_partial": _D(
+        "Tag on an experiment in which some examples' agent calls failed",
+        type="string", default='some examples failed', category=UI,
+    ),
+    "ui_language.datasets_status_failed": _D(
+        "Tag on an experiment in which every example's agent call failed",
+        type="string", default='every example failed', category=UI,
+    ),
+    "ui_language.datasets_job_calling": _D(
+        'Progress of a background agent run while it calls the agent; {done} and {total} count calls',
+        type="string", default='Calling the agent: {done} of {total}', category=UI,
+    ),
+    "ui_language.datasets_job_scoring": _D(
+        'Progress of a background agent run while evaluators score it; {done} and {total} count examples',
+        type="string", default='Scoring: {done} of {total}', category=UI,
+    ),
+    "ui_language.datasets_job_partial": _D(
+        'Shown when a background agent run finishes with failed examples; {n} is their number',
+        type="string", default='Done, but {n} example(s) failed; see the experiment.', category=UI,
+    ),
+    "ui_language.datasets_job_failed": _D(
+        'Shown when every example of a background agent run failed',
+        type="string", default='Every example failed; see the experiment.', category=UI,
+    ),
+    "ui_language.datasets_job_error": _D(
+        'Shown when a background agent run could not finish; {error} is the reason',
+        type="string", default='The run stopped: {error}', category=UI,
+    ),
+    "ui_language.datasets_job_lost": _D(
+        "Shown when a background agent run's progress could not be read several times in a row; the run itself may still be going",
+        type="string", default='Lost track of the run; reload the page to check on it.', category=UI,
+    ),
+    "ui_language.datasets_job_gone": _D(
+        'Reason given when the server does not know a background run (filled into datasets_job_error)',
+        type="string", default='the server no longer has it; it may have restarted', category=UI,
+    ),
+    "ui_language.datasets_running_now": _D(
+        'Heading of the list of background agent runs still in progress on /datasets/admin',
+        type="string", default='Running now', category=UI,
+    ),
+    "ui_language.datasets_running_item": _D(
+        'One background run in the Running now list; {agent} and {dataset} are names',
+        type="string", default='{agent} on {dataset}', category=UI,
+    ),
+    "ui_language.datasets_job_reload_hint": _D(
+        "Added to a finished background run's status in the Running now list when a form on the page has been edited, instead of reloading",
+        type="string", default='Reload the page to see it.', category=UI,
+    ),
     "ui_language.catalog_to_training_button": _D(
         "Label of the Catalog button that pins a slice's items to the train "
         "split of later training runs",

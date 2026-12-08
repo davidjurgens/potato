@@ -62,7 +62,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   and a retest agreement figure. A failing example is recorded with its
   error and left out of the aggregates; the experiment is `partial` or
   `failed`. Calls carry `traceparent` and `X-Potato-Run-Id`. The automation
-  action `run_experiment` starts the same run. A `target` callable that
+  action `run_experiment` starts the same run, and the Run experiment form on
+  `/datasets/admin` takes an agent and shows the run's progress. A `target` callable that
   raises no longer stops `run_experiment`; that example is recorded as an
   error.
 - **MCP and A2A agents.** `agent_proxy` and `datasets.agents` take `type: mcp`

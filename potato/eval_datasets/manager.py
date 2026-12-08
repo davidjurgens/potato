@@ -159,7 +159,8 @@ class DatasetsManager:
                                repeat=repeat, concurrency=concurrency,
                                on_progress=progress, experiment_id=experiment_id)
                 with self._lock:
-                    job.update(status=exp.status, phase="done")
+                    job.update(status=exp.status, phase="done",
+                               failed_examples=exp.run.get("failed_examples", 0))
             except Exception as e:  # the thread is the only place this surfaces
                 logger.exception("Agent run %s failed", job_id)
                 with self._lock:
@@ -179,6 +180,11 @@ class DatasetsManager:
                         and job["agent"] == agent_name:
                     return dict(job)
         return None
+
+    def running_jobs(self) -> List[Dict[str, Any]]:
+        """Background runs not finished yet, oldest first."""
+        with self._lock:
+            return [dict(j) for j in self._jobs.values() if j["status"] == "running"]
 
     def job(self, job_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
