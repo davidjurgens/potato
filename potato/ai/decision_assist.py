@@ -269,6 +269,11 @@ class DecisionAssist:
                 if getattr(endpoint, "is_decision_model", False) is not True:
                     raise DecisionAssistError(
                         f"{self.source.get('endpoint_type')!r} is not a decision model")
+                # assist_policy.redact_remote masks what a remote decision
+                # model is sent, as it does for the page's other assistants.
+                from potato.ai.assist_router import guard
+                endpoint = guard(self.config, endpoint, self.source.get("endpoint_type"),
+                                 ai_config)
                 self._endpoint = endpoint
             return self._endpoint
 

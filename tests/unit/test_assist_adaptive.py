@@ -51,7 +51,13 @@ def config():
     task_dir = create_test_directory("assist_adaptive_unit")
     shutil.rmtree(os.path.join(task_dir, ".potato"), ignore_errors=True)
     aa.reset()
-    with patch("potato.assist_holdout.is_quality_control_item", lambda iid: False):
+    # The synthetic studies below are built on particular draws: the empty
+    # secret reproduces them exactly (a study's real secret is random). Every
+    # pair counts as answered, since these tests are about the policy itself;
+    # what happens before an answer is in test_ai_assist_hardening.py.
+    with patch("potato.assist_holdout.is_quality_control_item", lambda iid: False), \
+            patch("potato.assist_holdout.study_secret", lambda config: ""), \
+            patch.object(aa, "_has_answered", lambda user_id, instance_id: True):
         yield config_for(task_dir)
     aa.reset()
 

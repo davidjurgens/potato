@@ -42,6 +42,7 @@ import json
 import logging
 import os
 import threading
+from collections import OrderedDict
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -200,9 +201,31 @@ def question(scheme: Dict[str, Any]):
                             options=labels_of(scheme))
 
 
+#: Distributions already asked, by (model, scheme question, words). The page
+#: asks for an item's proposals on every load, and a segment's words do not
+#: change, so each is asked once per model.
+_DIST_CACHE_SIZE = 20000
+_dist_cache: "OrderedDict[Tuple[str, str, str], Dict[str, float]]" = OrderedDict()
+_dist_lock = threading.Lock()
+
+
 def distribution(assist, scheme: Dict[str, Any], text: str) -> Dict[str, float]:
-    [answer] = assist.endpoint().decide(text, [question(scheme)])
-    return {k: float(v) for k, v in answer.probabilities.items()}
+    q = question(scheme)
+    key = (str(getattr(assist, "model_version", "")),
+           hashlib.sha256(json.dumps([q.id, q.text, list(q.options)]).encode()).hexdigest(),
+           hashlib.sha256(text.encode("utf-8")).hexdigest())
+    with _dist_lock:
+        hit = _dist_cache.get(key)
+        if hit is not None:
+            _dist_cache.move_to_end(key)
+            return dict(hit)
+    [answer] = assist.endpoint().decide(text, [q])
+    out = {k: float(v) for k, v in answer.probabilities.items()}
+    with _dist_lock:
+        _dist_cache[key] = out
+        while len(_dist_cache) > _DIST_CACHE_SIZE:
+            _dist_cache.popitem(last=False)
+    return dict(out)
 
 
 def _fit_path(config: Dict[str, Any], scheme_name: str) -> str:

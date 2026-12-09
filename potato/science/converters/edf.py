@@ -88,10 +88,12 @@ def parse_header(head: bytes, file_size: int) -> Dict[str, Any]:
         raise SignalError("not an EDF file: the version field must be '0' (EDF) "
                           "or 0xFF BIOSEMI (BDF)")
     h: Dict[str, Any] = {"bdf": bdf}
-    h["patient"] = _ascii(head[8:88], "patient")
-    h["recording"] = _ascii(head[88:168], "recording")
+    # The patient (8:88) and recording (88:168) identification fields are not
+    # kept: they name the patient and the recording. Only the recording
+    # field's four-digit year is used, for the start time.
     h["start_time"] = _start_time(_ascii(head[168:176], "startdate"),
-                                  _ascii(head[176:184], "starttime"), h["recording"])
+                                  _ascii(head[176:184], "starttime"),
+                                  _ascii(head[88:168], "recording"))
     h["header_bytes"] = _number(head[184:192], "number of bytes in header", integer=True)
     h["reserved"] = _ascii(head[192:236], "reserved")
     h["n_records"] = _number(head[236:244], "number of data records", integer=True)
@@ -415,3 +417,137 @@ def write_edf(path: str, channels: List[Dict[str, Any]], record_duration: float 
                 f.write(dig.astype("<i2").tobytes())
             tal = tal_for(r)[:tal_spr * 2]
             f.write(tal + b"\x00" * (tal_spr * 2 - len(tal)))
+
+
+# ---------------------------------------------------------------------------
+# Annotation-only EDF+ files (the edf_annotations export, and reading them back)
+# ---------------------------------------------------------------------------
+
+#: Largest data record written: the EDF+ specification asks for records of
+#: at most 61440 bytes, and some readers refuse larger ones.
+_MAX_RECORD_BYTES = 61440
+
+
+def _tal_number(x: float) -> str:
+    text = f"{x:.6f}".rstrip("0").rstrip(".")
+    if text in ("", "-0"):
+        text = "0"
+    return text if text.startswith("-") else "+" + text
+
+
+def _tal_text(label: str) -> str:
+    # \x14, \x15 and \x00 delimit TALs; any other text is allowed (UTF-8).
+    return "".join(" " if ch in "\x00\x14\x15" else ch for ch in str(label)).strip() or "?"
+
+
+def annotation_tals(annotations: Dict[str, List[Dict[str, Any]]]) -> List[bytes]:
+    """One TAL per interval or event, in onset order. A channel goes into the
+    text as ``label@@channel``, the convention MNE-Python reads and writes."""
+    items = []
+    for iv in annotations.get("intervals") or []:
+        items.append((float(iv["start"]), float(iv["end"]) - float(iv["start"]),
+                      iv["label"], iv.get("channel")))
+    for ev in annotations.get("events") or []:
+        items.append((float(ev["time"]), None, ev["label"], ev.get("channel")))
+    items.sort(key=lambda x: (x[0], -1 if x[1] is None else x[1], x[2]))
+    out = []
+    for onset, duration, label, channel in items:
+        text = _tal_text(label)
+        if channel:
+            text += "@@" + _tal_text(channel)
+        head = _tal_number(onset)
+        if duration is not None and duration > 0:
+            head += "\x15" + _tal_number(duration)[1:]
+        out.append((head + "\x14" + text + "\x14\x00").encode("utf-8"))
+    return out
+
+
+def write_edf_annotations(path: str, annotations: Dict[str, List[Dict[str, Any]]]) -> int:
+    """Write an annotation-only EDF+ file (one "EDF Annotations" signal, data
+    records of duration 0) holding ``annotations``. Returns the number of
+    annotations written.
+
+    No patient or recording identification is written: the patient field is
+    ``X X X X``, the recording field ``Startdate X X X X`` and the start date
+    the specification's "unknown" value, 01.01.85 00.00.00. Onsets are
+    seconds from the start of the recording the labels were made on.
+    """
+    tals = annotation_tals(annotations)
+    keep = b"+0\x14\x14\x00"
+    room = _MAX_RECORD_BYTES - len(keep)
+    records: List[bytes] = []
+    current = bytearray(keep)
+    for tal in tals:
+        if len(tal) > room:
+            tal = tal[:room - 2] + b"\x14\x00"     # one absurdly long label
+        if len(current) + len(tal) > _MAX_RECORD_BYTES:
+            records.append(bytes(current))
+            current = bytearray(keep)
+        current += tal
+    records.append(bytes(current))
+    nbytes = max(len(r) for r in records)
+    nbytes += nbytes % 2                            # whole 2-byte samples
+    spr = nbytes // 2
+
+    def pad(text, width):
+        b = str(text).encode("ascii")[:width]
+        return b + b" " * (width - len(b))
+
+    head = bytearray()
+    head += pad("0", 8) + pad("X X X X", 80) + pad("Startdate X X X X", 80)
+    head += pad("01.01.85", 8) + pad("00.00.00", 8)
+    head += pad(512, 8) + pad("EDF+C", 44)
+    head += pad(len(records), 8) + pad(0, 8) + pad(1, 4)
+    head += pad("EDF Annotations", 16) + pad("", 80) + pad("", 8)
+    head += pad(-1, 8) + pad(1, 8) + pad(-32768, 8) + pad(32767, 8)
+    head += pad("", 80) + pad(spr, 8) + pad("", 32)
+    assert len(head) == 512
+    with open(path, "wb") as f:
+        f.write(bytes(head))
+        for r in records:
+            f.write(r + b"\x00" * (nbytes - len(r)))
+    return len(tals)
+
+
+def read_edf_annotations(path: str, max_bytes: int = 64 * 1024 ** 2) -> Dict[str, List[Dict[str, Any]]]:
+    """The annotations of any EDF+/BDF+ file, including an annotation-only
+    one, in the stored shape. ``label@@channel`` text keeps the channel."""
+    size = os.path.getsize(path)
+    if size > max_bytes:
+        raise SignalError(f"{os.path.basename(path)} is {size / 1e6:.0f} MB, over the "
+                          f"{max_bytes / 1e6:.0f} MB limit for an annotation file")
+    with open(path, "rb") as f:
+        raw = f.read()
+    head = raw[:256]
+    try:
+        ns = int(head[252:256].decode("ascii").strip())
+    except ValueError:
+        ns = 0
+    h = parse_header(raw[:256 * (ns + 1)] if 1 <= ns <= MAX_SIGNALS else head, size)
+    width = h["sample_bytes"]
+    intervals, events, seen = [], [], set()
+    for r in range(h["n_records"]):
+        base = h["header_bytes"] + r * h["record_bytes"]
+        col = 0
+        for s in h["signals"]:
+            nbytes = s["samples_per_record"] * width
+            if s["annotation"]:
+                _onset, anns = parse_tals(raw[base + col: base + col + nbytes])
+                for t, d, text in anns:
+                    key = (round(t, 6), round(d, 6), text)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    label, channel = text, None
+                    if "@@" in text:
+                        label, channel = text.rsplit("@@", 1)
+                    if d > 0:
+                        intervals.append({"start": t, "end": t + d, "label": label,
+                                          "channel": channel or None, "source": "file"})
+                    else:
+                        events.append({"time": t, "label": label, "channel": channel or None,
+                                       "source": "file"})
+            col += nbytes
+    intervals.sort(key=lambda x: (x["start"], x["end"]))
+    events.sort(key=lambda x: x["time"])
+    return {"intervals": intervals, "events": events}

@@ -62,12 +62,16 @@ reader:
 | `.edf` | EDF, EDF+ (continuous and discontinuous) | built in, memory-mapped | nothing |
 | `.bdf` | BioSemi BDF, BDF+ (24-bit) | built in, memory-mapped | nothing |
 | `.hea` | WFDB record (header plus its `.dat` files) | `wfdb` library, read a window at a time | `signals` extra |
+| `.vhdr` | BrainVision (header, `.vmrk` markers, binary data file) | built in, memory-mapped | nothing |
+| `.set` | EEGLAB dataset, samples inline or in a `.fdt` file | SciPy (MATLAB v5/v7); h5py (MATLAB v7.3) | nothing; `signals` extra for v7.3 |
+| `.xml` | HL7 annotated ECG (aECG) | built in (defusedxml) | nothing |
+| `.dcm` | DICOM waveform (12-lead ECG, general ECG, other waveform objects) | pydicom | `signals` extra |
 | `.csv`, `.tsv` | time column plus one column per channel | pandas, loaded whole | nothing |
 | `.parquet`, `.pq` | the same, as Parquet | pyarrow, loaded whole | `signals` extra |
 | `.json` | the inline object below, in a file | built in | nothing |
 
 ```bash
-pip install 'potato-annotation[signals]'    # wfdb and pyarrow
+pip install 'potato-annotation[signals]'    # wfdb, pyarrow, pydicom, h5py
 ```
 
 ### Inline JSON (small signals)
@@ -90,7 +94,7 @@ pip install 'potato-annotation[signals]'    # wfdb and pyarrow
 | `sampling_rate` | samples per second, for every channel without its own |
 | `t0` | time of the first sample (default 0), top level or per channel |
 | `time` | instead of a rate: one time per sample (irregular series such as light curves), top level or per channel |
-| `start_time` | ISO 8601 wall-clock time of t = 0, used by `time_format: clock` |
+| `start_time` | ISO 8601 wall-clock time of t = 0. Only its time of day reaches the page, and only for `time_format: clock` |
 | `channels` | `[{name, unit, data, sampling_rate?, time?, t0?}]`; `null` in `data` is a missing sample |
 | `annotations` | pre-annotations in the stored shape (below) |
 
@@ -102,6 +106,20 @@ Times are seconds from the start of the recording for EDF, BDF, WFDB and
 inline data with a `sampling_rate`. For CSV and Parquet they are the values of
 the time column as written (seconds, days, MJD); a date-time column becomes
 seconds since its first row. Stored labels use the same time base.
+
+### Recording dates and patient fields
+
+The page gets times relative to the start of the recording. The recording's
+date stays on the server, and so do the identification fields signal files
+carry: the EDF patient and recording fields, WFDB header comments, the
+BrainVision `[Comment]` section, EEGLAB subject, group, session and set name,
+aECG subject demographics, and DICOM patient, study and institution
+attributes. The readers do not pass these on, and the parsed EDF header does
+not keep them.
+
+`time_format: clock` needs the time of day of the first sample, so with that
+setting the page gets the time of day on 1 January 1970, not the date, and
+the axis shows times such as 22:14:05.
 
 ## Format notes
 
@@ -129,6 +147,56 @@ become point events labelled with their symbol (`N`, `V`, ...), and rhythm
 annotations (`+` with an aux note such as `(AFIB`) become intervals labelled
 `AFIB`, running to the next rhythm change.
 
+**WFDB annotations written by Potato.** A `(` and `)` pair with the same aux
+note is read as an interval with that label, and a comment annotation (`"`)
+as a point event labelled with its text. An aux note ending `@@<channel>`
+puts the annotation on that channel. The `wfdb_atr` export writes files in
+this form.
+
+**BrainVision.** Name the recording by its `.vhdr` file. The data and marker
+files it lists must be in the same directory; a header naming a file
+anywhere else is refused. Binary data in `INT_16`, `UINT_16`, `INT_32` or
+`IEEE_FLOAT_32`, little- or big-endian, multiplexed or vectorized, is read;
+each channel's resolution scales its values and its unit is kept (µV when
+the header gives none). ASCII data files are not read: export binary from
+BrainVision Analyzer instead. Each marker becomes a pre-annotation, labelled
+with its description (`S  1`, `eyes closed`) or, when that is empty, its type.
+A marker longer than one sample is an interval, a shorter one a point event,
+and a marker on one channel keeps that channel. `New Segment` markers are not
+labels.
+
+**EEGLAB.** Name the dataset by its `.set` file. The samples may be inside it
+or in a `.fdt` file beside it (a `.fdt` named anywhere else is refused).
+MATLAB v7.3 files are HDF5 and need h5py from the `signals` extra. Channel
+names come from `chanlocs`; EEGLAB stores no unit, so the unit is µV. An
+epoched dataset is drawn one epoch after another, with a warning saying how
+many epochs of what length. Each event becomes a pre-annotation labelled
+with its `type`: an interval when its `duration` is more than one sample, a
+point event otherwise. `boundary` events stay point events, because their
+duration counts samples that were removed from the data.
+
+**HL7 aECG.** The first rhythm series is read; a representative beat is not
+drawn. Each lead is named by its code without the `MDC_ECG_LEAD_` prefix
+(`I`, `II`, `V1`), and its values are `origin + scale × digit` in the
+scale's unit. Annotations with a time span become pre-annotations labelled
+with their coded value (`MDC_ECG_WAVC_PWAVE`, `MDC_ECG_BEAT_NORMAL`), or
+their code when they have no value; a span on one lead keeps that lead.
+Measurements with no time span, such as the QT interval, are skipped.
+`preannotation_labels` renames the codes. The file is parsed with DTDs and
+entities refused.
+
+**DICOM waveforms.** Any DICOM file with a Waveform Sequence is read: 12-lead
+ECG, general ECG, ambulatory ECG, hemodynamic and cardiac electrophysiology
+objects. Each multiplex group's channels are drawn at that group's sampling
+frequency, named by the channel source's code meaning (`Lead I`), with
+values corrected by channel sensitivity, correction factor and baseline, in
+the sensitivity's units. A median or representative beat group is skipped,
+with a warning, because it is a single averaged beat on its own time base.
+Waveform annotations that point at samples or times become pre-annotations:
+segments are intervals, points are events.
+
+**SCP-ECG** files are not read; convert them to DICOM waveform or aECG first.
+
 **CSV and Parquet.** The time column is `time_column`, else the first column
 named `time`, `t`, `timestamp`, `seconds`, `sec`, `time_s`, `datetime`, `mjd`
 or `jd`, else the first column. Every other numeric column is a channel; a unit
@@ -138,9 +206,12 @@ sampled; otherwise each sample keeps its own time. Rows must be in time order.
 These files are loaded whole, so they are limited to 256 MB; convert larger
 ones to EDF.
 
-**BIDS events.** A `*_events.tsv` named by `preannotation_field` is read as
-pre-annotations: the label is `trial_type`, else `value`, else `event`;
-duration 0 or `n/a` makes a point event; a `channel` column names the channel.
+**EDF+ annotation files and BIDS events.** `preannotation_field` may name a
+BIDS `*_events.tsv` file or an EDF+ file whose annotations are read (such as
+one from the `edf_annotations` export). In a BIDS file the label is
+`trial_type`, else `value`, else `event`; duration 0 or `n/a` makes a point
+event; a `channel` column names the channel. In an EDF+ file, text ending
+`@@<channel>` names the channel.
 
 ## Display options (`type: time_series`)
 
@@ -154,7 +225,7 @@ duration 0 or `n/a` makes a point event; a `channel` column names the channel.
 | `amplitude` | `recording` | lane scaling: `recording` uses each channel's range over the whole file (0.5th to 99.5th percentile of block extremes), so amplitudes compare across windows; `window` rescales to what is on screen. A channel's `range` overrides both |
 | `lane_height` | `56` | pixels per lane in the stacked layout |
 | `height` | from the lanes | plot height in pixels (80 to 4000). Without it, `max(160, min(1400, lanes × lane_height + 48))`, where `lanes` is the number of channels shown in the `stacked` layout and 1 in `overlay` |
-| `time_format` | `auto` | `elapsed` (h:mm:ss), `clock` (wall time from `start_time`), `number`; `auto` is `elapsed` for seconds, else `number` |
+| `time_format` | `auto` | `elapsed` (h:mm:ss), `clock` (time of day from the recording's start time; the page gets the time of day, not the date), `number`; `auto` is `elapsed` for seconds, else `number` |
 | `time_unit` | `s` | the time column's unit, for CSV/Parquet data in days or MJD |
 | `invert_y` | `false` | flip the y axis in the overlay layout (astronomical magnitudes) |
 | `time_column` | auto | CSV/Parquet time column |
@@ -258,6 +329,15 @@ recording's time base (see [Times](#times)).
 |---|---|
 | `interval_label` | `intervals.csv` and `intervals.jsonl`: one row per interval or event with `user_id, instance_id, schema, kind, start, end, duration, label, channel, source` (events have `start == end`, duration 0) |
 | `bids_events` | `<annotator>/<instance>_events.tsv` per annotator and item with `onset, duration, trial_type, channel` (point events have duration 0; `n/a` for all channels), plus an `events.json` sidecar; with several schemes, one folder per scheme |
+| `edf_annotations` | `<annotator>/<instance>_annotations.edf` per annotator and item: an annotation-only EDF+ file whose annotation list holds each interval (onset and duration) and event (onset). A channel is written as `label@@channel`, the form MNE-Python reads. The patient and recording fields are left as `X` and the start date as the EDF+ "unknown" value |
+| `wfdb_atr` | `<annotator>/<record>.atr` per annotator and item, named after the source record for WFDB items. Intervals are `(` and `)` pairs with the label as aux note; events with a WFDB symbol (`N`, `V`, ...) keep it, other events are comment annotations. Needs the `signals` extra and the recording's sampling rate, read from the item's file; `--option fs=<Hz>` sets it for irregular data |
+
+`edf_annotations` writes annotation-only EDF+ files rather than a copy of the
+recording with its labels added. An annotation-only file works whatever
+format the recording was in, and EDFbrowser and MNE-Python
+(`mne.read_annotations`) read the annotation list in it. A copy of the
+recording would mean converting WFDB, BrainVision or CSV data to EDF's
+16-bit records.
 
 The generic CSV and JSONL exports also carry the answer, as one JSON cell per
 scheme.
@@ -336,6 +416,10 @@ PotatoTimeSeries.whenReady('signal', function (plot) {
 | "... is outside the task directory; refused" | the reference uses `..` or a symlink leaving the project |
 | "Reading WFDB records needs the wfdb library" | `pip install 'potato-annotation[signals]'` |
 | "EDF header field '...' is not a number" | the file is not EDF/BDF, or its header is damaged; check it in another EDF reader |
+| "the BrainVision header names the data file '...', outside the header's directory" | the `.vhdr` names a file with a directory part; keep the `.eeg` and `.vmrk` files beside it and name them without a path |
+| "Reading MATLAB v7.3 EEGLAB files needs the h5py library" | `pip install 'potato-annotation[signals]'`, or save the dataset in EEGLAB as MATLAB v7 |
+| "this DICOM file has no Waveform Sequence" | the file is an image, not a waveform; use a volume or image display |
+| `wfdb_atr` writes no file for an item | the recording is irregularly sampled or could not be opened; pass `--option fs=<Hz>` |
 | A warning under the plot about data records | the file is shorter than its header says, or EDF+D records lack timekeeping annotations |
 | Flat lanes, or one lane drowning the others | set `amplitude: window`, give the channel a `range`, or use A− / A+ |
 | Config validation fails with "signal_field '...' does not name a time_series display field" | `signal_field` must equal the `key` of a `time_series` field in `instance_display`; the server will not start until it does. The error lists the `time_series` fields it found |

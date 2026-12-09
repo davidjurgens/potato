@@ -22,6 +22,12 @@ SURFACES = ("second_look", "option_sets", "suggestion", "option_highlighting",
             "segment_label_sets")
 TIMINGS = ("before_answer", "after_answer")
 
+#: Records kept per item and surface. The behavioural record is rewritten in
+#: full into user_state.json on every save, and a surface the page can call
+#: repeatedly (candidate ranking, span snapping) would otherwise grow it
+#: without bound. Later showings are still answered; they are not recorded.
+MAX_EXPOSURES_PER_SURFACE = 50
+
 
 def log_exposure(user_state, instance_id: str, schema: str, surface: str, timing: str,
                  shown: Iterable[Any] = (), arm: Optional[str] = None,
@@ -44,8 +50,28 @@ def log_exposure(user_state, instance_id: str, schema: str, surface: str, timing
     data = get_or_create_behavioral_data(user_state.instance_id_to_behavioral_data,
                                          normalize_instance_id(instance_id))
     if hasattr(data, "ai_usage"):
-        data.ai_usage.append(event)
+        kept = sum(1 for e in data.ai_usage
+                   if (getattr(e, "exposure", None) or {}).get("surface") == surface)
+        if kept < MAX_EXPOSURES_PER_SURFACE:
+            data.ai_usage.append(event)
     return exposure
+
+
+def annotator_view(behavioral: Dict[str, Any]) -> Dict[str, Any]:
+    """A serialized behavioural record without its exposure records.
+
+    Exposure records hold what the model thought (its distribution, the
+    probability behind a check that showed nothing, the placebo flag, the
+    arm). They are for the study's analyses; the annotator's own copy must
+    not carry them, or an annotator reads the model's answer before or
+    instead of the assistance the study chose to show.
+    """
+    out = dict(behavioral)
+    usage = out.get("ai_usage")
+    if isinstance(usage, list):
+        out["ai_usage"] = [e for e in usage
+                           if not (isinstance(e, dict) and e.get("exposure"))]
+    return out
 
 
 def exposures(user_state, instance_id: str, surface: Optional[str] = None):

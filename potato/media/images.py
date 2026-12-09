@@ -182,7 +182,8 @@ def _open_dicom(path: Path, page: int = 0):
     except Exception as exc:
         raise ImageTranscodeError(
             f"Could not decode {path.name}'s pixels ({exc}). Compressed transfer "
-            "syntaxes need pylibjpeg or GDCM: `pip install pylibjpeg pylibjpeg-libjpeg`.")
+            "syntaxes need GDCM: `pip install 'potato-annotation[volumes]'` installs it "
+            "(python-gdcm).")
     if frames > 1:
         pixels = pixels[page]
     photometric = str(getattr(ds, "PhotometricInterpretation", "MONOCHROME2")).upper()

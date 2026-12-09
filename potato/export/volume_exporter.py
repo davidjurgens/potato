@@ -28,7 +28,13 @@ a Comprehensive 3D SR whose content is a TID 1500 Measurement Report, one
 TID 1411 volumetric group per segment with its volume in mm3, the annotator
 as the person observer.
 
-All three need the `volumes` extra (pydicom, nibabel, highdicom).
+``dicom_rtstruct`` writes ``<user>/<item>__<schema>__rtstruct.dcm``: an RT
+Structure Set referencing the source series, one ROI per label with voxels,
+for radiotherapy planning systems. DICOM sources only. Each slice's mask is
+written as closed contours through the centres of its edge voxels, one per
+region and one per hole (even-odd), on the series' own image planes.
+
+All of them need the `volumes` extra (pydicom, nibabel, highdicom).
 """
 
 import json
@@ -393,3 +399,63 @@ class DicomSrExporter(DicomSegExporter):
                    "with each segment's volume and the annotator as observer")
     file_extensions = [".dcm"]
     with_sr = True
+
+
+class DicomRtstructExporter(_VolumeExporter):
+    """Volume masks as an RT Structure Set (RTSTRUCT) per annotator and item.
+
+    Read back by Potato's own RTSTRUCT prefill, the contours rebuild the
+    painted masks voxel for voxel for masks without one-voxel diagonal
+    necks; see ``volume_masks.plane_contours``. Like a SEG, the file copies
+    the patient and study modules of the series it references.
+    """
+    format_name = "dicom_rtstruct"
+    description = "Volume masks as DICOM RT Structure Sets (contours) referencing the source series"
+    file_extensions = [".dcm"]
+
+    def export(self, context: ExportContext, output_path: str,
+               options: Optional[dict] = None) -> ExportResult:
+        from potato.media.volume_masks import label_volume, source_datasets, to_rtstruct
+        from potato.server_utils.schemas.volume_annotation import _labels
+        files, warnings, not_dicom = [], [], []
+        for scheme in _volume_schemes(context):
+            names = _label_names(scheme)
+            colors = {label["name"]: label.get("color") for label in _labels(scheme.get("labels"))}
+            for record, item, annotation in _records(context, scheme):
+                instance = str(record.get("instance_id"))
+                try:
+                    volume = _open(context, scheme, item, annotation)
+                except Exception as exc:
+                    warnings.append(f"{instance}: {exc}")
+                    continue
+                if volume.kind != "dicom":
+                    not_dicom.append(instance)
+                    continue
+                stored_shape = annotation.get("shape")
+                if stored_shape and list(stored_shape) != list(volume.shape):
+                    warnings.append(f"{instance}: the annotation was drawn on a volume of "
+                                    f"shape {stored_shape}, the series is now "
+                                    f"{list(volume.shape)}; skipped")
+                    continue
+                masks = {name: label_volume(annotation, volume.shape, name) for name in names}
+                if not any(mask.any() for mask in masks.values()):
+                    continue
+                try:
+                    rtstruct = to_rtstruct(names, masks, volume, sources=source_datasets(volume),
+                                           annotator=str(record.get("user_id")),
+                                           label_colors=colors,
+                                           series_description=f"Potato {scheme['name']}")
+                except Exception as exc:
+                    warnings.append(f"{instance}: the RTSTRUCT could not be built: {exc}")
+                    continue
+                folder = self._base(output_path, record)
+                path = os.path.join(folder, f"{_safe(instance)}__{_safe(scheme['name'])}"
+                                            f"__rtstruct.dcm")
+                rtstruct.save_as(path)
+                files.append(path)
+        if not_dicom:
+            warnings.append(f"{len(set(not_dicom))} item(s) are not DICOM series, and an "
+                            f"RTSTRUCT references DICOM images; use volume_nifti for them: "
+                            f"{', '.join(sorted(set(not_dicom))[:10])}")
+        return ExportResult(success=True, format_name=self.format_name, files_written=files,
+                            warnings=warnings, stats={"num_files": len(files)})

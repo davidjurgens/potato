@@ -214,7 +214,7 @@ def check(config: Dict[str, Any], user_state, user_id: str, instance_id: str,
     ``{prompt: false}`` when there is no note.
     """
     from potato.ai.exposure import exposures, log_exposure
-    from potato.assist_holdout import assigned_arm, holdout_draw, surface_on
+    from potato.assist_holdout import assigned_arm, holdout_draw, study_secret, surface_on
     s = settings(config)
     if not s["enabled"] or assist is None:
         return {"prompt": False, "reason": "off"}
@@ -249,7 +249,8 @@ def check(config: Dict[str, Any], user_state, user_id: str, instance_id: str,
         return {"prompt": False, "reason": "nothing to check"}
     placebo = False
     if found is None:
-        draw = holdout_draw("second-look-placebo", str(user_id), str(instance_id))
+        draw = holdout_draw("second-look-placebo", str(user_id), str(instance_id),
+                            secret=study_secret(config))
         if draw >= s["placebo_rate"]:
             log_exposure(user_state, instance_id, next(iter(first_answers)), "second_look", "after_answer",
                          shown=[], arm=assigned_arm(config, user_id, instance_id),

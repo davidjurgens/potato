@@ -47,6 +47,26 @@ def _read_wfdb(path, opts):
                      max_bytes=opts["max_bytes"])
 
 
+def _read_brainvision(path, opts):
+    from potato.science.converters.brainvision import read_brainvision
+    return read_brainvision(path, max_bytes=opts["max_bytes"])
+
+
+def _read_eeglab(path, opts):
+    from potato.science.converters.eeglab import read_eeglab
+    return read_eeglab(path, max_bytes=opts["max_bytes"])
+
+
+def _read_aecg(path, opts):
+    from potato.science.converters.aecg import read_aecg
+    return read_aecg(path, max_bytes=min(opts["max_bytes"], 256 * 1024 ** 2))
+
+
+def _read_dicom_waveform(path, opts):
+    from potato.science.converters.dicom_waveform import read_dicom_waveform
+    return read_dicom_waveform(path, max_bytes=min(opts["max_bytes"], 512 * 1024 ** 2))
+
+
 def _read_csv(path, opts):
     from potato.science.converters.tabular_signal import read_csv_signal
     return read_csv_signal(path, time_column=opts.get("time_column"),
@@ -74,11 +94,17 @@ def _read_json(path, opts):
     return rec
 
 
-#: extension -> reader(path, options). EDF and BDF need no library; WFDB
-#: needs ``wfdb`` and Parquet ``pyarrow`` (the ``signals`` extra).
+#: extension -> reader(path, options). EDF, BDF, BrainVision, aECG and
+#: MATLAB v5 EEGLAB files need no extra library; WFDB needs ``wfdb``, Parquet
+#: ``pyarrow``, DICOM waveforms ``pydicom`` and MATLAB v7.3 EEGLAB files
+#: ``h5py`` (all in the ``signals`` extra).
 READERS: Dict[str, Callable[[str, Dict[str, Any]], SignalRecording]] = {
     ".edf": _read_edf, ".bdf": _read_edf,
     ".hea": _read_wfdb,
+    ".vhdr": _read_brainvision,
+    ".set": _read_eeglab,
+    ".xml": _read_aecg,
+    ".dcm": _read_dicom_waveform,
     ".csv": _read_csv, ".tsv": _read_csv,
     ".parquet": _read_parquet, ".pq": _read_parquet,
     ".json": _read_json,
@@ -198,8 +224,8 @@ def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[st
 
     The file's own annotations (EDF+ TALs, WFDB ``.atr``, inline
     ``annotations``) when ``pre_annotations`` is on (the default), plus
-    whatever ``preannotation_field`` names: a BIDS ``*_events.tsv`` file, or
-    the stored shape inline. Labels are renamed through
+    whatever ``preannotation_field`` names: a BIDS ``*_events.tsv`` file, an
+    EDF+ annotation file, or the stored shape inline. Labels are renamed through
     ``preannotation_labels`` (a label mapped to null is dropped), then kept
     only if the scheme declares it as that kind; a channel the recording does
     not have becomes null (all channels).
@@ -213,6 +239,10 @@ def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[st
         value = item[field]
         if isinstance(value, (dict, list)):
             extra = normalize_annotations(value, where=field, strict=False)
+        elif _ext(str(value)) in (".edf", ".bdf"):
+            # An EDF+ annotation file, such as the edf_annotations export.
+            from potato.science.converters.edf import read_edf_annotations
+            extra = read_edf_annotations(resolve_signal_path(config, value))
         else:
             from potato.science.converters.bids_events import read_bids_events
             extra = read_bids_events(resolve_signal_path(config, value))

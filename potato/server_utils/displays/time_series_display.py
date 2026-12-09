@@ -7,8 +7,9 @@ never receives the recording: it asks ``/api/signals/window`` for the
 visible range at its own pixel width and gets min/max-decimated samples back
 (:mod:`potato.science.signals`).
 
-The item field holds a signal file (EDF/EDF+, BDF, WFDB ``.hea``, CSV,
-Parquet, or a JSON file in the inline shape), resolved inside
+The item field holds a signal file (EDF/EDF+, BDF, WFDB ``.hea``,
+BrainVision ``.vhdr``, EEGLAB ``.set``, HL7 aECG ``.xml``, DICOM waveform
+``.dcm``, CSV, Parquet, or a JSON file in the inline shape), resolved inside
 ``media_directory`` or the task directory, or the inline object itself::
 
     {"sampling_rate": 100, "start_time": "2024-01-01T22:00:00",
@@ -138,7 +139,7 @@ class TimeSeriesDisplay(ViewerDisplay):
 
     def client_config(self, field_config, data, options):
         from potato.science.signal_store import channel_indices, open_signal
-        from potato.science.signals import SignalError
+        from potato.science.signals import SignalError, clock_origin
         from potato.science.converters import ConverterUnavailable
         try:
             from potato.server_utils.config_module import config as live_config
@@ -168,7 +169,10 @@ class TimeSeriesDisplay(ViewerDisplay):
             "channels": channels,
             "tStart": rec.t_start,
             "tEnd": rec.t_end,
-            "startTime": rec.start_time,
+            # Relative time only: the recording's date never reaches the page.
+            # ``clock`` gets the time of day of the first sample, on 1970-01-01.
+            "startTime": (clock_origin(rec.start_time)
+                          if options.get("time_format") == "clock" else None),
             "format": rec.format,
             "warnings": rec.warnings,
             "window": float(options.get("window") or 30),

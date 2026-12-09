@@ -21,6 +21,8 @@ most two numbers per pixel per channel:
 Times are in the recording's own units: seconds for EDF, WFDB and inline data
 with a ``sampling_rate``; the values of the time column for CSV and Parquet.
 A recording starts at :attr:`SignalRecording.t_start` (0 for EDF and WFDB).
+The browser is told times relative to that start only: a recording's date,
+and any patient or recording identification in the file, stay on the server.
 
 Gaps (EDF+D records that do not follow on, or inline segments) are reported
 per channel as ``[from, to]`` pairs so the page breaks the line there.
@@ -75,7 +77,9 @@ class SignalRecording:
 
     def __init__(self) -> None:
         self.channels: List[Channel] = []
-        #: ISO 8601 wall-clock time of t = 0, when the source gives one.
+        #: ISO 8601 wall-clock time of t = 0, when the source gives one. It
+        #: stays on the server: the page gets only its time of day, and only
+        #: for ``time_format: clock`` (:func:`clock_origin`).
         self.start_time: Optional[str] = None
         #: Annotations found in the file, in the interval_label stored shape:
         #: ``{"intervals": [...], "events": [...]}``.
@@ -150,7 +154,6 @@ class SignalRecording:
             "t_start": self.t_start,
             "t_end": self.t_end,
             "duration": self.duration,
-            "start_time": self.start_time,
             "warnings": list(self.warnings),
         }
 
@@ -307,6 +310,30 @@ class InMemoryRecording(SignalRecording):
 
     def _read(self, ch, i0, i1):
         return self._values[ch][i0:i1]
+
+
+def clock_origin(start_time: Optional[str]) -> Optional[str]:
+    """The time of day of ``start_time``, on 1 January 1970.
+
+    What ``time_format: clock`` needs to label the axis with wall-clock
+    times. The date (and any zone offset) of the recording is dropped, so the
+    page never learns when the recording was made, only the time of day its
+    first sample was taken.
+    """
+    import re
+    if not start_time:
+        return None
+    m = re.search(r"(?:^|T|\s)(\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?", str(start_time))
+    if not m:
+        return None
+    hh, mm = int(m.group(1)), int(m.group(2))
+    ss = int(m.group(3) or 0)
+    if hh > 23 or mm > 59 or ss > 60:
+        return None
+    frac = (m.group(4) or "")[:4]
+    # "Z": the page reads the clock in UTC, so the time of day is shown as
+    # written in the file, whatever the annotator's time zone.
+    return f"1970-01-01T{hh:02d}:{mm:02d}:{ss:02d}{frac}Z"
 
 
 # ---------------------------------------------------------------------------

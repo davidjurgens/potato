@@ -2,7 +2,7 @@
 contradiction rule, the gates, the locality requirement, what is recorded,
 and the reference monitor's use of the record."""
 
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 import pytest
 
@@ -18,8 +18,11 @@ EXPLANATION = "The battery died after a day and support never replied."
 class State:
     """``saved`` is the annotator's saved answer to the label scheme per item."""
 
-    def __init__(self, saved="pos"):
+    def __init__(self, saved="pos", why=ANY):
         self.saved = saved
+        #: The explanation saved in the text scheme; ANY stands for "the
+        #: one being checked", so the older tests need not save it.
+        self.why = why
         self.instance_id_to_behavioral_data = {}
 
 
@@ -66,8 +69,14 @@ def plain_items():
     rc._last_call.clear()
     with patch("potato.assist_holdout.is_quality_control_item", lambda iid: iid == "gold"), \
             patch("potato.assist_holdout.assist_withheld", lambda c, u, i: i == "gold"), \
-            patch("potato.ai.second_look.saved_answer", lambda state, iid, scheme: state.saved):
+            patch("potato.ai.second_look.saved_answer", lambda state, iid, scheme: state.saved), \
+            patch("potato.ai.rationale_check.saved_text", lambda state, iid, scheme: state.why), \
+            patch("potato.ai.rationale_check._item_text", lambda iid: ITEM_TEXT):
         yield
+
+
+ITEM_TEXT = ("I bought this phone in March. The battery lasted two days at first, then "
+             "less, and the screen cracked in its case.")
 
 
 NEGATIVE = {"pos": 0.03, "neg": 0.92, "neutral": 0.05}
@@ -133,8 +142,10 @@ def test_the_same_note_is_recorded_once():
     rc.check(_config(), state, "u1", "i1", "why", "pos", EXPLANATION, assist)
     rc._last_call.clear()
     again = rc.check(_config(), state, "u1", "i1", "why", "pos", EXPLANATION + " Awful.", assist)
-    assert again["note"] and not again["record"]
-    assert len(exposures(state, "i1", "rationale_check")) == 1
+    # One record; it is saved again only to count the check (the cap reads it).
+    assert again["note"] and again["record"]
+    [record] = exposures(state, "i1", "rationale_check")
+    assert record["checks"] == 2
 
 
 def test_calls_closer_together_than_the_interval_are_dropped():
@@ -183,3 +194,41 @@ def test_the_reference_monitor_counts_the_saved_label_at_the_first_check():
     rc._last_call.clear()
     rc.check(_config(), state, "u1", "i1", "why", "neg", EXPLANATION, Assist(NEGATIVE))
     assert counted_answer(_config(), "u1", "i1", state, RADIO) == "pos"
+
+
+# -- the explanation must be the annotator's own, saved one -------------------------------
+
+def test_only_the_saved_explanation_is_checked():
+    """security probe P3: any text posted as the "explanation" was sent to the
+    model, so posting the item's text asked it for the item's label."""
+    assist = Assist(NEGATIVE)
+    state = State(why="Something else the annotator saved earlier, long enough.")
+    result = rc.check(_config(), state, "u1", "i1", "why", "pos", EXPLANATION, assist)
+    assert result == {"note": False, "reason": "explanation not saved"}
+    assert assist.endpoint().calls == []
+
+
+def test_an_explanation_that_copies_the_item_is_not_sent_to_the_model():
+    assist = Assist(NEGATIVE)
+    state = State(why=ITEM_TEXT)
+    result = rc.check(_config(), state, "u1", "i1", "why", "pos", ITEM_TEXT, assist)
+    assert result["reason"] == "explanation copies the item"
+    assert assist.endpoint().calls == []
+
+
+def test_quoting_a_phrase_of_the_item_is_still_an_explanation():
+    text = "Positive overall even though the screen cracked in its case once."
+    assert not rc.copies_item(text, ITEM_TEXT)
+    assert rc.copies_item("The battery lasted two days at first, then less, and the screen "
+                          "cracked", ITEM_TEXT)
+
+
+def test_checks_per_item_and_saved_label_are_capped(monkeypatch):
+    monkeypatch.setattr(rc, "MIN_INTERVAL", 0.0)
+    assist = Assist(NEGATIVE)
+    state = State()
+    for n in range(rc.MAX_CHECKS + 5):
+        rc.check(_config(), state, "u1", "i1", "why", "pos", f"{EXPLANATION} ({n})", assist)
+    assert len(assist.endpoint().calls) == rc.MAX_CHECKS
+    [record] = exposures(state, "i1", "rationale_check")
+    assert record["checks"] == rc.MAX_CHECKS

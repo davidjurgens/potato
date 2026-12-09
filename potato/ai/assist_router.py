@@ -188,14 +188,30 @@ def _masked(name, original):
     return call
 
 
+def _masked_decision(original):
+    """A decision model's request: the state (item text and context) is the
+    first argument; the questions are the study's own wording."""
+    def call(state, *args, **kwargs):
+        return original(_mask(state), *args, **kwargs)
+
+    call.__name__ = "_decide_raw"
+    return call
+
+
 def mask_endpoint(endpoint):
-    """Install PII masking on ``endpoint``'s outgoing methods, in place."""
+    """Install PII masking on ``endpoint``'s outgoing methods, in place.
+    A decision model's ``_decide_raw`` is masked too, which covers
+    ``decide`` and the default ``decide_batch``."""
     if getattr(endpoint, "redacting", False):
         return endpoint
     for name in MASKED_METHODS:
         original = getattr(endpoint, name, None)
         if callable(original):
             setattr(endpoint, name, _masked(name, original))
+    if getattr(endpoint, "is_decision_model", False) is True:
+        original = getattr(endpoint, "_decide_raw", None)
+        if callable(original):
+            endpoint._decide_raw = _masked_decision(original)
     endpoint.redacting = True
     return endpoint
 

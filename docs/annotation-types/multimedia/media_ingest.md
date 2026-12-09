@@ -205,8 +205,9 @@ pixels leave the server: no header tag reaches the browser. A file marked
 BurnedInAnnotation YES is refused, since ultrasound and secondary captures
 often carry the patient's name in the pixels. The check trusts the tag, which
 is often absent on such images; see [Clinical and Pathology
-Formats](../science/clinical_formats.md) for what that leaves to the data owner. JPEG-compressed DICOM needs
-`pip install pylibjpeg pylibjpeg-libjpeg`.
+Formats](../science/clinical_formats.md) for what that leaves to the data owner. Compressed DICOM
+(JPEG, JPEG Lossless, JPEG-LS, JPEG 2000, RLE) needs GDCM, which
+`pip install 'potato-annotation[volumes]'` installs.
 
 Others are handled by their own viewers rather than by this ingest path:
 whole-slide images (SVS, NDPI and other openslide formats) open in

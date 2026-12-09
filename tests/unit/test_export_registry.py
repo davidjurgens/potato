@@ -142,7 +142,7 @@ class TestBuiltinExportersRegistered:
             # Medical volumes: NIfTI label volumes and DICOM SEG
             "volume_nifti", "bids_dseg", "dicom_seg", "swc",
             # DICOM SR measurement report; pathology regions (QuPath, ASAP)
-            "dicom_sr", "qupath_geojson", "asap_xml",
+            "dicom_sr", "dicom_rtstruct", "qupath_geojson", "asap_xml",
             # Trajectory correction → SFT/DPO
             "trajectory_correction",
             # Tabular exporters
@@ -177,6 +177,7 @@ class TestBuiltinExportersRegistered:
             "pre_annotation",
             # Science viewers: microscopy, chemistry, spectra, signals; ontology terms.
             "microscopy", "chemistry", "peak_table", "interval_label", "bids_events",
+            "edf_annotations", "wfdb_atr",
             "ontology_terms",
             # Scheduled sessions (waves, experience sampling, Delphi).
             "schedule",
@@ -299,7 +300,7 @@ class TestTheFormatListIsPinned:
         "darwin", "cityscapes", "kitti", "kitti_3d", "mot", "davis",
         # medical volumes
         "volume_nifti", "bids_dseg", "dicom_seg", "swc",
-        "dicom_sr", "qupath_geojson", "asap_xml",
+        "dicom_sr", "dicom_rtstruct", "qupath_geojson", "asap_xml",
         # agent evaluation and behaviour
         "agent_eval", "coding_eval", "episode_jsonl",
         "trajectory_correction", "annotation_telemetry", "keystrokes",
@@ -313,6 +314,7 @@ class TestTheFormatListIsPinned:
         "pre_annotation",
         # science viewers and ontology terms
         "microscopy", "chemistry", "peak_table", "interval_label", "bids_events",
+            "edf_annotations", "wfdb_atr",
         "ontology_terms",
         # scheduled sessions
         "schedule",

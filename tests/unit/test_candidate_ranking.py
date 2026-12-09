@@ -10,6 +10,15 @@ from potato.ai import candidate_ranking as cr
 from potato.ai.decision_endpoint import DecisionAnswer
 from potato.ai.exposure import exposures
 
+
+@pytest.fixture(autouse=True)
+def no_throttle(monkeypatch):
+    """The per-annotator throttle is tested in test_ai_assist_hardening.py;
+    here calls come faster than it allows."""
+    monkeypatch.setattr(cr, "MIN_INTERVAL", 0.0)
+    cr._last_call.clear()
+    cr._per_item.clear()
+
 TEXT = "Ann met Bea at the bank. She paid the fee."
 
 

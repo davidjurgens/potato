@@ -45,12 +45,34 @@ pair's arm get this surface". Quality-control items are in ``none`` whatever
 the draw. With ``unit: annotator`` each annotator stays in one arm; with
 ``block`` each run of ``block_size`` items in an annotator's order is drawn
 on its own, for a within-person crossover.
+
+In a study with quality-control items, an ordinary pair whose draw leaves
+fewer than ``QC_FLOOR`` of the annotator's items in ``none`` (no ``none``
+arm, a small one, or an annotator or block drawn into another arm) is put in
+``none`` with probability ``QC_FLOOR`` as well, so a withheld item never
+singles out a check.
+
+**The draws are secret.** Arms, that floor, the adaptive exploration share
+and second look's placebo notes are drawn from a hash that includes a
+per-study secret in ``<task_dir>/.potato/assist_secret``, made on first use.
+Without it the draw is a function of the username and the item id, both
+known to the annotator, who could then tell a placebo note from a real one,
+pick a username that lands in a chosen arm, or find the checks. An explicit
+``ai_support.holdout.fraction`` keeps the draw it had in 2.15, from its
+``salt`` alone, so a running study keeps its groups; give it a private
+``salt``.
 """
 
 from __future__ import annotations
 
 import hashlib
+import logging
+import os
+import secrets
+import threading
 from typing import Any, Dict, Optional, Tuple
+
+logger = logging.getLogger(__name__)
 
 
 #: The share of (annotator, item) pairs held out when a study has attention
@@ -73,7 +95,19 @@ def qc_floor_applies(config: Dict[str, Any]) -> bool:
 
 def announce_qc_floor(config: Dict[str, Any]) -> bool:
     """Log, once at startup, that the floor is in use: it changes a study that
-    never asked for a comparison group."""
+    never asked for a comparison group. Warn when an explicit hold-out has no
+    salt, since its draw is then computable from usernames and item ids."""
+    block = ((config or {}).get("ai_support") or {}).get("holdout") or {}
+    try:
+        explicit = float(block.get("fraction") or 0) > 0
+    except (TypeError, ValueError):
+        explicit = False
+    if (explicit and not block.get("salt")
+            and quality_control_configured(config) and experiment_settings(config) is None):
+        logger.warning(
+            "ai_support.holdout has no salt: anyone who knows the hold-out rule can "
+            "compute which items are held out, and so which held-out items are "
+            "quality-control checks; set ai_support.holdout.salt to a private value")
     if not qc_floor_applies(config):
         return False
     import logging
@@ -161,10 +195,84 @@ def _item_position(user_id: str, instance_id: str) -> int:
     return 0
 
 
+SECRET_FILE = "assist_secret"
+_secrets: Dict[str, str] = {}
+_secret_lock = threading.Lock()
+
+
+#: A secret shorter than this is not used: an empty or truncated file would
+#: give draws anyone can compute (an empty secret is the 2.15 draw).
+MIN_SECRET_CHARS = 32
+
+
+def _read_secret(path: str) -> Optional[str]:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except FileNotFoundError:
+        return None
+
+
+def study_secret(config: Dict[str, Any]) -> str:
+    """The study's private draw secret, made on first use and kept in
+    ``<task_dir>/.potato/assist_secret`` (mode 0600) so draws are the same
+    after a restart. A config with no ``task_dir`` (a script, a unit test)
+    gets one for this process only, rather than a file in the working
+    directory.
+
+    The file is written whole to a temporary name and linked into place, so
+    no reader, in this process or another worker, sees it half written. A
+    file that exists but holds less than ``MIN_SECRET_CHARS`` is refused with
+    an error rather than used."""
+    if not (config or {}).get("task_dir"):
+        with _secret_lock:
+            return _secrets.setdefault("<process>", secrets.token_hex(16))
+    folder = os.path.join(str(config["task_dir"]), ".potato")
+    path = os.path.abspath(os.path.join(folder, SECRET_FILE))
+    with _secret_lock:
+        if path in _secrets:
+            return _secrets[path]
+        value = _read_secret(path)
+        if value is None:
+            os.makedirs(folder, exist_ok=True)
+            fresh = secrets.token_hex(16)
+            temporary = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+            fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                    handle.write(fresh)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                try:
+                    os.link(temporary, path)      # atomic; fails if it exists
+                    value = fresh
+                except FileExistsError:           # another worker linked first
+                    value = _read_secret(path)
+            finally:
+                try:
+                    os.unlink(temporary)
+                except OSError:
+                    pass
+        if not value or len(value) < MIN_SECRET_CHARS:
+            raise RuntimeError(
+                f"{path} is empty or too short to be the study's assistance secret. If "
+                f"nobody has answered yet, delete it and restart; otherwise restore it "
+                f"from a backup, since a new secret moves pairs to other arms")
+        _secrets[path] = value
+        return value
+
+
+def _none_share(experiment: Dict[str, Any]) -> float:
+    total = sum(arm["weight"] for arm in experiment["arms"])
+    none = sum(arm["weight"] for arm in experiment["arms"] if arm["name"] == NONE_ARM)
+    return none / total if total else 0.0
+
+
 def assigned_arm(config: Dict[str, Any], user_id: Optional[str],
                  instance_id: Optional[str]) -> Optional[str]:
     """The arm this annotator is in for this item, or None without an
-    experiment. Quality-control items are always in ``none``."""
+    experiment. Quality-control items are always in ``none``, and with them
+    configured a floor of ordinary pairs is too (see the module notes)."""
     experiment = experiment_settings(config)
     if experiment is None or not user_id or instance_id is None:
         return None
@@ -177,14 +285,26 @@ def assigned_arm(config: Dict[str, Any], user_id: Optional[str],
         key = f"block:{_item_position(str(user_id), str(instance_id)) // experiment['block_size']}"
     else:
         key = str(instance_id)
-    draw = holdout_draw(experiment["salt"], str(user_id), key)
+    secret = study_secret(config)
+    draw = holdout_draw(experiment["salt"], str(user_id), key, secret=secret)
     total = sum(arm["weight"] for arm in experiment["arms"])
     edge = 0.0
+    name = experiment["arms"][-1]["name"]
     for arm in experiment["arms"]:
         edge += arm["weight"] / total
         if draw < edge:
-            return arm["name"]
-    return experiment["arms"][-1]["name"]
+            name = arm["name"]
+            break
+    if name != NONE_ARM and quality_control_configured(config):
+        # Within this annotator's items, the share in none is the none
+        # weight for pair units and nothing for an annotator or block drawn
+        # elsewhere; below the floor, the checks would be the only withheld
+        # items.
+        share = _none_share(experiment) if unit == "pair" else 0.0
+        if share < QC_FLOOR and holdout_draw(f"{experiment['salt']}:qc-floor", str(user_id),
+                                             str(instance_id), secret=secret) < QC_FLOOR:
+            return NONE_ARM
+    return name
 
 
 def arm_settings(config: Dict[str, Any], name: Optional[str]) -> Optional[Dict[str, Any]]:
@@ -243,10 +363,14 @@ def holdout_settings(config: Dict[str, Any]) -> Tuple[float, str]:
     return fraction, str(block.get("salt", "") or "")
 
 
-def holdout_draw(salt: str, user_id: str, instance_id: str) -> float:
-    """A deterministic number in [0, 1) for this annotator and item."""
-    digest = hashlib.blake2b(f"{salt}:{user_id}:{instance_id}".encode("utf-8"),
-                             digest_size=8).digest()
+def holdout_draw(salt: str, user_id: str, instance_id: str, secret: str = "") -> float:
+    """A deterministic number in [0, 1) for this annotator and item. Pass the
+    study's ``secret`` for any draw an annotator must not be able to compute;
+    without one the draw is the 2.15 one."""
+    text = f"{salt}:{user_id}:{instance_id}"
+    if secret:
+        text = f"{secret}:{text}"
+    digest = hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest()
     return int.from_bytes(digest, "big") / 2 ** 64
 
 
@@ -263,7 +387,10 @@ def is_held_out(config: Dict[str, Any], user_id: Optional[str],
     fraction, salt = holdout_settings(config)
     if fraction <= 0:
         return False
-    return holdout_draw(salt, str(user_id), str(instance_id)) < fraction
+    # The QC floor is new in 2.16 and draws with the secret; an explicit
+    # fraction keeps its 2.15 draw so a running study keeps its groups.
+    secret = study_secret(config) if qc_floor_applies(config) else ""
+    return holdout_draw(salt, str(user_id), str(instance_id), secret=secret) < fraction
 
 
 def is_quality_control_item(instance_id: Optional[str]) -> bool:
@@ -315,8 +442,12 @@ def strip_holdout_fields(config: Dict[str, Any], record: Any, user_id: Optional[
 EXPERIMENT_RECORD = "assist_experiment.json"
 
 
-def _experiment_fingerprint(experiment: Dict[str, Any]) -> Dict[str, Any]:
-    return {"salt": experiment["salt"], "unit": experiment["unit"],
+def _experiment_fingerprint(experiment: Dict[str, Any],
+                            config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    secret = study_secret(config or {})
+    return {"salt": experiment["salt"],
+            "secret": hashlib.sha256(secret.encode("utf-8")).hexdigest()[:12],
+            "unit": experiment["unit"],
             "block_size": experiment["block_size"],
             "arms": [[a["name"], a["weight"]] for a in experiment["arms"]]}
 
@@ -335,7 +466,7 @@ def check_experiment_record(config: Dict[str, Any], answers_exist=None) -> None:
         return
     folder = os.path.join(str(config.get("task_dir") or "."), ".potato")
     path = os.path.join(folder, EXPERIMENT_RECORD)
-    current = _experiment_fingerprint(experiment)
+    current = _experiment_fingerprint(experiment, config)
     if os.path.exists(path):
         try:
             with open(path, encoding="utf-8") as handle:
@@ -347,7 +478,8 @@ def check_experiment_record(config: Dict[str, Any], answers_exist=None) -> None:
             if check():
                 raise RuntimeError(
                     "assist_experiment changed after annotators started answering (salt, "
-                    "unit, block_size or the arms and their weights): pairs already "
+                    "unit, block_size, the arms and their weights, or the study's "
+                    f"{SECRET_FILE} file): pairs already "
                     "answered would move to other arms. Put it back as recorded in "
                     f"{path}, or start a new study. Recorded: {recorded}")
     os.makedirs(folder, exist_ok=True)

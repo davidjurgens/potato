@@ -1,7 +1,7 @@
 # Medical Imaging Data
 
-Potato can show DICOM series, NIfTI and MGZ volumes, and 2D DICOM images to
-annotators. This page covers what to do with such data before and while it
+Potato can show DICOM series, NIfTI, MGZ, NRRD, MetaImage, Analyze and MINC
+volumes, and 2D DICOM images to annotators. This page covers what to do with such data before and while it
 is on a Potato server.
 
 Potato is an annotation tool, not a medical device. Do not use it, or the
@@ -21,9 +21,11 @@ can:
 
 - Only the DICOM tags a scheme lists in `display_tags` reach the page, and
   identifying ones only when also listed in `allow_identifying_tags`.
-- Raw DICOM, NIfTI and MGZ files are not served as they are unless an
-  administrator sets `serve_raw_medical_files`; the volume routes send
-  rendered slices and voxel values.
+- Raw DICOM, NIfTI, MGZ, NRRD, MetaImage, Analyze and MINC files, and raw
+  EEG and ECG recordings (EDF/BDF, WFDB, BrainVision, EEGLAB, HL7 aECG), are
+  not served as they are unless an administrator sets
+  `serve_raw_medical_files`; the volume routes send rendered slices and voxel
+  values, and the signal routes send samples.
 - A file an item names is served only to people who have that item (the
   default `media_access: per_item`).
 - Images marked BurnedInAnnotation YES are refused. That check trusts the
@@ -53,8 +55,15 @@ It writes a de-identified copy of a directory tree:
 - **NIfTI** is copied with its free-text header fields emptied, and **MGZ**
   with only its voxels and affine. Their relative paths are kept and listed
   in the report, since a file name can hold a name too.
-- Other files (JSON sidecars, spreadsheets, notes) are not copied, and are
-  listed.
+- **NRRD, MetaImage, Analyze and MINC** files are not written: their headers
+  can hold free text (NRRD key/value pairs, MINC attributes, an Analyze
+  description) that `potato deid` does not scrub. Each is listed under
+  `refused_volume_format` with that reason. Convert them to NIfTI (with
+  `SimpleITK`, `nibabel` or 3D Slicer) and run `potato deid` on the NIfTI
+  files.
+- Other files (JSON sidecars, spreadsheets, notes, and the `.raw` data files
+  beside a NRRD or MetaImage header) are not copied, and are listed under
+  `skipped`.
 
 What it does not do:
 

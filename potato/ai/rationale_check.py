@@ -35,6 +35,11 @@ Rules:
 * It checks only against the annotator's saved answer, never a label the page
   merely sends, so it cannot be used to ask the model about labels before
   answering.
+* It reads only the explanation the annotator has saved in the text scheme,
+  never text the page merely sends: otherwise posting the item's own text as
+  the "explanation" would ask the model for the item's label. The page asks
+  again after each save, so the note follows the autosave. Each (item, saved
+  label) gets at most ``MAX_CHECKS`` model calls.
 * The first check for each (item, saved label) gets an exposure record
   (``rationale_check``) whatever it finds; when a note is shown, the record
   gains the label the explanation reads closer to and both probabilities. The
@@ -58,6 +63,9 @@ DEFAULTS = {"enabled": False, "pairs": [], "model_threshold": 0.8, "label_thresh
 #: Shortest gap between two checks for one annotator, in seconds. The page
 #: debounces at about 600 ms; this only stops a script asking in a loop.
 MIN_INTERVAL = 0.25
+#: Model calls per (item, saved label); an annotator revising an explanation
+#: needs a few, not hundreds.
+MAX_CHECKS = 12
 MAX_CHARS = 4000
 MESSAGE = "Your explanation reads closer to {label}."
 
@@ -145,6 +153,66 @@ def _throttled(user_id: str) -> bool:
     return False
 
 
+def saved_text(user_state, instance_id: str, text_scheme: str) -> Optional[str]:
+    """The explanation saved in ``text_scheme`` for the item, stripped; None
+    when there is none."""
+    try:
+        labels = user_state.get_label_annotations(instance_id) or {}
+    except Exception:  # noqa: BLE001
+        return None
+    for label, value in labels.items():
+        if getattr(label, "get_schema", lambda: None)() == text_scheme and isinstance(value, str):
+            if value.strip():
+                return value.strip()
+    return None
+
+
+#: An explanation made mostly of runs of ``COPY_NGRAM`` words taken from the
+#: item (``COPY_SHARE`` of its words), or one that reproduces
+#: ``ITEM_SHARE`` of the item, is the item rather than an explanation: the
+#: model would be labelling the item. Quoting a phrase stays under both.
+#: Paraphrase gets past this; the per-label cap bounds what that can learn.
+COPY_NGRAM = 6
+COPY_SHARE = 0.75
+ITEM_SHARE = 0.5
+
+
+def _words(text: str) -> List[str]:
+    import re
+    return re.findall(r"\w+", (text or "").lower())
+
+
+def copies_item(rationale: str, item_text: Optional[str]) -> bool:
+    """Whether most of the explanation's words lie in runs copied from the item."""
+    words, source = _words(rationale), _words(item_text or "")
+    n = COPY_NGRAM
+    if len(words) < n or len(source) < n:
+        return False
+    grams = {tuple(source[i:i + n]) for i in range(len(source) - n + 1)}
+    mine = {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
+    covered = [False] * len(words)
+    for i in range(len(words) - n + 1):
+        if tuple(words[i:i + n]) in grams:
+            for j in range(i, i + n):
+                covered[j] = True
+    reproduced = [False] * len(source)
+    for i in range(len(source) - n + 1):
+        if tuple(source[i:i + n]) in mine:
+            for j in range(i, i + n):
+                reproduced[j] = True
+    return (sum(covered) / len(words) >= COPY_SHARE
+            or sum(reproduced) / len(source) >= ITEM_SHARE)
+
+
+def _item_text(instance_id: str) -> Optional[str]:
+    try:
+        from potato.item_state_management import get_item_state_manager
+        item = get_item_state_manager().get_item(str(instance_id))
+        return item.get_text() if item is not None else None
+    except Exception:  # noqa: BLE001 - no item store (tests, CLI)
+        return None
+
+
 def contradiction(probabilities: Dict[str, float], label: str, model_threshold: float,
                   label_threshold: float) -> Optional[Tuple[str, float, float]]:
     """(closer label, its p, the chosen label's p) when the explanation
@@ -194,6 +262,14 @@ def check(config: Dict[str, Any], user_state, user_id: str, instance_id: str,
     scheme = assist.scheme(pair["label"]) if hasattr(assist, "scheme") else None
     if scheme is None or saved_answer(user_state, instance_id, scheme) != label:
         return {"note": False, "reason": "label not saved"}
+    if saved_text(user_state, instance_id, text_scheme) != text:
+        return {"note": False, "reason": "explanation not saved"}
+    if copies_item(text, _item_text(instance_id)):
+        return {"note": False, "reason": "explanation copies the item"}
+    record = next((r for r in exposures(user_state, instance_id, "rationale_check")
+                   if r.get("label") == label), None)
+    if record is not None and int(record.get("checks", 0)) >= MAX_CHECKS:
+        return {"note": False, "reason": "check limit"}
     if _throttled(str(user_id)):
         return {"note": False, "reason": "throttled"}
     try:
@@ -205,18 +281,17 @@ def check(config: Dict[str, Any], user_state, user_id: str, instance_id: str,
     hit = contradiction(probabilities, label, float(s["model_threshold"]),
                         float(s["label_threshold"]))
     # One record per (item, saved label), written at the first check whatever
-    # it finds, and marked when a note is first shown for that label.
-    record = next((r for r in exposures(user_state, instance_id, "rationale_check")
-                   if r.get("label") == label), None)
-    changed = False
+    # it finds, and marked when a note is first shown for that label. It
+    # counts the checks, which the cap above reads.
     if record is None:
         record = log_exposure(user_state, instance_id, pair["label"], "rationale_check",
                               "after_answer", shown=[],
                               arm=assigned_arm(config, user_id, instance_id),
                               model=assist.model_version, calibration=assist.calibration_hash,
                               scheme=pair["label"], text_scheme=text_scheme, label=label,
-                              noted=False, rationale_chars=len(text))
-        changed = True
+                              noted=False, rationale_chars=len(text), checks=0)
+    record["checks"] = int(record.get("checks", 0)) + 1
+    changed = True
     if hit is None:
         return {"note": False, "reason": "agrees", "record": changed}
     closer, p_closer, p_label = hit

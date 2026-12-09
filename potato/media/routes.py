@@ -656,6 +656,9 @@ def _open_volume(filepath):
             return None, (jsonify({"error": _public_error(exc)}), 502)
         except VolumeError as exc:
             return None, (jsonify({"error": _public_error(exc)}), 415)
+        except Exception:
+            logger.exception("volume %s could not be read", filepath)
+            return None, (jsonify({"error": "the series could not be read"}), 415)
     _media_dir, resolved = _resolve_media_path(_config(), filepath)
     if resolved is None:
         return None, (jsonify({"error": "forbidden"}), 403)
@@ -665,6 +668,11 @@ def _open_volume(filepath):
         return load_volume(resolved), None
     except VolumeError as exc:
         return None, (jsonify({"error": _public_error(exc)}), 415)
+    except Exception:
+        # The readers turn what they expect into a VolumeError; anything else
+        # is still the file's problem, not a reason for a bare 500.
+        logger.exception("volume %s could not be read", filepath)
+        return None, (jsonify({"error": f"{Path(filepath).name} could not be read"}), 415)
 
 
 def volume(filepath: str):
@@ -839,12 +847,18 @@ def volume_interpolate():
 
 def volume_prefill():
     """
-    ``GET /media/volume-tools/prefill?volume=&schema=`` with ``rtstruct=`` or
-    ``labelmap=`` -- starting masks for an item.
+    ``GET /media/volume-tools/prefill?volume=&schema=`` with ``rtstruct=``,
+    ``seg=`` or ``labelmap=`` -- starting masks for an item.
 
     - ``rtstruct``: an RTSTRUCT's ROIs, matched to the schema's labels by name
       (case-insensitive). ROIs with no matching label are listed in
-      ``unmatched``.
+      ``unmatched``. A DICOM SEG named here is read as ``seg`` is, so an
+      item's ``prefill_rtstruct_field`` can name either.
+    - ``seg``: a DICOM SEG's segments, matched to labels by SegmentLabel
+      (case-insensitive), or by SegmentNumber against a label's ``value`` for
+      a segment with no name of its own. Unmatched segments are listed in
+      ``unmatched``. A SEG made on another series, or on a volume that is not
+      a DICOM series, is refused with the reason (422).
     - ``labelmap``: an integer label volume (NIfTI or MGZ) on the image's
       grid, each label read from its ``value``. Values no label has are listed
       in ``unmatched``. A label map on another grid is refused with the
@@ -893,16 +907,32 @@ def volume_prefill():
         return jsonify({"masks": {label: masks_from_volume(mask)
                                   for label, mask in found.items() if mask.any()},
                         "unmatched": [str(v) for v in unmatched]})
-    _media_dir, rt_path = _resolve_media_path(_config(), request.args.get("rtstruct", ""))
+    seg_arg = request.args.get("seg", "")
+    _media_dir, rt_path = _resolve_media_path(_config(),
+                                              seg_arg or request.args.get("rtstruct", ""))
     if rt_path is None:
         return jsonify({"error": "forbidden"}), 403
     if not os.path.isfile(rt_path):
-        return jsonify({"error": "RTSTRUCT not found"}), 404
+        return jsonify({"error": f"{'SEG' if seg_arg else 'RTSTRUCT'} not found"}), 404
     labels = {}
     for item in scheme.get("labels") or []:
         name = item if isinstance(item, str) else (item or {}).get("name")
         if name:
             labels[str(name).lower()] = str(name)
+    if seg_arg or _dicom_modality(rt_path) == "SEG":
+        from potato.media.volume_masks import match_segments, seg_masks
+        from potato.server_utils.schemas.volume_annotation import label_values
+        try:
+            segments = seg_masks(rt_path, vol)
+        except ValueError as exc:
+            return jsonify({"error": _public_error(exc)}), 422
+        except Exception as exc:
+            logger.warning("DICOM SEG %s could not be read: %s", rt_path, exc)
+            return jsonify({"error": "the DICOM SEG could not be read"}), 415
+        found, unmatched = match_segments(segments, list(labels.values()), label_values(scheme))
+        return jsonify({"masks": {label: masks_from_volume(mask)
+                                  for label, mask in found.items() if mask.any()},
+                        "unmatched": unmatched})
     try:
         rois = rtstruct_masks(rt_path, vol)
     except Exception as exc:
@@ -916,6 +946,16 @@ def volume_prefill():
         elif mask.any():
             masks[label] = masks_from_volume(mask)
     return jsonify({"masks": masks, "unmatched": unmatched})
+
+
+def _dicom_modality(path: str) -> str:
+    """A DICOM file's Modality ("SEG", "RTSTRUCT"), or "" when it has none."""
+    try:
+        import pydicom
+        return str(getattr(pydicom.dcmread(path, stop_before_pixels=True,
+                                            specific_tags=["Modality"]), "Modality", "") or "")
+    except Exception:
+        return ""
 
 
 def _signed_in_volume():

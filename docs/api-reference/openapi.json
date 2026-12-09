@@ -13139,7 +13139,7 @@
             "description": "Authentication required"
           }
         },
-        "summary": "``GET /media/volume-tools/prefill?volume=&schema=`` with ``rtstruct=`` or",
+        "summary": "``GET /media/volume-tools/prefill?volume=&schema=`` with ``rtstruct=``,",
         "tags": [
           "core"
         ],

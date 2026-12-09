@@ -66,6 +66,14 @@ and checked before anything is written.
 its voxels and affine (its footer can hold the commands that made it); its
 relative path is kept and listed, since a file name can hold a name too.
 
+**NRRD, MetaImage, Analyze 7.5 and MINC** files (``.nrrd``, ``.nhdr``,
+``.mha``, ``.mhd``, ``.hdr``, ``.img``, ``.mnc``) are not written: their headers
+hold free text this tool does not scrub (NRRD key/value pairs, MINC
+attributes, an Analyze description). Each is listed under
+``refused_volume_format`` with the reason; convert them to NIfTI first and
+run this again. Data files beside a NRRD or MetaImage header (``.raw``,
+``.zraw``) are listed under ``skipped``, as other files are.
+
 ``--scan-text`` reads every free-text value (the ones ``check_text`` lists)
 with Presidio's text analyzer. A value with a finding scoring at least
 ``--text-min-score`` (default 0.5) is emptied in the written file and listed
@@ -334,6 +342,13 @@ def _clean_nifti(source: Path, target: Path) -> None:
 
 
 _NIFTI_SUFFIXES = (".nii.gz", ".nii", ".mgz", ".mgh")
+
+#: Volume formats Potato reads whose headers can carry free text that this
+#: tool does not scrub: refused, never copied.
+_UNSCRUBBED_VOLUME_SUFFIXES = (".nrrd", ".nhdr", ".mha", ".mhd", ".hdr", ".hdr.gz", ".img",
+                               ".img.gz", ".mnc")
+_UNSCRUBBED_REASON = ("its header can hold free text (patient details) that potato deid does "
+                      "not scrub; convert it to NIfTI and run potato deid on that")
 
 
 def _nifti_suffix(path: Path) -> str:
@@ -802,6 +817,7 @@ def deidentify_tree(source: str, output: str, *, salt: Optional[str] = None,
     tool.assign_pseudonyms([str(getattr(h, "PatientID", "") or "") for h in headers.values()])
     report: Dict[str, Any] = {"written": 0, "refused_burned_in": [], "check_pixels": [],
                               "nifti_paths_kept": [], "skipped": [], "check_text": [],
+                              "refused_volume_format": [],
                               "method": "identifying and private attributes removed, UIDs "
                                         "replaced; not a validated PS3.15 implementation",
                               "keep_dates": keep_dates, "ocr": {"ran": False},
@@ -898,6 +914,9 @@ def deidentify_tree(source: str, output: str, *, salt: Optional[str] = None,
                     report["deface_not_matched"].append(str(relative))
             report["nifti_paths_kept"].append(str(relative))
             report["written"] += 1
+        elif str(path).lower().endswith(_UNSCRUBBED_VOLUME_SUFFIXES):
+            report["refused_volume_format"].append({"file": str(relative),
+                                                    "reason": _UNSCRUBBED_REASON})
         else:
             report["skipped"].append(str(relative))
     if key:
@@ -1015,6 +1034,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     if report["check_text"]:
         print(f"Read {len(report['check_text'])} free-text value(s) for names before release "
               f"(check_text in the report).")
+    if report["refused_volume_format"]:
+        print(f"Not written, NRRD/MetaImage/Analyze/MINC headers are not scrubbed: "
+              f"{len(report['refused_volume_format'])} (refused_volume_format; convert them "
+              f"to NIfTI first)")
     if report["skipped"]:
         print(f"Not copied (not DICOM or NIfTI): {len(report['skipped'])}")
     if not args.report:

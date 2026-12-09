@@ -978,7 +978,7 @@ Most of the tools below are very good at what they were built for, and several b
 | Crowdsourcing (Prolific, Connect, SONA and six more) | Yes | - | - | - | - | - | - | - |
 | Keyboard shortcuts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | YAML configuration (no code) | Yes | XML templates | - | Python | Java config | Config files | GUI | - |
-| Export formats | 78 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
+| Export formats | 81 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
 | COCO import (incl. RLE masks) | Yes | - | Yes | - | - | - | - | - |
 
 \* Experimental.
@@ -1064,7 +1064,7 @@ Load data from 10 source types: local files, URLs, Google Drive, Dropbox, Amazon
 
 ### Export Format Coverage
 
-Export annotations in 78 formats and import from 41 (16 computer-vision formats, 6 text formats, and 19 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, and QuPath GeoJSON and ASAP XML whole-slide regions. Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals and BIDS events, ontology terms. Study outputs: adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
+Export annotations in 81 formats and import from 41 (16 computer-vision formats, 6 text formats, and 19 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, and QuPath GeoJSON and ASAP XML whole-slide regions. Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals, BIDS events, EDF+ annotation files and WFDB annotation files, ontology terms. Study outputs: adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
 
 **Darwin is bidirectional**, which matters if you are leaving a platform rather than joining one: an import-only path lets you take work out once but never hand it back. See the [format matrix](data-export/format_matrix.md), which is generated from the registries and tested against them, so it cannot drift from what the code actually supports.
 
@@ -1162,7 +1162,7 @@ doccano is a lightweight open-source text annotation tool supporting text classi
 
 ### Image and Video Annotation
 
-Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 16 CV formats and exports 78 formats of all kinds, so you can bring existing work in and take it back out.
+Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 16 CV formats and exports 81 formats of all kinds, so you can bring existing work in and take it back out.
 
 **vs. CVAT.** CVAT is the reference open-source CV tool and remains the better choice for high-volume, CV-only pipelines: deeper task/job management, a larger format ecosystem through Datumaro, and a very large community. Choose Potato when the CV work sits alongside text, audio, or evaluation tasks, or when you need agreement statistics between annotators rather than accuracy against a ground-truth job.
 
@@ -1385,7 +1385,7 @@ AWS-integrated annotation with built-in active learning and workforce management
 |-----------------|:---:|
 | Annotation schemas | 86 |
 | Display types | 32 |
-| Export formats | 78 |
+| Export formats | 81 |
 | Import formats (16 CV, 6 text, 19 whole-project) | 41 |
 | AI/LLM endpoint types | 15 |
 | Data source types | 10 |
@@ -3428,7 +3428,7 @@ participant and exported with the rest.
 | Writing process | `keystroke_logging` | Content-blind keystroke timing on free-text fields |
 | Prolific URL variables, completion redirect | `login.type: url_direct` (or `prolific`) and `completion_code` | Completion and screen-out codes; `login.type: prolific` adds API monitoring |
 | SONA | `crowdsourcing.sona` | Automatic credit |
-| `jsPsych.data.get().csv()` | `python -m potato.export` | 78 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
+| `jsPsych.data.get().csv()` | `python -m potato.export` | 81 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
 | JATOS, Pavlovia, Cognition.run | `potato deploy`, Hugging Face Spaces | Potato is the server |
 | `simulation` mode | `python -m potato.simulator` | Simulated annotators against a running server |
 
@@ -6278,6 +6278,10 @@ or a CSS `url()`, URL-encoded or HTML-escaped or not. A file that no
 reference resolves to but whose name appears in an item's text goes to that
 item's holders too. New items are matched from the next request on; a reference added by editing an existing item is picked up within
 five minutes.
+
+Files and folders whose names start with a dot are never served from the
+media directory, whatever `media_access` says, so a `media_directory: .`
+does not hand out `.potato/` or `.git/`.
 
 `signed_in` drops the per-item check and serves any file to any signed-in
 account. Use it only if a feature of yours shows people items outside their
@@ -23421,8 +23425,9 @@ pixels leave the server: no header tag reaches the browser. A file marked
 BurnedInAnnotation YES is refused, since ultrasound and secondary captures
 often carry the patient's name in the pixels. The check trusts the tag, which
 is often absent on such images; see [Clinical and Pathology
-Formats](../science/clinical_formats.md) for what that leaves to the data owner. JPEG-compressed DICOM needs
-`pip install pylibjpeg pylibjpeg-libjpeg`.
+Formats](../science/clinical_formats.md) for what that leaves to the data owner. Compressed DICOM
+(JPEG, JPEG Lossless, JPEG-LS, JPEG 2000, RLE) needs GDCM, which
+`pip install 'potato-annotation[volumes]'` installs.
 
 Others are handled by their own viewers rather than by this ingest path:
 whole-slide images (SVS, NDPI and other openslide formats) open in
@@ -23687,10 +23692,10 @@ Segmenting CT and MR volumes: a DICOM series or a NIfTI file is shown in three
 linked views (axial, coronal, sagittal), and annotators paint label masks
 (with the brush, or by closing a polygon), draw boxes on slices, and fill the
 slices between painted ones by interpolation. Masks export as a NIfTI label
-volume, a BIDS `_dseg` derivative or a DICOM SEG. An RTSTRUCT, or an integer
-label map from an automated segmentation (FreeSurfer, TotalSegmentator,
-nnU-Net), can provide the starting masks, so annotators correct a model's
-output instead of painting from nothing.
+volume, a BIDS `_dseg` derivative, a DICOM SEG or an RTSTRUCT. An RTSTRUCT, a
+DICOM SEG, or an integer label map from an automated segmentation
+(FreeSurfer, TotalSegmentator, nnU-Net) can provide the starting masks, so
+annotators correct a model's output instead of painting from nothing.
 
 Potato is an annotation tool, not a medical device: do not use it, or the
 labels it shows, for diagnosis or treatment.
@@ -23714,11 +23719,14 @@ annotation_schemes:
 ```
 
 `volume` is relative to `media_directory`: a directory holding one DICOM
-series, a `.nii` / `.nii.gz` file, or a FreeSurfer `.mgz` / `.mgh` file. It
-needs the `volumes` extra:
+series, or a volume file: NIfTI (`.nii`, `.nii.gz`), FreeSurfer (`.mgz`,
+`.mgh`), NRRD (`.nrrd`, `.nhdr`), MetaImage (`.mha`, `.mhd`), Analyze 7.5
+(`.hdr` with its `.img`) or MINC (`.mnc`). See [Inputs](#inputs) for what
+each reader takes. It needs the `volumes` extra:
 
 ```bash
-pip install 'potato-annotation[volumes]'     # pydicom, nibabel, highdicom
+pip install 'potato-annotation[volumes]'
+# pydicom, nibabel, highdicom, python-gdcm (compressed DICOM), h5py (MINC 2)
 ```
 
 Runnable example, with a generated CT phantom as both a DICOM series and
@@ -23749,7 +23757,7 @@ NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 | `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, a built-in CT preset (Soft tissue, Lung, Bone, Brain), `Auto`, or a percentile preset (`Narrow (5-95%)`, `Wide (0.5-99.5%)`) |
 | `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so fixed CT presets for NIfTI data come from here |
 | `brush_size` | `2` | Starting brush radius, in voxels of the finest axis; a positive number |
-| `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
+| `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT, or a DICOM SEG, whose ROIs or segments become the starting masks |
 | `prefill_model` | none | `{server, model}`: start items that name no RTSTRUCT or label map from a MONAI Label model (see [Starting from a model](#starting-from-a-model-monai-label)) |
 | `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
 | `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
@@ -23794,8 +23802,10 @@ shown only if it is also listed in `allow_identifying_tags`. The server
 enforces this per schema, so a request cannot ask for other tags.
 
 The raw files are not served: `/media/` refuses DICOM files (recognised by
-content, with or without a `.dcm` suffix) and NIfTI files, signed in or not,
-so the header cannot be downloaded around the filter. Set
+content, with or without a `.dcm` suffix), NIfTI, MGZ, NRRD, MetaImage,
+Analyze and MINC files, and the clinical recordings listed in [Clinical and
+Pathology Formats](../science/clinical_formats.md), signed in or not, so a
+header cannot be downloaded around the filter. Set
 `serve_raw_medical_files: true` at the top level of the config to allow
 downloads. Like every other file under `/media/`, the raw files are then
 served without sign-in, to anyone who has the URL, so turn it on only for
@@ -23814,8 +23824,8 @@ Three things the filter cannot cover:
 - **The files on disk** stay as uploaded. De-identify them before upload
   when the people running the server must not have identifying data either.
 
-A DICOM SEG export copies the patient and study modules from the source
-images, as DICOM requires; a NIfTI export carries none.
+A DICOM SEG or RTSTRUCT export copies the patient and study modules from
+the source images, as DICOM requires; a NIfTI export carries none.
 
 ## Using it
 
@@ -24102,11 +24112,42 @@ views counts the nodes and trees.
   or duplicated slices; slices with different orientations (a localizer left
   in the series); a gantry tilt over 0.5°, which `dcm2niix` resamples away;
   and `BurnedInAnnotation` YES. A DICOM SEG exported from a multi-frame
-  source refers to that file's frames in the file's own order.
+  source refers to that file's frames in the file's own order. Compressed
+  series (JPEG, JPEG Lossless, JPEG-LS, JPEG 2000, RLE) are decoded by GDCM,
+  which the `volumes` extra installs. A series whose compression no installed
+  decoder reads is refused with its transfer syntax and the install command.
 - **NIfTI**: `.nii` and `.nii.gz`, 3D or 4D (see [4D volumes](#4d-volumes);
   a 4D file with one volume is read as 3D).
 - **MGZ / MGH**: FreeSurfer's formats (`T1.mgz`, `aseg.mgz`). Only the voxels
   and the affine are read.
+- **NRRD**: a `.nrrd` file, or a `.nhdr` header with its data file beside it
+  (in the same directory or below it). Raw, gzip, bzip2 and ASCII encodings;
+  `space` RAS, LAS or LPS (a file that names no space is taken as LPS, as ITK
+  and 3D Slicer take it), `space directions` and `space origin`, or
+  `spacings` alone. A fourth axis with no direction (`none`) becomes the
+  frames of a [4D volume](#4d-volumes). Data split over several files is
+  refused. Key/value pairs and comments are not read.
+- **MetaImage**: a `.mha` file, or a `.mhd` header with its data file beside
+  it, raw or zlib-compressed (`CompressedData = True`). Positions are LPS, as
+  ITK writes them; `TransformMatrix`, `ElementSpacing` and `Offset` give the
+  geometry. Colour and vector images (`ElementNumberOfChannels` above 1) are
+  refused.
+- **Analyze 7.5**: the `.hdr` (or `.img`) of a header and data pair, read by
+  nibabel, which also reads SPM's origin field. Analyze has no orientation field, so its x
+  axis is taken as running right to left (radiological), as nibabel and SPM
+  take it. A NIfTI pair (`.hdr`/`.img` with the NIfTI magic) is read as NIfTI.
+- **MINC**: MINC 1 (NetCDF) and MINC 2 (HDF5, which needs `h5py`), read by
+  nibabel, with world coordinates as MINC defines them (RAS). A 4D file's
+  time dimension becomes its frames. ITK and SimpleITK write MINC positions
+  without converting from their own LPS coordinates by default, so a MINC
+  file from them shows flipped left to right and front to back; save the
+  volume as NIfTI or NRRD from ITK instead.
+
+Every volume file is read into the same geometry as NIfTI: canonical RAS
+orientation with the file's own affine. Masks, millimetre readouts, rulers
+and exports therefore line up whichever format a volume arrived in, and a
+`volume_nifti` export of a NRRD, MetaImage, Analyze or MINC volume is a
+NIfTI label volume in that file's voxel order and affine.
 - **Label maps** (`prefill_labelmap_field`): an integer volume (NIfTI or MGZ)
   on exactly the image's grid: same shape, and an affine within 0.001 mm.
   Each label's mask is the voxels holding its `value`; values no label has
@@ -24117,15 +24158,30 @@ views counts the nodes and trees.
   native scan first (`mri_vol2vol --regheader --interp nearest`, or
   `antsApplyTransforms -n NearestNeighbor`). As with an RTSTRUCT, pressing
   Next without editing saves the label map as the annotator's answer.
-- **RTSTRUCT**: closed planar contours on axial slices of the series. ROIs
-  are matched to labels by name (case-insensitive); unmatched ROIs are
-  listed in the status line. Contours on planes that do not fall on a slice
+- **RTSTRUCT**: closed planar contours on the series' slices (axial, or the
+  coronal or sagittal planes of a series acquired that way). ROIs are matched
+  to labels by name (case-insensitive); unmatched ROIs are listed in the
+  status line. A contour inside another on the same slice is a hole (the
+  even-odd rule planning systems use). A voxel is filled when its centre is
+  inside a contour or on it. Contours on planes that do not fall on a slice
   are skipped with a warning in the server log. The prefilled masks are
   shown at once and saved with the annotator's first save. Opening an item
   saves nothing, but pressing Next is a save: an annotator who moves on
   without editing accepts the starting contours as their answer, and they are
   stored and exported as that annotator's masks. To measure how much
   annotators change the contours, compare each export with the RTSTRUCT.
+- **DICOM SEG**: named in `prefill_rtstruct_field` as an RTSTRUCT would be
+  (Potato tells the two apart by the file's Modality). Segments are matched
+  to labels by `SegmentLabel` (case-insensitive). A segment with no label of
+  its own, or a generic one such as `Segment 3`, is matched by its
+  `SegmentNumber` against a label's `value`; a named segment that names no
+  label is listed as unmatched rather than matched by number. A FRACTIONAL
+  segment is taken where its value is at least 0.5. The SEG must reference
+  the item's DICOM series (its SeriesInstanceUID and frame of reference) and
+  have the series' rows and columns; a SEG made on another series, or an
+  item whose volume is not a DICOM series, is refused with the reason, and
+  nothing is resampled. The page's status line calls the source an RTSTRUCT
+  either way. Saving works as for an RTSTRUCT.
 
 ### Series on a DICOMweb server
 
@@ -24377,6 +24433,7 @@ starting with 0s.
 python -m potato.export -c config.yaml -f volume_nifti -o out/
 python -m potato.export -c config.yaml -f dicom_seg -o out/
 python -m potato.export -c config.yaml -f dicom_sr -o out/
+python -m potato.export -c config.yaml -f dicom_rtstruct -o out/
 python -m potato.export -c config.yaml -f swc -o out/
 ```
 
@@ -24410,6 +24467,16 @@ python -m potato.export -c config.yaml -f swc -o out/
 - `dicom_sr`: the same SEG plus `<item>__<schema>__sr.dcm`, a TID 1500
   measurement report with each segment's volume in mm³ and the annotator as
   observer.
+- `dicom_rtstruct`: per annotator, `<item>__<schema>__rtstruct.dcm`, an RT
+  Structure Set with one ROI per label that has voxels, in the label's colour,
+  referencing the source series. DICOM sources only. Each slice's mask is
+  written as closed contours on the series' own image planes, through the
+  centres of its edge voxels: one around each region and one around each
+  hole. Potato's RTSTRUCT prefill reads masks made of painted regions back
+  voxel for voxel. A mask of scattered single voxels that touch only at their
+  corners can trace contours that cross themselves; it comes back with a Dice
+  of 0.9 or more. The annotator's user id is written in
+  `StructureSetDescription`.
 
 - `swc`: per annotator, `<item>__<schema>.swc` for each item with a traced
   skeleton. Each node is one `n T x y z R P` line, every parent before its
@@ -24447,8 +24514,11 @@ that reader's answer; anything else as the adjudicator's. The `volume_nifti`
 export writes decisions under `adjudicated/`, and `bids_dseg` as
 `desc-adjudicated` beside the raters' images.
 
-Baseline and follow-up scans of one patient are not shown side by side: they
-are rarely on one grid, and registering them is outside Potato.
+A baseline scan can be shown below a follow-up with `compare` (see
+[Comparing with an earlier scan](#comparing-with-an-earlier-scan)). Potato
+does not register the two scans itself: the comparison follows the
+crosshair through scanner coordinates, or through a registration the item
+supplies.
 
 ## Agreement
 
@@ -26771,12 +26841,16 @@ reader:
 | `.edf` | EDF, EDF+ (continuous and discontinuous) | built in, memory-mapped | nothing |
 | `.bdf` | BioSemi BDF, BDF+ (24-bit) | built in, memory-mapped | nothing |
 | `.hea` | WFDB record (header plus its `.dat` files) | `wfdb` library, read a window at a time | `signals` extra |
+| `.vhdr` | BrainVision (header, `.vmrk` markers, binary data file) | built in, memory-mapped | nothing |
+| `.set` | EEGLAB dataset, samples inline or in a `.fdt` file | SciPy (MATLAB v5/v7); h5py (MATLAB v7.3) | nothing; `signals` extra for v7.3 |
+| `.xml` | HL7 annotated ECG (aECG) | built in (defusedxml) | nothing |
+| `.dcm` | DICOM waveform (12-lead ECG, general ECG, other waveform objects) | pydicom | `signals` extra |
 | `.csv`, `.tsv` | time column plus one column per channel | pandas, loaded whole | nothing |
 | `.parquet`, `.pq` | the same, as Parquet | pyarrow, loaded whole | `signals` extra |
 | `.json` | the inline object below, in a file | built in | nothing |
 
 ```bash
-pip install 'potato-annotation[signals]'    # wfdb and pyarrow
+pip install 'potato-annotation[signals]'    # wfdb, pyarrow, pydicom, h5py
 ```
 
 ### Inline JSON (small signals)
@@ -26799,7 +26873,7 @@ pip install 'potato-annotation[signals]'    # wfdb and pyarrow
 | `sampling_rate` | samples per second, for every channel without its own |
 | `t0` | time of the first sample (default 0), top level or per channel |
 | `time` | instead of a rate: one time per sample (irregular series such as light curves), top level or per channel |
-| `start_time` | ISO 8601 wall-clock time of t = 0, used by `time_format: clock` |
+| `start_time` | ISO 8601 wall-clock time of t = 0. Only its time of day reaches the page, and only for `time_format: clock` |
 | `channels` | `[{name, unit, data, sampling_rate?, time?, t0?}]`; `null` in `data` is a missing sample |
 | `annotations` | pre-annotations in the stored shape (below) |
 
@@ -26811,6 +26885,20 @@ Times are seconds from the start of the recording for EDF, BDF, WFDB and
 inline data with a `sampling_rate`. For CSV and Parquet they are the values of
 the time column as written (seconds, days, MJD); a date-time column becomes
 seconds since its first row. Stored labels use the same time base.
+
+### Recording dates and patient fields
+
+The page gets times relative to the start of the recording. The recording's
+date stays on the server, and so do the identification fields signal files
+carry: the EDF patient and recording fields, WFDB header comments, the
+BrainVision `[Comment]` section, EEGLAB subject, group, session and set name,
+aECG subject demographics, and DICOM patient, study and institution
+attributes. The readers do not pass these on, and the parsed EDF header does
+not keep them.
+
+`time_format: clock` needs the time of day of the first sample, so with that
+setting the page gets the time of day on 1 January 1970, not the date, and
+the axis shows times such as 22:14:05.
 
 ## Format notes
 
@@ -26838,6 +26926,56 @@ become point events labelled with their symbol (`N`, `V`, ...), and rhythm
 annotations (`+` with an aux note such as `(AFIB`) become intervals labelled
 `AFIB`, running to the next rhythm change.
 
+**WFDB annotations written by Potato.** A `(` and `)` pair with the same aux
+note is read as an interval with that label, and a comment annotation (`"`)
+as a point event labelled with its text. An aux note ending `@@<channel>`
+puts the annotation on that channel. The `wfdb_atr` export writes files in
+this form.
+
+**BrainVision.** Name the recording by its `.vhdr` file. The data and marker
+files it lists must be in the same directory; a header naming a file
+anywhere else is refused. Binary data in `INT_16`, `UINT_16`, `INT_32` or
+`IEEE_FLOAT_32`, little- or big-endian, multiplexed or vectorized, is read;
+each channel's resolution scales its values and its unit is kept (µV when
+the header gives none). ASCII data files are not read: export binary from
+BrainVision Analyzer instead. Each marker becomes a pre-annotation, labelled
+with its description (`S  1`, `eyes closed`) or, when that is empty, its type.
+A marker longer than one sample is an interval, a shorter one a point event,
+and a marker on one channel keeps that channel. `New Segment` markers are not
+labels.
+
+**EEGLAB.** Name the dataset by its `.set` file. The samples may be inside it
+or in a `.fdt` file beside it (a `.fdt` named anywhere else is refused).
+MATLAB v7.3 files are HDF5 and need h5py from the `signals` extra. Channel
+names come from `chanlocs`; EEGLAB stores no unit, so the unit is µV. An
+epoched dataset is drawn one epoch after another, with a warning saying how
+many epochs of what length. Each event becomes a pre-annotation labelled
+with its `type`: an interval when its `duration` is more than one sample, a
+point event otherwise. `boundary` events stay point events, because their
+duration counts samples that were removed from the data.
+
+**HL7 aECG.** The first rhythm series is read; a representative beat is not
+drawn. Each lead is named by its code without the `MDC_ECG_LEAD_` prefix
+(`I`, `II`, `V1`), and its values are `origin + scale × digit` in the
+scale's unit. Annotations with a time span become pre-annotations labelled
+with their coded value (`MDC_ECG_WAVC_PWAVE`, `MDC_ECG_BEAT_NORMAL`), or
+their code when they have no value; a span on one lead keeps that lead.
+Measurements with no time span, such as the QT interval, are skipped.
+`preannotation_labels` renames the codes. The file is parsed with DTDs and
+entities refused.
+
+**DICOM waveforms.** Any DICOM file with a Waveform Sequence is read: 12-lead
+ECG, general ECG, ambulatory ECG, hemodynamic and cardiac electrophysiology
+objects. Each multiplex group's channels are drawn at that group's sampling
+frequency, named by the channel source's code meaning (`Lead I`), with
+values corrected by channel sensitivity, correction factor and baseline, in
+the sensitivity's units. A median or representative beat group is skipped,
+with a warning, because it is a single averaged beat on its own time base.
+Waveform annotations that point at samples or times become pre-annotations:
+segments are intervals, points are events.
+
+**SCP-ECG** files are not read; convert them to DICOM waveform or aECG first.
+
 **CSV and Parquet.** The time column is `time_column`, else the first column
 named `time`, `t`, `timestamp`, `seconds`, `sec`, `time_s`, `datetime`, `mjd`
 or `jd`, else the first column. Every other numeric column is a channel; a unit
@@ -26847,9 +26985,12 @@ sampled; otherwise each sample keeps its own time. Rows must be in time order.
 These files are loaded whole, so they are limited to 256 MB; convert larger
 ones to EDF.
 
-**BIDS events.** A `*_events.tsv` named by `preannotation_field` is read as
-pre-annotations: the label is `trial_type`, else `value`, else `event`;
-duration 0 or `n/a` makes a point event; a `channel` column names the channel.
+**EDF+ annotation files and BIDS events.** `preannotation_field` may name a
+BIDS `*_events.tsv` file or an EDF+ file whose annotations are read (such as
+one from the `edf_annotations` export). In a BIDS file the label is
+`trial_type`, else `value`, else `event`; duration 0 or `n/a` makes a point
+event; a `channel` column names the channel. In an EDF+ file, text ending
+`@@<channel>` names the channel.
 
 ## Display options (`type: time_series`)
 
@@ -26863,7 +27004,7 @@ duration 0 or `n/a` makes a point event; a `channel` column names the channel.
 | `amplitude` | `recording` | lane scaling: `recording` uses each channel's range over the whole file (0.5th to 99.5th percentile of block extremes), so amplitudes compare across windows; `window` rescales to what is on screen. A channel's `range` overrides both |
 | `lane_height` | `56` | pixels per lane in the stacked layout |
 | `height` | from the lanes | plot height in pixels (80 to 4000). Without it, `max(160, min(1400, lanes × lane_height + 48))`, where `lanes` is the number of channels shown in the `stacked` layout and 1 in `overlay` |
-| `time_format` | `auto` | `elapsed` (h:mm:ss), `clock` (wall time from `start_time`), `number`; `auto` is `elapsed` for seconds, else `number` |
+| `time_format` | `auto` | `elapsed` (h:mm:ss), `clock` (time of day from the recording's start time; the page gets the time of day, not the date), `number`; `auto` is `elapsed` for seconds, else `number` |
 | `time_unit` | `s` | the time column's unit, for CSV/Parquet data in days or MJD |
 | `invert_y` | `false` | flip the y axis in the overlay layout (astronomical magnitudes) |
 | `time_column` | auto | CSV/Parquet time column |
@@ -26967,6 +27108,15 @@ recording's time base (see [Times](#times)).
 |---|---|
 | `interval_label` | `intervals.csv` and `intervals.jsonl`: one row per interval or event with `user_id, instance_id, schema, kind, start, end, duration, label, channel, source` (events have `start == end`, duration 0) |
 | `bids_events` | `<annotator>/<instance>_events.tsv` per annotator and item with `onset, duration, trial_type, channel` (point events have duration 0; `n/a` for all channels), plus an `events.json` sidecar; with several schemes, one folder per scheme |
+| `edf_annotations` | `<annotator>/<instance>_annotations.edf` per annotator and item: an annotation-only EDF+ file whose annotation list holds each interval (onset and duration) and event (onset). A channel is written as `label@@channel`, the form MNE-Python reads. The patient and recording fields are left as `X` and the start date as the EDF+ "unknown" value |
+| `wfdb_atr` | `<annotator>/<record>.atr` per annotator and item, named after the source record for WFDB items. Intervals are `(` and `)` pairs with the label as aux note; events with a WFDB symbol (`N`, `V`, ...) keep it, other events are comment annotations. Needs the `signals` extra and the recording's sampling rate, read from the item's file; `--option fs=<Hz>` sets it for irregular data |
+
+`edf_annotations` writes annotation-only EDF+ files rather than a copy of the
+recording with its labels added. An annotation-only file works whatever
+format the recording was in, and EDFbrowser and MNE-Python
+(`mne.read_annotations`) read the annotation list in it. A copy of the
+recording would mean converting WFDB, BrainVision or CSV data to EDF's
+16-bit records.
 
 The generic CSV and JSONL exports also carry the answer, as one JSON cell per
 scheme.
@@ -27045,6 +27195,10 @@ PotatoTimeSeries.whenReady('signal', function (plot) {
 | "... is outside the task directory; refused" | the reference uses `..` or a symlink leaving the project |
 | "Reading WFDB records needs the wfdb library" | `pip install 'potato-annotation[signals]'` |
 | "EDF header field '...' is not a number" | the file is not EDF/BDF, or its header is damaged; check it in another EDF reader |
+| "the BrainVision header names the data file '...', outside the header's directory" | the `.vhdr` names a file with a directory part; keep the `.eeg` and `.vmrk` files beside it and name them without a path |
+| "Reading MATLAB v7.3 EEGLAB files needs the h5py library" | `pip install 'potato-annotation[signals]'`, or save the dataset in EEGLAB as MATLAB v7 |
+| "this DICOM file has no Waveform Sequence" | the file is an image, not a waveform; use a volume or image display |
+| `wfdb_atr` writes no file for an item | the recording is irregularly sampled or could not be opened; pass `--option fs=<Hz>` |
 | A warning under the plot about data records | the file is shorter than its header says, or EDF+D records lack timekeeping annotations |
 | Flat lanes, or one lane drowning the others | set `amplitude: window`, give the channel a `range`, or use A− / A+ |
 | Config validation fails with "signal_field '...' does not name a time_series display field" | `signal_field` must equal the `key` of a `time_series` field in `instance_display`; the server will not start until it does. The error lists the `time_series` fields it found |
@@ -27237,14 +27391,24 @@ URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/science/c
 
 # Clinical and Pathology Formats
 
-Potato reads and writes three clinical file formats:
+Potato reads and writes these clinical file formats:
 
 - **DICOM SEG** and **DICOM SR** from [`volume_annotation`](../multimedia/volume_annotation.md):
   a segmentation object with one coded segment per label, and a measurement
   report (TID 1500) with each segment's volume and the annotator as observer.
+  A SEG can also be read back as an item's starting masks.
+- **RTSTRUCT**: read as starting masks, and written by the `dicom_rtstruct`
+  export as contours on the source series.
+- **Volume files** for `volume_annotation`: NIfTI, FreeSurfer MGZ/MGH, NRRD,
+  MetaImage, Analyze 7.5 and MINC, and DICOM series compressed as JPEG, JPEG
+  Lossless, JPEG-LS, JPEG 2000 or RLE (see [Inputs](../multimedia/volume_annotation.md#inputs)).
 - **QuPath GeoJSON** and **ASAP XML** for regions on whole-slide images in
   the [deep-zoom viewer](../multimedia/deep_zoom.md#whole-slide-images): import
   as pre-annotations, export the annotators' regions back.
+- **EEG and ECG signal files** for the [`time_series`](time_series.md)
+  display: BrainVision, EEGLAB, HL7 aECG and DICOM waveforms join EDF/BDF and
+  WFDB, and annotators' labels export back as EDF+ annotation files and WFDB
+  `.atr` files. See [EEG and ECG signal files](#eeg-and-ecg-signal-files).
 
 Potato is an annotation tool, not a medical device. Its viewers and exports
 are for building and checking datasets, not for diagnosis or treatment.
@@ -27269,7 +27433,7 @@ viewer or PACS that reads DICOM Segmentation and Structured Report objects.
 ## Installation
 
 ```bash
-pip install 'potato-annotation[volumes]'   # pydicom, nibabel, highdicom
+pip install 'potato-annotation[volumes]'   # pydicom, nibabel, highdicom, python-gdcm, h5py
 pip install 'potato-annotation[wsi]'       # openslide, for .svs/.ndpi/.mrxs slides
 ```
 
@@ -27322,9 +27486,10 @@ the config says.
 ```bash
 python -m potato.export -c config.yaml -f dicom_seg -o out/seg
 python -m potato.export -c config.yaml -f dicom_sr -o out/sr
+python -m potato.export -c config.yaml -f dicom_rtstruct -o out/rt
 ```
 
-Both work on DICOM sources only (a NIfTI volume has no DICOM images to
+All three work on DICOM sources only (a NIfTI volume has no DICOM images to
 reference; use `volume_nifti` for those). Per annotator and item:
 
 - `dicom_seg` writes `<user>/<item>__<schema>.dcm`, a binary DICOM
@@ -27335,6 +27500,16 @@ reference; use `volume_nifti` for those). Per annotator and item:
   requires.
 - `dicom_sr` writes the same SEG and, beside it,
   `<user>/<item>__<schema>__sr.dcm`.
+- `dicom_rtstruct` writes `<user>/<item>__<schema>__rtstruct.dcm`, an RT
+  Structure Set (SOP class 1.2.840.10008.5.1.4.1.1.481.3): one ROI per label
+  that has voxels, numbered in label order from 1, named after the label and
+  drawn in its colour, with generation algorithm MANUAL. Each contour is
+  CLOSED_PLANAR, lies on one image of the series, references that image (and
+  its frame, for a multi-frame file) and passes through the centres of the
+  edge voxels, in patient coordinates (LPS mm). A region's holes are contours
+  of their own, read by the even-odd rule. It references the source series
+  and frame of reference and copies the source's patient and study modules.
+  The annotator's username is in `StructureSetDescription`.
 
 The SR is a **Comprehensive 3D SR** (SOP class 1.2.840.10008.5.1.4.1.1.88.34)
 whose content is a **TID 1500 Measurement Report**:
@@ -27370,13 +27545,29 @@ for group in report.content.get_volumetric_roi_measurement_groups():
     print(group.tracking_identifier, volume.value, volume.unit.value)
 ```
 
+### Starting masks from a SEG
+
+A DICOM SEG named in a scheme's `prefill_rtstruct_field` is read as an
+RTSTRUCT would be: its segments become the item's starting masks, matched to
+labels by segment label, or by segment number for an unnamed segment. It
+must reference the item's own DICOM series; see
+[Inputs](../multimedia/volume_annotation.md#inputs) for the matching rules
+and refusals. A SEG exported by Potato reads back voxel for voxel.
+
 ### Privacy
 
-A SEG and an SR copy the patient and study modules (name, ID, birth date,
-study date, accession number) from the source images, so they identify the
-patient exactly as much as the series does. De-identify the series before it
+A SEG, an SR and an RTSTRUCT copy the patient and study modules (name, ID,
+birth date, study date, accession number) from the source images, so they
+identify the patient exactly as much as the series does. De-identify the series before it
 reaches Potato if the exports leave the hospital. The annotator's username is
-in the SR as the observer.
+in the SR as the observer and in the RTSTRUCT's description.
+
+`/media/` does not serve the raw files: DICOM, NIfTI, MGZ, NRRD, MetaImage,
+Analyze and MINC volumes, and EDF/BDF, WFDB (`.hea`, and the `.dat` and
+`.atr` beside one), BrainVision, EEGLAB and HL7 aECG recordings, all of
+whose headers can hold the patient's name. The volume and signal viewers
+read them on the server and send only voxels and samples.
+With `serve_raw_medical_files: true`, `/media/` serves them as they are.
 
 ## Pathology regions: QuPath GeoJSON and ASAP XML
 
@@ -27494,13 +27685,58 @@ python potato/flask_server.py start qupath-project/config.yaml -p 8000
 `examples/image/ct-volume/config.yaml` shows `dicom:` codes on a label; its
 header has the `dicom_seg` and `dicom_sr` export commands.
 
+## EEG and ECG signal files
+
+The [`time_series`](time_series.md) display reads these clinical signal
+formats from the item's file, on the server:
+
+| Format | Name the item's file | Pre-annotations from |
+|---|---|---|
+| EDF, EDF+, BDF, BDF+ | `.edf`, `.bdf` | EDF+ annotations |
+| WFDB | `.hea` | `<record>.atr` beats, rhythms and comments |
+| BrainVision | `.vhdr` | `.vmrk` markers |
+| EEGLAB | `.set` (with `.fdt` beside it, if any) | `EEG.event` |
+| HL7 aECG | `.xml` | annotations with a time span |
+| DICOM waveform (12-lead ECG, general ECG, ...) | `.dcm` | Waveform Annotation Sequence |
+
+`pip install 'potato-annotation[signals]'` adds wfdb (WFDB), pydicom (DICOM
+waveforms) and h5py (MATLAB v7.3 EEGLAB files). EDF, BrainVision, aECG and
+older EEGLAB files need nothing beyond the core install.
+
+The page never gets the recording's date or the patient fields of any of
+these formats; see
+[Recording dates and patient fields](time_series.md#recording-dates-and-patient-fields).
+
+Labels go back out in the formats clinical tools open:
+
+```bash
+python -m potato.export -c config.yaml -f edf_annotations -o exports/edf
+python -m potato.export -c config.yaml -f wfdb_atr -o exports/wfdb
+```
+
+`edf_annotations` writes one annotation-only EDF+ file per annotator and
+recording, for EDFbrowser or `mne.read_annotations`. `wfdb_atr` writes one
+WFDB annotation file per annotator and record, named after the record, so it
+can be copied beside the `.hea` file and opened with `wfdb.rdann` or WAVE.
+SCP-ECG files are not read; convert them to DICOM waveform or aECG first.
+
 ## Troubleshooting
 
 **`needs highdicom: pip install 'potato-annotation[volumes]'`.** The DICOM
 exporters are listed but not usable until the extra is installed.
 
-**`N item(s) are not DICOM series`.** SEG and SR reference DICOM images; a
-NIfTI item has none. Export it with `volume_nifti`.
+**`N item(s) are not DICOM series`.** SEG, SR and RTSTRUCT reference DICOM
+images; a NIfTI item has none. Export it with `volume_nifti`.
+
+**`...pixels are compressed as JPEG Lossless ... and no installed decoder
+reads it`.** The series is compressed and GDCM is missing. Install the
+`volumes` extra, which brings `python-gdcm`, or convert the series to an
+uncompressed transfer syntax (`gdcmconv --raw`). Potato does not depend on
+`pylibjpeg-libjpeg`, which decodes the same files, because it is GPL-3.0.
+
+**`the SEG references ..., not this item's series`.** A SEG starts masks only
+on the series it was made on. Name the right SEG in the item, or the right
+series.
 
 **`label 'X' dicom.type.meaning is required`.** Every code needs `code`,
 `scheme` and `meaning`.
@@ -49299,7 +49535,7 @@ ai_support:
 | Key | Default | Meaning |
 |---|---|---|
 | `fraction` | `0` (off); `0.1` when attention checks or gold standards are on | Share of (annotator, item) pairs held out, from 0 to 1 |
-| `salt` | `""` | Changes the draw. Changing it, or `fraction`, mid-study reshuffles the groups |
+| `salt` | `""` | Changes the draw. Changing it, or `fraction`, mid-study reshuffles the groups. Keep it private: the draw is a hash of the salt, the username and the item id, so anyone who knows all three can work out which pairs are held out, and with attention checks on, which held-out items are checks. The server warns at startup when a study with checks has a positive `fraction` and no salt |
 
 The draw is per annotator and item, not per item, so most items end up with
 some assisted and some held-out annotators. It is a salted hash, so a pair is in
@@ -49556,7 +49792,7 @@ assist_policy:
 
 - `local_only`: the server refuses to start when `ai_support` (including its visual endpoint), `chat_support`, `decision_assist.source`, a solo-mode labeling model or the judge-alignment model is remote, and names it. It checks only those. The labeling engine's model sources, arena, judge calibration, the quality judges, the live agent and the agent proxy have their own endpoint settings and are not checked, so a study whose data may not leave the site has to set those to local models too.
   Laya also checks huggingface.co for model updates when the server starts. Those requests carry no item text, but an air-gapped site needs `HF_HUB_OFFLINE=1`.
-- `redact_remote`: remote calls from the page's assistants (hints, rationales, keywords, highlights, chat) have emails, URLs, phone numbers and similar masked by the labeling engine's patterns first. Names are not masked. The patterns err toward masking but are not a compliance tool. With `remote_fields`, the item's text field must be listed, since the assistants send it.
+- `redact_remote`: remote calls from the page's assistants (hints, rationales, keywords, highlights, chat) and to a remote `decision_assist.source` (hosted Jev) have emails, URLs, phone numbers and similar masked by the labeling engine's patterns first. A decision model's calibration was fitted on unmasked text, so masked items can score differently. Names are not masked. The patterns err toward masking but are not a compliance tool. With `remote_fields`, the item's text field must be listed, since the assistants send it.
 - `any` (default): no restriction.
 
 **The decision gate.** With an escalation step `{tier: local_llm or remote_llm, when: "decision.max_p < X"}`, the hint, rationale and keyword assistants are not offered on an item the calibrated decision model is at least X sure of. It needs `decision_assist` with a calibration that passed the gate for the scheme; otherwise the assistants are always offered.
@@ -49613,9 +49849,9 @@ assist_experiment:
 | `salt` | `""` | Mixed into the assignment hash |
 | `block_size` | `20` | Items per block when `unit` is `block` |
 
-An arm named `none` is the comparison group. It replaces `ai_support.holdout.fraction` (set one or the other): every surface that respects the hold-out respects it, and the [AI influence tab](assist_effect.md) compares it with the other arms together. Attention checks and gold items are always in `none`. Assistance routes refuse an item whose arm does not include them, with a 403, and the page leaves out what the arm does not get: pre-annotations, the inline judge, the hint buttons, the chat sidebar and keyword highlights.
+An arm named `none` is the comparison group. It replaces `ai_support.holdout.fraction` (set one or the other): every surface that respects the hold-out respects it, and the [AI influence tab](assist_effect.md) compares it with the other arms together. Attention checks and gold items are always in `none`. So that they are not the only withheld items, a study with attention checks or gold items also puts 10% of other pairs in `none` wherever the arms would leave fewer than that in it: with no `none` arm, a `none` arm under 10%, or a `unit: annotator` or `block` drawn into another arm. Assistance routes refuse an item whose arm does not include them, with a 403 (the routes shown after the answer, second look, rationale check, code-definition check and region labels, answer as they do when they find nothing), and the page leaves out what the arm does not get: pre-annotations, the inline judge, the hint buttons, the chat sidebar and keyword highlights.
 
-The assignment is a salted hash, the same on every request and after a restart. It is recorded in `<task_dir>/.potato/assist_experiment.json`, and once anyone has answered, the server refuses to start if the salt, unit, block size or arms have changed: pairs already answered would move to other arms.
+The assignment is a hash of the salt, a per-study secret, the annotator and the item, the same on every request and after a restart. The secret is made on first use in `<task_dir>/.potato/assist_secret` (readable only by the server's user), so an annotator cannot work out their arm, the exploration pairs or second look's placebo notes from their username. Keep it with the study when you move it. A secret file that is empty or truncated stops the server with an error naming it rather than being used. The assignment is recorded in `<task_dir>/.potato/assist_experiment.json`, and once anyone has answered, the server refuses to start if the salt, the secret, unit, block size or arms have changed: pairs already answered would move to other arms.
 
 ## The Assistance arms tab
 
@@ -49673,7 +49909,7 @@ A class with fewer than `per_class.min_answers` exploration answers on either si
 
 Two limits follow from deciding on a prediction:
 
-- **It applies only to surfaces shown after the answer** (`second_look`, `rationale_check`, `code_fit`, `region_label`). For an annotator whose policy differs by class, whether help appears before they answer would tell them the model's predicted class, so surfaces shown before the answer use the annotator's overall estimate.
+- **It applies only to surfaces shown after the answer** (`second_look`, `rationale_check`, `code_fit`, `region_label`). For an annotator whose policy differs by class, whether help appears before they answer would tell them the model's predicted class, so surfaces shown before the answer use the annotator's overall estimate. For the same reason the per-class decision is made only once the annotator has saved an answer to the item (until then the pair follows its arm), and a surface it turns off answers as it does when it finds nothing, not with a 403.
 - **It is applied by predicted class but learned by reference class.** On items the model gets wrong, the item is treated as the class it is not, so the class estimate is applied to the wrong class exactly where the model errs, which is also where its help is most likely to mislead. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
 
 ## Related
@@ -49711,7 +49947,7 @@ Every helper that shows something follows the same rules as the second look:
 
 ## Rationale check
 
-A study that pairs a "why?" text box with a choice can ask the model to read the explanation as it is written. About 600 ms after the annotator stops typing, and again once a changed label is saved, the model answers the label scheme's question with the explanation as its only input. A note appears under the box only when the explanation contradicts the saved label: "Your explanation reads closer to negative." Otherwise nothing is shown, and the page is told nothing.
+A study that pairs a "why?" text box with a choice can ask the model to read the annotator's explanation. Once the explanation is saved (the page saves a text box shortly after typing stops), and again once a changed label is saved, the model answers the label scheme's question with the explanation as its only input. A note appears under the box only when the explanation contradicts the saved label: "Your explanation reads closer to negative." Otherwise nothing is shown, and the page is told nothing.
 
 ```yaml
 decision_assist:
@@ -49728,7 +49964,7 @@ The label scheme must be radio, select or likert, and the text scheme a text box
 
 It checks only against the annotator's saved answer, not a label the page sends before it is saved, so the box cannot be used to ask the model about labels before answering. The first check for each saved label gets a record, whatever it finds; when a note is shown, the record adds the label the explanation reads closer to, both probabilities and the explanation's length. The explanation itself is saved as the annotation, not copied into the record. The [reference monitor](decision_assist.md#the-reference-monitor) counts the saved label at the first check as the unassisted answer.
 
-Once an answer is saved, the note can be asked for again and again: an annotator who pastes the item text into the box gets the model's label for the item, on every saved label. Unlike the [second look](decision_assist.md#the-second-look), which names no label by default, adds placebo prompts and caps how many items get a note, the rationale check names a label and has no cap. In an [assistance-arms](assistance_arms.md) study it exposes more than the second look does, so give it its own arm.
+The model reads only the explanation saved in the text box, never text the page sends alongside it. An explanation that is mostly copied from the item (runs of six or more of the item's words making up three quarters of it, or half the item reproduced) is not sent, since the model would then be labelling the item. Each item and saved label gets at most 12 checks, counted on the record. A paraphrase of the item still gets through, within that limit. Unlike the [second look](decision_assist.md#the-second-look), which names no label by default and adds placebo prompts, the rationale check names a label, so in an [assistance-arms](assistance_arms.md) study give it its own arm.
 
 ## Where to look
 
@@ -49787,7 +50023,7 @@ decision_assist:
     max_candidates: 52
 ```
 
-The server checks the lists the page sends against what it knows. A coreference mention and its candidates must be the annotator's saved spans, the candidates earlier in the text, and their text is taken from the item. An entity-linking mention must be a saved span. Ontology terms must be terms of the scheme's ontology file. A list whose texts are exactly a scheme's labels is refused; that catches the obvious case, not a reworded one ("a negative review"). Entity-linking candidates come from a knowledge base the server does not keep (Wikidata, for instance), and ontology terms from an OLS server are not kept either, so their texts are taken as the page sends them: a determined annotator could still use the entity-linking search to ask the model about other text, and an arms study should treat `candidate_ranking` as exposure on every item where it ran.
+The server checks the lists the page sends against what it knows. A coreference mention and its candidates must be the annotator's saved spans, the candidates earlier in the text, and their text is taken from the item. An entity-linking mention must be a saved span. Ontology terms must be terms of the scheme's ontology file. A list in which two candidates name different labels of a scheme, exactly or inside their text ("a negative review"), is refused. Candidate ids over 200 characters and texts over 500 are refused, and each annotator gets one ranking every half second and at most 100 per item; each ranking is two model calls. Entity-linking candidates come from a knowledge base the server does not keep (Wikidata, for instance), and ontology terms from an OLS server are not kept either, so their texts are taken as the page sends them: a determined annotator could still use the entity-linking search to ask the model about other text, and an arms study should treat `candidate_ranking` as exposure on every item where it ran.
 
 A model reading a list can favour the first or last options, so every ranking is asked twice, once in the order given and once reversed, and the two are averaged. Candidates past `max_candidates` (or the model's own limit) keep their search order after the ranked ones. It ranks and never thresholds, so it needs no calibration. The record keeps the kind of picker, the top candidates' ids and how many candidates there were.
 
@@ -69409,6 +69645,18 @@ its instance UID.
 python -m potato.export --config config.yaml --format dicom_sr --output ./sr/
 ```
 
+### DICOM RT Structure Set (dicom_rtstruct)
+
+For `volume_annotation` on DICOM series: `<user>/<item>__<schema>__rtstruct.dcm`,
+an RT Structure Set with one ROI per label. Each contour lies on one of the
+series' own image planes and references that image; a hole in a region is its
+own contour, as treatment planning systems write them. Potato reads the file
+back as starting masks with `prefill_rtstruct_field`.
+
+```bash
+python -m potato.export --config config.yaml --format dicom_rtstruct --output ./rtstruct/
+```
+
 ### QuPath GeoJSON (qupath_geojson) and ASAP XML (asap_xml)
 
 For `image_annotation`, usually on whole-slide images: one file per annotator
@@ -69748,6 +69996,8 @@ These formats are documented on the page of the feature that produces them.
 | `peak_table` | One row per picked peak or integrated region from `peak_picking`, as CSV and/or JSONL | [Spectra and peak picking](../annotation-types/science/spectra.md#export) |
 | `interval_label` | One row per interval or event from `interval_label`, as CSV and JSONL | [Time series](../annotation-types/science/time_series.md#export) |
 | `bids_events` | BIDS `events.tsv` and `events.json` per annotator and recording | [Time series](../annotation-types/science/time_series.md#export) |
+| `edf_annotations` | One annotation-only EDF+ file per annotator and item, channels as `label@@channel` | [Time series](../annotation-types/science/time_series.md#export) |
+| `wfdb_atr` | One WFDB annotation file per annotator and item: intervals as labelled `(`/`)` pairs, events as WFDB symbols or comments | [Time series](../annotation-types/science/time_series.md#export) |
 | `schedule` | Scheduled sessions, compliance, notification log and Delphi ratings as CSV, without contact details | [Scheduled sessions](../workflow/scheduling.md#export) |
 
 ## Programmatic Export
@@ -70000,6 +70250,7 @@ the gap, and the import counts such gaps.
 | `bids_dseg` | — | — | ✅ 3D label volume | — | `volume_annotation`: BIDS derivative `_dseg` images with `dseg.tsv` tables — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `dicom_seg` | — | — | ✅ 3D, one segment per label | — | `volume_annotation` on DICOM series: binary DICOM SEG referencing the source series |
 | `dicom_sr` | — | — | ✅ 3D, SEG plus report | — | The `dicom_seg` SEG plus a TID 1500 measurement report: each segment's volume, the annotator as observer. See [Clinical formats](../annotation-types/science/clinical_formats.md) |
+| `dicom_rtstruct` | — | — | ✅ 3D, contours per label | — | `volume_annotation` on DICOM series: an RT Structure Set with each label's contours on the series' own image planes, holes as separate contours. See [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `swc` | — | — | — | ✅ as skeleton nodes | `volume_annotation` with the `skeleton` tool: one SWC morphology file per annotator and item, in the volume's units. See [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#tracing-skeletons) |
 | `qupath_geojson` | ✅ as a 4-corner polygon | ✅ | ❌ | ✅ `Point` | Level-0 slide pixels; labels as QuPath classifications. See [Clinical formats](../annotation-types/science/clinical_formats.md#pathology-regions-qupath-geojson-and-asap-xml) |
 | `asap_xml` | ✅ `Rectangle` | ✅ | ❌ | ✅ `Dot` | Level-0 slide pixels; labels as `PartOfGroup` groups; polylines of 2 points only |
@@ -77812,14 +78063,14 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `agent` | `mcp` and `preview` together |
 | `transcribe` | Local speech-to-text and speaker diarization |
 | `wsi` | Whole-slide images (SVS, NDPI, MRXS, pyramidal TIFF) |
-| `volumes` | DICOM series and NIfTI volumes |
+| `volumes` | DICOM series (including compressed ones, through GDCM) and NIfTI, MGZ, NRRD, MetaImage, Analyze and MINC volumes |
 | `deid-ocr` | `potato deid --ocr`, which reads text in DICOM pixels with Presidio. Needs the Tesseract binary |
 | `deid-text` | `potato deid --scan-text`, which reads free-text DICOM values with Presidio's analyzer |
 | `deid-pf` | `potato deid --privacy-filter`, which adds the OpenAI Privacy Filter model to `--ocr` and `--scan-text`. Pulls torch and transformers; the model (about 2.8 GB) downloads on first use |
 | `microscopy` | OME-Zarr and OME-TIFF |
 | `chemistry` | RDKit, for grading chemical structures and InChI in the export |
 | `astro` | FITS images |
-| `signals` | WFDB records and Parquet sensor tables for time series |
+| `signals` | WFDB records, Parquet sensor tables, DICOM ECG waveforms and MATLAB v7.3 EEGLAB files for time series |
 | `spectra` | mzML mass spectra |
 | `vision` | The server-side SAM endpoints, and HEIC and RAW images |
 | `decision` | Running the Laya decision model in the server process |
@@ -80692,8 +80943,8 @@ URL: https://potatoannotator.readthedocs.io/en/latest/deployment/medical_data/
 
 # Medical Imaging Data
 
-Potato can show DICOM series, NIfTI and MGZ volumes, and 2D DICOM images to
-annotators. This page covers what to do with such data before and while it
+Potato can show DICOM series, NIfTI, MGZ, NRRD, MetaImage, Analyze and MINC
+volumes, and 2D DICOM images to annotators. This page covers what to do with such data before and while it
 is on a Potato server.
 
 Potato is an annotation tool, not a medical device. Do not use it, or the
@@ -80713,9 +80964,11 @@ can:
 
 - Only the DICOM tags a scheme lists in `display_tags` reach the page, and
   identifying ones only when also listed in `allow_identifying_tags`.
-- Raw DICOM, NIfTI and MGZ files are not served as they are unless an
-  administrator sets `serve_raw_medical_files`; the volume routes send
-  rendered slices and voxel values.
+- Raw DICOM, NIfTI, MGZ, NRRD, MetaImage, Analyze and MINC files, and raw
+  EEG and ECG recordings (EDF/BDF, WFDB, BrainVision, EEGLAB, HL7 aECG), are
+  not served as they are unless an administrator sets
+  `serve_raw_medical_files`; the volume routes send rendered slices and voxel
+  values, and the signal routes send samples.
 - A file an item names is served only to people who have that item (the
   default `media_access: per_item`).
 - Images marked BurnedInAnnotation YES are refused. That check trusts the
@@ -80745,8 +80998,15 @@ It writes a de-identified copy of a directory tree:
 - **NIfTI** is copied with its free-text header fields emptied, and **MGZ**
   with only its voxels and affine. Their relative paths are kept and listed
   in the report, since a file name can hold a name too.
-- Other files (JSON sidecars, spreadsheets, notes) are not copied, and are
-  listed.
+- **NRRD, MetaImage, Analyze and MINC** files are not written: their headers
+  can hold free text (NRRD key/value pairs, MINC attributes, an Analyze
+  description) that `potato deid` does not scrub. Each is listed under
+  `refused_volume_format` with that reason. Convert them to NIfTI (with
+  `SimpleITK`, `nibabel` or 3D Slicer) and run `potato deid` on the NIfTI
+  files.
+- Other files (JSON sidecars, spreadsheets, notes, and the `.raw` data files
+  beside a NRRD or MetaImage header) are not copied, and are listed under
+  `skipped`.
 
 What it does not do:
 

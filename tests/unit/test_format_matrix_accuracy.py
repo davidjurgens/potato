@@ -69,6 +69,7 @@ NON_CV_EXPORTERS = {
     # (molfile/SD), spectrum peaks, signal intervals and BIDS events, ontology
     # term rows, and scheduled-session records.
     "chemistry", "peak_table", "interval_label", "bids_events",
+    "edf_annotations", "wfdb_atr",
     "ontology_terms", "schedule",
 }
 

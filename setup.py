@@ -95,9 +95,14 @@ _WSI_DEPS = ["openslide-python>=1.4", "openslide-bin>=4.0", "tifffile>=2023.1"]
 # libxmlsec1 (brew install libxmlsec1 / apt-get install libxmlsec1-dev), so it
 # stays out of `all`.
 _SAML_DEPS = ["python3-saml>=1.16"]
-# DICOM series and NIfTI volumes (volume_annotation): reading, NIfTI label
-# export, and DICOM SEG export.
-_VOLUME_DEPS = ["pydicom>=2.4", "nibabel>=5.0", "highdicom>=0.22"]
+# DICOM series and volume files (volume_annotation): reading, NIfTI label
+# export, DICOM SEG and RTSTRUCT export. python-gdcm (Apache-2.0) decodes
+# compressed DICOM (JPEG, JPEG Lossless, JPEG-LS, JPEG 2000, RLE), which a
+# series straight from a PACS often is; pylibjpeg-libjpeg would too, but it is
+# GPL-3.0, so it is not a dependency. h5py (BSD-3-Clause) lets nibabel read
+# MINC 2, which is HDF5.
+_VOLUME_DEPS = ["pydicom>=2.4", "nibabel>=5.0", "highdicom>=0.22", "python-gdcm>=3.0.10",
+                "h5py>=3.0"]
 # `potato deid --ocr`: Presidio's image analyzer (MIT) reads text in DICOM
 # pixels with Tesseract, which is a system binary (brew install tesseract /
 # apt-get install tesseract-ocr), and loads a spaCy model on first use. It
@@ -215,8 +220,11 @@ _DEPLOY_DEPS = [
 # pyteomics (Apache-2.0) reads mzML; from 5.0 it needs psims (Apache-2.0) for
 # PSI formats. JCAMP-DX and CSV spectra need neither.
 _SPECTRA_DEPS = ["pyteomics>=4.7", "psims>=1.3", "lxml>=4.9"]
-# time_series display: WFDB records (wfdb, MIT) and Parquet sensor tables (pyarrow, Apache-2.0).
-_SIGNAL_DEPS = ["wfdb>=4.1", "pyarrow>=12.0.0"]
+# time_series display: WFDB records (wfdb, MIT), Parquet sensor tables (pyarrow,
+# Apache-2.0), DICOM ECG waveforms (pydicom, MIT; also in `volumes`) and MATLAB
+# v7.3 EEGLAB files (h5py, BSD-3-Clause). EDF/BDF, BrainVision, aECG and v5
+# EEGLAB files need only the core dependencies (numpy, scipy, defusedxml).
+_SIGNAL_DEPS = ["wfdb>=4.1", "pyarrow>=12.0.0", "pydicom>=2.4", "h5py>=3.0"]
 
 # What a hosted server needs to back its data up off the host and restore it
 # (potato/server_utils/backup), plus Authlib for SSO logins. Installed into the

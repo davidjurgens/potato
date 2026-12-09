@@ -150,10 +150,10 @@ def predicted_class(config: Dict[str, Any], instance_id: str) -> Optional[str]:
 
 def exploring(config: Dict[str, Any], user_id: str, instance_id: str) -> bool:
     """Whether the pair keeps its random arm (and is used to learn)."""
-    from potato.assist_holdout import holdout_draw
+    from potato.assist_holdout import holdout_draw, study_secret
     salt = ((config.get("assist_experiment") or {}).get("salt") or "")
-    return holdout_draw(f"{salt}:adaptive-explore", str(user_id), str(instance_id)) \
-        < float(settings(config)["explore"])
+    return holdout_draw(f"{salt}:adaptive-explore", str(user_id), str(instance_id),
+                        secret=study_secret(config)) < float(settings(config)["explore"])
 
 
 # -- learning -------------------------------------------------------------------------
@@ -282,6 +282,15 @@ def _refresh(config: Dict[str, Any]) -> None:
 AFTER_ANSWER_SURFACES = ("second_look", "rationale_check", "code_fit", "region_label")
 
 
+def _has_answered(user_id: str, instance_id: str) -> bool:
+    try:
+        from potato.user_state_management import get_user_state_manager
+        state = get_user_state_manager().get_user_state(str(user_id))
+        return str(instance_id) in {str(i) for i in state.get_annotated_instance_ids()}
+    except Exception:  # noqa: BLE001 - no user state: no answer
+        return False
+
+
 def _class_ready(cell: Dict[str, Any], minimum: int) -> bool:
     """Whether any class of this annotator's cell has enough answers on both
     sides for its own estimate."""
@@ -301,6 +310,15 @@ def decide(config: Dict[str, Any], user_id: Optional[str], instance_id: Optional
         return None
     key = f"{user_id}\t{instance_id}\t{surface}"
     pc = per_class_settings(config)
+    # Before the annotator has answered, a per-class decision would show in
+    # whether an after-answer route answers at all, which names the model's
+    # predicted class. Leave the pair to its arm until there is an answer, and
+    # decide (and keep the decision) only then.
+    if pc["enabled"] and surface in AFTER_ANSWER_SURFACES \
+            and not _has_answered(user_id, instance_id):
+        with _lock:
+            if key not in _state["decisions"]:
+                return None
     with _lock:
         _load(config)
         if key in _state["decisions"]:

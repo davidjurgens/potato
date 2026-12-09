@@ -20,9 +20,9 @@ assist_experiment:
 | `salt` | `""` | Mixed into the assignment hash |
 | `block_size` | `20` | Items per block when `unit` is `block` |
 
-An arm named `none` is the comparison group. It replaces `ai_support.holdout.fraction` (set one or the other): every surface that respects the hold-out respects it, and the [AI influence tab](assist_effect.md) compares it with the other arms together. Attention checks and gold items are always in `none`. Assistance routes refuse an item whose arm does not include them, with a 403, and the page leaves out what the arm does not get: pre-annotations, the inline judge, the hint buttons, the chat sidebar and keyword highlights.
+An arm named `none` is the comparison group. It replaces `ai_support.holdout.fraction` (set one or the other): every surface that respects the hold-out respects it, and the [AI influence tab](assist_effect.md) compares it with the other arms together. Attention checks and gold items are always in `none`. So that they are not the only withheld items, a study with attention checks or gold items also puts 10% of other pairs in `none` wherever the arms would leave fewer than that in it: with no `none` arm, a `none` arm under 10%, or a `unit: annotator` or `block` drawn into another arm. Assistance routes refuse an item whose arm does not include them, with a 403 (the routes shown after the answer, second look, rationale check, code-definition check and region labels, answer as they do when they find nothing), and the page leaves out what the arm does not get: pre-annotations, the inline judge, the hint buttons, the chat sidebar and keyword highlights.
 
-The assignment is a salted hash, the same on every request and after a restart. It is recorded in `<task_dir>/.potato/assist_experiment.json`, and once anyone has answered, the server refuses to start if the salt, unit, block size or arms have changed: pairs already answered would move to other arms.
+The assignment is a hash of the salt, a per-study secret, the annotator and the item, the same on every request and after a restart. The secret is made on first use in `<task_dir>/.potato/assist_secret` (readable only by the server's user), so an annotator cannot work out their arm, the exploration pairs or second look's placebo notes from their username. Keep it with the study when you move it. A secret file that is empty or truncated stops the server with an error naming it rather than being used. The assignment is recorded in `<task_dir>/.potato/assist_experiment.json`, and once anyone has answered, the server refuses to start if the salt, the secret, unit, block size or arms have changed: pairs already answered would move to other arms.
 
 ## The Assistance arms tab
 
@@ -80,7 +80,7 @@ A class with fewer than `per_class.min_answers` exploration answers on either si
 
 Two limits follow from deciding on a prediction:
 
-- **It applies only to surfaces shown after the answer** (`second_look`, `rationale_check`, `code_fit`, `region_label`). For an annotator whose policy differs by class, whether help appears before they answer would tell them the model's predicted class, so surfaces shown before the answer use the annotator's overall estimate.
+- **It applies only to surfaces shown after the answer** (`second_look`, `rationale_check`, `code_fit`, `region_label`). For an annotator whose policy differs by class, whether help appears before they answer would tell them the model's predicted class, so surfaces shown before the answer use the annotator's overall estimate. For the same reason the per-class decision is made only once the annotator has saved an answer to the item (until then the pair follows its arm), and a surface it turns off answers as it does when it finds nothing, not with a 403.
 - **It is applied by predicted class but learned by reference class.** On items the model gets wrong, the item is treated as the class it is not, so the class estimate is applied to the wrong class exactly where the model errs, which is also where its help is most likely to mislead. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
 
 ## Related

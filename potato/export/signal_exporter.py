@@ -16,8 +16,31 @@ Exporters for ``interval_label`` answers (labels on a ``time_series`` signal).
     when a project has several: the scheme name goes into the folder
     (``<output>/<scheme>/<user>/...``) when there is more than one.
 
+``edf_annotations`` (format name)
+    One annotation-only EDF+ file per annotator and item, at
+    ``<output>/<user>/<instance>_annotations.edf``: a single "EDF Annotations"
+    signal whose TALs hold every interval (onset and duration) and point
+    event (onset only). A channel is written into the text as
+    ``label@@channel``. No patient or recording identification is written.
+
+``wfdb_atr`` (format name)
+    One WFDB annotation file per annotator and item, at
+    ``<output>/<user>/<record>.atr``, written with the ``wfdb`` library (the
+    ``signals`` extra). ``<record>`` is the source record's name when the item
+    is a WFDB record, else the instance id. Sample numbers are times x the
+    recording's sampling rate, so the recording is opened to read the rate
+    (or pass ``--option fs=<Hz>``). An event whose label is a standard WFDB
+    beat or event symbol (``N``, ``V``, ``A``, ...) is written as that symbol;
+    any other event is a comment annotation (``"``) with the label as its
+    text. An interval is a waveform onset ``(`` and offset ``)`` pair with the
+    label as both aux notes, so overlapping intervals and gaps survive.
+    ``--option annotation_extension=<ext>`` changes the extension.
+
+With several schemes, both write one folder per scheme, as ``bids_events``
+does.
+
 The generic CSV/JSONL exports also carry the answer, as one JSON cell per
-scheme; these two give one row per interval instead.
+scheme; these give one row or file per interval set instead.
 """
 
 from __future__ import annotations
@@ -177,3 +200,177 @@ class BIDSEventsExporter(BaseExporter):
             files.append(path)
         return ExportResult(success=True, format_name=self.format_name, files_written=files,
                             stats={"num_files": len(answers)})
+
+
+def _folder(output_path: str, scheme: str, several: bool, uid: str) -> str:
+    base = os.path.join(output_path, _safe(scheme)) if several else output_path
+    folder = os.path.join(base, _safe(uid))
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+class EDFAnnotationsExporter(BaseExporter):
+    """Annotation-only EDF+ files, readable by EDFbrowser, MNE-Python
+    (``mne.read_annotations``) and Potato's own ``preannotation_field``."""
+
+    format_name = "edf_annotations"
+    description = "Signal labels as annotation-only EDF+ files (TALs), one per annotator and item"
+    file_extensions = [".edf"]
+
+    def can_export(self, context: ExportContext) -> Tuple[bool, str]:
+        return IntervalLabelExporter().can_export(context)
+
+    def export(self, context: ExportContext, output_path: str,
+               options: Optional[dict] = None) -> ExportResult:
+        from potato.science.converters.edf import write_edf_annotations
+        _rows_, answers = _rows(context)
+        if not answers:
+            return ExportResult(success=False, format_name=self.format_name,
+                                errors=["No interval_label answers to export"])
+        several = len({k[0] for k in answers}) > 1
+        files: List[str] = []
+        total = 0
+        for (name, uid, iid), answer in sorted(answers.items()):
+            path = os.path.join(_folder(output_path, name, several, uid),
+                                f"{_safe(iid)}_annotations.edf")
+            total += write_edf_annotations(path, answer)
+            files.append(path)
+        return ExportResult(success=True, format_name=self.format_name, files_written=files,
+                            stats={"num_files": len(files), "num_annotations": total})
+
+
+def _sampling_rate(context: ExportContext, scheme: dict, iid: str) -> Tuple[Optional[float], str, str]:
+    """``(rate, record name, problem)`` for an item's recording."""
+    field = scheme.get("signal_field")
+    item = context.items.get(iid) if isinstance(context.items, dict) else None
+    if hasattr(item, "get_data"):
+        item = item.get_data()
+    value = (item or {}).get(field) if field else None
+    if value in (None, ""):
+        return None, _safe(iid), f"item {iid} has no '{field}' signal to read the sampling rate from"
+    record = _safe(iid)
+    if isinstance(value, str) and value.lower().endswith(".hea"):
+        record = _safe(os.path.splitext(os.path.basename(value))[0])
+    try:
+        from potato.science.signal_store import open_signal
+        options = {}
+        for f in ((context.config or {}).get("instance_display") or {}).get("fields") or []:
+            if isinstance(f, dict) and f.get("key") == field:
+                options = dict(f.get("display_options") or {})
+                options.update({k: v for k, v in f.items() if k not in ("key", "type",
+                                                                         "display_options")})
+        _key, rec = open_signal(context.config or {}, value, options)
+    except Exception as e:      # noqa: BLE001 - reported per item, the rest still export
+        return None, record, f"item {iid}: the recording could not be opened ({e})"
+    rates = [c.sampling_rate for c in rec.channels if c.sampling_rate]
+    if not rates:
+        return None, record, (f"item {iid}: the recording is irregularly sampled, so times "
+                              f"cannot be turned into sample numbers")
+    return float(max(rates)), record, ""
+
+
+def _wfdb_symbols() -> set:
+    from wfdb.io.annotation import ann_labels
+    return {lab.symbol for lab in ann_labels} - {" ", "(", ")", "+", '"'}
+
+
+class WFDBAnnotationsExporter(BaseExporter):
+    """WFDB annotation files (``.atr``), written with the ``wfdb`` library."""
+
+    format_name = "wfdb_atr"
+    description = "Signal labels as WFDB annotation files (.atr), one per annotator and item"
+    file_extensions = [".atr"]
+
+    def can_export(self, context: ExportContext) -> Tuple[bool, str]:
+        ok, why = IntervalLabelExporter().can_export(context)
+        if not ok:
+            return ok, why
+        try:
+            import wfdb  # noqa: F401
+        except ImportError:
+            return False, "needs wfdb: pip install 'potato-annotation[signals]'"
+        return True, ""
+
+    def export(self, context: ExportContext, output_path: str,
+               options: Optional[dict] = None) -> ExportResult:
+        import numpy as np
+        options = options or {}
+        ok, why = self.can_export(context)
+        if not ok:
+            return ExportResult(success=False, format_name=self.format_name, errors=[why])
+        import wfdb
+        ext = str(options.get("annotation_extension") or "atr")
+        if not ext.isalnum():
+            return ExportResult(success=False, format_name=self.format_name,
+                                errors=["annotation_extension must be letters and digits, such as atr"])
+        fixed_fs = None
+        if options.get("fs") not in (None, ""):
+            try:
+                fixed_fs = float(options["fs"])
+            except (TypeError, ValueError):
+                fixed_fs = None
+            if not fixed_fs or fixed_fs <= 0:
+                return ExportResult(success=False, format_name=self.format_name,
+                                    errors=["fs must be a positive number of samples per second"])
+        _rows_, answers = _rows(context)
+        if not answers:
+            return ExportResult(success=False, format_name=self.format_name,
+                                errors=["No interval_label answers to export"])
+        schemes = _schemes(context)
+        symbols = _wfdb_symbols()
+        several = len({k[0] for k in answers}) > 1
+        files: List[str] = []
+        warnings: List[str] = []
+        total = 0
+        for (name, uid, iid), answer in sorted(answers.items()):
+            fs, record, problem = _sampling_rate(context, schemes[name], iid)
+            if fixed_fs:
+                fs = fixed_fs
+            if not fs:
+                warnings.append(f"{problem}; not written (pass --option fs=<Hz>)")
+                continue
+            folder = _folder(output_path, name, several, uid)
+            if os.path.exists(os.path.join(folder, f"{record}.{ext}")) and record != _safe(iid):
+                record = _safe(iid)
+            marks = []          # (sample, order, symbol, aux)
+
+            def note(label, channel):
+                text = str(label).replace("\x00", " ")
+                return f"{text}@@{channel}" if channel else text
+
+            for iv in answer["intervals"]:
+                a = int(round(iv["start"] * fs))
+                b = int(round(iv["end"] * fs))
+                if a < 0:
+                    continue
+                aux = note(iv["label"], iv.get("channel"))
+                marks.append((a, 1, "(", aux))
+                marks.append((max(b, a + 1), 0, ")", aux))
+            for ev in answer["events"]:
+                t = int(round(ev["time"] * fs))
+                if t < 0:
+                    continue
+                if ev["label"] in symbols:
+                    aux = f"@@{ev['channel']}" if ev.get("channel") else ""
+                    marks.append((t, 2, ev["label"], aux))
+                else:
+                    marks.append((t, 2, '"', note(ev["label"], ev.get("channel"))))
+            if not marks:
+                continue
+            marks.sort(key=lambda m: (m[0], m[1]))
+            try:
+                wfdb.wrann(record, ext, np.array([m[0] for m in marks], dtype=np.int64),
+                           symbol=[m[2] for m in marks], aux_note=[m[3] for m in marks],
+                           fs=fs, write_dir=folder)
+            except Exception as e:      # noqa: BLE001 - wfdb raises bare Exception
+                warnings.append(f"item {iid} ({uid}): the annotation file could not be "
+                                f"written ({e})")
+                continue
+            files.append(os.path.join(folder, f"{record}.{ext}"))
+            total += len(marks)
+        if not files:
+            return ExportResult(success=False, format_name=self.format_name,
+                                errors=warnings or ["No annotations to write"])
+        return ExportResult(success=True, format_name=self.format_name, files_written=files,
+                            warnings=warnings,
+                            stats={"num_files": len(files), "num_annotations": total})

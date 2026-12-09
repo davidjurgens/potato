@@ -41,6 +41,8 @@ _BUILTIN: Dict[str, Tuple[str, str, Optional[str]]] = {
     ".edf": ("potato.science.converters.edf", "read_edf", None),
     ".bdf": ("potato.science.converters.edf", "read_edf", None),
     ".hea": ("potato.science.converters.wfdb_record", "read_wfdb", "signals"),
+    ".vhdr": ("potato.science.converters.brainvision", "read_brainvision", None),
+    ".set": ("potato.science.converters.eeglab", "read_eeglab", None),
     "_events.tsv": ("potato.science.converters.bids_events", "read_bids_events", None),
 }
 

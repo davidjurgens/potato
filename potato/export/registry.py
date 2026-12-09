@@ -123,8 +123,8 @@ def _register_builtin_exporters():
     from .davis_exporter import DAVISExporter
     from .kitti_exporter import KITTIExporter
     from .kitti3d_exporter import KITTI3DExporter
-    from .volume_exporter import (BidsDsegExporter, DicomSegExporter, DicomSrExporter,
-                                  VolumeNiftiExporter)
+    from .volume_exporter import (BidsDsegExporter, DicomRtstructExporter, DicomSegExporter,
+                                  DicomSrExporter, VolumeNiftiExporter)
     from .swc_exporter import SwcExporter
     from .pathology_exporter import AsapXmlExporter, QuPathGeoJSONExporter
     from .labelme_exporter import LabelMeExporter
@@ -147,7 +147,8 @@ def _register_builtin_exporters():
     from .runtime_exporter import JsPsychExporter, RuntimeExporter
     from .web_annotation_exporter import WebAnnotationExporter
     from .listening_exporter import ListeningTestExporter
-    from .signal_exporter import IntervalLabelExporter, BIDSEventsExporter
+    from .signal_exporter import (IntervalLabelExporter, BIDSEventsExporter,
+                                  EDFAnnotationsExporter, WFDBAnnotationsExporter)
     from .peak_exporter import PeakTableExporter
     from .chemistry_exporter import ChemistryExporter
     from .microscopy_exporter import MicroscopyExporter
@@ -197,6 +198,7 @@ def _register_builtin_exporters():
         BidsDsegExporter(),
         DicomSegExporter(),
         DicomSrExporter(),
+        DicomRtstructExporter(),
         # Skeletons traced in a volume (neurons), for morphology tools.
         SwcExporter(),
         # Pathology regions on whole-slide images, in slide pixels at level 0.
@@ -238,6 +240,7 @@ def _register_builtin_exporters():
         WebAnnotationExporter(),
         ListeningTestExporter(),
         IntervalLabelExporter(), BIDSEventsExporter(),
+        EDFAnnotationsExporter(), WFDBAnnotationsExporter(),
         PeakTableExporter(),
         ChemistryExporter(),
         MicroscopyExporter(),

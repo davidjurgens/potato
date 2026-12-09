@@ -19,7 +19,7 @@ ai_support:
 | Key | Default | Meaning |
 |---|---|---|
 | `fraction` | `0` (off); `0.1` when attention checks or gold standards are on | Share of (annotator, item) pairs held out, from 0 to 1 |
-| `salt` | `""` | Changes the draw. Changing it, or `fraction`, mid-study reshuffles the groups |
+| `salt` | `""` | Changes the draw. Changing it, or `fraction`, mid-study reshuffles the groups. Keep it private: the draw is a hash of the salt, the username and the item id, so anyone who knows all three can work out which pairs are held out, and with attention checks on, which held-out items are checks. The server warns at startup when a study with checks has a positive `fraction` and no salt |
 
 The draw is per annotator and item, not per item, so most items end up with
 some assisted and some held-out annotators. It is a salted hash, so a pair is in

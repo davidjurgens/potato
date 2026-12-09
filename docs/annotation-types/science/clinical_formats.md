@@ -1,13 +1,23 @@
 # Clinical and Pathology Formats
 
-Potato reads and writes three clinical file formats:
+Potato reads and writes these clinical file formats:
 
 - **DICOM SEG** and **DICOM SR** from [`volume_annotation`](../multimedia/volume_annotation.md):
   a segmentation object with one coded segment per label, and a measurement
   report (TID 1500) with each segment's volume and the annotator as observer.
+  A SEG can also be read back as an item's starting masks.
+- **RTSTRUCT**: read as starting masks, and written by the `dicom_rtstruct`
+  export as contours on the source series.
+- **Volume files** for `volume_annotation`: NIfTI, FreeSurfer MGZ/MGH, NRRD,
+  MetaImage, Analyze 7.5 and MINC, and DICOM series compressed as JPEG, JPEG
+  Lossless, JPEG-LS, JPEG 2000 or RLE (see [Inputs](../multimedia/volume_annotation.md#inputs)).
 - **QuPath GeoJSON** and **ASAP XML** for regions on whole-slide images in
   the [deep-zoom viewer](../multimedia/deep_zoom.md#whole-slide-images): import
   as pre-annotations, export the annotators' regions back.
+- **EEG and ECG signal files** for the [`time_series`](time_series.md)
+  display: BrainVision, EEGLAB, HL7 aECG and DICOM waveforms join EDF/BDF and
+  WFDB, and annotators' labels export back as EDF+ annotation files and WFDB
+  `.atr` files. See [EEG and ECG signal files](#eeg-and-ecg-signal-files).
 
 Potato is an annotation tool, not a medical device. Its viewers and exports
 are for building and checking datasets, not for diagnosis or treatment.
@@ -32,7 +42,7 @@ viewer or PACS that reads DICOM Segmentation and Structured Report objects.
 ## Installation
 
 ```bash
-pip install 'potato-annotation[volumes]'   # pydicom, nibabel, highdicom
+pip install 'potato-annotation[volumes]'   # pydicom, nibabel, highdicom, python-gdcm, h5py
 pip install 'potato-annotation[wsi]'       # openslide, for .svs/.ndpi/.mrxs slides
 ```
 
@@ -85,9 +95,10 @@ the config says.
 ```bash
 python -m potato.export -c config.yaml -f dicom_seg -o out/seg
 python -m potato.export -c config.yaml -f dicom_sr -o out/sr
+python -m potato.export -c config.yaml -f dicom_rtstruct -o out/rt
 ```
 
-Both work on DICOM sources only (a NIfTI volume has no DICOM images to
+All three work on DICOM sources only (a NIfTI volume has no DICOM images to
 reference; use `volume_nifti` for those). Per annotator and item:
 
 - `dicom_seg` writes `<user>/<item>__<schema>.dcm`, a binary DICOM
@@ -98,6 +109,16 @@ reference; use `volume_nifti` for those). Per annotator and item:
   requires.
 - `dicom_sr` writes the same SEG and, beside it,
   `<user>/<item>__<schema>__sr.dcm`.
+- `dicom_rtstruct` writes `<user>/<item>__<schema>__rtstruct.dcm`, an RT
+  Structure Set (SOP class 1.2.840.10008.5.1.4.1.1.481.3): one ROI per label
+  that has voxels, numbered in label order from 1, named after the label and
+  drawn in its colour, with generation algorithm MANUAL. Each contour is
+  CLOSED_PLANAR, lies on one image of the series, references that image (and
+  its frame, for a multi-frame file) and passes through the centres of the
+  edge voxels, in patient coordinates (LPS mm). A region's holes are contours
+  of their own, read by the even-odd rule. It references the source series
+  and frame of reference and copies the source's patient and study modules.
+  The annotator's username is in `StructureSetDescription`.
 
 The SR is a **Comprehensive 3D SR** (SOP class 1.2.840.10008.5.1.4.1.1.88.34)
 whose content is a **TID 1500 Measurement Report**:
@@ -133,13 +154,29 @@ for group in report.content.get_volumetric_roi_measurement_groups():
     print(group.tracking_identifier, volume.value, volume.unit.value)
 ```
 
+### Starting masks from a SEG
+
+A DICOM SEG named in a scheme's `prefill_rtstruct_field` is read as an
+RTSTRUCT would be: its segments become the item's starting masks, matched to
+labels by segment label, or by segment number for an unnamed segment. It
+must reference the item's own DICOM series; see
+[Inputs](../multimedia/volume_annotation.md#inputs) for the matching rules
+and refusals. A SEG exported by Potato reads back voxel for voxel.
+
 ### Privacy
 
-A SEG and an SR copy the patient and study modules (name, ID, birth date,
-study date, accession number) from the source images, so they identify the
-patient exactly as much as the series does. De-identify the series before it
+A SEG, an SR and an RTSTRUCT copy the patient and study modules (name, ID,
+birth date, study date, accession number) from the source images, so they
+identify the patient exactly as much as the series does. De-identify the series before it
 reaches Potato if the exports leave the hospital. The annotator's username is
-in the SR as the observer.
+in the SR as the observer and in the RTSTRUCT's description.
+
+`/media/` does not serve the raw files: DICOM, NIfTI, MGZ, NRRD, MetaImage,
+Analyze and MINC volumes, and EDF/BDF, WFDB (`.hea`, and the `.dat` and
+`.atr` beside one), BrainVision, EEGLAB and HL7 aECG recordings, all of
+whose headers can hold the patient's name. The volume and signal viewers
+read them on the server and send only voxels and samples.
+With `serve_raw_medical_files: true`, `/media/` serves them as they are.
 
 ## Pathology regions: QuPath GeoJSON and ASAP XML
 
@@ -257,13 +294,58 @@ python potato/flask_server.py start qupath-project/config.yaml -p 8000
 `examples/image/ct-volume/config.yaml` shows `dicom:` codes on a label; its
 header has the `dicom_seg` and `dicom_sr` export commands.
 
+## EEG and ECG signal files
+
+The [`time_series`](time_series.md) display reads these clinical signal
+formats from the item's file, on the server:
+
+| Format | Name the item's file | Pre-annotations from |
+|---|---|---|
+| EDF, EDF+, BDF, BDF+ | `.edf`, `.bdf` | EDF+ annotations |
+| WFDB | `.hea` | `<record>.atr` beats, rhythms and comments |
+| BrainVision | `.vhdr` | `.vmrk` markers |
+| EEGLAB | `.set` (with `.fdt` beside it, if any) | `EEG.event` |
+| HL7 aECG | `.xml` | annotations with a time span |
+| DICOM waveform (12-lead ECG, general ECG, ...) | `.dcm` | Waveform Annotation Sequence |
+
+`pip install 'potato-annotation[signals]'` adds wfdb (WFDB), pydicom (DICOM
+waveforms) and h5py (MATLAB v7.3 EEGLAB files). EDF, BrainVision, aECG and
+older EEGLAB files need nothing beyond the core install.
+
+The page never gets the recording's date or the patient fields of any of
+these formats; see
+[Recording dates and patient fields](time_series.md#recording-dates-and-patient-fields).
+
+Labels go back out in the formats clinical tools open:
+
+```bash
+python -m potato.export -c config.yaml -f edf_annotations -o exports/edf
+python -m potato.export -c config.yaml -f wfdb_atr -o exports/wfdb
+```
+
+`edf_annotations` writes one annotation-only EDF+ file per annotator and
+recording, for EDFbrowser or `mne.read_annotations`. `wfdb_atr` writes one
+WFDB annotation file per annotator and record, named after the record, so it
+can be copied beside the `.hea` file and opened with `wfdb.rdann` or WAVE.
+SCP-ECG files are not read; convert them to DICOM waveform or aECG first.
+
 ## Troubleshooting
 
 **`needs highdicom: pip install 'potato-annotation[volumes]'`.** The DICOM
 exporters are listed but not usable until the extra is installed.
 
-**`N item(s) are not DICOM series`.** SEG and SR reference DICOM images; a
-NIfTI item has none. Export it with `volume_nifti`.
+**`N item(s) are not DICOM series`.** SEG, SR and RTSTRUCT reference DICOM
+images; a NIfTI item has none. Export it with `volume_nifti`.
+
+**`...pixels are compressed as JPEG Lossless ... and no installed decoder
+reads it`.** The series is compressed and GDCM is missing. Install the
+`volumes` extra, which brings `python-gdcm`, or convert the series to an
+uncompressed transfer syntax (`gdcmconv --raw`). Potato does not depend on
+`pylibjpeg-libjpeg`, which decodes the same files, because it is GPL-3.0.
+
+**`the SEG references ..., not this item's series`.** A SEG starts masks only
+on the series it was made on. Name the right SEG in the item, or the right
+series.
 
 **`label 'X' dicom.type.meaning is required`.** Every code needs `code`,
 `scheme` and `meaning`.

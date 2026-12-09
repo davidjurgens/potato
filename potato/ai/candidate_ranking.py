@@ -53,6 +53,35 @@ logger = logging.getLogger(__name__)
 KINDS = ("coreference", "entity", "ontology")
 DEFAULTS = {"enabled": False, "kinds": list(KINDS), "chips": 3, "max_candidates": 52}
 MAX_STATE_CHARS = 6000
+#: Longest candidate id and text read from a request.
+MAX_ID_CHARS = 200
+MAX_TEXT_CHARS = 500
+#: Each ranking is two model calls (both orders): at most one per
+#: ``MIN_INTERVAL`` seconds per annotator, and ``MAX_PER_ITEM`` per item.
+MIN_INTERVAL = 0.5
+MAX_PER_ITEM = 100
+_calls_lock = threading.Lock()
+_last_call: Dict[str, float] = {}
+_per_item: "OrderedDict[Tuple[str, str], int]" = OrderedDict()
+_PER_ITEM_KEYS = 50000
+
+
+def _allowed(user_id: str, instance_id: str) -> bool:
+    """Whether this annotator may have another ranking now (and count it)."""
+    import time
+    now = time.monotonic()
+    key = (str(user_id), str(instance_id))
+    with _calls_lock:
+        if now - _last_call.get(str(user_id), 0.0) < MIN_INTERVAL:
+            return False
+        if _per_item.get(key, 0) >= MAX_PER_ITEM:
+            return False
+        _last_call[str(user_id)] = now
+        _per_item[key] = _per_item.get(key, 0) + 1
+        _per_item.move_to_end(key)
+        while len(_per_item) > _PER_ITEM_KEYS:
+            _per_item.popitem(last=False)
+    return True
 QUESTIONS = {
     "coreference": "Which earlier mention does the marked mention [[{anchor}]] refer to?",
     "entity": "Which entry does the marked mention [[{anchor}]] refer to?",
@@ -169,6 +198,23 @@ def _saved_spans(user_state, instance_id: str) -> set:
             if hasattr(span, "get_start")}
 
 
+def _names_labels(candidates: List[Dict[str, Any]], labels: set) -> bool:
+    """Whether two candidates name different scheme labels, exactly or as a
+    whole-word phrase inside their text ("negative review"): ranking those
+    against the item would ask the model for the item's label."""
+    import re
+    found = set()
+    for c in candidates:
+        text = " " + " ".join(re.findall(r"\w+", str(c.get("text") or "").lower())) + " "
+        hits = {label for label in labels
+                if label and " " + " ".join(re.findall(r"\w+", label)) + " " in text}
+        if len(hits) == 1:
+            found |= hits
+        elif len(hits) > 1:
+            return True
+    return len(found) >= 2
+
+
 def _scheme_labels(config: Dict[str, Any]) -> set:
     """The option names of every choice-like scheme in the study."""
     out = set()
@@ -194,9 +240,10 @@ def verify(config: Dict[str, Any], user_state, instance_id: str, kind: str, anch
     scheme's labels as the candidates gives the model's label for the item.
     """
     clean = [c for c in candidates if isinstance(c, dict) and str(c.get("id") or "")]
-    labels = _scheme_labels(config)
-    named = [" ".join(str(c.get("text") or "").lower().split()) for c in clean]
-    if sum(1 for n in named if n in labels) >= 2:
+    if any(len(str(c["id"])) > MAX_ID_CHARS or len(str(c.get("text") or "")) > MAX_TEXT_CHARS
+           for c in clean):
+        return "a candidate is too long"
+    if _names_labels(clean, _scheme_labels(config)):
         return "the candidates are a scheme's labels"
     if kind in ("coreference", "entity"):
         saved = _saved_spans(user_state, instance_id)
@@ -262,6 +309,8 @@ def ranking(config: Dict[str, Any], user_state, user_id: str, instance_id: str, 
     anchor, clean, start, end = checked
     if len(clean) < 2:
         return {"order": []}
+    if not _allowed(user_id, instance_id):
+        return {"order": [], "reason": "throttled"}
     order = rank(config, assist, instance_id, kind, str(anchor or ""), clean, start, end)
     top = order[:int(s["chips"])]
     seen = any(r.get("kind") == kind and r.get("anchor_chars") == len(anchor or "")

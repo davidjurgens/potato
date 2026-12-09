@@ -4,10 +4,10 @@ Segmenting CT and MR volumes: a DICOM series or a NIfTI file is shown in three
 linked views (axial, coronal, sagittal), and annotators paint label masks
 (with the brush, or by closing a polygon), draw boxes on slices, and fill the
 slices between painted ones by interpolation. Masks export as a NIfTI label
-volume, a BIDS `_dseg` derivative or a DICOM SEG. An RTSTRUCT, or an integer
-label map from an automated segmentation (FreeSurfer, TotalSegmentator,
-nnU-Net), can provide the starting masks, so annotators correct a model's
-output instead of painting from nothing.
+volume, a BIDS `_dseg` derivative, a DICOM SEG or an RTSTRUCT. An RTSTRUCT, a
+DICOM SEG, or an integer label map from an automated segmentation
+(FreeSurfer, TotalSegmentator, nnU-Net) can provide the starting masks, so
+annotators correct a model's output instead of painting from nothing.
 
 Potato is an annotation tool, not a medical device: do not use it, or the
 labels it shows, for diagnosis or treatment.
@@ -31,11 +31,14 @@ annotation_schemes:
 ```
 
 `volume` is relative to `media_directory`: a directory holding one DICOM
-series, a `.nii` / `.nii.gz` file, or a FreeSurfer `.mgz` / `.mgh` file. It
-needs the `volumes` extra:
+series, or a volume file: NIfTI (`.nii`, `.nii.gz`), FreeSurfer (`.mgz`,
+`.mgh`), NRRD (`.nrrd`, `.nhdr`), MetaImage (`.mha`, `.mhd`), Analyze 7.5
+(`.hdr` with its `.img`) or MINC (`.mnc`). See [Inputs](#inputs) for what
+each reader takes. It needs the `volumes` extra:
 
 ```bash
-pip install 'potato-annotation[volumes]'     # pydicom, nibabel, highdicom
+pip install 'potato-annotation[volumes]'
+# pydicom, nibabel, highdicom, python-gdcm (compressed DICOM), h5py (MINC 2)
 ```
 
 Runnable example, with a generated CT phantom as both a DICOM series and
@@ -66,7 +69,7 @@ NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 | `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, a built-in CT preset (Soft tissue, Lung, Bone, Brain), `Auto`, or a percentile preset (`Narrow (5-95%)`, `Wide (0.5-99.5%)`) |
 | `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so fixed CT presets for NIfTI data come from here |
 | `brush_size` | `2` | Starting brush radius, in voxels of the finest axis; a positive number |
-| `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT whose ROIs become the starting masks |
+| `prefill_rtstruct_field` | none | Item field naming an RTSTRUCT, or a DICOM SEG, whose ROIs or segments become the starting masks |
 | `prefill_model` | none | `{server, model}`: start items that name no RTSTRUCT or label map from a MONAI Label model (see [Starting from a model](#starting-from-a-model-monai-label)) |
 | `prefill_labelmap_field` | none | Item field naming an integer label map (NIfTI or MGZ) on the image's grid whose values become the starting masks. With both prefill fields set, an item that fills the RTSTRUCT field starts from it |
 | `bids_subject_field`, `bids_session_field` | item id, none | Item fields giving the BIDS subject and session for the `bids_dseg` export |
@@ -111,8 +114,10 @@ shown only if it is also listed in `allow_identifying_tags`. The server
 enforces this per schema, so a request cannot ask for other tags.
 
 The raw files are not served: `/media/` refuses DICOM files (recognised by
-content, with or without a `.dcm` suffix) and NIfTI files, signed in or not,
-so the header cannot be downloaded around the filter. Set
+content, with or without a `.dcm` suffix), NIfTI, MGZ, NRRD, MetaImage,
+Analyze and MINC files, and the clinical recordings listed in [Clinical and
+Pathology Formats](../science/clinical_formats.md), signed in or not, so a
+header cannot be downloaded around the filter. Set
 `serve_raw_medical_files: true` at the top level of the config to allow
 downloads. Like every other file under `/media/`, the raw files are then
 served without sign-in, to anyone who has the URL, so turn it on only for
@@ -131,8 +136,8 @@ Three things the filter cannot cover:
 - **The files on disk** stay as uploaded. De-identify them before upload
   when the people running the server must not have identifying data either.
 
-A DICOM SEG export copies the patient and study modules from the source
-images, as DICOM requires; a NIfTI export carries none.
+A DICOM SEG or RTSTRUCT export copies the patient and study modules from
+the source images, as DICOM requires; a NIfTI export carries none.
 
 ## Using it
 
@@ -419,11 +424,42 @@ views counts the nodes and trees.
   or duplicated slices; slices with different orientations (a localizer left
   in the series); a gantry tilt over 0.5°, which `dcm2niix` resamples away;
   and `BurnedInAnnotation` YES. A DICOM SEG exported from a multi-frame
-  source refers to that file's frames in the file's own order.
+  source refers to that file's frames in the file's own order. Compressed
+  series (JPEG, JPEG Lossless, JPEG-LS, JPEG 2000, RLE) are decoded by GDCM,
+  which the `volumes` extra installs. A series whose compression no installed
+  decoder reads is refused with its transfer syntax and the install command.
 - **NIfTI**: `.nii` and `.nii.gz`, 3D or 4D (see [4D volumes](#4d-volumes);
   a 4D file with one volume is read as 3D).
 - **MGZ / MGH**: FreeSurfer's formats (`T1.mgz`, `aseg.mgz`). Only the voxels
   and the affine are read.
+- **NRRD**: a `.nrrd` file, or a `.nhdr` header with its data file beside it
+  (in the same directory or below it). Raw, gzip, bzip2 and ASCII encodings;
+  `space` RAS, LAS or LPS (a file that names no space is taken as LPS, as ITK
+  and 3D Slicer take it), `space directions` and `space origin`, or
+  `spacings` alone. A fourth axis with no direction (`none`) becomes the
+  frames of a [4D volume](#4d-volumes). Data split over several files is
+  refused. Key/value pairs and comments are not read.
+- **MetaImage**: a `.mha` file, or a `.mhd` header with its data file beside
+  it, raw or zlib-compressed (`CompressedData = True`). Positions are LPS, as
+  ITK writes them; `TransformMatrix`, `ElementSpacing` and `Offset` give the
+  geometry. Colour and vector images (`ElementNumberOfChannels` above 1) are
+  refused.
+- **Analyze 7.5**: the `.hdr` (or `.img`) of a header and data pair, read by
+  nibabel, which also reads SPM's origin field. Analyze has no orientation field, so its x
+  axis is taken as running right to left (radiological), as nibabel and SPM
+  take it. A NIfTI pair (`.hdr`/`.img` with the NIfTI magic) is read as NIfTI.
+- **MINC**: MINC 1 (NetCDF) and MINC 2 (HDF5, which needs `h5py`), read by
+  nibabel, with world coordinates as MINC defines them (RAS). A 4D file's
+  time dimension becomes its frames. ITK and SimpleITK write MINC positions
+  without converting from their own LPS coordinates by default, so a MINC
+  file from them shows flipped left to right and front to back; save the
+  volume as NIfTI or NRRD from ITK instead.
+
+Every volume file is read into the same geometry as NIfTI: canonical RAS
+orientation with the file's own affine. Masks, millimetre readouts, rulers
+and exports therefore line up whichever format a volume arrived in, and a
+`volume_nifti` export of a NRRD, MetaImage, Analyze or MINC volume is a
+NIfTI label volume in that file's voxel order and affine.
 - **Label maps** (`prefill_labelmap_field`): an integer volume (NIfTI or MGZ)
   on exactly the image's grid: same shape, and an affine within 0.001 mm.
   Each label's mask is the voxels holding its `value`; values no label has
@@ -434,15 +470,30 @@ views counts the nodes and trees.
   native scan first (`mri_vol2vol --regheader --interp nearest`, or
   `antsApplyTransforms -n NearestNeighbor`). As with an RTSTRUCT, pressing
   Next without editing saves the label map as the annotator's answer.
-- **RTSTRUCT**: closed planar contours on axial slices of the series. ROIs
-  are matched to labels by name (case-insensitive); unmatched ROIs are
-  listed in the status line. Contours on planes that do not fall on a slice
+- **RTSTRUCT**: closed planar contours on the series' slices (axial, or the
+  coronal or sagittal planes of a series acquired that way). ROIs are matched
+  to labels by name (case-insensitive); unmatched ROIs are listed in the
+  status line. A contour inside another on the same slice is a hole (the
+  even-odd rule planning systems use). A voxel is filled when its centre is
+  inside a contour or on it. Contours on planes that do not fall on a slice
   are skipped with a warning in the server log. The prefilled masks are
   shown at once and saved with the annotator's first save. Opening an item
   saves nothing, but pressing Next is a save: an annotator who moves on
   without editing accepts the starting contours as their answer, and they are
   stored and exported as that annotator's masks. To measure how much
   annotators change the contours, compare each export with the RTSTRUCT.
+- **DICOM SEG**: named in `prefill_rtstruct_field` as an RTSTRUCT would be
+  (Potato tells the two apart by the file's Modality). Segments are matched
+  to labels by `SegmentLabel` (case-insensitive). A segment with no label of
+  its own, or a generic one such as `Segment 3`, is matched by its
+  `SegmentNumber` against a label's `value`; a named segment that names no
+  label is listed as unmatched rather than matched by number. A FRACTIONAL
+  segment is taken where its value is at least 0.5. The SEG must reference
+  the item's DICOM series (its SeriesInstanceUID and frame of reference) and
+  have the series' rows and columns; a SEG made on another series, or an
+  item whose volume is not a DICOM series, is refused with the reason, and
+  nothing is resampled. The page's status line calls the source an RTSTRUCT
+  either way. Saving works as for an RTSTRUCT.
 
 ### Series on a DICOMweb server
 
@@ -694,6 +745,7 @@ starting with 0s.
 python -m potato.export -c config.yaml -f volume_nifti -o out/
 python -m potato.export -c config.yaml -f dicom_seg -o out/
 python -m potato.export -c config.yaml -f dicom_sr -o out/
+python -m potato.export -c config.yaml -f dicom_rtstruct -o out/
 python -m potato.export -c config.yaml -f swc -o out/
 ```
 
@@ -727,6 +779,16 @@ python -m potato.export -c config.yaml -f swc -o out/
 - `dicom_sr`: the same SEG plus `<item>__<schema>__sr.dcm`, a TID 1500
   measurement report with each segment's volume in mm³ and the annotator as
   observer.
+- `dicom_rtstruct`: per annotator, `<item>__<schema>__rtstruct.dcm`, an RT
+  Structure Set with one ROI per label that has voxels, in the label's colour,
+  referencing the source series. DICOM sources only. Each slice's mask is
+  written as closed contours on the series' own image planes, through the
+  centres of its edge voxels: one around each region and one around each
+  hole. Potato's RTSTRUCT prefill reads masks made of painted regions back
+  voxel for voxel. A mask of scattered single voxels that touch only at their
+  corners can trace contours that cross themselves; it comes back with a Dice
+  of 0.9 or more. The annotator's user id is written in
+  `StructureSetDescription`.
 
 - `swc`: per annotator, `<item>__<schema>.swc` for each item with a traced
   skeleton. Each node is one `n T x y z R P` line, every parent before its
@@ -764,8 +826,11 @@ that reader's answer; anything else as the adjudicator's. The `volume_nifti`
 export writes decisions under `adjudicated/`, and `bids_dseg` as
 `desc-adjudicated` beside the raters' images.
 
-Baseline and follow-up scans of one patient are not shown side by side: they
-are rarely on one grid, and registering them is outside Potato.
+A baseline scan can be shown below a follow-up with `compare` (see
+[Comparing with an earlier scan](#comparing-with-an-earlier-scan)). Potato
+does not register the two scans itself: the comparison follows the
+crosshair through scanner coordinates, or through a registration the item
+supplies.
 
 ## Agreement
 

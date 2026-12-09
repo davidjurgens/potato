@@ -78,14 +78,14 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `agent` | `mcp` and `preview` together |
 | `transcribe` | Local speech-to-text and speaker diarization |
 | `wsi` | Whole-slide images (SVS, NDPI, MRXS, pyramidal TIFF) |
-| `volumes` | DICOM series and NIfTI volumes |
+| `volumes` | DICOM series (including compressed ones, through GDCM) and NIfTI, MGZ, NRRD, MetaImage, Analyze and MINC volumes |
 | `deid-ocr` | `potato deid --ocr`, which reads text in DICOM pixels with Presidio. Needs the Tesseract binary |
 | `deid-text` | `potato deid --scan-text`, which reads free-text DICOM values with Presidio's analyzer |
 | `deid-pf` | `potato deid --privacy-filter`, which adds the OpenAI Privacy Filter model to `--ocr` and `--scan-text`. Pulls torch and transformers; the model (about 2.8 GB) downloads on first use |
 | `microscopy` | OME-Zarr and OME-TIFF |
 | `chemistry` | RDKit, for grading chemical structures and InChI in the export |
 | `astro` | FITS images |
-| `signals` | WFDB records and Parquet sensor tables for time series |
+| `signals` | WFDB records, Parquet sensor tables, DICOM ECG waveforms and MATLAB v7.3 EEGLAB files for time series |
 | `spectra` | mzML mass spectra |
 | `vision` | The server-side SAM endpoints, and HEIC and RAW images |
 | `decision` | Running the Laya decision model in the server process |

@@ -9,13 +9,10 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **`live_coding_agent.working_dir` may no longer hold the study's own
   files.** The server refuses to start when it is the task directory or
   contains it, overlaps the annotation output, or contains the config file,
-  and the default, `.`, is the task directory. The agent's workspace was a
-  copy of it, so an annotator could replay an edited `Read` of
-  `admin_api_key.txt` or another annotator's `user_state.json` and read it in
-  the trace (GHSA-5hhj-jc99-47w9, see Security). Set `working_dir` to the project the agent
-  works on, such as `./workspace`. Workspace copies also leave out Potato's
-  runtime files (the admin key, databases, MCP tokens, other sessions) and
-  symbolic links that point outside `working_dir`.
+  and the default, `.`, is the task directory. Set `working_dir` to the
+  project the agent works on, such as `./workspace`. Workspace copies leave
+  out Potato's runtime files (the admin key, databases, MCP tokens, other
+  sessions) and symbolic links that point outside `working_dir`.
 - **A study with attention checks or gold items and no
   `ai_support.holdout.fraction` now holds out 10% of (annotator, item) pairs**
   from AI assistance, so that the checks, which are never assisted, are not the
@@ -57,22 +54,20 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **Exports and admin writes need a named permission.** An export needs
   `export_data`, and any admin write that names no permission of its own
   needs the new `manage_study`. A custom role that holds only
-  `view_admin_dashboard` keeps read access but can no longer download the
-  study, reset passwords, or start judge, training and calibration runs; add
-  the permission to its list. The built-in `adjudicator` role now has
+  `view_admin_dashboard` keeps read access; add `export_data` or
+  `manage_study` to a role that should export, reset passwords, or start
+  judge, training and calibration runs. The built-in `adjudicator` role now has
   `export_data`.
 - **Annotation writes go only to the writer's own items.** `/submit_annotation`
   and `/updateinstance` take a real item id only in the annotation phase, for
   an item in the caller's queue (or a live session they are in), and answer
-  403 or 404 otherwise, storing nothing. A link or event saved from the
-  consent page, or a write to another annotator's item, used to land and count
-  the writer as an annotator. Resubmitting an item no longer counts its
-  annotator twice.
+  403 or 404 otherwise, storing nothing. Resubmitting an item no longer
+  counts its annotator twice.
 - **Cross-site writes are refused.** A POST, PUT, PATCH or DELETE that carries
   the session cookie and names another site in `Origin` or `Referer` gets a
   403, as do the sign-in forms. Requests that authenticate with `X-API-Key`,
   `Authorization` or `X-Agent-Token` are not checked. A form on another site
-  that posted into a study stops working.
+  that posts into a study stops working.
 - **Accounts for names that hold a role are issued, not registered.** A name
   the config gives a role above annotator (and `solo_mode.owner`) cannot be
   taken from `/register`, passwordless sign-in or a crowd link. Create it with
@@ -166,10 +161,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   admin tab compares arms on model matching split by whether the model was
   right, accuracy against the unassisted majority, time per item and
   second-look flips. Changing the assignment after answers exist refuses to
-  start.
+  start. The draws include a per-study secret
+  (`<task_dir>/.potato/assist_secret`), and with attention checks or gold
+  items at least 10% of other pairs are in `none` too.
 - **Local-first assistance** (`assist_policy`). `data_locality: local_only`
   refuses to start when an assistance endpoint is remote and names it;
-  `redact_remote` masks personal data in the page assistants' remote prompts.
+  `redact_remote` masks personal data in the page assistants' remote prompts
+  and in what a remote decision model is sent.
   An escalation step `when: "decision.max_p < 0.8"` withholds hints on items
   the calibrated decision model is sure of. Hints and rationales say whether a
   local or a remote model wrote them.
@@ -177,8 +175,10 @@ All notable changes to the Potato annotation platform are documented in this fil
   usage record (`exposure`): what, before or after the first answer, the arm,
   the model and the calibration.
 - **Rationale check** (`decision_assist.rationale_check`). A note beside a
-  "why?" box when the explanation, read by the decision model as it is typed,
-  contradicts the chosen label. Catches misclicks too. Local models only.
+  "why?" box when the saved explanation, read by the decision model,
+  contradicts the chosen label. Catches misclicks too. An explanation copied
+  from the item is not checked, and each item and label gets at most 12
+  checks. Local models only.
 - **Where to look** (`decision_assist.where_to_look`). Bars beside the
   paragraphs of a long item whose answer to the scheme's question is most
   decisive, with a meter of how much was scrolled through.
@@ -345,6 +345,32 @@ All notable changes to the Potato annotation platform are documented in this fil
   a MONAI Label model's segmentation.
 - **DICOM whole-slide images** open in the deep-zoom viewer through openslide
   4.
+- **More volume formats.** `volume_annotation` reads NRRD (`.nrrd`, `.nhdr`),
+  MetaImage (`.mha`, `.mhd`), Analyze 7.5 (`.hdr`/`.img`) and MINC 1 and 2
+  (`.mnc`), in the same orientation as NIfTI, so masks, millimetre readouts
+  and exports line up.
+- **Compressed DICOM series** (JPEG, JPEG Lossless, JPEG-LS, JPEG 2000, RLE)
+  open in the volume viewer. The `volumes` extra now installs `python-gdcm`
+  and `h5py`.
+- **A DICOM SEG can start an item's masks**: name it in
+  `prefill_rtstruct_field`, or pass `seg=` to the prefill route. Segments are
+  matched to labels by name, or by number for unnamed segments; a SEG for
+  another series or grid is refused with the reason.
+- **`dicom_rtstruct` export**: an RT Structure Set per annotator and item,
+  with contours on the source series' own planes and holes as separate
+  contours.
+- **More clinical signal formats.** The `time_series` display reads
+  BrainVision (`.vhdr` with `.vmrk` markers), EEGLAB (`.set`, samples inline or
+  in a `.fdt` file, MATLAB v7.3 through h5py), HL7 annotated ECG (`.xml`) and
+  DICOM waveform (`.dcm`: 12-lead and general ECG and other waveform objects)
+  recordings. Markers, events and waveform annotations become
+  pre-annotations, and `preannotation_field` also takes an EDF+ annotation
+  file. The `signals` extra adds pydicom and h5py.
+- **`edf_annotations` and `wfdb_atr` exports**: one annotation-only EDF+ file,
+  or one WFDB annotation file, per annotator and item. EDF+ writes channels as
+  `label@@channel`; WFDB writes intervals as labelled `(`/`)` pairs and events
+  as WFDB symbols or comments, with `--option fs=` setting the rate for
+  irregular data.
 - **`potato deid`** makes a de-identified copy of DICOM and NIfTI/MGZ files:
   identifying and private DICOM attributes removed, patients pseudonymised,
   UIDs replaced with references kept, a pseudonym key written outside the
@@ -535,6 +561,23 @@ All notable changes to the Potato annotation platform are documented in this fil
   task.
 - Finding speech with faster-whisper 1.0 or 1.1 (which `[transcribe]` allows)
   raised TypeError: those versions call the VAD threshold `onset`.
+- **A compressed DICOM series the server could not decode answered 500.** It
+  now says which transfer syntax the file uses and how to install a decoder.
+- **RTSTRUCT import was off by up to a voxel.** Contours are now filled by
+  voxel centre, nested contours are holes, and contours on coronal and
+  sagittal series are read.
+- **`potato deid` skipped NRRD, MetaImage, Analyze and MINC files without
+  saying so.** It lists them under `refused_volume_format`, with the reason.
+- The `time_series` display shows times from the start of the recording; with
+  `time_format: clock`, the time of day of the first sample. The WFDB reader
+  turns `(`/`)` pairs that share an aux note into intervals, `"` comments into
+  events labelled with their text, and reads a channel from an aux note ending
+  `@@channel`.
+- The DICOM image install hint and the media ingest docs no longer recommend
+  `pylibjpeg-libjpeg`, which is GPL-3.0; GDCM in the `volumes` extra decodes
+  the same files.
+- The volume annotation docs no longer say baseline and follow-up scans cannot
+  be shown side by side.
 
 - Clicking a span's link or delete button also selected it for a
   coreference chain.
@@ -545,10 +588,6 @@ All notable changes to the Potato annotation platform are documented in this fil
   model.** A select saves its choice as the value of one input named
   `select-one`, and the comparison read the name, so every select answer was
   `select-one`.
-- **The live agent's and the web agent recorder's stop answers gave the
-  absolute path of the saved trace,** which told any annotator where the task
-  directory and its `admin_api_key.txt` were (part of GHSA-2r5p-57mc-j4r4). The path
-  is now relative to the task directory.
 - **Two studies with the same `annotation_task_name` served each other's
   pages.** This hit a pilot run next to the main study, two conditions run side
   by side, and test fixtures booted in parallel workers. Every server started
@@ -577,19 +616,12 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **Keyword highlights in a live session answered 403.** The request did not
   name the session, so the item, which is the team's, counted as not the
   member's. Every page in a session logged the error.
-- **The volume prefill route skipped the per-item media check.** Its paths
-  arrive as query arguments, which the check did not read, so a signed-in
-  annotator could load the starting masks of an item that was not theirs.
 - **Attention checks and gold items got AI assistance.** Hints,
   pre-annotations and the other assistance surfaces were shown on them, so an
   answer measured the hint. They now get none, in the same state as an item in
   the `ai_support.holdout` comparison group (see the 10% floor under Changed).
 - **A run with bad evaluator settings is a 400.** A missing limit, an unknown
   parameter or an unreadable file used to answer 500.
-- **The `http` agent proxy followed redirects.** A 307 from the agent replayed
-  the POST, with every configured header except `Authorization`, to whatever
-  host it named. Redirects are no longer followed; one is an error that names
-  where it pointed.
 - **An `http` agent that replied with a bare JSON string or list failed.** The
   proxy read the reply as an object, so the live chat turn errored. The string
   is now the reply, and a list is shown as JSON.
@@ -637,42 +669,6 @@ All notable changes to the Potato annotation platform are documented in this fil
   `langchain-integration` set no `api_key`, and since ingestion started
   refusing unauthenticated posts by default they refused every post. They now
   set `allow_unauthenticated: true`, marked as demo-only.
-
-### Security
-
-GHSA-x2hq, GHSA-ch53 and GHSA-m7j5 affect every release up to 2.15.0,
-GHSA-2r5p affects 2.4.0 to 2.15.0, and GHSA-5hhj affects 2.15.0. Upgrade any
-study that annotators other than you can reach.
-
-- **The live coding agent's workspace held the study's own files**
-  (GHSA-5hhj-jc99-47w9, high). Its workspace was a copy of the task directory,
-  so an annotator could have the agent read `admin_api_key.txt` or another
-  annotator's `user_state.json`. See `live_coding_agent.working_dir` under
-  Changed (breaking). Reported by rix4uni.
-- **`/submit_annotation` wrote to any item** (GHSA-x2hq-vr2m-5vx8, high): an
-  item not assigned to the caller, before consent, and counted every
-  resubmission. Reported by premlingayat.
-- **The live agent's browser opened internal addresses and local files**
-  (GHSA-2r5p-57mc-j4r4, medium). Any annotator on a study with a `live_agent`
-  display could start it at `file://`, loopback, private or cloud-metadata
-  URLs and get screenshots of them, and `/api/live_agent/stop` told them the
-  task directory's absolute path.
-- **A view-only admin role could export the study** (GHSA-ch53-jrc5-mf64,
-  medium), and start about twenty other admin writes, among them paid judge,
-  training and calibration runs. Reported by premlingayat.
-- **Any annotator could read any item's text** (GHSA-m7j5-7fr5-v3pr, medium)
-  through `/api/spans/<id>`, `/api/keyword_highlights/<id>`,
-  `/api/calibration`, `/api/critique_annotations` and the microscopy routes.
-  Reported by premlingayat.
-
-After those reports, an audit swept every route for cross-user access,
-missing authentication, injection, CSRF and session handling, and business
-logic. Its fixes are the entries under Changed (breaking) above, plus: media
-files checked per item on every media endpoint; the save response no longer
-says which items are attention checks or silent gold; forward jumps grade the
-checks they skip; the audio proxy serves only audio and video types; AI image
-fetches go through the URL guard; webhook replays are refused; and CSV
-formula escaping on 26 more export writers.
 
 ## [2.15.0] - Agents in Live Studies, New Annotation Types and Protocols
 

@@ -17,7 +17,13 @@ directory part) is refused before ``wfdb`` opens anything.
   with its symbol (``N``, ``V``, ``A``, ...). Rhythm annotations (symbol
   ``+`` with an aux note such as ``(AFIB``) become intervals labelled with
   the rhythm (``AFIB``), from that annotation to the next rhythm change or
-  the end of the record.
+  the end of the record. Labelled waveform boundaries (``(`` and ``)``
+  with the same aux note, as the ``wfdb_atr`` export writes them) become an
+  interval with that label; a comment annotation (``"``) becomes a point
+  event labelled with its text. An aux note ending ``@@<channel>`` puts the
+  annotation on that channel.
+* The record's base date and time are kept on the server only, and the
+  header's comment lines (age, sex, diagnoses in many databases) are not read.
 """
 
 from __future__ import annotations
@@ -82,6 +88,15 @@ def _check_header_files(header_path: str) -> List[str]:
     return names
 
 
+def _split_channel(note: str, names) -> tuple:
+    """``(label, channel or None)`` from an aux note ``label@@channel``."""
+    if "@@" in note:
+        label, channel = note.rsplit("@@", 1)
+        if channel in names:
+            return label, channel
+    return note, None
+
+
 class WFDBRecording(SignalRecording):
     format = "wfdb"
 
@@ -140,6 +155,9 @@ class WFDBRecording(SignalRecording):
         events, intervals = [], []
         rhythm, rhythm_start = None, None
         aux = list(a.aux_note or [""] * len(a.sample))
+        names = {c.name for c in self.channels}
+        #: (label, channel) -> start times of '(' boundaries still open.
+        open_waves = {}
         for s, sym, note in zip(a.sample, a.symbol, aux):
             t = float(s) / fs
             note = (note or "").strip().rstrip("\x00")
@@ -148,11 +166,36 @@ class WFDBRecording(SignalRecording):
                     intervals.append({"start": rhythm_start, "end": t, "label": rhythm,
                                       "channel": None, "source": "file"})
                 rhythm, rhythm_start = note[1:], t
+            elif sym in ("(", ")") and note:
+                # A labelled waveform onset/offset pair, as Potato's wfdb_atr
+                # export writes an interval: the aux note is the label,
+                # with "@@channel" when the interval is on one channel.
+                label, channel = _split_channel(note, names)
+                key = (label, channel)
+                if sym == "(":
+                    open_waves.setdefault(key, []).append(t)
+                elif open_waves.get(key):
+                    start = open_waves[key].pop()
+                    if t > start:
+                        intervals.append({"start": start, "end": t, "label": label,
+                                          "channel": channel, "source": "file"})
+            elif sym == '"' and note:
+                # A comment annotation: the text is the label.
+                label, channel = _split_channel(note, names)
+                events.append({"time": t, "label": label, "channel": channel, "source": "file"})
             else:
-                events.append({"time": t, "label": sym, "channel": None, "source": "file"})
+                label, channel = sym, None
+                if note and "@@" in note:
+                    _l, channel = _split_channel(note, names)
+                events.append({"time": t, "label": label, "channel": channel, "source": "file"})
+        for (label, channel), starts in open_waves.items():
+            for start in starts:
+                events.append({"time": start, "label": label, "channel": channel, "source": "file"})
         if rhythm is not None and n / fs > rhythm_start:
             intervals.append({"start": rhythm_start, "end": n / fs, "label": rhythm,
                               "channel": None, "source": "file"})
+        intervals.sort(key=lambda x: (x["start"], x["end"]))
+        events.sort(key=lambda x: x["time"])
         return {"intervals": intervals, "events": events}
 
     def _read(self, ch, i0, i1):

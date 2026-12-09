@@ -570,6 +570,13 @@ def serve_media(filepath):
     if not os.path.isfile(requested):
         abort(404)
 
+    # Hidden files and folders are never media: with media_directory "."
+    # they would include .potato/ (the study's assistance secret, databases)
+    # and .git/. Checked on the resolved path, so a link cannot get round it.
+    relative = os.path.relpath(requested, media_dir)
+    if any(part.startswith(".") for part in relative.split(os.sep)):
+        abort(404)
+
     # A listening test's stimuli are heard only through their opaque slot
     # URLs; serving them here would let a participant match files by hash.
     from potato.listening.blind import is_protected_media
@@ -3516,10 +3523,27 @@ def _engine_blind_refusal(username, instance_id):
         surfaces = (surfaces,)
     if surfaces and experiment_settings(config) is not None \
             and not any(surface_on(config, username, instance_id, s) for s in surfaces):
+        # A surface shown after the answer answers "nothing to show" exactly
+        # as it does when it finds nothing: with adaptive per-class help, the
+        # arm decision follows the model's predicted class, so a 403 here
+        # would name that class to an annotator who could still change the
+        # answer.
+        inert = _AFTER_ANSWER_INERT.get(request.path)
+        if inert is not None:
+            return jsonify(inert)
         return jsonify({
             "html": "", "error": "This item's assistance arm does not include this kind "
                                  "of AI help."}), 403
     return None
+
+
+#: What each after-answer route answers when it has nothing to show.
+_AFTER_ANSWER_INERT = {
+    "/api/second_look": {"prompt": False},
+    "/api/rationale_check": {"note": False},
+    "/api/code_fit_check": {"note": False},
+    "/api/region_label": {},
+}
 
 
 #: The hint routes serve three assistants (hint, keyword, rationale), each its
@@ -12241,10 +12265,11 @@ def get_behavioral_data(instance_id):
     if not bd:
         return jsonify({"error": "No behavioral data for instance"}), 404
 
+    from potato.ai.exposure import annotator_view
     if hasattr(bd, 'to_dict'):
-        return jsonify(bd.to_dict())
+        return jsonify(annotator_view(bd.to_dict()))
     elif isinstance(bd, dict):
-        return jsonify(bd)
+        return jsonify(annotator_view(bd))
     else:
         return jsonify({"error": "Invalid behavioral data format"}), 500
 

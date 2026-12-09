@@ -260,6 +260,10 @@ reference resolves to but whose name appears in an item's text goes to that
 item's holders too. New items are matched from the next request on; a reference added by editing an existing item is picked up within
 five minutes.
 
+Files and folders whose names start with a dot are never served from the
+media directory, whatever `media_access` says, so a `media_directory: .`
+does not hand out `.potato/` or `.git/`.
+
 `signed_in` drops the per-item check and serves any file to any signed-in
 account. Use it only if a feature of yours shows people items outside their
 queue and their media stops loading with a 403.

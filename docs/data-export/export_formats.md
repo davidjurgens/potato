@@ -1003,6 +1003,18 @@ its instance UID.
 python -m potato.export --config config.yaml --format dicom_sr --output ./sr/
 ```
 
+### DICOM RT Structure Set (dicom_rtstruct)
+
+For `volume_annotation` on DICOM series: `<user>/<item>__<schema>__rtstruct.dcm`,
+an RT Structure Set with one ROI per label. Each contour lies on one of the
+series' own image planes and references that image; a hole in a region is its
+own contour, as treatment planning systems write them. Potato reads the file
+back as starting masks with `prefill_rtstruct_field`.
+
+```bash
+python -m potato.export --config config.yaml --format dicom_rtstruct --output ./rtstruct/
+```
+
 ### QuPath GeoJSON (qupath_geojson) and ASAP XML (asap_xml)
 
 For `image_annotation`, usually on whole-slide images: one file per annotator
@@ -1342,6 +1354,8 @@ These formats are documented on the page of the feature that produces them.
 | `peak_table` | One row per picked peak or integrated region from `peak_picking`, as CSV and/or JSONL | [Spectra and peak picking](../annotation-types/science/spectra.md#export) |
 | `interval_label` | One row per interval or event from `interval_label`, as CSV and JSONL | [Time series](../annotation-types/science/time_series.md#export) |
 | `bids_events` | BIDS `events.tsv` and `events.json` per annotator and recording | [Time series](../annotation-types/science/time_series.md#export) |
+| `edf_annotations` | One annotation-only EDF+ file per annotator and item, channels as `label@@channel` | [Time series](../annotation-types/science/time_series.md#export) |
+| `wfdb_atr` | One WFDB annotation file per annotator and item: intervals as labelled `(`/`)` pairs, events as WFDB symbols or comments | [Time series](../annotation-types/science/time_series.md#export) |
 | `schedule` | Scheduled sessions, compliance, notification log and Delphi ratings as CSV, without contact details | [Scheduled sessions](../workflow/scheduling.md#export) |
 
 ## Programmatic Export
