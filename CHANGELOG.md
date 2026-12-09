@@ -12,7 +12,7 @@ All notable changes to the Potato annotation platform are documented in this fil
   and the default, `.`, is the task directory. The agent's workspace was a
   copy of it, so an annotator could replay an edited `Read` of
   `admin_api_key.txt` or another annotator's `user_state.json` and read it in
-  the trace (GHSA-5hhj-jc99-47w9). Set `working_dir` to the project the agent
+  the trace (GHSA-5hhj-jc99-47w9, see Security). Set `working_dir` to the project the agent
   works on, such as `./workspace`. Workspace copies also leave out Potato's
   runtime files (the admin key, databases, MCP tokens, other sessions) and
   symbolic links that point outside `working_dir`.
@@ -54,6 +54,61 @@ All notable changes to the Potato annotation platform are documented in this fil
   front of OpenAI. It now counts as local only when no price row matches the
   model. A `systemone` server on another host is priced at zero, and its
   prompts are still masked.
+- **Exports and admin writes need a named permission.** An export needs
+  `export_data`, and any admin write that names no permission of its own
+  needs the new `manage_study`. A custom role that holds only
+  `view_admin_dashboard` keeps read access but can no longer download the
+  study, reset passwords, or start judge, training and calibration runs; add
+  the permission to its list. The built-in `adjudicator` role now has
+  `export_data`.
+- **Annotation writes go only to the writer's own items.** `/submit_annotation`
+  and `/updateinstance` take a real item id only in the annotation phase, for
+  an item in the caller's queue (or a live session they are in), and answer
+  403 or 404 otherwise, storing nothing. A link or event saved from the
+  consent page, or a write to another annotator's item, used to land and count
+  the writer as an annotator. Resubmitting an item no longer counts its
+  annotator twice.
+- **Cross-site writes are refused.** A POST, PUT, PATCH or DELETE that carries
+  the session cookie and names another site in `Origin` or `Referer` gets a
+  403, as do the sign-in forms. Requests that authenticate with `X-API-Key`,
+  `Authorization` or `X-Agent-Token` are not checked. A form on another site
+  that posted into a study stops working.
+- **Accounts for names that hold a role are issued, not registered.** A name
+  the config gives a role above annotator (and `solo_mode.owner`) cannot be
+  taken from `/register`, passwordless sign-in or a crowd link. Create it with
+  `POST /admin/create_reset_token` or `potato reset-password`. Such an account
+  needs its password on a passwordless study. Solo mode answers only its owner,
+  an admin, or, with no `owner` set, a request from the server's own machine.
+- **Media files go only to people who have the item that names them**
+  (`media_access: per_item`, the default). Files no item names, and files the
+  config or a training item names, still go to anyone signed in. Set
+  `media_access: signed_in` if a feature of yours shows people items outside
+  their queue and their media answers 403.
+- **Request limits.** Request bodies over `max_request_mb` (64) are refused.
+  One user's page may make `ai_requests_per_minute` (120) AI requests a
+  minute, and over that gets 429 with `Retry-After`. Ten failed sign-ins for
+  one username, or 50 from one address, within 15 minutes are throttled, and
+  wrong admin keys count the same way. Coding and live agent sessions are
+  capped per user.
+- **A save with an unsafe schema name is refused.** `/updateinstance` answers
+  400 and stores nothing when a schema name starts with `=`, `+`, `-` or `@`
+  (or a full-width look-alike), has leading or trailing space, contains a
+  control character or a separator other than a plain space, or is longer than
+  128 characters. CSV and TSV exports prefix such cells with an apostrophe.
+- **Sessions.** Logging out or changing a password ends every session the
+  user has. The cookie is marked Secure on any request that arrived over HTTPS
+  unless `session_cookie_secure: false`. A `/logout` link followed from another
+  site asks first. SSO no longer signs in to a local password account, and an
+  identity provider's unverified email is refused. A crowd link is bound to the
+  first browser session it arrives with.
+- **Debug mode skips admin sign-in only for requests to a loopback host**,
+  and its writes must come from the same origin.
+- **The live agent opens only public http and https addresses.** Its
+  server-side browser goes through a proxy that refuses loopback, private,
+  link-local and cloud-metadata addresses on every request it makes,
+  including redirects, frames, `fetch()` and WebSockets. `/api/live_agent/start`
+  and a takeover navigation answer 400 with the reason. Name hosts it should
+  reach anyway in `live_agent.url_allowlist`.
 
 ### Changed
 
@@ -492,7 +547,7 @@ All notable changes to the Potato annotation platform are documented in this fil
   `select-one`.
 - **The live agent's and the web agent recorder's stop answers gave the
   absolute path of the saved trace,** which told any annotator where the task
-  directory and its `admin_api_key.txt` were (GHSA-x77j-jrmr-qphv). The path
+  directory and its `admin_api_key.txt` were (part of GHSA-2r5p-57mc-j4r4). The path
   is now relative to the task directory.
 - **Two studies with the same `annotation_task_name` served each other's
   pages.** This hit a pilot run next to the main study, two conditions run side
@@ -582,6 +637,42 @@ All notable changes to the Potato annotation platform are documented in this fil
   `langchain-integration` set no `api_key`, and since ingestion started
   refusing unauthenticated posts by default they refused every post. They now
   set `allow_unauthenticated: true`, marked as demo-only.
+
+### Security
+
+GHSA-x2hq, GHSA-ch53 and GHSA-m7j5 affect every release up to 2.15.0,
+GHSA-2r5p affects 2.4.0 to 2.15.0, and GHSA-5hhj affects 2.15.0. Upgrade any
+study that annotators other than you can reach.
+
+- **The live coding agent's workspace held the study's own files**
+  (GHSA-5hhj-jc99-47w9, high). Its workspace was a copy of the task directory,
+  so an annotator could have the agent read `admin_api_key.txt` or another
+  annotator's `user_state.json`. See `live_coding_agent.working_dir` under
+  Changed (breaking). Reported by rix4uni.
+- **`/submit_annotation` wrote to any item** (GHSA-x2hq-vr2m-5vx8, high): an
+  item not assigned to the caller, before consent, and counted every
+  resubmission. Reported by premlingayat.
+- **The live agent's browser opened internal addresses and local files**
+  (GHSA-2r5p-57mc-j4r4, medium). Any annotator on a study with a `live_agent`
+  display could start it at `file://`, loopback, private or cloud-metadata
+  URLs and get screenshots of them, and `/api/live_agent/stop` told them the
+  task directory's absolute path.
+- **A view-only admin role could export the study** (GHSA-ch53-jrc5-mf64,
+  medium), and start about twenty other admin writes, among them paid judge,
+  training and calibration runs. Reported by premlingayat.
+- **Any annotator could read any item's text** (GHSA-m7j5-7fr5-v3pr, medium)
+  through `/api/spans/<id>`, `/api/keyword_highlights/<id>`,
+  `/api/calibration`, `/api/critique_annotations` and the microscopy routes.
+  Reported by premlingayat.
+
+After those reports, an audit swept every route for cross-user access,
+missing authentication, injection, CSRF and session handling, and business
+logic. Its fixes are the entries under Changed (breaking) above, plus: media
+files checked per item on every media endpoint; the save response no longer
+says which items are attention checks or silent gold; forward jumps grade the
+checks they skip; the audio proxy serves only audio and video types; AI image
+fetches go through the URL guard; webhook replays are refused; and CSV
+formula escaping on 26 more export writers.
 
 ## [2.15.0] - Agents in Live Studies, New Annotation Types and Protocols
 

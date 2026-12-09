@@ -56,7 +56,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 32 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 612 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 631 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -285,6 +285,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.0](releasenotes/v2.16.0.md) - Calibrated Model Assistance, Medical Imaging, Agent Experiments
 - [v2.15.0](releasenotes/v2.15.0.md) - Agents in Live Studies, New Annotation Types and Protocols
 - [v2.14.2](releasenotes/v2.14.2.md) - MCP SDK Version Fix
 - [v2.14.1](releasenotes/v2.14.1.md) - Security Fixes, Collaborative Sessions and Keyboard Shortcuts
