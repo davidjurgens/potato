@@ -4,6 +4,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.16.0] - Calibrated Model Assistance, Medical Imaging, Agent Experiments
+
 ### Changed (breaking)
 
 - **`live_coding_agent.working_dir` may no longer hold the study's own
