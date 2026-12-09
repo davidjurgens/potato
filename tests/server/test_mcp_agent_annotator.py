@@ -216,8 +216,12 @@ def _phased_study(name, phases_switch=None):
                 "training": {"type": "training"},
                 "annotation": {"type": "annotation"},
             },
+            # The walk answers one question wrong, then right on the retry.
+            # Since 2.16.0 only first attempts count, so with the defaults that
+            # mistake would end training; count_retries keeps the old scoring.
             "training": {"enabled": True, "data_file": "training.json",
-                         "allow_retry": True},
+                         "allow_retry": True,
+                         "passing_criteria": {"count_retries": True}},
         })
     cfg = manager.__enter__()
     for fname, rows in (("consent.jsonl", CONSENT),
