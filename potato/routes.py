@@ -2790,6 +2790,57 @@ def _ibws_check_and_advance(user_state) -> bool:
     return True
 
 
+def _active_pairs_running() -> bool:
+    """Whether active_pairs is generating pairs and has not finished."""
+    if not config.get("active_pairs"):
+        return False
+    from potato.active_pairs import get_manager
+    manager = get_manager()
+    return manager is not None and not manager.completed
+
+
+def _active_pairs_wait_page():
+    """The no-work page for an annotator whose pairs are all judged while
+    others are still finishing the round."""
+    return render_template(
+        "no_work_available.html",
+        annotation_task_name=config.get("annotation_task_name", "Annotation Platform"),
+        no_work_reason="active_pairs_round",
+        no_work_headline="The next round of pairs is not ready yet",
+        no_work_explanation=("Every pair you were given has an answer. The next round is "
+                             "chosen once the other annotators finish this one. Reload this "
+                             "page in a few minutes."))
+
+
+def _active_pairs_check_and_advance(user_state) -> bool:
+    """When every pair of the current round has a judgment, add the next
+    round's pairs (potato/active_pairs.py). True if pairs were added."""
+    from potato import active_pairs
+    manager = active_pairs.get_manager()
+    if manager is None or manager.completed:
+        return False
+    ism, usm = get_item_state_manager(), get_user_state_manager()
+    states = {u: usm.get_user_state(u) for u in usm.get_user_ids()}
+    try:
+        new_pairs = active_pairs.advance(config, manager, states)
+    except Exception:  # noqa: BLE001 - keep the study running on the pairs it has
+        logger.error("active_pairs: could not generate the next round", exc_info=True)
+        return False
+    if not new_pairs:
+        return False
+    id_key = config["item_properties"]["id_key"]
+    from potato.server_utils.runtime_items import record_runtime_item
+    for pair in new_pairs:
+        ism.add_item(str(pair[id_key]), pair)
+        record_runtime_item(config, str(pair[id_key]), pair, "active_pairs")
+    from potato.flask_server import _render_displayed_text  # noqa: cross-import
+    _render_displayed_text(config["item_properties"]["text_key"])
+    for us in usm.get_all_users():
+        ism.assign_instances_to_user(us)
+    logger.info("active_pairs: added %d pairs for round %d", len(new_pairs), manager.round)
+    return True
+
+
 #: Sent by annotation.js on its navigation POSTs (Next, Previous, go-to,
 #: jump-to-unannotated). Asks /annotate to answer with JSON instead of the page.
 #: Only the value "1" does; "0" or anything else gets the page, as it reads.
@@ -3104,6 +3155,8 @@ def annotate():
     # IBWS: Check if round is complete and advance if needed
     if config.get("ibws_config"):
         _ibws_check_and_advance(user_state)
+    if config.get("active_pairs"):
+        _active_pairs_check_and_advance(user_state)
 
     # Going back -- Previous, or a jump to an item -- starts a review, and a
     # review is not a request to finish. Without this, once every item held an
@@ -3126,6 +3179,13 @@ def annotate():
     if nav_action in ("prev_instance", "go_to"):
         session["potato_reviewing"] = review_scope
     reviewing = session.get("potato_reviewing") == review_scope
+
+    # active_pairs: out of pairs while the round is still open. The next
+    # round is made when everyone's pairs are judged; until then this
+    # annotator waits on the no-work page rather than finishing.
+    if not reviewing and not user_state.has_remaining_assignments() and _active_pairs_running():
+        if not _active_pairs_check_and_advance(user_state) and _active_pairs_running():
+            return _active_pairs_wait_page()
 
     # See if this user has finished annotating all of their assigned instances
     if not reviewing and not user_state.has_remaining_assignments():
@@ -3230,6 +3290,19 @@ def annotate():
                             # The last item is left too, and its blanks count.
                             get_item_state_manager().reevaluate_adaptive_boost(left_from)
                             return redirect(url_for("home"))
+                elif config.get("active_pairs"):
+                    # active_pairs: the next round may be ready; while the
+                    # study is not finished an annotator out of pairs waits
+                    # for others to finish the round.
+                    from potato.active_pairs import get_manager as _pairs_manager
+                    if not _active_pairs_check_and_advance(user_state):
+                        manager = _pairs_manager()
+                        if manager is not None and manager.completed:
+                            get_user_state_manager().advance_phase(username)
+                            get_item_state_manager().reevaluate_adaptive_boost(left_from)
+                            return redirect(url_for("home"))
+                        # The round is still open: the GET shows the wait page.
+                        return redirect(url_for("annotate"))
                 elif _engine_assigns():
                     return _engine_no_work_page(username, user_state)
                 else:
@@ -3323,7 +3396,10 @@ def annotate():
     # This handles the case where the user just finished their last item
     # (not while they are reviewing earlier items; see `reviewing` above)
     if not reviewing and not user_state.has_remaining_assignments():
-        if config.get("ibws_config"):
+        if _active_pairs_running():
+            # active_pairs still running: try for the next round's pairs.
+            _active_pairs_check_and_advance(user_state)
+        elif config.get("ibws_config"):
             from potato.ibws_manager import get_ibws_manager
             ibws_mgr = get_ibws_manager()
             if ibws_mgr and not ibws_mgr.is_completed():
@@ -3470,7 +3546,10 @@ def _route_surface(path: str):
             "/api/where_to_look": "where_to_look",
             "/api/code_fit_check": "code_fit",
             "/api/rank_candidates": "candidate_ranking",
-            "/api/trace_locator": "trace_locator"}.get(path)
+            "/api/trace_locator": "trace_locator",
+            "/api/region_label": "region_label",
+            "/api/span_snap": "span_snapping",
+            "/api/segment_proposals": "segment_proposals"}.get(path)
 
 
 #: Routes that put a model's view of the current item in front of the
@@ -3492,6 +3571,9 @@ ENGINE_BLIND_ROUTES = (
     ("POST", "/api/code_fit_check"),
     ("POST", "/api/rank_candidates"),
     ("POST", "/api/trace_locator"),
+    ("POST", "/api/region_label"),
+    ("POST", "/api/span_snap"),
+    ("GET", "/api/segment_proposals"),
 )
 
 
@@ -3830,6 +3912,159 @@ def trace_locator_route():
     if result.get("region") is None:
         logger.debug("trace locator for %s/%s: %s", username, current, result.get("reason"))
         return jsonify({"region": None})
+    return jsonify(result)
+
+
+def _current_item_for_assist():
+    """``(username, user_state, current item id)`` for an annotator's AI
+    route, or ``(None, None, None)``."""
+    if 'username' not in session:
+        return None, None, None
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    return username, user_state, (str(current) if current is not None else None)
+
+
+@app.route('/api/region_label', methods=['POST'])
+def region_label_route():
+    """A label for a shape the annotator has drawn and saved, when the study's
+    region classifier is confident it is not the one drawn (region_labels;
+    potato/ai/region_label.py).
+
+    Body: ``{instance_id, schema, object_id}``. ``{label, p}``, ``{}``, or
+    ``{pending: true}`` while the shape is not saved yet (the page asks again
+    after the next save). Each saved shape is checked once, at most
+    MAX_CHECKS_PER_ITEM per item, and every check is recorded.
+    """
+    username, user_state, current = _current_item_for_assist()
+    if username is None:
+        return jsonify({"error": "Not authenticated"}), 401
+    if current is None:
+        return jsonify({})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    data = request.get_json(silent=True) or {}
+    schema_name = str(data.get("schema") or "")
+    object_id = str(data.get("object_id") or "")
+    from potato.ai import region_label
+    s = region_label.settings(config)
+    if str(data.get("instance_id")) != current or not s["enabled"] \
+            or schema_name not in (s["schemes"] or []) or not object_id:
+        return jsonify({})
+    from potato.assist_holdout import assigned_arm, surface_on
+    if not surface_on(config, username, current, "region_label"):
+        return jsonify({})
+    if not region_label.status(config, schema_name)["ready"]:
+        return jsonify({})           # no classifier fitted: nothing to run
+    shape = region_label.saved_shape(user_state, current, schema_name, object_id)
+    if shape is None:
+        return jsonify({"pending": True})
+    drawn = str(shape.get("label") or "")
+    refusal = region_label.may_check(user_state, username, current, object_id, drawn)
+    if refusal is not None:
+        logger.debug("region label for %s/%s: %s", username, current, refusal)
+        return jsonify({})
+    try:
+        from potato.ai.critique import regions_from_objects
+        from potato.ai.critique_service import load_image
+        scheme = _find_scheme_by_name(schema_name)
+        item_data = get_item_state_manager().get_item(current).get_data()
+        image = load_image(_critique_image_reference(item_data, scheme), config)
+        regions = regions_from_objects([shape], image.width, image.height)
+        found = region_label.chip(config, schema_name, image, regions[0]) if regions else None
+    except Exception as exc:  # noqa: BLE001 - no chip rather than an error
+        logger.info("region label for %s/%s failed: %s", username, current, exc)
+        return jsonify({})
+    # The label is chosen before drawing here, so the chip is a suggestion
+    # only when the confident classifier disagrees with it. Every check is
+    # recorded, shown or not.
+    show = bool(found) and found["label"] != drawn
+    from potato.ai.exposure import log_exposure
+    log_exposure(user_state, current, schema_name, "region_label", "after_answer",
+                 shown=[found["label"]] if show else [],
+                 arm=assigned_arm(config, username, current), scheme=schema_name,
+                 object_id=object_id, drawn=drawn, noted=show,
+                 p=found["p"] if found else None)
+    get_user_state_manager().save_user_state(user_state)
+    return jsonify(found if show else {})
+
+
+@app.route('/api/span_snap', methods=['POST'])
+def span_snap_route():
+    """Where a dragged span's edges should be after snapping to likely token
+    boundaries (span_snapping; potato/ai/span_snap.py).
+
+    Body: ``{instance_id, schema, start, end}``. ``{start, end, snapped}``.
+    """
+    username, user_state, current = _current_item_for_assist()
+    if username is None:
+        return jsonify({"error": "Not authenticated"}), 401
+    # Whether the item is blind is the first thing a caller learns.
+    if current is not None:
+        blind = _engine_blind_refusal(username, current)
+        if blind is not None:
+            return blind
+    data = request.get_json(silent=True) or {}
+    try:
+        start, end = int(data.get("start")), int(data.get("end"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "start and end must be integers"}), 400
+    plain = {"start": start, "end": end, "snapped": False}
+    if current is None or str(data.get("instance_id")) != current:
+        return jsonify(plain)
+    from potato.ai.span_snap import suggest
+    try:
+        item = get_item_state_manager().get_item(current)
+        result = suggest(config, user_state, username, current, str(data.get("schema") or ""),
+                         start, end, str(item.get_text() or ""))
+    except Exception as exc:  # noqa: BLE001 - the span as drawn
+        logger.info("span snap for %s/%s failed: %s", username, current, exc)
+        return jsonify(plain)
+    if result.pop("record", False):
+        get_user_state_manager().save_user_state(user_state)
+    return jsonify(result)
+
+
+@app.route('/api/span_snap/undo', methods=['POST'])
+def span_snap_undo():
+    """The annotator undid a snap; counted on the item's record."""
+    username, user_state, current = _current_item_for_assist()
+    if username is None:
+        return jsonify({"error": "Not authenticated"}), 401
+    data = request.get_json(silent=True) or {}
+    from potato.ai.span_snap import record_undo
+    if current is None or str(data.get("instance_id")) != current \
+            or not record_undo(user_state, current, str(data.get("schema") or "")):
+        return jsonify({"ok": False})
+    get_user_state_manager().save_user_state(user_state)
+    return jsonify({"ok": True})
+
+
+@app.route('/api/segment_proposals', methods=['GET'])
+def segment_proposals_route():
+    """Ghost segments where speech was found in the current item's media
+    (segment_proposals; potato/ai/segment_proposals.py). ``{segments}``."""
+    username, user_state, current = _current_item_for_assist()
+    if username is None:
+        return jsonify({"error": "Not authenticated"}), 401
+    if current is None:
+        return jsonify({"segments": []})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    from potato.ai.segment_proposals import offer
+    try:
+        item_data = get_item_state_manager().get_item(current).get_data()
+        result = offer(config, user_state, username, current, request.args.get("schema", ""),
+                       item_data if isinstance(item_data, dict) else {})
+    except Exception as exc:  # noqa: BLE001 - no proposals rather than an error
+        logger.info("segment proposals for %s/%s failed: %s", username, current, exc)
+        return jsonify({"segments": []})
+    if result.pop("record", False):
+        get_user_state_manager().save_user_state(user_state)
+    result.pop("reason", None)
     return jsonify(result)
 
 
@@ -6272,6 +6507,64 @@ def admin_api_decision_promotion():
         return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 500
     return jsonify({"enabled": True, "current": pointer.get("current"),
                     "rejected": pointer.get("rejected", []), **result})
+
+
+@app.route("/admin/api/region_labels", methods=["GET", "POST"])
+def admin_api_region_labels():
+    """The region classifier for ``?scheme=`` (GET: its status; POST: fit it
+    on the study's labelled regions). potato/ai/region_label.py."""
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato.ai import region_label
+    s = region_label.settings(config)
+    name = request.args.get("scheme") or (request.get_json(silent=True) or {}).get("scheme") \
+        or ((s["schemes"] or [None])[0])
+    if not s["enabled"] or name not in (s["schemes"] or []):
+        return jsonify({"enabled": False, "note": "region_labels is off for this scheme"})
+    if request.method == "GET":
+        return jsonify({"enabled": True, "scheme": name, **region_label.status(config, name)})
+    from potato.ai.critique_service import load_image
+    scheme = _find_scheme_by_name(name)
+    ism = get_item_state_manager()
+    usm = get_user_state_manager()
+
+    def image_for(iid):
+        return _critique_image_reference(ism.get_item(iid).get_data(), scheme)
+
+    try:
+        result = region_label.fit(config, name, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
+                                  image_for, lambda ref: load_image(ref, config))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"enabled": True, **result})
+
+
+@app.route("/admin/api/active_pairs", methods=["GET"])
+def admin_api_active_pairs():
+    """Rounds, pairs asked and the ranking on human judgments
+    (potato/active_pairs.py)."""
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato import active_pairs
+    manager = active_pairs.get_manager()
+    if manager is None:
+        return jsonify({"enabled": False, "note": "active_pairs is not configured"})
+    usm = get_user_state_manager()
+    judgments, _judged = active_pairs.judgments_from(
+        manager, manager.s["scheme"], {u: usm.get_user_state(u) for u in usm.get_user_ids()})
+    return jsonify({"enabled": True, **manager.describe(judgments)})
+
+
+@app.route("/admin/api/assist_adaptive", methods=["GET"])
+def admin_api_assist_adaptive():
+    """Per annotator and surface: reference-match with the surface on and off
+    on exploration pairs, and the policy (potato/assist_adaptive.py)."""
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato import assist_adaptive
+    usm = get_user_state_manager()
+    return jsonify(assist_adaptive.report(
+        config, {u: usm.get_user_state(u) for u in usm.get_user_ids()}))
 
 
 def _reference_monitor_enabled() -> bool:
@@ -13624,6 +13917,20 @@ def configure_routes(flask_app, app_config):
                      admin_api_trace_locator, methods=["GET", "POST"])
     app.add_url_rule("/admin/api/decision_assist/promotion", "admin_api_decision_promotion",
                      admin_api_decision_promotion, methods=["GET", "POST"])
+    app.add_url_rule("/api/region_label", "region_label_route", region_label_route,
+                     methods=["POST"])
+    app.add_url_rule("/api/span_snap", "span_snap_route", span_snap_route, methods=["POST"])
+    app.add_url_rule("/api/span_snap/undo", "span_snap_undo", span_snap_undo, methods=["POST"])
+    app.add_url_rule("/api/segment_proposals", "segment_proposals_route",
+                     segment_proposals_route, methods=["GET"])
+    app.add_url_rule("/admin/api/region_labels", "admin_api_region_labels",
+                     admin_api_region_labels, methods=["GET", "POST"])
+    app.add_url_rule("/admin/api/active_pairs", "admin_api_active_pairs",
+                     admin_api_active_pairs, methods=["GET"])
+    app.add_url_rule("/admin/api/assist_adaptive", "admin_api_assist_adaptive",
+                     admin_api_assist_adaptive, methods=["GET"])
+    app.add_url_rule("/adjudicate/api/explain/<instance_id>", "adjudicate_api_explain",
+                     adjudicate_api_explain, methods=["GET"])
     app.add_url_rule("/admin/iaa", "admin_iaa", admin_iaa, methods=["GET"])
     app.add_url_rule("/admin/api/iaa_summary", "admin_api_iaa_summary", admin_api_iaa_summary, methods=["GET"])
     app.add_url_rule("/admin/api/alt-test", "admin_api_alt_test", admin_api_alt_test, methods=["GET"])
@@ -14419,6 +14726,42 @@ def adjudicate_api_similar(instance_id):
         "similar_items": similar_items,
         "count": len(similar_items),
     })
+
+
+@app.route('/adjudicate/api/explain/<instance_id>', methods=['GET'])
+def adjudicate_api_explain(instance_id):
+    """What the decision model makes of a disputed item: its distribution,
+    the sentences that move it most and a tag
+    (decision_assist.disagreement_explainer; potato/ai/disagreement_explainer.py)."""
+    authorized, username, error = _check_adjudicator_auth()
+    if not authorized:
+        return error
+    from potato.ai.decision_assist import get_decision_assist
+    from potato.ai.disagreement_explainer import explain, settings as dx_settings
+    if not dx_settings(config)["enabled"]:
+        return jsonify({"enabled": False})
+    adj_mgr = get_adjudication_manager()
+    item = adj_mgr.get_item(instance_id)
+    if not item:
+        return jsonify({"error": "Item not found in adjudication queue"}), 404
+    scheme = request.args.get("scheme", "")
+    human = []
+    for _user, answers in (item.annotations or {}).items():
+        value = (answers or {}).get(scheme) if isinstance(answers, dict) else None
+        if isinstance(value, dict):
+            chosen = [k for k, v in value.items() if v not in (None, False, "", "false")]
+            if len(chosen) == 1:
+                human.append(str(chosen[0]))
+        elif isinstance(value, str):
+            human.append(value)
+    from potato.server_utils import text_to_image
+    try:
+        result = explain(config, get_decision_assist(config), str(instance_id), scheme, human,
+                         hide_text=text_to_image.hides_text(config))
+    except Exception as exc:  # noqa: BLE001 - the page works without it
+        logger.info("disagreement explainer failed for %s: %s", instance_id, exc)
+        return jsonify({"enabled": True, "error": "The decision model did not answer."})
+    return jsonify(result)
 
 
 @app.route('/admin/api/adjudication', methods=['GET'])

@@ -232,7 +232,8 @@ over prose when writing a config or calling the API.
 - [Option Highlighting](ai-intelligence/option_highlighting.md) - AI-assisted highlighting of likely annotation options
 - [Decision Models on the Page](ai-intelligence/decision_assist.md) - A calibrated decision model's second look, option sets and reference monitor, and where item text may go
 - [Assistance Arms](ai-intelligence/assistance_arms.md) - Compare kinds of AI assistance inside one study
-- [Decision-Model Helpers](ai-intelligence/decision_helpers.md) - Rationale check, where to look in long documents, QDA code check, candidate ranking, first-error locator, model promotion
+- [Decision-Model Helpers](ai-intelligence/decision_helpers.md) - Rationale check, where to look in long documents, QDA code check, candidate ranking, first-error locator, model promotion, disagreement explainer
+- [More Model-Assisted Tools](ai-intelligence/model_assisted_tools.md) - Informative pairs, region label suggestions, span boundary snapping, segment proposals
 - [Embedding Visualization](advanced/embedding_visualization.md) - UMAP-based instance similarity dashboard
 
 ## Authentication & User Management
@@ -7430,16 +7431,20 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
 | `active_learning` |  | object |  | Order items by model uncertainty | `annotation_routing`, `bald_params`, `calibrate_probabilities`, `classifier`, `classifier_kwargs`, `classifier_name`, `classifier_params`, `cold_start_batch_size`, `cold_start_strategy`, `confidence_method`, `database`, `enabled`, `hybrid_weights`, `icl_ensemble_params`, `llm`, `llm_config`, `llm_enabled`, `max_instances_to_reorder`, `min_annotations_per_instance`, `min_instances_for_training`, `model_persistence`, `model_persistence_enabled`, `model_retention_count`, `model_save_directory`, `query_strategy`, `random_sample_percent`, `resolution_strategy`, `routing_thresholds`, `schema_names`, `update_frequency`, `use_icl_ensemble`, `vectorizer`, `vectorizer_kwargs`, `vectorizer_name`, `vectorizer_params`, `verification_sample_rate` |
+| `active_pairs` |  | object |  | Turn a pool of items into pairs for a pairwise scheme round by round, choosing each round's pairs by expected information under a Bradley-Terry fit. Keys: scheme, pairs_per_round (20), max_rounds (10), random_share (0.2), audit_rate (0.1), confident (0.95), seed, prior_weight (1) | `audit_rate`, `confident`, `max_rounds`, `pairs_per_round`, `prior_weight`, `random_share`, `scheme`, `seed` |
 | `ai_budget` |  | object |  | Cost estimate and spend cap for AI actions. The complaint about commercial platforms is not the price but the surprise -- credits consumed by auto-labelling and discovered at export time | `cap_usd`, `prices` |
 | `ai_support` |  | object |  | Model-backed label suggestions shown alongside each item | `ai_config`, `ai_config_file`, `cache_config`, `enabled`, `endpoint_type`, `features`, `holdout`, `image_key`, `option_highlighting` |
-| `assist_experiment` |  | object |  | Named assistance arms, assigned by a salted hash per (annotator, item) pair, per annotator, or per block of items: [{name, weight, surfaces}], where surfaces are the AI features the arm gets (suggestion, option_sets, second_look, ...). An arm named none gets no assistance. ai_support.holdout.fraction is the two-arm case | `arms`, `block_size`, `salt`, `unit` |
+| `assist_experiment` |  | object |  | Named assistance arms, assigned by a salted hash per (annotator, item) pair, per annotator, or per block of items: [{name, weight, surfaces}], where surfaces are the AI features the arm gets (suggestion, option_sets, second_look, ...). An arm named none gets no assistance. ai_support.holdout.fraction is the two-arm case | `adaptive`, `arms`, `block_size`, `salt`, `unit` |
 | `assist_policy` |  | object |  | Where item text may go for AI assistance: data_locality local_only (a remote endpoint is a startup error), redact_remote (remote calls get masked text) or any; remote_fields, the item fields a remote call may carry; escalation, the order models are tried in | `data_locality`, `escalation`, `remote_fields` |
 | `chat_support` |  | object |  | In-task chat with a model | `ai_config`, `enabled`, `endpoint_type`, `system_prompt`, `ui` |
-| `decision_assist` |  | object |  | A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the annotation page: one forward pass gives a probability for every option in about 100 ms, fast enough to run while the annotator works. The second look, option sets and the reference monitor use it. A feature that acts on a probability stays off for a scheme until a calibration fitted on min_calibration_labels labelled items covers it | `adapt`, `candidate_ranking`, `code_fit_check`, `enabled`, `min_calibration_labels`, `option_sets`, `rationale_check`, `reference_monitor`, `schemes`, `second_look`, `source`, `trace_locator`, `where_to_look` |
+| `decision_assist` |  | object |  | A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the annotation page: one forward pass gives a probability for every option in about 100 ms, fast enough to run while the annotator works. The second look, option sets and the reference monitor use it. A feature that acts on a probability stays off for a scheme until a calibration fitted on min_calibration_labels labelled items covers it | `adapt`, `candidate_ranking`, `code_fit_check`, `disagreement_explainer`, `enabled`, `min_calibration_labels`, `option_sets`, `rationale_check`, `reference_monitor`, `schemes`, `second_look`, `source`, `trace_locator`, `where_to_look` |
 | `evaluators` |  | object |  | Settings for the programmatic and judge evaluators (experiments, automation rules, the pytest plugin) | `cache`, `judge_panels`, `pii_redaction` |
 | `icl_labeling` |  | object |  | In-context-learning labeler that builds few-shot prompts from high-confidence annotations already collected. Configured in four nested blocks, not as flat keys | `enabled`, `example_selection`, `llm_labeling`, `persistence`, `verification` |
 | `labeling_engine` |  | object |  | Machines label the corpus and human labels calibrate and certify them. Each source's predictions are kept per version, every human request records how its item was sampled, and contracts state the quality guarantee the accepted labels must meet | `budgets`, `cascade`, `contracts`, `crowd`, `distill`, `enabled`, `features`, `humans`, `redaction`, `runtime`, `schemas`, `sources` |
 | `model_training` |  | object |  | Train models on the study's annotations from the admin Training page, and optionally publish their predictions back as prelabels | `aggregation`, `auto_retrain`, `backend`, `backends`, `device`, `enabled`, `grace_seconds`, `max_predictions_mb`, `max_ram_mb`, `max_wall_seconds`, `num_threads`, `queue_max`, `retain_runs`, `split_seed`, `splits`, `tiling`, `trainer_params`, `writeback` |
+| `region_labels` |  | object |  | A label chip preselected for a drawn region when a CLIP classifier fitted on the study's labelled regions is confident, and a gate that queues a critique's wrong-label flag only when the classifier agrees. Keys: enabled, schemes, confident (0.9), critique_below (0.2), min_labels (100), model, context_ratio | `confident`, `context_ratio`, `critique_below`, `enabled`, `min_labels`, `model`, `schemes` |
+| `segment_proposals` |  | object |  | Ghost segments where voice-activity detection or diarization found speech, for audio_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4) | `enabled`, `min_seconds`, `schemes`, `source` |
+| `span_snapping` |  | object |  | Snap a dragged span's edges to the nearest likely token boundary from the scheme's newest hf-token-classification run; Undo and Alt skip it. Keys: enabled, schemes, threshold (0.8), max_tokens (2) | `enabled`, `max_tokens`, `schemes`, `threshold` |
 
 ## Qualitative Coding (QDA)
 
@@ -49616,6 +49621,29 @@ For each radio, select, likert, slider or triage scheme, one row per arm:
 
 Without `decision_assist`, the tab still counts answers and times but has no model answer to compare with.
 
+## Adaptive help
+
+Some annotators are helped by a kind of assistance and some only follow it. With `adaptive`, the study learns, per annotator, whether a surface makes their answers match the unassisted reference more often, and gives or withholds it accordingly:
+
+```yaml
+assist_experiment:
+  salt: study-1
+  arms:
+    - {name: none, weight: 1}
+    - {name: second_look, weight: 1, surfaces: [second_look]}
+    - {name: plain, weight: 1, surfaces: []}
+  adaptive:
+    enabled: true
+    surfaces: [second_look]
+    explore: 0.3        # share of pairs that keep their random arm
+    min_answers: 20     # per annotator, with the surface on and with it off
+    margin: 0.05
+```
+
+Learning from its own choices would confound the study, so `explore` of each annotator's pairs (a salted hash, fixed per pair) keep the arm the experiment assigned, and only those pairs are used to learn. For each annotator and surface, the share of those answers that match the reference (the majority answer of the item's `none`-arm annotators) is estimated with the surface on and off. Once both sides have `min_answers`, the other pairs get the surface when the estimate with it is at least `margin` higher, and do not get it when it is `margin` lower; otherwise they keep their arm. Each pair's decision is made once and kept, so help does not appear or vanish while someone is on an item. Hold-out pairs are never given assistance. A decision is not revisited when the policy later changes, so a pair decided early keeps its choice. With `adaptive` on, the Assistance arms tab compares arms on the exploration pairs only, and says how many pairs it left out (`non_exploration_pairs_left_out`): the exploration pairs are still a randomized sample for every annotator, while the others were assigned by the policy for some annotators and by their arm for the rest.
+
+It acts only once an annotator has `min_answers` exploration answers both with and without the surface: in the three-arm example above, about one pair in ten is an exploration pair with the surface on, so the defaults take roughly 200 items per annotator. It does not learn per label class. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
+
 ## Related
 
 - [Decision Models on the Annotation Page](decision_assist.md)
@@ -49639,6 +49667,7 @@ The study's [decision model](decision_assist.md) can help with more than choosin
 | [Candidate ranking](#candidate-ranking) | `candidate_ranking` | Coreference, entity linking, ontology terms | no (it ranks) |
 | [First-error locator](#first-error-locator) | `trace_locator` | Agent-trace annotators | yes, from the study's marked first errors |
 | [Model promotion](#promoting-a-study-adapted-model) | `adapt` | Admins | compares on held-out answers |
+| [Disagreement explainer](#disagreement-explainer) | `disagreement_explainer` | Adjudicators | the scheme's calibration, for its tags |
 
 A seventh, the [calibrated prior for psychometrics](../advanced/psychometrics.md#a-calibrated-prior), sets how many people label each item.
 
@@ -49769,12 +49798,130 @@ Both models answer the study's unassisted answers (the hold-out pairs) on items 
 
 Promotion writes `<task_dir>/.potato/decision_model.json`, which points the study's decision model at the run's checkpoint and at a calibration fitted on the first half of the answers. The calibration gate then applies to that calibration's size. A run that loses is remembered and not compared again. Exposure records name the model, so analyses can be split by model; changing models in the middle of an [assistance-arms](assistance_arms.md) study confounds the arms unless they are analysed within one model.
 
+## Disagreement explainer
+
+On an item its annotators disagree about, the adjudication page shows what the decision model makes of it, for each scheme they split on:
+
+- the model's probability for each label;
+- the sentences whose removal moves that distribution most, each with the label it pulls toward (the model answers once per sentence left out, in one batch);
+- a tag. **Likely guideline gap**: the calibrated model is confident and people split, so the guidelines may leave the case open. **Genuinely ambiguous**: the model is unsure as well, so the disagreement may be worth keeping as a soft label rather than forcing one answer.
+
+```yaml
+decision_assist:
+  disagreement_explainer:
+    enabled: true
+    confident: 0.8     # model top probability for "likely guideline gap"
+    unsure: 0.6        # below this, "genuinely ambiguous"
+    top: 3             # sentences shown
+    max_sentences: 40
+```
+
+Only adjudicators see it, and only after the labels exist, so no annotator's answer is anchored by it. The tags need a calibration that passes the [calibration gate](decision_assist.md#the-calibration-gate); without one the distribution and sentences are shown with a note and no tag. When the study shows item text only as an image, the sentences are left out. It covers schemes the model answers as one question (radio, select, likert, slider, triage). `GET /adjudicate/api/explain/<instance_id>?scheme=` returns the same data.
+
 ## Related
 
 - [Decision Models on the Annotation Page](decision_assist.md)
 - [Assistance Arms](assistance_arms.md)
 - [Psychometrics](../advanced/psychometrics.md)
 - [Codebook](../advanced/codebook.md)
+- [Model Training](model_training.md)
+- [More Model-Assisted Tools](model_assisted_tools.md)
+- [Adjudication](../administration/adjudication.md)
+
+
+---
+
+<!-- source: docs/ai-intelligence/model_assisted_tools.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/ai-intelligence/model_assisted_tools/
+
+# More Model-Assisted Tools
+
+Four tools that use small models trained or run on the study's own server, alongside the [decision-model helpers](decision_helpers.md):
+
+| Tool | Key | For | Model |
+|---|---|---|---|
+| [Informative pairs](#informative-pairs) | `active_pairs` | Ranking a pool with a pairwise scheme | Bradley-Terry fit, with the decision model as an optional prior |
+| [Region label suggestions](#region-label-suggestions) | `region_labels` | Image annotation | A CLIP classifier fitted on the study's labelled regions |
+| [Span boundary snapping](#span-boundary-snapping) | `span_snapping` | Span annotation | The scheme's newest `hf-token-classification` run |
+| [Segment proposals](#segment-proposals) | `segment_proposals` | Audio segments | Voice-activity detection or speaker diarization |
+
+Each records what it showed on the item's AI usage record, and each surface (`region_label`, `span_snapping`, `segment_proposals`) can be included in or left out of an [assistance arm](assistance_arms.md).
+
+## Informative pairs
+
+A pairwise study that ranks a pool of items does not need every pair judged. `active_pairs` turns the loaded items into a pool and serves pairs of them, round by round:
+
+```yaml
+annotation_schemes:
+  - annotation_type: pairwise
+    name: preference
+    description: Which response is better?
+    items_key: text
+active_pairs:
+  scheme: preference
+  pairs_per_round: 20
+  max_rounds: 10
+  random_share: 0.2
+  audit_rate: 0.1
+  confident: 0.95
+  seed: 0
+```
+
+Round 1 pairs the pool at random, each item at least once. When every pair of a round has a judgment, the next round is generated: a Bradley-Terry model is fitted on the judgments so far, and the pairs with the most expected information (how uncertain the outcome is, times how uncertain the two items' scores still are) are chosen from those not yet asked. `random_share` of each round is drawn at random instead. An annotator who runs out of pairs before a round is complete sees a page saying the next round is not ready yet, and reloads once the others have finished it.
+
+With a [decision model](decision_assist.md), the model is asked about candidate pairs in both orders and the two answers are averaged, which cancels a preference for the first or second position. Its answers enter the fit as a weak prior. A pair the model is `confident` about goes to people only at `audit_rate`, and only once a temperature fitted on the study's own judged pairs passes the calibration gate (`decision_assist.min_calibration_labels` pairs). The ranking reported at `GET /admin/api/active_pairs` is fitted on human judgments only.
+
+The gain is modest. In a simulation with 30 items and 120 judgments per run, the ranking's Kendall tau against the true order averaged 0.678 with informative pairs and 0.659 with random pairs, over 20 seeds. Round 1 is written to `<task_dir>/.potato/active_pairs_round1.json` and later rounds are written as runtime items, so a restart picks the study up at the round it reached with the same pairs, even if the seed or `pairs_per_round` changed. The server refuses to start when that file cannot be read, when annotators have judged round-1 pairs but the file is missing (the `.potato` directory is not copied with a project by default), or when the pool no longer holds an item a round-1 pair compares. `active_pairs` cannot be combined with `bws_config` or `ibws_config`.
+
+## Region label suggestions
+
+In image annotation the label is chosen before drawing. After a shape is drawn and saved, a classifier looks at its crop; when it is at least `confident` sure the shape is something else, a chip under the canvas offers that label ("This shape looks like "person" (94%)"), with **Use** to relabel the shape and **Dismiss**. Nothing is shown otherwise, and nothing is relabelled without a click.
+
+```yaml
+region_labels:
+  enabled: true
+  schemes: [objects]       # image_annotation schemes
+  confident: 0.9
+  critique_below: 0.2
+  min_labels: 100
+```
+
+**The classifier** is a logistic regression on CLIP image embeddings (`model`, `clip-ViT-B-32` by default, through sentence-transformers) of the crops of the study's own labelled regions. An admin fits it with `POST /admin/api/region_labels` once enough regions are drawn; its probabilities are temperature-scaled on held-out folds, and `GET` reports the fit's size, cross-validated accuracy and calibration error. It stays off until it was fitted on `min_labels` regions. Only shapes the annotator has saved are checked, each once, at most 20 per item, and every check is recorded whether a chip was shown or not.
+
+**The critique gate.** With the [VLM critique](annotation_critique.md) on the same scheme, a "wrong label" flag reaches the review queue only when the classifier also gives the drawn label under `critique_below`. Other flags become "uncertain", with the classifier's probability in the rationale, so nothing is lost and the queue holds fewer false alarms.
+
+## Span boundary snapping
+
+When an annotator releases a drag over text, an edge that lands within a token or two of a likely span boundary snaps to it. A note under the scheme says so, with **Undo**; holding **Alt** while selecting skips snapping. Only edges move; the label is never changed.
+
+```yaml
+span_snapping:
+  enabled: true
+  schemes: [entities]
+  threshold: 0.8
+  max_tokens: 2
+```
+
+The boundaries come from the newest successful `hf-token-classification` [training run](model_training.md) for the scheme: from its B, I and O tag probabilities, each token gets the chance that a span starts on it and that a span ends on it. Without such a run nothing snaps. Token-classifier probabilities are not calibrated, which is why every snap is shown and can be undone. Snapping can bias boundaries in a consistent direction, so compare it with an arm that does not snap on exact-match span F1. The item's record counts snaps and undos.
+
+## Segment proposals
+
+Instead of finding every stretch of speech by ear, the annotator sees grey "proposed" segments where speech was found. Clicking one on the waveform, or **Add** in the list below it, makes it a real segment with the selected label, to adjust as usual; **Add all** accepts the rest. Proposals are never saved as they are, and proposals overlapping a segment already drawn are not offered.
+
+```yaml
+segment_proposals:
+  enabled: true
+  schemes: [utterances]     # audio_annotation schemes
+  source: vad               # vad (Silero) or diarization (sherpa-onnx, with speakers)
+  min_seconds: 0.4
+```
+
+They come from the same offline models `potato transcripts` uses (`pip install "potato-annotation[transcribe]"`), run on this server on the item's media file under the task directory; a remote URL gets no proposals. Each file is processed once and cached under `<task_dir>/.potato/segment_proposals`. Only the audio player shows them so far, not the video player, and labelling each proposed segment with a set of likely labels from its transcript is not built yet.
+
+## Related
+
+- [Decision-Model Helpers](decision_helpers.md)
+- [Assistance Arms](assistance_arms.md)
 - [Model Training](model_training.md)
 
 

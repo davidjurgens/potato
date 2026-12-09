@@ -214,7 +214,8 @@ over prose when writing a config or calling the API.
 - [Option Highlighting](ai-intelligence/option_highlighting.md) - AI-assisted highlighting of likely annotation options
 - [Decision Models on the Page](ai-intelligence/decision_assist.md) - A calibrated decision model's second look, option sets and reference monitor, and where item text may go
 - [Assistance Arms](ai-intelligence/assistance_arms.md) - Compare kinds of AI assistance inside one study
-- [Decision-Model Helpers](ai-intelligence/decision_helpers.md) - Rationale check, where to look in long documents, QDA code check, candidate ranking, first-error locator, model promotion
+- [Decision-Model Helpers](ai-intelligence/decision_helpers.md) - Rationale check, where to look in long documents, QDA code check, candidate ranking, first-error locator, model promotion, disagreement explainer
+- [More Model-Assisted Tools](ai-intelligence/model_assisted_tools.md) - Informative pairs, region label suggestions, span boundary snapping, segment proposals
 - [Embedding Visualization](advanced/embedding_visualization.md) - UMAP-based instance similarity dashboard
 
 ## Authentication & User Management

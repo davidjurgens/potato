@@ -471,6 +471,10 @@
     "sha256": "f8cdf9a4439717c6",
     "version": "7"
   },
+  "region-label.js": {
+    "sha256": "409b22a6154e884e",
+    "version": "3"
+  },
   "rollout-eval.css": {
     "sha256": "6440ece9f7609138",
     "version": "4"
@@ -490,6 +494,10 @@
   "second-look.js": {
     "sha256": "166e4879bfdc8c2a",
     "version": "2"
+  },
+  "segment-proposals.js": {
+    "sha256": "55c7837220ab5b32",
+    "version": "1"
   },
   "segment-questions.js": {
     "sha256": "b36087cf0e27b508",
@@ -541,6 +549,10 @@
   },
   "span-selectors.js": {
     "sha256": "39fd32afe0f848ab",
+    "version": "1"
+  },
+  "span-snap.js": {
+    "sha256": "19d94060baba0143",
     "version": "1"
   },
   "span-styles.css": {

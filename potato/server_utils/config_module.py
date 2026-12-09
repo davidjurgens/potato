@@ -458,10 +458,23 @@ KNOWN_CONFIG_KEYS = {
         "candidate_ranking": {"enabled", "kinds", "chips", "max_candidates"},
         "trace_locator": {"enabled", "schemes", "verdict", "region_mass"},
         "adapt": {"enabled", "scheme", "promote", "min_eval_labels"},
+        "disagreement_explainer": {"enabled", "confident", "unsure", "top", "max_sentences"},
     },
     # Named assistance arms: which annotator gets which help on which item
     # (potato/assist_holdout.py).
-    "assist_experiment": {"unit", "salt", "arms", "block_size"},
+    "assist_experiment": {"unit": None, "salt": None, "arms": None, "block_size": None,
+                          "adaptive": {"enabled", "surfaces", "explore", "min_answers",
+                                       "margin", "refit_seconds"}},
+    # Informative pairs for pairwise ranking (potato/active_pairs.py).
+    "active_pairs": {"scheme", "pairs_per_round", "max_rounds", "random_share", "audit_rate",
+                     "confident", "seed", "prior_weight"},
+    # A calibrated label chip for drawn regions (potato/ai/region_label.py).
+    "region_labels": {"enabled", "schemes", "confident", "critique_below", "min_labels",
+                      "model", "context_ratio"},
+    # Span boundary snapping (potato/ai/span_snap.py).
+    "span_snapping": {"enabled", "schemes", "threshold", "max_tokens"},
+    # Ghost segments for audio and video (potato/ai/segment_proposals.py).
+    "segment_proposals": {"enabled", "schemes", "source", "min_seconds"},
     # Where item text may go for assistance (potato/ai/assist_router.py).
     "assist_policy": {"data_locality", "remote_fields", "escalation"},
     "calibration": {"enabled", "windows", "window_by", "drop_threshold"},
@@ -3461,6 +3474,14 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
         _validate_experiment(config_data)
         from potato.ai.assist_router import validate as _validate_assist_policy
         _validate_assist_policy(config_data)
+        # Wave 3 and 4 helpers (plans/ai-assistance-ideas.md, ideas 12-17).
+        from potato import active_pairs as _active_pairs
+        from potato.ai import region_label as _region_label
+        from potato.ai import segment_proposals as _segment_proposals
+        from potato.ai import span_snap as _span_snap
+        for _validate_helper in (_active_pairs.validate, _region_label.validate,
+                                 _span_snap.validate, _segment_proposals.validate):
+            _validate_helper(config_data)
     except ValueError as exc:
         raise ConfigValidationError(str(exc)) from None
 

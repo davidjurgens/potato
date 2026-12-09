@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=45">
 
     <!-- Adjudication Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='adjudication.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='adjudication.css') }}?v=9">
     {% set has_volume = annotation_schemes | selectattr('annotation_type', 'equalto', 'volume_annotation') | list %}
     {% if has_volume %}
     <link rel="stylesheet" href="{{ url_for('static', filename='volume-annotation.css') }}?v=3">
@@ -226,6 +226,6 @@
     <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=10"></script>
     {% endif %}
     <script src="{{ url_for('static', filename='adjudication-forms.js') }}?v=12"></script>
-    <script src="{{ url_for('static', filename='adjudication.js') }}?v=12"></script>
+    <script src="{{ url_for('static', filename='adjudication.js') }}?v=13"></script>
 </body>
 </html>

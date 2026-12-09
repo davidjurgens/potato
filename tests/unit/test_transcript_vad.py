@@ -299,3 +299,34 @@ def test_importing_the_cli_loads_no_audio_stack():
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                             cwd=os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
     assert result.stdout.strip() == "False", result.stderr
+
+
+class TestVadOptionsAcrossVersions:
+    """faster-whisper 1.2 names the speech threshold ``threshold``; 1.0 and 1.1,
+    which setup.py allows, name it ``onset``. Passing ``threshold`` to 1.1
+    raised TypeError (found driving segment proposals, 2026-12-09)."""
+
+    def test_new_signature(self):
+        from potato.server_utils.transcripts.vad import vad_option_kwargs
+
+        class New:
+            def __init__(self, threshold=0.5, min_speech_duration_ms=0,
+                         min_silence_duration_ms=2000, speech_pad_ms=400):
+                pass
+
+        kw = vad_option_kwargs(New, 0.6, 250, 300, 100)
+        assert kw["threshold"] == 0.6 and "onset" not in kw
+        New(**kw)
+
+    def test_old_signature(self):
+        from potato.server_utils.transcripts.vad import vad_option_kwargs
+
+        class Old:
+            def __init__(self, onset=0.5, offset=0.35, min_speech_duration_ms=0,
+                         max_speech_duration_s=float("inf"), min_silence_duration_ms=2000,
+                         speech_pad_ms=400):
+                pass
+
+        kw = vad_option_kwargs(Old, 0.6, 250, 300, 100)
+        assert kw["onset"] == 0.6 and "threshold" not in kw
+        Old(**kw)

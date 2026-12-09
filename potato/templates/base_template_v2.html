@@ -1163,6 +1163,18 @@
     <script src="{{ url_for('static', filename='trace-locator.js') }}?v=2"></script>
     {% endif %}
 
+    <!-- Span boundary snapping (span_snapping): wraps span-core's save. -->
+    {% if span_snap_config %}
+    <script>window.POTATO_SPAN_SNAP = {{ span_snap_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='span-snap.js') }}?v=1"></script>
+    {% endif %}
+
+    <!-- Region label suggestions (region_labels). -->
+    {% if region_labels_config %}
+    <script>window.POTATO_REGION_LABELS = {{ region_labels_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='region-label.js') }}?v=3"></script>
+    {% endif %}
+
     <!-- VLM critique review queue. Image only: it crops each annotated region,
          so there is nothing for it to do on a video timeline. -->
     {% if ai_enabled and (frontend_assets.image_annotation | default(false)) %}
@@ -1188,6 +1200,11 @@
     <!-- Audio annotation manager -->
     {% if frontend_assets.audio_annotation | default(false) %}
     <script src="{{ url_for('static', filename='audio-annotation.js') }}?v=13"></script>
+    <!-- Ghost speech segments (segment_proposals). -->
+    {% if segment_proposals_config %}
+    <script>window.POTATO_SEGMENT_PROPOSALS = {{ segment_proposals_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='segment-proposals.js') }}?v=1"></script>
+    {% endif %}
     {% endif %}
     <!-- Video annotation manager -->
     {% if frontend_assets.video_annotation | default(false) %}

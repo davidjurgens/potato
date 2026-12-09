@@ -376,6 +376,7 @@
                     renderAnnotatorSignals(data.annotator_signals);
                 }
                 renderAnnotatorOrigins(data.item && data.item.annotator_origins);
+                loadExplainer(instanceId, data.item, seq);
 
                 itemStartTime = Date.now();
             })
@@ -1119,6 +1120,86 @@
     /**
      * Render similar items panel (Phase 3)
      */
+    /**
+     * Disagreement explainer (decision_assist.disagreement_explainer): for
+     * each scheme the annotators split on, what the decision model makes of
+     * the item. The route answers {enabled: false} when the study has it off.
+     */
+    function disputedSchemes(item) {
+        var bySchema = {};
+        Object.keys((item && item.annotations) || {}).forEach(function (user) {
+            var answers = item.annotations[user] || {};
+            Object.keys(answers).forEach(function (schema) {
+                var value = answers[schema];
+                var picked = typeof value === 'string' ? value
+                    : Object.keys(value || {}).filter(function (k) {
+                        var v = value[k];
+                        return v !== null && v !== false && v !== '' && v !== 'false';
+                    }).join('|');
+                (bySchema[schema] = bySchema[schema] || {})[picked] = true;
+            });
+        });
+        return Object.keys(bySchema).filter(function (s) { return Object.keys(bySchema[s]).length > 1; });
+    }
+
+    function explainerPanel() {
+        var panel = document.getElementById('adj-explainer-panel');
+        if (panel) return panel;
+        var anchor = document.getElementById('adj-similar-items-panel');
+        if (!anchor || !anchor.parentNode) return null;
+        panel = document.createElement('div');
+        panel.id = 'adj-explainer-panel';
+        panel.className = 'adj-explainer-panel';
+        panel.setAttribute('aria-live', 'polite');
+        anchor.parentNode.insertBefore(panel, anchor);
+        return panel;
+    }
+
+    function loadExplainer(instanceId, item, seq) {
+        var panel = explainerPanel();
+        if (!panel) return;
+        panel.innerHTML = '';
+        panel.style.display = 'none';
+        disputedSchemes(item).forEach(function (schema) {
+            fetch('/adjudicate/api/explain/' + encodeURIComponent(instanceId) +
+                  '?scheme=' + encodeURIComponent(schema))
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (result) {
+                    if (seq !== loadSeq || !result || !result.enabled || result.error || !result.distribution) return;
+                    renderExplainer(panel, schema, result);
+                })
+                .catch(function () { /* the page works without it */ });
+        });
+    }
+
+    function renderExplainer(panel, schema, result) {
+        var esc = AdjudicationForms.escapeHtml;
+        var dist = Object.keys(result.distribution).map(function (k) { return [k, result.distribution[k]]; })
+            .sort(function (a, b) { return b[1] - a[1]; });
+        var html = '<div class="adj-explainer-block"><h5>What the model makes of <code>' + esc(schema) + '</code></h5>';
+        if (result.tag_label) {
+            html += '<p class="adj-explainer-tag adj-explainer-tag-' + esc(result.tag) + '">' + esc(result.tag_label) +
+                (result.tag === 'gap' ? ': the model is confident and people split, so the guidelines may leave this case open.'
+                                      : ': the model is unsure too; consider keeping the disagreement as a soft label.') + '</p>';
+        }
+        html += '<ul class="adj-explainer-dist">' + dist.map(function (d) {
+            var pct = Math.round(d[1] * 100);
+            return '<li><span class="adj-explainer-label">' + esc(d[0]) + '</span>' +
+                '<span class="adj-explainer-bar" style="width:' + pct + '%"></span>' +
+                '<span class="adj-explainer-pct">' + pct + '%</span></li>';
+        }).join('') + '</ul>';
+        if (result.sentences && result.sentences.length) {
+            html += '<p class="adj-explainer-sub">Sentences that move the model most when left out:</p><ol class="adj-explainer-sentences">' +
+                result.sentences.map(function (r) {
+                    return '<li>' + esc(r.sentence) + (r.supports ? ' <span class="adj-explainer-pull">pulls toward ' + esc(r.supports) + '</span>' : '') + '</li>';
+                }).join('') + '</ol>';
+        }
+        if (result.note) html += '<p class="adj-explainer-note">' + esc(result.note) + '</p>';
+        html += '</div>';
+        panel.insertAdjacentHTML('beforeend', html);
+        panel.style.display = 'block';
+    }
+
     function renderSimilarItems(similarItems) {
         var panel = document.getElementById('adj-similar-items-panel');
         if (!panel || !similarItems || similarItems.length === 0) {

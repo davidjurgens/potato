@@ -67,6 +67,22 @@ def merge_regions(regions: Sequence[Sequence[float]], gap: float = 0.0) -> List[
     return [[round(s, 3), round(e, 3)] for s, e in merged]
 
 
+def vad_option_kwargs(options_class, threshold: float, min_speech_ms: int,
+                      min_silence_ms: int, pad_ms: int) -> Dict[str, Any]:
+    """VadOptions arguments for the installed faster-whisper. 1.2 calls the
+    speech threshold ``threshold``; 1.0 and 1.1 (which setup.py allows) call it
+    ``onset``, and passing ``threshold`` to them raised TypeError."""
+    import inspect
+    try:
+        names = set(inspect.signature(options_class).parameters)
+    except (TypeError, ValueError):
+        names = {"threshold"}
+    out = {"min_speech_duration_ms": min_speech_ms, "min_silence_duration_ms": min_silence_ms,
+           "speech_pad_ms": pad_ms}
+    out["threshold" if "threshold" in names or "onset" not in names else "onset"] = threshold
+    return out
+
+
 def silero_regions(path: str, *, threshold: float = 0.5, min_speech_ms: int = 250,
                    min_silence_ms: int = 300, pad_ms: int = 100) -> List[List[float]]:
     """Speech regions from faster-whisper's Silero VAD, in seconds."""
@@ -79,8 +95,8 @@ def silero_regions(path: str, *, threshold: float = 0.5, min_speech_ms: int = 25
         samples = decode_audio(path, sampling_rate=_SAMPLE_RATE)
     except Exception as e:  # noqa: BLE001 - re-raised with the filename
         raise VadError("Could not read audio from %s: %s" % (path, e)) from e
-    options = VadOptions(threshold=threshold, min_speech_duration_ms=min_speech_ms,
-                         min_silence_duration_ms=min_silence_ms, speech_pad_ms=pad_ms)
+    options = VadOptions(**vad_option_kwargs(VadOptions, threshold, min_speech_ms,
+                                             min_silence_ms, pad_ms))
     stamps = get_speech_timestamps(samples, options, sampling_rate=_SAMPLE_RATE)
     return merge_regions([(s["start"] / _SAMPLE_RATE, s["end"] / _SAMPLE_RATE)
                           for s in stamps])

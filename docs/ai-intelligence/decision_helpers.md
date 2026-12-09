@@ -10,6 +10,7 @@ The study's [decision model](decision_assist.md) can help with more than choosin
 | [Candidate ranking](#candidate-ranking) | `candidate_ranking` | Coreference, entity linking, ontology terms | no (it ranks) |
 | [First-error locator](#first-error-locator) | `trace_locator` | Agent-trace annotators | yes, from the study's marked first errors |
 | [Model promotion](#promoting-a-study-adapted-model) | `adapt` | Admins | compares on held-out answers |
+| [Disagreement explainer](#disagreement-explainer) | `disagreement_explainer` | Adjudicators | the scheme's calibration, for its tags |
 
 A seventh, the [calibrated prior for psychometrics](../advanced/psychometrics.md#a-calibrated-prior), sets how many people label each item.
 
@@ -140,6 +141,26 @@ Both models answer the study's unassisted answers (the hold-out pairs) on items 
 
 Promotion writes `<task_dir>/.potato/decision_model.json`, which points the study's decision model at the run's checkpoint and at a calibration fitted on the first half of the answers. The calibration gate then applies to that calibration's size. A run that loses is remembered and not compared again. Exposure records name the model, so analyses can be split by model; changing models in the middle of an [assistance-arms](assistance_arms.md) study confounds the arms unless they are analysed within one model.
 
+## Disagreement explainer
+
+On an item its annotators disagree about, the adjudication page shows what the decision model makes of it, for each scheme they split on:
+
+- the model's probability for each label;
+- the sentences whose removal moves that distribution most, each with the label it pulls toward (the model answers once per sentence left out, in one batch);
+- a tag. **Likely guideline gap**: the calibrated model is confident and people split, so the guidelines may leave the case open. **Genuinely ambiguous**: the model is unsure as well, so the disagreement may be worth keeping as a soft label rather than forcing one answer.
+
+```yaml
+decision_assist:
+  disagreement_explainer:
+    enabled: true
+    confident: 0.8     # model top probability for "likely guideline gap"
+    unsure: 0.6        # below this, "genuinely ambiguous"
+    top: 3             # sentences shown
+    max_sentences: 40
+```
+
+Only adjudicators see it, and only after the labels exist, so no annotator's answer is anchored by it. The tags need a calibration that passes the [calibration gate](decision_assist.md#the-calibration-gate); without one the distribution and sentences are shown with a note and no tag. When the study shows item text only as an image, the sentences are left out. It covers schemes the model answers as one question (radio, select, likert, slider, triage). `GET /adjudicate/api/explain/<instance_id>?scheme=` returns the same data.
+
 ## Related
 
 - [Decision Models on the Annotation Page](decision_assist.md)
@@ -147,3 +168,5 @@ Promotion writes `<task_dir>/.potato/decision_model.json`, which points the stud
 - [Psychometrics](../advanced/psychometrics.md)
 - [Codebook](../advanced/codebook.md)
 - [Model Training](model_training.md)
+- [More Model-Assisted Tools](model_assisted_tools.md)
+- [Adjudication](../administration/adjudication.md)

@@ -204,6 +204,52 @@
       },
       "type": "object"
     },
+    "active_pairs": {
+      "additionalProperties": true,
+      "description": "Turn a pool of items into pairs for a pairwise scheme round by round, choosing each round's pairs by expected information under a Bradley-Terry fit. Keys: scheme, pairs_per_round (20), max_rounds (10), random_share (0.2), audit_rate (0.1), confident (0.95), seed, prior_weight (1)",
+      "properties": {
+        "audit_rate": {
+          "default": 0.1,
+          "description": "Share of pairs the calibrated decision model is confident about that still go to people",
+          "type": "number"
+        },
+        "confident": {
+          "default": 0.95,
+          "description": "Model probability at which a pair counts as one it is confident about",
+          "type": "number"
+        },
+        "max_rounds": {
+          "default": 10,
+          "description": "Rounds before the study stops generating pairs",
+          "type": "integer"
+        },
+        "pairs_per_round": {
+          "default": 20,
+          "description": "Pairs generated per round",
+          "type": "integer"
+        },
+        "prior_weight": {
+          "default": 1.0,
+          "description": "Weight of the decision model's answer on a pair, in judgments",
+          "type": "number"
+        },
+        "random_share": {
+          "default": 0.2,
+          "description": "Share of each round's pairs drawn at random",
+          "type": "number"
+        },
+        "scheme": {
+          "description": "The pairwise scheme (binary mode) the pairs are judged in",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "description": "Seed for the random pairs",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "adjudication": {
       "additionalProperties": true,
       "description": "Resolve disagreements through an adjudication queue",
@@ -4300,6 +4346,42 @@
       "additionalProperties": true,
       "description": "Named assistance arms, assigned by a salted hash per (annotator, item) pair, per annotator, or per block of items: [{name, weight, surfaces}], where surfaces are the AI features the arm gets (suggestion, option_sets, second_look, ...). An arm named none gets no assistance. ai_support.holdout.fraction is the two-arm case",
       "properties": {
+        "adaptive": {
+          "additionalProperties": true,
+          "description": "Learn per annotator whether a surface helps, from the randomized exploration share of pairs, and give or withhold it on the other pairs. Keys: enabled, surfaces, explore (0.3), min_answers (20), margin (0.05), refit_seconds (60)",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn adaptive help on",
+              "type": "boolean"
+            },
+            "explore": {
+              "default": 0.3,
+              "description": "Share of pairs that keep their random arm; the policy learns from these only",
+              "type": "number"
+            },
+            "margin": {
+              "default": 0.05,
+              "description": "Difference in reference-match rate needed to give or withhold the surface",
+              "type": "number"
+            },
+            "min_answers": {
+              "default": 20,
+              "description": "Exploration answers needed with the surface on and off before an annotator's policy acts",
+              "type": "integer"
+            },
+            "refit_seconds": {
+              "default": 60,
+              "description": "Seconds between refits of the per-annotator estimates",
+              "type": "integer"
+            },
+            "surfaces": {
+              "description": "Surfaces the policy may give or withhold",
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
         "arms": {
           "description": "The arms: a list of {name, weight, surfaces}. surfaces names the AI features an arm gets (suggestion, option_highlighting, option_sets, second_look, keywords, rationales, chat, critique, pre_annotation); an arm named none gets none",
           "type": "array"
@@ -5503,6 +5585,38 @@
             "threshold": {
               "default": 0.1,
               "description": "A note when the calibrated probability that the excerpt fits is below this",
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "disagreement_explainer": {
+          "additionalProperties": true,
+          "description": "For adjudicators: the decision model's distribution on a disputed item, the sentences whose removal moves it most, and a tag (likely guideline gap, genuinely ambiguous) once calibrated. Keys: enabled, confident (0.8), unsure (0.6), top (3), max_sentences (40)",
+          "properties": {
+            "confident": {
+              "default": 0.8,
+              "description": "Model top probability at which people splitting is tagged a likely guideline gap",
+              "type": "number"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn the explainer on",
+              "type": "boolean"
+            },
+            "max_sentences": {
+              "default": 40,
+              "description": "Most sentences left out one at a time",
+              "type": "integer"
+            },
+            "top": {
+              "default": 3,
+              "description": "Sentences shown",
+              "type": "integer"
+            },
+            "unsure": {
+              "default": 0.6,
+              "description": "Model top probability below which the item is tagged genuinely ambiguous",
               "type": "number"
             }
           },
@@ -8178,6 +8292,47 @@
       },
       "type": "object"
     },
+    "region_labels": {
+      "additionalProperties": true,
+      "description": "A label chip preselected for a drawn region when a CLIP classifier fitted on the study's labelled regions is confident, and a gate that queues a critique's wrong-label flag only when the classifier agrees. Keys: enabled, schemes, confident (0.9), critique_below (0.2), min_labels (100), model, context_ratio",
+      "properties": {
+        "confident": {
+          "default": 0.9,
+          "description": "Calibrated probability at which the chip is preselected",
+          "type": "number"
+        },
+        "context_ratio": {
+          "default": 0.1,
+          "description": "Context added around a region's box when it is cropped",
+          "type": "number"
+        },
+        "critique_below": {
+          "default": 0.2,
+          "description": "A wrong_label critique flag is queued only when the classifier gives the drawn label less than this",
+          "type": "number"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Turn region label chips on",
+          "type": "boolean"
+        },
+        "min_labels": {
+          "default": 100,
+          "description": "Labelled regions the classifier must be fitted on",
+          "type": "integer"
+        },
+        "model": {
+          "default": "clip-ViT-B-32",
+          "description": "sentence-transformers CLIP model for the crop embeddings",
+          "type": "string"
+        },
+        "schemes": {
+          "description": "image_annotation schemes",
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "require_fully_annotated": {
       "description": "Refuse to advance until every scheme on the page has an answer",
       "type": "boolean"
@@ -8356,6 +8511,32 @@
     "secret_key": {
       "description": "Flask session signing key. Set this for any deployment that must keep sessions valid across restarts",
       "type": "string"
+    },
+    "segment_proposals": {
+      "additionalProperties": true,
+      "description": "Ghost segments where voice-activity detection or diarization found speech, for audio_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4)",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Turn segment proposals on",
+          "type": "boolean"
+        },
+        "min_seconds": {
+          "default": 0.4,
+          "description": "Shortest segment offered",
+          "type": "number"
+        },
+        "schemes": {
+          "description": "audio_annotation schemes",
+          "type": "array"
+        },
+        "source": {
+          "default": "vad",
+          "description": "vad (Silero) or diarization (sherpa-onnx, with speakers)",
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "serve_raw_medical_files": {
       "default": false,
@@ -8622,6 +8803,32 @@
         "uncertainty": {
           "description": "How model uncertainty is estimated: `strategy` (direct_confidence, direct_uncertainty, token_entropy, sampling_diversity) and a `sampling_diversity` block",
           "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "span_snapping": {
+      "additionalProperties": true,
+      "description": "Snap a dragged span's edges to the nearest likely token boundary from the scheme's newest hf-token-classification run; Undo and Alt skip it. Keys: enabled, schemes, threshold (0.8), max_tokens (2)",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Turn span snapping on",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 2,
+          "description": "How far an edge may move, in tokens",
+          "type": "integer"
+        },
+        "schemes": {
+          "description": "span schemes",
+          "type": "array"
+        },
+        "threshold": {
+          "default": 0.8,
+          "description": "How likely a boundary must be",
+          "type": "number"
         }
       },
       "type": "object"

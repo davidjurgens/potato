@@ -4963,6 +4963,166 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Fewest labels an item with an agreeing confident prior can resolve on',
         type="integer", default=1, category=AI,
     ),
+    "decision_assist.disagreement_explainer": _D(
+        "For adjudicators: the decision model's distribution on a disputed item, the sentences whose removal moves it most, and a tag (likely guideline gap, genuinely ambiguous) once calibrated. Keys: enabled, confident (0.8), unsure (0.6), top (3), max_sentences (40)",
+        type="object", category=AI,
+    ),
+    "decision_assist.disagreement_explainer.enabled": _D(
+        'Turn the explainer on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.disagreement_explainer.confident": _D(
+        'Model top probability at which people splitting is tagged a likely guideline gap',
+        type="number", default=0.8, category=AI,
+    ),
+    "decision_assist.disagreement_explainer.unsure": _D(
+        'Model top probability below which the item is tagged genuinely ambiguous',
+        type="number", default=0.6, category=AI,
+    ),
+    "decision_assist.disagreement_explainer.top": _D(
+        'Sentences shown',
+        type="integer", default=3, category=AI,
+    ),
+    "decision_assist.disagreement_explainer.max_sentences": _D(
+        'Most sentences left out one at a time',
+        type="integer", default=40, category=AI,
+    ),
+    "assist_experiment.adaptive": _D(
+        'Learn per annotator whether a surface helps, from the randomized exploration share of pairs, and give or withhold it on the other pairs. Keys: enabled, surfaces, explore (0.3), min_answers (20), margin (0.05), refit_seconds (60)',
+        type="object", category=AI,
+    ),
+    "assist_experiment.adaptive.enabled": _D(
+        'Turn adaptive help on',
+        type="boolean", default=False, category=AI,
+    ),
+    "assist_experiment.adaptive.surfaces": _D(
+        'Surfaces the policy may give or withhold',
+        type="array", category=AI,
+    ),
+    "assist_experiment.adaptive.explore": _D(
+        'Share of pairs that keep their random arm; the policy learns from these only',
+        type="number", default=0.3, category=AI,
+    ),
+    "assist_experiment.adaptive.min_answers": _D(
+        "Exploration answers needed with the surface on and off before an annotator's policy acts",
+        type="integer", default=20, category=AI,
+    ),
+    "assist_experiment.adaptive.margin": _D(
+        'Difference in reference-match rate needed to give or withhold the surface',
+        type="number", default=0.05, category=AI,
+    ),
+    "assist_experiment.adaptive.refit_seconds": _D(
+        'Seconds between refits of the per-annotator estimates',
+        type="integer", default=60, category=AI,
+    ),
+    "active_pairs": _D(
+        "Turn a pool of items into pairs for a pairwise scheme round by round, choosing each round's pairs by expected information under a Bradley-Terry fit. Keys: scheme, pairs_per_round (20), max_rounds (10), random_share (0.2), audit_rate (0.1), confident (0.95), seed, prior_weight (1)",
+        type="object", category=AI,
+    ),
+    "active_pairs.scheme": _D(
+        'The pairwise scheme (binary mode) the pairs are judged in',
+        type="string", category=AI,
+    ),
+    "active_pairs.pairs_per_round": _D(
+        'Pairs generated per round',
+        type="integer", default=20, category=AI,
+    ),
+    "active_pairs.max_rounds": _D(
+        'Rounds before the study stops generating pairs',
+        type="integer", default=10, category=AI,
+    ),
+    "active_pairs.random_share": _D(
+        "Share of each round's pairs drawn at random",
+        type="number", default=0.2, category=AI,
+    ),
+    "active_pairs.audit_rate": _D(
+        'Share of pairs the calibrated decision model is confident about that still go to people',
+        type="number", default=0.1, category=AI,
+    ),
+    "active_pairs.confident": _D(
+        'Model probability at which a pair counts as one it is confident about',
+        type="number", default=0.95, category=AI,
+    ),
+    "active_pairs.seed": _D(
+        'Seed for the random pairs',
+        type="integer", default=0, category=AI,
+    ),
+    "active_pairs.prior_weight": _D(
+        "Weight of the decision model's answer on a pair, in judgments",
+        type="number", default=1.0, category=AI,
+    ),
+    "region_labels": _D(
+        "A label chip preselected for a drawn region when a CLIP classifier fitted on the study's labelled regions is confident, and a gate that queues a critique's wrong-label flag only when the classifier agrees. Keys: enabled, schemes, confident (0.9), critique_below (0.2), min_labels (100), model, context_ratio",
+        type="object", category=AI,
+    ),
+    "region_labels.enabled": _D(
+        'Turn region label chips on',
+        type="boolean", default=False, category=AI,
+    ),
+    "region_labels.schemes": _D(
+        'image_annotation schemes',
+        type="array", category=AI,
+    ),
+    "region_labels.confident": _D(
+        'Calibrated probability at which the chip is preselected',
+        type="number", default=0.9, category=AI,
+    ),
+    "region_labels.critique_below": _D(
+        'A wrong_label critique flag is queued only when the classifier gives the drawn label less than this',
+        type="number", default=0.2, category=AI,
+    ),
+    "region_labels.min_labels": _D(
+        'Labelled regions the classifier must be fitted on',
+        type="integer", default=100, category=AI,
+    ),
+    "region_labels.model": _D(
+        'sentence-transformers CLIP model for the crop embeddings',
+        type="string", default='clip-ViT-B-32', category=AI,
+    ),
+    "region_labels.context_ratio": _D(
+        "Context added around a region's box when it is cropped",
+        type="number", default=0.1, category=AI,
+    ),
+    "span_snapping": _D(
+        "Snap a dragged span's edges to the nearest likely token boundary from the scheme's newest hf-token-classification run; Undo and Alt skip it. Keys: enabled, schemes, threshold (0.8), max_tokens (2)",
+        type="object", category=AI,
+    ),
+    "span_snapping.enabled": _D(
+        'Turn span snapping on',
+        type="boolean", default=False, category=AI,
+    ),
+    "span_snapping.schemes": _D(
+        'span schemes',
+        type="array", category=AI,
+    ),
+    "span_snapping.threshold": _D(
+        'How likely a boundary must be',
+        type="number", default=0.8, category=AI,
+    ),
+    "span_snapping.max_tokens": _D(
+        'How far an edge may move, in tokens',
+        type="integer", default=2, category=AI,
+    ),
+    "segment_proposals": _D(
+        'Ghost segments where voice-activity detection or diarization found speech, for audio_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4)',
+        type="object", category=AI,
+    ),
+    "segment_proposals.enabled": _D(
+        'Turn segment proposals on',
+        type="boolean", default=False, category=AI,
+    ),
+    "segment_proposals.schemes": _D(
+        'audio_annotation schemes',
+        type="array", category=AI,
+    ),
+    "segment_proposals.source": _D(
+        'vad (Silero) or diarization (sherpa-onnx, with speakers)',
+        type="string", default='vad', category=AI,
+    ),
+    "segment_proposals.min_seconds": _D(
+        'Shortest segment offered',
+        type="number", default=0.4, category=AI,
+    ),
     "assist_experiment": _D(
         "Named assistance arms, assigned by a salted hash per (annotator, item) "
         "pair, per annotator, or per block of items: [{name, weight, "

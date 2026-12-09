@@ -126,8 +126,9 @@ def validate(config: Dict[str, Any]) -> None:
                            second_look, trace_locator, where_to_look)
     candidate_ranking.validate(config)
     trace_locator.validate(config)
-    from potato.ai import decision_promotion
+    from potato.ai import decision_promotion, disagreement_explainer
     decision_promotion.validate(config)
+    disagreement_explainer.validate(config)
     code_fit.validate(config)
     second_look.validate(config)
     rationale_check.validate(config)

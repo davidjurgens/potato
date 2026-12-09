@@ -72,6 +72,37 @@
         ]
       }
     },
+    "/adjudicate/api/explain/{instance_id}": {
+      "get": {
+        "operationId": "get_adjudicate_api_explain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instance_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "What the decision model makes of a disputed item: its distribution,",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:adjudicator",
+          "inline:session_username"
+        ]
+      }
+    },
     "/adjudicate/api/item/{instance_id}": {
       "get": {
         "operationId": "get_adjudicate_api_item",
@@ -384,6 +415,29 @@
         ]
       }
     },
+    "/admin/api/active_pairs": {
+      "get": {
+        "operationId": "get_admin_api_active_pairs",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Rounds, pairs asked and the ranking on human judgments",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
     "/admin/api/adjudication": {
       "get": {
         "operationId": "get_admin_api_adjudication",
@@ -583,6 +637,29 @@
           }
         },
         "summary": "Get detailed annotator data including timing information.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/assist_adaptive": {
+      "get": {
+        "operationId": "get_admin_api_assist_adaptive",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Per annotator and surface: reference-match with the surface on and off",
         "tags": [
           "core"
         ],
@@ -2348,6 +2425,50 @@
           }
         },
         "summary": "Each annotator's rate of confident disagreement with the study's fixed",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/region_labels": {
+      "get": {
+        "operationId": "get_admin_api_region_labels",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The region classifier for ``?scheme=`` (GET: its status; POST: fit it",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      },
+      "post": {
+        "operationId": "post_admin_api_region_labels",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The region classifier for ``?scheme=`` (GET: its status; POST: fit it",
         "tags": [
           "core"
         ],
@@ -7850,6 +7971,26 @@
         ]
       }
     },
+    "/api/region_label": {
+      "post": {
+        "operationId": "post_region_label_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "A label for the region just drawn, when the study's region classifier",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/api/review/my_queue": {
       "get": {
         "operationId": "get_review_workflow_review_my_queue_api",
@@ -8044,6 +8185,26 @@
         ]
       }
     },
+    "/api/segment_proposals": {
+      "get": {
+        "operationId": "get_segment_proposals_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Ghost segments where speech was found in the current item's media",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/api/sessions": {
       "get": {
         "operationId": "get_sessions_list_sessions",
@@ -8165,6 +8326,46 @@
             "description": "Authentication required"
           }
         },
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/span_snap": {
+      "post": {
+        "operationId": "post_span_snap_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Where a dragged span's edges should be after snapping to likely token",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/span_snap/undo": {
+      "post": {
+        "operationId": "post_span_snap_undo",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The annotator undid a snap; counted on the item's record.",
         "tags": [
           "core"
         ],

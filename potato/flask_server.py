@@ -922,6 +922,37 @@ def load_instance_data(config: dict):
             f"generated {len(round1_tuples)} round-1 tuples"
         )
 
+    # active_pairs: the loaded items are the pool; annotators see pairs of
+    # them, generated round by round (potato/active_pairs.py).
+    if config.get("active_pairs"):
+        from potato import active_pairs
+        pool_items = [dict(item.get_data()) for item in ism.items()]
+        manager = active_pairs.init_manager(config, pool_items, id_key, text_key,
+                                            model=active_pairs.decision_model(config))
+        # Round 1 is written down the first time and reused after a restart:
+        # regenerating it from the seed would remap stored judgments if the
+        # pool or the settings changed in between.
+        from potato.server_utils.config_module import ConfigValidationError
+        try:
+            stored = active_pairs.load_round_one(config)
+            if stored is None and active_pairs.judged_round_one_on_disk(config):
+                raise ValueError(
+                    "active_pairs: annotators have judged round-1 pairs but "
+                    f"{active_pairs.round_one_path(config)} is missing, so round 1 cannot be "
+                    "rebuilt as it was. Restore the task's .potato directory (it is not copied "
+                    "with the project by default).")
+            round1 = manager.first_round(stored)
+        except ValueError as exc:
+            raise ConfigValidationError(str(exc)) from None
+        if not stored:
+            active_pairs.save_round_one(config, manager)
+        ism.clear()
+        for pair in round1:
+            ism.add_item(str(pair[id_key]), pair)
+        get_user_state_manager().set_max_annotations_per_user(-1)
+        logger.info("active_pairs: %d pool items, %d round-1 pairs", len(pool_items),
+                    len(round1))
+
     # For each item, render the text to display in the UI ahead of time.
     _render_displayed_text(text_key)
 
@@ -1974,6 +2005,12 @@ def load_all_data(config: dict):
         logger.warning("Overlap sampling skipped due to error: %s", exc)
     load_user_data(config)
     _restore_ibws_rounds(config)
+    if config.get("active_pairs"):
+        from potato import active_pairs
+        manager = active_pairs.get_manager()
+        if manager is not None:
+            reached = manager.restore(item.get_data() for item in get_item_state_manager().items())
+            logger.info("active_pairs: restored to round %d", reached)
     load_phase_data(config)
     load_highlights_data(config)
     load_training_data(config)
@@ -3500,6 +3537,9 @@ def get_current_page_html(config, username):
     context['code_fit_enabled'] = False
     context['candidate_ranking_config'] = None
     context['trace_locator_config'] = None
+    context['span_snap_config'] = None
+    context['region_labels_config'] = None
+    context['segment_proposals_config'] = None
     # Same two-path hazard. The sidebars sit behind `is_annotation_page` as
     # well, so today this only keeps the flags defined rather than falling
     # through to Jinja's `default(false)` -- but a page that renders the
@@ -4434,6 +4474,18 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
         if tl["enabled"] and tl["schemes"]:
             trace_locator_config = {"schemes": list(tl["schemes"]),
                                     "verdict": (tl["verdict"] or {}).get("scheme")}
+    # Span snapping, region label suggestions and segment proposals: which
+    # schemes the page scripts watch. Whether a pair gets them is decided on
+    # the server.
+    def _watched(key):
+        block = config.get(key) or {}
+        if is_collab or not isinstance(block, dict) or not block.get("enabled") \
+                or not block.get("schemes"):
+            return None
+        return {"schemes": list(block["schemes"])}
+    span_snap_config = _watched("span_snapping")
+    region_labels_config = _watched("region_labels")
+    segment_proposals_config = _watched("segment_proposals")
     second_look_enabled = _second_look_enabled(config) and not is_collab
     if second_look_enabled:
         try:
@@ -4635,6 +4687,9 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
         code_fit_enabled=code_fit_enabled,
         candidate_ranking_config=candidate_ranking_config,
         trace_locator_config=trace_locator_config,
+        span_snap_config=span_snap_config,
+        region_labels_config=region_labels_config,
+        segment_proposals_config=segment_proposals_config,
         # Pre-annotation data for model predictions
         pre_annotations=pre_annotation_data,
         pre_annotation_config=pre_annotation_config,

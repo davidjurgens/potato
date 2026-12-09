@@ -370,6 +370,23 @@ class CritiqueService:
         # better in the order the annotator drew them.
         verdicts.sort(key=lambda v: v.index)
 
+        # region_labels: a wrong-label flag reaches the queue only when the
+        # study's calibrated region classifier also finds the drawn label
+        # unlikely (potato/ai/region_label.py).
+        cfg = self.config if isinstance(self.config, dict) else {}
+        gate = cfg.get("region_labels") or {}
+        if isinstance(gate, dict) and gate.get("enabled") and schema in (gate.get("schemes") or []):
+            from potato.ai.region_label import gate_verdict
+            by_index = {r.index: r for r in regions}
+            for verdict in verdicts:
+                region = by_index.get(verdict.index)
+                if region is None:
+                    continue
+                try:
+                    gate_verdict(cfg, schema, image, region, verdict)
+                except Exception as exc:  # noqa: BLE001 - the VLM verdict stands
+                    logger.info("region classifier gate skipped: %s", exc)
+
         missed: List[MissedObject] = []
         if self.check_missed and labels:
             missed = self.find_missed(image, regions, labels, description)

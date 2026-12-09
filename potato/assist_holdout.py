@@ -144,6 +144,8 @@ def validate_experiment(config: Dict[str, Any]) -> None:
     if "fraction" in holdout:
         raise ValueError("set either ai_support.holdout.fraction or assist_experiment, not "
                          "both: an arm named none is the hold-out")
+    from potato.assist_adaptive import validate as validate_adaptive
+    validate_adaptive(config)
 
 
 def _item_position(user_id: str, instance_id: str) -> int:
@@ -193,17 +195,32 @@ def arm_settings(config: Dict[str, Any], name: Optional[str]) -> Optional[Dict[s
     return None
 
 
-def surface_on(config: Dict[str, Any], user_id: Optional[str], instance_id: Optional[str],
-               surface: str) -> bool:
-    """Whether this pair gets the assistance ``surface``: not held out (nor
-    blind for the engine), and, with an experiment, in an arm that lists the
-    surface (an arm with no ``surfaces`` list gets them all)."""
-    if assist_withheld(config, user_id, instance_id):
-        return False
+def surface_on_by_arm(config: Dict[str, Any], user_id: Optional[str],
+                      instance_id: Optional[str], surface: str) -> bool:
+    """Whether the pair's assigned arm lists ``surface`` (an arm with no
+    ``surfaces`` list gets them all), ignoring any adaptive policy."""
     arm = arm_settings(config, assigned_arm(config, user_id, instance_id))
     if arm is None or arm["surfaces"] is None:
         return True
     return surface in arm["surfaces"]
+
+
+def surface_on(config: Dict[str, Any], user_id: Optional[str], instance_id: Optional[str],
+               surface: str) -> bool:
+    """Whether this pair gets the assistance ``surface``: not held out (nor
+    blind for the engine), and, with an experiment, in an arm that lists the
+    surface. With ``assist_experiment.adaptive``, a pair outside the
+    exploration share follows the learned per-annotator policy once it has one
+    (potato/assist_adaptive.py); the hold-out is never overridden."""
+    if assist_withheld(config, user_id, instance_id):
+        return False
+    adaptive = ((config or {}).get("assist_experiment") or {}).get("adaptive")
+    if isinstance(adaptive, dict) and adaptive.get("enabled"):
+        from potato.assist_adaptive import decide
+        choice = decide(config, user_id, instance_id, surface)
+        if choice is not None:
+            return choice
+    return surface_on_by_arm(config, user_id, instance_id, surface)
 
 
 def holdout_settings(config: Dict[str, Any]) -> Tuple[float, str]:

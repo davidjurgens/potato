@@ -18,7 +18,7 @@ from typing import Any, Dict, Iterable, Optional
 SURFACES = ("second_look", "option_sets", "suggestion", "option_highlighting",
             "keywords", "rationales", "chat", "critique", "pre_annotation",
             "rationale_check", "where_to_look", "code_fit", "candidate_ranking",
-            "trace_locator")
+            "trace_locator", "region_label", "span_snapping", "segment_proposals")
 TIMINGS = ("before_answer", "after_answer")
 
 

@@ -81,9 +81,19 @@ def arms_report(config: Dict[str, Any], user_states: Dict[str, Any], assist) -> 
                           "with; counts and times only.")
     schemes = [s for s in config.get("annotation_schemes") or []
                if isinstance(s, dict) and s.get("annotation_type") in CHOICE_TYPES]
+    from potato.assist_adaptive import exploring, settings as adaptive_settings
+    # With adaptive help, only the exploration share is still a randomized
+    # sample for every annotator. Dropping just the pairs the policy decided
+    # would keep mostly the annotators with no clear effect: a selection on
+    # the outcome (potato-skill review).
+    exploration_only = bool(adaptive_settings(config)["enabled"])
+    if exploration_only:
+        report["note"] = ("assist_experiment.adaptive is on: the comparison uses the "
+                          "exploration pairs only, the share that keeps its random arm.")
     for scheme in schemes:
         name = scheme["name"]
         rows = []                                   # (arm, user, item, answer, seconds, state)
+        left_out = 0
         for user_id, state in user_states.items():
             try:
                 annotated = state.get_annotated_instance_ids()
@@ -94,6 +104,9 @@ def arms_report(config: Dict[str, Any], user_states: Dict[str, Any], assist) -> 
                     continue
                 answer = saved_answer(state, iid, scheme)
                 if answer is None:
+                    continue
+                if exploration_only and not exploring(config, str(user_id), str(iid)):
+                    left_out += 1
                     continue
                 arm = assigned_arm(config, user_id, iid) or "?"
                 rows.append((arm, user_id, iid, answer, _seconds(state, iid), state))
@@ -164,5 +177,7 @@ def arms_report(config: Dict[str, Any], user_states: Dict[str, Any], assist) -> 
         else:
             result["note"] = (f"fewer than {MIN_PAIRS} answers in the none arm: arms are counted "
                               f"but not compared yet")
+        if exploration_only:
+            result["non_exploration_pairs_left_out"] = left_out
         report["schemas"][name] = result
     return report

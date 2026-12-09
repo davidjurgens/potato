@@ -128,6 +128,29 @@ All notable changes to the Potato annotation platform are documented in this fil
   Items start at the decision model's probabilities, so clear items can
   resolve with fewer people; a disagreeing label always needs the usual
   number, and a random floor of items gets no prior.
+- **Disagreement explainer** (`decision_assist.disagreement_explainer`). On
+  a disputed item the adjudication page shows the decision model's
+  distribution, the sentences that move it most when left out, and a tag:
+  likely guideline gap (the model is sure, people split) or genuinely
+  ambiguous (the model is unsure too).
+- **Informative pairs** (`active_pairs`). A pool ranked with a pairwise
+  scheme is served as pairs round by round, each round chosen by expected
+  information under a Bradley-Terry fit; the decision model is an optional
+  prior, asked in both orders. `GET /admin/api/active_pairs` ranks the pool
+  on human judgments only.
+- **Region label suggestions** (`region_labels`). After a shape is drawn, a
+  CLIP classifier fitted on the study's labelled regions offers another label
+  when it is confident the drawn one is wrong; with the VLM critique, a
+  wrong-label flag is queued only when the classifier agrees.
+- **Span boundary snapping** (`span_snapping`). A dragged span's edges snap
+  to likely token boundaries from the scheme's token-classification run, with
+  Undo; Alt skips it.
+- **Segment proposals** (`segment_proposals`). Grey proposed segments where
+  voice-activity detection or diarization found speech, for the audio
+  annotator to add with one click.
+- **Adaptive help** (`assist_experiment.adaptive`). Per annotator, a surface
+  is given or withheld according to whether it made their answers match the
+  unassisted reference, learned only from a randomized share of pairs.
 - The simulator has a `careless_after` competence profile (accurate, then
   random).
 - Example: `examples/ai-assisted/decision-assist/` (Laya, three arms,
@@ -421,6 +444,9 @@ All notable changes to the Potato annotation platform are documented in this fil
   judge, or before an ingested trace is stored. Both are off by default.
 
 ### Fixed
+
+- Finding speech with faster-whisper 1.0 or 1.1 (which `[transcribe]` allows)
+  raised TypeError: those versions call the VAD threshold `onset`.
 
 - Clicking a span's link or delete button also selected it for a
   coreference chain.

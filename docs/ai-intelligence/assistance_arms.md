@@ -40,6 +40,29 @@ For each radio, select, likert, slider or triage scheme, one row per arm:
 
 Without `decision_assist`, the tab still counts answers and times but has no model answer to compare with.
 
+## Adaptive help
+
+Some annotators are helped by a kind of assistance and some only follow it. With `adaptive`, the study learns, per annotator, whether a surface makes their answers match the unassisted reference more often, and gives or withholds it accordingly:
+
+```yaml
+assist_experiment:
+  salt: study-1
+  arms:
+    - {name: none, weight: 1}
+    - {name: second_look, weight: 1, surfaces: [second_look]}
+    - {name: plain, weight: 1, surfaces: []}
+  adaptive:
+    enabled: true
+    surfaces: [second_look]
+    explore: 0.3        # share of pairs that keep their random arm
+    min_answers: 20     # per annotator, with the surface on and with it off
+    margin: 0.05
+```
+
+Learning from its own choices would confound the study, so `explore` of each annotator's pairs (a salted hash, fixed per pair) keep the arm the experiment assigned, and only those pairs are used to learn. For each annotator and surface, the share of those answers that match the reference (the majority answer of the item's `none`-arm annotators) is estimated with the surface on and off. Once both sides have `min_answers`, the other pairs get the surface when the estimate with it is at least `margin` higher, and do not get it when it is `margin` lower; otherwise they keep their arm. Each pair's decision is made once and kept, so help does not appear or vanish while someone is on an item. Hold-out pairs are never given assistance. A decision is not revisited when the policy later changes, so a pair decided early keeps its choice. With `adaptive` on, the Assistance arms tab compares arms on the exploration pairs only, and says how many pairs it left out (`non_exploration_pairs_left_out`): the exploration pairs are still a randomized sample for every annotator, while the others were assigned by the policy for some annotators and by their arm for the rest.
+
+It acts only once an annotator has `min_answers` exploration answers both with and without the surface: in the three-arm example above, about one pair in ten is an exploration pair with the surface on, so the defaults take roughly 200 items per annotator. It does not learn per label class. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
+
 ## Related
 
 - [Decision Models on the Annotation Page](decision_assist.md)
