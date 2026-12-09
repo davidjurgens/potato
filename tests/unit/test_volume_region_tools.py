@@ -196,14 +196,16 @@ def test_grow_cut_refuses_no_strokes_and_a_huge_region():
         grow_cut(data, np.zeros(data.shape, bool))
     seeds = np.zeros(data.shape, bool)
     seeds[0, 0, 0] = seeds[-1, -1, -1] = True
-    import potato.media.volume_tools as vt
-    original = vt.GROW_MAX_VOXELS
-    vt.GROW_MAX_VOXELS = 1000
+    # Patch the limit grow_cut reads: its own module's globals. Another test
+    # in the same worker may have reloaded the module, and then
+    # `potato.media.volume_tools` is a different module object.
+    original = grow_cut.__globals__["GROW_MAX_VOXELS"]
+    grow_cut.__globals__["GROW_MAX_VOXELS"] = 1000
     try:
         with pytest.raises(ToolError, match="one structure at a time"):
             grow_cut(data, seeds)
     finally:
-        vt.GROW_MAX_VOXELS = original
+        grow_cut.__globals__["GROW_MAX_VOXELS"] = original
 
 
 # -- overlays ---------------------------------------------------------------------

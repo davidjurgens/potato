@@ -84,8 +84,8 @@
     "version": "2"
   },
   "collab.js": {
-    "sha256": "8b5cb9d2a048c8a9",
-    "version": "7"
+    "sha256": "07f2260a42ec5f39",
+    "version": "8"
   },
   "conversation-tree.js": {
     "sha256": "b49f094d2ff6e06a",
@@ -668,12 +668,12 @@
     "version": "11"
   },
   "volume-annotation.css": {
-    "sha256": "ad56ba440cdc2213",
-    "version": "1"
+    "sha256": "bc4172bb8c8dba6f",
+    "version": "3"
   },
   "volume-annotation.js": {
-    "sha256": "b8333a5c645dd17b",
-    "version": "7"
+    "sha256": "12a5fb7efd48e936",
+    "version": "10"
   },
   "web-agent-overlays.js": {
     "sha256": "ba2cd17c89c458af",

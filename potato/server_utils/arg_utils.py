@@ -31,6 +31,9 @@ STAGE1_COMMANDS = {
     "download-models": "fetch segmentation model weights",
     "training": "run a training agent, register one, or check a GPU host",
     "vendor": "install the large browser libraries some features need",
+    "deid": "make a de-identified copy of DICOM and NIfTI files",
+    "dicomweb": "list series on, or push files to, a DICOMweb server",
+    "monai-label": "send images and labels to MONAI Label, and start training",
     "version": "print the version, and the commit when run from a checkout",
 }
 

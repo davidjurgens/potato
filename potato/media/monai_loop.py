@@ -991,7 +991,7 @@ def register_monai_label_routes(app, config) -> None:
 
     view = require_permission(Permission.VIEW_ADMIN_DASHBOARD)
     manage = require_permission(Permission.MANAGE_STUDY)
-    if "admin_api_monai_label" in app.view_functions:
+    if "admin_api_monai_label" in getattr(app, "view_functions", {}):
         return
     app.add_url_rule("/admin/api/monai_label", "admin_api_monai_label", view(status),
                      methods=["GET"])

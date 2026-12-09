@@ -2031,6 +2031,58 @@
         ]
       }
     },
+    "/admin/api/monai_label": {
+      "get": {
+        "operationId": "get_admin_api_monai_label",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "tags": [
+          "core"
+        ]
+      }
+    },
+    "/admin/api/monai_label/push_images": {
+      "post": {
+        "operationId": "post_admin_api_monai_label_push_images",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "tags": [
+          "core"
+        ]
+      }
+    },
+    "/admin/api/monai_label/push_labels": {
+      "post": {
+        "operationId": "post_admin_api_monai_label_push_labels",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "tags": [
+          "core"
+        ]
+      }
+    },
+    "/admin/api/monai_label/train": {
+      "post": {
+        "operationId": "post_admin_api_monai_label_train",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "tags": [
+          "core"
+        ]
+      }
+    },
     "/admin/api/overview": {
       "get": {
         "operationId": "get_admin_api_overview",
@@ -12370,6 +12422,26 @@
         ]
       }
     },
+    "/media/volume-tools/grow-cut": {
+      "post": {
+        "operationId": "post_media_volume_grow_cut",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "``POST /media/volume-tools/grow-cut?volume=&frame=`` -- grow a label from",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/media/volume-tools/interpolate": {
       "post": {
         "operationId": "post_media_volume_interpolate",
@@ -12390,6 +12462,26 @@
         ]
       }
     },
+    "/media/volume-tools/overlay": {
+      "get": {
+        "operationId": "get_media_volume_overlay",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "``GET /media/volume-tools/overlay?path=&volume=`` -- a surface or a",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/media/volume-tools/prefill": {
       "get": {
         "operationId": "get_media_volume_prefill",
@@ -12402,6 +12494,46 @@
           }
         },
         "summary": "``GET /media/volume-tools/prefill?volume=&schema=`` with ``rtstruct=`` or",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/media/volume-tools/threshold": {
+      "post": {
+        "operationId": "post_media_volume_threshold",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "``POST /media/volume-tools/threshold?volume=&frame=`` -- Otsu's threshold",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/media/volume-tools/transform": {
+      "get": {
+        "operationId": "get_media_volume_transform",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "``GET /media/volume-tools/transform?path=`` -- a registration transform",
         "tags": [
           "core"
         ],
