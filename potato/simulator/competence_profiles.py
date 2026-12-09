@@ -184,6 +184,31 @@ class AdversarialCompetence(CompetenceProfile):
         return 0.0
 
 
+class CarelessAfterCompetence(CompetenceProfile):
+    """Accurate (90%) for its first ``good_items`` answers, then random: an
+    annotator who stops paying attention partway through. The reference
+    monitor (potato/reference_monitor.py) should flag the change."""
+
+    def __init__(self, good_items: int = 30, careless_accuracy: Optional[float] = None):
+        self.good_items = good_items
+        self.careless_accuracy = careless_accuracy
+        self.answered = 0
+
+    def should_be_correct(self) -> bool:
+        self.answered += 1
+        if self.answered <= self.good_items:
+            return random.random() < 0.9
+        return random.random() < (self.careless_accuracy if self.careless_accuracy is not None
+                                  else 0.2)
+
+    def select_wrong_answer(self, correct: str, options: List[str]) -> str:
+        wrong = [o for o in options if o != correct]
+        return random.choice(wrong) if wrong else correct
+
+    def get_accuracy(self) -> float:
+        return 0.9 if self.answered <= self.good_items else (self.careless_accuracy or 0.2)
+
+
 def create_competence_profile(level: CompetenceLevel) -> CompetenceProfile:
     """Factory function to create competence profiles.
 
@@ -200,6 +225,7 @@ def create_competence_profile(level: CompetenceLevel) -> CompetenceProfile:
         CompetenceLevel.POOR: PoorCompetence,
         CompetenceLevel.RANDOM: RandomCompetence,
         CompetenceLevel.ADVERSARIAL: AdversarialCompetence,
+        CompetenceLevel.CARELESS_AFTER: CarelessAfterCompetence,
     }
 
     profile_class = profiles.get(level, AverageCompetence)

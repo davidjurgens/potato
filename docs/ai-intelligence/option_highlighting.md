@@ -203,5 +203,6 @@ python potato/flask_server.py start examples/advanced/option-highlight/config.ya
 ## Related Documentation
 
 - [AI Support](ai_support.md) - General AI assistant configuration
+- [Option sets](decision_assist.md#option-sets) - A set sized to the item's difficulty, with a measured coverage, from a calibrated decision model
 - [Annotation Schemas](../annotation-types/schemas_and_templates.md) - Supported annotation types
 - [Configuration](../configuration/configuration.md) - Complete configuration reference

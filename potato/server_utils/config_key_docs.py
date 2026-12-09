@@ -4771,6 +4771,221 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "no price; this prices one without waiting for a release",
         type="object", category=AI, see_also=("ai_budget.cap_usd",),
     ),
+    "decision_assist": _D(
+        "A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the "
+        "annotation page: one forward pass gives a probability for every option "
+        "in about 100 ms, fast enough to run while the annotator works. The "
+        "second look, option sets and the reference monitor use it. A feature "
+        "that acts on a probability stays off for a scheme until a calibration "
+        "fitted on min_calibration_labels labelled items covers it",
+        type="object", category=AI, see_also=("assist_experiment", "assist_policy"),
+    ),
+    "decision_assist.enabled": _D("Turn the decision model on", type="boolean",
+                                  default=False, category=AI),
+    "decision_assist.source": _D(
+        "The model: {endpoint_type: systemone or laya, base_url, model, "
+        "calibration (a decision-calibrate run's calibration.json), "
+        "api_key_env (an environment variable holding the key), timeout}",
+        type="object", category=AI, required=True,
+        example={"endpoint_type": "systemone", "base_url": "http://localhost:3000",
+                 "model": "openjev"},
+    ),
+    "decision_assist.min_calibration_labels": _D(
+        "Labelled items a scheme's calibration must have been fitted on before "
+        "a feature acts on the model's probabilities for it",
+        type="integer", default=100, category=AI,
+    ),
+    "decision_assist.schemes": _D(
+        "Schemes the model answers (radio, select, likert, slider, triage, "
+        "multiselect); all of those by default",
+        type="array", category=AI,
+    ),
+    "decision_assist.second_look": _D(
+        "After the annotator answers and presses Next, ask them to look again "
+        "when the calibrated model is at least model_threshold sure of another "
+        "label and gives theirs under annotator_threshold. The first answer is "
+        "kept. Keys: enabled, schemes, model_threshold (0.9), "
+        "annotator_threshold (0.05), reveal (none, label or distribution), "
+        "placebo_rate (0.03), max_rate (0.15)",
+        type="object", category=AI,
+    ),
+    "decision_assist.option_sets": _D(
+        "Outline a conformal set of options that holds the right answer with "
+        "probability coverage, after the first answer by default. Keys: "
+        "enabled, schemes, coverage (0.9), min_options (4), show (after_answer "
+        "or before), score (lac or aps), min_coverage_labels",
+        type="object", category=AI,
+    ),
+    "decision_assist.reference_monitor": _D(
+        "Admin card: each annotator's rate of confident disagreement with the "
+        "fixed reference model, with an anytime-valid interval and a flag when "
+        "it rises. Annotators see nothing. Keys: enabled, schemes, confident "
+        "(0.9), implausible (0.05), alpha (0.05), min_labels (30), every (25)",
+        type="object", category=AI,
+    ),
+    "assist_experiment": _D(
+        "Named assistance arms, assigned by a salted hash per (annotator, item) "
+        "pair, per annotator, or per block of items: [{name, weight, "
+        "surfaces}], where surfaces are the AI features the arm gets "
+        "(suggestion, option_sets, second_look, ...). An arm named none gets "
+        "no assistance. ai_support.holdout.fraction is the two-arm case",
+        type="object", category=AI, see_also=("ai_support",),
+    ),
+    "assist_policy": _D(
+        "Where item text may go for AI assistance: data_locality local_only "
+        "(a remote endpoint is a startup error), redact_remote (remote calls "
+        "get masked text) or any; remote_fields, the item fields a remote "
+        "call may carry; escalation, the order models are tried in",
+        type="object", category=AI,
+    ),
+    "assist_experiment.arms": _D(
+        'The arms: a list of {name, weight, surfaces}. surfaces names the AI features an arm gets (suggestion, option_highlighting, option_sets, second_look, keywords, rationales, chat, critique, pre_annotation); an arm named none gets none',
+        type="array", category=AI,
+    ),
+    "assist_experiment.unit": _D(
+        "What is randomised: pair (each annotator-item pair, the default), annotator (one arm per annotator) or block (blocks of block_size items in each annotator's order, for a within-person crossover)",
+        type="string", default='pair', category=AI,
+    ),
+    "assist_experiment.salt": _D(
+        'Mixed into the assignment hash. Fixed for a study: changing it reassigns every pair, and it is refused once any answer exists',
+        type="string", category=AI,
+    ),
+    "assist_experiment.block_size": _D(
+        'Items per block when unit is block',
+        type="integer", default=20, category=AI,
+    ),
+    "assist_policy.data_locality": _D(
+        'local_only (every AI endpoint must run on this machine or network; a remote one is a startup error), redact_remote (remote calls get PII-masked text and only remote_fields) or any',
+        type="string", default='any', category=AI,
+    ),
+    "assist_policy.remote_fields": _D(
+        'Item fields a remote AI call may carry when data_locality allows remote calls',
+        type="array", category=AI,
+    ),
+    "assist_policy.escalation": _D(
+        "The order assistance is tried in: a list of {tier: decision, local_llm or remote_llm, when}. when is a condition such as 'decision.max_p < 0.8' or 'local_llm.unavailable'",
+        type="array", category=AI,
+    ),
+    "decision_assist.option_sets.enabled": _D(
+        'Turn option sets on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.option_sets.schemes": _D(
+        'Schemes that get option sets (radio, select, multiselect); all eligible ones by default',
+        type="array", category=AI,
+    ),
+    "decision_assist.option_sets.coverage": _D(
+        'How often the outlined set should hold the right answer, from 0.5 to 0.99',
+        type="number", default=0.9, category=AI,
+    ),
+    "decision_assist.option_sets.min_options": _D(
+        'Fewest options a scheme needs for sets: on a two-option scheme a set of one is a suggestion',
+        type="integer", default=4, category=AI,
+    ),
+    "decision_assist.option_sets.show": _D(
+        'after_answer (outline once the annotator has answered) or before',
+        type="string", default='after_answer', category=AI,
+    ),
+    "decision_assist.option_sets.score": _D(
+        'Conformal score: lac (1 - p(label), small sets) or aps (adaptive, sizes follow difficulty more closely)',
+        type="string", default='lac', category=AI,
+    ),
+    "decision_assist.option_sets.min_coverage_labels": _D(
+        'Labelled items the set threshold is fitted on before sets are shown',
+        type="integer", default=100, category=AI,
+    ),
+    "decision_assist.reference_monitor.enabled": _D(
+        'Turn the reference monitor on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.reference_monitor.schemes": _D(
+        'Schemes it watches; all answerable ones by default',
+        type="array", category=AI,
+    ),
+    "decision_assist.reference_monitor.confident": _D(
+        'How sure the model must be of another label for an answer to count as a confident disagreement',
+        type="number", default=0.9, category=AI,
+    ),
+    "decision_assist.reference_monitor.implausible": _D(
+        "The highest probability the model may give the annotator's label for it to count",
+        type="number", default=0.05, category=AI,
+    ),
+    "decision_assist.reference_monitor.alpha": _D(
+        "Error level of the anytime-valid interval on each annotator's rate",
+        type="number", default=0.05, category=AI,
+    ),
+    "decision_assist.reference_monitor.min_labels": _D(
+        'Unassisted labels an annotator needs before they can be flagged',
+        type="integer", default=30, category=AI,
+    ),
+    "decision_assist.reference_monitor.every": _D(
+        'Recompute after this many new saves',
+        type="integer", default=25, category=AI,
+    ),
+    "decision_assist.second_look.enabled": _D(
+        'Turn the second look on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.second_look.schemes": _D(
+        'Schemes that get it (radio, select, likert, slider, triage, multiselect); all eligible ones by default',
+        type="array", category=AI,
+    ),
+    "decision_assist.second_look.model_threshold": _D(
+        "How sure the calibrated model must be of a label other than the annotator's",
+        type="number", default=0.9, category=AI,
+    ),
+    "decision_assist.second_look.annotator_threshold": _D(
+        "The highest probability the model may give the annotator's label",
+        type="number", default=0.05, category=AI,
+    ),
+    "decision_assist.second_look.reveal": _D(
+        "What the prompt shows: none (only asks to look again), label (names the model's label) or distribution",
+        type="string", default='none', category=AI,
+    ),
+    "decision_assist.second_look.placebo_rate": _D(
+        "Share of answers the model agrees with that get the prompt anyway, so a prompt does not mean 'you are wrong' and the effect of being asked can be measured",
+        type="number", default=0.03, category=AI,
+    ),
+    "decision_assist.second_look.max_rate": _D(
+        'Most an annotator is prompted, as a share of their answers',
+        type="number", default=0.15, category=AI,
+    ),
+    "decision_assist.source.endpoint_type": _D(
+        'systemone (hosted Jev, OpenJev, laya-serve) or laya (in-process)',
+        type="string", category=AI,
+    ),
+    "decision_assist.source.base_url": _D(
+        "The systemone server's root, e.g. http://localhost:3000",
+        type="string", category=AI,
+    ),
+    "decision_assist.source.model": _D(
+        'Model name, e.g. openjev or jev-latest',
+        type="string", category=AI,
+    ),
+    "decision_assist.source.calibration": _D(
+        "A decision-calibrate run's calibration.json, relative to task_dir",
+        type="string", category=AI,
+    ),
+    "decision_assist.source.api_key_env": _D(
+        'Environment variable holding the API key (hosted Jev); the key never goes in the config',
+        type="string", category=AI,
+    ),
+    "decision_assist.source.timeout": _D(
+        'Seconds to wait for an answer',
+        type="number", default=30, category=AI,
+    ),
+    "decision_assist.source.state_key": _D(
+        "Name the item text is sent under in the request's state",
+        type="string", default='text', category=AI,
+    ),
+    "decision_assist.source.device": _D(
+        'Laya only: cpu, mps or cuda',
+        type="string", category=AI,
+    ),
+    "decision_assist.source.max_options": _D(
+        "Most options per question the server accepts, when it differs from the model's known limit",
+        type="integer", category=AI,
+    ),
     "calibration": _D(
         "Agreement drift tracking and the re-calibration prompt on /admin/iaa. "
         "Agreement is scored per time window so a fall in recent work is "

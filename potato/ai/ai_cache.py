@@ -468,6 +468,11 @@ class AiCacheManager:
         # support disabled rather than aborting server startup.
         try:
             self.ai_endpoint = AIEndpointFactory.create_endpoint(config)
+            # assist_policy: redact_remote masks a remote endpoint's prompts.
+            from potato.ai.assist_router import guard
+            ai_support = config.get("ai_support") or {}
+            self.ai_endpoint = guard(config, self.ai_endpoint, ai_support.get("endpoint_type"),
+                                     ai_support.get("ai_config") or {})
         except Exception as e:
             logger.warning(
                 "AI endpoint unavailable at startup (%s). Continuing with AI "
@@ -488,6 +493,9 @@ class AiCacheManager:
             }
             try:
                 self.visual_endpoint = AIEndpointFactory.create_endpoint(visual_config)
+                from potato.ai.assist_router import guard as _guard
+                self.visual_endpoint = _guard(config, self.visual_endpoint, visual_endpoint_type,
+                                              visual_config["ai_support"]["ai_config"])
             except Exception as e:
                 logger.warning(
                     "Visual AI endpoint unavailable at startup (%s). Continuing "

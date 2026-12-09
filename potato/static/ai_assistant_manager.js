@@ -534,6 +534,13 @@ class AIAssistantManager {
         }
 
 
+        // Where the suggestion came from (assist_policy; the server labels it).
+        if (data.provenance === 'local' || data.provenance === 'remote') {
+            content += `<p class="ai-provenance" data-provenance="${data.provenance}">${
+                data.provenance === 'local' ? 'From a model on this study\'s own server'
+                                            : 'From a remote model'}</p>`;
+        }
+
         aiDebugLog('[AIAssistant] Setting tooltip content:', content);
         tooltip.innerHTML = `
             <button class="tooltip-close" title="Close">&times;</button>

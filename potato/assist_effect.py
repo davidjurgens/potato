@@ -61,6 +61,17 @@ def _user_answer(user_state, instance_id: str, schema: str) -> Optional[frozense
     return frozenset(names) or None
 
 
+def _scheme_answer(user_state, instance_id: str, scheme: Dict[str, Any]) -> Optional[frozenset]:
+    """The saved answer as a set of option names. A select saves its choice as
+    the value of one input whose label name is "select-one", so the names
+    alone read every select answer as "select-one"."""
+    if scheme.get("annotation_type") == "select":
+        from potato.ai.second_look import saved_answer
+        value = saved_answer(user_state, instance_id, scheme)
+        return frozenset([value]) if value else None
+    return _user_answer(user_state, instance_id, scheme["name"])
+
+
 def _rate(pairs: List[bool]) -> Optional[float]:
     return sum(pairs) / len(pairs) if pairs else None
 
@@ -130,7 +141,7 @@ def assist_effect(config: Dict[str, Any], user_states: Dict[str, Any],
             for iid in annotated:
                 if is_quality_control_item(iid):
                     continue  # held out always, and not a study item: no comparison
-                answer = _user_answer(state, iid, name)
+                answer = _scheme_answer(state, iid, scheme)
                 if answer is None:
                     continue
                 group = "held_out" if is_held_out(config, user_id, iid) else "assisted"

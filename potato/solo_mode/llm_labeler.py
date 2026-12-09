@@ -640,6 +640,15 @@ Respond with JSON:
             except Exception:
                 pass
         try:
+            # Solo mode labels one value per scheme. questions_for_scheme also
+            # maps multiselect (one yes/no per label) and triage for the page's
+            # decision assistance; those are not single labels.
+            kind = (schema_info or {}).get('annotation_type')
+            if kind not in ('radio', 'select', 'likert', 'slider'):
+                raise UnsupportedSchemeError(
+                    f"annotation_type '{kind}' (scheme '{schema_name}') cannot be labelled by "
+                    f"a decision model in solo mode: it answers one-of-N schemes (radio, "
+                    f"select, likert, slider)")
             questions = questions_for_scheme(schema_info, instructions=prompt)
             answer = endpoint.decide(text, questions)[0]
         except UnsupportedSchemeError as e:

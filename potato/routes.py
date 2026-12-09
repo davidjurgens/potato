@@ -3432,7 +3432,40 @@ def _engine_blind_refusal(username, instance_id):
         return jsonify({
             "html": "", "error": "This item is being labeled blind for the labeling "
                                  "engine, so no AI suggestion is shown."}), 403
+    # An assistance arm that does not include this route's surface
+    # (assist_experiment; potato/assist_holdout.py).
+    from potato.assist_holdout import experiment_settings, surface_on
+    surfaces = _route_surface(request.path)
+    if isinstance(surfaces, str):
+        surfaces = (surfaces,)
+    if surfaces and experiment_settings(config) is not None \
+            and not any(surface_on(config, username, instance_id, s) for s in surfaces):
+        return jsonify({
+            "html": "", "error": "This item's assistance arm does not include this kind "
+                                 "of AI help."}), 403
     return None
+
+
+#: The hint routes serve three assistants (hint, keyword, rationale), each its
+#: own surface; the route is open when any is, and get_ai_suggestion checks
+#: the one asked for once it knows which (_assistant_surface).
+HINT_SURFACES = ("suggestion", "keywords", "rationales")
+
+
+def _assistant_surface(ai_assistant: str) -> str:
+    return {"keyword": "keywords", "rationale": "rationales"}.get(ai_assistant, "suggestion")
+
+
+def _route_surface(path: str):
+    """The assistance surface(s) an AI route serves (assist_experiment arms)."""
+    if path.startswith("/api/option_highlights"):
+        return "option_highlighting"
+    if path.startswith("/api/option_sets"):
+        return "option_sets"
+    return {"/get_ai_suggestion": HINT_SURFACES, "/api/get_ai_suggestion": HINT_SURFACES,
+            "/api/ai_assistant": HINT_SURFACES, "/api/chat/send": "chat",
+            "/api/critique_annotations": "critique", "/api/prm/prelabel": "pre_annotation",
+            "/api/second_look": "second_look"}.get(path)
 
 
 #: Routes that put a model's view of the current item in front of the
@@ -3447,7 +3480,124 @@ ENGINE_BLIND_ROUTES = (
     ("POST", "/api/critique_annotations"),
     ("GET", "/api/option_highlights/0"),
     ("GET", "/api/prm/prelabel"),
+    ("POST", "/api/second_look"),
+    ("GET", "/api/option_sets"),
 )
+
+
+@app.route('/api/second_look', methods=['POST'])
+def second_look_check():
+    """Whether to ask the annotator to look again at the answer they just
+    saved (decision_assist.second_look; potato/ai/second_look.py).
+
+    Only for the item the annotator is on. Answers ``{prompt: false}`` unless
+    the calibrated model confidently disagrees (or a placebo draw), and never
+    carries the model's view unless ``reveal`` asks for it.
+    """
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    if current is None:
+        return jsonify({"prompt": False})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    data = request.get_json(silent=True) or {}
+    if str(data.get("instance_id")) != str(current):
+        return jsonify({"prompt": False})
+    from potato.ai.decision_assist import get_decision_assist
+    from potato.ai.second_look import check
+    try:
+        result = check(config, user_state, username, str(current), get_decision_assist(config))
+    except Exception as exc:  # noqa: BLE001 - never block Next on the model
+        logger.warning("second look check failed for %s/%s: %s", username, current, exc)
+        return jsonify({"prompt": False})
+    if result.get("prompt") or result.get("checked"):
+        get_user_state_manager().save_user_state(user_state)
+    if not result.get("prompt"):
+        # Why there is no note (the model agrees, the rate cap, already
+        # asked, ...) tells the annotator something about the model's view;
+        # it stays in the server log.
+        logger.debug("second look for %s/%s: %s", username, current, result.get("reason"))
+        return jsonify({"prompt": False})
+    return jsonify(result)
+
+
+@app.route('/api/option_sets', methods=['GET'])
+def option_sets_for_item():
+    """The conformal option set for the current item and ``?scheme=``
+    (decision_assist.option_sets; potato/ai/option_sets.py).
+
+    ``{options: [...], coverage}``: an empty list when the set would be every
+    option or sets are off. With ``show: after_answer`` the set is sent only
+    once the annotator's answer to the scheme is saved.
+    """
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    if current is None:
+        return jsonify({"options": []})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    from potato.ai.decision_assist import get_decision_assist
+    from potato.ai.exposure import exposures, log_exposure
+    from potato.ai.option_sets import eligible, get_option_sets, settings
+    from potato.ai.second_look import saved_answer
+    from potato.assist_holdout import assigned_arm
+    name = request.args.get("scheme", "")
+    scheme = next((s for s in eligible(config) if s["name"] == name), None)
+    assist = get_decision_assist(config)
+    sets = get_option_sets(config, assist)
+    if scheme is None or sets is None:
+        return jsonify({"options": []})
+    s = settings(config)
+    answered = saved_answer(user_state, str(current), scheme) is not None
+    if s["show"] == "after_answer" and not answered:
+        return jsonify({"options": [], "reason": "shown after the first answer"})
+    usm = get_user_state_manager()
+    try:
+        chosen = sets.option_set(scheme, str(current),
+                                 {uid: usm.get_user_state(uid) for uid in usm.get_user_ids()})
+    except Exception as exc:  # noqa: BLE001 - no set rather than a broken page
+        logger.info("option set for %s/%s failed: %s", current, name, exc)
+        chosen = None
+    if not chosen:
+        return jsonify({"options": []})
+    already = [e for e in exposures(user_state, str(current), "option_sets")
+               if e.get("scheme") == name]
+    if not already:
+        log_exposure(user_state, str(current), name, "option_sets",
+                     "after_answer" if answered else "before_answer", shown=chosen,
+                     arm=assigned_arm(config, username, str(current)),
+                     model=assist.model_version, calibration=assist.calibration_hash,
+                     scheme=name, coverage=s["coverage"])
+        usm.save_user_state(user_state)
+    return jsonify({"options": chosen, "coverage": s["coverage"]})
+
+
+@app.route('/api/second_look/decision', methods=['POST'])
+def second_look_decision():
+    """Keep my answer or Change, for a second-look note that was shown."""
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    data = request.get_json(silent=True) or {}
+    from potato.ai.second_look import record_choice
+    try:
+        found = record_choice(user_state, str(data.get("instance_id")), str(data.get("token")),
+                              str(data.get("choice")))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    if not found:
+        return jsonify({"error": "no such second look"}), 404
+    get_user_state_manager().save_user_state(user_state)
+    return jsonify({"ok": True})
 
 
 @app.route('/get_ai_suggestion', methods=['GET'])
@@ -3510,11 +3660,30 @@ def get_ai_suggestion():
             "error": "Keyword suggestions are off while text_as_image is on: "
                      "they quote the item text the picture hides."}), 409
 
+    # The assistant asked for must be in this pair's arm (assist_experiment).
+    from potato.assist_holdout import experiment_settings, surface_on
+    if experiment_settings(config) is not None and not surface_on(
+            config, username, instance_id, _assistant_surface(ai_assistant)):
+        return jsonify({
+            "html": "", "error": "This item's assistance arm does not include this kind "
+                                 "of AI help."}), 403
+
+    # assist_policy escalation: no generative help on an item the calibrated
+    # decision model is already sure of (potato/ai/assist_router.py).
+    from potato.ai.assist_router import provenance, withhold_generative
+    if withhold_generative(config, user_state, username, instance_id,
+                           scheme.get("name") if isinstance(scheme, dict) else None,
+                           _assistant_surface(ai_assistant)):
+        return jsonify({"skipped": "Hints are not offered on this item."})
+
     res = ais.get_ai_help(instance_id, annotation_id, ai_assistant)
     logger.debug(f"AI suggestion result: {res}")
 
     # Ensure proper JSON response with correct content-type
     if isinstance(res, dict):
+        where = provenance(config)
+        if where and "provenance" not in res:
+            res = {**res, "provenance": where}
         return jsonify(res)
     elif isinstance(res, str):
         # If it's an error message string, wrap it
@@ -5746,6 +5915,60 @@ def admin_api_ai_influence():
     if isinstance(result, tuple):
         return jsonify(result[0]), result[1]
     return jsonify(result)
+
+
+@app.route("/admin/api/assist_arms", methods=["GET"])
+def admin_api_assist_arms():
+    """
+    The study's assistance arms (assist_experiment) compared per scheme: model
+    matching split by whether the model was right, accuracy against the
+    unassisted majority, time per item, and second-look flips. Admin-only.
+    See potato/assist_arms.py.
+    """
+    result = admin_dashboard.get_assist_arms_data()
+    if isinstance(result, tuple):
+        return jsonify(result[0]), result[1]
+    return jsonify(result)
+
+
+@app.route("/admin/api/reference_monitor", methods=["GET"])
+def admin_api_reference_monitor():
+    """
+    Each annotator's rate of confident disagreement with the study's fixed
+    reference model, with an anytime-valid interval and flags. A flag means
+    "look at these items", never pass or fail. Admin-only.
+    See potato/reference_monitor.py.
+    """
+    result = admin_dashboard.get_reference_monitor_data()
+    if isinstance(result, tuple):
+        return jsonify(result[0]), result[1]
+    return jsonify(result)
+
+
+@app.route("/admin/api/decision_assist", methods=["GET"])
+def admin_api_decision_assist():
+    """
+    The page-level decision model: its calibration and, per scheme, whether
+    the calibration gate is open. ``?live=1`` also checks the calibrated model
+    against the study's unassisted answers (ECE and a reliability curve), which
+    asks the model about up to 300 items a scheme. Admin-only.
+    See potato/ai/decision_assist.py.
+    """
+    live = request.args.get("live") in ("1", "true", "yes")
+    result = admin_dashboard.get_decision_assist_data(live=live)
+    if isinstance(result, tuple):
+        return jsonify(result[0]), result[1]
+    return jsonify(result)
+
+
+def _reference_monitor_enabled() -> bool:
+    block = config.get("decision_assist") or {}
+    return bool(block.get("enabled") and (block.get("reference_monitor") or {}).get("enabled"))
+
+
+def _assist_experiment_enabled() -> bool:
+    from potato.assist_holdout import experiment_settings
+    return experiment_settings(config) is not None
 
 
 def _snapshot_config_path():
@@ -9570,6 +9793,8 @@ def admin():
         "admin_api_key": (get_admin_api_key() or "") if _caller_presented_admin_key() else "",
         "mace_enabled": config.get("mace", {}).get("enabled", False),
         "ai_influence_enabled": _ai_holdout_fraction() > 0,
+        "assist_arms_enabled": _assist_experiment_enabled(),
+        "reference_monitor_enabled": _reference_monitor_enabled(),
         "bws_enabled": bool(config.get("bws_config")) or any(
             isinstance(s, dict) and s.get("annotation_type") == "bws" and s.get("options_field")
             for s in config.get("annotation_schemes", [])),
@@ -9986,8 +10211,10 @@ def get_keyword_highlights(instance_id):
     # group (ai_support.holdout) and from items the labeling engine has this
     # person labeling blind. An empty list, not a refusal: the page simply
     # shows no highlights.
-    from potato.assist_holdout import assist_withheld
-    if assist_withheld(config, username, decoded_instance_id):
+    # An assistance arm without keywords (assist_experiment) gets none either:
+    # surface_on covers the hold-out and blind items too.
+    from potato.assist_holdout import surface_on
+    if not surface_on(config, username, decoded_instance_id, "keywords"):
         return jsonify({"keywords": [], "instance_id": instance_id, "withheld": True})
 
     # Each highlight carries the matched word. Under text_as_image the page
@@ -12476,6 +12703,12 @@ def ai_assistant():
     blind = _engine_blind_refusal(username, instance)
     if blind is not None:
         return blind
+    # No hint buttons on an item the calibrated decision model is sure of
+    # (assist_policy escalation; potato/ai/assist_router.py).
+    from potato.ai.assist_router import withhold_generative
+    if withhold_generative(config, user_state, username, instance,
+                           _user_schemes[annotation_id].get("name"), "suggestion"):
+        return jsonify({"html": "", "error": None})
 
     result = generate_ai_help_html(instance, annotation_id, annotation_type,
                                    page_index=page_index)
@@ -13053,6 +13286,11 @@ def configure_routes(flask_app, app_config):
     # and so 404'd on every live `potato start` server (the serving app is built
     # by configure_routes). Audit: diff of @app.route paths vs add_url_rule paths.
     app.add_url_rule("/get_ai_suggestion", "get_ai_suggestion", get_ai_suggestion, methods=["GET"])
+    app.add_url_rule("/api/second_look", "second_look_check", second_look_check, methods=["POST"])
+    app.add_url_rule("/api/option_sets", "option_sets_for_item", option_sets_for_item,
+                     methods=["GET"])
+    app.add_url_rule("/api/second_look/decision", "second_look_decision", second_look_decision,
+                     methods=["POST"])
     app.add_url_rule("/admin/iaa", "admin_iaa", admin_iaa, methods=["GET"])
     app.add_url_rule("/admin/api/iaa_summary", "admin_api_iaa_summary", admin_api_iaa_summary, methods=["GET"])
     app.add_url_rule("/admin/api/alt-test", "admin_api_alt_test", admin_api_alt_test, methods=["GET"])
@@ -13121,6 +13359,12 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/admin/api/expertise", "admin_api_expertise", admin_api_expertise, methods=["GET"])
     app.add_url_rule("/admin/api/behavioral_analytics", "admin_api_behavioral_analytics", admin_api_behavioral_analytics, methods=["GET"])
     app.add_url_rule("/admin/api/ai_influence", "admin_api_ai_influence", admin_api_ai_influence, methods=["GET"])
+    app.add_url_rule("/admin/api/decision_assist", "admin_api_decision_assist",
+                     admin_api_decision_assist, methods=["GET"])
+    app.add_url_rule("/admin/api/assist_arms", "admin_api_assist_arms",
+                     admin_api_assist_arms, methods=["GET"])
+    app.add_url_rule("/admin/api/reference_monitor", "admin_api_reference_monitor",
+                     admin_api_reference_monitor, methods=["GET"])
     app.add_url_rule("/admin/api/snapshots", "admin_api_snapshots", admin_api_snapshots, methods=["GET"])
     app.add_url_rule("/admin/api/snapshots", "admin_api_create_snapshot", admin_api_create_snapshot, methods=["POST"])
     app.add_url_rule("/admin/api/trace_writeback", "admin_api_trace_writeback", admin_api_trace_writeback, methods=["GET"])

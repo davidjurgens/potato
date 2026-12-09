@@ -91,6 +91,11 @@ class ChatManager:
 
         try:
             self.endpoint = AIEndpointFactory.create_endpoint(endpoint_config)
+            # assist_policy: redact_remote masks a remote endpoint's prompts.
+            from potato.ai.assist_router import guard
+            from potato.server_utils.config_module import config as task_config
+            self.endpoint = guard(task_config, self.endpoint, chat_config.get("endpoint_type"),
+                                  chat_config.get("ai_config", {}))
             if self.endpoint:
                 logger.info(f"Chat endpoint initialized: {chat_config.get('endpoint_type')}")
             else:

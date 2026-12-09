@@ -123,4 +123,5 @@ often. 30% of each annotator's reviews show no prediction.
 
 - [AI Support](ai_support.md)
 - [Option Highlighting](option_highlighting.md)
+- [Assistance Arms](assistance_arms.md): more than two groups, each with its own assistance
 - [Labeling engine](../labeling-engine/configuration.md)

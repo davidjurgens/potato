@@ -165,13 +165,20 @@ def _format_step(value: float) -> str:
     return str(int(value)) if float(value).is_integer() else f"{value:g}"
 
 
+#: Separates a multiselect scheme's name from a label in a question id, as in
+#: Potato's own answer keys (``scheme:::label``).
+LABEL_SEPARATOR = ":::"
+
+
 def questions_for_scheme(scheme: dict, instructions: str) -> List[DecisionQuestion]:
     """Map a Potato annotation scheme to decision-model questions.
 
     radio/select -> one choice over the labels; likert -> a score over
-    "1".."size"; slider -> a score over its steps (at most MAX_SLIDER_STEPS).
-    Every other type raises UnsupportedSchemeError: decision models answer
-    one-of-N questions only.
+    "1".."size"; slider -> a score over its steps (at most MAX_SLIDER_STEPS);
+    triage -> one choice of ``accept`` or ``reject`` (``skip`` is the
+    annotator saying they are unsure, not an answer a model gives);
+    multiselect -> one ``noul`` (yes or no) per label, with the id
+    ``scheme:::label``. Every other type raises UnsupportedSchemeError.
     """
     atype = scheme.get("annotation_type")
     name = scheme.get("name")
@@ -230,9 +237,32 @@ def questions_for_scheme(scheme: dict, instructions: str) -> List[DecisionQuesti
         return [DecisionQuestion(id=name, kind="score", text=text,
                                  options=options, descriptions=descriptions)]
 
+    if atype == "triage":
+        accept = str(scheme.get("accept_label") or "Keep")
+        reject = str(scheme.get("reject_label") or "Discard")
+        return [DecisionQuestion(id=name, kind="choice", text=text,
+                                 options=["accept", "reject"],
+                                 descriptions={"accept": accept, "reject": reject})]
+
+    if atype == "multiselect":
+        labels = scheme.get("labels") or []
+        names = [_label_name(l) for l in labels]
+        if not names:
+            raise UnsupportedSchemeError(f"multiselect scheme '{name}' has no labels")
+        if len(set(names)) != len(names):
+            raise UnsupportedSchemeError(f"multiselect scheme '{name}' has duplicate labels")
+        out = []
+        for label, label_name in zip(labels, names):
+            description = _label_description(label)
+            ask = f'Does "{label_name}" apply?' + (f" ({description})" if description else "")
+            out.append(DecisionQuestion(id=f"{name}{LABEL_SEPARATOR}{label_name}", kind="noul",
+                                        text=f"{text}\n\n{ask}"))
+        return out
+
     raise UnsupportedSchemeError(
         f"annotation_type '{atype}' (scheme '{name}') is not supported by decision models: "
-        f"they answer one-of-N questions only (radio, select, likert, slider).")
+        f"they answer one-of-N questions only (radio, select, likert, slider, triage) and "
+        f"multiselect as one yes-or-no question per label.")
 
 
 # ---------------------------------------------------------------------------

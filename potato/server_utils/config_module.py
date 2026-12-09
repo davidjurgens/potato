@@ -437,6 +437,26 @@ KNOWN_CONFIG_KEYS = {
     # project baseline. See potato/server_utils/iaa/drift.py.
     # Cost estimate + spend cap for AI actions. See potato/ai/cost.py.
     "ai_budget": {"cap_usd", "prices"},
+    # Decision models on the annotation page and what uses them
+    # (potato/ai/decision_assist.py; plans/ai-assistance-ideas.md wave 1).
+    "decision_assist": {
+        "enabled": None,
+        "source": {"endpoint_type", "base_url", "model", "calibration", "api_key_env",
+                   "timeout", "state_key", "device", "max_options"},
+        "min_calibration_labels": None,
+        "schemes": None,
+        "second_look": {"enabled", "schemes", "model_threshold", "annotator_threshold",
+                        "reveal", "placebo_rate", "max_rate"},
+        "option_sets": {"enabled", "schemes", "coverage", "min_options", "show", "score",
+                        "min_coverage_labels"},
+        "reference_monitor": {"enabled", "schemes", "confident", "implausible", "alpha",
+                              "min_labels", "every"},
+    },
+    # Named assistance arms: which annotator gets which help on which item
+    # (potato/assist_holdout.py).
+    "assist_experiment": {"unit", "salt", "arms", "block_size"},
+    # Where item text may go for assistance (potato/ai/assist_router.py).
+    "assist_policy": {"data_locality", "remote_fields", "escalation"},
     "calibration": {"enabled", "windows", "window_by", "drop_threshold"},
     "judge_alignment": {"enabled", "ai_support", "schemas", "few_shot", "inline"},
     # Programmatic and judge evaluators (potato/evaluators). pii_redaction masks
@@ -3422,6 +3442,18 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     # monai_label.servers and monai_label.loop (potato/media/monai_loop.py)
     from potato.media.monai_loop import validate_config as validate_monai_label_config
     validate_monai_label_config(config_data, ConfigValidationError)
+
+    # decision_assist (potato/ai/decision_assist.py) and assistance arms
+    # (potato/assist_holdout.py)
+    from potato.ai import decision_assist as _decision_assist
+    from potato.assist_holdout import validate_experiment as _validate_experiment
+    try:
+        _decision_assist.validate(config_data)
+        _validate_experiment(config_data)
+        from potato.ai.assist_router import validate as _validate_assist_policy
+        _validate_assist_policy(config_data)
+    except ValueError as exc:
+        raise ConfigValidationError(str(exc)) from None
 
     # Validate the consensus export's parameters (potato/aggregation/config.py)
     from potato.aggregation.config import validate_consensus_aggregation_config

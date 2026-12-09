@@ -591,6 +591,29 @@
         ]
       }
     },
+    "/admin/api/assist_arms": {
+      "get": {
+        "operationId": "get_admin_api_assist_arms",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The study's assistance arms (assist_experiment) compared per scheme: model",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
     "/admin/api/authenticity": {
       "get": {
         "operationId": "get_admin_api_authenticity",
@@ -1479,6 +1502,29 @@
         ]
       }
     },
+    "/admin/api/decision_assist": {
+      "get": {
+        "operationId": "get_admin_api_decision_assist",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The page-level decision model: its calibration and, per scheme, whether",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
     "/admin/api/embedding_viz/data": {
       "get": {
         "operationId": "get_admin_api_embedding_viz_data",
@@ -2196,6 +2242,29 @@
         ],
         "x-potato-auth": [
           "inline:admin_api_key"
+        ]
+      }
+    },
+    "/admin/api/reference_monitor": {
+      "get": {
+        "operationId": "get_admin_api_reference_monitor",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Each annotator's rate of confident disagreement with the study's fixed",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
         ]
       }
     },
@@ -7529,6 +7598,26 @@
         ]
       }
     },
+    "/api/option_sets": {
+      "get": {
+        "operationId": "get_option_sets_for_item",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The conformal option set for the current item and ``?scheme=``",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/api/prm/prelabel": {
       "get": {
         "operationId": "get_prm_prelabel",
@@ -7697,6 +7786,46 @@
         "summary": "Pull a matching instance into the requesting annotator's queue.",
         "tags": [
           "search"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/second_look": {
+      "post": {
+        "operationId": "post_second_look_check",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Whether to ask the annotator to look again at the answer they just",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/second_look/decision": {
+      "post": {
+        "operationId": "post_second_look_decision",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Keep my answer or Change, for a second-look note that was shown.",
+        "tags": [
+          "core"
         ],
         "x-potato-auth": [
           "inline:session_username"

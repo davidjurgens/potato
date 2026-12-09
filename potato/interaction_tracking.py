@@ -135,10 +135,15 @@ class AIUsageEvent:
     #: save then decides ``decision`` but leaves the click in place, so the
     #: record keeps both what was taken and what was submitted.
     accept_clicked: bool = False
+    #: For assistance a server-side feature showed (second look, option
+    #: sets, ...): what it was and the conditions it was shown under,
+    #: ``{surface, timing: before_answer|after_answer, arm, model,
+    #: calibration, placebo}``. None for the page's own suggestion requests.
+    exposure: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for JSON serialization."""
-        return {
+        out = {
             'request_timestamp': self.request_timestamp,
             'schema_name': self.schema_name,
             'suggestions_shown': self.suggestions_shown,
@@ -150,6 +155,9 @@ class AIUsageEvent:
             'reconstructed': self.reconstructed,
             'accept_clicked': self.accept_clicked,
         }
+        if self.exposure is not None:
+            out['exposure'] = self.exposure
+        return out
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> 'AIUsageEvent':
@@ -165,6 +173,7 @@ class AIUsageEvent:
             decision=data.get('decision'),
             reconstructed=bool(data.get('reconstructed', False)),
             accept_clicked=bool(data.get('accept_clicked', False)),
+            exposure=data.get('exposure') if isinstance(data.get('exposure'), dict) else None,
         )
 
 

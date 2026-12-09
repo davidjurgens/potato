@@ -650,6 +650,13 @@ body {
   padding-right: 2.5rem; /* Space for close button */
 }
 
+/* Where a suggestion came from (assist_policy). */
+.tooltip .ai-provenance {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground, #555);
+}
+
 .ai-assistant-containter {
   display: flex;
 }

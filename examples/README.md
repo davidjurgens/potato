@@ -216,7 +216,7 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 271 examples, generated from the configs themselves.
+All 272 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
 ### advanced/ (81)
@@ -376,11 +376,12 @@ The `Types` column lists the annotation types each one uses.
 | [`web-agent-review/`](agent-traces/web-agent-review/) | Web Agent Trace Review | `likert`, `multiselect`, `radio`, `text` |
 | [`world-model-rollouts/`](agent-traces/world-model-rollouts/) | World-model rollout evaluation | `rollout_evaluation`, `text` |
 
-### ai-assisted/ (8)
+### ai-assisted/ (9)
 
 | Example | Task | Types |
 |---------|------|-------|
 | [`assist-holdout/`](ai-assisted/assist-holdout/) | Review sentiment with a model's suggestion | `radio` |
+| [`decision-assist/`](ai-assisted/decision-assist/) | Decision assistance | `radio` |
 | [`grounding-eval/`](ai-assisted/grounding-eval/) | Grounding evaluation | `grounding_eval`, `image_annotation` |
 | [`judge-calibration/`](ai-assisted/judge-calibration/) | Judge Calibration Demo | `radio` |
 | [`keyword-highlights/`](ai-assisted/keyword-highlights/) | Sentiment Analysis with Keyword Highlights | `radio`, `span` |

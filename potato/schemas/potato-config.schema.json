@@ -4296,6 +4296,51 @@
         "engine"
       ]
     },
+    "assist_experiment": {
+      "additionalProperties": true,
+      "description": "Named assistance arms, assigned by a salted hash per (annotator, item) pair, per annotator, or per block of items: [{name, weight, surfaces}], where surfaces are the AI features the arm gets (suggestion, option_sets, second_look, ...). An arm named none gets no assistance. ai_support.holdout.fraction is the two-arm case",
+      "properties": {
+        "arms": {
+          "description": "The arms: a list of {name, weight, surfaces}. surfaces names the AI features an arm gets (suggestion, option_highlighting, option_sets, second_look, keywords, rationales, chat, critique, pre_annotation); an arm named none gets none",
+          "type": "array"
+        },
+        "block_size": {
+          "default": 20,
+          "description": "Items per block when unit is block",
+          "type": "integer"
+        },
+        "salt": {
+          "description": "Mixed into the assignment hash. Fixed for a study: changing it reassigns every pair, and it is refused once any answer exists",
+          "type": "string"
+        },
+        "unit": {
+          "default": "pair",
+          "description": "What is randomised: pair (each annotator-item pair, the default), annotator (one arm per annotator) or block (blocks of block_size items in each annotator's order, for a within-person crossover)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "assist_policy": {
+      "additionalProperties": true,
+      "description": "Where item text may go for AI assistance: data_locality local_only (a remote endpoint is a startup error), redact_remote (remote calls get masked text) or any; remote_fields, the item fields a remote call may carry; escalation, the order models are tried in",
+      "properties": {
+        "data_locality": {
+          "default": "any",
+          "description": "local_only (every AI endpoint must run on this machine or network; a remote one is a startup error), redact_remote (remote calls get PII-masked text and only remote_fields) or any",
+          "type": "string"
+        },
+        "escalation": {
+          "description": "The order assistance is tried in: a list of {tier: decision, local_llm or remote_llm, when}. when is a condition such as 'decision.max_p < 0.8' or 'local_llm.unavailable'",
+          "type": "array"
+        },
+        "remote_fields": {
+          "description": "Item fields a remote AI call may carry when data_locality allows remote calls",
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "attention_checks": {
       "additionalProperties": true,
       "description": "Insert items with a known answer to detect inattentive annotators",
@@ -5379,6 +5424,202 @@
         "annotation"
       ],
       "type": "string"
+    },
+    "decision_assist": {
+      "additionalProperties": true,
+      "description": "A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the annotation page: one forward pass gives a probability for every option in about 100 ms, fast enough to run while the annotator works. The second look, option sets and the reference monitor use it. A feature that acts on a probability stays off for a scheme until a calibration fitted on min_calibration_labels labelled items covers it",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Turn the decision model on",
+          "type": "boolean"
+        },
+        "min_calibration_labels": {
+          "default": 100,
+          "description": "Labelled items a scheme's calibration must have been fitted on before a feature acts on the model's probabilities for it",
+          "type": "integer"
+        },
+        "option_sets": {
+          "additionalProperties": true,
+          "description": "Outline a conformal set of options that holds the right answer with probability coverage, after the first answer by default. Keys: enabled, schemes, coverage (0.9), min_options (4), show (after_answer or before), score (lac or aps), min_coverage_labels",
+          "properties": {
+            "coverage": {
+              "default": 0.9,
+              "description": "How often the outlined set should hold the right answer, from 0.5 to 0.99",
+              "type": "number"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn option sets on",
+              "type": "boolean"
+            },
+            "min_coverage_labels": {
+              "default": 100,
+              "description": "Labelled items the set threshold is fitted on before sets are shown",
+              "type": "integer"
+            },
+            "min_options": {
+              "default": 4,
+              "description": "Fewest options a scheme needs for sets: on a two-option scheme a set of one is a suggestion",
+              "type": "integer"
+            },
+            "schemes": {
+              "description": "Schemes that get option sets (radio, select, multiselect); all eligible ones by default",
+              "type": "array"
+            },
+            "score": {
+              "default": "lac",
+              "description": "Conformal score: lac (1 - p(label), small sets) or aps (adaptive, sizes follow difficulty more closely)",
+              "type": "string"
+            },
+            "show": {
+              "default": "after_answer",
+              "description": "after_answer (outline once the annotator has answered) or before",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "reference_monitor": {
+          "additionalProperties": true,
+          "description": "Admin card: each annotator's rate of confident disagreement with the fixed reference model, with an anytime-valid interval and a flag when it rises. Annotators see nothing. Keys: enabled, schemes, confident (0.9), implausible (0.05), alpha (0.05), min_labels (30), every (25)",
+          "properties": {
+            "alpha": {
+              "default": 0.05,
+              "description": "Error level of the anytime-valid interval on each annotator's rate",
+              "type": "number"
+            },
+            "confident": {
+              "default": 0.9,
+              "description": "How sure the model must be of another label for an answer to count as a confident disagreement",
+              "type": "number"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn the reference monitor on",
+              "type": "boolean"
+            },
+            "every": {
+              "default": 25,
+              "description": "Recompute after this many new saves",
+              "type": "integer"
+            },
+            "implausible": {
+              "default": 0.05,
+              "description": "The highest probability the model may give the annotator's label for it to count",
+              "type": "number"
+            },
+            "min_labels": {
+              "default": 30,
+              "description": "Unassisted labels an annotator needs before they can be flagged",
+              "type": "integer"
+            },
+            "schemes": {
+              "description": "Schemes it watches; all answerable ones by default",
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "schemes": {
+          "description": "Schemes the model answers (radio, select, likert, slider, triage, multiselect); all of those by default",
+          "type": "array"
+        },
+        "second_look": {
+          "additionalProperties": true,
+          "description": "After the annotator answers and presses Next, ask them to look again when the calibrated model is at least model_threshold sure of another label and gives theirs under annotator_threshold. The first answer is kept. Keys: enabled, schemes, model_threshold (0.9), annotator_threshold (0.05), reveal (none, label or distribution), placebo_rate (0.03), max_rate (0.15)",
+          "properties": {
+            "annotator_threshold": {
+              "default": 0.05,
+              "description": "The highest probability the model may give the annotator's label",
+              "type": "number"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn the second look on",
+              "type": "boolean"
+            },
+            "max_rate": {
+              "default": 0.15,
+              "description": "Most an annotator is prompted, as a share of their answers",
+              "type": "number"
+            },
+            "model_threshold": {
+              "default": 0.9,
+              "description": "How sure the calibrated model must be of a label other than the annotator's",
+              "type": "number"
+            },
+            "placebo_rate": {
+              "default": 0.03,
+              "description": "Share of answers the model agrees with that get the prompt anyway, so a prompt does not mean 'you are wrong' and the effect of being asked can be measured",
+              "type": "number"
+            },
+            "reveal": {
+              "default": "none",
+              "description": "What the prompt shows: none (only asks to look again), label (names the model's label) or distribution",
+              "type": "string"
+            },
+            "schemes": {
+              "description": "Schemes that get it (radio, select, likert, slider, triage, multiselect); all eligible ones by default",
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "source": {
+          "additionalProperties": true,
+          "description": "The model: {endpoint_type: systemone or laya, base_url, model, calibration (a decision-calibrate run's calibration.json), api_key_env (an environment variable holding the key), timeout}",
+          "examples": [
+            {
+              "base_url": "http://localhost:3000",
+              "endpoint_type": "systemone",
+              "model": "openjev"
+            }
+          ],
+          "properties": {
+            "api_key_env": {
+              "description": "Environment variable holding the API key (hosted Jev); the key never goes in the config",
+              "type": "string"
+            },
+            "base_url": {
+              "description": "The systemone server's root, e.g. http://localhost:3000",
+              "type": "string"
+            },
+            "calibration": {
+              "description": "A decision-calibrate run's calibration.json, relative to task_dir",
+              "type": "string"
+            },
+            "device": {
+              "description": "Laya only: cpu, mps or cuda",
+              "type": "string"
+            },
+            "endpoint_type": {
+              "description": "systemone (hosted Jev, OpenJev, laya-serve) or laya (in-process)",
+              "type": "string"
+            },
+            "max_options": {
+              "description": "Most options per question the server accepts, when it differs from the model's known limit",
+              "type": "integer"
+            },
+            "model": {
+              "description": "Model name, e.g. openjev or jev-latest",
+              "type": "string"
+            },
+            "state_key": {
+              "default": "text",
+              "description": "Name the item text is sent under in the request's state",
+              "type": "string"
+            },
+            "timeout": {
+              "default": 30,
+              "description": "Seconds to wait for an answer",
+              "type": "number"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
     },
     "dicomweb": {
       "additionalProperties": true,

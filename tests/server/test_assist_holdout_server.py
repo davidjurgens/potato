@@ -22,7 +22,7 @@ SCHEME = {"annotation_type": "radio", "name": "sentiment", "description": "Senti
           "labels": ["positive", "negative"]}
 
 
-def _server(name, fraction):
+def _server(name, fraction, extra=None):
     test_dir = create_test_directory(name)
     data_file = create_test_data_file(test_dir, [
         {"id": f"item_{n}", "text": f"Text {n}", "predictions": {"sentiment": "positive"}}
@@ -36,6 +36,7 @@ def _server(name, fraction):
                                "allow_modification": True},
             "ai_support": {"enabled": False,
                            "holdout": {"fraction": fraction, "salt": "test"}},
+            **(extra or {}),
         })
     server = FlaskTestServer(port=port, debug=False, config_file=config_file)
     if not server.start():
@@ -252,3 +253,39 @@ def test_the_floor_is_announced_only_when_it_applies(caplog):
         assert announce_qc_floor({}) is False
     assert [r.getMessage() for r in caplog.records if "set fraction: 0" in r.getMessage()] and \
         len([r for r in caplog.records if r.name == "potato.assist_holdout"]) == 1
+
+
+def test_an_arm_without_pre_annotation_or_keywords_gets_neither():
+    """assist_experiment arms are applied where the page is built, not only on
+    the AI routes: no prediction checked on the page or in the item JSON, no
+    keyword highlights, and the shown pre-annotation leaves no record."""
+    server, test_dir = _server("assist_arms_page", 0.0, {
+        "ai_support": {"enabled": False},
+        "assist_experiment": {"salt": "t", "arms": [
+            {"name": "sets", "surfaces": ["option_sets"]},
+            {"name": "look", "surfaces": ["second_look"]}]}})
+    try:
+        assert _what_the_page_shows(server, "armed") == ([], False)
+        s = _login(server, "armed2")
+        current = s.get(f"{server.base_url}/api/current_instance").json()["instance_id"]
+        body = s.get(f"{server.base_url}/api/keyword_highlights/{current}").json()
+        assert body["keywords"] == [] and body["withheld"] is True
+    finally:
+        server.stop()
+        cleanup_test_directory(test_dir)
+
+
+def test_a_shown_pre_annotation_is_recorded_as_assistance():
+    server, test_dir = _server("assist_preann_record", 0.0)
+    try:
+        s = _login(server, "seen")
+        s.get(f"{server.base_url}/annotate")
+        current = s.get(f"{server.base_url}/api/current_instance").json()["instance_id"]
+        from potato.ai.exposure import exposures
+        from potato.user_state_management import get_user_state_manager
+        state = get_user_state_manager().get_user_state("seen")
+        [record] = exposures(state, current, "pre_annotation")
+        assert record["timing"] == "before_answer"
+    finally:
+        server.stop()
+        cleanup_test_directory(test_dir)

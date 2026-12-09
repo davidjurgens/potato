@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "method": "temperature",
+  "questions": {
+    "sentiment": {
+      "kind": "choice",
+      "options": [
+        "positive",
+        "negative",
+        "neutral"
+      ],
+      "temperature": 0.997554,
+      "bias": {
+        "positive": 0.0,
+        "negative": 0.0,
+        "neutral": 0.0
+      },
+      "fitted": true,
+      "note": ""
+    }
+  },
+  "n": {
+    "sentiment": 200
+  },
+  "endpoint": {
+    "endpoint_type": "laya",
+    "model": "convaiinnovations/laya"
+  },
+  "metrics": {
+    "n_train": 200.0,
+    "temperature": 0.997554,
+    "fitted": 1.0,
+    "train_ece_before": 0.0626,
+    "train_ece_after": 0.0622,
+    "train_nll_before": 0.4985,
+    "train_nll_after": 0.4985,
+    "train_accuracy_before": 0.825,
+    "train_accuracy_after": 0.825,
+    "val_ece_before": 0.0575,
+    "val_ece_after": 0.057,
+    "val_nll_before": 0.3803,
+    "val_nll_after": 0.3801,
+    "val_accuracy_before": 0.8754,
+    "val_accuracy_after": 0.8754
+  },
+  "run_id": "example-2026-12-09",
+  "note": "Fitted on 200 of the example's gold labels (seed 0); the other 281 are the val split."
+}

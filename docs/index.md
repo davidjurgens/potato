@@ -56,7 +56,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 32 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 598 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 612 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -212,6 +212,8 @@ over prose when writing a config or calling the API.
 - [Visual AI Support](ai-intelligence/visual_ai_support.md) - YOLO and vision LLM support for image/video annotation
 - [Chat Support](ai-intelligence/chat_support.md) - LLM-powered sidebar for annotator assistance
 - [Option Highlighting](ai-intelligence/option_highlighting.md) - AI-assisted highlighting of likely annotation options
+- [Decision Models on the Page](ai-intelligence/decision_assist.md) - A calibrated decision model's second look, option sets and reference monitor, and where item text may go
+- [Assistance Arms](ai-intelligence/assistance_arms.md) - Compare kinds of AI assistance inside one study
 - [Embedding Visualization](advanced/embedding_visualization.md) - UMAP-based instance similarity dashboard
 
 ## Authentication & User Management

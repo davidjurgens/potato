@@ -22,6 +22,8 @@ class CompetenceLevel(Enum):
     - POOR: 40-50% accuracy
     - RANDOM: Random selection (~1/N accuracy for N labels)
     - ADVERSARIAL: Intentionally wrong (avoids gold standard)
+    - CARELESS_AFTER: Good for its first items, then random (an annotator who
+      stops paying attention; tests the reference monitor)
     """
 
     PERFECT = "perfect"
@@ -30,6 +32,7 @@ class CompetenceLevel(Enum):
     POOR = "poor"
     RANDOM = "random"
     ADVERSARIAL = "adversarial"
+    CARELESS_AFTER = "careless_after"
 
 
 class AnnotationStrategyType(Enum):

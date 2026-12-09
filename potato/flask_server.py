@@ -3491,6 +3491,10 @@ def get_current_page_html(config, username):
         for scheme in annotation_schemes
     )
     context['ai_enabled'] = config.get("ai_support", {}).get("enabled", False)
+    # Phase pages have no item to check, so the second look is off there; the
+    # flag is set so the template never reads an undefined variable.
+    context['second_look_enabled'] = False
+    context['option_sets_config'] = None
     # Same two-path hazard. The sidebars sit behind `is_annotation_page` as
     # well, so today this only keeps the flags defined rather than falling
     # through to Jinja's `default(false)` -- but a page that renders the
@@ -3989,9 +3993,11 @@ def visible_pre_annotations(username: str, instance_id: str, item):
     # The study's no-assistance comparison group (ai_support.holdout): no
     # pre-annotation, no inline judge, and (below) no AI or chat assets.
     # Attention checks and gold standards are in that group (is_held_out).
-    from potato.assist_holdout import is_held_out as _is_held_out
+    from potato.assist_holdout import is_held_out as _is_held_out, surface_on as _surface_on
     held_out = _is_held_out(config, username, instance_id)
-    if held_out:
+    # An assistance arm without pre_annotation (assist_experiment) gets none
+    # either; surface_on is true for every pair when there is no experiment.
+    if held_out or not _surface_on(config, username, instance_id, "pre_annotation"):
         pre_annotation_data = None
     return pre_annotation_data, engine_request, held_out
 
@@ -4015,6 +4021,11 @@ def mark_arrival_values(soup) -> None:
     for element in soup.find_all("input", attrs={"type": "hidden"}, class_="annotation-input"):
         if not element.has_attr("data-arrived-value"):
             element["data-arrived-value"] = element.get("value", "") or ""
+
+
+def _second_look_enabled(config) -> bool:
+    block = (config.get("decision_assist") or {})
+    return bool(block.get("enabled") and (block.get("second_look") or {}).get("enabled"))
 
 
 def render_page_with_annotations(username: str, *, instance_id: str = None,
@@ -4087,9 +4098,23 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
     # judge prediction for this instance/schema; optionally computes on demand.
     # Withheld on the same terms as the pre-annotations.
     judge_prediction = _get_inline_judge_prediction(instance_id, item)
+    from potato.assist_holdout import experiment_settings as _experiment, surface_on as _surface_on
     if assist_held_out or (engine_request is not None
-                           and engine_request.get("visibility") == "blind"):
+                           and engine_request.get("visibility") == "blind") \
+            or not _surface_on(config, username, instance_id, "pre_annotation"):
         judge_prediction = None
+    # A machine answer on the page before the annotator's own is assistance:
+    # recorded once per item, so the reference monitor and the arms report do
+    # not count the answer as unassisted (potato/ai/exposure.py).
+    if is_annotation_page and not is_collab and (pre_annotation_data or judge_prediction):
+        try:
+            from potato.ai.exposure import exposures, log_exposure
+            if not exposures(user_state, instance_id, "pre_annotation"):
+                shown = sorted(pre_annotation_data) if isinstance(pre_annotation_data, dict) else []
+                log_exposure(user_state, instance_id, "", "pre_annotation", "before_answer",
+                             shown=shown, judge=bool(judge_prediction))
+        except Exception as exc:  # noqa: BLE001 - never block the page on the record
+            logger.debug("pre-annotation exposure not recorded: %s", exc)
 
     # Signal-based triage: why was this item prioritized in the queue?
     triage_info = _get_triage_info(item)
@@ -4320,6 +4345,11 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
     if (engine_request is not None and engine_request.get("visibility") == "blind") \
             or assist_held_out:
         ai_enabled = False
+    # An assistance arm with none of the hint assistants (assist_experiment).
+    if ai_enabled and _experiment(config) is not None and not any(
+            _surface_on(config, username, instance_id, s)
+            for s in ("suggestion", "keywords", "rationales")):
+        ai_enabled = False
 
     # Check if agent proxy is configured (for conditional loading of agent-chat.js/css).
     # Presence alone used to be enough, so `enabled: false` still loaded the
@@ -4333,11 +4363,39 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
             or assist_held_out:
         # The chat assistant can be asked for the answer, so it is off too.
         chat_enabled = False
+    if chat_enabled and not _surface_on(config, username, instance_id, "chat"):
+        chat_enabled = False
     if is_collab:
         # These keep per-person state server-side, keyed on the session user,
         # and a collaborative page saves under the team. Off until each is
         # taught which of the two it belongs to.
         ai_enabled = chat_enabled = agent_proxy_enabled = False
+
+    # Second look (decision_assist.second_look): load its script, and ask the
+    # model about this item now, so the check at Next is a lookup. The script
+    # loads on every annotation page of the study (whether a pair is checked
+    # is decided at Next, on the server) so its presence says nothing.
+    # Option sets (decision_assist.option_sets): which schemes get them. The
+    # names are not secret; the sets themselves come from /api/option_sets.
+    option_sets_config = None
+    if not is_collab and (config.get("decision_assist") or {}).get("enabled"):
+        from potato.ai.option_sets import eligible, settings as option_set_settings
+        if option_set_settings(config)["enabled"]:
+            names = [x["name"] for x in eligible(config)]
+            if names:
+                option_sets_config = {"schemes": names,
+                                      "show": option_set_settings(config)["show"]}
+    second_look_enabled = _second_look_enabled(config) and not is_collab
+    if second_look_enabled:
+        try:
+            from potato.ai.decision_assist import get_decision_assist
+            from potato.ai.second_look import eligible_schemes
+            from potato.assist_holdout import surface_on
+            assist = get_decision_assist(config)
+            if assist is not None and surface_on(config, username, instance_id, "second_look"):
+                assist.prefetch(instance_id, [x["name"] for x in eligible_schemes(config, assist)])
+        except Exception as e:  # noqa: BLE001 - a model problem must not break the page
+            logger.info("second look prefetch skipped: %s", e)
 
     # Boundary Lab (counterfactual boundary probing): conditional assets + JS config
     boundary_client_config = None
@@ -4521,6 +4579,8 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
         instance_text_is_media_path=instance_text_is_media_path,
         instance_media_hrefs=instance_media_hrefs,
         ai_enabled=ai_enabled,
+        second_look_enabled=second_look_enabled,
+        option_sets_config=option_sets_config,
         # Pre-annotation data for model predictions
         pre_annotations=pre_annotation_data,
         pre_annotation_config=pre_annotation_config,
@@ -6811,6 +6871,10 @@ def _initialize_from_config(config_file):
         from potato.assist_holdout import announce_qc_floor
         announce_qc_floor(config)
 
+    # Assistance arms may not be reshuffled once anyone has answered.
+    from potato.assist_holdout import check_experiment_record
+    check_experiment_record(config)
+
     # Initialize adjudication if configured
     if config.get("adjudication", {}).get("enabled", False):
         init_adjudication_manager(config)
@@ -7376,6 +7440,10 @@ def run_server(args):
         logger.info("Quality control manager initialized")
         from potato.assist_holdout import announce_qc_floor
         announce_qc_floor(config)
+
+    # Assistance arms may not be reshuffled once anyone has answered.
+    from potato.assist_holdout import check_experiment_record
+    check_experiment_record(config)
 
     # Initialize adjudication manager if configured
     if config.get('adjudication', {}).get('enabled', False):

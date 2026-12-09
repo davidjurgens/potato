@@ -62,6 +62,51 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Decision models on the annotation page** (`decision_assist`). A
+  calibrated decision model (Laya in-process, or OpenJev, laya-serve or hosted
+  Jev over `/v1/systemone`) is asked about each item as the page renders. A
+  feature that acts on its probabilities stays off for a scheme until a
+  `decision-calibrate` calibration fitted on `min_calibration_labels` (100)
+  labelled items covers it. `GET /admin/api/decision_assist` shows the gate,
+  and with `?live=1` the model's calibration error and reliability curve on
+  the study's unassisted answers. Decision models now also answer triage and
+  multiselect (one yes-or-no question per label).
+- **Second look** (`decision_assist.second_look`). After Next saves an answer,
+  a note asks the annotator to look again when the calibrated model is at
+  least 90% sure of another label and gives theirs under 5%; Keep my answer
+  or Change. It names no label by default, adds placebo prompts on agreeing
+  answers, caps the share of items prompted, and never runs on quality-control
+  or held-out items. The first answer is kept on the item's AI usage record.
+- **Option sets** (`decision_assist.option_sets`). A radio or select scheme
+  can outline the options that hold the answer 90% of the time, sized to how
+  hard the item is (split conformal prediction fitted on the study's
+  unassisted answers), after the first answer by default. Sets switch off
+  when coverage on later answers drops below the target.
+- **Reference monitor** (`decision_assist.reference_monitor`). An admin tab
+  with each annotator's rate of confident disagreement with the model, counted
+  only on unassisted answers, with an anytime-valid interval and flags (above
+  the team; rising). It needs no overlap and no gold.
+- **Assistance arms** (`assist_experiment`). Named arms, each with its own
+  assistance surfaces, assigned per annotator-item pair, per annotator or per
+  block of items. An arm named `none` is the hold-out. The Assistance arms
+  admin tab compares arms on model matching split by whether the model was
+  right, accuracy against the unassisted majority, time per item and
+  second-look flips. Changing the assignment after answers exist refuses to
+  start.
+- **Local-first assistance** (`assist_policy`). `data_locality: local_only`
+  refuses to start when an assistance endpoint is remote and names it;
+  `redact_remote` masks personal data in the page assistants' remote prompts.
+  An escalation step `when: "decision.max_p < 0.8"` withholds hints on items
+  the calibrated decision model is sure of. Hints and rationales say whether a
+  local or a remote model wrote them.
+- Every assistance a server-side feature shows is recorded on the item's AI
+  usage record (`exposure`): what, before or after the first answer, the arm,
+  the model and the calibration.
+- The simulator has a `careless_after` competence profile (accurate, then
+  random).
+- Example: `examples/ai-assisted/decision-assist/` (Laya, three arms,
+  `local_only`).
+
 - **volume_annotation: an oblique view.** `views: [..., oblique]` adds a
   plane through the crosshair at any angle, set by two tilt sliders, and the
   brush and eraser paint on it: each cell paints its nearest voxel, in the
@@ -351,6 +396,10 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **The AI influence tab never matched a select scheme's answers to the
+  model.** A select saves its choice as the value of one input named
+  `select-one`, and the comparison read the name, so every select answer was
+  `select-one`.
 - **The live agent's and the web agent recorder's stop answers gave the
   absolute path of the saved trace,** which told any annotator where the task
   directory and its `admin_api_key.txt` were (GHSA-x77j-jrmr-qphv). The path

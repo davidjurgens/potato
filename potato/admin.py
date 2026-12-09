@@ -2515,6 +2515,53 @@ class AdminDashboard:
         gold = dict(getattr(qc, "gold_labels", {}) or {}) if qc is not None else {}
         return assist_effect(config, states, items, gold)
 
+    def get_assist_arms_data(self) -> Dict[str, Any]:
+        """The assistance arms compared per scheme (potato/assist_arms.py)."""
+        if not self.check_admin_access():
+            return {"error": "Admin access required"}, 403
+        from potato.ai.decision_assist import get_decision_assist
+        from potato.assist_arms import arms_report
+        usm = get_user_state_manager()
+        states = {uid: usm.get_user_state(uid) for uid in usm.get_user_ids()}
+        return arms_report(config, states, get_decision_assist(config))
+
+    def get_reference_monitor_data(self) -> Dict[str, Any]:
+        """Each annotator's confident-disagreement rate against the reference
+        model (potato/reference_monitor.py). Recomputed after every
+        ``every`` new answers, not on each request."""
+        if not self.check_admin_access():
+            return {"error": "Admin access required"}, 403
+        from potato.ai.decision_assist import get_decision_assist
+        from potato.reference_monitor import report, settings
+        assist = get_decision_assist(config)
+        if assist is None or not settings(config)["enabled"]:
+            return {"enabled": False, "note": "decision_assist.reference_monitor is off"}
+        usm = get_user_state_manager()
+        states = {uid: usm.get_user_state(uid) for uid in usm.get_user_ids()}
+        answered = sum(len(s.get_annotated_instance_ids()) for s in states.values())
+        key = answered // max(1, int(settings(config)["every"]))
+        cached = getattr(self, "_reference_monitor_cache", None)
+        if cached and cached[0] == key:
+            return cached[1]
+        result = {"enabled": True, "answers": answered, **report(config, states, assist)}
+        self._reference_monitor_cache = (key, result)
+        return result
+
+    def get_decision_assist_data(self, live: bool = False) -> Dict[str, Any]:
+        """The page-level decision model, its calibration gate per scheme and,
+        with ``live``, its reliability on unassisted answers
+        (potato/ai/decision_assist.py)."""
+        if not self.check_admin_access():
+            return {"error": "Admin access required"}, 403
+        from potato.ai.decision_assist import admin_report, get_decision_assist
+        assist = get_decision_assist(config)
+        if assist is None:
+            return {"enabled": False,
+                    "note": "decision_assist is off: see docs/ai-intelligence/decision_assist.md"}
+        usm = get_user_state_manager()
+        states = {uid: usm.get_user_state(uid) for uid in usm.get_user_ids()}
+        return {"enabled": True, **admin_report(assist, states, live=live)}
+
     def get_behavioral_analytics_data(self) -> Dict[str, Any]:
         """
         Get comprehensive behavioral analytics data for all annotators.

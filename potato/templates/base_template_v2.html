@@ -906,7 +906,7 @@
     <script src="{{ url_for('static', filename='span-core.js') }}?v=32"></script>
     <!-- Touch path for span highlighting; no-op on a fine pointer. -->
     <script src="{{ url_for('static', filename='span-touch.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=6"></script>
+    <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=7"></script>
     <!-- Display Logic Manager (conditional schema branching) - must load before annotation.js -->
     <script src="{{ url_for('static', filename='display-logic.js') }}?v=8"></script>
     <script src="{{ url_for('static', filename='answer-lock.js') }}?v=1"></script>
@@ -1115,6 +1115,18 @@
          and no client ever asked. Gate it on ai_support alone. -->
     {% if ai_enabled %}
     <script src="{{ url_for('static', filename='option_highlight_manager.js') }}?v=2"></script>
+    {% endif %}
+
+    <!-- Second look (decision_assist.second_look): after Next saves the
+         answer, the server may ask the annotator to look again. -->
+    {% if second_look_enabled | default(false) %}
+    <script src="{{ url_for('static', filename='second-look.js') }}?v=2"></script>
+    {% endif %}
+
+    <!-- Conformal option sets (decision_assist.option_sets). -->
+    {% if option_sets_config %}
+    <script>window.POTATO_OPTION_SETS = {{ option_sets_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='option-sets.js') }}?v=1"></script>
     {% endif %}
 
     <!-- VLM critique review queue. Image only: it crops each annotated region,

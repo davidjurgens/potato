@@ -12,8 +12,8 @@
     "version": "1"
   },
   "ai_assistant_manager.js": {
-    "sha256": "fb2b60e0da253743",
-    "version": "6"
+    "sha256": "f6dce59741af5e63",
+    "version": "7"
   },
   "annotation.js": {
     "sha256": "56d554a3f318316e",
@@ -379,6 +379,10 @@
     "sha256": "3051bc053500f9a3",
     "version": "1"
   },
+  "option-sets.js": {
+    "sha256": "c43a1a001fb2133c",
+    "version": "1"
+  },
   "option_highlight_manager.js": {
     "sha256": "bb9254e571a8ecf9",
     "version": "2"
@@ -471,6 +475,10 @@
     "sha256": "ff965e1f0cc1fb95",
     "version": "5"
   },
+  "second-look.js": {
+    "sha256": "166e4879bfdc8c2a",
+    "version": "2"
+  },
   "segment-questions.js": {
     "sha256": "b36087cf0e27b508",
     "version": "1"
@@ -544,7 +552,7 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "bbce92cda43e7078",
+    "sha256": "c0c48a34df1d2b80",
     "version": "49"
   },
   "tap-along.js": {

@@ -87,6 +87,12 @@
           {% if ai_influence_enabled %}
           <button type="button" role="tab" class="admin-tab" data-tab="ai-influence" aria-controls="ai-influence" aria-selected="false">AI influence</button>
           {% endif %}
+          {% if assist_arms_enabled | default(false) %}
+          <button type="button" role="tab" class="admin-tab" data-tab="assist-arms" aria-controls="assist-arms" aria-selected="false">Assistance arms</button>
+          {% endif %}
+          {% if reference_monitor_enabled | default(false) %}
+          <button type="button" role="tab" class="admin-tab" data-tab="reference-monitor" aria-controls="reference-monitor" aria-selected="false">Reference monitor</button>
+          {% endif %}
           <button type="button" role="tab" class="admin-tab" data-tab="devices" aria-controls="devices" aria-selected="false">{{ ui_lang.admin_tab_devices|default('Devices') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="crowdsourcing" aria-controls="crowdsourcing" aria-selected="false">{{ ui_lang.admin_tab_crowdsourcing|default('Crowdsourcing') }}</button>
           {% if bws_enabled %}
@@ -533,6 +539,39 @@
         </div>
         {% endif %}
 
+        {% if assist_arms_enabled | default(false) %}
+        <div class="admin-tab-content" id="assist-arms">
+          <div class="dashboard-card" style="margin-bottom: 1.5rem;">
+            <h3 style="margin-top: 0;">Which kind of assistance helped?</h3>
+            <p style="color: var(--muted-foreground);">
+              Each annotator's items are split into the arms of
+              <code>assist_experiment</code>. For each scheme the arms are compared on how
+              often answers match the decision model, separately for items where the model
+              agreed with the unassisted majority and items where it did not, and on
+              accuracy against that majority. Matching the model more only where it is
+              right is help; matching it more where it is wrong is over-reliance.
+            </p>
+          </div>
+          <div id="assistArmsBody"><p style="color: var(--muted-foreground);">Loading...</p></div>
+        </div>
+        {% endif %}
+
+        {% if reference_monitor_enabled | default(false) %}
+        <div class="admin-tab-content" id="reference-monitor">
+          <div class="dashboard-card" style="margin-bottom: 1.5rem;">
+            <h3 style="margin-top: 0;">Annotators against a fixed reference model</h3>
+            <p style="color: var(--muted-foreground);">
+              Each row is one annotator's share of answers the study's calibrated model
+              was confident were wrong (it gave their label almost no chance and another
+              label a high one), counted only on answers given before any AI assistance.
+              The interval stays valid however often you look. A flag means "look at these
+              items", not a verdict: the model can be the one that is wrong.
+            </p>
+          </div>
+          <div id="referenceMonitorBody"><p style="color: var(--muted-foreground);">Loading...</p></div>
+        </div>
+        {% endif %}
+
         <!-- Configuration Tab -->
         {% if mace_enabled %}
         <div class="admin-tab-content" id="mace">
@@ -764,6 +803,12 @@
             break;
           case "ai-influence":
             loadAiInfluence();
+            break;
+          case "assist-arms":
+            loadAssistArms();
+            break;
+          case "reference-monitor":
+            loadReferenceMonitor();
             break;
           case "devices":
             loadDevices();
@@ -1990,6 +2035,94 @@
           }).join("");
         } catch (error) {
           body.innerHTML = `<p>Could not load the comparison: ${escapeHtml(String(error))}</p>`;
+        }
+      }
+
+      async function loadAssistArms() {
+        const body = document.getElementById("assistArmsBody");
+        if (!body) return;
+        const pct = (v, n) => (v === null || v === undefined) ? "n/a"
+          : (100 * v).toFixed(1) + "%" + (n !== undefined ? ` <small>(${n})</small>` : "");
+        try {
+          const data = await makeApiRequest("/admin/api/assist_arms");
+          if (data.note && !data.schemas) {
+            body.innerHTML = `<p>${escapeHtml(data.note)}</p>`;
+            return;
+          }
+          const lead = data.note ? `<p style="color: var(--muted-foreground);">${escapeHtml(data.note)}</p>` : "";
+          const schemas = Object.entries(data.schemas || {});
+          if (!schemas.length) {
+            body.innerHTML = lead + "<p>No radio, select, likert, slider or triage scheme to compare.</p>";
+            return;
+          }
+          body.innerHTML = lead + schemas.map(([name, s]) => {
+            if (!s.arms) {
+              return `<div class="dashboard-card" style="margin-bottom: 1rem;"><h4 style="margin-top: 0;">${escapeHtml(name)}</h4>
+                <p style="color: var(--muted-foreground);">${escapeHtml(s.note || s.error || "")}</p></div>`;
+            }
+            const rows = Object.entries(s.arms).map(([arm, a]) => {
+              const diff = a.match_model_difference === undefined ? "" :
+                `${(100 * a.match_model_difference).toFixed(1)} pts` +
+                (a.difference_ci95 ? ` <small>(${(100 * a.difference_ci95[0]).toFixed(1)} to ${(100 * a.difference_ci95[1]).toFixed(1)})</small>` : "");
+              const look = a.second_look ? `${a.second_look.prompts} prompts, ${a.second_look.placebo} placebo,
+                ${a.second_look.changes} changed; flip precision ${pct(a.second_look.flip_precision, a.second_look.n_changes_with_reference)}` : "";
+              return `<tr><th scope="row">${escapeHtml(arm)}</th><td>${a.answers}</td>
+                <td>${pct(a.match_model)}</td><td>${pct(a.match_model_when_right, a.n_model_right)}</td>
+                <td>${pct(a.match_model_when_wrong, a.n_model_wrong)}</td><td>${pct(a.match_reference)}</td>
+                <td>${a.median_seconds === null ? "n/a" : a.median_seconds + " s"}</td><td>${diff}</td><td>${look}</td></tr>`;
+            }).join("");
+            const note = s.note ? `<p style="color: var(--muted-foreground);">${escapeHtml(s.note)}</p>` : "";
+            return `<div class="dashboard-card" style="margin-bottom: 1rem;">
+              <h4 style="margin-top: 0;">${escapeHtml(name)}</h4>
+              <div class="admin-table-container"><table class="admin-table">
+                <thead><tr><th scope="col">Arm</th><th scope="col">Answers</th><th scope="col">Match the model</th>
+                  <th scope="col">…when the model was right</th><th scope="col">…when it was wrong</th>
+                  <th scope="col">Match unassisted majority</th><th scope="col">Median time</th>
+                  <th scope="col">Model match vs none</th><th scope="col">Second look</th></tr></thead>
+                <tbody>${rows}</tbody></table></div>
+              <p style="color: var(--muted-foreground);"><small>${s.n_items_with_reference} items have an unassisted
+                majority to judge the model by; ${s.n_items_with_model_answer} have a model answer.</small></p>${note}</div>`;
+          }).join("");
+        } catch (error) {
+          body.innerHTML = `<p>Could not load the comparison: ${escapeHtml(String(error))}</p>`;
+        }
+      }
+
+      async function loadReferenceMonitor() {
+        const body = document.getElementById("referenceMonitorBody");
+        if (!body) return;
+        const pct = v => (v === null || v === undefined) ? "n/a" : (100 * v).toFixed(1) + "%";
+        try {
+          const data = await makeApiRequest("/admin/api/reference_monitor");
+          if (!data.enabled) {
+            body.innerHTML = `<p>${escapeHtml(data.note || "Off.")}</p>`;
+            return;
+          }
+          const schemas = Object.entries(data.schemas || {});
+          if (!schemas.length) {
+            body.innerHTML = "<p>No scheme the reference model can answer.</p>";
+            return;
+          }
+          body.innerHTML = schemas.map(([name, s]) => {
+            if (s.error) return `<div class="dashboard-card"><h4>${escapeHtml(name)}</h4><p>${escapeHtml(s.error)}</p></div>`;
+            const rows = Object.entries(s.annotators || {}).sort((a, b) => b[1].rate - a[1].rate).map(([user, a]) => {
+              const labels = Object.entries(a.by_label).map(([k, v]) => `${escapeHtml(k)} ${pct(v.rate)} <small>(${v.n})</small>`).join(", ");
+              const flags = a.flags.length ? `<strong>${escapeHtml(a.flags.join(", "))}</strong>` : "";
+              const items = a.flags.length && a.items.length ? `<details><summary>${a.items.length} items</summary>${a.items.map(escapeHtml).join(", ")}</details>` : "";
+              return `<tr><th scope="row">${escapeHtml(user)}</th><td>${a.n}</td><td>${pct(a.rate)}</td>
+                <td>${pct(a.interval[0])} to ${pct(a.interval[1])}</td><td>${labels}</td>
+                <td>${a.median_seconds === null ? "n/a" : a.median_seconds.toFixed(1) + " s"}</td><td>${flags}${items}</td></tr>`;
+            }).join("");
+            return `<div class="dashboard-card" style="margin-bottom: 1rem;">
+              <h4 style="margin-top: 0;">${escapeHtml(name)}</h4>
+              <p style="color: var(--muted-foreground);">Team median: ${pct(s.team_median_rate)}</p>
+              <div class="admin-table-container"><table class="admin-table">
+                <thead><tr><th scope="col">Annotator</th><th scope="col">Answers counted</th><th scope="col">Confident disagreement</th>
+                  <th scope="col">Interval</th><th scope="col">By label</th><th scope="col">Median time</th><th scope="col">Flag</th></tr></thead>
+                <tbody>${rows || '<tr><td colspan="7">No counted answers yet.</td></tr>'}</tbody></table></div></div>`;
+          }).join("");
+        } catch (error) {
+          body.innerHTML = `<p>Could not load the reference monitor: ${escapeHtml(String(error))}</p>`;
         }
       }
 

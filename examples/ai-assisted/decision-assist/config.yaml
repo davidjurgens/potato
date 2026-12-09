@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+#
+# A calibrated decision model on the annotation page: the second look, option
+# sets, assistance arms and the reference monitor, all on a local model.
+#
+#   pip install 'potato-annotation[decision]'          # Laya, in-process
+#   python potato/flask_server.py start examples/ai-assisted/decision-assist/config.yaml -p 8000
+#
+# The data is the 481 product statements of the labeling-engine sentiment
+# example. data/calibration.json was fitted on 200 of their gold labels; on
+# the other 281, Laya is 87.5% accurate with an expected calibration error of
+# 0.057. In a real study, fit it on your annotators' labels with a
+# decision-calibrate training run (see docs/ai-intelligence/decision_assist.md).
+annotation_task_name: Decision assistance
+task_dir: .
+output_annotation_dir: annotation_output/
+data_files:
+  - data/reviews.jsonl
+item_properties:
+  id_key: id
+  text_key: text
+user_config:
+  allow_all_users: true
+require_password: false
+
+annotation_schemes:
+  - annotation_type: radio
+    name: sentiment
+    description: What is the sentiment of this product statement?
+    labels: [positive, negative, neutral]
+
+decision_assist:
+  enabled: true
+  source:
+    endpoint_type: laya
+    model: convaiinnovations/laya
+    device: cpu                 # mps on Apple silicon answers in about 80 ms
+    calibration: data/calibration.json
+  min_calibration_labels: 100
+  # After Next, a note asks the annotator to look again when the model is at
+  # least 90% sure of another label and gives theirs under 5%.
+  second_look:
+    enabled: true
+  # An outline round the options that hold the answer 90% of the time, after
+  # the first answer. Off until 30 unassisted answers (the none arm) exist to
+  # fit it on.
+  option_sets:
+    enabled: true
+    min_options: 3
+    min_coverage_labels: 30
+  # Admin tab: each annotator's confident disagreements with the model.
+  reference_monitor:
+    enabled: true
+
+# Each annotator-item pair is in one arm; the Assistance arms admin tab
+# compares them. The none arm is the unassisted comparison group.
+assist_experiment:
+  salt: decision-assist-example
+  arms:
+    - {name: none, weight: 1}
+    - {name: second_look, weight: 1, surfaces: [second_look]}
+    - {name: sets, weight: 1, surfaces: [option_sets]}
+
+# Every AI endpoint must run here: Laya does.
+assist_policy:
+  data_locality: local_only

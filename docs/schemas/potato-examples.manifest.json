@@ -3,7 +3,7 @@
     "advanced": 81,
     "agent-testing": 3,
     "agent-traces": 58,
-    "ai-assisted": 8,
+    "ai-assisted": 9,
     "audio": 13,
     "classification": 35,
     "conversation": 4,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 271,
+  "count": 272,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -3336,6 +3336,26 @@
       "path": "examples/ai-assisted/assist-holdout/config.yaml",
       "run": "potato start examples/ai-assisted/assist-holdout/config.yaml -p 8000",
       "task_name": "Review sentiment with a model's suggestion"
+    },
+    {
+      "annotation_types": [
+        "radio"
+      ],
+      "category": "ai-assisted",
+      "config_keys": [],
+      "data_files": [
+        "data/reviews.jsonl"
+      ],
+      "description": "",
+      "dir": "examples/ai-assisted/decision-assist",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "decision-assist",
+      "path": "examples/ai-assisted/decision-assist/config.yaml",
+      "run": "potato start examples/ai-assisted/decision-assist/config.yaml -p 8000",
+      "task_name": "Decision assistance"
     },
     {
       "annotation_types": [

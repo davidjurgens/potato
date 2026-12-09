@@ -138,3 +138,21 @@ def test_checks_are_left_out_of_the_comparison(monkeypatch):
     after = assist_effect(cfg, states, items)["schemas"]["s"]
     counted = lambda report: report["assisted"]["n_pairs"] + report["held_out"]["n_pairs"]
     assert counted(after) == counted(before) - 40
+
+
+def test_a_select_scheme_is_compared_by_the_chosen_option():
+    # Found 2026-12-09: a select saves its choice as the value of one input
+    # named "select-one", and the comparison read the name, so every select
+    # answer was "select-one" and never matched the model.
+    class SelectState(FakeState):
+        def get_label_annotations(self, iid):
+            return {Label("s", "select-one"): self.answers[iid]}
+
+    cfg = config(0.3)
+    cfg["annotation_schemes"] = [{"name": "s", "annotation_type": "select", "labels": ["a", "b"]}]
+    items = {f"i{i}": {"predictions": {"s": "a"}} for i in range(30)}
+    states = {f"u{u}": SelectState({iid: ("b" if is_held_out(cfg, f"u{u}", iid) else "a")
+                                    for iid in items}) for u in range(40)}
+    report = assist_effect(cfg, states, items)["schemas"]["s"]
+    assert report["assisted"]["model_agreement"] == 1.0
+    assert report["held_out"]["model_agreement"] == 0.0

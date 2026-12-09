@@ -81,7 +81,7 @@ class TestQuestionsForScheme:
             questions_for_scheme({"annotation_type": "slider", "name": "s",
                                   "min_value": 0, "max_value": 100}, "")
 
-    @pytest.mark.parametrize("atype", ["multiselect", "span", "text", "textbox", "number",
+    @pytest.mark.parametrize("atype", ["span", "text", "textbox", "number",
                                        "pairwise", "image_annotation"])
     def test_unsupported_types(self, atype):
         with pytest.raises(UnsupportedSchemeError) as exc:
@@ -457,3 +457,32 @@ def test_laya_endpoint_import_is_light():
                             capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout.strip().splitlines()[-1]) == []
+
+
+# ---------------------------------------------------------------------------
+# Multiselect and triage (AI assistance wave 1, 2026-12-08)
+# ---------------------------------------------------------------------------
+
+class TestMultiselectAndTriage:
+    def test_multiselect_is_one_yes_or_no_question_per_label(self):
+        qs = questions_for_scheme({"annotation_type": "multiselect", "name": "topics",
+                                   "description": "Which topics?",
+                                   "labels": ["sports", {"name": "politics",
+                                                         "description": "government"}]}, "")
+        assert [q.id for q in qs] == ["topics:::sports", "topics:::politics"]
+        assert all(q.kind == "noul" for q in qs)
+        assert 'Does "politics" apply? (government)' in qs[1].text
+        assert qs[0].text.startswith("Which topics?")
+
+    def test_multiselect_needs_distinct_labels(self):
+        with pytest.raises(UnsupportedSchemeError, match="duplicate"):
+            questions_for_scheme({"annotation_type": "multiselect", "name": "t",
+                                  "labels": ["a", "a"]}, "")
+        with pytest.raises(UnsupportedSchemeError, match="no labels"):
+            questions_for_scheme({"annotation_type": "multiselect", "name": "t", "labels": []}, "")
+
+    def test_triage_is_accept_or_reject(self):
+        [q] = questions_for_scheme({"annotation_type": "triage", "name": "keep",
+                                    "accept_label": "Good", "description": "Keep it?"}, "")
+        assert q.kind == "choice" and q.options == ["accept", "reject"]
+        assert q.descriptions == {"accept": "Good", "reject": "Discard"}
