@@ -19,7 +19,8 @@ and some ultrasound carry the patient's name in the pixels with the tag absent
 or wrong, and such an image passes. Removing identifying text from pixels is
 the data owner's job before the files reach Potato. `potato deid` makes a de-identified copy of DICOM and
 NIfTI files. With `--ocr` it reads the pixels with Presidio and Tesseract and
-does not write an image that shows identifying text, and with `--deface` it
+does not write an image that shows identifying text, with `--scan-text` it
+empties free-text values that hold identifying text, and with `--deface` it
 runs a defacing tool such as pydeface on NIfTI files. See [Medical Imaging
 Data](../../deployment/medical_data.md) for what it does and does not cover.
 

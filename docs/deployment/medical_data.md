@@ -62,11 +62,11 @@ What it does not do:
   Application Confidentiality Profile, whose Annex E lists several hundred
   attributes. For regulated work use a validated tool, such as the RSNA
   Clinical Trial Processor.
-- It does not remove free text. Labels, descriptions and comments that are
-  not on its list (an RTSTRUCT's ROI names and structure set label, say) are
-  kept, because some of them are what annotators need, and every value is
-  listed under `check_text` in the report, with its file, for a person to
-  read before the data is released.
+- It removes free text only with `--scan-text` (below). Without it,
+  labels, descriptions and comments that are not on its list (an RTSTRUCT's
+  ROI names and structure set label, say) are kept, because some of them are
+  what annotators need, and every value is listed under `check_text` in the
+  report, with its file, for a person to read before the data is released.
 - It reads pixels only with `--ocr` (below). Without it, an image marked
   BurnedInAnnotation YES is not written, and ultrasound, secondary captures
   and scanned documents are written but listed under `check_pixels` for a
@@ -108,6 +108,75 @@ model (`en_core_web_lg`), which it downloads on first use if it is missing;
 on an offline machine, install the model beforehand. Without the package or
 the Tesseract binary, `--ocr` stops before writing anything and says what to
 install.
+
+### Names in free text: `--scan-text`
+
+```bash
+pip install 'potato-annotation[deid-text]'
+potato deid raw_scans/ project/media/ --scan-text --report deid_report.json
+```
+
+`--scan-text` runs Presidio's text analyzer on every free-text value that
+`check_text` would list, and on coded text that the list leaves out
+(CodeMeaning and CodeValue, where a local code can say "contoured by" and a
+name). A value with a finding scoring 0.5 or more
+(`--text-min-score`) is emptied in the written file, and listed under
+`text_removed` with its file, its attribute and the entity types and scores
+of the findings. The value itself is left out of the report. In a
+multi-valued attribute, only the flagged values are removed. With `--keep-dates`,
+date findings do not remove a value. A value on which the analyzer raises an
+error is removed too, with the entity type `SCAN_FAILED`.
+
+Values with no finding are written and still listed under `check_text`. The
+analyzer can miss names, such as initials or a nickname in an ROI name, so
+the list still needs a person to read it.
+Presidio's spaCy model is needed here too (see `--ocr` above).
+
+It also removes labels annotators need. In a test on structure and series
+names, Presidio took eponyms for people ("Wilms tumor", "Morton neuroma",
+"Baker cyst"), "Right Parotid" for a place and "Week 6 PET" for a date, each
+at a score of 0.85; the Privacy Filter took "SIEMENS Avanto" for a person.
+Two options help:
+
+- `--removed-text FILE` writes the removed values themselves, with their
+  files and findings, as JSON. It holds identifying text, so it must be
+  outside the input and output directories, and may not be the key file;
+  keep it with the key. Both files are written readable only by their owner
+  (mode 0600).
+- `--text-allow FILE` lists values never to remove, one per line, compared
+  after leading and trailing spaces are dropped.
+
+Run once with `--removed-text`, read what was removed, put the false
+positives in the `--text-allow` file, and run again.
+
+Presidio alone also misses identifiers. At the default score it removed
+none of "call 734-555-0199", "MRN 12345678" and "SSN 123-45-6789"; with
+`--privacy-filter` all three were removed. Neither removed the street
+address "1500 E Medical Center Dr".
+
+### The OpenAI Privacy Filter: `--privacy-filter`
+
+```bash
+pip install 'potato-annotation[deid-pf]'
+potato deid raw_scans/ project/media/ --scan-text --ocr --privacy-filter \
+    --report deid_report.json
+```
+
+`--privacy-filter` adds the
+[OpenAI Privacy Filter](https://huggingface.co/openai/privacy-filter)
+(Apache-2.0) to the recognizers that `--scan-text` and `--ocr` use,
+alongside Presidio's own. It is a token-classification model that runs on
+this machine (on a GPU or Apple silicon when there is one) and labels
+people, addresses, dates, email addresses, phone numbers, URLs, account
+numbers and secrets. The report names its findings `PRIVATE_PERSON`,
+`PRIVATE_ADDRESS`, `PRIVATE_DATE`, `PRIVATE_EMAIL`, `PRIVATE_PHONE`,
+`PRIVATE_URL`, `ACCOUNT_NUMBER` and `SECRET`.
+
+It needs transformers 5.6 or later and torch. The model weights, about
+2.8 GB, download from Hugging Face the first time; on an offline machine,
+download `openai/privacy-filter` beforehand. If the packages are missing or
+the model cannot be loaded, `potato deid` stops before writing anything and
+says why. `--privacy-filter` needs `--scan-text` or `--ocr`.
 
 ### Faces: `--deface`
 

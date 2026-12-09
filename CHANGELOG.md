@@ -62,6 +62,25 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **`potato deid --scan-text`** reads every free-text DICOM value with
+  Presidio's text analyzer and empties the ones with identifying text (a
+  finding scoring 0.5 or more, `--text-min-score`). The report lists them
+  under `text_removed` with the attribute, entity types and scores, but not
+  the text; other values stay under `check_text`. Coded text (CodeMeaning,
+  CodeValue) is scanned too. `--removed-text FILE` writes the removed values,
+  outside the input and output, and `--text-allow FILE` lists values never
+  to remove, for eponyms such as "Wilms tumor" that the analyzer takes for
+  names. Needs the new `deid-text` extra.
+- **`potato deid` lists free text in UC and UR attributes** (such as
+  PotentialReasonsForProcedure and ContactURI) under `check_text`. They were
+  neither listed nor, under `--scan-text`, scanned.
+- **The `potato deid` key file is written readable only by its owner**
+  (mode 0600), as is the `--removed-text` file. Both re-identify the data.
+- **`potato deid --privacy-filter`** adds the OpenAI Privacy Filter
+  (`openai/privacy-filter`, Apache-2.0), a local token-classification model,
+  to the recognizers `--scan-text` and `--ocr` use. Needs the new `deid-pf`
+  extra (transformers 5.6 or later and torch); the weights, about 2.8 GB,
+  download on first use.
 - **Decision models on the annotation page** (`decision_assist`). A
   calibrated decision model (Laya in-process, or OpenJev, laya-serve or hosted
   Jev over `/v1/systemone`) is asked about each item as the page renders. A

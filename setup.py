@@ -104,6 +104,14 @@ _VOLUME_DEPS = ["pydicom>=2.4", "nibabel>=5.0", "highdicom>=0.22"]
 # pulls in OpenCV, python-gdcm and matplotlib, so it stays out of `all`.
 # 0.0.55 is the first release that declares Python 3.9 support.
 _DEID_OCR_DEPS = _VOLUME_DEPS + ["presidio-image-redactor>=0.0.55"]
+# `potato deid --scan-text`: Presidio's text analyzer (MIT) reads free-text
+# DICOM values; it loads a spaCy model (en_core_web_lg) on first use.
+_DEID_TEXT_DEPS = _VOLUME_DEPS + ["presidio-analyzer>=2.2"]
+# `potato deid --privacy-filter`: the OpenAI Privacy Filter (Apache-2.0), a
+# local token-classification model run with transformers 5.6 or later; the
+# weights (about 2.8 GB) download from Hugging Face on first use. torch makes
+# it a multi-gigabyte install, so it stays out of `all`.
+_DEID_PF_DEPS = _DEID_TEXT_DEPS + ["transformers>=5.6", "torch>=2.1.0"]
 # Chemistry: RDKit (BSD-3-Clause) grades chemical_structure answer keys,
 # fills InChI/InChIKey into the export, and featurizes molecules for the
 # rdkit-property trainer. The browser side needs none of it.
@@ -280,6 +288,8 @@ setup(
         "saml": _SAML_DEPS,
         "volumes": _VOLUME_DEPS,
         "deid-ocr": _DEID_OCR_DEPS,
+        "deid-text": _DEID_TEXT_DEPS,
+        "deid-pf": _DEID_PF_DEPS,
         "chemistry": _CHEMISTRY_DEPS,
         "astro": _ASTRO_DEPS,
         "microscopy": _MICROSCOPY_DEPS,

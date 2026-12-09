@@ -591,3 +591,300 @@ def test_cli_deface(deface_raw, tmp_path, capsys):
     assert code == 0 and "Defaced 1 NIfTI/MGZ file(s)." in printed
     assert "2 DICOM MR/CT series written but NOT defaced" in printed
     assert json.loads((tmp_path / "r.json").read_text())["defaced"] == ["sub/anat/T1w.nii.gz"]
+
+
+# --- Free text (--scan-text) and the OpenAI Privacy Filter --------------------
+
+class FakeAnalyzer:
+    """Stands in for Presidio's AnalyzerEngine: ``analyze(text=, language=)``."""
+
+    def __init__(self, raises=None):
+        self.calls, self.raises = [], raises
+
+    def analyze(self, text, language="en", **_):
+        self.calls.append(text)
+        if self.raises:
+            raise self.raises
+        out = []
+        if "Jane" in text or "JDoe" in text:
+            out.append(SimpleNamespace(entity_type="PERSON", score=0.85, start=0, end=4))
+        if "weak" in text:
+            out.append(SimpleNamespace(entity_type="PERSON", score=0.3, start=0, end=4))
+        if "2024" in text:
+            out.append(SimpleNamespace(entity_type="DATE_TIME", score=0.95, start=0, end=4))
+        return out
+
+
+@pytest.fixture(scope="module")
+def text_raw(raw, tmp_path_factory):
+    root = tmp_path_factory.mktemp("text") / "raw"
+    root.mkdir()
+    ds = pydicom.dcmread(str(raw / "phantom_dicom" / "slice_003.dcm"))
+    # Free text not on the removal lists (SeriesDescription and the like are).
+    ds.SoftwareVersions = ["AXIAL T2", "Jane Doe follow-up"]       # multi-valued
+    ds.SequenceName = "weak hint"
+    ds.ContrastBolusAgent = "scanned 2024 spring"
+    ds.save_as(str(root / "slice.dcm"))
+    shutil.copy(raw / "phantom_rtstruct.dcm", root / "rt.dcm")
+    return root
+
+
+def test_scan_text_empties_flagged_values_and_reports_no_text(text_raw, tmp_path):
+    analyzer = FakeAnalyzer()
+    out = tmp_path / "out"
+    report = deid.deidentify_tree(str(text_raw), str(out), salt="s", text_analyzer=analyzer)
+    blob = _all_bytes(out)
+    for text in (b"Jane Doe", b"JDoe RT", b"2024 spring"):
+        assert text not in blob, text
+    assert b"AXIAL T2" in blob and b"weak hint" in blob and b"Lesion" in blob
+    removed = {r["keyword"]: r["findings"] for r in report["text_removed"]}
+    assert removed["SoftwareVersions"] == [{"entity_type": "PERSON", "score": 0.85}]
+    assert removed["StructureSetLabel"][0]["entity_type"] == "PERSON"
+    assert removed["ContrastBolusAgent"] == [{"entity_type": "DATE_TIME", "score": 0.95}]
+    text = json.dumps(report)
+    assert "Jane" not in text and "JDoe" not in text and "spring" not in text
+    kept = {(c["keyword"], c["value"]) for c in report["check_text"]}
+    assert ("SoftwareVersions", "AXIAL T2") in kept and ("SequenceName", "weak hint") in kept
+    series = next(pydicom.dcmread(str(p)) for p in out.rglob("*.dcm")
+                  if pydicom.dcmread(str(p), stop_before_pixels=True).Modality != "RTSTRUCT")
+    assert series.SoftwareVersions == "AXIAL T2"           # the other value stays
+    assert report["text_scan"]["ran"] and report["text_scan"]["min_score"] == 0.5
+    # A value repeated across files is analyzed once.
+    assert len(analyzer.calls) == len(set(analyzer.calls))
+
+
+def test_scan_text_min_score_and_keep_dates(text_raw, tmp_path):
+    report = deid.deidentify_tree(str(text_raw), str(tmp_path / "o"), salt="s", keep_dates=True,
+                                  text_analyzer=FakeAnalyzer(), text_min_score=0.2)
+    removed = {r["keyword"] for r in report["text_removed"]}
+    assert "SequenceName" in removed             # 0.3 >= 0.2
+    assert "ContrastBolusAgent" not in removed   # a date, kept under --keep-dates
+
+
+def test_a_value_the_analyzer_fails_on_is_removed_without_its_message(text_raw, tmp_path):
+    report = deid.deidentify_tree(str(text_raw), str(tmp_path / "o"), salt="s",
+                                  text_analyzer=FakeAnalyzer(raises=ValueError("Jane Doe")))
+    assert report["check_text"] == []
+    assert {f["entity_type"] for r in report["text_removed"] for f in r["findings"]} == {"SCAN_FAILED"}
+    assert "Jane" not in json.dumps(report)
+
+
+def test_without_scan_text_free_text_is_only_listed(text_raw, tmp_path):
+    report = deid.deidentify_tree(str(text_raw), str(tmp_path / "o"), salt="s")
+    assert report["text_scan"] == {"ran": False} and "text_removed" not in report
+    assert b"Jane Doe" in _all_bytes(tmp_path / "o")
+
+
+def test_privacy_filter_needs_ocr_or_scan_text(text_raw, tmp_path, capsys):
+    with pytest.raises(deid.DeidError, match="--ocr and --scan-text"):
+        deid.deidentify_tree(str(text_raw), str(tmp_path / "o"), privacy_filter=True)
+    assert deid.main([str(text_raw), str(tmp_path / "o2"), "--privacy-filter"]) == 2
+    assert not (tmp_path / "o").exists() and not (tmp_path / "o2").exists()
+
+
+def test_privacy_filter_spans_join_the_pieces_of_one_entity():
+    text = "Dr. Alice Johnson, MRN 4471823"
+    pieces = [{"entity_group": "private_person", "score": 0.99, "start": 0, "end": 9},
+              {"entity_group": "private_person", "score": 1.0, "start": 9, "end": 17},
+              {"entity_group": "account_number", "score": 0.7, "start": 18, "end": 29},
+              {"entity_group": "account_number", "score": 0.9, "start": 29, "end": 30},
+              {"entity_group": "O", "score": 1.0, "start": 0, "end": 3}]
+    assert deid.privacy_filter_spans(lambda t: pieces, text) == [
+        ("PRIVATE_PERSON", 0, 17, 1.0), ("ACCOUNT_NUMBER", 18, 30, 0.9)]
+
+
+def test_privacy_filter_spans_skip_empty_text():
+    """The real model raised on the empty string OCR gives for an image with no
+    text, and every such image was refused as refused_ocr_failed."""
+    def pipe(text):
+        raise RuntimeError("cannot reshape tensor of 0 elements")
+    assert deid.privacy_filter_spans(pipe, "") == []
+    assert deid.privacy_filter_spans(pipe, "  \n") == []
+
+
+def test_the_privacy_filter_runs_inside_presidio(monkeypatch):
+    pytest.importorskip("presidio_analyzer")
+    try:
+        analyzer = deid.pii_analyzer(privacy_filter=True, pipe=lambda t: [
+            {"entity_group": "secret", "score": 0.97, "start": 6, "end": 14}] if "hunter2x" in t else [])
+    except deid.DeidError as exc:          # spaCy model missing
+        pytest.skip(str(exc))
+    found = {r.entity_type for r in analyzer.analyze(text="token hunter2x", language="en")}
+    assert "SECRET" in found
+
+
+def _privacy_filter_cached():
+    try:
+        import presidio_analyzer  # noqa: F401
+        import transformers
+        from huggingface_hub import try_to_load_from_cache
+        major_minor = tuple(int(x) for x in re.findall(r"\d+", transformers.__version__)[:2])
+        return major_minor >= (5, 6) and isinstance(
+            try_to_load_from_cache(deid.PF_MODEL, "model.safetensors"), str)
+    except Exception:
+        return False
+
+
+@pytest.mark.skipif(not _privacy_filter_cached(),
+                    reason="the OpenAI Privacy Filter is not installed and downloaded")
+def test_the_real_privacy_filter_finds_a_person_in_free_text(raw, tmp_path):
+    source = tmp_path / "src"
+    source.mkdir()
+    ds = pydicom.dcmread(str(raw / "phantom_dicom" / "slice_003.dcm"))
+    ds.ContrastBolusAgent = "Reviewed by Alice Johnson, MRN 4471823"
+    ds.SequenceName = "AXIAL T2 FLAIR"
+    ds.save_as(str(source / "slice.dcm"))
+    report = deid.deidentify_tree(str(source), str(tmp_path / "o"), salt="s", scan_text=True,
+                                  privacy_filter=True)
+    removed = {r["keyword"]: {f["entity_type"] for f in r["findings"]}
+               for r in report["text_removed"]}
+    assert "PRIVATE_PERSON" in removed["ContrastBolusAgent"]
+    assert "SequenceName" not in removed
+    assert "Alice" not in json.dumps(report) and b"Alice" not in _all_bytes(tmp_path / "o")
+
+
+@pytest.mark.skipif(not (_presidio_ready() and _privacy_filter_cached()),
+                    reason="Presidio, Tesseract and the OpenAI Privacy Filter are not all installed")
+def test_ocr_with_the_privacy_filter_refuses_text_and_writes_blank_images(raw, tmp_path):
+    from PIL import Image, ImageDraw, ImageFont
+    image = Image.new("L", (900, 300), 0)
+    try:
+        font = ImageFont.load_default(size=40)
+    except TypeError:
+        font = ImageFont.load_default()
+    ImageDraw.Draw(image).text((30, 100), "Patient: John Smith", fill=255, font=font)
+    source = tmp_path / "src"
+    source.mkdir()
+    template = raw / "phantom_dicom" / "slice_002.dcm"
+    _with_pixels(template, np.asarray(image)).save_as(str(source / "text.dcm"))
+    _with_pixels(template, np.zeros((300, 900), np.uint8)).save_as(str(source / "blank.dcm"))
+    report = deid.deidentify_tree(str(source), str(tmp_path / "o"), ocr=True, privacy_filter=True)
+    assert report["refused_ocr_failed"] == []            # the blank image: no text, no crash
+    (refused,) = report["refused_text_in_pixels"]
+    assert refused["file"] == "text.dcm"
+    assert "PRIVATE_PERSON" in {f["entity_type"] for f in refused["findings"]}
+    assert report["written"] == 1 and "John" not in json.dumps(report)
+
+
+@pytest.fixture(scope="module")
+def coded_raw(raw, tmp_path_factory):
+    """Free text in UC and UR, and a name in a local code's meaning
+    (potato-skill's review: none of them was scanned or listed)."""
+    from pydicom.dataset import Dataset
+    from pydicom.sequence import Sequence
+    root = tmp_path_factory.mktemp("coded") / "raw"
+    root.mkdir()
+    ds = pydicom.dcmread(str(raw / "phantom_dicom" / "slice_003.dcm"))
+    ds.PotentialReasonsForProcedure = "referred by Maria Lopez"     # UC
+    ds.InstructionText = "plain instructions"                        # LO
+    ds.ContactURI = "mailto:Maria.Lopez@example.org"                 # UR
+    code = Dataset()
+    code.CodeValue, code.CodingSchemeDesignator = "L1", "99LOCAL"
+    code.CodeMeaning = "contoured by Maria Lopez"
+    other = Dataset()
+    other.CodeValue, other.CodingSchemeDesignator, other.CodeMeaning = "T-71000", "SRT", "Kidney"
+    ds.ConceptNameCodeSequence = Sequence([code, other])
+    ds.SoftwareVersions = ["Wilms tumor", "Jane Doe", "plain"]
+    ds.save_as(str(root / "slice.dcm"))
+    return root
+
+
+class NameAnalyzer(FakeAnalyzer):
+    def analyze(self, text, language="en", **_):
+        out = super().analyze(text, language)
+        if "Maria" in text or "Wilms" in text:
+            out.append(SimpleNamespace(entity_type="PERSON", score=0.85, start=0, end=4))
+        return out
+
+
+def test_uc_ur_and_code_text_are_scanned(coded_raw, tmp_path):
+    out = tmp_path / "out"
+    report = deid.deidentify_tree(str(coded_raw), str(out), salt="s", text_analyzer=NameAnalyzer())
+    assert b"Maria" not in _all_bytes(out) and "Maria" not in json.dumps(report)
+    removed = {r["keyword"] for r in report["text_removed"]}
+    assert {"PotentialReasonsForProcedure", "ContactURI",
+            "ConceptNameCodeSequence > CodeMeaning"} <= removed
+    listed = {c["keyword"] for c in report["check_text"]}
+    assert "InstructionText" in listed
+    assert not any(k.endswith(("CodeMeaning", "CodeValue")) for k in listed)
+    ds = pydicom.dcmread(str(next(out.rglob("*.dcm"))))
+    assert [c.CodeMeaning for c in ds.ConceptNameCodeSequence] == ["", "Kidney"]
+
+
+def test_uc_and_ur_are_listed_without_scan_text(coded_raw, tmp_path):
+    report = deid.deidentify_tree(str(coded_raw), str(tmp_path / "o"), salt="s")
+    listed = {c["keyword"] for c in report["check_text"]}
+    assert {"PotentialReasonsForProcedure", "InstructionText", "ContactURI"} <= listed
+
+
+def test_allowed_values_stay_and_removed_values_go_to_their_own_file(coded_raw, tmp_path):
+    removed_file = tmp_path / "private" / "removed.json"
+    report = deid.deidentify_tree(str(coded_raw), str(tmp_path / "o"), salt="s",
+                                  text_analyzer=NameAnalyzer(), text_allow=[" Wilms tumor "],
+                                  removed_text=str(removed_file))
+    ds = pydicom.dcmread(str(next((tmp_path / "o").rglob("*.dcm"))))
+    assert list(ds.SoftwareVersions) == ["Wilms tumor", "plain"]
+    assert report["text_scan"]["allowed_values"] == 1
+    values = json.loads(removed_file.read_text())
+    assert {(v["keyword"], v["value"]) for v in values} >= {
+        ("SoftwareVersions", "Jane Doe"), ("PotentialReasonsForProcedure", "referred by Maria Lopez")}
+    assert all(set(v) == {"file", "keyword", "findings", "value"} for v in values)
+    assert "Jane" not in json.dumps(report)
+
+
+@pytest.mark.parametrize("where", ["output", "input"])
+def test_removed_text_must_stay_outside_the_trees(coded_raw, tmp_path, where):
+    out = tmp_path / "o"
+    target = (out if where == "output" else coded_raw) / "removed.json"
+    with pytest.raises(deid.DeidError, match="outside the input and output"):
+        deid.deidentify_tree(str(coded_raw), str(out), text_analyzer=NameAnalyzer(),
+                             removed_text=str(target))
+    assert not target.exists() and not out.exists()
+
+
+def test_allow_and_removed_text_need_scan_text(coded_raw, tmp_path):
+    with pytest.raises(deid.DeidError, match="need --scan-text"):
+        deid.deidentify_tree(str(coded_raw), str(tmp_path / "o"), text_allow=["x"])
+
+
+def test_privacy_filter_is_not_loaded_when_nothing_would_use_it(coded_raw, tmp_path, monkeypatch):
+    monkeypatch.setattr(deid, "pii_analyzer", lambda **k: pytest.fail("model loaded"))
+    with pytest.raises(deid.DeidError, match="no effect"):
+        deid.deidentify_tree(str(coded_raw), str(tmp_path / "o"), privacy_filter=True,
+                             ocr_engine=FakeEngine(), text_analyzer=NameAnalyzer())
+
+
+def test_cli_text_allow_and_removed_text(coded_raw, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(deid, "pii_analyzer", lambda **k: NameAnalyzer())
+    allow = tmp_path / "allow.txt"
+    allow.write_text("Wilms tumor\n")
+    assert deid.main([str(coded_raw), str(tmp_path / "o"), "--scan-text", "--text-allow",
+                      str(allow), "--removed-text", str(tmp_path / "removed.json"),
+                      "--report", str(tmp_path / "r.json")]) == 0
+    assert "Emptied" in capsys.readouterr().out
+    assert any(v["value"] == "Jane Doe" for v in json.loads((tmp_path / "removed.json").read_text()))
+
+
+def test_removed_text_may_not_overwrite_the_key(coded_raw, tmp_path):
+    """potato-skill: with both naming one file, the JSON replaced the pseudonym
+    table, the only way back to the patients."""
+    same = tmp_path / "private" / "k.csv"
+    with pytest.raises(deid.DeidError, match="same file"):
+        deid.deidentify_tree(str(coded_raw), str(tmp_path / "o"), key=str(same),
+                             text_analyzer=NameAnalyzer(), removed_text=str(same))
+    assert not same.exists() and not (tmp_path / "o").exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
+def test_the_key_and_removed_text_are_private(coded_raw, tmp_path):
+    import stat
+    private = tmp_path / "private"
+    private.mkdir()
+    key, removed = private / "k.csv", private / "removed.json"
+    key.write_text("old")
+    key.chmod(0o644)                     # an existing file is tightened too
+    deid.deidentify_tree(str(coded_raw), str(tmp_path / "o"), key=str(key),
+                         text_analyzer=NameAnalyzer(), removed_text=str(removed))
+    for path in (key, removed):
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600, path
+    assert key.read_text().startswith("pseudonym,original_patient_id")
