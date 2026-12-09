@@ -333,3 +333,22 @@
     outline-offset: 2px;
     box-shadow: 0 0 12px color-mix(in srgb, var(--primary, #6E56CF) 40%, transparent);
 }
+
+/* Candidate ranking (decision_assist.candidate_ranking): the three likeliest
+   antecedents of the mention that starts a chain. */
+.coref-rank-chip {
+    position: absolute;
+    /* Lower right: the span's label and buttons sit above it. */
+    bottom: -0.7em;
+    right: -0.6em;
+    min-width: 1.3em;
+    padding: 0 0.3em;
+    border-radius: 999px;
+    background: var(--primary, #4f46e5);
+    color: var(--primary-foreground, #fff);
+    font-size: 0.7rem;
+    line-height: 1.3em;
+    text-align: center;
+    pointer-events: none;
+    z-index: 20;
+}

@@ -900,6 +900,14 @@ class TrainingManager:
             self._after_success(run, result_event)
         finally:
             self._announce("success", metrics=merged, error=run.error or None)
+        # decision_assist.adapt with promote: auto compares the new Laya
+        # checkpoint with the page's model and promotes it if it is better.
+        try:
+            from potato.ai.decision_promotion import after_training_run
+            run.artifact_dir = os.path.join(self.run_dir(run.run_id), "artifacts")
+            after_training_run(self.config, run)
+        except Exception:  # noqa: BLE001 - the run itself succeeded
+            logger.warning("decision model promotion check failed", exc_info=True)
 
     def _after_success(self, run: store.TrainingRun,
                        result_event: Dict[str, Any]) -> None:

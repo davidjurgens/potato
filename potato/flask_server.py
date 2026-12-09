@@ -3495,6 +3495,11 @@ def get_current_page_html(config, username):
     # flag is set so the template never reads an undefined variable.
     context['second_look_enabled'] = False
     context['option_sets_config'] = None
+    context['rationale_check_config'] = None
+    context['where_to_look_config'] = None
+    context['code_fit_enabled'] = False
+    context['candidate_ranking_config'] = None
+    context['trace_locator_config'] = None
     # Same two-path hazard. The sidebars sit behind `is_annotation_page` as
     # well, so today this only keeps the flags defined rather than falling
     # through to Jinja's `default(false)` -- but a page that renders the
@@ -4385,6 +4390,50 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
             if names:
                 option_sets_config = {"schemes": names,
                                       "show": option_set_settings(config)["show"]}
+    # Rationale check (decision_assist.rationale_check): which text boxes are
+    # read, and against which scheme. Whether a pair is checked (its arm) is
+    # decided on the server, so the list is the same for every annotator.
+    rationale_check_config = None
+    if not is_collab and (config.get("decision_assist") or {}).get("enabled"):
+        try:
+            from potato.ai.decision_assist import get_decision_assist
+            from potato.ai.rationale_check import page_pairs, settings as rc_settings
+            pairs = page_pairs(config, get_decision_assist(config))
+            if pairs:
+                rationale_check_config = {"pairs": pairs,
+                                          "min_chars": rc_settings(config)["min_chars"]}
+        except Exception as e:  # noqa: BLE001 - a model problem must not break the page
+            logger.info("rationale check skipped: %s", e)
+    # Where to look (decision_assist.where_to_look): which schemes' questions
+    # the paragraphs are scored against; the marks come from the route.
+    where_to_look_config = None
+    if not is_collab and (config.get("decision_assist") or {}).get("enabled"):
+        from potato.ai.where_to_look import settings as wtl_settings
+        wtl = wtl_settings(config)
+        if wtl["enabled"] and wtl["schemes"]:
+            where_to_look_config = {"schemes": list(wtl["schemes"])}
+    # Code-definition check (decision_assist.code_fit_check): whether the
+    # check runs is decided per coding on the server.
+    code_fit_enabled = bool(not is_collab
+                            and (config.get("decision_assist") or {}).get("enabled")
+                            and ((config.get("decision_assist") or {}).get("code_fit_check")
+                                 or {}).get("enabled"))
+    # Candidate ranking (decision_assist.candidate_ranking): which pickers
+    # ask the model for an order.
+    candidate_ranking_config = None
+    if not is_collab and (config.get("decision_assist") or {}).get("enabled"):
+        from potato.ai.candidate_ranking import settings as cr_settings
+        cr = cr_settings(config)
+        if cr["enabled"]:
+            candidate_ranking_config = {"kinds": list(cr["kinds"]), "chips": cr["chips"]}
+    # First-error locator (decision_assist.trace_locator).
+    trace_locator_config = None
+    if not is_collab and (config.get("decision_assist") or {}).get("enabled"):
+        from potato.ai.trace_locator import settings as tl_settings
+        tl = tl_settings(config)
+        if tl["enabled"] and tl["schemes"]:
+            trace_locator_config = {"schemes": list(tl["schemes"]),
+                                    "verdict": (tl["verdict"] or {}).get("scheme")}
     second_look_enabled = _second_look_enabled(config) and not is_collab
     if second_look_enabled:
         try:
@@ -4581,6 +4630,11 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
         ai_enabled=ai_enabled,
         second_look_enabled=second_look_enabled,
         option_sets_config=option_sets_config,
+        rationale_check_config=rationale_check_config,
+        where_to_look_config=where_to_look_config,
+        code_fit_enabled=code_fit_enabled,
+        candidate_ranking_config=candidate_ranking_config,
+        trace_locator_config=trace_locator_config,
         # Pre-annotation data for model predictions
         pre_annotations=pre_annotation_data,
         pre_annotation_config=pre_annotation_config,

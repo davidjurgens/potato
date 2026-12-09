@@ -775,6 +775,50 @@
         ]
       }
     },
+    "/admin/api/code_fit": {
+      "get": {
+        "operationId": "get_admin_api_code_fit",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The code-definition check's calibration: GET its status and the",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      },
+      "post": {
+        "operationId": "post_admin_api_code_fit",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The code-definition check's calibration: GET its status and the",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
     "/admin/api/config": {
       "get": {
         "operationId": "get_admin_api_config",
@@ -1517,6 +1561,50 @@
           }
         },
         "summary": "The page-level decision model: its calibration and, per scheme, whether",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/decision_assist/promotion": {
+      "get": {
+        "operationId": "get_admin_api_decision_promotion",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The study-adapted decision model (decision_assist.adapt;",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      },
+      "post": {
+        "operationId": "post_admin_api_decision_promotion",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The study-adapted decision model (decision_assist.adapt;",
         "tags": [
           "core"
         ],
@@ -2678,6 +2766,50 @@
           }
         },
         "summary": "Throughput per annotator: items per active hour, median active time per",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/trace_locator": {
+      "get": {
+        "operationId": "get_admin_api_trace_locator",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The first-error locator's calibration: GET its status; POST fits it",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      },
+      "post": {
+        "operationId": "post_admin_api_trace_locator",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The first-error locator's calibration: GET its status; POST fits it",
         "tags": [
           "core"
         ],
@@ -5016,6 +5148,46 @@
           }
         },
         "summary": "Send a message to the LLM chat assistant and get a response.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/code_fit_check": {
+      "post": {
+        "operationId": "post_code_fit_check_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Whether the excerpt just coded fits the code's current definition",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/code_fit_check/decision": {
+      "post": {
+        "operationId": "post_code_fit_check_decision",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Keep, Recode or Revise the definition, for a code-fit note shown.",
         "tags": [
           "core"
         ],
@@ -7638,6 +7810,46 @@
         ]
       }
     },
+    "/api/rank_candidates": {
+      "post": {
+        "operationId": "post_rank_candidates_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The decision model's order for a list of candidates: antecedents,",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/rationale_check": {
+      "post": {
+        "operationId": "post_rationale_check_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Whether the explanation being typed contradicts the chosen label",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/api/review/my_queue": {
       "get": {
         "operationId": "get_review_workflow_review_my_queue_api",
@@ -8032,6 +8244,26 @@
             "description": "Authentication required"
           }
         },
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/trace_locator": {
+      "post": {
+        "operationId": "post_trace_locator_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Where the first error of the current trace probably is, once the",
         "tags": [
           "core"
         ],
@@ -8781,6 +9013,46 @@
           "inline:session_username"
         ],
         "x-potato-requires-config": "instance_display field of type web_agent_trace or web_agent_recorder"
+      }
+    },
+    "/api/where_to_look": {
+      "get": {
+        "operationId": "get_where_to_look_route",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The paragraphs of the current item most likely to hold evidence for",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/where_to_look/coverage": {
+      "post": {
+        "operationId": "post_where_to_look_coverage",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "How much of the document the annotator scrolled through, kept on the",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
       }
     },
     "/auth": {

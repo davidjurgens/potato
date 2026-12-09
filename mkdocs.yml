@@ -212,6 +212,7 @@ nav:
         - Measuring AI Influence: ai-intelligence/assist_effect.md
         - Decision Models on the Page: ai-intelligence/decision_assist.md
         - Assistance Arms: ai-intelligence/assistance_arms.md
+        - Decision-Model Helpers: ai-intelligence/decision_helpers.md
         - Active Learning Guide: ai-intelligence/active_learning_guide.md
         - Vision Active Learning: ai-intelligence/vision_active_learning.md
         - Active Learning Strategies: ai-intelligence/active_learning_strategies.md

@@ -159,15 +159,27 @@ class IRTModel:
         self._q_lo: np.ndarray = np.empty((0, 0))
         self._q_hi: np.ndarray = np.empty((0, 0))
         self._discrimination: Dict[int, Optional[float]] = {}
+        # Per-item log prior over the classes, from a calibrated model
+        # (psychometrics.model_prior); rows of NaN fall back to the class prior.
+        self._log_item_prior: Optional[np.ndarray] = None
+        self._item_priors: Dict[Hashable, Dict[Any, float]] = {}
 
     # ------------------------------------------------------------------
     # Fitting
     # ------------------------------------------------------------------
 
     def fit(
-        self, observations: Sequence[Tuple[Hashable, Hashable, Any]]
+        self, observations: Sequence[Tuple[Hashable, Hashable, Any]],
+        item_priors: Optional[Dict[Hashable, Dict[Any, float]]] = None,
     ) -> "IRTModel":
         """Fit the model on (item_id, annotator_id, label) triples.
+
+        ``item_priors`` maps an item to a calibrated model's probability per
+        label. For those items the prior replaces the study-wide class prior
+        in the posterior (Kerrigan, Smyth and Steyvers 2021: the model's
+        probabilities already carry the base rates). The human labels still
+        dominate as they accumulate; the prior only sets where an item
+        starts.
 
         Duplicate (item, annotator) pairs keep the most recent label.
         Returns self. If the data are degenerate (fewer than two distinct
@@ -204,6 +216,14 @@ class IRTModel:
             self._obs_label[n] = self._label_index[label]
 
         I, J, K = len(self._item_ids), len(self._ann_ids), len(labels)
+        self._item_priors = dict(item_priors or {})
+        self._log_item_prior = None
+        if self._item_priors:
+            rows = np.full((I, K), np.nan)
+            for item_id, probs in self._item_priors.items():
+                if item_id in self._item_index:
+                    rows[self._item_index[item_id]] = self._prior_row(probs)
+            self._log_item_prior = rows
 
         # Deterministic initialization at the prior means.
         alpha = np.full(J, self.prior_ability_mean, dtype=np.float64)
@@ -238,6 +258,13 @@ class IRTModel:
         )
         return self
 
+    def _prior_row(self, probs: Dict[Any, float]) -> np.ndarray:
+        """log P(class) from a model's {label: p}, aligned to class_labels;
+        labels it does not name get a small floor, then the row is renormalized."""
+        row = np.array([max(float(probs.get(lab, probs.get(str(lab), 0.0)) or 0.0), 1e-4)
+                        for lab in self.class_labels])
+        return np.log(row / row.sum())
+
     @property
     def _chance_logit(self) -> float:
         """logit(1/K): the offset that makes ability 0 mean chance."""
@@ -263,7 +290,11 @@ class IRTModel:
         #            = log prior(k) + base_i + sum_{obs(i): y=k} (log_s - log_w)
         base = np.zeros(I)
         np.add.at(base, self._obs_item, log_w)
-        logq = np.tile(self._log_class_prior, (I, 1)) + base[:, None]
+        prior = np.tile(self._log_class_prior, (I, 1))
+        if self._log_item_prior is not None:
+            has = ~np.isnan(self._log_item_prior[:, 0])
+            prior[has] = self._log_item_prior[has]
+        logq = prior + base[:, None]
         np.add.at(logq, (self._obs_item, self._obs_label), log_s - log_w)
 
         norm = logsumexp(logq, axis=1)
@@ -434,6 +465,17 @@ class IRTModel:
     def item_ids(self) -> List[Hashable]:
         return list(self._item_ids)
 
+    def item_labels(self, item_id: Hashable) -> List[Any]:
+        """The labels annotators gave this item (one per annotator)."""
+        if item_id not in self._item_index:
+            return []
+        i = self._item_index[item_id]
+        return [self.class_labels[k] for k in self._obs_label[self._obs_item == i]]
+
+    def item_prior(self, item_id: Hashable) -> Optional[Dict[Any, float]]:
+        """The model prior this fit used for the item, if any."""
+        return self._item_priors.get(item_id)
+
     def annotator_ids(self) -> List[Hashable]:
         return list(self._ann_ids)
 
@@ -442,7 +484,8 @@ class IRTModel:
     # ------------------------------------------------------------------
 
     def expected_information_gain(
-        self, item_id: Hashable, annotator_id: Hashable
+        self, item_id: Hashable, annotator_id: Hashable,
+        prior: Optional[Dict[Any, float]] = None,
     ) -> float:
         """Exact one-step expected reduction (bits) in an item's label
         entropy if this annotator labels it now.
@@ -458,7 +501,7 @@ class IRTModel:
             q = self._q[i]
             easiness = math.exp(self._b[i])
         else:
-            q = np.exp(self._log_class_prior)
+            q = np.exp(self._prior_row(prior)) if prior else np.exp(self._log_class_prior)
             easiness = 1.0
         theta = (
             float(self._alpha[self._ann_index[annotator_id]])

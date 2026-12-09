@@ -415,6 +415,25 @@ class TestLayaEndpoint:
         assert agent.calls[0] == ("predict_batch",
                                   [{"text": "a"}, {"text": "b"}, {"text": "c"}], 4)
 
+    def test_a_non_finite_batch_answer_is_asked_again_alone(self, fake_laya):
+        """On MPS a padded laya batch returned NaN for a noul head while the
+        same state alone was fine (found driving the trace locator, 2026-12-09)."""
+        from potato.ai.laya_endpoint import LayaEndpoint, get_predictor
+        ep = LayaEndpoint({"ai_config": {}})
+        agent = get_predictor("convaiinnovations/laya", "cpu")
+        real_batch = agent.predict_batch
+
+        def nan_batch(states, questions, batch_size=None, **kw):
+            out = real_batch(states, questions, batch_size, **kw)
+            out[1] = {"answers": {qid: {"type": "noul", "noul": float("nan")}
+                                  for qid in questions}}
+            return out
+
+        agent.predict_batch = nan_batch
+        out = ep.decide_batch(["a", "b", "c"], [NOUL])
+        assert [o[0].confidence for o in out] == [pytest.approx(0.7)] * 3
+        assert agent.calls[-1][0] != "predict_batch"
+
     @pytest.mark.parametrize("cfg", [{}, {"state_key": ""}, {"state_key": "message"}])
     def test_in_process_sends_the_state_systemone_sends(self, fake_laya, cfg):
         """Found by potato-skill (H3): in-process Laya got the bare string and

@@ -4823,6 +4823,146 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "(0.9), implausible (0.05), alpha (0.05), min_labels (30), every (25)",
         type="object", category=AI,
     ),
+    "decision_assist.rationale_check": _D(
+        'A note beside a "why?" text box when the explanation contradicts the chosen label, read by the decision model as the annotator types. The model must run on this server. Keys: enabled, pairs, model_threshold (0.8), label_threshold (0.1), min_chars (20)',
+        type="object", category=AI,
+    ),
+    "decision_assist.rationale_check.enabled": _D(
+        'Turn the rationale check on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.rationale_check.pairs": _D(
+        '[{text: <text scheme>, label: <radio, select or likert scheme>}]: which box is read against which label',
+        type="array", category=AI,
+    ),
+    "decision_assist.rationale_check.model_threshold": _D(
+        'How sure the model, reading only the explanation, must be of another label',
+        type="number", default=0.8, category=AI,
+    ),
+    "decision_assist.rationale_check.label_threshold": _D(
+        'The highest probability it may give the chosen label',
+        type="number", default=0.1, category=AI,
+    ),
+    "decision_assist.rationale_check.min_chars": _D(
+        'Shortest explanation that is checked',
+        type="integer", default=20, category=AI,
+    ),
+    "decision_assist.where_to_look": _D(
+        "For long items, mark the paragraphs the decision model finds most likely to hold evidence for a scheme's question, with a meter of how much of the document was scrolled through. Ranks, so needs no calibration. Keys: enabled, schemes, top (3), min_paragraphs (4)",
+        type="object", category=AI,
+    ),
+    "decision_assist.where_to_look.enabled": _D(
+        'Turn the paragraph strip on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.where_to_look.schemes": _D(
+        'Schemes whose description the paragraphs are scored against',
+        type="array", category=AI,
+    ),
+    "decision_assist.where_to_look.top": _D(
+        'Paragraphs marked per item',
+        type="integer", default=3, category=AI,
+    ),
+    "decision_assist.where_to_look.min_paragraphs": _D(
+        'Items with fewer paragraphs (blocks split on blank lines) get no strip',
+        type="integer", default=4, category=AI,
+    ),
+    "decision_assist.code_fit_check": _D(
+        "After a coder applies a codebook code to an excerpt, an occasional note when the calibrated model finds the excerpt does not fit the code's current definition, with Keep, Recode and Revise the definition. Fitted on the study's own coding (POST /admin/api/code_fit). The model must run on this server. Keys: enabled, threshold (0.1), min_definition_chars (40), max_rate (0.1)",
+        type="object", category=AI,
+    ),
+    "decision_assist.code_fit_check.enabled": _D(
+        'Turn the code-definition check on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.code_fit_check.threshold": _D(
+        'A note when the calibrated probability that the excerpt fits is below this',
+        type="number", default=0.1, category=AI,
+    ),
+    "decision_assist.code_fit_check.min_definition_chars": _D(
+        'Codes with a shorter definition are not checked',
+        type="integer", default=40, category=AI,
+    ),
+    "decision_assist.code_fit_check.max_rate": _D(
+        "Most of a coder's checks that may show a note",
+        type="number", default=0.1, category=AI,
+    ),
+    "decision_assist.candidate_ranking": _D(
+        'Order candidates by the decision model: search results in the entity linker and ontology picker, and numbered chips on the likeliest antecedents in coreference. Asked in two orders and averaged. Keys: enabled, kinds, chips (3), max_candidates (52)',
+        type="object", category=AI,
+    ),
+    "decision_assist.candidate_ranking.enabled": _D(
+        'Turn candidate ranking on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.candidate_ranking.kinds": _D(
+        'Which pickers are ranked: coreference, entity, ontology',
+        type="array", category=AI,
+    ),
+    "decision_assist.candidate_ranking.chips": _D(
+        'Antecedents numbered in coreference',
+        type="integer", default=3, category=AI,
+    ),
+    "decision_assist.candidate_ranking.max_candidates": _D(
+        'Most candidates ranked; the rest keep their search order after them',
+        type="integer", default=52, category=AI,
+    ),
+    "decision_assist.trace_locator": _D(
+        "After the annotator says an agent run failed, shade the steps where the first error probably is and offer bisection questions. Fitted on the study's marked first errors (POST /admin/api/trace_locator). Keys: enabled, schemes, verdict ({scheme, failed}), region_mass (0.8)",
+        type="object", category=AI,
+    ),
+    "decision_assist.trace_locator.enabled": _D(
+        'Turn the first-error locator on',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.trace_locator.schemes": _D(
+        'process_reward schemes it helps with',
+        type="array", category=AI,
+    ),
+    "decision_assist.trace_locator.verdict": _D(
+        "{scheme: <the run's outcome scheme>, failed: [labels]}: the region appears only once that scheme's saved answer is one of these",
+        type="object", category=AI,
+    ),
+    "decision_assist.trace_locator.region_mass": _D(
+        'Share of the first-error probability the shaded steps hold',
+        type="number", default=0.8, category=AI,
+    ),
+    "decision_assist.adapt": _D(
+        "Promote a laya-finetune checkpoint to the page's decision model when it beats the current one on held-out unassisted answers. Keys: enabled, scheme, promote (manual or auto), min_eval_labels (40)",
+        type="object", category=AI,
+    ),
+    "decision_assist.adapt.enabled": _D(
+        'Turn promotion on (Laya only)',
+        type="boolean", default=False, category=AI,
+    ),
+    "decision_assist.adapt.scheme": _D(
+        'The radio, select or likert scheme the models are compared on',
+        type="string", category=AI,
+    ),
+    "decision_assist.adapt.promote": _D(
+        'manual (an admin POSTs /admin/api/decision_assist/promotion) or auto (after every successful laya-finetune run)',
+        type="string", default='manual', category=AI,
+    ),
+    "decision_assist.adapt.min_eval_labels": _D(
+        'Fewest unassisted answers on untrained items before a comparison is made',
+        type="integer", default=40, category=AI,
+    ),
+    "psychometrics.model_prior": _D(
+        "Start each item at a calibrated decision model's probabilities instead of the class prior, so clear items can resolve with fewer people. A label that disagrees with the model always needs min_annotators_per_item. Keys: source (decision_assist), floor_rate (0.1), min_annotators (1)",
+        type="object", category=AI,
+    ),
+    "psychometrics.model_prior.source": _D(
+        'Where the prior comes from: decision_assist',
+        type="string", default='decision_assist', category=AI,
+    ),
+    "psychometrics.model_prior.floor_rate": _D(
+        'Share of items (by hash) that get no prior and the usual rule',
+        type="number", default=0.1, category=AI,
+    ),
+    "psychometrics.model_prior.min_annotators": _D(
+        'Fewest labels an item with an agreeing confident prior can resolve on',
+        type="integer", default=1, category=AI,
+    ),
     "assist_experiment": _D(
         "Named assistance arms, assigned by a salted hash per (annotator, item) "
         "pair, per annotator, or per block of items: [{name, weight, "

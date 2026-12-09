@@ -9,6 +9,8 @@ A decision model answers "which label?" with a probability for every option, in 
 
 [Assistance arms](assistance_arms.md) compares these features with each other and with no assistance, inside one study.
 
+[Decision-model helpers](decision_helpers.md) covers more uses of the same model: a rationale check, paragraph marks in long documents, a code-definition check for QDA, candidate ranking, a first-error locator for agent traces, and promoting a study-adapted model.
+
 On an Apple-silicon laptop, Laya answers a ~300-token item in about 80 ms on the GPU (MPS) and 270 ms on the CPU. OpenJev (`wev-8b`) answered in 284 ms (median) through an SSH tunnel to the server running it. These are single requests, measured 2026-12-09.
 
 ## Configuration
@@ -163,6 +165,7 @@ python potato/flask_server.py start examples/ai-assisted/decision-assist/config.
 ## Related
 
 - [Assistance Arms](assistance_arms.md)
+- [Decision-Model Helpers](decision_helpers.md)
 - [Measuring AI Influence](assist_effect.md)
 - [Option Highlighting](option_highlighting.md)
 - [Model Training](model_training.md) (`decision-calibrate`)

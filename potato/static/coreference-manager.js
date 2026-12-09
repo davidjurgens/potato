@@ -128,6 +128,9 @@
                 // stops propagation, but capture order between two listeners on
                 // document is registration order, so check explicitly.
                 if (document.body.classList.contains('span-link-mode-active')) return;
+                // A span's own buttons (link to a knowledge base, delete) sit
+                // inside its overlay; their clicks are not a mention choice.
+                if (e.target.closest && e.target.closest('.span-controls')) return;
 
                 var overlay = e.target.closest(CoreferenceManager.OVERLAY_SELECTOR);
                 if (!overlay) {
@@ -361,6 +364,8 @@
                 this.selectedSpanIds.push(spanId);
             }
             this._updateButtonStates();
+            if (this.selectedSpanIds.length === 1) this._rankAntecedents(spanId);
+            else this._clearChips();
         }
 
         _onSpanDeselected(spanId) {
@@ -369,6 +374,69 @@
                 this.selectedSpanIds.splice(idx, 1);
             }
             this._updateButtonStates();
+            this._clearChips();
+        }
+
+        _overlay(id) {
+            return document.querySelector('[data-annotation-id="' + (window.CSS && CSS.escape
+                ? CSS.escape(id) : id) + '"]');
+        }
+
+        /**
+         * With decision_assist.candidate_ranking, number the three mentions
+         * before the one just selected that the decision model finds most
+         * likely to be its antecedent (candidate-ranking.js). Every mention
+         * stays clickable; the chips only mark where to look first.
+         */
+        _rankAntecedents(anchorId) {
+            this._clearChips();
+            var ranker = window.potatoRankCandidates;
+            var anchor = this._overlay(anchorId);
+            if (!ranker || !anchor) return;
+            var start = parseInt(anchor.dataset.start, 10);
+            var end = parseInt(anchor.dataset.end, 10);
+            var textEl = document.getElementById('text-content');
+            var text = textEl ? (textEl.getAttribute('data-original-text') || textEl.textContent || '') : '';
+            if (isNaN(start) || isNaN(end)) return;
+            var self = this;
+            var seen = {};
+            var candidates = [];
+            document.querySelectorAll('[data-annotation-id][data-start]').forEach(function (el) {
+                var id = el.getAttribute('data-annotation-id');
+                var s0 = parseInt(el.dataset.start, 10);
+                var e0 = parseInt(el.dataset.end, 10);
+                if (!id || id === anchorId || seen[id] || isNaN(s0) || s0 >= start) return;
+                if (self.spanSchema && el.dataset.schema !== self.spanSchema) return;
+                seen[id] = true;
+                candidates.push({id: id, text: text.substring(s0, e0) || el.dataset.label || id,
+                                 start: s0, end: e0});
+            });
+            if (candidates.length < 2) return;
+            var self = this;
+            var token = this._chipToken = {};
+            ranker('coreference', text.substring(start, end), candidates, {start: start, end: end})
+                .then(function (order) {
+                    if (!order || self._chipToken !== token || self.selectedSpanIds[0] !== anchorId) return;
+                    order.slice(0, ranker.chips || 3).forEach(function (id, i) {
+                        var el = self._overlay(id);
+                        if (!el) return;
+                        var chip = document.createElement('span');
+                        chip.className = 'coref-rank-chip';
+                        chip.textContent = String(i + 1);
+                        chip.title = 'Likely antecedent ' + (i + 1);
+                        chip.setAttribute('aria-label', chip.title);
+                        // The overlay is a zero-size anchor; the box the
+                        // annotator sees is its highlight segment (the last
+                        // one, for a mention that wraps).
+                        var segments = el.querySelectorAll('.span-highlight-segment');
+                        (segments.length ? segments[segments.length - 1] : el).appendChild(chip);
+                    });
+                });
+        }
+
+        _clearChips() {
+            this._chipToken = null;
+            document.querySelectorAll('.coref-rank-chip').forEach(function (c) { c.remove(); });
         }
 
         /**
@@ -410,6 +478,7 @@
         }
 
         createChain() {
+            this._clearChips();
             if (this.selectedSpanIds.length === 0 && !this.allowSingletons) return;
             if (this.selectedSpanIds.length === 0) return;
 

@@ -5429,6 +5429,85 @@
       "additionalProperties": true,
       "description": "A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the annotation page: one forward pass gives a probability for every option in about 100 ms, fast enough to run while the annotator works. The second look, option sets and the reference monitor use it. A feature that acts on a probability stays off for a scheme until a calibration fitted on min_calibration_labels labelled items covers it",
       "properties": {
+        "adapt": {
+          "additionalProperties": true,
+          "description": "Promote a laya-finetune checkpoint to the page's decision model when it beats the current one on held-out unassisted answers. Keys: enabled, scheme, promote (manual or auto), min_eval_labels (40)",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn promotion on (Laya only)",
+              "type": "boolean"
+            },
+            "min_eval_labels": {
+              "default": 40,
+              "description": "Fewest unassisted answers on untrained items before a comparison is made",
+              "type": "integer"
+            },
+            "promote": {
+              "default": "manual",
+              "description": "manual (an admin POSTs /admin/api/decision_assist/promotion) or auto (after every successful laya-finetune run)",
+              "type": "string"
+            },
+            "scheme": {
+              "description": "The radio, select or likert scheme the models are compared on",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "candidate_ranking": {
+          "additionalProperties": true,
+          "description": "Order candidates by the decision model: search results in the entity linker and ontology picker, and numbered chips on the likeliest antecedents in coreference. Asked in two orders and averaged. Keys: enabled, kinds, chips (3), max_candidates (52)",
+          "properties": {
+            "chips": {
+              "default": 3,
+              "description": "Antecedents numbered in coreference",
+              "type": "integer"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn candidate ranking on",
+              "type": "boolean"
+            },
+            "kinds": {
+              "description": "Which pickers are ranked: coreference, entity, ontology",
+              "type": "array"
+            },
+            "max_candidates": {
+              "default": 52,
+              "description": "Most candidates ranked; the rest keep their search order after them",
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "code_fit_check": {
+          "additionalProperties": true,
+          "description": "After a coder applies a codebook code to an excerpt, an occasional note when the calibrated model finds the excerpt does not fit the code's current definition, with Keep, Recode and Revise the definition. Fitted on the study's own coding (POST /admin/api/code_fit). The model must run on this server. Keys: enabled, threshold (0.1), min_definition_chars (40), max_rate (0.1)",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn the code-definition check on",
+              "type": "boolean"
+            },
+            "max_rate": {
+              "default": 0.1,
+              "description": "Most of a coder's checks that may show a note",
+              "type": "number"
+            },
+            "min_definition_chars": {
+              "default": 40,
+              "description": "Codes with a shorter definition are not checked",
+              "type": "integer"
+            },
+            "threshold": {
+              "default": 0.1,
+              "description": "A note when the calibrated probability that the excerpt fits is below this",
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
         "enabled": {
           "default": false,
           "description": "Turn the decision model on",
@@ -5476,6 +5555,37 @@
               "default": "after_answer",
               "description": "after_answer (outline once the annotator has answered) or before",
               "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "rationale_check": {
+          "additionalProperties": true,
+          "description": "A note beside a \"why?\" text box when the explanation contradicts the chosen label, read by the decision model as the annotator types. The model must run on this server. Keys: enabled, pairs, model_threshold (0.8), label_threshold (0.1), min_chars (20)",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn the rationale check on",
+              "type": "boolean"
+            },
+            "label_threshold": {
+              "default": 0.1,
+              "description": "The highest probability it may give the chosen label",
+              "type": "number"
+            },
+            "min_chars": {
+              "default": 20,
+              "description": "Shortest explanation that is checked",
+              "type": "integer"
+            },
+            "model_threshold": {
+              "default": 0.8,
+              "description": "How sure the model, reading only the explanation, must be of another label",
+              "type": "number"
+            },
+            "pairs": {
+              "description": "[{text: <text scheme>, label: <radio, select or likert scheme>}]: which box is read against which label",
+              "type": "array"
             }
           },
           "type": "object"
@@ -5614,6 +5724,57 @@
               "default": 30,
               "description": "Seconds to wait for an answer",
               "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "trace_locator": {
+          "additionalProperties": true,
+          "description": "After the annotator says an agent run failed, shade the steps where the first error probably is and offer bisection questions. Fitted on the study's marked first errors (POST /admin/api/trace_locator). Keys: enabled, schemes, verdict ({scheme, failed}), region_mass (0.8)",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn the first-error locator on",
+              "type": "boolean"
+            },
+            "region_mass": {
+              "default": 0.8,
+              "description": "Share of the first-error probability the shaded steps hold",
+              "type": "number"
+            },
+            "schemes": {
+              "description": "process_reward schemes it helps with",
+              "type": "array"
+            },
+            "verdict": {
+              "description": "{scheme: <the run's outcome scheme>, failed: [labels]}: the region appears only once that scheme's saved answer is one of these",
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "where_to_look": {
+          "additionalProperties": true,
+          "description": "For long items, mark the paragraphs the decision model finds most likely to hold evidence for a scheme's question, with a meter of how much of the document was scrolled through. Ranks, so needs no calibration. Keys: enabled, schemes, top (3), min_paragraphs (4)",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Turn the paragraph strip on",
+              "type": "boolean"
+            },
+            "min_paragraphs": {
+              "default": 4,
+              "description": "Items with fewer paragraphs (blocks split on blank lines) get no strip",
+              "type": "integer"
+            },
+            "schemes": {
+              "description": "Schemes whose description the paragraphs are scored against",
+              "type": "array"
+            },
+            "top": {
+              "default": 3,
+              "description": "Paragraphs marked per item",
+              "type": "integer"
             }
           },
           "type": "object"
@@ -7939,6 +8100,28 @@
           "default": 20,
           "description": "Cold-start gate: routing falls back to random until this many labels exist, so early assignments build the overlap the model needs",
           "type": "integer"
+        },
+        "model_prior": {
+          "additionalProperties": true,
+          "description": "Start each item at a calibrated decision model's probabilities instead of the class prior, so clear items can resolve with fewer people. A label that disagrees with the model always needs min_annotators_per_item. Keys: source (decision_assist), floor_rate (0.1), min_annotators (1)",
+          "properties": {
+            "floor_rate": {
+              "default": 0.1,
+              "description": "Share of items (by hash) that get no prior and the usual rule",
+              "type": "number"
+            },
+            "min_annotators": {
+              "default": 1,
+              "description": "Fewest labels an item with an agreeing confident prior can resolve on",
+              "type": "integer"
+            },
+            "source": {
+              "default": "decision_assist",
+              "description": "Where the prior comes from: decision_assist",
+              "type": "string"
+            }
+          },
+          "type": "object"
         },
         "refit_interval": {
           "default": 5,

@@ -171,7 +171,7 @@
 
     <!-- Coreference Chain Styles -->
     {% if frontend_assets.coreference | default(false) %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/coreference.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/coreference.css') }}?v=5">
     {% endif %}
 
     <!-- Conversation Tree Styles -->
@@ -1129,6 +1129,40 @@
     <script src="{{ url_for('static', filename='option-sets.js') }}?v=1"></script>
     {% endif %}
 
+    <!-- Rationale check (decision_assist.rationale_check): a note beside a
+         "why?" box when the explanation contradicts the chosen label. -->
+    {% if rationale_check_config %}
+    <script>window.POTATO_RATIONALE_CHECK = {{ rationale_check_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='rationale-check.js') }}?v=2"></script>
+    {% endif %}
+
+    <!-- Where to look (decision_assist.where_to_look): a strip beside long
+         documents marking the paragraphs most likely to hold evidence. -->
+    {% if where_to_look_config %}
+    <script>window.POTATO_WHERE_TO_LOOK = {{ where_to_look_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='where-to-look.js') }}?v=2"></script>
+    {% endif %}
+
+    <!-- Code-definition check (decision_assist.code_fit_check): after a span
+         is coded, an occasional note when it may not match the definition. -->
+    {% if code_fit_enabled | default(false) %}
+    <script src="{{ url_for('static', filename='code-fit.js') }}?v=2"></script>
+    {% endif %}
+
+    <!-- Candidate ranking (decision_assist.candidate_ranking): the entity
+         linker, ontology picker and coreference chains ask it for an order. -->
+    {% if candidate_ranking_config %}
+    <script>window.POTATO_CANDIDATE_RANKING = {{ candidate_ranking_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='candidate-ranking.js') }}?v=2"></script>
+    {% endif %}
+
+    <!-- First-error locator (decision_assist.trace_locator): after a failed
+         verdict, the region of the trace where the first error probably is. -->
+    {% if trace_locator_config %}
+    <script>window.POTATO_TRACE_LOCATOR = {{ trace_locator_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='trace-locator.js') }}?v=2"></script>
+    {% endif %}
+
     <!-- VLM critique review queue. Image only: it crops each annotated region,
          so there is nothing for it to do on a video timeline. -->
     {% if ai_enabled and (frontend_assets.image_annotation | default(false)) %}
@@ -1177,7 +1211,7 @@
 
     <!-- Entity linking for knowledge bases (Wikidata, UMLS) -->
     {% if frontend_assets.entity_linking | default(false) %}
-    <script src="{{ url_for('static', filename='entity-linking.js') }}?v=4"></script>
+    <script src="{{ url_for('static', filename='entity-linking.js') }}?v=5"></script>
     {% endif %}
 
     <!-- Per-span attributes (a claim's stance): the chip and panel wiring -->
@@ -1187,12 +1221,12 @@
 
     <!-- Ontology-backed labels (label_source): term search picker -->
     {% if frontend_assets.ontology_picker | default(false) %}
-    <script src="{{ url_for('static', filename='ontology-picker.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='ontology-picker.js') }}?v=4"></script>
     {% endif %}
 
     <!-- Coreference chain manager -->
     {% if frontend_assets.coreference | default(false) %}
-    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=11"></script>
+    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=15"></script>
     {% endif %}
 
     <!-- Conversation tree interaction -->

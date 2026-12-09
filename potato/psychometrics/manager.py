@@ -126,7 +126,10 @@ class PsychometricsManager:
                         self.ps_config.discrimination_flag_threshold
                     )
                 )
-                model.fit(observations)
+                from potato.psychometrics.model_prior import priors
+                item_priors = priors(self.app_config, self.ps_config.model_prior,
+                                     self.ps_config.schema, {o[0] for o in observations})
+                model.fit(observations, item_priors=item_priors)
                 self._model = model
                 self._fitted_obs_count = n
             return self._model
@@ -154,16 +157,18 @@ class PsychometricsManager:
 
         threshold = self.ps_config.confidence_threshold
         min_ann = self.ps_config.min_annotators_per_item
+        from potato.psychometrics.model_prior import priors, resolved
+        settings = self.ps_config.model_prior
+        unseen = [iid for iid in candidate_ids if model.item_report(iid) is None]
+        # Unseen items' priors come from cached answers only: the assignment
+        # loop must not wait on the model; the rest are asked in the background.
+        unseen_priors = priors(self.app_config, settings, self.ps_config.schema, unseen,
+                               fetch=False)
         scored = []
         for iid in candidate_ids:
-            report = model.item_report(iid)
-            if (
-                report is not None
-                and report.prob >= threshold
-                and report.n_annotators >= min_ann
-            ):
+            if resolved(model, iid, threshold, min_ann, settings):
                 continue  # resolved: stop spending judgments on it
-            gain = model.expected_information_gain(iid, user_id)
+            gain = model.expected_information_gain(iid, user_id, prior=unseen_priors.get(iid))
             scored.append((gain, iid))
         scored.sort(key=lambda t: (-t[0], repr(t[1])))
         return [iid for (_, iid) in scored]

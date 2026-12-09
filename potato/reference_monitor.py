@@ -99,6 +99,10 @@ def counted_answer(config: Dict[str, Any], user_id: str, instance_id: str, user_
         first = (record.get("first_answer") or {}).get(scheme["name"])
         if record.get("surface") == "second_look" and isinstance(first, str):
             return first
+        # The rationale check records the label chosen when its note appeared.
+        if record.get("surface") == "rationale_check" and record.get("scheme") == scheme["name"] \
+                and isinstance(record.get("label"), str):
+            return record["label"]
     if _page_assists(config) or any(r.get("timing") == "before_answer" for r in records):
         return None
     answer = saved_answer(user_state, instance_id, scheme)

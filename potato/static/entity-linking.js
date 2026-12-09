@@ -457,6 +457,7 @@
         // Get selected text from the original text using start/end offsets
         const start = parseInt(spanElement.getAttribute('data-start'), 10);
         const end = parseInt(spanElement.getAttribute('data-end'), 10);
+        EntityLinking.currentSpanOffsets = (!isNaN(start) && !isNaN(end)) ? {start, end} : null;
         let selectedText = '';
 
         // Try to get the original text from text-content element
@@ -672,8 +673,20 @@
                 });
             });
 
-            // Limit to 10 results
-            displayResults(allResults.slice(0, 10));
+            // Limit to 10 results, in the decision model's order when the
+            // study ranks candidates (candidate-ranking.js); the search's
+            // order otherwise.
+            let shown = allResults.slice(0, 10);
+            if (window.potatoRankCandidates && shown.length > 1) {
+                const idOf = e => `${e.kb_source || ''}:${e.entity_id}`;
+                const span = EntityLinking.currentSpanOffsets || null;
+                const order = await window.potatoRankCandidates('entity',
+                    document.getElementById('el-selected-text')?.textContent || query,
+                    shown.map(e => ({id: idOf(e), text: e.description ? `${e.label}: ${e.description}` : e.label})),
+                    span);
+                shown = window.potatoRankCandidates.reorder(shown, order, idOf);
+            }
+            displayResults(shown);
         } catch (e) {
             console.error('[EntityLinking] Search error:', e);
             results.innerHTML = '<div class="el-error">Search failed. Please try again.</div>';

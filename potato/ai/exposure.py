@@ -16,7 +16,9 @@ import time
 from typing import Any, Dict, Iterable, Optional
 
 SURFACES = ("second_look", "option_sets", "suggestion", "option_highlighting",
-            "keywords", "rationales", "chat", "critique", "pre_annotation")
+            "keywords", "rationales", "chat", "critique", "pre_annotation",
+            "rationale_check", "where_to_look", "code_fit", "candidate_ranking",
+            "trace_locator")
 TIMINGS = ("before_answer", "after_answer")
 
 

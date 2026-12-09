@@ -122,8 +122,16 @@ def validate(config: Dict[str, Any]) -> None:
             except UnsupportedSchemeError as exc:
                 raise ValueError(f"decision_assist.schemes: {exc}") from None
     from potato import reference_monitor
-    from potato.ai import option_sets, second_look
+    from potato.ai import (candidate_ranking, code_fit, option_sets, rationale_check,
+                           second_look, trace_locator, where_to_look)
+    candidate_ranking.validate(config)
+    trace_locator.validate(config)
+    from potato.ai import decision_promotion
+    decision_promotion.validate(config)
+    code_fit.validate(config)
     second_look.validate(config)
+    rationale_check.validate(config)
+    where_to_look.validate(config)
     option_sets.validate(config)
     reference_monitor.validate(config)
 
@@ -209,7 +217,10 @@ class DecisionAssist:
     def __init__(self, config: Dict[str, Any], endpoint=None):
         self.config = config
         self.settings = block(config)
-        self.source = dict(self.settings.get("source") or {})
+        # A promoted study-adapted model replaces the configured one
+        # (decision_assist.adapt; potato/ai/decision_promotion.py).
+        from potato.ai.decision_promotion import apply_pointer
+        self.source = apply_pointer(config, dict(self.settings.get("source") or {}))
         self.minimum = int(self.settings.get("min_calibration_labels",
                                              DEFAULT_MIN_CALIBRATION_LABELS))
         self._endpoint = endpoint

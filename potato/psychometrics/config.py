@@ -57,6 +57,10 @@ class PsychometricsConfig:
     cost_per_judgment: Optional[float] = None
     discrimination_flag_threshold: float = -0.2
     include_machine_annotators: bool = False
+    #: ``{source: decision_assist, floor_rate, min_annotators}`` or None: a
+    #: calibrated decision model's probabilities as each item's prior
+    #: (potato/psychometrics/model_prior.py).
+    model_prior: Optional[Dict[str, Any]] = None
 
 
 def parse_psychometrics_config(config: Dict[str, Any]) -> PsychometricsConfig:
@@ -76,6 +80,13 @@ def parse_psychometrics_config(config: Dict[str, Any]) -> PsychometricsConfig:
             block.get("include_machine_annotators", False)
         ),
     )
+    prior = block.get("model_prior")
+    if isinstance(prior, dict) and prior.get("source", "decision_assist") == "decision_assist":
+        from potato.psychometrics.model_prior import parse as parse_model_prior
+        ps.model_prior = parse_model_prior(prior)
+    elif prior is not None:
+        logger.warning("psychometrics.model_prior must be {source: decision_assist, ...}; "
+                       "ignoring %r", prior)
     if not 0.5 <= ps.confidence_threshold <= 1.0:
         logger.warning(
             "psychometrics.confidence_threshold %.2f outside [0.5, 1.0]; using 0.95",

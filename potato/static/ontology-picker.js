@@ -298,6 +298,7 @@
                 self.results = (res.body.results || []).filter(function (t) { return t && t.obo_id; });
                 self.active = self.results.length ? 0 : -1;
                 self.render();
+                self.rank(seq);
                 var onto = self.root.dataset.ontology || 'ontology';
                 if (!self.results.length) {
                     self.say('No ' + onto + ' term matches “' + q + '”.');
@@ -316,6 +317,29 @@
                 self.render();
                 self.say('Search failed: the server could not be reached.', true);
             });
+    };
+
+    // With decision_assist.candidate_ranking, list the matches in the
+    // decision model's order once it answers (candidate-ranking.js). A term
+    // the annotator has arrowed to stays highlighted.
+    Picker.prototype.rank = function (seq) {
+        var self = this;
+        var ranker = window.potatoRankCandidates;
+        if (!ranker || this.results.length < 2) return;
+        var idOf = function (t) { return t.obo_id; };
+        ranker('ontology', '', this.results.map(function (t) {
+            return { id: t.obo_id, text: t.definition ? t.label + ': ' + t.definition : t.label };
+        }), null, this.schema).then(function (order) {
+            if (!order || seq !== self.seq) return;
+            // Keep a term the annotator moved to; the default first row
+            // becomes the new first row.
+            var activeId = self.active > 0 && self.results[self.active] ? self.results[self.active].obo_id : null;
+            self.results = ranker.reorder(self.results, order, idOf);
+            self.active = activeId === null ? 0
+                : self.results.findIndex(function (t) { return t.obo_id === activeId; });
+            if (self.active < 0 && self.results.length) self.active = 0;
+            self.render();
+        });
     };
 
     Picker.prototype.say = function (text, isError) {

@@ -102,6 +102,32 @@ All notable changes to the Potato annotation platform are documented in this fil
 - Every assistance a server-side feature shows is recorded on the item's AI
   usage record (`exposure`): what, before or after the first answer, the arm,
   the model and the calibration.
+- **Rationale check** (`decision_assist.rationale_check`). A note beside a
+  "why?" box when the explanation, read by the decision model as it is typed,
+  contradicts the chosen label. Catches misclicks too. Local models only.
+- **Where to look** (`decision_assist.where_to_look`). Bars beside the
+  paragraphs of a long item whose answer to the scheme's question is most
+  decisive, with a meter of how much was scrolled through.
+- **Code-definition check** (`decision_assist.code_fit_check`). After a QDA
+  coder applies a code, an occasional note when the excerpt may not match the
+  code's definition, with Keep, Recode and Revise the definition. Fitted on
+  the study's own coding (`POST /admin/api/code_fit`), which also lists
+  excerpts that fit no definition. Local models only.
+- **Candidate ranking** (`decision_assist.candidate_ranking`). Entity-linking
+  results and ontology terms in the decision model's order, and numbered chips
+  on the likeliest antecedents when a coreference chain is started. Asked in
+  two orders and averaged.
+- **First-error locator** (`decision_assist.trace_locator`). After a failed
+  verdict, the run of trace steps where the first error probably is, with
+  bisection questions. Fitted on the study's marked first errors
+  (`POST /admin/api/trace_locator`).
+- **Model promotion** (`decision_assist.adapt`). A `laya-finetune` checkpoint
+  replaces the page's decision model only when it has lower NLL on held-out
+  unassisted answers no run trained on; manual or after every run.
+- **A calibrated prior for psychometrics** (`psychometrics.model_prior`).
+  Items start at the decision model's probabilities, so clear items can
+  resolve with fewer people; a disagreeing label always needs the usual
+  number, and a random floor of items gets no prior.
 - The simulator has a `careless_after` competence profile (accurate, then
   random).
 - Example: `examples/ai-assisted/decision-assist/` (Laya, three arms,
@@ -395,6 +421,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   judge, or before an ingested trace is stored. Both are off by default.
 
 ### Fixed
+
+- Clicking a span's link or delete button also selected it for a
+  coreference chain.
+- In-process Laya on Apple GPUs (MPS) could return NaN for yes-or-no
+  questions asked in a batch; those inputs are now asked again one at a time.
 
 - **The AI influence tab never matched a select scheme's answers to the
   model.** A select saves its choice as the value of one input named

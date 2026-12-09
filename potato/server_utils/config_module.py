@@ -451,6 +451,13 @@ KNOWN_CONFIG_KEYS = {
                         "min_coverage_labels"},
         "reference_monitor": {"enabled", "schemes", "confident", "implausible", "alpha",
                               "min_labels", "every"},
+        "rationale_check": {"enabled", "pairs", "model_threshold", "label_threshold",
+                            "min_chars"},
+        "where_to_look": {"enabled", "schemes", "top", "min_paragraphs"},
+        "code_fit_check": {"enabled", "threshold", "min_definition_chars", "max_rate"},
+        "candidate_ranking": {"enabled", "kinds", "chips", "max_candidates"},
+        "trace_locator": {"enabled", "schemes", "verdict", "region_mass"},
+        "adapt": {"enabled", "scheme", "promote", "min_eval_labels"},
     },
     # Named assistance arms: which annotator gets which help on which item
     # (potato/assist_holdout.py).
@@ -531,10 +538,12 @@ KNOWN_CONFIG_KEYS = {
                      "trial_duration_ms", "iti_ms", "response", "item_overrides",
                      "disable_back_navigation", "show_response_options", "presentation"},
     # Psychometrics: live IRT (labels with error bars) + adaptive routing.
-    "psychometrics": {"enabled", "schema", "refit_interval", "min_observations",
-                      "min_annotators_per_item", "confidence_threshold",
-                      "cost_per_judgment", "discrimination_flag_threshold",
-                      "include_machine_annotators"},
+    "psychometrics": {**{k: None for k in (
+                          "enabled", "schema", "refit_interval", "min_observations",
+                          "min_annotators_per_item", "confidence_threshold",
+                          "cost_per_judgment", "discrimination_flag_threshold",
+                          "include_machine_annotators")},
+                      "model_prior": {"source", "floor_rate", "min_annotators"}},
     # Multiplayer Rooms: live norming sessions, adjudication huddles, shadowing.
     "rooms": {"enabled", "who_can_create", "persist_votes", "poll_interval_ms",
               "max_members", "schema"},

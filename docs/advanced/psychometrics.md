@@ -121,6 +121,35 @@ Two operational notes:
   freshest when queues are short; very large per-user batches dilute
   adaptivity.
 
+### A calibrated prior
+
+Every item starts at the study-wide class prior. With `model_prior`, each item
+starts at the probabilities of the study's calibrated
+[decision model](../ai-intelligence/decision_assist.md) instead, so a clear
+item can resolve after fewer people and a hard one draws more:
+
+```yaml
+psychometrics:
+  enabled: true
+  schema: sentiment
+  model_prior:
+    source: decision_assist
+    floor_rate: 0.1       # share of items that get no prior and the usual rule
+    min_annotators: 1     # fewest labels an item with an agreeing prior resolves on
+```
+
+No machine label is accepted: people label every item, and the model only
+changes how many. An item resolves with fewer than `min_annotators_per_item`
+labels only when every label so far agrees with the model's top label; one
+disagreement and it needs the usual number. The `floor_rate` items (a hash of
+the item id) never get a prior, which keeps estimates of annotator ability and
+of the model's error rate free of its influence.
+
+The prior is used only once the scheme's calibration passes the
+`decision_assist` [calibration gate](../ai-intelligence/decision_assist.md#the-calibration-gate);
+before that, psychometrics runs as before. Items not yet asked about are asked
+in the background, so the assignment loop never waits on the model.
+
 ## Study designer: power analysis before you spend
 
 Every annotation project guesses at "how many annotators per item?" The

@@ -577,6 +577,23 @@ def all_training_split_ids(config: Dict[str, Any]) -> set:
     return {r["instance_id"] for r in rows}
 
 
+def fitted_split_ids(config: Dict[str, Any],
+                     splits: Tuple[str, ...] = ("train", "val")) -> set:
+    """Instance ids any recorded run used in ``splits`` (fitting and model
+    selection), raising when the ledger cannot be read.
+
+    For comparisons that must not score a model on items it saw: unlike
+    :func:`all_training_split_ids`, an unreadable ledger is an error here,
+    not an empty set that would make every trained item look held out.
+    """
+    marks = ",".join("?" for _ in splits)
+    rows = _db(_task_dir(config)).execute(
+        "SELECT DISTINCT instance_id FROM training_run_items "
+        f"WHERE project = ? AND split IN ({marks})",
+        (_project(config), *splits)).fetchall()
+    return {r["instance_id"] for r in rows}
+
+
 # ----------------------------------------------------------- predictions
 
 def record_predictions(

@@ -3465,7 +3465,12 @@ def _route_surface(path: str):
     return {"/get_ai_suggestion": HINT_SURFACES, "/api/get_ai_suggestion": HINT_SURFACES,
             "/api/ai_assistant": HINT_SURFACES, "/api/chat/send": "chat",
             "/api/critique_annotations": "critique", "/api/prm/prelabel": "pre_annotation",
-            "/api/second_look": "second_look"}.get(path)
+            "/api/second_look": "second_look",
+            "/api/rationale_check": "rationale_check",
+            "/api/where_to_look": "where_to_look",
+            "/api/code_fit_check": "code_fit",
+            "/api/rank_candidates": "candidate_ranking",
+            "/api/trace_locator": "trace_locator"}.get(path)
 
 
 #: Routes that put a model's view of the current item in front of the
@@ -3482,6 +3487,11 @@ ENGINE_BLIND_ROUTES = (
     ("GET", "/api/prm/prelabel"),
     ("POST", "/api/second_look"),
     ("GET", "/api/option_sets"),
+    ("POST", "/api/rationale_check"),
+    ("GET", "/api/where_to_look"),
+    ("POST", "/api/code_fit_check"),
+    ("POST", "/api/rank_candidates"),
+    ("POST", "/api/trace_locator"),
 )
 
 
@@ -3598,6 +3608,229 @@ def second_look_decision():
         return jsonify({"error": "no such second look"}), 404
     get_user_state_manager().save_user_state(user_state)
     return jsonify({"ok": True})
+
+
+@app.route('/api/rationale_check', methods=['POST'])
+def rationale_check_route():
+    """Whether the explanation being typed contradicts the chosen label
+    (decision_assist.rationale_check; potato/ai/rationale_check.py).
+
+    Body: ``{instance_id, text_scheme, label, rationale}``. Answers
+    ``{note: false}`` unless it does; then ``{note: true, message}``.
+    """
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    if current is None:
+        return jsonify({"note": False})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    data = request.get_json(silent=True) or {}
+    if str(data.get("instance_id")) != str(current):
+        return jsonify({"note": False})
+    from potato.ai.decision_assist import get_decision_assist
+    from potato.ai.rationale_check import check
+    try:
+        result = check(config, user_state, username, str(current),
+                       str(data.get("text_scheme") or ""), str(data.get("label") or ""),
+                       str(data.get("rationale") or ""), get_decision_assist(config))
+    except Exception as exc:  # noqa: BLE001 - no note rather than a broken box
+        logger.warning("rationale check failed for %s/%s: %s", username, current, exc)
+        return jsonify({"note": False})
+    if result.get("record"):
+        get_user_state_manager().save_user_state(user_state)
+    if not result.get("note"):
+        logger.debug("rationale check for %s/%s: %s", username, current, result.get("reason"))
+        return jsonify({"note": False})
+    return jsonify({"note": True, "message": result["message"]})
+
+
+@app.route('/api/where_to_look', methods=['GET'])
+def where_to_look_route():
+    """The paragraphs of the current item most likely to hold evidence for
+    ``?scheme=`` (decision_assist.where_to_look; potato/ai/where_to_look.py).
+    ``{marks: [{index, snippet}], paragraphs}``; no marks when off."""
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    if current is None:
+        return jsonify({"marks": []})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    from potato.ai.decision_assist import get_decision_assist
+    from potato.ai.where_to_look import strip
+    try:
+        result = strip(config, user_state, username, str(current),
+                       request.args.get("scheme", ""), get_decision_assist(config))
+    except Exception as exc:  # noqa: BLE001 - no strip rather than a broken page
+        logger.info("where to look for %s/%s failed: %s", username, current, exc)
+        return jsonify({"marks": []})
+    if result.pop("record", False):
+        get_user_state_manager().save_user_state(user_state)
+    return jsonify(result)
+
+
+@app.route('/api/where_to_look/coverage', methods=['POST'])
+def where_to_look_coverage():
+    """How much of the document the annotator scrolled through, kept on the
+    item's where_to_look record (largest value wins)."""
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    user_state = get_user_state(session['username'])
+    data = request.get_json(silent=True) or {}
+    from potato.ai.where_to_look import record_coverage
+    if user_state is None or not record_coverage(user_state, str(data.get("instance_id")),
+                                                 str(data.get("scheme") or ""),
+                                                 data.get("coverage")):
+        return jsonify({"ok": False})
+    get_user_state_manager().save_user_state(user_state)
+    return jsonify({"ok": True})
+
+
+@app.route('/api/code_fit_check', methods=['POST'])
+def code_fit_check_route():
+    """Whether the excerpt just coded fits the code's current definition
+    (decision_assist.code_fit_check; potato/ai/code_fit.py).
+
+    Body: ``{instance_id, code, start, end}``. ``{note: false}``, or
+    ``{note: true, message, code, token}``.
+    """
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    if current is None:
+        return jsonify({"note": False})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    data = request.get_json(silent=True) or {}
+    if str(data.get("instance_id")) != str(current):
+        return jsonify({"note": False})
+    from potato.ai.code_fit import check
+    from potato.ai.decision_assist import get_decision_assist
+    try:
+        result = check(config, user_state, username, str(current), str(data.get("code") or ""),
+                       data.get("start"), data.get("end"), get_decision_assist(config))
+    except Exception as exc:  # noqa: BLE001 - no note rather than a broken page
+        logger.warning("code fit check failed for %s/%s: %s", username, current, exc)
+        return jsonify({"note": False})
+    if result.get("record"):
+        get_user_state_manager().save_user_state(user_state)
+    if not result.get("note"):
+        logger.debug("code fit for %s/%s: %s", username, current, result.get("reason"))
+        return jsonify({"note": False})
+    return jsonify({k: result[k] for k in ("note", "message", "code", "token")})
+
+
+@app.route('/api/code_fit_check/decision', methods=['POST'])
+def code_fit_check_decision():
+    """Keep, Recode or Revise the definition, for a code-fit note shown."""
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    user_state = get_user_state(session['username'])
+    data = request.get_json(silent=True) or {}
+    from potato.ai.code_fit import record_choice
+    try:
+        found = record_choice(user_state, str(data.get("instance_id")), str(data.get("token")),
+                              str(data.get("choice")))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    if not found:
+        return jsonify({"error": "no such note"}), 404
+    get_user_state_manager().save_user_state(user_state)
+    return jsonify({"ok": True})
+
+
+@app.route('/api/rank_candidates', methods=['POST'])
+def rank_candidates_route():
+    """The decision model's order for a list of candidates: antecedents,
+    knowledge-base entries or ontology terms (decision_assist.candidate_ranking;
+    potato/ai/candidate_ranking.py).
+
+    Body: ``{instance_id, kind, anchor, start, end, scheme, candidates: [{id,
+    text, start, end}]}``. ``{order: [ids], chips}``; ``order`` is empty when
+    ranking is off or the lists do not match what the server knows (saved
+    spans, the scheme's ontology).
+    """
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    if current is None:
+        return jsonify({"order": []})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    data = request.get_json(silent=True) or {}
+    if str(data.get("instance_id")) != str(current):
+        return jsonify({"order": []})
+    candidates = data.get("candidates")
+    if not isinstance(candidates, list) or len(candidates) > 500:
+        return jsonify({"error": "candidates must be a list of at most 500"}), 400
+    from potato.ai.candidate_ranking import ranking
+    from potato.ai.decision_assist import get_decision_assist
+    try:
+        result = ranking(config, user_state, username, str(current), str(data.get("kind") or ""),
+                         str(data.get("anchor") or ""), candidates, get_decision_assist(config),
+                         data.get("start"), data.get("end"), str(data.get("scheme") or ""))
+    except Exception as exc:  # noqa: BLE001 - the search order rather than an error
+        logger.info("candidate ranking failed for %s/%s: %s", username, current, exc)
+        return jsonify({"order": []})
+    if result.pop("record", False):
+        get_user_state_manager().save_user_state(user_state)
+    if result.get("reason"):
+        logger.debug("candidate ranking refused for %s/%s: %s", username, current,
+                     result.pop("reason"))
+    return jsonify(result)
+
+
+@app.route('/api/trace_locator', methods=['POST'])
+def trace_locator_route():
+    """Where the first error of the current trace probably is, once the
+    annotator has said the run failed, and the next bisection question
+    (decision_assist.trace_locator; potato/ai/trace_locator.py).
+
+    Body: ``{instance_id, schema, answers: [{step, wrong}]}``.
+    ``{region: [a, b], steps, bisect: {done, range, ask}}``, or
+    ``{region: null}``.
+    """
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    username = session['username']
+    user_state = get_user_state(username)
+    current = user_state.get_current_instance_id() if user_state else None
+    if current is None:
+        return jsonify({"region": None})
+    blind = _engine_blind_refusal(username, current)
+    if blind is not None:
+        return blind
+    data = request.get_json(silent=True) or {}
+    if str(data.get("instance_id")) != str(current):
+        return jsonify({"region": None})
+    answers = data.get("answers")
+    from potato.ai.decision_assist import get_decision_assist
+    from potato.ai.trace_locator import locate
+    try:
+        result = locate(config, user_state, username, str(current), str(data.get("schema") or ""),
+                        get_decision_assist(config), answers if isinstance(answers, list) else [])
+    except Exception as exc:  # noqa: BLE001 - no region rather than an error
+        logger.info("trace locator failed for %s/%s: %s", username, current, exc)
+        return jsonify({"region": None})
+    if result.pop("record", False):
+        get_user_state_manager().save_user_state(user_state)
+    if result.get("region") is None:
+        logger.debug("trace locator for %s/%s: %s", username, current, result.get("reason"))
+        return jsonify({"region": None})
+    return jsonify(result)
 
 
 @app.route('/get_ai_suggestion', methods=['GET'])
@@ -5959,6 +6192,86 @@ def admin_api_decision_assist():
     if isinstance(result, tuple):
         return jsonify(result[0]), result[1]
     return jsonify(result)
+
+
+@app.route("/admin/api/code_fit", methods=["GET", "POST"])
+def admin_api_code_fit():
+    """The code-definition check's calibration: GET its status and the
+    excerpts that fit no definition well; POST fits it again from the
+    study's coded excerpts (potato/ai/code_fit.py). Admin-only."""
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato.ai import code_fit
+    if not code_fit.settings(config)["enabled"]:
+        return jsonify({"enabled": False,
+                        "note": "decision_assist.code_fit_check is off"})
+    if request.method == "GET":
+        return jsonify({"enabled": True, **code_fit.status(config)})
+    from potato.ai.decision_assist import get_decision_assist
+    assist = get_decision_assist(config)
+    if assist is None:
+        return jsonify({"error": "decision_assist is off"}), 400
+    usm = get_user_state_manager()
+    try:
+        result = code_fit.fit(config, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
+                              assist)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"enabled": True, **result})
+
+
+@app.route("/admin/api/trace_locator", methods=["GET", "POST"])
+def admin_api_trace_locator():
+    """The first-error locator's calibration: GET its status; POST fits it
+    from the study's marked first errors (potato/ai/trace_locator.py)."""
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato.ai import trace_locator
+    if not trace_locator.settings(config)["enabled"]:
+        return jsonify({"enabled": False, "note": "decision_assist.trace_locator is off"})
+    if request.method == "GET":
+        return jsonify({"enabled": True, **trace_locator.status(config)})
+    from potato.ai.decision_assist import get_decision_assist
+    assist = get_decision_assist(config)
+    if assist is None:
+        return jsonify({"error": "decision_assist is off"}), 400
+    usm = get_user_state_manager()
+    try:
+        result = trace_locator.fit(config, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
+                                   assist)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"enabled": True, **result})
+
+
+@app.route("/admin/api/decision_assist/promotion", methods=["GET", "POST"])
+def admin_api_decision_promotion():
+    """The study-adapted decision model (decision_assist.adapt;
+    potato/ai/decision_promotion.py). GET compares the current model with the
+    newest laya-finetune run on held-out unassisted answers (it asks both
+    models about up to 600 items); POST promotes it when it is better, or
+    with ``{"force": true}`` whatever the numbers. Admin-only."""
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato.ai import decision_promotion as dp
+    if not dp.settings(config)["enabled"]:
+        return jsonify({"enabled": False, "note": "decision_assist.adapt is off"})
+    usm = get_user_state_manager()
+    states = {u: usm.get_user_state(u) for u in usm.get_user_ids()}
+    pointer = dp.read_pointer(config)
+    try:
+        if request.method == "GET":
+            result = dp.compare(config, states)
+            result.pop("_entry", None)
+            result.pop("_run", None)
+        else:
+            data = request.get_json(silent=True) or {}
+            result = dp.promote(config, states, force=bool(data.get("force")))
+            pointer = dp.read_pointer(config)
+    except Exception as exc:  # noqa: BLE001 - report, keep the current model
+        return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 500
+    return jsonify({"enabled": True, "current": pointer.get("current"),
+                    "rejected": pointer.get("rejected", []), **result})
 
 
 def _reference_monitor_enabled() -> bool:
@@ -13291,6 +13604,26 @@ def configure_routes(flask_app, app_config):
                      methods=["GET"])
     app.add_url_rule("/api/second_look/decision", "second_look_decision", second_look_decision,
                      methods=["POST"])
+    app.add_url_rule("/api/rationale_check", "rationale_check_route", rationale_check_route,
+                     methods=["POST"])
+    app.add_url_rule("/api/where_to_look", "where_to_look_route", where_to_look_route,
+                     methods=["GET"])
+    app.add_url_rule("/api/where_to_look/coverage", "where_to_look_coverage",
+                     where_to_look_coverage, methods=["POST"])
+    app.add_url_rule("/api/code_fit_check", "code_fit_check_route", code_fit_check_route,
+                     methods=["POST"])
+    app.add_url_rule("/api/code_fit_check/decision", "code_fit_check_decision",
+                     code_fit_check_decision, methods=["POST"])
+    app.add_url_rule("/admin/api/code_fit", "admin_api_code_fit", admin_api_code_fit,
+                     methods=["GET", "POST"])
+    app.add_url_rule("/api/rank_candidates", "rank_candidates_route", rank_candidates_route,
+                     methods=["POST"])
+    app.add_url_rule("/api/trace_locator", "trace_locator_route", trace_locator_route,
+                     methods=["POST"])
+    app.add_url_rule("/admin/api/trace_locator", "admin_api_trace_locator",
+                     admin_api_trace_locator, methods=["GET", "POST"])
+    app.add_url_rule("/admin/api/decision_assist/promotion", "admin_api_decision_promotion",
+                     admin_api_decision_promotion, methods=["GET", "POST"])
     app.add_url_rule("/admin/iaa", "admin_iaa", admin_iaa, methods=["GET"])
     app.add_url_rule("/admin/api/iaa_summary", "admin_api_iaa_summary", admin_api_iaa_summary, methods=["GET"])
     app.add_url_rule("/admin/api/alt-test", "admin_api_alt_test", admin_api_alt_test, methods=["GET"])

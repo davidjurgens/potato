@@ -308,3 +308,54 @@ describe('chains come back', () => {
         expect(manager.chains).toHaveLength(0);
     });
 });
+
+describe('a span\'s own buttons', () => {
+    test('clicking the link or delete button inside a mention does not select it', () => {
+        const container = setupPage(CONFIG);
+        const overlay = document.querySelector('[data-annotation-id="mentions_PERSON_0_10"]');
+        overlay.insertAdjacentHTML('beforeend',
+            '<div class="span-controls"><button class="span-link-btn">link</button></div>');
+        const manager = build(container);
+        click(overlay.querySelector('.span-link-btn'));
+        expect(manager.selectedSpanIds).toEqual([]);
+        click(overlay);
+        expect(manager.selectedSpanIds).toEqual(['mentions_PERSON_0_10']);
+    });
+});
+
+describe('candidate ranking chips', () => {
+    afterEach(() => { delete window.potatoRankCandidates; });
+
+    test('the first selected mention numbers the likeliest earlier mentions', async () => {
+        const container = setupPage(CONFIG);
+        document.querySelectorAll('.span-overlay-pure').forEach((el, i) => {
+            el.dataset.start = String([0, 52, 20][i]);
+            el.dataset.end = String([10, 54, 24][i]);
+            el.insertAdjacentHTML('beforeend', '<div class="span-highlight-segment"></div>');
+        });
+        // An earlier mention in the same span schema, so there are two candidates.
+        document.getElementById('span-overlays').insertAdjacentHTML('beforeend',
+            '<div class="span-overlay-pure" data-annotation-id="mentions_ORG_30_34" data-schema="mentions"'
+            + ' data-label="ORG" data-start="30" data-end="34"><div class="span-highlight-segment"></div></div>');
+        const asked = [];
+        window.potatoRankCandidates = jest.fn((kind, anchor, candidates) => {
+            asked.push({kind, ids: candidates.map(c => c.id)});
+            return Promise.resolve(['mentions_ORG_30_34', 'mentions_PERSON_0_10']);
+        });
+        window.potatoRankCandidates.chips = 3;
+        const manager = build(container);
+        click(document.querySelector('[data-annotation-id="mentions_PERSON_52_54"]'));
+        await Promise.resolve(); await Promise.resolve();
+        expect(asked[0].kind).toBe('coreference');
+        // Earlier mentions of this scheme's span schema only.
+        expect(asked[0].ids.sort()).toEqual(['mentions_ORG_30_34', 'mentions_PERSON_0_10']);
+        const chips = [...document.querySelectorAll('.coref-rank-chip')]
+            .map(c => [c.textContent, c.closest('[data-annotation-id]').dataset.annotationId]).sort();
+        expect(chips).toEqual([['1', 'mentions_ORG_30_34'], ['2', 'mentions_PERSON_0_10']]);
+        expect(document.querySelector('.coref-rank-chip').parentElement.className).toBe('span-highlight-segment');
+        // A second selection clears them.
+        click(document.querySelector('[data-annotation-id="mentions_PERSON_0_10"]'));
+        expect(document.querySelectorAll('.coref-rank-chip').length).toBe(0);
+        void manager;
+    });
+});

@@ -55,6 +55,10 @@
     "sha256": "75c624a0f877f90e",
     "version": "6"
   },
+  "candidate-ranking.js": {
+    "sha256": "2f6a2990207a0bd0",
+    "version": "2"
+  },
   "chemistry/chem-toolkits.js": {
     "sha256": "b67b0685dd3687ab",
     "version": "1"
@@ -75,6 +79,10 @@
     "sha256": "2e8aa56f8ab134ea",
     "version": "1"
   },
+  "code-fit.js": {
+    "sha256": "7fd38ae29eefa15c",
+    "version": "2"
+  },
   "codebook.js": {
     "sha256": "9f237a0593ab59da",
     "version": "19"
@@ -92,8 +100,8 @@
     "version": "5"
   },
   "coreference-manager.js": {
-    "sha256": "c87f3163525dfc70",
-    "version": "11"
+    "sha256": "38f35b76b3b3129e",
+    "version": "15"
   },
   "css/agent-chat.css": {
     "sha256": "3bba41a852d6913f",
@@ -116,8 +124,8 @@
     "version": "3"
   },
   "css/coreference.css": {
-    "sha256": "b3704beda0bdee9d",
-    "version": "3"
+    "sha256": "ddfc3f602792045c",
+    "version": "5"
   },
   "css/entity-linking.css": {
     "sha256": "5a6827066378f64d",
@@ -212,8 +220,8 @@
     "version": "3"
   },
   "entity-linking.js": {
-    "sha256": "eedd2b523e32bb54",
-    "version": "4"
+    "sha256": "421024b351094170",
+    "version": "5"
   },
   "episode-timeline.css": {
     "sha256": "7a4f9db2b01a4f68",
@@ -376,8 +384,8 @@
     "version": "1"
   },
   "ontology-picker.js": {
-    "sha256": "3051bc053500f9a3",
-    "version": "1"
+    "sha256": "46b9a54d2e5ce0d4",
+    "version": "4"
   },
   "option-sets.js": {
     "sha256": "c43a1a001fb2133c",
@@ -446,6 +454,10 @@
   "potato-math.js": {
     "sha256": "1d95906e01c0a56c",
     "version": "1"
+  },
+  "rationale-check.js": {
+    "sha256": "fc30899a1264fc14",
+    "version": "2"
   },
   "record-audio.js": {
     "sha256": "c60c17c69717297b",
@@ -569,6 +581,10 @@
   },
   "time-series.css": {
     "sha256": "9388df58cfa8a1ed",
+    "version": "2"
+  },
+  "trace-locator.js": {
+    "sha256": "bc94a40e6b41b0a3",
     "version": "2"
   },
   "track-relations.js": {
@@ -697,6 +713,10 @@
   },
   "web-agent-viewer.js": {
     "sha256": "ff6c36b304093aa5",
+    "version": "2"
+  },
+  "where-to-look.js": {
+    "sha256": "fedd08b7a43fc48e",
     "version": "2"
   }
 }

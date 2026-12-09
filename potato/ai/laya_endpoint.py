@@ -144,7 +144,19 @@ class LayaEndpoint(DecisionModelEndpoint):
             raise
         except Exception as e:
             raise AIEndpointRequestError(f"laya prediction failed: {e}")
-        return [self._calibrated(parse_systemone_answers(r, questions)) for r in results]
+        out = []
+        for state, result in zip(states, results):
+            try:
+                out.append(self._calibrated(parse_systemone_answers(result, questions)))
+            except AIEndpointRequestError as e:
+                if "non-finite" not in str(e):
+                    raise
+                # On MPS, a padded batch can come back NaN for a yes-or-no
+                # head (laya 0.4.7, PyTorch MPS) while the same input alone
+                # is fine: ask again on its own.
+                logger.info("laya batch answer was not finite; asking for that state alone")
+                out.append(self.decide(state, questions))
+        return out
 
     def health_check(self) -> bool:
         """True when the model loads; the first call downloads and builds it."""
