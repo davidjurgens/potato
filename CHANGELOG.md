@@ -4,6 +4,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.16.1] - Region Classifier Storage, Error Messages
+
 ### Changed
 
 - `potato deid` without `--report` prints a summary only. The full report quotes the free

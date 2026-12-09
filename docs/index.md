@@ -285,6 +285,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.1](releasenotes/v2.16.1.md) - Region Classifier Storage, Error Messages
 - [v2.16.0](releasenotes/v2.16.0.md) - Calibrated Model Assistance, Medical Imaging, Agent Experiments
 - [v2.15.0](releasenotes/v2.15.0.md) - Agents in Live Studies, New Annotation Types and Protocols
 - [v2.14.2](releasenotes/v2.14.2.md) - MCP SDK Version Fix
