@@ -646,6 +646,10 @@ class TestLiveAgentAPI:
         stop_data = stop_resp.json()
         assert stop_data["status"] == "stopped"
         assert "trace" in stop_data
+        # Relative to the task dir: an absolute path told any annotator where
+        # admin_api_key.txt is (GHSA-x77j-jrmr-qphv).
+        assert not os.path.isabs(stop_data["trace_path"])
+        assert stop_data["trace_path"].startswith("live_sessions")
 
     def test_start_pause_resume_stop(self, session, flask_server):
         """Exercise the full control flow: start → pause → resume → stop."""

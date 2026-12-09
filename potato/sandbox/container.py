@@ -31,7 +31,44 @@ MOUNT_POINT = "/workspace"
 # manager runs `git init` itself and a fresh history keeps the agent's commits
 # off the real repo, the rest because they are large and reconstructible.
 COPY_IGNORE = (".git", "node_modules", "__pycache__", ".venv", "venv",
-               ".mypy_cache", ".pytest_cache")
+               ".mypy_cache", ".pytest_cache",
+               # Potato's own runtime state, if a working directory ever holds
+               # any: the admin key, databases, MCP tokens, other sessions'
+               # sandboxes and recordings (GHSA-5hhj-jc99-47w9). The real
+               # guard is settings.working_dir_problem, which refuses such a
+               # working directory; this keeps a copy clean regardless.
+               "annotation_output", ".potato", "*.sqlite", "*.sqlite-shm",
+               "*.sqlite-wal", "admin_api_key.txt", ".mcp_state_key",
+               "mcp_tokens.json", "mcp_audit.jsonl", "session_revocations.json",
+               ".potato-sandboxes", "live_sessions", "live_coding_sessions", "recordings")
+
+
+def copy_ignore(base_dir: str):
+    """The ``ignore`` callable for copying ``base_dir`` into a workspace:
+    COPY_IGNORE, plus every symbolic link that resolves outside ``base_dir``.
+
+    The copy follows links (``symlinks=False``: a link to a file inside the
+    project becomes a plain copy), so a link such as ``README ->
+    ../admin_api_key.txt`` would carry the file it points at into the sandbox,
+    past working_dir_problem, which checks only the directory itself.
+    """
+    import os
+    patterns = shutil.ignore_patterns(*COPY_IGNORE)
+    root = os.path.realpath(base_dir)
+
+    def ignore(directory, names):
+        skipped = set(patterns(directory, names))
+        for name in names:
+            path = os.path.join(directory, name)
+            if name in skipped or not os.path.islink(path):
+                continue
+            target = os.path.realpath(path)
+            if target != root and not target.startswith(root.rstrip(os.sep) + os.sep):
+                logger.warning("Not copying %s into the sandbox: it links outside the "
+                               "working directory", os.path.relpath(path, base_dir))
+                skipped.add(name)
+        return skipped
+    return ignore
 
 
 class ContainerBackend(SandboxBackend):
@@ -115,7 +152,7 @@ class ContainerBackend(SandboxBackend):
         try:
             shutil.copytree(
                 self._base_dir, workspace,
-                ignore=shutil.ignore_patterns(*COPY_IGNORE),
+                ignore=copy_ignore(self._base_dir),
                 symlinks=False,
             )
         except OSError as e:

@@ -6,6 +6,16 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Changed (breaking)
 
+- **`live_coding_agent.working_dir` may no longer hold the study's own
+  files.** The server refuses to start when it is the task directory or
+  contains it, overlaps the annotation output, or contains the config file,
+  and the default, `.`, is the task directory. The agent's workspace was a
+  copy of it, so an annotator could replay an edited `Read` of
+  `admin_api_key.txt` or another annotator's `user_state.json` and read it in
+  the trace (GHSA-5hhj-jc99-47w9). Set `working_dir` to the project the agent
+  works on, such as `./workspace`. Workspace copies also leave out Potato's
+  runtime files (the admin key, databases, MCP tokens, other sessions) and
+  symbolic links that point outside `working_dir`.
 - **A study with attention checks or gold items and no
   `ai_support.holdout.fraction` now holds out 10% of (annotator, item) pairs**
   from AI assistance, so that the checks, which are never assisted, are not the
@@ -341,6 +351,10 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **The live agent's and the web agent recorder's stop answers gave the
+  absolute path of the saved trace,** which told any annotator where the task
+  directory and its `admin_api_key.txt` were (GHSA-x77j-jrmr-qphv). The path
+  is now relative to the task directory.
 - **Two studies with the same `annotation_task_name` served each other's
   pages.** This hit a pilot run next to the main study, two conditions run side
   by side, and test fixtures booted in parallel workers. Every server started

@@ -432,8 +432,14 @@ class TestWebAgentAPI:
         assert data["step_count"] == 2
         assert "trace_path" in data
 
-        # Verify the trace file was actually written
+        # Relative to the task dir, so the caller does not learn where the
+        # study's files are (GHSA-x77j-jrmr-qphv).
         trace_path = data["trace_path"]
+        assert not os.path.isabs(trace_path)
+        assert trace_path.startswith("recordings")
+        # Verify the trace file was actually written
+        if not os.path.exists(trace_path):
+            trace_path = os.path.join(self.test_dir, trace_path)
         assert os.path.exists(trace_path), f"Trace file not found at {trace_path}"
 
         with open(trace_path, "r") as f:

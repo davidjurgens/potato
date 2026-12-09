@@ -92,6 +92,8 @@ class TestTerminationHandlerInstallSite:
                 "live_coding_agent": {
                     "sandbox_mode": "trusted",
                     "acknowledge_untrusted_code_execution": True,
+                    # Not the task dir, which boot now refuses (GHSA-5hhj).
+                    "working_dir": "./workspace",
                 },
                 "annotation_schemes": [],
                 "site_dir": ".",

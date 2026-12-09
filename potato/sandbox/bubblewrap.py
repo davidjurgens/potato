@@ -78,7 +78,7 @@ class BubblewrapBackend(SandboxBackend):
         if reason:
             raise SandboxError("Cannot start a bubblewrap sandbox: %s" % reason)
 
-        from .container import COPY_IGNORE
+        from .container import copy_ignore
 
         root = self._settings.resolve_sandbox_root(self._base_dir)
         workspace = os.path.join(root, session_id[:12])
@@ -87,7 +87,7 @@ class BubblewrapBackend(SandboxBackend):
         os.makedirs(root, exist_ok=True)
         try:
             shutil.copytree(self._base_dir, workspace,
-                            ignore=shutil.ignore_patterns(*COPY_IGNORE),
+                            ignore=copy_ignore(self._base_dir),
                             symlinks=False)
         except OSError as e:
             raise SandboxError(

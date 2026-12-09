@@ -37730,6 +37730,18 @@ The agent works on a **copy** of `working_dir`, made per session, so its edits
 never touch the original. Copies live in `.potato-sandboxes` beside
 `working_dir`; set `sandbox_root` to move them.
 
+Annotators can read any file in the workspace: an edited `Read` replayed from
+the session view returns the file in the trace. So `working_dir` must be the
+project the agent works on and nothing of the study's own. The server refuses
+to start when `working_dir` is the task directory or contains it (where
+`admin_api_key.txt`, the project database and the annotators' answers live),
+overlaps the annotation output, or contains the config file. The default,
+`.`, is the task directory, so set `working_dir`, as in `./workspace`. Copies
+also leave out Potato's own files if a project holds any: `admin_api_key.txt`,
+`annotation_output`, `.potato`, SQLite databases, MCP tokens, earlier
+sandboxes and session traces, and any symbolic link that points outside
+`working_dir`.
+
 If Potato itself runs inside a container, do not mount the host Docker socket to
 get container mode. That is equivalent to giving the sandbox host root. Use
 rootless Podman, `bubblewrap`, or `trusted` inside an already-isolated

@@ -379,7 +379,9 @@ def stop_session(session_id):
     return jsonify({
         "status": "stopped",
         "trace": trace,
-        "trace_path": trace_path,
+        # Relative to the task directory: an absolute path told any annotator
+        # where admin_api_key.txt lives (GHSA-x77j-jrmr-qphv).
+        "trace_path": os.path.relpath(trace_path, _task_dir()),
     })
 
 

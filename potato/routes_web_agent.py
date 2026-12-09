@@ -236,6 +236,8 @@ def end_session():
 
     return jsonify({
         'status': 'saved',
-        'trace_path': trace_path,
+        # Relative to the task directory: an absolute path tells the caller
+        # where the study's files are (GHSA-x77j-jrmr-qphv).
+        'trace_path': os.path.relpath(trace_path, task_dir),
         'step_count': len(steps),
     })

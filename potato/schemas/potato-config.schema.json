@@ -6872,7 +6872,7 @@
         },
         "working_dir": {
           "default": ".",
-          "description": "Repository the agent works on. Copied per session into a sandbox workspace rather than used in place, so agent edits never touch it",
+          "description": "Repository the agent works on. Copied per session into a sandbox workspace rather than used in place, so agent edits never touch it. It may not be the task directory or contain it, overlap the annotation output, or contain the config file: the server refuses to start, since an annotator can read any workspace file back through the agent's Read tool. The default, '.', is the task directory, so set it (e.g. ./workspace)",
           "type": "string"
         }
       },

@@ -37,6 +37,45 @@ DEFAULT_IMAGE = "python:3.12-slim"
 SANDBOX_ROOT_NAME = ".potato-sandboxes"
 
 
+def working_dir_problem(working_dir: str, config: dict) -> Optional[str]:
+    """Why ``working_dir`` must not be an agent's workspace, or None.
+
+    The workspace is what the agent's tools read, and an annotator can replay
+    a ``Read`` of any file in it and get the output back in the trace (or, in
+    ``trusted`` mode, the tools work in the directory itself). The task
+    directory holds the generated ``admin_api_key.txt``, the project database
+    and every annotator's ``user_state.json`` (GHSA-5hhj-jc99-47w9), and the
+    config file can hold API keys. So the workspace may not be the task
+    directory or contain it, may not overlap the annotation output, and may
+    not contain the config file.
+    """
+    config = config or {}
+    workspace = os.path.realpath(os.path.abspath(working_dir or "."))
+    task_dir = os.path.realpath(os.path.abspath(config.get("task_dir") or "."))
+
+    def inside(path, folder):
+        return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+    if inside(task_dir, workspace):
+        return (f"live_coding_agent.working_dir ({working_dir}) is the task directory or "
+                f"contains it, so the agent's workspace would hold admin_api_key.txt, the "
+                f"project database and every annotator's answers, which an annotator can "
+                f"read back through the agent's Read tool. Point working_dir at the "
+                f"project the agent should work on, such as ./workspace")
+    output = config.get("output_annotation_dir")
+    if output:
+        output = os.path.realpath(output if os.path.isabs(output)
+                                  else os.path.join(task_dir, output))
+        if inside(workspace, output) or inside(output, workspace):
+            return (f"live_coding_agent.working_dir ({working_dir}) overlaps the annotation "
+                    f"output directory, so the agent could read every annotator's answers")
+    config_file = config.get("__config_file__")
+    if config_file and inside(os.path.realpath(config_file), workspace):
+        return (f"live_coding_agent.working_dir ({working_dir}) contains the task's config "
+                f"file, which can hold API keys")
+    return None
+
+
 class SandboxSettings(object):
     """Resolved sandbox configuration for one task."""
 

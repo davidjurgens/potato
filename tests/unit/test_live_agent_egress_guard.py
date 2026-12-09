@@ -597,3 +597,25 @@ class TestHeadlessBrowser:
 
         ok, content = self._run(go())
         assert ok and "INTERNAL-SECRET" in content
+
+
+class TestStopDoesNotRevealTheTaskDir:
+    """GHSA-x77j-jrmr-qphv: the stop answer gave the absolute path of the
+    trace, which told any annotator where admin_api_key.txt was."""
+
+    def test_trace_path_is_relative_to_the_task_dir(self, live_agent_client):
+        import os
+        from unittest.mock import MagicMock, patch
+
+        from potato.server_utils.config_module import config
+        shots = os.path.join(config["task_dir"], "live_sessions", "s1", "screenshots")
+        os.makedirs(shots)
+        runner = MagicMock(screenshot_dir=shots, _thread=None)
+        runner.get_trace.return_value = {"steps": [{"step_index": 0}]}
+        with patch("potato.routes_live_agent._get_runner", return_value=(runner, None)):
+            r = live_agent_client.post("/api/live_agent/stop/s1")
+        assert r.status_code == 200, r.get_data(as_text=True)
+        path = r.get_json()["trace_path"]
+        assert path == os.path.join("live_sessions", "s1", "trace.json")
+        assert config["task_dir"] not in r.get_data(as_text=True)
+        assert os.path.exists(os.path.join(config["task_dir"], path))

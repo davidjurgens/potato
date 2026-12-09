@@ -143,6 +143,14 @@ class CodingAgentRunner:
         # Create sandbox. Raises SandboxError rather than degrading to a
         # weaker backend: an operator who asked for a container and silently
         # received none is the defect this replaces.
+        # Checked here too, not only at boot: a runner started outside the
+        # server's preflight must not copy the task directory either.
+        from potato.sandbox.base import SandboxError
+        from potato.sandbox.settings import working_dir_problem
+        from potato.server_utils.config_module import config as task_config
+        problem = working_dir_problem(self.config.working_dir, task_config)
+        if problem:
+            raise SandboxError(problem)
         self._sandbox = create_backend(
             os.path.abspath(self.config.working_dir), self.config.sandbox,
         )

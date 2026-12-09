@@ -6128,6 +6128,12 @@ def _preflight_coding_agent_sandbox(config):
 
     settings = SandboxSettings.from_config(config.get("live_coding_agent", {}))
 
+    from potato.sandbox.settings import working_dir_problem
+    problem = working_dir_problem(
+        (config.get("live_coding_agent") or {}).get("working_dir", "."), config)
+    if problem:
+        raise RuntimeError(problem)
+
     reason = preflight(settings)
     if reason:
         raise RuntimeError(
