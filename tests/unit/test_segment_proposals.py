@@ -119,6 +119,9 @@ def test_a_video_with_no_soundtrack_gets_no_proposals_and_is_not_decoded(config)
 
 
 def test_has_audio_reads_the_streams():
+    # Without PyAV has_audio answers True for everything by design (the
+    # decoder reports a missing track); CI installs no PyAV.
+    pytest.importorskip("av")
     silent = "examples/video/video-annotation/data/files/1.mp4"
     voiced = "examples/audio/segment-questions/media/interview1.wav"
     if not (os.path.exists(silent) and os.path.exists(voiced)):
