@@ -83282,14 +83282,7 @@ URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.16.0/
 
 # Release Notes: v2.16.0 — Calibrated Model Assistance, Medical Imaging, Agent Experiments
 
-This release fixes five reported vulnerabilities and the gaps a full route
-audit found after them. Two are rated high: any annotator could write to items
-not assigned to them, and the live coding agent's workspace held the admin
-key. Every study that people other than you can reach should upgrade. Several
-of the fixes change what a study accepts, so read the
-[upgrade notes](#upgrade-notes) first.
-
-It also puts calibrated decision models on the annotation page. A decision
+This release puts calibrated decision models on the annotation page. A decision
 model gives a probability for every option in one pass, and once it is
 calibrated to the study, Potato can act on that probability: ask for a second
 look at an answer the model is sure is wrong, outline the options that hold
@@ -83297,10 +83290,14 @@ the answer 90% of the time, or flag an annotator whose confident disagreements
 are rising. Any of these can be run as an experiment, with assistance arms
 and a hold-out.
 
-Medical imaging gets a larger volume viewer, `potato deid` for de-identified
-copies of DICOM and NIfTI data, MONAI Label and DICOMweb. Agent evaluation
-gets experiments that call the agent, simulated users and tools, red teaming
-and a statistical regression gate.
+Medical imaging gets a larger volume viewer, more volume and clinical signal
+formats, `potato deid` for de-identified copies of DICOM and NIfTI data,
+MONAI Label and DICOMweb. Agent evaluation gets experiments that call the
+agent, simulated users and tools, red teaming and a statistical regression
+gate.
+
+Several changes alter what an existing study accepts, so read the
+[upgrade notes](#upgrade-notes) first.
 
 The full list is in the
 [changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
@@ -83311,7 +83308,7 @@ pip install --upgrade potato-annotation
 
 ## Upgrade notes
 
-Security changes that affect existing studies:
+Changes to what a study accepts:
 
 - **Annotation writes go only to the writer's own items.**
   `/submit_annotation` and `/updateinstance` answer 403 or 404, and store
@@ -83373,39 +83370,6 @@ Other changes that can affect an existing study:
 - **PII redaction masks prompts to a priced model behind a `localhost`
   proxy,** such as LiteLLM in front of OpenAI. It used to treat any
   `localhost` endpoint as local.
-
-## Security
-
-| Advisory | Severity | What it allowed |
-|---|---|---|
-| [GHSA-5hhj-jc99-47w9](https://github.com/davidjurgens/potato/security/advisories/GHSA-5hhj-jc99-47w9) | high | The live coding agent's workspace was a copy of the task directory, so an annotator could have it read `admin_api_key.txt` or another annotator's `user_state.json`. Reported by rix4uni. |
-| [GHSA-x2hq-vr2m-5vx8](https://github.com/davidjurgens/potato/security/advisories/GHSA-x2hq-vr2m-5vx8) | high | `/submit_annotation` wrote to any item, before consent, and counted every resubmission. Reported by premlingayat. |
-| [GHSA-2r5p-57mc-j4r4](https://github.com/davidjurgens/potato/security/advisories/GHSA-2r5p-57mc-j4r4) | medium | The live agent's server-side browser opened `file://`, loopback, private and cloud-metadata URLs and returned screenshots of them, and its stop answer gave the task directory's absolute path. |
-| [GHSA-ch53-jrc5-mf64](https://github.com/davidjurgens/potato/security/advisories/GHSA-ch53-jrc5-mf64) | medium | A role holding only `view_admin_dashboard` could download the full study archive and start about twenty other admin writes, including paid judge, training and calibration runs. Reported by premlingayat. |
-| [GHSA-m7j5-7fr5-v3pr](https://github.com/davidjurgens/potato/security/advisories/GHSA-m7j5-7fr5-v3pr) | medium | Any annotator could read any item's text through `/api/spans/<id>`, `/api/keyword_highlights/<id>`, `/api/calibration`, `/api/critique_annotations` and the microscopy routes. Reported by premlingayat. |
-
-GHSA-x2hq, GHSA-ch53 and GHSA-m7j5 affect every release up to 2.15.0,
-GHSA-2r5p affects 2.4.0 to 2.15.0, and GHSA-5hhj affects 2.15.0.
-
-The three reports from one researcher were the same mistake in three places:
-a route missing a check its neighbours make. So each fix is a single rule
-applied everywhere. An item goes only to a participant who holds it, and
-every admin write names the permission it needs. A test walks the live route
-map as an annotator and as a view-only admin and fails on any route that
-breaks either rule.
-
-A route audit followed, covering cross-user access, missing authentication,
-injection, CSRF and sessions, and business logic. Besides the changes in the
-upgrade notes, it led to these fixes:
-
-- Every media endpoint checks the item (media, proxy, volume, tiles, IIIF,
-  point clouds, trace screenshots and the rest).
-- The save response no longer says which items are attention checks or
-  silent gold, and a forward jump grades the checks it skips.
-- The audio proxy serves only audio and video, and AI image fetches go
-  through the URL guard.
-- Webhook replays are refused.
-- CSV and TSV exports escape formula characters in 26 more writers.
 
 ## AI assistance from calibrated decision models
 
@@ -83483,6 +83447,18 @@ Example: `examples/ai-assisted/decision-assist/`.
   normalised surface Dice, relative volume difference and lesion-wise F1, with
   STAPLE's per-reader sensitivity and specificity. Volume adjudication edits a
   decision in the viewer from a majority, STAPLE or one reader.
+- **More volume formats**: NRRD, MetaImage, Analyze 7.5 and MINC, in the same
+  orientation as NIfTI, and compressed DICOM series (JPEG, JPEG Lossless,
+  JPEG-LS, JPEG 2000, RLE) through GDCM in the `volumes` extra.
+- **DICOM SEG and RTSTRUCT both ways**: a SEG can start an item's masks, and
+  the new `dicom_rtstruct` export writes an RT Structure Set on the source
+  series' own planes. RTSTRUCT import now fills contours by voxel centre (it
+  was off by up to a voxel) and reads coronal and sagittal series.
+- **Clinical signals**: the `time_series` display reads BrainVision, EEGLAB,
+  HL7 annotated ECG and DICOM waveform recordings, with their markers as
+  pre-annotations, and the new `edf_annotations` and `wfdb_atr` exports write
+  intervals and events back in EDF+ and WFDB form. See
+  [Time series](../annotation-types/science/time_series.md).
 - **2D DICOM** images for `image_annotation` (radiographs, mammograms), and
   DICOM whole-slide images in the deep-zoom viewer.
 - **`potato deid`** writes a de-identified copy of DICOM and NIfTI/MGZ files:
@@ -83544,8 +83520,6 @@ Example: `examples/ai-assisted/decision-assist/`.
 - A fast brush stroke on a volume left a row of dots.
 - Keyword highlights in a live session answered 403, and admin keyword
   highlights vanished on any click outside the text.
-- The `http` agent proxy followed redirects, replaying the POST with its
-  headers to whatever host a 307 named.
 - The labeling engine sent prompts to Hugging Face's hosted API unmasked with
   PII redaction on.
 - Finding speech with faster-whisper 1.0 or 1.1 raised TypeError.
