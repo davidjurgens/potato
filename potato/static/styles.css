@@ -3457,6 +3457,33 @@ fieldset[schema] {
   border: 0;
 }
 
+/* "Skip to task": off screen until it has keyboard focus, then over the
+ * navbar's top-left corner. */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10000;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--card);
+  outline-offset: 2px;
+}
+/* The skip link focuses the task card; a ring around the whole card reads
+ * as an error state, so mark it with a thin inset line instead. */
+#task_layout:focus { outline: none; }
+#task_layout:focus-visible { box-shadow: inset 0 0 0 2px var(--ring, var(--primary)); }
+
 /* Pairwise display styles */
 .display-type-pairwise .pairwise-display-content {
   /* PairwiseDisplay subtracts each cell's share of this gap from its width, so

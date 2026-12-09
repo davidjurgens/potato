@@ -32,6 +32,7 @@ beforeAll(() => {
     const src = fs.readFileSync(SOURCE, 'utf8');
     new Function('navigateToPrevious', 'navigateToNext',
         `${extractFunction(src, 'isEditableElement')}
+         ${extractFunction(src, 'keepsArrowKeys')}
          ${extractFunction(src, 'installArrowNavigation')}
          installArrowNavigation();`)(() => moves.push('prev'), () => moves.push('next'));
 });
@@ -46,7 +47,10 @@ beforeEach(() => {
     delete window.potatoTrial;
     document.addEventListener('keydown', viewer);
     document.body.innerHTML = '<select id="sel"><option>a</option><option>b</option></select>'
-        + '<div id="thumb" role="slider" tabindex="0"></div>';
+        + '<div id="thumb" role="slider" tabindex="0"></div>'
+        + '<input type="radio" name="g" id="r1"><input type="radio" name="g" id="r2">'
+        + '<div role="radiogroup"><span id="aria" role="radio" tabindex="0">x</span></div>'
+        + '<input type="checkbox" id="cb">';
     document.body.focus();
 });
 
@@ -86,4 +90,56 @@ test('a running timed trial keeps the arrows', () => {
     window.potatoTrial = { ownsKeys: true };
     press('ArrowRight');
     expect(moves).toEqual([]);
+});
+
+// A keyboard user's arrows on a radio move the choice (WAI-ARIA radio group);
+// a mouse user who clicked a label and presses Right still goes to the next item.
+function focusByKeyboard(el) {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    el.focus();
+}
+function focusByClick(el) {
+    el.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    el.focus();
+}
+
+test('an arrow on a radio reached by keyboard moves the choice, not the item', () => {
+    focusByKeyboard(document.getElementById('r1'));
+    press('ArrowRight');
+    press('ArrowLeft');
+    expect(moves).toEqual([]);
+});
+
+test('an arrow inside an ARIA radio group reached by keyboard stays there', () => {
+    focusByKeyboard(document.getElementById('aria'));
+    press('ArrowRight');
+    expect(moves).toEqual([]);
+});
+
+test('an arrow on a radio focused by a click still changes the item', () => {
+    focusByClick(document.getElementById('r1'));
+    press('ArrowRight');
+    expect(moves).toEqual(['next']);
+});
+
+test('arrows from the keyboard reach the radio after a click elsewhere', () => {
+    focusByClick(document.getElementById('cb'));
+    focusByKeyboard(document.getElementById('r2'));
+    press('ArrowLeft');
+    expect(moves).toEqual([]);
+});
+
+test('a click on the radio that already has keyboard focus hands the arrows back', () => {
+    const r1 = document.getElementById('r1');
+    focusByKeyboard(r1);
+    r1.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    r1.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    press('ArrowRight');
+    expect(moves).toEqual(['next']);
+});
+
+test('an arrow on a checkbox changes the item', () => {
+    focusByKeyboard(document.getElementById('cb'));
+    press('ArrowRight');
+    expect(moves).toEqual(['next']);
 });

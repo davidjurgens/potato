@@ -871,6 +871,16 @@ whose `key_value` is a viewer key gets the same warning. Spectrogram, volume
 and microscopy annotation and the listening and triad tests are not affected:
 they take keys only while focus is inside them.
 
+The left and right arrow keys move to the previous and next item, except where
+something on the page uses them: a text field, a drop-down list, a slider, a
+video or audio player, and a radio button or tab reached with Tab, where they
+move the choice. After a click on a radio button's label, they change the item.
+
+The first Tab on an annotation page focuses a "Skip to task" link. Enter on it
+moves focus past the navigation bar to the task. Once an annotator closes the
+instructions banner (`annotation_instructions`), it stays closed on later items
+until they close the browser tab or the instructions change.
+
 ## AI Support
 
 With `ai_support` on, an LLM suggests labels and highlights keywords in the text while the annotator works. The annotator still makes the call.

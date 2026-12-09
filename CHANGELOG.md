@@ -468,6 +468,16 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- The left and right arrows on a radio button reached with Tab changed the
+  item instead of moving the choice. On a radio, radio group, tab list or
+  slider that has keyboard focus they now move the choice, as in any radio
+  group. After a click on a label they still change the item.
+- The instructions banner opened again on every item. Once an annotator closes
+  it, it stays closed for the rest of that browser tab, until the instructions
+  text changes.
+- The annotation page had no skip link (WCAG 2.4.1). The first Tab now reaches
+  "Skip to task", and Enter on it moves focus past the navigation bar to the
+  task.
 - Finding speech with faster-whisper 1.0 or 1.1 (which `[transcribe]` allows)
   raised TypeError: those versions call the VAD threshold `onset`.
 

@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=49">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=50">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=5">
@@ -312,6 +312,12 @@
 </head>
 
 <body{% if trial_timing_client_config %} class="potato-trial potato-trial-pending"{% endif %}>
+    {# First stop for the Tab key, so keyboard and screen-reader users need
+       not pass the navbar on every item (WCAG 2.4.1). Focus moves without
+       touching the URL: a #fragment would survive the page reloads that
+       change the item. #}
+    <a href="#task_layout" class="skip-link" id="skip-to-task"
+       onclick="var t=document.getElementById('task_layout'); if (t) { event.preventDefault(); t.focus(); t.scrollIntoView({block: 'start'}); }">Skip to task</a>
     <!-- Header navigation bar -->
     <nav class="potato-navbar" role="navigation">
         <div class="navbar-inner">
@@ -488,7 +494,7 @@
 
     <div class="container-fluid">
         <!-- Main annotation area -->
-        <div id="task_layout" class="shadcn-card mb-2 {% if has_image_annotation or has_video_annotation or has_audio_annotation %}media-annotation{% else %}text-annotation{% endif %}">
+        <div id="task_layout" role="main" tabindex="-1" class="shadcn-card mb-2 {% if has_image_annotation or has_video_annotation or has_audio_annotation %}media-annotation{% else %}text-annotation{% endif %}">
             <div class="shadcn-card-content">
                 <!-- Loading state -->
                 <div id="loading-state" class="text-center py-5">
@@ -530,12 +536,33 @@
                     </p>
                     {% endif %}
                     {% if annotation_instructions | default('') %}
-                    <details class="annotation-instructions-banner" open>
+                    <details class="annotation-instructions-banner" id="annotation-instructions-banner" open>
                         <summary>{{ ui_lang.instructions_heading|default('Instructions') }}</summary>
                         <div class="annotation-instructions-content">
                             {{ annotation_instructions | safe }}
                         </div>
                     </details>
+                    {# Each item is a new page, so a closed banner is remembered
+                       for this tab, keyed by the instructions' text: edited
+                       instructions open again. Runs before first paint. #}
+                    <script>
+                    (function () {
+                        var banner = document.getElementById('annotation-instructions-banner');
+                        var text = banner.querySelector('.annotation-instructions-content').textContent;
+                        var h = 5381;
+                        for (var i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+                        var key = 'potato.instructionsClosed.' + h.toString(36);
+                        try {
+                            if (sessionStorage.getItem(key) === '1') banner.open = false;
+                        } catch (e) { /* storage blocked: the banner opens, as before */ }
+                        banner.addEventListener('toggle', function () {
+                            try {
+                                if (banner.open) sessionStorage.removeItem(key);
+                                else sessionStorage.setItem(key, '1');
+                            } catch (e) { /* storage blocked */ }
+                        });
+                    })();
+                    </script>
                     {% endif %}
                     <!-- Instance display area. `instance-area` collapses (styles.css)
                          when everything in it is hidden -- image annotation, a
@@ -918,7 +945,7 @@
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=7"></script>
     {% endif %}
-    <script src="{{ url_for('static', filename='annotation.js') }}?v=69"></script>
+    <script src="{{ url_for('static', filename='annotation.js') }}?v=70"></script>
     {% if trial_timing_client_config %}
     <!-- Timed trials: fixation, stimulus duration, deadline, key-to-label RT.
          After annotation.js, whose navigation and save it drives. -->

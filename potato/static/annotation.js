@@ -822,8 +822,26 @@ function setupEventListeners() {
  * so it runs after every handler on the page: a viewer that uses the arrows
  * (video and audio seek, a range-slider thumb, rollout nudges) calls
  * preventDefault and keeps them.
+ *
+ * A radio, or a radio group, tab list or slider, that was reached with the
+ * keyboard keeps the arrows too: they move the choice, as in any radio group.
+ * A radio focused by a click does not, so clicking a label and pressing Right
+ * still goes to the next item.
  */
 function installArrowNavigation() {
+    let lastInput = 'keyboard';
+    let clickedFocus = null;
+    window.addEventListener('pointerdown', function () { lastInput = 'pointer'; }, true);
+    window.addEventListener('keydown', function () { lastInput = 'keyboard'; }, true);
+    document.addEventListener('focusin', function (e) {
+        clickedFocus = lastInput === 'pointer' ? e.target : null;
+    });
+    // A click on the control that already has focus (tabbed to, then clicked)
+    // fires no focusin.
+    window.addEventListener('click', function () {
+        if (lastInput === 'pointer') clickedFocus = document.activeElement;
+    }, true);
+
     window.addEventListener('keydown', function (e) {
         // A running timed trial owns the keyboard (trial-timing.js).
         if (window.potatoTrial && window.potatoTrial.ownsKeys) {
@@ -834,6 +852,9 @@ function installArrowNavigation() {
         }
         // Arrows in a text field or a <select> move the caret or the option.
         if (isEditableElement(e.target)) {
+            return;
+        }
+        if (e.target !== clickedFocus && keepsArrowKeys(e.target)) {
             return;
         }
 
@@ -848,6 +869,19 @@ function installArrowNavigation() {
                 break;
         }
     });
+}
+
+/**
+ * True for a widget whose arrows move a choice: a native radio, or anything
+ * inside a radio group, tab list or slider.
+ */
+function keepsArrowKeys(el) {
+    if (!el || !el.tagName) return false;
+    if (el.tagName === 'INPUT' && (el.getAttribute('type') || '').toLowerCase() === 'radio') {
+        return true;
+    }
+    return !!(el.closest && el.closest(
+        '[role="radio"], [role="radiogroup"], [role="tab"], [role="tablist"], [role="slider"]'));
 }
 
 /**
