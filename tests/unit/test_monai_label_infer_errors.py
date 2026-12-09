@@ -7,6 +7,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+pytest.importorskip("nibabel")   # infer() reads the answer with nibabel
+
 from potato.media import monai_label
 
 CONFIG = {"monai_label": {"servers": {"local": {"url": "http://monai.test"}}}}
