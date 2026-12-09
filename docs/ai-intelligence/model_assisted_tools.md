@@ -7,9 +7,9 @@ Four tools that use small models trained or run on the study's own server, along
 | [Informative pairs](#informative-pairs) | `active_pairs` | Ranking a pool with a pairwise scheme | Bradley-Terry fit, with the decision model as an optional prior |
 | [Region label suggestions](#region-label-suggestions) | `region_labels` | Image annotation | A CLIP classifier fitted on the study's labelled regions |
 | [Span boundary snapping](#span-boundary-snapping) | `span_snapping` | Span annotation | The scheme's newest `hf-token-classification` run |
-| [Segment proposals](#segment-proposals) | `segment_proposals` | Audio segments | Voice-activity detection or speaker diarization |
+| [Segment proposals](#segment-proposals) | `segment_proposals` | Audio and video segments | Voice-activity detection or speaker diarization |
 
-Each records what it showed on the item's AI usage record, and each surface (`region_label`, `span_snapping`, `segment_proposals`) can be included in or left out of an [assistance arm](assistance_arms.md).
+Each records what it showed on the item's AI usage record, and each surface (`region_label`, `span_snapping`, `segment_proposals`, `segment_label_sets`) can be included in or left out of an [assistance arm](assistance_arms.md).
 
 ## Informative pairs
 
@@ -70,17 +70,38 @@ The boundaries come from the newest successful `hf-token-classification` [traini
 
 ## Segment proposals
 
-Instead of finding every stretch of speech by ear, the annotator sees grey "proposed" segments where speech was found. Clicking one on the waveform, or **Add** in the list below it, makes it a real segment with the selected label, to adjust as usual; **Add all** accepts the rest. Proposals are never saved as they are, and proposals overlapping a segment already drawn are not offered.
+Instead of finding every stretch of speech by ear, the annotator sees grey "proposed" segments where speech was found. Clicking one on the timeline, or **Add** in the list below it, makes it a real segment with the selected label, to adjust as usual; **Add all** accepts the rest. Proposals are never saved as they are, and proposals overlapping a segment already drawn are not offered.
 
 ```yaml
 segment_proposals:
   enabled: true
-  schemes: [utterances]     # audio_annotation schemes
+  schemes: [utterances]     # audio_annotation or video_annotation schemes
   source: vad               # vad (Silero) or diarization (sherpa-onnx, with speakers)
   min_seconds: 0.4
 ```
 
-They come from the same offline models `potato transcripts` uses (`pip install "potato-annotation[transcribe]"`), run on this server on the item's media file under the task directory; a remote URL gets no proposals. Each file is processed once and cached under `<task_dir>/.potato/segment_proposals`. Only the audio player shows them so far, not the video player, and labelling each proposed segment with a set of likely labels from its transcript is not built yet.
+They come from the same offline models `potato transcripts` uses (`pip install "potato-annotation[transcribe]"`), run on this server on the item's media file under the task directory; a remote URL gets no proposals, and neither does a video with no soundtrack. Each file is processed once and cached under `<task_dir>/.potato/segment_proposals`. The audio and video players both show them on their timeline.
+
+### Likely labels for proposed segments
+
+A proposal says where; `label_sets` also suggests what. Each media file is transcribed once with a local Whisper model, the [decision model](decision_assist.md) answers a choice over the scheme's labels with a segment's words as its input, and a split conformal threshold fitted on the study's own labelled segments turns that into a set of labels that holds the annotator's label `coverage` of the time:
+
+```yaml
+segment_proposals:
+  enabled: true
+  schemes: [utterances]
+  label_sets:
+    enabled: true
+    coverage: 0.9
+    min_labels: 30
+    asr_model: base
+```
+
+The list then shows "likely: host" beside a proposal, with an **Add as host** button for each label in the set, beside the plain **Add**. Nothing is labelled without a click, and a set that would be every label, or a segment with no words, gets no suggestion.
+
+A file is transcribed in the background the first time a page asks for its proposals, so no annotator waits on Whisper; its proposals come without likely labels until the transcript is ready, and a file that could not be transcribed is recorded with the error and not retried (changing `asr_model` or `language` starts over). An admin fits the threshold with `POST /admin/api/segment_label_sets` once annotators have labelled segments, transcribing any file not yet done; sets stay off until `min_labels` segments with words went into the fit, and `GET` reports the threshold, the fit's size, its coverage on those segments and the mean set size. The guarantee is about matching the study's annotators on segments like the fitted ones, and only for labels a segment's words can tell apart: whether a stretch is speech or music is a question about sound, which a transcript cannot answer. The words go to the decision model, so it must run on this server.
+
+Likely labels are their own assistance surface, `segment_label_sets`, separate from `segment_proposals`, so an [assistance-arms](assistance_arms.md) study can compare proposals with and without them. The first time an item's proposals carry likely labels, the item gets a `segment_label_sets` record with the sets shown.
 
 ## Related
 

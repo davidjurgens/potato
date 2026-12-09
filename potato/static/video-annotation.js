@@ -1298,6 +1298,9 @@ class VideoAnnotationManager {
         // The speech lane's bands are drawn as Peaks segments, but they are
         // the item's data, not an annotation: nothing to select or delete.
         if (String(event.segment.id).startsWith('speech_')) return;
+        // A proposed segment (segment-proposals.js) is not an annotation
+        // either; that script turns a click on it into one.
+        if (String(event.segment.id).startsWith('proposed_')) return;
         this._selectAnnotation(event.segment.id);
     }
 

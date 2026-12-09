@@ -4988,7 +4988,7 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="integer", default=40, category=AI,
     ),
     "assist_experiment.adaptive": _D(
-        'Learn per annotator whether a surface helps, from the randomized exploration share of pairs, and give or withhold it on the other pairs. Keys: enabled, surfaces, explore (0.3), min_answers (20), margin (0.05), refit_seconds (60)',
+        'Learn per annotator whether a surface helps, from the randomized exploration share of pairs, and give or withhold it on the other pairs. Keys: enabled, surfaces, explore (0.3), min_answers (20), margin (0.05), refit_seconds (60), per_class',
         type="object", category=AI,
     ),
     "assist_experiment.adaptive.enabled": _D(
@@ -5010,6 +5010,26 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "assist_experiment.adaptive.margin": _D(
         'Difference in reference-match rate needed to give or withhold the surface',
         type="number", default=0.05, category=AI,
+    ),
+    "assist_experiment.adaptive.per_class": _D(
+        'Learn and decide per label class as well: answers are filed under the item\'s reference label, and a pair is decided on the class the decision model predicts. Keys: enabled, scheme, min_answers (10), confident (0)',
+        type="object", category=AI,
+    ),
+    "assist_experiment.adaptive.per_class.enabled": _D(
+        'Turn per-class decisions on (needs decision_assist)',
+        type="boolean", default=False, category=AI,
+    ),
+    "assist_experiment.adaptive.per_class.scheme": _D(
+        'The radio, select, likert or triage scheme whose labels are the classes',
+        type="string", category=AI,
+    ),
+    "assist_experiment.adaptive.per_class.min_answers": _D(
+        'Exploration answers a class needs with the surface on and off before its own estimate is used',
+        type="integer", default=10, category=AI,
+    ),
+    "assist_experiment.adaptive.per_class.confident": _D(
+        'Lowest decision-model probability at which its predicted class is used; below it the overall estimate decides',
+        type="number", default=0.0, category=AI,
     ),
     "assist_experiment.adaptive.refit_seconds": _D(
         'Seconds between refits of the per-annotator estimates',
@@ -5104,15 +5124,39 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="integer", default=2, category=AI,
     ),
     "segment_proposals": _D(
-        'Ghost segments where voice-activity detection or diarization found speech, for audio_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4)',
+        'Ghost segments where voice-activity detection or diarization found speech, for audio_annotation and video_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4), label_sets',
         type="object", category=AI,
+    ),
+    "segment_proposals.label_sets": _D(
+        'For each proposed segment, a conformal set of likely labels from its words: a local Whisper transcript scored by the decision model, with a threshold fitted on the study\'s labelled segments (POST /admin/api/segment_label_sets). Offered as Add-as buttons, never applied. Keys: enabled, coverage (0.9), min_labels (30), asr_model (base), language',
+        type="object", category=AI,
+    ),
+    "segment_proposals.label_sets.enabled": _D(
+        'Turn label sets on (needs a local decision_assist model)',
+        type="boolean", default=False, category=AI,
+    ),
+    "segment_proposals.label_sets.coverage": _D(
+        'How often the set should hold the annotator\'s label',
+        type="number", default=0.9, category=AI,
+    ),
+    "segment_proposals.label_sets.min_labels": _D(
+        'Labelled segments with words the fit must use before sets are shown',
+        type="integer", default=30, category=AI,
+    ),
+    "segment_proposals.label_sets.asr_model": _D(
+        'Whisper model for the transcript (a size name or a CTranslate2 directory)',
+        type="string", default="base", category=AI,
+    ),
+    "segment_proposals.label_sets.language": _D(
+        'Language code for the transcript; detected when unset',
+        type="string", category=AI,
     ),
     "segment_proposals.enabled": _D(
         'Turn segment proposals on',
         type="boolean", default=False, category=AI,
     ),
     "segment_proposals.schemes": _D(
-        'audio_annotation schemes',
+        'audio_annotation or video_annotation schemes',
         type="array", category=AI,
     ),
     "segment_proposals.source": _D(

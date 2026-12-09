@@ -2712,6 +2712,50 @@
         ]
       }
     },
+    "/admin/api/segment_label_sets": {
+      "get": {
+        "operationId": "get_admin_api_segment_label_sets",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Label sets for proposed segments (segment_proposals.label_sets;",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      },
+      "post": {
+        "operationId": "post_admin_api_segment_label_sets",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Label sets for proposed segments (segment_proposals.label_sets;",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
     "/admin/api/snapshots": {
       "get": {
         "operationId": "get_admin_api_snapshots",
@@ -7982,7 +8026,7 @@
             "description": "Authentication required"
           }
         },
-        "summary": "A label for the region just drawn, when the study's region classifier",
+        "summary": "A label for a shape the annotator has drawn and saved, when the study's",
         "tags": [
           "core"
         ],

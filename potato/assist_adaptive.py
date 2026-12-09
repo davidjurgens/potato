@@ -34,8 +34,14 @@ surface when the posterior mean with it on is at least ``margin`` above the
 mean with it off, and does not get it when it is ``margin`` below; in between,
 or before enough answers, the pair keeps its arm. A pair's decision is made
 once, the first time it is asked, and kept, so help does not appear or vanish
-while someone is on an item. Learning per label class as well, as the plan
-proposed, is not built: it needs many more answers per annotator.
+while someone is on an item.
+
+**Per class** (``per_class: {enabled, scheme, min_answers: 10}``): a surface
+can help an annotator on one label and mislead them on another. Answers are
+also filed under the item's reference label, and a pair is decided on the
+class the decision model predicts for the item, since its true class is not
+known before the answer. A class with fewer than ``per_class.min_answers``
+answers on either side falls back to the annotator's overall estimate.
 
 This is research-grade: it needs a lot of arm data, and an admin should read
 ``GET /admin/api/assist_adaptive`` before trusting it.
@@ -54,7 +60,8 @@ from typing import Any, Dict, List, Optional, Tuple
 logger = logging.getLogger(__name__)
 
 DEFAULTS = {"enabled": False, "surfaces": [], "explore": 0.3, "min_answers": 20,
-            "margin": 0.05, "refit_seconds": 60}
+            "margin": 0.05, "refit_seconds": 60, "per_class": None}
+PER_CLASS_DEFAULTS = {"enabled": False, "scheme": None, "min_answers": 10, "confident": 0.0}
 STATE_FILE = "assist_adaptive.json"
 
 _lock = threading.Lock()
@@ -83,11 +90,62 @@ def validate(config: Dict[str, Any]) -> None:
     if isinstance(n, bool) or not isinstance(n, int) or n < 1:
         raise ValueError("assist_experiment.adaptive.min_answers must be a whole number of "
                          "at least 1")
+    per_class = raw.get("per_class")
+    if per_class is not None:
+        if not isinstance(per_class, dict):
+            raise ValueError("assist_experiment.adaptive.per_class must be a mapping")
+        if per_class.get("enabled"):
+            scheme = next((x for x in config.get("annotation_schemes") or []
+                           if isinstance(x, dict) and x.get("name") == per_class.get("scheme")),
+                          None)
+            if scheme is None or scheme.get("annotation_type") not in ("radio", "select",
+                                                                        "likert", "triage"):
+                raise ValueError("assist_experiment.adaptive.per_class.scheme must name a radio, "
+                                 "select, likert or triage scheme")
+            if not ((config.get("decision_assist") or {}).get("enabled")):
+                raise ValueError("assist_experiment.adaptive.per_class needs decision_assist: the "
+                                 "item's class is not known before the answer, so the decision "
+                                 "model's predicted label stands in for it")
+        n = per_class.get("min_answers", PER_CLASS_DEFAULTS["min_answers"])
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            raise ValueError("assist_experiment.adaptive.per_class.min_answers must be a whole "
+                             "number of at least 1")
     surfaces = raw.get("surfaces", [])
     from potato.ai.exposure import SURFACES
     if not isinstance(surfaces, list) or set(surfaces) - set(SURFACES):
         raise ValueError(f"assist_experiment.adaptive.surfaces must list surfaces from "
                          f"{', '.join(SURFACES)}")
+
+
+def per_class_settings(config: Dict[str, Any]) -> Dict[str, Any]:
+    raw = settings(config).get("per_class") or {}
+    return {**PER_CLASS_DEFAULTS, **(raw if isinstance(raw, dict) else {})}
+
+
+def predicted_class(config: Dict[str, Any], instance_id: str) -> Optional[str]:
+    """The decision model's top label for the item in the per-class scheme,
+    standing in for the class it will turn out to have; None without a usable
+    answer. Never waits: only a cached answer is used, and a missing one is
+    asked for in the background, so a later call can use it."""
+    pc = per_class_settings(config)
+    if not pc["enabled"] or not pc["scheme"]:
+        return None
+    from potato.ai.decision_assist import answer_distribution, get_decision_assist
+    try:
+        assist = get_decision_assist(config)
+        if assist is None:
+            return None
+        answers = assist.cached(str(instance_id), pc["scheme"])
+        if not answers:
+            assist.prefetch(str(instance_id), [pc["scheme"]])
+            return None
+        dist = answer_distribution(answers, assist.scheme(pc["scheme"]) or {})
+    except Exception:  # noqa: BLE001 - fall back to the annotator-level policy
+        return None
+    if not dist:
+        return None
+    label = max(dist, key=dist.get)
+    return label if dist[label] >= float(pc["confident"]) else None
 
 
 def exploring(config: Dict[str, Any], user_id: str, instance_id: str) -> bool:
@@ -111,6 +169,8 @@ def learn(config: Dict[str, Any], user_states: Dict[str, Any]) -> Dict[str, Dict
     from potato.assist_holdout import NONE_ARM, assigned_arm, is_quality_control_item, \
         surface_on_by_arm
     s = settings(config)
+    pc = per_class_settings(config)
+    per_class_scheme = pc["scheme"] if pc["enabled"] else None
     out: Dict[str, Dict[str, Any]] = defaultdict(dict)
     schemes = [x for x in config.get("annotation_schemes") or []
                if isinstance(x, dict) and x.get("annotation_type") in ("radio", "select",
@@ -147,9 +207,18 @@ def learn(config: Dict[str, Any], user_states: Dict[str, Any]) -> Dict[str, Dict
                 continue
             for surface in s["surfaces"]:
                 side = "on" if surface_on_by_arm(config, user_id, iid, surface) else "off"
-                cell = out[user_id].setdefault(surface, {"on": [0, 0], "off": [0, 0]})
-                cell[side][0] += int(answer == reference[iid])
+                cell = out[user_id].setdefault(surface, {"on": [0, 0], "off": [0, 0],
+                                                         "classes": {}})
+                hit = int(answer == reference[iid])
+                cell[side][0] += hit
                 cell[side][1] += 1
+                # Per class, the class being the item's reference label: the
+                # answer the unassisted annotators gave.
+                if scheme["name"] == per_class_scheme:
+                    by_class = cell["classes"].setdefault(reference[iid],
+                                                          {"on": [0, 0], "off": [0, 0]})
+                    by_class[side][0] += hit
+                    by_class[side][1] += 1
     return dict(out)
 
 
@@ -206,6 +275,20 @@ def _refresh(config: Dict[str, Any]) -> None:
     _state["fitted_at"] = time.time()
 
 
+#: Surfaces shown only after the annotator's answer. A per-class decision
+#: about a surface shown before the answer would tell the annotator the
+#: model's predicted class (whether help appeared), so per_class applies to
+#: these alone; other surfaces use the annotator's overall estimate.
+AFTER_ANSWER_SURFACES = ("second_look", "rationale_check", "code_fit", "region_label")
+
+
+def _class_ready(cell: Dict[str, Any], minimum: int) -> bool:
+    """Whether any class of this annotator's cell has enough answers on both
+    sides for its own estimate."""
+    return any(c["on"][1] >= minimum and c["off"][1] >= minimum
+               for c in (cell.get("classes") or {}).values())
+
+
 def decide(config: Dict[str, Any], user_id: Optional[str], instance_id: Optional[str],
            surface: str) -> Optional[bool]:
     """The adaptive decision for a pair and surface, or None to use the arm.
@@ -217,22 +300,53 @@ def decide(config: Dict[str, Any], user_id: Optional[str], instance_id: Optional
     if exploring(config, user_id, instance_id):
         return None
     key = f"{user_id}\t{instance_id}\t{surface}"
+    pc = per_class_settings(config)
     with _lock:
         _load(config)
         if key in _state["decisions"]:
             return _state["decisions"][key]
         _refresh(config)
         cell = (_state["posteriors"].get(str(user_id)) or {}).get(surface) or {}
-        choice = policy(cell, int(s["min_answers"]), float(s["margin"]))
+        wants_class = (pc["enabled"] and surface in AFTER_ANSWER_SURFACES
+                       and _class_ready(cell, int(pc["min_answers"])))
+    # The model's predicted class is looked up outside the lock, and only
+    # when some class could use it.
+    label = predicted_class(config, instance_id) if wants_class else None
+    with _lock:
+        if key in _state["decisions"]:
+            return _state["decisions"][key]
+        choice = None
+        class_cell = (cell.get("classes") or {}).get(label) if label is not None else None
+        if class_cell:
+            choice = policy(class_cell, int(pc["min_answers"]), float(s["margin"]))
+        if choice is None:
+            choice = policy(cell, int(s["min_answers"]), float(s["margin"]))
         if choice is None:
             return None
+        if wants_class and label is None:
+            # The prediction is still being fetched: answer with the overall
+            # estimate this time, but do not keep it, so a later call can
+            # decide on the class once the prediction is in.
+            return choice
         _state["decisions"][key] = choice
         _save(config)
         return choice
 
 
+def adapted_key_stored(config: Dict[str, Any], user_id: str, instance_id: str,
+                       surface: str) -> bool:
+    """Whether a decision for the pair and surface has been kept."""
+    with _lock:
+        _load(config)
+        return f"{user_id}\t{instance_id}\t{surface}" in _state["decisions"]
+
+
+NAMES = {True: "give", False: "withhold", None: "keep arm"}
+
+
 def report(config: Dict[str, Any], user_states: Dict[str, Any]) -> Dict[str, Any]:
     s = settings(config)
+    pc = per_class_settings(config)
     learned = learn(config, user_states)
     rows = []
     for user_id, surfaces in sorted(learned.items()):
@@ -241,8 +355,14 @@ def report(config: Dict[str, Any], user_states: Dict[str, Any]) -> Dict[str, Any
             rows.append({"annotator": user_id, "surface": surface,
                          "on": {"answers": n_on, "match_reference": round(posterior_mean(c_on, n_on), 4)},
                          "off": {"answers": n_off, "match_reference": round(posterior_mean(c_off, n_off), 4)},
-                         "policy": {True: "give", False: "withhold", None: "keep arm"}[
-                             policy(cell, int(s["min_answers"]), float(s["margin"]))]})
+                         "policy": NAMES[policy(cell, int(s["min_answers"]), float(s["margin"]))],
+                         "classes": {
+                             label: {"on_answers": c["on"][1], "off_answers": c["off"][1],
+                                     "on": round(posterior_mean(*c["on"]), 4),
+                                     "off": round(posterior_mean(*c["off"]), 4),
+                                     "policy": NAMES[policy(c, int(pc["min_answers"]),
+                                                            float(s["margin"]))]}
+                             for label, c in sorted((cell.get("classes") or {}).items())}})
     with _lock:
         _load(config)
         decided = Counter(("give" if v else "withhold") for v in _state["decisions"].values())

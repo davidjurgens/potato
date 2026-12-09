@@ -36,8 +36,8 @@
     "version": "6"
   },
   "audio-annotation.js": {
-    "sha256": "2a3dddb55fdfadee",
-    "version": "13"
+    "sha256": "1214ee697c10a02d",
+    "version": "14"
   },
   "audio-dialogue.css": {
     "sha256": "141904f6914ed5e2",
@@ -496,8 +496,8 @@
     "version": "2"
   },
   "segment-proposals.js": {
-    "sha256": "55c7837220ab5b32",
-    "version": "1"
+    "sha256": "cce68d3abeb38292",
+    "version": "4"
   },
   "segment-questions.js": {
     "sha256": "b36087cf0e27b508",
@@ -652,8 +652,8 @@
     "version": "5"
   },
   "video-annotation.js": {
-    "sha256": "9450cea4c38c2fce",
-    "version": "29"
+    "sha256": "1ef1e751dc0d4a8b",
+    "version": "30"
   },
   "viewers/fits-cutout.css": {
     "sha256": "f3e20dfd67fa36ca",

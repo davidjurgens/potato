@@ -7443,7 +7443,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `labeling_engine` |  | object |  | Machines label the corpus and human labels calibrate and certify them. Each source's predictions are kept per version, every human request records how its item was sampled, and contracts state the quality guarantee the accepted labels must meet | `budgets`, `cascade`, `contracts`, `crowd`, `distill`, `enabled`, `features`, `humans`, `redaction`, `runtime`, `schemas`, `sources` |
 | `model_training` |  | object |  | Train models on the study's annotations from the admin Training page, and optionally publish their predictions back as prelabels | `aggregation`, `auto_retrain`, `backend`, `backends`, `device`, `enabled`, `grace_seconds`, `max_predictions_mb`, `max_ram_mb`, `max_wall_seconds`, `num_threads`, `queue_max`, `retain_runs`, `split_seed`, `splits`, `tiling`, `trainer_params`, `writeback` |
 | `region_labels` |  | object |  | A label chip preselected for a drawn region when a CLIP classifier fitted on the study's labelled regions is confident, and a gate that queues a critique's wrong-label flag only when the classifier agrees. Keys: enabled, schemes, confident (0.9), critique_below (0.2), min_labels (100), model, context_ratio | `confident`, `context_ratio`, `critique_below`, `enabled`, `min_labels`, `model`, `schemes` |
-| `segment_proposals` |  | object |  | Ghost segments where voice-activity detection or diarization found speech, for audio_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4) | `enabled`, `min_seconds`, `schemes`, `source` |
+| `segment_proposals` |  | object |  | Ghost segments where voice-activity detection or diarization found speech, for audio_annotation and video_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4), label_sets | `enabled`, `label_sets`, `min_seconds`, `schemes`, `source` |
 | `span_snapping` |  | object |  | Snap a dragged span's edges to the nearest likely token boundary from the scheme's newest hf-token-classification run; Undo and Alt skip it. Keys: enabled, schemes, threshold (0.8), max_tokens (2) | `enabled`, `max_tokens`, `schemes`, `threshold` |
 
 ## Qualitative Coding (QDA)
@@ -49642,7 +49642,27 @@ assist_experiment:
 
 Learning from its own choices would confound the study, so `explore` of each annotator's pairs (a salted hash, fixed per pair) keep the arm the experiment assigned, and only those pairs are used to learn. For each annotator and surface, the share of those answers that match the reference (the majority answer of the item's `none`-arm annotators) is estimated with the surface on and off. Once both sides have `min_answers`, the other pairs get the surface when the estimate with it is at least `margin` higher, and do not get it when it is `margin` lower; otherwise they keep their arm. Each pair's decision is made once and kept, so help does not appear or vanish while someone is on an item. Hold-out pairs are never given assistance. A decision is not revisited when the policy later changes, so a pair decided early keeps its choice. With `adaptive` on, the Assistance arms tab compares arms on the exploration pairs only, and says how many pairs it left out (`non_exploration_pairs_left_out`): the exploration pairs are still a randomized sample for every annotator, while the others were assigned by the policy for some annotators and by their arm for the rest.
 
-It acts only once an annotator has `min_answers` exploration answers both with and without the surface: in the three-arm example above, about one pair in ten is an exploration pair with the surface on, so the defaults take roughly 200 items per annotator. It does not learn per label class. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
+It acts only once an annotator has `min_answers` exploration answers both with and without the surface: in the three-arm example above, about one pair in ten is an exploration pair with the surface on, so the defaults take roughly 200 items per annotator.
+
+A surface can help an annotator on one label and mislead them on another. With `per_class`, exploration answers are also counted per label class (the item's reference label), and a pair is decided on the class the [decision model](decision_assist.md) predicts for the item, since its true class is not known before the answer:
+
+```yaml
+assist_experiment:
+  adaptive:
+    enabled: true
+    surfaces: [second_look]
+    per_class:
+      enabled: true
+      scheme: sentiment
+      min_answers: 10
+```
+
+A class with fewer than `per_class.min_answers` exploration answers on either side falls back to the annotator's overall estimate, and so does an item whose prediction the model has not made yet (it is asked in the background, never waited for); such a pair is answered with the overall estimate but not decided for good until the prediction is in. Per class needs even more data than per annotator: the estimate for each class uses only that class's items.
+
+Two limits follow from deciding on a prediction:
+
+- **It applies only to surfaces shown after the answer** (`second_look`, `rationale_check`, `code_fit`, `region_label`). For an annotator whose policy differs by class, whether help appears before they answer would tell them the model's predicted class, so surfaces shown before the answer use the annotator's overall estimate.
+- **It is applied by predicted class but learned by reference class.** On items the model gets wrong, the item is treated as the class it is not, so the class estimate is applied to the wrong class exactly where the model errs, which is also where its help is most likely to mislead. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
 
 ## Related
 
@@ -49843,9 +49863,9 @@ Four tools that use small models trained or run on the study's own server, along
 | [Informative pairs](#informative-pairs) | `active_pairs` | Ranking a pool with a pairwise scheme | Bradley-Terry fit, with the decision model as an optional prior |
 | [Region label suggestions](#region-label-suggestions) | `region_labels` | Image annotation | A CLIP classifier fitted on the study's labelled regions |
 | [Span boundary snapping](#span-boundary-snapping) | `span_snapping` | Span annotation | The scheme's newest `hf-token-classification` run |
-| [Segment proposals](#segment-proposals) | `segment_proposals` | Audio segments | Voice-activity detection or speaker diarization |
+| [Segment proposals](#segment-proposals) | `segment_proposals` | Audio and video segments | Voice-activity detection or speaker diarization |
 
-Each records what it showed on the item's AI usage record, and each surface (`region_label`, `span_snapping`, `segment_proposals`) can be included in or left out of an [assistance arm](assistance_arms.md).
+Each records what it showed on the item's AI usage record, and each surface (`region_label`, `span_snapping`, `segment_proposals`, `segment_label_sets`) can be included in or left out of an [assistance arm](assistance_arms.md).
 
 ## Informative pairs
 
@@ -49906,17 +49926,38 @@ The boundaries come from the newest successful `hf-token-classification` [traini
 
 ## Segment proposals
 
-Instead of finding every stretch of speech by ear, the annotator sees grey "proposed" segments where speech was found. Clicking one on the waveform, or **Add** in the list below it, makes it a real segment with the selected label, to adjust as usual; **Add all** accepts the rest. Proposals are never saved as they are, and proposals overlapping a segment already drawn are not offered.
+Instead of finding every stretch of speech by ear, the annotator sees grey "proposed" segments where speech was found. Clicking one on the timeline, or **Add** in the list below it, makes it a real segment with the selected label, to adjust as usual; **Add all** accepts the rest. Proposals are never saved as they are, and proposals overlapping a segment already drawn are not offered.
 
 ```yaml
 segment_proposals:
   enabled: true
-  schemes: [utterances]     # audio_annotation schemes
+  schemes: [utterances]     # audio_annotation or video_annotation schemes
   source: vad               # vad (Silero) or diarization (sherpa-onnx, with speakers)
   min_seconds: 0.4
 ```
 
-They come from the same offline models `potato transcripts` uses (`pip install "potato-annotation[transcribe]"`), run on this server on the item's media file under the task directory; a remote URL gets no proposals. Each file is processed once and cached under `<task_dir>/.potato/segment_proposals`. Only the audio player shows them so far, not the video player, and labelling each proposed segment with a set of likely labels from its transcript is not built yet.
+They come from the same offline models `potato transcripts` uses (`pip install "potato-annotation[transcribe]"`), run on this server on the item's media file under the task directory; a remote URL gets no proposals, and neither does a video with no soundtrack. Each file is processed once and cached under `<task_dir>/.potato/segment_proposals`. The audio and video players both show them on their timeline.
+
+### Likely labels for proposed segments
+
+A proposal says where; `label_sets` also suggests what. Each media file is transcribed once with a local Whisper model, the [decision model](decision_assist.md) answers a choice over the scheme's labels with a segment's words as its input, and a split conformal threshold fitted on the study's own labelled segments turns that into a set of labels that holds the annotator's label `coverage` of the time:
+
+```yaml
+segment_proposals:
+  enabled: true
+  schemes: [utterances]
+  label_sets:
+    enabled: true
+    coverage: 0.9
+    min_labels: 30
+    asr_model: base
+```
+
+The list then shows "likely: host" beside a proposal, with an **Add as host** button for each label in the set, beside the plain **Add**. Nothing is labelled without a click, and a set that would be every label, or a segment with no words, gets no suggestion.
+
+A file is transcribed in the background the first time a page asks for its proposals, so no annotator waits on Whisper; its proposals come without likely labels until the transcript is ready, and a file that could not be transcribed is recorded with the error and not retried (changing `asr_model` or `language` starts over). An admin fits the threshold with `POST /admin/api/segment_label_sets` once annotators have labelled segments, transcribing any file not yet done; sets stay off until `min_labels` segments with words went into the fit, and `GET` reports the threshold, the fit's size, its coverage on those segments and the mean set size. The guarantee is about matching the study's annotators on segments like the fitted ones, and only for labels a segment's words can tell apart: whether a stretch is speech or music is a question about sound, which a transcript cannot answer. The words go to the decision model, so it must run on this server.
+
+Likely labels are their own assistance surface, `segment_label_sets`, separate from `segment_proposals`, so an [assistance-arms](assistance_arms.md) study can compare proposals with and without them. The first time an item's proposals carry likely labels, the item gets a `segment_label_sets` record with the sets shown.
 
 ## Related
 

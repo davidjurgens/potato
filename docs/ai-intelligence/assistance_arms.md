@@ -61,7 +61,27 @@ assist_experiment:
 
 Learning from its own choices would confound the study, so `explore` of each annotator's pairs (a salted hash, fixed per pair) keep the arm the experiment assigned, and only those pairs are used to learn. For each annotator and surface, the share of those answers that match the reference (the majority answer of the item's `none`-arm annotators) is estimated with the surface on and off. Once both sides have `min_answers`, the other pairs get the surface when the estimate with it is at least `margin` higher, and do not get it when it is `margin` lower; otherwise they keep their arm. Each pair's decision is made once and kept, so help does not appear or vanish while someone is on an item. Hold-out pairs are never given assistance. A decision is not revisited when the policy later changes, so a pair decided early keeps its choice. With `adaptive` on, the Assistance arms tab compares arms on the exploration pairs only, and says how many pairs it left out (`non_exploration_pairs_left_out`): the exploration pairs are still a randomized sample for every annotator, while the others were assigned by the policy for some annotators and by their arm for the rest.
 
-It acts only once an annotator has `min_answers` exploration answers both with and without the surface: in the three-arm example above, about one pair in ten is an exploration pair with the surface on, so the defaults take roughly 200 items per annotator. It does not learn per label class. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
+It acts only once an annotator has `min_answers` exploration answers both with and without the surface: in the three-arm example above, about one pair in ten is an exploration pair with the surface on, so the defaults take roughly 200 items per annotator.
+
+A surface can help an annotator on one label and mislead them on another. With `per_class`, exploration answers are also counted per label class (the item's reference label), and a pair is decided on the class the [decision model](decision_assist.md) predicts for the item, since its true class is not known before the answer:
+
+```yaml
+assist_experiment:
+  adaptive:
+    enabled: true
+    surfaces: [second_look]
+    per_class:
+      enabled: true
+      scheme: sentiment
+      min_answers: 10
+```
+
+A class with fewer than `per_class.min_answers` exploration answers on either side falls back to the annotator's overall estimate, and so does an item whose prediction the model has not made yet (it is asked in the background, never waited for); such a pair is answered with the overall estimate but not decided for good until the prediction is in. Per class needs even more data than per annotator: the estimate for each class uses only that class's items.
+
+Two limits follow from deciding on a prediction:
+
+- **It applies only to surfaces shown after the answer** (`second_look`, `rationale_check`, `code_fit`, `region_label`). For an annotator whose policy differs by class, whether help appears before they answer would tell them the model's predicted class, so surfaces shown before the answer use the annotator's overall estimate.
+- **It is applied by predicted class but learned by reference class.** On items the model gets wrong, the item is treated as the class it is not, so the class estimate is applied to the wrong class exactly where the model errs, which is also where its help is most likely to mislead. `GET /admin/api/assist_adaptive` shows, per annotator and surface, the match rates on and off and the current policy.
 
 ## Related
 

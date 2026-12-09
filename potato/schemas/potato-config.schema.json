@@ -4348,7 +4348,7 @@
       "properties": {
         "adaptive": {
           "additionalProperties": true,
-          "description": "Learn per annotator whether a surface helps, from the randomized exploration share of pairs, and give or withhold it on the other pairs. Keys: enabled, surfaces, explore (0.3), min_answers (20), margin (0.05), refit_seconds (60)",
+          "description": "Learn per annotator whether a surface helps, from the randomized exploration share of pairs, and give or withhold it on the other pairs. Keys: enabled, surfaces, explore (0.3), min_answers (20), margin (0.05), refit_seconds (60), per_class",
           "properties": {
             "enabled": {
               "default": false,
@@ -4369,6 +4369,32 @@
               "default": 20,
               "description": "Exploration answers needed with the surface on and off before an annotator's policy acts",
               "type": "integer"
+            },
+            "per_class": {
+              "additionalProperties": true,
+              "description": "Learn and decide per label class as well: answers are filed under the item's reference label, and a pair is decided on the class the decision model predicts. Keys: enabled, scheme, min_answers (10), confident (0)",
+              "properties": {
+                "confident": {
+                  "default": 0.0,
+                  "description": "Lowest decision-model probability at which its predicted class is used; below it the overall estimate decides",
+                  "type": "number"
+                },
+                "enabled": {
+                  "default": false,
+                  "description": "Turn per-class decisions on (needs decision_assist)",
+                  "type": "boolean"
+                },
+                "min_answers": {
+                  "default": 10,
+                  "description": "Exploration answers a class needs with the surface on and off before its own estimate is used",
+                  "type": "integer"
+                },
+                "scheme": {
+                  "description": "The radio, select, likert or triage scheme whose labels are the classes",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
             "refit_seconds": {
               "default": 60,
@@ -8514,12 +8540,43 @@
     },
     "segment_proposals": {
       "additionalProperties": true,
-      "description": "Ghost segments where voice-activity detection or diarization found speech, for audio_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4)",
+      "description": "Ghost segments where voice-activity detection or diarization found speech, for audio_annotation and video_annotation schemes, computed on this server for local media. Keys: enabled, schemes, source (vad or diarization), min_seconds (0.4), label_sets",
       "properties": {
         "enabled": {
           "default": false,
           "description": "Turn segment proposals on",
           "type": "boolean"
+        },
+        "label_sets": {
+          "additionalProperties": true,
+          "description": "For each proposed segment, a conformal set of likely labels from its words: a local Whisper transcript scored by the decision model, with a threshold fitted on the study's labelled segments (POST /admin/api/segment_label_sets). Offered as Add-as buttons, never applied. Keys: enabled, coverage (0.9), min_labels (30), asr_model (base), language",
+          "properties": {
+            "asr_model": {
+              "default": "base",
+              "description": "Whisper model for the transcript (a size name or a CTranslate2 directory)",
+              "type": "string"
+            },
+            "coverage": {
+              "default": 0.9,
+              "description": "How often the set should hold the annotator's label",
+              "type": "number"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Turn label sets on (needs a local decision_assist model)",
+              "type": "boolean"
+            },
+            "language": {
+              "description": "Language code for the transcript; detected when unset",
+              "type": "string"
+            },
+            "min_labels": {
+              "default": 30,
+              "description": "Labelled segments with words the fit must use before sets are shown",
+              "type": "integer"
+            }
+          },
+          "type": "object"
         },
         "min_seconds": {
           "default": 0.4,
@@ -8527,7 +8584,7 @@
           "type": "number"
         },
         "schemes": {
-          "description": "audio_annotation schemes",
+          "description": "audio_annotation or video_annotation schemes",
           "type": "array"
         },
         "source": {

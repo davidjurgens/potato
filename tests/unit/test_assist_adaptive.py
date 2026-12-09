@@ -154,3 +154,143 @@ def test_with_adaptive_on_the_arms_report_uses_exploration_pairs_only(config, re
     assert "exploration pairs only" in report["note"]
     counted = sum(a["answers"] for a in report["schemas"]["s"]["arms"].values())
     assert counted == len(rows) - outside
+
+
+def split_study(config):
+    """Items alternate between classes a and b. The second look helps u1 on
+    a-items and hurts them on b-items, so overall it neither helps nor hurts."""
+    states = {f"ref{k}": State({}) for k in range(3)}
+    u1 = {}
+    truth = {}
+    for n in range(400):
+        iid = f"i{n}"
+        truth[iid] = "a" if n % 2 else "b"
+        for k in range(3):
+            states[f"ref{k}"].answers[iid] = truth[iid]
+        with_look = ah.surface_on_by_arm(config, "u1", iid, "second_look")
+        right = with_look if truth[iid] == "a" else not with_look
+        u1[iid] = truth[iid] if right else ("b" if truth[iid] == "a" else "a")
+    states["u1"] = State(u1)
+    return states, truth
+
+
+def test_per_class_gives_on_one_class_and_withholds_on_the_other(config, refs_in_none):
+    config["assist_experiment"]["adaptive"]["per_class"] = {"enabled": True, "scheme": "s",
+                                                            "min_answers": 5}
+    states, truth = split_study(config)
+    learned = aa.learn(config, states)["u1"]["second_look"]
+    assert aa.policy(learned, 5, 0.05) is None                        # overall: no clear effect
+    assert aa.policy(learned["classes"]["a"], 5, 0.05) is True
+    assert aa.policy(learned["classes"]["b"], 5, 0.05) is False
+    new = {f"n{k}": ("a" if k % 2 else "b") for k in range(60)}
+    with patch("potato.user_state_management.get_user_state_manager") as usm, \
+            patch.object(aa, "predicted_class", lambda c, iid: new.get(iid)):
+        usm.return_value.get_user_ids.return_value = list(states)
+        usm.return_value.get_user_state.side_effect = lambda u: states[u]
+        decided = {p: ah.surface_on(config, "u1", p, "second_look") for p in new
+                   if not aa.exploring(config, "u1", p) and ah.assigned_arm(config, "u1", p) != "none"}
+    assert decided
+    assert all(on is (new[p] == "a") for p, on in decided.items())
+    rows = aa.report(config, states)["rows"]
+    assert rows[0]["classes"]["a"]["policy"] == "give" and rows[0]["classes"]["b"]["policy"] == "withhold"
+
+
+def test_without_a_predicted_class_the_overall_policy_decides(config, refs_in_none):
+    config["assist_experiment"]["adaptive"]["per_class"] = {"enabled": True, "scheme": "s",
+                                                            "min_answers": 5}
+    states = study(config, helped_by_look=True)
+    with patch("potato.user_state_management.get_user_state_manager") as usm, \
+            patch.object(aa, "predicted_class", lambda c, iid: None):
+        usm.return_value.get_user_ids.return_value = list(states)
+        usm.return_value.get_user_state.side_effect = lambda u: states[u]
+        pair = next(f"m{k}" for k in range(500) if not aa.exploring(config, "u1", f"m{k}")
+                    and ah.assigned_arm(config, "u1", f"m{k}") == "plain")
+        assert ah.surface_on(config, "u1", pair, "second_look") is True
+
+
+def test_per_class_needs_a_decision_model():
+    cfg = {"annotation_schemes": [SCHEME],
+           "assist_experiment": {"adaptive": {"per_class": {"enabled": True, "scheme": "s"}}}}
+    with pytest.raises(ValueError, match="needs decision_assist"):
+        aa.validate(cfg)
+
+
+def test_the_predicted_class_is_looked_up_only_when_a_class_could_use_it(config, refs_in_none):
+    """potato-skill: predicted_class ran (and waited up to 1 s) inside the
+    module lock on every undecided pair, data or not."""
+    config["assist_experiment"]["adaptive"]["per_class"] = {"enabled": True, "scheme": "s",
+                                                            "min_answers": 5}
+    states = study(config, helped_by_look=True)          # one class only: "a"
+    for st in states.values():
+        st.answers = {k: v for k, v in list(st.answers.items())[:3]}   # too few for any class
+    asked = []
+    with patch("potato.user_state_management.get_user_state_manager") as usm, \
+            patch.object(aa, "predicted_class", lambda c, iid: asked.append(iid)):
+        usm.return_value.get_user_ids.return_value = list(states)
+        usm.return_value.get_user_state.side_effect = lambda u: states[u]
+        for k in range(20):
+            ah.surface_on(config, "u1", f"q{k}", "second_look")
+    assert asked == []
+
+
+def test_predicted_class_never_waits_on_the_model(config):
+    config["assist_experiment"]["adaptive"]["per_class"] = {"enabled": True, "scheme": "s"}
+    calls = []
+
+    class Assist:
+        def cached(self, iid, scheme):
+            calls.append(("cached", iid))
+            return None
+
+        def prefetch(self, iid, schemes):
+            calls.append(("prefetch", iid))
+
+        def wait(self, *a, **k):
+            raise AssertionError("predicted_class must not wait")
+
+    with patch("potato.ai.decision_assist.get_decision_assist", lambda c: Assist()):
+        assert aa.predicted_class(config, "i1") is None
+    assert calls == [("cached", "i1"), ("prefetch", "i1")]
+
+
+def test_per_class_is_not_used_for_a_surface_shown_before_the_answer(config, refs_in_none):
+    """Help appearing or not before the answer would reveal the predicted class."""
+    config["assist_experiment"]["adaptive"]["surfaces"] = ["keywords"]
+    config["assist_experiment"]["arms"][1]["surfaces"] = ["keywords"]
+    config["assist_experiment"]["adaptive"]["per_class"] = {"enabled": True, "scheme": "s",
+                                                            "min_answers": 5}
+    states, _truth = split_study(config)
+    asked = []
+    with patch("potato.user_state_management.get_user_state_manager") as usm, \
+            patch.object(aa, "predicted_class", lambda c, iid: asked.append(iid) or "a"):
+        usm.return_value.get_user_ids.return_value = list(states)
+        usm.return_value.get_user_state.side_effect = lambda u: states[u]
+        for k in range(20):
+            ah.surface_on(config, "u1", f"r{k}", "keywords")
+    assert asked == []
+
+
+def test_a_pair_decided_before_its_prediction_arrives_is_not_kept(config, refs_in_none):
+    """potato-skill: with the prediction not cached yet, the overall choice was
+    stored for good and the class estimate never applied to the pair."""
+    config["assist_experiment"]["adaptive"]["per_class"] = {"enabled": True, "scheme": "s",
+                                                            "min_answers": 5}
+    states, _truth = split_study(config)
+    # Overall the look must say something for the first call to answer at all:
+    # tilt u1 towards helped-overall by making every b-item answer right too.
+    for iid in list(states["u1"].answers):
+        if states["ref0"].answers[iid] == "b":
+            states["u1"].answers[iid] = "b"
+    predictions = {}
+    with patch("potato.user_state_management.get_user_state_manager") as usm, \
+            patch.object(aa, "predicted_class", lambda c, iid: predictions.get(iid)):
+        usm.return_value.get_user_ids.return_value = list(states)
+        usm.return_value.get_user_state.side_effect = lambda u: states[u]
+        pair = next(f"z{k}" for k in range(500) if not aa.exploring(config, "u1", f"z{k}")
+                    and ah.assigned_arm(config, "u1", f"z{k}") != "none")
+        first = ah.surface_on(config, "u1", pair, "second_look")       # no prediction yet
+        assert not aa.adapted_key_stored(config, "u1", pair, "second_look")
+        predictions[pair] = "b"
+        ah.surface_on(config, "u1", pair, "second_look")
+        assert aa.adapted_key_stored(config, "u1", pair, "second_look")
+    assert first in (True, False)

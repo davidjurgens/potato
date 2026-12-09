@@ -1539,6 +1539,9 @@ class AudioAnnotationManager {
      * Handle segment click
      */
     _onSegmentClick(event) {
+        // A proposed segment (segment-proposals.js) is not an annotation;
+        // that script turns a click on it into one.
+        if (String(event.segment.id).startsWith('proposed_')) return;
         this.selectSegment(event.segment.id);
     }
 

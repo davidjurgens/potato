@@ -463,8 +463,11 @@ KNOWN_CONFIG_KEYS = {
     # Named assistance arms: which annotator gets which help on which item
     # (potato/assist_holdout.py).
     "assist_experiment": {"unit": None, "salt": None, "arms": None, "block_size": None,
-                          "adaptive": {"enabled", "surfaces", "explore", "min_answers",
-                                       "margin", "refit_seconds"}},
+                          "adaptive": {**{k: None for k in (
+                                          "enabled", "surfaces", "explore", "min_answers",
+                                          "margin", "refit_seconds")},
+                                       "per_class": {"enabled", "scheme", "min_answers",
+                                                     "confident"}}},
     # Informative pairs for pairwise ranking (potato/active_pairs.py).
     "active_pairs": {"scheme", "pairs_per_round", "max_rounds", "random_share", "audit_rate",
                      "confident", "seed", "prior_weight"},
@@ -474,7 +477,9 @@ KNOWN_CONFIG_KEYS = {
     # Span boundary snapping (potato/ai/span_snap.py).
     "span_snapping": {"enabled", "schemes", "threshold", "max_tokens"},
     # Ghost segments for audio and video (potato/ai/segment_proposals.py).
-    "segment_proposals": {"enabled", "schemes", "source", "min_seconds"},
+    "segment_proposals": {"enabled": None, "schemes": None, "source": None, "min_seconds": None,
+                          "label_sets": {"enabled", "coverage", "min_labels", "asr_model",
+                                         "language"}},
     # Where item text may go for assistance (potato/ai/assist_router.py).
     "assist_policy": {"data_locality", "remote_fields", "escalation"},
     "calibration": {"enabled", "windows", "window_by", "drop_threshold"},

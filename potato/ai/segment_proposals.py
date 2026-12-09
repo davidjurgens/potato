@@ -1,5 +1,5 @@
 """
-Segment proposals for audio (AI assistance wave 3, idea 17).
+Segment proposals for audio and video (AI assistance wave 3, idea 17).
 
 Instead of finding every stretch of speech by ear, the annotator gets ghost
 segments where voice-activity detection (or speaker diarization) found speech,
@@ -7,7 +7,7 @@ to accept, adjust or ignore::
 
     segment_proposals:
       enabled: true
-      schemes: [utterances]       # audio_annotation schemes (the video player does not show them yet)
+      schemes: [utterances]       # audio_annotation or video_annotation schemes
       source: vad                 # vad (Silero) or diarization (sherpa-onnx, with speakers)
       min_seconds: 0.4
 
@@ -39,6 +39,8 @@ logger = logging.getLogger(__name__)
 
 DEFAULTS = {"enabled": False, "schemes": [], "source": "vad", "min_seconds": 0.4}
 SOURCES = ("vad", "diarization")
+#: Both players draw proposals on their Peaks timeline (segment-proposals.js).
+MEDIA_SCHEMES = ("audio_annotation", "video_annotation")
 MEDIA_KEYS = ("audio", "video", "audio_url", "video_url", "media", "url", "path", "file")
 DIRECTORY = "segment_proposals"
 
@@ -59,6 +61,8 @@ def validate(config: Dict[str, Any]) -> None:
         raise ValueError("segment_proposals must be a mapping")
     if raw.get("source", "vad") not in SOURCES:
         raise ValueError(f"segment_proposals.source must be one of {', '.join(SOURCES)}")
+    from potato.ai.segment_labels import validate as validate_label_sets
+    validate_label_sets(config)
     m = raw.get("min_seconds", DEFAULTS["min_seconds"])
     if isinstance(m, bool) or not isinstance(m, (int, float)) or m < 0:
         raise ValueError("segment_proposals.min_seconds must be a number of at least 0")
@@ -68,13 +72,12 @@ def validate(config: Dict[str, Any]) -> None:
              if isinstance(s, dict)}
     schemes = raw.get("schemes")
     if not isinstance(schemes, list) or not schemes:
-        raise ValueError("segment_proposals.schemes must list audio_annotation schemes")
+        raise ValueError("segment_proposals.schemes must list audio_annotation or "
+                         "video_annotation schemes")
     for name in schemes:
-        # The audio player draws them; the video player does not yet, and a
-        # scheme it would leave inert is refused rather than accepted.
-        if (known.get(name) or {}).get("annotation_type") != "audio_annotation":
+        if (known.get(name) or {}).get("annotation_type") not in MEDIA_SCHEMES:
             raise ValueError(f"segment_proposals.schemes: '{name}' is not an "
-                             f"audio_annotation scheme")
+                             f"audio_annotation or video_annotation scheme")
 
 
 def media_path(config: Dict[str, Any], scheme: Dict[str, Any], item_data: Dict[str, Any]
@@ -106,6 +109,21 @@ def _cache_path(config: Dict[str, Any], path: str, source: str) -> str:
     return os.path.join(str(config.get("task_dir") or "."), ".potato", DIRECTORY, f"{key}.json")
 
 
+def has_audio(path: str) -> bool:
+    """Whether the file has an audio stream. Decoding a silent video's
+    soundtrack failed inside faster-whisper with an IndexError; without PyAV
+    to ask, assume it does and let the decoder answer."""
+    try:
+        import av
+    except ImportError:
+        return True
+    try:
+        with av.open(path) as container:
+            return any(stream.type == "audio" for stream in container.streams)
+    except Exception:  # noqa: BLE001 - unreadable here; the decoder reports it
+        return True
+
+
 def _compute(path: str, source: str) -> List[Dict[str, Any]]:
     if source == "diarization":
         from potato.server_utils.transcripts.diarize import diarize_file
@@ -132,7 +150,10 @@ def proposals(config: Dict[str, Any], path: str,
             with open(cache) as handle:
                 found = json.load(handle)
         else:
-            found = (compute or _compute)(path, s["source"])
+            if not has_audio(path):
+                found = []       # a video with no soundtrack has no speech to find
+            else:
+                found = (compute or _compute)(path, s["source"])
             os.makedirs(os.path.dirname(cache), exist_ok=True)
             tmp = f"{cache}.{threading.get_ident()}.tmp"
             with open(tmp, "w") as handle:
@@ -158,11 +179,34 @@ def offer(config: Dict[str, Any], user_state, user_id: str, instance_id: str,
     if path is None:
         return {"segments": [], "reason": "no local media file"}
     segments = proposals(config, path, compute)
+    from potato.ai import segment_labels
+    # Likely labels are their own surface, so an arms study can compare
+    # proposals with and without them.
+    if segments and segment_labels.settings(config)["enabled"] \
+            and surface_on(config, user_id, instance_id, "segment_label_sets"):
+        try:
+            from potato.ai.decision_assist import get_decision_assist
+            segments = segment_labels.label_sets(config, get_decision_assist(config), scheme,
+                                                 path, segments)
+        except Exception as exc:  # noqa: BLE001 - proposals without label sets
+            logger.info("segment label sets skipped: %s", exc)
     record = False
     if segments and not any(r.get("scheme") == scheme_name
                             for r in exposures(user_state, instance_id, "segment_proposals")):
         log_exposure(user_state, instance_id, scheme_name, "segment_proposals", "before_answer",
                      arm=assigned_arm(config, user_id, instance_id), scheme=scheme_name,
                      source=s["source"], offered=len(segments))
+        record = True
+    # The first time likely labels are shown, their own record: a first offer
+    # without sets (fit not ready, transcript still running) must not stand
+    # for the item.
+    labelled = [seg for seg in segments if seg.get("labels")]
+    if labelled and not any(r.get("scheme") == scheme_name
+                            for r in exposures(user_state, instance_id, "segment_label_sets")):
+        log_exposure(user_state, instance_id, scheme_name, "segment_label_sets", "before_answer",
+                     shown=sorted({label for seg in labelled for label in seg["labels"]}),
+                     arm=assigned_arm(config, user_id, instance_id), scheme=scheme_name,
+                     with_label_sets=len(labelled),
+                     sets=[[seg["start"], seg["end"], seg["labels"]] for seg in labelled])
         record = True
     return {"segments": segments, "source": s["source"], "record": record}

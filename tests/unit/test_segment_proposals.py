@@ -68,14 +68,19 @@ def test_held_out_pairs_get_nothing(config):
 
 @pytest.mark.parametrize("block, match", [
     ({"enabled": True, "schemes": ["nope"]}, "audio_annotation"),
-    ({"enabled": True, "schemes": ["clip"]}, "audio_annotation"),
+    ({"enabled": True, "schemes": ["boxes"]}, "audio_annotation or video_annotation"),
     ({"source": "whisper"}, "source"),
 ])
 def test_validation(block, match):
     with pytest.raises(ValueError, match=match):
-        sp.validate({"annotation_schemes": [SCHEME, {"name": "clip",
-                                                      "annotation_type": "video_annotation"}],
+        sp.validate({"annotation_schemes": [SCHEME, {"name": "boxes",
+                                                      "annotation_type": "image_annotation"}],
                      "segment_proposals": block})
+
+
+def test_video_schemes_are_accepted():
+    sp.validate({"annotation_schemes": [{"name": "clip", "annotation_type": "video_annotation"}],
+                 "segment_proposals": {"enabled": True, "schemes": ["clip"]}})
 
 
 def test_a_slow_file_does_not_block_another(config):
@@ -102,3 +107,20 @@ def test_a_slow_file_does_not_block_another(config):
     waited = time.monotonic() - begin
     t.join()
     assert fast == [{"start": 0.0, "end": 1.0}] and waited < 0.5
+
+
+def test_a_video_with_no_soundtrack_gets_no_proposals_and_is_not_decoded(config):
+    """faster-whisper raised IndexError decoding a silent video's soundtrack."""
+    calls = []
+    with patch.object(sp, "has_audio", lambda path: False):
+        assert sp.proposals(config, os.path.join(config["task_dir"], "audio", "a.wav"),
+                            vad(calls)) == []
+    assert calls == []
+
+
+def test_has_audio_reads_the_streams():
+    silent = "examples/video/video-annotation/data/files/1.mp4"
+    voiced = "examples/audio/segment-questions/media/interview1.wav"
+    if not (os.path.exists(silent) and os.path.exists(voiced)):
+        pytest.skip("example media not present")
+    assert sp.has_audio(silent) is False and sp.has_audio(voiced) is True

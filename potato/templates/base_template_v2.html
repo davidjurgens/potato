@@ -1199,16 +1199,17 @@
     {% endif %}
     <!-- Audio annotation manager -->
     {% if frontend_assets.audio_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='audio-annotation.js') }}?v=13"></script>
-    <!-- Ghost speech segments (segment_proposals). -->
-    {% if segment_proposals_config %}
-    <script>window.POTATO_SEGMENT_PROPOSALS = {{ segment_proposals_config | tojson }};</script>
-    <script src="{{ url_for('static', filename='segment-proposals.js') }}?v=1"></script>
-    {% endif %}
+    <script src="{{ url_for('static', filename='audio-annotation.js') }}?v=14"></script>
     {% endif %}
     <!-- Video annotation manager -->
     {% if frontend_assets.video_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=29"></script>
+    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=30"></script>
+    {% endif %}
+    <!-- Ghost speech segments (segment_proposals) for the audio and video
+         players; loaded after both managers. -->
+    {% if segment_proposals_config %}
+    <script>window.POTATO_SEGMENT_PROPOSALS = {{ segment_proposals_config | tojson }};</script>
+    <script src="{{ url_for('static', filename='segment-proposals.js') }}?v=4"></script>
     {% endif %}
 
     <!-- Span link manager -->

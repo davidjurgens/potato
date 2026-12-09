@@ -6539,6 +6539,41 @@ def admin_api_region_labels():
     return jsonify({"enabled": True, **result})
 
 
+@app.route("/admin/api/segment_label_sets", methods=["GET", "POST"])
+def admin_api_segment_label_sets():
+    """Label sets for proposed segments (segment_proposals.label_sets;
+    potato/ai/segment_labels.py): GET the fit for ``?scheme=``; POST fits it on
+    the study's labelled segments. Admin-only."""
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato.ai import segment_labels, segment_proposals
+    s = segment_proposals.settings(config)
+    name = request.args.get("scheme") or (request.get_json(silent=True) or {}).get("scheme") \
+        or ((s["schemes"] or [None])[0])
+    if not segment_labels.settings(config)["enabled"] or name not in (s["schemes"] or []):
+        return jsonify({"enabled": False, "note": "segment_proposals.label_sets is off"})
+    if request.method == "GET":
+        return jsonify({"enabled": True, "scheme": name, **segment_labels.status(config, name)})
+    from potato.ai.decision_assist import get_decision_assist
+    assist = get_decision_assist(config)
+    if assist is None:
+        return jsonify({"error": "decision_assist is off"}), 400
+    scheme = _find_scheme_by_name(name)
+    ism, usm = get_item_state_manager(), get_user_state_manager()
+
+    def media_for(iid):
+        item = ism.get_item(iid)
+        data = item.get_data() if item is not None else None
+        return segment_proposals.media_path(config, scheme, data) if isinstance(data, dict) else None
+
+    try:
+        result = segment_labels.fit(config, name, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
+                                    assist, media_for)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"enabled": True, "scheme": name, **result})
+
+
 @app.route("/admin/api/active_pairs", methods=["GET"])
 def admin_api_active_pairs():
     """Rounds, pairs asked and the ranking on human judgments
@@ -13925,6 +13960,8 @@ def configure_routes(flask_app, app_config):
                      segment_proposals_route, methods=["GET"])
     app.add_url_rule("/admin/api/region_labels", "admin_api_region_labels",
                      admin_api_region_labels, methods=["GET", "POST"])
+    app.add_url_rule("/admin/api/segment_label_sets", "admin_api_segment_label_sets",
+                     admin_api_segment_label_sets, methods=["GET", "POST"])
     app.add_url_rule("/admin/api/active_pairs", "admin_api_active_pairs",
                      admin_api_active_pairs, methods=["GET"])
     app.add_url_rule("/admin/api/assist_adaptive", "admin_api_assist_adaptive",

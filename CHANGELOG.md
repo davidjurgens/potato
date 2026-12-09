@@ -146,11 +146,15 @@ All notable changes to the Potato annotation platform are documented in this fil
   to likely token boundaries from the scheme's token-classification run, with
   Undo; Alt skips it.
 - **Segment proposals** (`segment_proposals`). Grey proposed segments where
-  voice-activity detection or diarization found speech, for the audio
-  annotator to add with one click.
-- **Adaptive help** (`assist_experiment.adaptive`). Per annotator, a surface
-  is given or withheld according to whether it made their answers match the
-  unassisted reference, learned only from a randomized share of pairs.
+  voice-activity detection or diarization found speech, on the audio and
+  video timelines, to add with one click. With `label_sets`, each proposal
+  also lists a conformal set of likely labels from its words (a local
+  Whisper transcript scored by the decision model, fitted on the study's
+  labelled segments), offered as "Add as" buttons.
+- **Adaptive help** (`assist_experiment.adaptive`). Per annotator, and with
+  `per_class` per label class, a surface is given or withheld according to
+  whether it made their answers match the unassisted reference, learned only
+  from a randomized share of pairs.
 - The simulator has a `careless_after` competence profile (accurate, then
   random).
 - Example: `examples/ai-assisted/decision-assist/` (Laya, three arms,
