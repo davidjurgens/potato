@@ -43,11 +43,15 @@ class State:
 class Reference:
     """A calibrated reference: 0.95 on the true label of every item."""
 
-    def __init__(self, truth):
+    def __init__(self, truth, gate=None):
         self.truth = truth
+        self.gate = gate or {"ready": True, "n": 500, "reason": ""}
 
     def questions(self, name):
         return ["q"]
+
+    def status(self, name):
+        return self.gate
 
     def predict_many(self, iids, name):
         out = {}
@@ -167,3 +171,14 @@ def test_a_pre_annotated_item_does_not_count():
 def test_bad_settings_are_refused(change, message):
     with pytest.raises(ValueError, match=message):
         rm.validate(_config(**change))
+
+
+def test_a_scheme_waits_for_the_calibration_gate():
+    """potato-website: the monitor read "0.9 sure" from an uncalibrated model;
+    every other feature that acts on a probability waits for the gate."""
+    states, reference = _team(120, careless_after=30)
+    reference.gate = {"ready": False, "n": 12,
+                      "reason": "the calibration was fitted on 12 labelled items"}
+    entry = rm.report(_config(), states, reference)["schemas"]["s"]
+    assert entry["gate_closed"] is True and "annotators" not in entry
+    assert "fitted on 12" in entry["error"]

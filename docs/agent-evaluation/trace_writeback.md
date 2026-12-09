@@ -171,7 +171,8 @@ steps carry no span ids in the item.
 
 Sending happens in the background, from a queue in
 `<task_dir>/trace_writeback.sqlite`. An annotator's save never waits on
-Langfuse or LangSmith, and a service that is down loses nothing.
+Langfuse, LangSmith or the OTel collector, and a service that is down loses
+nothing.
 
 - A failure the service might recover from (a network error, HTTP 408, 429 or
   5xx) is retried with growing delays, up to 8 attempts.
@@ -180,8 +181,9 @@ Langfuse or LangSmith, and a service that is down loses nothing.
 - Each trace and scheme has a fixed id. When an answer changes (another
   annotator saves, or an adjudicator decides), the new value replaces the old
   one: Langfuse overwrites a score with the same id, name and date, and
-  LangSmith feedback is updated in place. A value identical to the one already
-  sent is not sent again.
+  LangSmith feedback is updated in place. A log record cannot be updated, so
+  for OTel the new value goes as a new record. A value identical to the one
+  already sent is not sent again.
 - Langfuse servers older than the batch scores API reject a list; the score is
   then sent again as a single object.
 
@@ -197,8 +199,9 @@ curl -H "X-API-Key: $KEY" http://localhost:8000/admin/api/trace_writeback
 
 **Nothing is sent.** Look at `held` in `/admin/api/trace_writeback`: a tied
 vote waits there with its reason. Otherwise check that the trace has
-`metadata.source` set to `langfuse` or `langsmith` (the generic webhook sets
-`webhook`), and that it has `min_annotators` answers.
+`metadata.source` set to `langfuse`, `langsmith` or `otel` (the generic
+webhook sets `webhook`), that an `otel` trace has `otel.endpoint` configured,
+and that it has `min_annotators` answers.
 
 **Why `trigger` and not `on`.** YAML reads a bare `on:` key as the boolean
 `true`, so the key has a name YAML leaves alone.

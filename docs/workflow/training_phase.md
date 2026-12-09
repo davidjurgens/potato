@@ -38,7 +38,7 @@ training:
 | `annotation_schemes` | list | No | All schemes | Which annotation schemes to use in training |
 | `passing_criteria.min_correct` | integer | No | number of questions | Minimum questions answered correctly on the first try. Checked once the last question is answered, or earlier as soon as it is reached unless `require_all_correct` is set |
 | `passing_criteria.require_all_correct` | boolean | No | false | Whether every question must be answered correctly on the first try. Every question is asked before this is decided |
-| `passing_criteria.count_retries` | boolean | No | false | Count a question answered correctly on a retry toward `min_correct` and `require_all_correct`. This was the behaviour before 2.15.1 |
+| `passing_criteria.count_retries` | boolean | No | false | Count a question answered correctly on a retry toward `min_correct` and `require_all_correct`. This was the behaviour before 2.16.0 |
 | `passing_criteria.max_mistakes` | integer | No | -1 | Training ends when the annotator's total mistakes reach this number, so `5` fails on the fifth (-1 = unlimited). Counted across retakes |
 | `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Training ends when the mistakes on one question reach this number, so `1` fails on the first wrong answer (-1 = unlimited) |
 | `passing_criteria.max_attempts` | integer | No | unlimited | How many times the training may be taken with `failure_action: repeat_training`. After the last attempt a failing annotator's task ends |
@@ -63,7 +63,7 @@ all 3 question(s) answered correctly on the first try". A `min_correct` larger
 than the number of training questions stops the server from starting, since no
 annotator could pass.
 
-Before 2.15.1 a correct retry counted. With the default settings (retries
+Before 2.16.0 a correct retry counted. With the default settings (retries
 allowed, no mistake limit) every annotator eventually answered every question
 correctly, so nobody failed training: someone could pass by trying each option
 in turn. To keep that behaviour, for training meant to teach rather than to

@@ -244,6 +244,201 @@ class TestDecisionCalibrateRun:
         assert prediction["confidence"] < 0.97
 
 
+class TestTheDecisionAssistModel:
+    """potato-website: decision-calibrate found no model in a study whose only
+    one was decision_assist.source, and asked a question with the scheme's
+    description twice."""
+
+    SCHEME = {"annotation_type": "radio", "name": "sentiment",
+              "description": "Positive or negative?", "labels": ["positive", "negative"]}
+
+    def config(self, tmp_path, engine=False):
+        config = {"task_dir": str(tmp_path), "annotation_schemes": [self.SCHEME],
+                  "decision_assist": {"enabled": True, "source": {
+                      "endpoint_type": "systemone", "base_url": "https://api.typesafe.ai",
+                      "model": "jev-latest", "api_key_env": "TEST_JEV_KEY",
+                      "calibration": "old/calibration.json", "max_options": 52}}}
+        if engine:
+            config["labeling_engine"] = TestFindingTheDecisionModel.CONFIG["labeling_engine"]
+        return config
+
+    def test_decision_assist_source_is_found_first(self, tmp_path, monkeypatch):
+        from potato.training.trainers.decision_calibrate import \
+            DecisionCalibrateTrainer as T
+        monkeypatch.setenv("TEST_JEV_KEY", "sk-from-env")
+        config = self.config(tmp_path, engine=True)
+        found = dc.decision_endpoints(config)
+        assert [e["source"] for e in found] == ["decision_assist", "jev"]
+        entry = found[0]
+        # Calibrate asks the raw model: the old calibration is not applied.
+        assert entry["ai_config"] == {"base_url": "https://api.typesafe.ai",
+                                      "model": "jev-latest", "max_options": 52}
+        assert entry["api_key"] == "sk-from-env" and entry["prompt"] is None
+        assert dc.pick_endpoint(config, "auto")["source"] == "decision_assist"
+        assert dc.pick_endpoint(config, "jev")["source"] == "jev"
+        only = self.config(tmp_path)
+        assert T.config_problem(only) is None
+        assert T.run_environment(only, {"source": "auto"}) == {dc.API_KEY_ENV: "sk-from-env"}
+        assert "sk-from-env" not in json.dumps(T.server_params(only, ["sentiment"], {}))
+
+    def test_a_promoted_model_is_the_one_calibrated(self, tmp_path):
+        config = self.config(tmp_path)
+        config["decision_assist"]["source"] = {"endpoint_type": "laya", "model": "base"}
+        config["decision_assist"]["adapt"] = {"enabled": True, "scheme": "sentiment"}
+        model_dir = tmp_path / "runs" / "r1" / "model"
+        model_dir.mkdir(parents=True)
+        (tmp_path / ".potato").mkdir()
+        (tmp_path / ".potato" / "decision_model.json").write_text(json.dumps(
+            {"current": {"run_id": "r1", "model": str(model_dir)}}))
+        assert dc.pick_endpoint(config, "auto")["ai_config"]["model"] == str(model_dir)
+
+    @pytest.mark.parametrize("source", ["decision_assist", "jev"])
+    def test_the_question_is_worded_as_its_consumer_asks_it(self, tmp_path, source):
+        from potato.ai.decision_endpoint import questions_for_scheme
+        from potato.training.trainers.decision_calibrate import \
+            DecisionCalibrateTrainer as T
+        config = self.config(tmp_path, engine=True)
+        params = {**T.default_params(), "source": source,
+                  **T.server_params(config, ["sentiment"], {"source": source})}
+        schema = types.SimpleNamespace(name="sentiment")
+        [question] = T()._questions(params, schema)
+        # The page asks with no instructions; the engine with its prompt.
+        instructions = "" if source == "decision_assist" else "Classify."
+        assert question.text == questions_for_scheme(self.SCHEME, instructions)[0].text
+        assert question.text.count("Positive or negative?") == 1
+
+
+    def test_solo_mode_is_calibrated_with_its_own_task_prompt(self, tmp_path, monkeypatch):
+        """potato-skill: solo mode asks questions_for_scheme(scheme, <task
+        prompt>) and its endpoint applies the calibration, but the solo entry
+        was calibrated with no prompt, so on a different question."""
+        import potato.solo_mode.manager as solo_manager
+        from potato.ai.decision_endpoint import questions_for_scheme
+        from potato.training.trainers.decision_calibrate import \
+            DecisionCalibrateTrainer as T
+        monkeypatch.setattr(solo_manager, "get_solo_mode_manager", lambda: types.SimpleNamespace(
+            get_current_prompt_text=lambda: "SOLO TASK PROMPT"))
+        config = {"task_dir": str(tmp_path), "annotation_schemes": [self.SCHEME],
+                  "solo_mode": TestFindingTheDecisionModel.CONFIG["solo_mode"]}
+        params = {**T.default_params(), "source": "solo_mode",
+                  **T.server_params(config, ["sentiment"], {"source": "solo_mode"})}
+        [question] = T()._questions(params, types.SimpleNamespace(name="sentiment"))
+        # What potato/solo_mode/llm_labeler.py asks.
+        assert question.text == questions_for_scheme(self.SCHEME, "SOLO TASK PROMPT")[0].text
+        monkeypatch.setattr(solo_manager, "get_solo_mode_manager", lambda: None)
+        assert dc.pick_endpoint(config, "solo_mode")["prompt"] is None
+
+class _StubMulti(DecisionModelEndpoint):
+    """Overconfident on every question: choice, and yes/no per label."""
+
+    def _initialize_client(self):
+        pass
+
+    def _get_default_model(self):
+        return "stub"
+
+    def _decide_raw(self, state, questions):
+        answers = {}
+        for q in questions:
+            if q.kind == "noul":
+                label = q.id.split(":::", 1)[1]
+                answers[q.id] = {"type": "noul", "noul": 0.97 if label in state else 0.03}
+            else:
+                pick = "accept" if "keep" in state else "reject"
+                answers[q.id] = {"type": "choice", "choice": pick, "probabilities": {
+                    o: 0.97 if o == pick else 0.03 for o in q.options}}
+        return {"answers": answers}
+
+    def health_check(self):
+        return True
+
+
+def _calibrate(tmp_path, monkeypatch, scheme, items, annotations):
+    from potato.training.trainers import decision_calibrate
+    monkeypatch.setattr(decision_calibrate, "_make_endpoint",
+                        lambda params: _StubMulti({"ai_config": {}}))
+    config, context = _context(tmp_path, [scheme], items, annotations)
+    bundle, _, _ = build_bundle(context, str(tmp_path / "bundle"), [scheme["name"]],
+                                split_seed=1, include_unlabeled=True)
+    params = {"min_instances": 10, "_schemes": {scheme["name"]: scheme},
+              "_endpoint": {"source": "decision_assist", "endpoint_type": "systemone",
+                            "ai_config": {}, "prompt": None}}
+    spec = _spec(tmp_path, config, bundle, "decision-calibrate", scheme["name"], params)
+    code, result, report = _run(spec)
+    assert code == EXIT_OK, report.events
+    with open(os.path.join(spec.workdir, "calibration.json")) as handle:
+        return json.load(handle), result, spec
+
+
+class TestEverySecondLookTypeCanBeCalibrated:
+    """potato-website: the second look answers triage and multiselect, but
+    decision-calibrate fitted only radio, select, likert and slider, so those
+    schemes could never open the calibration gate."""
+
+    def test_triage(self, tmp_path, monkeypatch):
+        from potato.ai.decision_assist import calibration_status
+        rng = random.Random(2)
+        items, annotations = {}, []
+        for i in range(120):
+            iid = "t%03d" % i
+            keep = rng.random() < 0.5
+            items[iid] = {"id": iid, "text": "%s %d" % ("keep" if keep else "drop", i)}
+            right = rng.random() < 0.8
+            decision = ("accept" if keep else "reject") if right else \
+                ("reject" if keep else "accept")
+            if i % 10 == 0:
+                decision = "skip"
+            annotations.append({"instance_id": iid, "user_id": "a",
+                                "labels": {"triage": {"decision": decision}}})
+        scheme = {"annotation_type": "triage", "name": "triage", "description": "Keep it?"}
+        calibration, result, spec = _calibrate(tmp_path, monkeypatch, scheme, items,
+                                               annotations)
+        entry = calibration["questions"]["triage"]
+        assert entry["options"] == ["accept", "reject"] and entry["temperature"] > 1.0
+        # Skips are not answers: 12 of the 120 are left out of every split.
+        assert 0 < calibration["n"]["triage"] < 108
+        assert calibration_status(calibration, ["triage"], 10)["ready"]
+        prediction = _predictions(spec)[0]["payload"]
+        assert prediction["label"] in ("accept", "reject") and prediction["confidence"] < 0.97
+
+    def test_multiselect(self, tmp_path, monkeypatch):
+        from potato.ai.decision_assist import calibration_status, get_decision_assist
+        from potato.ai.decision_endpoint import questions_for_scheme
+        rng = random.Random(3)
+        labels = ["red", "blue", "green"]
+        items, annotations = {}, []
+        for i in range(120):
+            iid = "m%03d" % i
+            present = [l for l in labels if rng.random() < 0.4]
+            items[iid] = {"id": iid, "text": " ".join(present + [str(i)])}
+            ticked = [l for l in labels if (l in present) != (rng.random() < 0.15)]
+            annotations.append({"instance_id": iid, "user_id": "a",
+                                "labels": {"colours": {l: True for l in ticked}}})
+        scheme = {"annotation_type": "multiselect", "name": "colours",
+                  "description": "Which colours?", "labels": labels}
+        calibration, result, spec = _calibrate(tmp_path, monkeypatch, scheme, items,
+                                               annotations)
+        ids = [q.id for q in questions_for_scheme(scheme, "")]
+        assert sorted(calibration["questions"]) == sorted(ids)
+        for qid in ids:
+            assert calibration["questions"][qid]["kind"] == "noul"
+            assert calibration["questions"][qid]["temperature"] > 1.0
+        # The page's gate reads one count per label question.
+        assert calibration_status(calibration, ids, 10)["ready"]
+        assert result["metrics"]["val_ece_after"] < result["metrics"]["val_ece_before"]
+        payload = _predictions(spec)[0]["payload"]
+        assert isinstance(payload, list)
+        assert all(p["label"] in labels and 0.5 <= p["confidence"] < 0.97 for p in payload)
+
+    def test_a_noul_calibration_is_applied_and_keeps_a_bool(self):
+        yes_no = DecisionAnswer(id="c:::red", value=True, confidence=0.97,
+                                probabilities={"yes": 0.97, "no": 0.03})
+        [out] = apply_calibration([yes_no], {"questions": {
+            "c:::red": {"kind": "noul", "temperature": 3.0}}})
+        assert out.value is True and 0.5 < out.confidence < 0.97
+        assert out.probabilities["yes"] == pytest.approx(out.confidence)
+
+
 class TestLayaData:
     def test_rows_ask_the_endpoints_question(self, tmp_path):
         from potato.training.trainers.laya_finetune import LayaFinetuneTrainer

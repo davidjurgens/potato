@@ -17,7 +17,7 @@ Potato reads and writes these clinical file formats:
 - **EEG and ECG signal files** for the [`time_series`](time_series.md)
   display: BrainVision, EEGLAB, HL7 aECG and DICOM waveforms join EDF/BDF and
   WFDB, and annotators' labels export back as EDF+ annotation files and WFDB
-  `.atr` files. See [EEG and ECG signal files](#eeg-and-ecg-signal-files).
+  annotation files. See [EEG and ECG signal files](#eeg-and-ecg-signal-files).
 
 Potato is an annotation tool, not a medical device. Its viewers and exports
 are for building and checking datasets, not for diagnosis or treatment.
@@ -325,8 +325,12 @@ python -m potato.export -c config.yaml -f wfdb_atr -o exports/wfdb
 
 `edf_annotations` writes one annotation-only EDF+ file per annotator and
 recording, for EDFbrowser or `mne.read_annotations`. `wfdb_atr` writes one
-WFDB annotation file per annotator and record, named after the record, so it
-can be copied beside the `.hea` file and opened with `wfdb.rdann` or WAVE.
+WFDB annotation file per annotator and record, named after the record, as
+`<record>.potato`. Copied beside the `.hea` file, it opens with
+`wfdb.rdann(record, "potato")` or WAVE and leaves the record's reference
+`<record>.atr` alone. `--option annotation_extension=<name>` changes the
+annotator name; `atr` is accepted with a warning, since it replaces the
+reference annotations.
 SCP-ECG files are not read; convert them to DICOM waveform or aECG first.
 
 ## Troubleshooting

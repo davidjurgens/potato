@@ -315,7 +315,7 @@ The display renders each tool type with appropriate formatting:
 
 ## Live Coding Agent Mode
 
-Watch a coding agent work in real-time, intervene, rollback, replay with different instructions, and edit agent actions.
+Watch a coding agent work in real time, pause it, send it instructions and stop it. Rollback, replay with different instructions and edited actions are available through the API.
 
 ### Quick Start
 
@@ -328,7 +328,7 @@ python potato/flask_server.py start examples/agent-traces/live-coding-agent/conf
 
 ```yaml
 live_coding_agent:
-  backend_type: ollama_tool_use   # or anthropic_tool_use, claude_sdk
+  backend_type: ollama_tool_use   # or anthropic_tool_use, openai_tool_use, claude_sdk
   ai_config:
     model: qwen2.5-coder:7b       # Any Ollama model with tool support
     base_url: http://localhost:11434
@@ -369,7 +369,21 @@ of the live viewer.
 |---------|-----------|-------------|
 | Ollama (local) | `ollama_tool_use` | Ollama running locally, no API key |
 | Anthropic API | `anthropic_tool_use` | `ANTHROPIC_API_KEY` env var |
-| Claude Agent SDK | `claude_sdk` | `claude-agent-sdk` package installed |
+| OpenAI-compatible (OpenAI, vLLM, llama.cpp) | `openai_tool_use` | `ai_config.base_url` for a local server; `OPENAI_API_KEY` or `ai_config.api_key` for OpenAI |
+| Claude Agent SDK | `claude_sdk` | `claude-agent-sdk` package installed, and `sandbox_mode: trusted` |
+
+The first three run their tool calls through Potato's sandbox. `claude_sdk`
+runs Claude Code, which uses its own tools (Read, Edit, Bash and the rest)
+in the workspace and picks up any `CLAUDE.md`, hooks and MCP servers there.
+Those tools run on the host, outside a container or bubblewrap sandbox, so
+the server refuses to start with it in any mode but `trusted`, and names
+the setting to change. It passes
+`ai_config.model`, `ai_config.api_key` (as `ANTHROPIC_API_KEY`) and
+`max_turns` to Claude Code, and adds `system_prompt` to the end of Claude
+Code's own system prompt. An instruction sent while it works becomes the
+next message once its current reply ends; after the session has finished,
+the instruction box and a replay with instructions answer 409, since the
+Claude Code conversation is over.
 
 ### Sandbox modes
 
@@ -473,12 +487,15 @@ the host the way `docker` used to.
 
 #### Workspace copies and Docker-in-Docker
 
-The agent works on a **copy** of `working_dir`, made per session, so its edits
-never touch the original. Copies live in `.potato-sandboxes` beside
-`working_dir`; set `sandbox_root` to move them.
+In `container` and `bubblewrap` mode the agent works on a **copy** of
+`working_dir`, made per session, so its edits never touch the original.
+Copies live in `.potato-sandboxes` beside `working_dir`; set `sandbox_root`
+to move them. In `trusted` mode there is no copy: the agent works in
+`working_dir` itself, or in a git worktree of it with the deprecated
+`worktree` alias, and its edits stay there.
 
-Annotators can read any file in the workspace: an edited `Read` replayed from
-the session view returns the file in the trace. So `working_dir` must be the
+Annotators can read any file in the workspace: an edited `Read` replayed
+through the replay endpoint returns the file in the trace. So `working_dir` must be the
 project the agent works on and nothing of the study's own. The server refuses
 to start when `working_dir` is the task directory or contains it (where
 `admin_api_key.txt`, the project database and the annotators' answers live),
@@ -501,19 +518,37 @@ During a live session, annotators can:
 - **Send Instructions**: Guide the agent ("try a different approach")
 - **Stop**: End the session and save the trace
 
+These are the session view's only controls. Checkpoints, rollback, replay and
+branches below are server endpoints (see [API Endpoints](#api-endpoints))
+with no control in the session view yet: a client of your own, or a script,
+calls them.
+
 ### Checkpoints and Rollback
 
-After each file-modifying tool call, a git checkpoint is created. Annotators can:
-- View all checkpoints in a timeline
+After each file-modifying tool call, a git checkpoint is created. Through the
+API you can:
+- List the checkpoints
 - **Rollback** to any previous step (restores files and conversation)
-- See diffs between checkpoints
+- Get the diff from a checkpoint to the current state
+
+Checkpoints are commits on a `potato-agent-<session>` branch in the
+workspace's repository. A workspace that is not the top of a git repository
+(a plain directory, a sandbox copy, or a subdirectory of a larger repository)
+gets a repository of its own, and a repository that encloses it is not
+touched. When the session is released (Stop, the one-hour reaper, server
+exit, or a session that fails to start), the branch is deleted and the
+workspace goes back to the branch or commit it started on, with the agent's
+edits left as uncommitted changes; a repository Potato created for the
+checkpoints is removed and the files stay. In `trusted` mode this is your
+own checkout, so anything uncommitted when the session started is still
+there afterwards.
 
 ### Branching and Replay
 
-From any checkpoint, create alternative trajectories:
+From any checkpoint, the API creates alternative trajectories:
 - **Replay from step**: Branch with new instructions
-- **Edit action**: Modify a tool call's input and re-execute
-- **Compare branches**: View different approaches side by side
+- **Edited actions**: Modify tool calls' input and re-execute them on the branch
+- **List and switch branches**
 - All branches are saved in the trace export
 
 ### API Endpoints
@@ -528,6 +563,7 @@ From any checkpoint, create alternative trajectories:
 | `/api/live_coding_agent/stop/<id>` | POST | Stop and save |
 | `/api/live_coding_agent/checkpoints/<id>` | GET | List checkpoints |
 | `/api/live_coding_agent/rollback/<id>` | POST | Rollback to step |
+| `/api/live_coding_agent/diff/<id>/<step>` | GET | Diff from a checkpoint to the current state |
 | `/api/live_coding_agent/replay/<id>` | POST | Create branch and replay |
 | `/api/live_coding_agent/branches/<id>` | GET | List branches |
 | `/api/live_coding_agent/switch_branch/<id>` | POST | Switch branch |

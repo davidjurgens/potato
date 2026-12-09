@@ -33,7 +33,7 @@ def parse_args(args=None):
     )
     parser.add_argument(
         "--input-format", "-f",
-        help="Input format name (e.g., react, langchain, langfuse, atif, webarena, openai, anthropic, swebench, otel, multi_agent, mcp)"
+        help="Input format name, such as react, langchain, otel or mcp; --list-formats prints every one"
     )
     parser.add_argument(
         "--output", "-o",

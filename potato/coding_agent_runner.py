@@ -154,27 +154,37 @@ class CodingAgentRunner:
         self._sandbox = create_backend(
             os.path.abspath(self.config.working_dir), self.config.sandbox,
         )
-        working_dir = self._sandbox.create(self.session_id)
-        logger.info("Session %s sandbox: %s", self.session_id,
-                    self._sandbox.describe())
+        try:
+            working_dir = self._sandbox.create(self.session_id)
+            logger.info("Session %s sandbox: %s", self.session_id,
+                        self._sandbox.describe())
 
-        # Initialize checkpoint and branch managers
-        self._checkpoint_mgr = CheckpointManager(working_dir, self.session_id)
-        self._checkpoint_mgr.init()
-        self._branch_mgr = BranchManager(self.session_id, working_dir)
+            # Initialize checkpoint and branch managers
+            self._checkpoint_mgr = CheckpointManager(working_dir, self.session_id)
+            if not self._checkpoint_mgr.init():
+                logger.warning("Session %s: checkpoints are off (git could not set up "
+                               "the workspace; see the warning above), so rollback, "
+                               "replay and branches will not work", self.session_id)
+            self._branch_mgr = BranchManager(self.session_id, working_dir)
 
-        # Create backend
-        backend_config = {
-            "ai_config": self.config.ai_config,
-            "max_turns": self.config.max_turns,
-        }
-        self._backend = create_agent_backend(self.config.backend_type, backend_config)
-        # The agent drives the same tool executor annotators do, so it runs
-        # inside the same boundary.
-        self._backend.set_sandbox(self._sandbox)
+            # Create backend
+            backend_config = {
+                "ai_config": self.config.ai_config,
+                "max_turns": self.config.max_turns,
+            }
+            self._backend = create_agent_backend(self.config.backend_type, backend_config)
+            # The agent drives the same tool executor annotators do, so it runs
+            # inside the same boundary.
+            self._backend.set_sandbox(self._sandbox)
 
-        # Start the backend
-        self._backend.start(task_description, working_dir, self.config.system_prompt)
+            # Start the backend
+            self._backend.start(task_description, working_dir, self.config.system_prompt)
+        except Exception:
+            # A session that never started is never reaped (the reaper takes
+            # finished ones), so release what it made now.
+            self._set_state(CodingAgentState.ERROR)
+            self.release_sandbox()
+            raise
         self._set_state(CodingAgentState.RUNNING)
 
         # Start event consumer thread
@@ -220,8 +230,24 @@ class CodingAgentRunner:
         self._save_trace()
         self.release_sandbox()
 
+    def release_checkpoints(self) -> None:
+        """Remove the checkpoint branch (or repository) the session made.
+
+        Before the sandbox goes: in trusted mode the workspace is the
+        operator's own checkout or a worktree of it, and the checkpoint
+        branch was left behind in their repository on every release path.
+        """
+        if not self._checkpoint_mgr:
+            return
+        try:
+            self._checkpoint_mgr.cleanup()
+        except Exception as e:  # noqa: BLE001 - never fail a stop over cleanup
+            logger.warning("Could not remove the checkpoints of session %s: %s",
+                           self.session_id, e)
+
     def release_sandbox(self) -> None:
         """Tear down the sandbox, leaving the trace and state readable."""
+        self.release_checkpoints()
         if not self._sandbox:
             return
         sandbox, self._sandbox = self._sandbox, None
@@ -347,7 +373,16 @@ class CodingAgentRunner:
 
         Returns:
             The new branch_id, or None on failure.
+
+        Raises:
+            RuntimeError: the backend cannot take *instructions* now (the
+                claude_sdk backend once its Claude Code session has ended).
+                Raised before anything is rolled back.
         """
+        accepts = getattr(self._backend, "accepts_instructions", None)
+        if instructions and callable(accepts) and not accepts():
+            raise RuntimeError("This agent's session has ended and cannot take new "
+                               "instructions; start a new session.")
         # Pause current execution
         if self._backend:
             self._backend.pause()
@@ -489,6 +524,7 @@ class CodingAgentRunner:
                 self._backend.stop()
             except Exception:
                 pass
+        self.release_checkpoints()
         if self._sandbox:
             try:
                 self._sandbox.cleanup()

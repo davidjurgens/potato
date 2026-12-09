@@ -97,6 +97,88 @@ def _split_channel(note: str, names) -> tuple:
     return note, None
 
 
+def annotation_shape(a, fs: float, end: float, names) -> dict:
+    """A ``wfdb.rdann`` annotation in the interval_label stored shape.
+
+    *fs* converts sample numbers to seconds, *end* (seconds) closes the last
+    rhythm, and *names* are the channels an ``@@channel`` suffix may name.
+    """
+    events, intervals = [], []
+    rhythm, rhythm_start = None, None
+    aux = list(a.aux_note or [""] * len(a.sample))
+    #: (label, channel) -> start times of '(' boundaries still open.
+    open_waves = {}
+    for s, sym, note in zip(a.sample, a.symbol, aux):
+        t = float(s) / fs
+        note = (note or "").strip().rstrip("\x00")
+        if sym == "+" and note.startswith("("):
+            if rhythm is not None and t > rhythm_start:
+                intervals.append({"start": rhythm_start, "end": t, "label": rhythm,
+                                  "channel": None, "source": "file"})
+            rhythm, rhythm_start = note[1:], t
+        elif sym in ("(", ")") and note:
+            # A labelled waveform onset/offset pair, as Potato's wfdb_atr
+            # export writes an interval: the aux note is the label,
+            # with "@@channel" when the interval is on one channel.
+            label, channel = _split_channel(note, names)
+            key = (label, channel)
+            if sym == "(":
+                open_waves.setdefault(key, []).append(t)
+            elif open_waves.get(key):
+                start = open_waves[key].pop()
+                if t > start:
+                    intervals.append({"start": start, "end": t, "label": label,
+                                      "channel": channel, "source": "file"})
+        elif sym == '"' and note:
+            # A comment annotation: the text is the label.
+            label, channel = _split_channel(note, names)
+            events.append({"time": t, "label": label, "channel": channel, "source": "file"})
+        else:
+            label, channel = sym, None
+            if note and "@@" in note:
+                _l, channel = _split_channel(note, names)
+            events.append({"time": t, "label": label, "channel": channel, "source": "file"})
+    for (label, channel), starts in open_waves.items():
+        for start in starts:
+            events.append({"time": start, "label": label, "channel": channel, "source": "file"})
+    if rhythm is not None and end > rhythm_start:
+        intervals.append({"start": rhythm_start, "end": end, "label": rhythm,
+                          "channel": None, "source": "file"})
+    intervals.sort(key=lambda x: (x["start"], x["end"]))
+    events.sort(key=lambda x: x["time"])
+    return {"intervals": intervals, "events": events}
+
+
+def read_wfdb_annotations(path: str, fs: Optional[float] = None, end: Optional[float] = None,
+                          names=(), max_bytes: int = 64 * 1024 ** 2) -> dict:
+    """A WFDB annotation file on its own (``100.atr``, ``100.potato``), in the
+    stored shape, as ``preannotation_field`` reads it.
+
+    The sampling rate is the one the file records (the ``wfdb_atr`` export
+    writes it), else *fs*, the recording's.
+    """
+    wfdb = _wfdb()
+    record, ext = os.path.splitext(path)
+    if not ext[1:]:
+        raise SignalError(f"{os.path.basename(path)}: a WFDB annotation file is named "
+                          f"<record>.<annotator>, such as 100.atr")
+    size = os.path.getsize(path)
+    if size > max_bytes:
+        raise SignalError(f"{os.path.basename(path)} is {size / 1e6:.0f} MB, over the "
+                          f"{max_bytes / 1e6:.0f} MB limit for an annotation file")
+    try:
+        a = wfdb.rdann(record, ext[1:])
+    except Exception as e:
+        raise SignalError(f"{os.path.basename(path)} could not be read as a WFDB "
+                          f"annotation file ({e})")
+    rate = float(a.fs) if getattr(a, "fs", None) else (float(fs) if fs else None)
+    if not rate:
+        raise SignalError(f"{os.path.basename(path)} does not record its sampling rate "
+                          f"and the recording has none")
+    last = float(max(a.sample)) / rate if len(a.sample) else 0.0
+    return annotation_shape(a, rate, end if end is not None else last, set(names))
+
+
 class WFDBRecording(SignalRecording):
     format = "wfdb"
 
@@ -152,51 +234,7 @@ class WFDBRecording(SignalRecording):
             self.warnings.append(f"The .{ext} annotation file could not be read ({e}); "
                                  f"no pre-annotations from it.")
             return {"intervals": [], "events": []}
-        events, intervals = [], []
-        rhythm, rhythm_start = None, None
-        aux = list(a.aux_note or [""] * len(a.sample))
-        names = {c.name for c in self.channels}
-        #: (label, channel) -> start times of '(' boundaries still open.
-        open_waves = {}
-        for s, sym, note in zip(a.sample, a.symbol, aux):
-            t = float(s) / fs
-            note = (note or "").strip().rstrip("\x00")
-            if sym == "+" and note.startswith("("):
-                if rhythm is not None and t > rhythm_start:
-                    intervals.append({"start": rhythm_start, "end": t, "label": rhythm,
-                                      "channel": None, "source": "file"})
-                rhythm, rhythm_start = note[1:], t
-            elif sym in ("(", ")") and note:
-                # A labelled waveform onset/offset pair, as Potato's wfdb_atr
-                # export writes an interval: the aux note is the label,
-                # with "@@channel" when the interval is on one channel.
-                label, channel = _split_channel(note, names)
-                key = (label, channel)
-                if sym == "(":
-                    open_waves.setdefault(key, []).append(t)
-                elif open_waves.get(key):
-                    start = open_waves[key].pop()
-                    if t > start:
-                        intervals.append({"start": start, "end": t, "label": label,
-                                          "channel": channel, "source": "file"})
-            elif sym == '"' and note:
-                # A comment annotation: the text is the label.
-                label, channel = _split_channel(note, names)
-                events.append({"time": t, "label": label, "channel": channel, "source": "file"})
-            else:
-                label, channel = sym, None
-                if note and "@@" in note:
-                    _l, channel = _split_channel(note, names)
-                events.append({"time": t, "label": label, "channel": channel, "source": "file"})
-        for (label, channel), starts in open_waves.items():
-            for start in starts:
-                events.append({"time": start, "label": label, "channel": channel, "source": "file"})
-        if rhythm is not None and n / fs > rhythm_start:
-            intervals.append({"start": rhythm_start, "end": n / fs, "label": rhythm,
-                              "channel": None, "source": "file"})
-        intervals.sort(key=lambda x: (x["start"], x["end"]))
-        events.sort(key=lambda x: x["time"])
-        return {"intervals": intervals, "events": events}
+        return annotation_shape(a, fs, n / fs, {c.name for c in self.channels})
 
     def _read(self, ch, i0, i1):
         wfdb = _wfdb()

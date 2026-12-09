@@ -310,8 +310,9 @@ class Deidentifier:
 
 
 def _private_file(path, newline=None):
-    """Open ``path`` for writing, readable by its owner only (0600): the key
-    and the removed text both re-identify the data."""
+    """Open ``path`` for writing, readable by its owner only (0600): the key,
+    the removed text and the report (whose check_text quotes kept values) can
+    all re-identify the data."""
     fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         os.chmod(str(path), 0o600)      # an existing file keeps its old mode otherwise
@@ -1004,7 +1005,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
     text = json.dumps(report, indent=2)
     if args.report:
-        Path(args.report).write_text(text, encoding="utf-8")
+        # check_text quotes the free text that was kept, which a person still
+        # has to read for names: the report is kept like the key, not shared.
+        with _private_file(args.report) as handle:
+            handle.write(text)
     print(f"Wrote {report['written']} file(s) for {report['patients']} patient(s).")
     if report["refused_burned_in"]:
         print(f"Not written, BurnedInAnnotation YES: {len(report['refused_burned_in'])}")

@@ -277,7 +277,7 @@ def test_preannotations_keep_only_labels_the_scheme_declares(tmp):
     from potato.science.signal_store import open_signal, preannotations
     cfg, media = _config(tmp)
     _edf(os.path.join(media, "a.edf"),
-         annotations=[(0, 30, "Sleep stage 2"), (30, 30, "Sleep stage W"), (12, 0, "Arousal")])
+         annotations=[(0, 5, "Sleep stage 2"), (5, 5, "Sleep stage W"), (3, 0, "Arousal")])
     _key, rec = open_signal(cfg, "a.edf")
     other = {"labels": ["a", "b"]}
     assert preannotations(cfg, other, {}, rec) == {"intervals": [], "events": []}

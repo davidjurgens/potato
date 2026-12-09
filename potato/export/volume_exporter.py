@@ -8,7 +8,8 @@ the list unless the config or a ``label_lut`` gives one; 0 is background;
 uint8 when every value fits, uint16 otherwise) and
 ``<item>__<schema>__shapes.json`` with the boxes and polygons in voxel
 coordinates, plus one ``labels__<schema>.json`` per scheme, at the top of the
-export, mapping values to names. Works for NIfTI, MGZ and DICOM sources.
+export, mapping values to names. Works for every volume source the viewer
+reads (DICOM, NIfTI, MGZ, NRRD, MetaImage, Analyze, MINC).
 
 ``bids_dseg`` writes the same label volumes as a BIDS derivative dataset
 (``dataset_description.json``, then per item

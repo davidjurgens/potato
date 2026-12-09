@@ -10,7 +10,8 @@ Available backends:
 - ollama_tool_use: Custom agent loop using Ollama (fully local, no API key)
 - openai_tool_use: Custom agent loop using any OpenAI-compatible server
   (OpenAI, vLLM, llama.cpp, ...) with tool calling
-- claude_sdk: Claude Agent SDK (subprocess with JSON-lines IPC)
+- claude_sdk: Claude Agent SDK (ClaudeSDKClient; trusted sandbox only, since
+  Claude Code's own tools run on the host)
 - subprocess: Generic CLI agent (Phase 4)
 - opencode: OpenCode SDK (Phase 4)
 """

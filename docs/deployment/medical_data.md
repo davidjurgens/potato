@@ -68,7 +68,7 @@ It writes a de-identified copy of a directory tree:
 What it does not do:
 
 - It is not a validated implementation of the DICOM PS3.15 Basic
-  Application Confidentiality Profile, whose Annex E lists several hundred
+  Application Level Confidentiality Profile, whose Annex E lists several hundred
   attributes. For regulated work use a validated tool, such as the RSNA
   Clinical Trial Processor.
 - It removes free text only with `--scan-text` (below). Without it,
@@ -97,8 +97,10 @@ look for names, dates, ID numbers and other identifiers in it. An image in
 which it finds any is not written. The report lists it under
 `refused_text_in_pixels` with the entity type, score and box of each finding,
 in the image's own pixel coordinates, for the first frame that had any. The
-text itself is left out, because it is the identifying information and the
-report is meant to be shared.
+text itself is left out, because it is the identifying information. The
+report is still not for release: `check_text` quotes the free-text values
+that were kept, which can hold a name the scan missed. It is written readable
+by its owner only, like the key; keep it with the key, not with the data.
 
 Each frame is converted to 8 bits the way a viewer shows it: rescale slope
 and intercept, then the file's first window, inverted for MONOCHROME1. The

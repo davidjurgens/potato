@@ -160,3 +160,41 @@ def test_fitted_split_ids_reads_train_and_val_from_the_ledger():
     store.record_run_items(config, "r1", {"train": ["a", "b"], "val": ["c"], "test": ["d"]})
     assert store.fitted_split_ids(config) == {"a", "b", "c"}
     assert store.fitted_split_ids(config, ("train",)) == {"a", "b"}
+
+
+def test_the_promoted_calibration_counts_every_answer_so_the_gate_stays_open(setup):
+    """potato-website: the calibration counted only the fitting half, so a
+    study with 78 answers and min_calibration_labels 60 had its gate closed
+    by promoting a better model."""
+    import json
+    from potato.ai.decision_assist import calibration_status
+    config, _run = setup
+    config["decision_assist"]["min_calibration_labels"] = 60
+    result = dp.promote(config, {}, endpoint_factory=factory({"current": 0.6, "challenger": 0.9}))
+    assert result["promoted"] and result["calibration_labels"] == 78
+    assert result["gate_closed"] is False
+    with open(dp.read_pointer(config)["current"]["calibration"]) as handle:
+        calibration = json.load(handle)
+    assert calibration["n"] == {"sentiment": 78}
+    assert calibration_status(calibration, ["sentiment"], 60)["ready"]
+    # potato-skill: the count alone passed with the half-fitted entry written.
+    # The temperature must be the one fitted on all 78 answers, which differs
+    # from the fit on either half.
+    from potato.ai.decision_calibration import fit_question
+    items = sorted(i for i in TRUTH if i not in ("i0", "i1"))
+    probs = [a[0].probabilities for a in Model(0.9).decide_batch(items, None)]
+    pairs = [(p, TRUTH[i]) for i, p in zip(items, probs)]
+    full = fit_question(pairs, ["pos", "neg"])
+    fit_rows, _test_rows = dp._halves([("u1", i, TRUTH[i]) for i in items])
+    half = fit_question([(p, TRUTH[i]) for i, p in zip(items, probs)
+                         if i in {r[1] for r in fit_rows}], ["pos", "neg"])
+    assert half["temperature"] != pytest.approx(full["temperature"], abs=1e-3)
+    written = calibration["questions"]["sentiment"]["temperature"]
+    assert written == pytest.approx(full["temperature"], abs=1e-6)
+
+
+def test_a_promotion_below_the_minimum_says_the_gate_closed(setup):
+    config, _run = setup
+    config["decision_assist"]["min_calibration_labels"] = 100
+    result = dp.promote(config, {}, endpoint_factory=factory({"current": 0.6, "challenger": 0.9}))
+    assert result["promoted"] and result["gate_closed"] is True

@@ -3,8 +3,9 @@ Decision models on the annotation page (AI assistance wave 1).
 
 A decision model (in-process Laya, or OpenJev, laya-serve or hosted Jev over
 ``/v1/systemone``) returns a probability for every option of a question in
-one forward pass, at about 100 ms an item. That is fast enough to run while
-the annotator works, and, once a study has fitted a calibration, its
+one forward pass: on an Apple-silicon laptop, Laya answers a ~300-token item
+in about 80 ms on the GPU (MPS) and 270 ms on the CPU. That is fast enough to
+run while the annotator works, and, once a study has fitted a calibration, its
 probabilities mean what they say. The page-level features built on it (the
 second look, conformal option sets, the reference monitor) use this module to
 ask it about an item::
@@ -486,7 +487,7 @@ def unassisted_labels(config: Dict[str, Any], user_states: Dict[str, Any],
                       scheme: str) -> List[Tuple[str, str, str]]:
     """``(annotator, item, label)`` for answers given with no assistance: the
     study's hold-out pairs (quality-control items excluded: they are not
-    study items), and later the first answers the second look records. Only
+    study items). Second-look first answers are not included. Only
     single-label answers: the reliability check compares a top choice."""
     from potato.ai.second_look import saved_answer
     from potato.assist_holdout import is_held_out, is_quality_control_item

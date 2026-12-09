@@ -1560,7 +1560,7 @@ def load_training_data(config: dict) -> None:
         raise ConfigValidationError(
             f"training.passing_criteria.min_correct is {min_correct}, but the training "
             f"data has {n_questions} question(s), so no annotator can pass")
-    # The passing rule changed in 2.15.1 (first attempts only), and a study
+    # The passing rule changed in 2.16.0 (first attempts only), and a study
     # that never set min_correct is now the strictest screen there is. Say so.
     first_try = not TrainingState.counts_retries(config)
     if criteria.get('require_all_correct') or min_correct is None:
@@ -6296,6 +6296,17 @@ def _preflight_coding_agent_sandbox(config):
     from potato.sandbox import SandboxSettings, preflight, startup_report
 
     settings = SandboxSettings.from_config(config.get("live_coding_agent", {}))
+
+    # claude_sdk refuses an isolated sandbox when a session starts (Claude
+    # Code's own tools run on the host); say so at boot instead of at the
+    # first Start Agent.
+    backend_type = str((config.get("live_coding_agent") or {}).get("backend_type") or "")
+    if backend_type == "claude_sdk" and settings.is_isolated_mode():
+        raise RuntimeError(
+            "live_coding_agent.backend_type: claude_sdk runs Claude Code's own tools on "
+            "the host, outside the %r sandbox. Use sandbox_mode: trusted (with "
+            "acknowledge_untrusted_code_execution: true), or another backend such as "
+            "anthropic_tool_use, whose tool calls run inside the sandbox." % settings.mode)
 
     from potato.sandbox.settings import working_dir_problem
     problem = working_dir_problem(

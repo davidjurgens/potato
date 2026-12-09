@@ -460,6 +460,32 @@ class TestDecisionSource:
         assert p.conf == {"negative": 0.85, "positive": 0.15}
         assert store.calls()[0].output_tokens == 0
 
+    @pytest.mark.parametrize("prompt", [None, "Read the review."])
+    def test_the_question_holds_the_description_once(self, store, tmp_path, monkeypatch,
+                                                      prompt):
+        """potato-website: with no prompt the description was sent twice, so a
+        calibration fitted on the page's wording did not match the engine's."""
+        from potato.ai.decision_endpoint import DecisionAnswer
+        app = _app(tmp_path)
+        cfg = {"id": "laya", "kind": "decision", "endpoint_type": "laya"}
+        if prompt:
+            cfg["prompt"] = prompt
+        eng = _engine(app, [cfg])
+        src = build_source(eng.source("laya"), app, eng)
+        asked = []
+
+        class FakeDecision:
+            is_decision_model = True
+
+            def decide(self, text, questions):
+                asked.append(questions[0].text)
+                return [DecisionAnswer(id="sentiment", value="negative", confidence=0.85,
+                                       probabilities={"negative": 0.85, "positive": 0.15})]
+        monkeypatch.setattr(src, "_endpoint", lambda: FakeDecision())
+        Runner(store, app, eng).predict(src, SCHEMESPEC, _items(1))
+        expected = "\n\n".join(p for p in (prompt, SCHEME["description"]) if p)
+        assert asked == [expected]
+
     def test_multiselect_is_not_a_decision_scheme(self, tmp_path):
         app = _app(tmp_path)
         eng = _engine(app, [{"id": "laya", "kind": "decision", "endpoint_type": "laya"}])

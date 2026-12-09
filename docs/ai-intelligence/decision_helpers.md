@@ -139,7 +139,7 @@ Both models answer the study's unassisted answers (the hold-out pairs) on items 
 
 `GET /admin/api/decision_assist/promotion` runs the comparison (it asks both models about up to 600 items) and reports the numbers. `POST` promotes the run when it is better; `{"force": true}` promotes it whatever the numbers. With `promote: auto`, the comparison runs after every successful `laya-finetune` run of the scheme.
 
-Promotion writes `<task_dir>/.potato/decision_model.json`, which points the study's decision model at the run's checkpoint and at a calibration fitted on the first half of the answers. The calibration gate then applies to that calibration's size. A run that loses is remembered and not compared again. Exposure records name the model, so analyses can be split by model; changing models in the middle of an [assistance-arms](assistance_arms.md) study confounds the arms unless they are analysed within one model.
+Promotion writes `<task_dir>/.potato/decision_model.json`, which points the study's decision model at the run's checkpoint and at a calibration. Once the halves have chosen the model, its temperature is fitted again on both halves, and the calibration counts every answer in the comparison. When that count is below `min_calibration_labels`, the result says `gate_closed: true` and the server logs it: the features that act on a probability stay off until there are more answers. A run that loses is remembered and not compared again. Exposure records name the model, so analyses can be split by model; changing models in the middle of an [assistance-arms](assistance_arms.md) study confounds the arms unless they are analysed within one model.
 
 ## Disagreement explainer
 

@@ -3,7 +3,7 @@
 A decision model answers "which label?" with a probability for every option, in one forward pass: Laya in-process, or OpenJev, laya-serve or hosted Jev behind `/v1/systemone` (see [Model Training](model_training.md#decision-models)). It writes no text, so it cannot give hints, but it is fast and, once calibrated to the study, its probabilities can be trusted as probabilities. `decision_assist` puts one on the annotation page, where four features use it:
 
 - [The second look](#the-second-look): after the annotator answers, a short note asks them to look again when the model confidently disagrees.
-- [Option sets](#option-sets): an outline around the options that hold the answer with a stated probability.
+- [Option sets](#option-sets): an outline around the options that hold the annotators' answer with a stated probability.
 - [The reference monitor](#the-reference-monitor): an admin tab with each annotator's rate of confident disagreement with the model.
 - [Local-first assistance](#local-first-assistance): a study-wide rule for where item text may go, and the model's confidence as a gate on the generative assistants.
 
@@ -33,7 +33,7 @@ decision_assist:
 |---|---|---|
 | `source.endpoint_type` | required | `systemone` or `laya` |
 | `source.base_url` | required for systemone | The server's root |
-| `source.model` | | `openjev`, `jev-latest`, `convaiinnovations/laya`, ... |
+| `source.model` | `convaiinnovations/laya` for laya, `jev-latest` for systemone | `openjev`, `jev-latest`, `convaiinnovations/laya`, ... |
 | `source.calibration` | none | A `decision-calibrate` run's `calibration.json`, relative to `task_dir` |
 | `source.api_key_env` | none | Environment variable holding the key (hosted Jev). The key never goes in the config |
 | `source.device` | `cpu` | Laya only: `cpu`, `mps` or `cuda` |
@@ -44,7 +44,7 @@ The model answers radio, select, likert, slider (up to 21 steps), triage (accept
 
 ### The calibration gate
 
-A feature that acts on a probability ("only when the model is 90% sure") stays off for a scheme until the calibration file covers it with at least `min_calibration_labels` labelled items. Without one, nothing says the model is right 90% of the time when it says 0.9. To fit it, run a `decision-calibrate` training run on the scheme (see [Model Training](model_training.md)) and name its `calibration.json` as `source.calibration`. A new calibration is a new cache key, so answers from the old one are not reused.
+A feature that acts on a probability ("only when the model is 90% sure") stays off for a scheme until the calibration file covers it with at least `min_calibration_labels` labelled items. Without one, nothing says the model is right 90% of the time when it says 0.9. To fit it, run a `decision-calibrate` training run on the scheme (see [Model Training](model_training.md#decision-calibrate)) and name its `calibration.json` as `source.calibration`. The run finds the model in `decision_assist.source` and asks it the question the page asks. A multiselect scheme is one question per label, and the gate needs a calibration for each. A new calibration is a new cache key, so answers from the old one are not reused.
 
 `GET /admin/api/decision_assist` reports the model, the calibration and, per scheme, whether the gate is open and why not. `?live=1` also checks the calibrated model against the study's unassisted answers (hold-out pairs) and adds the expected calibration error and a reliability curve. That asks the model about up to 300 items a scheme.
 
@@ -93,7 +93,7 @@ decision_assist:
     min_coverage_labels: 100
 ```
 
-The set comes from split conformal prediction: a threshold fitted on the study's unassisted answers (hold-out pairs and second-look first answers) gives sets that hold the answer at least `coverage` of the time for items like those it was fitted on. The guarantee is about matching the study's annotators, not gold. Sets are off until `min_coverage_labels` such answers exist (the fit needs at least 9 for a coverage of 0.9). The threshold is refitted as answers come in, and each time the previous threshold is checked on the answers it was not fitted on: when the upper end of an anytime-valid interval on that coverage falls below the target, sets switch off. `GET /admin/api/decision_assist` shows each scheme's threshold, its coverage on the fitting answers, the mean set size and the monitor.
+The set comes from split conformal prediction: a threshold fitted on the study's unassisted answers (the hold-out pairs, which in an [arms](assistance_arms.md) study are the `none` arm) gives sets that hold the answer at least `coverage` of the time for items like those it was fitted on. The guarantee is about matching the study's annotators, not gold. Sets are off until `min_coverage_labels` such answers exist (the fit needs at least 9 for a coverage of 0.9). The threshold is refitted as answers come in, and each time the previous threshold is checked on the answers it was not fitted on: when the upper end of an anytime-valid interval on that coverage falls below the target, sets switch off. `GET /admin/api/decision_assist` shows each scheme's threshold, its coverage on the fitting answers, the mean set size and the monitor.
 
 With `show: after_answer` (the default) the server sends the set only once the answer is saved. `show: before` outlines from the start, which is when earlier studies found sets helped experts most, and anchors more; run it as an arm.
 
@@ -101,7 +101,7 @@ Option sets differ from [option highlighting](option_highlighting.md), which dim
 
 ## The reference monitor
 
-An admin tab, **Reference monitor**, with one row per annotator: the share of their answers the calibrated model was confident were wrong (it gave their label under `implausible` and another label at least `confident`), an interval on that share, the share per label they used, their median seconds per item, and flags. Annotators see nothing.
+An admin tab, **Reference monitor**, with one row per annotator: the share of their answers the calibrated model was confident were wrong (it gave their label under `implausible` and another label at least `confident`), an interval on that share, the share per label they used, their median seconds per item, and flags. Annotators see nothing. A scheme waits for the [calibration gate](#the-calibration-gate); until it opens, the tab says why.
 
 ```yaml
 decision_assist:
@@ -116,7 +116,7 @@ decision_assist:
 
 The interval is the anytime-valid confidence sequence the labeling engine's drift audit uses, so it can be looked at after every answer without false alarms piling up. An annotator with at least `min_labels` counted answers is flagged:
 
-- **above the team**, when the lower end of their interval is above the team's median rate;
+- **above the team**, when the lower end of their interval is above the team's median rate. The median is taken over annotators with at least `min_labels` counted answers, and this flag needs at least three of them;
 - **rising**, when the lower end on their later answers is above the upper end on their earlier ones.
 
 The items behind a flag are listed. A flag means "look at these items", never pass or fail, and nothing happens automatically: the model can be the one that is wrong.
@@ -138,7 +138,7 @@ assist_policy:
     - {tier: local_llm, when: "decision.max_p < 0.8"}
 ```
 
-**Locality** follows the rule the [cost ledger](ai_costs.md) uses: vllm, ollama, laya and a self-hosted systemone server are local, as is a server on this machine with no price on record; hosted APIs (OpenAI, Anthropic, Gemini, OpenRouter, Hugging Face, hosted Jev) are remote.
+**Locality** follows the rule the labeling engine uses for redaction, which is stricter than the [cost ledger](ai_costs.md)'s: vllm, ollama and laya are local wherever they run. A systemone server is local only on this machine (`localhost`, `127.0.0.1` or `::1`) and when its `model` is not a hosted Jev name (`jev-...`); one you run on another host is remote, since Potato cannot tell who runs it. Any other endpoint on this machine is local when no price is on record for its model. Hosted APIs (OpenAI, Anthropic, Gemini, OpenRouter, Hugging Face, hosted Jev) are remote.
 
 - `local_only`: the server refuses to start when `ai_support` (including its visual endpoint), `chat_support`, `decision_assist.source`, a solo-mode labeling model or the judge-alignment model is remote, and names it. It checks only those. The labeling engine's model sources, arena, judge calibration, the quality judges, the live agent and the agent proxy have their own endpoint settings and are not checked, so a study whose data may not leave the site has to set those to local models too.
   Laya also checks huggingface.co for model updates when the server starts. Those requests carry no item text, but an air-gapped site needs `HF_HUB_OFFLINE=1`.

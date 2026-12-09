@@ -24,8 +24,9 @@ recording's own time unit)::
 from the file's own annotations and were not changed carry
 ``"source": "file"``.
 
-Pre-annotations (EDF+ annotations, a WFDB ``.atr`` file, a BIDS
-``events.tsv`` named by ``preannotation_field``) are shown when the stored
+Pre-annotations (the recording's own EDF+ or WFDB ``.atr`` annotations, and
+a BIDS ``events.tsv``, EDF+ annotation file or WFDB annotation file named by
+``preannotation_field``) are shown when the stored
 answer is empty, and are saved with the annotator's first change or when
 they press "Keep these". ``preannotation_labels`` renames file labels to
 scheme labels.

@@ -25,6 +25,10 @@ automatically: the model can be the one that is wrong, and on subjective
 schemes people legitimately disagree with it. The items behind a flag are
 listed so a person can check.
 
+**The calibration gate.** A scheme is reported only once its calibration
+passes ``decision_assist.min_calibration_labels``; until then its entry says
+why (``gate_closed``).
+
 **Which answers count.** Only answers the annotator gave before seeing any
 assistance: hold-out pairs (quality-control items excluded), the first
 answers the second look keeps, and, in studies with no page-level
@@ -161,6 +165,15 @@ def report(config: Dict[str, Any], user_states: Dict[str, Any], assist) -> Dict[
         if not isinstance(scheme, dict) or scheme.get("annotation_type") not in SCHEME_TYPES:
             continue
         if (names is not None and scheme["name"] not in names) or not assist.questions(scheme["name"]):
+            continue
+        # A confident disagreement is a probability claim ("0.9 sure"), so the
+        # scheme waits for the calibration gate like every feature that acts
+        # on one.
+        gate = assist.status(scheme["name"])
+        if not gate.get("ready"):
+            out["schemas"][scheme["name"]] = {
+                "gate_closed": True,
+                "error": f"Off until the model is calibrated for this scheme: {gate.get('reason')}"}
             continue
         try:
             per_user = annotator_rows(config, user_states, scheme, assist)

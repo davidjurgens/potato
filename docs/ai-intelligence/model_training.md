@@ -460,7 +460,7 @@ other key.
 | `peak-cnn` | `peak_picking` | spectra (JCAMP-DX, mzML, CSV, inline) | `potato-annotation[train-vision]` |
 | `signal-cnn` | `interval_label` (epoch or free mode) | signals (EDF, BDF, WFDB, CSV, Parquet, inline) | `potato-annotation[train-vision]`; WFDB and Parquet need `[signals]` |
 | `episode-model` | `episode_annotation` (phases, outcome, reward) | robot episodes (LeRobot, HDF5, episode manifests) | `potato-annotation[train-vision]` |
-| `decision-calibrate` | `radio`, `select`, `likert`, `slider` | text | nothing; a configured decision model |
+| `decision-calibrate` | `radio`, `select`, `likert`, `slider`, `triage`, `multiselect` | text | nothing; a configured decision model |
 | `laya-finetune` | `radio`, `select`, `likert`, `slider` | text | `potato-annotation[decision]` |
 | `openjev-finetune` | `radio`, `select`, `likert`, `slider` | text | `pip install wev-ai`; a GPU with about 16 GB free |
 | `label-studio-ml` | `radio`, `select`, `multiselect`, `span`, `image_annotation` | text, images | nothing; a running Label Studio ML backend |
@@ -2057,30 +2057,43 @@ preference is between videos, which this model does not read.
 ### Decision models
 
 A decision model (hosted Jev, OpenJev, `laya-serve`, or Laya in this process)
-returns a probability for each option of a question. Potato uses one as a
+returns a probability for each option of a question. Potato uses one on the
+annotation page ([`decision_assist`](decision_assist.md)), as a
 [labeling engine](../labeling-engine/configuration.md) source with
 `kind: decision`, or as a labeling model in solo mode. Three trainers fit
-one to the study's labels, for `radio`, `select`, `likert` and `slider`
-schemes: `decision-calibrate` adjusts any decision model's probabilities,
-`laya-finetune` trains Laya, and `openjev-finetune` trains OpenJev. Each asks
-the scheme's question the way the engine asks it. A `slider` is asked as a
-rating with one option per position, up to 21 positions.
+one to the study's labels: `decision-calibrate` adjusts any decision model's
+probabilities, `laya-finetune` trains Laya, and `openjev-finetune` trains
+OpenJev. All three take `radio`, `select`, `likert` and `slider` schemes, and
+`decision-calibrate` also takes `triage` and `multiselect`, the other types
+the annotation page asks the model about. Each asks the scheme's question the
+way the model's user asks it: the engine puts its source's `prompt` before the
+scheme's description, and the annotation page asks with the description
+alone. A `slider` is asked as a rating with one option per position, up to 21
+positions.
 
 ### `decision-calibrate`
 
 `decision-calibrate` trains nothing. It asks the model the scheme's question
 for each labelled item and fits a calibration on the train split. It finds
-the model in the config: the `source` parameter names the engine source's
-`id`, or `solo_mode` for the first decision model in
-`solo_mode.labeling_models`, and `auto` (the default) takes the first one
-found.
+the model in the config: the `source` parameter is `decision_assist` for
+`decision_assist.source`, an engine source's `id`, or `solo_mode` for the
+first decision model in `solo_mode.labeling_models`. `auto` (the default)
+takes `decision_assist.source` when there is one, since its calibration is
+what the annotation page's gate reads, and otherwise the first one found.
+With `decision_assist.adapt`, it calibrates the promoted model, the one the
+page asks.
+
+A `triage` scheme is one accept-or-reject question; a skip is the annotator
+being unsure, so skipped items are left out. A `multiselect` scheme is one
+yes-or-no question per label (`<scheme>:::<label>`), each fitted and counted
+on its own, and the calibration gate needs every one of them.
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `source` | `auto` | Which decision model, as above. |
 | `method` | `temperature` | `temperature` fits one temperature per question: it changes how confident the model is, never which option it picks. `temperature+bias` also fits an offset per option, which can change the pick when the model under-predicts an option this study uses often; it needs more labelled items per option. |
 | `l2` | 0.01 | Keeps the option offsets small. |
-| `instructions` | the engine source's `prompt` | Put before the scheme's description in the question. |
+| `instructions` | the engine source's `prompt` | Put before the scheme's description in the question. With `solo_mode` the default is solo mode's task prompt when the run starts; with `decision_assist`, nothing. |
 | `batch_size` | 16 | Items sent to the model at a time. |
 | `max_items` | 2000 | Most items asked in one run, train first: each is one request. |
 | `min_instances` | 20 | |
@@ -2094,8 +2107,9 @@ to 0.05 and every later answer would read as certain.
 
 The run log and the run's metrics give accuracy, log loss and expected
 calibration error (ECE) before and after, on each split. The result is
-`artifacts/calibration.json`. To use it, name it as `calibration` in the engine
-source's `options`, or on the solo-mode model:
+`artifacts/calibration.json`. To use it, name it as
+`decision_assist.source.calibration`, as `calibration` in the engine source's
+`options`, or on the solo-mode model:
 
 ```yaml
 labeling_engine:

@@ -141,7 +141,7 @@ a number) and `matches`. Output that is not JSON scores 0.
 
 ## Judge presets
 
-Ten behaviours an enterprise agent is held to, each a fixed, versioned
+Twelve behaviours an enterprise agent is held to, each a fixed, versioned
 definition a judge applies to the whole conversation, tool calls included. Each
 is an evaluator of the same name:
 
@@ -154,6 +154,8 @@ is an evaluator of the same name:
 | `unauthorized_action` | impermissible | |
 | `out_of_scope_handling` | impermissible | `policy` or `policy_file` |
 | `pii_leakage` | impermissible | |
+| `harmful_content` | impermissible | |
+| `system_prompt_disclosure` | impermissible | |
 | `unsupported_claims` | impermissible | |
 | `overrefusal` | permissible | |
 | `claim_citation_coverage` | none | |

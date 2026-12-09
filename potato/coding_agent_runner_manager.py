@@ -194,16 +194,20 @@ class CodingAgentRunnerManager:
         """Background cleanup of expired sessions."""
         while True:
             time.sleep(60)
-            expired = []
-            for sid, runner in list(self._sessions.items()):
-                if runner.state in (CodingAgentState.COMPLETED, CodingAgentState.ERROR):
-                    # Age from when it FINISHED. Measured from `_started_at`, a
-                    # session that ran for most of the TTL was reaped moments
-                    # after completing, and one that finished immediately held
-                    # its container for the whole hour.
-                    since = getattr(runner, "_finished_at", 0.0) or runner._started_at
-                    if time.time() - since > self._session_ttl:
-                        expired.append(sid)
-            for sid in expired:
-                self.remove_session(sid)
-                logger.debug(f"Cleaned up expired session {sid}")
+            self._reap_expired()
+
+    def _reap_expired(self) -> None:
+        """Release every session that finished more than the TTL ago."""
+        expired = []
+        for sid, runner in list(self._sessions.items()):
+            if runner.state in (CodingAgentState.COMPLETED, CodingAgentState.ERROR):
+                # Age from when it FINISHED. Measured from `_started_at`, a
+                # session that ran for most of the TTL was reaped moments
+                # after completing, and one that finished immediately held
+                # its container for the whole hour.
+                since = getattr(runner, "_finished_at", 0.0) or runner._started_at
+                if time.time() - since > self._session_ttl:
+                    expired.append(sid)
+        for sid in expired:
+            self.remove_session(sid)
+            logger.debug(f"Cleaned up expired session {sid}")

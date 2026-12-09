@@ -888,3 +888,16 @@ def test_the_key_and_removed_text_are_private(coded_raw, tmp_path):
     for path in (key, removed):
         assert stat.S_IMODE(path.stat().st_mode) == 0o600, path
     assert key.read_text().startswith("pseudonym,original_patient_id")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes")
+def test_the_report_is_private_because_it_quotes_kept_text(raw, tmp_path):
+    """check_text quotes the free text deid kept, so the report can name a
+    patient the scan missed; it is written like the key, owner-only."""
+    import stat
+    report = tmp_path / "r.json"
+    report.write_text("old")
+    report.chmod(0o644)
+    assert deid.main([str(raw), str(tmp_path / "o"), "--report", str(report)]) == 0
+    assert stat.S_IMODE(report.stat().st_mode) == 0o600
+    assert json.loads(report.read_text())["check_text"]

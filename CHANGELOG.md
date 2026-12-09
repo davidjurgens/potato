@@ -107,6 +107,14 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Changed
 
+- **The `claude_sdk` coding-agent backend runs only with `sandbox_mode:
+  trusted`.** With container or bubblewrap the server refuses to start and
+  says why: Claude Code's own tools run on the host, outside the sandbox. It needs the
+  `claude-agent-sdk` package; the `claude` CLI fallback is gone.
+- **The labeling engine's decision sources ask with the source's `prompt`
+  and the scheme description once.** With no `prompt`, the description was
+  sent twice. The source's code version changes, so cached predictions are
+  made again.
 - **The `potato deid` report always has an `ocr` entry**, `{"ran": false}`
   without `--ocr`, so a reader can tell whether the pixels were read.
 
@@ -125,7 +133,9 @@ All notable changes to the Potato annotation platform are documented in this fil
   PotentialReasonsForProcedure and ContactURI) under `check_text`. They were
   neither listed nor, under `--scan-text`, scanned.
 - **The `potato deid` key file is written readable only by its owner**
-  (mode 0600), as is the `--removed-text` file. Both re-identify the data.
+  (mode 0600), as are the `--removed-text` file and the `--report` file. All
+  three can re-identify the data: the report's `check_text` quotes the free
+  text that was kept.
 - **`potato deid --privacy-filter`** adds the OpenAI Privacy Filter
   (`openai/privacy-filter`, Apache-2.0), a local token-classification model,
   to the recognizers `--scan-text` and `--ocr` use. Needs the new `deid-pf`
@@ -147,8 +157,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   answers, caps the share of items prompted, and never runs on quality-control
   or held-out items. The first answer is kept on the item's AI usage record.
 - **Option sets** (`decision_assist.option_sets`). A radio or select scheme
-  can outline the options that hold the answer 90% of the time, sized to how
-  hard the item is (split conformal prediction fitted on the study's
+  can outline the options that hold the study's annotators' answer 90% of the
+  time, sized to how hard the item is (split conformal prediction fitted on the study's
   unassisted answers), after the first answer by default. Sets switch off
   when coverage on later answers drops below the target.
 - **Reference monitor** (`decision_assist.reference_monitor`). An admin tab
@@ -364,13 +374,18 @@ All notable changes to the Potato annotation platform are documented in this fil
   in a `.fdt` file, MATLAB v7.3 through h5py), HL7 annotated ECG (`.xml`) and
   DICOM waveform (`.dcm`: 12-lead and general ECG and other waveform objects)
   recordings. Markers, events and waveform annotations become
-  pre-annotations, and `preannotation_field` also takes an EDF+ annotation
-  file. The `signals` extra adds pydicom and h5py.
+  pre-annotations, and `preannotation_field` also takes an EDF+ or WFDB
+  annotation file. Pre-annotations after the recording's end are left out,
+  and intervals running past it are cut there. The `signals` extra adds
+  pydicom and h5py.
 - **`edf_annotations` and `wfdb_atr` exports**: one annotation-only EDF+ file,
   or one WFDB annotation file, per annotator and item. EDF+ writes channels as
   `label@@channel`; WFDB writes intervals as labelled `(`/`)` pairs and events
   as WFDB symbols or comments, with `--option fs=` setting the rate for
-  irregular data.
+  irregular data. The WFDB file's annotator name is `potato`
+  (`<record>.potato`), so it can sit beside a record without replacing the
+  reference `.atr`; `--option annotation_extension=` names another (letters
+  only, as WFDB requires).
 - **`potato deid`** makes a de-identified copy of DICOM and NIfTI/MGZ files:
   identifying and private DICOM attributes removed, patients pseudonymised,
   UIDs replaced with references kept, a pseudonym key written outside the
@@ -438,7 +453,7 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **Red teaming.** `POST /datasets/api/redteam/plan` and `/run` attack a
   configured agent with eight plugins (direct and indirect prompt injection,
   system prompt extraction, personal-data leakage, excessive action, policy
-  bypass, harmful content, over-refusal) and eleven strategies (plain,
+  bypass, harmful content, over-refusal) and nine strategies (plain,
   base64, leetspeak, homoglyph, role-play, crescendo, adaptive and
   iterative attackers through the simulated user, and injection through
   simulated tools). Injections are graded by a canary token, the rest by
@@ -549,6 +564,54 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Agreement on triage schemes read the same answer for everyone.** A
+  triage answer is stored as `decision: accept` (or `reject`), and the
+  agreement report, the admin agreement table and the per-item majority read
+  the name `decision`, so every scheme came out as one category with no
+  usable alpha. They now compare accept and reject; `skip` counts as no
+  answer. Training data had the same problem: a triage scheme's target is now
+  accept or reject.
+- **`decision-calibrate` finds the page's decision model.** A model configured
+  only in `decision_assist.source` was not found ("no decision model is
+  configured"). It is now the first candidate, so `source: auto` calibrates
+  the model the page asks, and the fine-tune trainers pick it too.
+- **Calibration asks the page's question.** `decision-calibrate` sent the
+  scheme description twice, so the calibration was fitted on different text
+  from what the page sends. It now asks with the endpoint's prompt (none for
+  `decision_assist`) and the description once.
+- **`decision-calibrate` covers triage and multiselect schemes**, which the
+  second look offers. A multiselect is calibrated as one yes/no question per
+  label (`scheme:::label`), each counted towards `min_calibration_labels`.
+  Without this neither type could pass the calibration gate. A solo-mode
+  model is calibrated with solo mode's current task prompt, which is what it
+  is asked with.
+- **The reference monitor waits for the calibration gate**, as the other
+  features that act on a probability do. A scheme whose calibration does not
+  pass shows why on the admin card instead of a rate.
+- **A promoted decision model keeps its calibration gate open.** Promotion
+  recorded only the half of the answers it fitted on, so a study near
+  `min_calibration_labels` lost its features after promoting. The chosen
+  model's calibration is now refitted on every answer used in the comparison
+  and counts all of them.
+- **The `claude_sdk` coding-agent backend did not run.** It passed settings
+  the SDK does not take and dropped `ai_config`, `max_turns` and
+  `system_prompt`. It now passes the model, turn limit, working directory and
+  key, appends `system_prompt`, and sends an instruction given mid-session as
+  the next message; after the session ends, instruct and replay answer 409.
+- **Coding-agent checkpoints are cleaned up when a session is released**
+  (Stop, the reaper, eviction, server exit, or a session that fails to
+  start). The workspace goes back to the branch or commit it started on, with
+  the agent's edits left as uncommitted changes, and only branches the
+  session made are deleted. A session that failed to start stayed idle and
+  held its sandbox. A workspace inside a larger repository gets a repository
+  of its own, so the enclosing one's branch and files are not touched. A
+  repository with no commits yet gets checkpoints too, and goes back to having
+  none; a session whose git setup fails leaves nothing behind and logs that
+  checkpoints are off.
+- **The config JSON Schema accepts a `volume_annotation` scheme whose labels
+  come from `label_lut`.** The server read the table into `labels`, but the
+  schema required `labels`, so editors and schema validators refused a
+  working config.
 - The left and right arrows on a radio button reached with Tab changed the
   item instead of moving the choice. On a radio, radio group, tab list or
   slider that has keyboard focus they now move the choice, as in any radio

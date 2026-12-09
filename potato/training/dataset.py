@@ -380,6 +380,12 @@ def _target_for(spec: SchemaSpec, value_map: Any,
             except (TypeError, ValueError):
                 continue
         return None
+    if spec.annotation_type == "triage":
+        # Triage stores {"decision": "accept"}: read the value, not the key,
+        # which made every item's label "decision". A skip is the annotator
+        # being unsure, not a label.
+        decision = value_map.get("decision") if isinstance(value_map, dict) else value_map
+        return str(decision) if str(decision) in ("accept", "reject") else None
     # A type that stores its whole answer under one fixed key -- pairwise
     # {"selection": "A"}, ranking {"rank_order": ...} -- reads as that key
     # below, so every pairwise item trained as the label "selection".

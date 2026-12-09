@@ -1802,8 +1802,11 @@ class AdminDashboard:
                         ).get(schema_name)
                         if not values:
                             continue
-                        names = (dispatcher.packed_answer(scheme, values)
-                                 or annotation_values.selected_labels(values))
+                        # None (not a packed type) and [] (packed, no answer,
+                        # such as a triage skip) differ: only None falls back.
+                        names = dispatcher.packed_answer(scheme, values)
+                        if names is None:
+                            names = annotation_values.selected_labels(values)
                         if not names:
                             continue
 

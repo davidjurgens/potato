@@ -47,12 +47,31 @@ def decision_endpoints(config: Dict[str, Any]) -> List[Dict[str, Any]]:
 
     Decision models are not ``ai_support`` endpoints (they cannot write
     text, and config validation refuses them there). They are
-    ``labeling_engine`` sources with ``kind: decision`` and entries of
+    ``decision_assist.source`` (the annotation page's model), ``labeling_engine``
+    sources with ``kind: decision`` and entries of
     ``solo_mode.labeling_models``. Each entry is ``{"source", "endpoint_type",
-    "ai_config", "api_key", "prompt"}``; ``source`` is the engine source's
-    id, or ``solo_mode`` for the first decision labeling model.
+    "ai_config", "api_key", "prompt"}``; ``source`` is ``decision_assist``, the
+    engine source's id, or ``solo_mode`` for the first decision labeling model.
+
+    ``decision_assist`` comes first, so ``auto`` calibrates the model whose
+    calibration the page's gate reads. It is the model the page asks: a
+    promoted study-adapted model when ``decision_assist.adapt`` has one.
     """
     found: List[Dict[str, Any]] = []
+    # Found whether or not decision_assist is enabled yet: a study fits the
+    # calibration before turning on the features that need it.
+    assist = config.get("decision_assist")
+    source = assist.get("source") if isinstance(assist, dict) else None
+    if isinstance(source, dict) and source.get("endpoint_type") in DECISION_ENDPOINTS:
+        from potato.ai.decision_assist import source_ai_config
+        from potato.ai.decision_promotion import apply_pointer
+        ai_config = source_ai_config(apply_pointer(config, dict(source)))
+        api_key = str(ai_config.pop("api_key", "") or "")
+        ai_config.pop("calibration", None)
+        found.append({"source": "decision_assist",
+                      "endpoint_type": source["endpoint_type"],
+                      "ai_config": ai_config, "api_key": api_key,
+                      "prompt": None})
     engine = config.get("labeling_engine") or {}
     for raw in engine.get("sources") or []:
         if not isinstance(raw, dict) or raw.get("kind") != "decision" \
@@ -84,9 +103,23 @@ def decision_endpoints(config: Dict[str, Any]) -> List[Dict[str, Any]]:
                       "endpoint_type": model["endpoint_type"],
                       "ai_config": ai_config,
                       "api_key": str(model.get("api_key") or ""),
-                      "prompt": None})
+                      "prompt": solo_prompt()})
         break
     return found
+
+
+def solo_prompt() -> Optional[str]:
+    """The task prompt solo mode asks its decision model with right now
+    (llm_labeler puts it before the scheme description), or None when solo
+    mode is not running. A calibration fitted with it matches solo mode's
+    questions until the prompt is revised."""
+    try:
+        from potato.solo_mode.manager import get_solo_mode_manager
+        manager = get_solo_mode_manager()
+        text = manager.get_current_prompt_text() if manager is not None else ""
+    except Exception:  # noqa: BLE001 - no solo mode, no prompt
+        return None
+    return text or None
 
 
 def pick_endpoint(config: Dict[str, Any], source: Optional[str]

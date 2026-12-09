@@ -255,7 +255,8 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "dicomweb": _D(
         "DICOMweb servers volume_annotation items can name a series on "
         "(dicomweb://<server>/studies/<UID>/series/<UID>). The series is fetched "
-        "with WADO-RS on first use and kept under output_annotation_dir/.dicomweb",
+        "with WADO-RS on first use and kept under <task_dir>/.potato/dicomweb, or "
+        "dicomweb.cache_dir",
         type="object", category=MEDIA,
     ),
     "dicomweb.servers": _D(
@@ -362,12 +363,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="boolean", default=False, category=MEDIA,
     ),
     "serve_raw_medical_files": _D(
-        "Let /media/ hand out DICOM and NIfTI files as-is. Off by default: "
-        "their headers carry patient information that volume_annotation's "
-        "display_tags filter withholds. When on, they are served without "
-        "sign-in like other /media/ files",
+        "Let /media/ hand out raw medical files as-is: DICOM, NIfTI, MGZ, "
+        "NRRD, MetaImage, Analyze, MINC and clinical recordings (EDF, BDF, "
+        "WFDB, BrainVision, EEGLAB, HL7 aECG). Off by default: their headers "
+        "carry patient information that volume_annotation's display_tags "
+        "filter withholds. When on, they are served like other /media/ "
+        "files, under the media_access rule",
         type="boolean", default=False, category=MEDIA,
-        see_also=("media_directory",),
+        see_also=("media_directory", "media_access"),
     ),
     "media_directory": _D(
         "Directory served at /media/ to signed-in users, so data files can "
@@ -577,9 +580,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="string", example="Lax", category=SERVER,
     ),
     "session_cookie_secure": _D(
-        "Send the session cookie over HTTPS only. Turn on when the server is "
-        "reached over HTTPS",
-        type="boolean", default=False, category=SERVER,
+        "Send the session cookie over HTTPS only. Unset, the cookie is marked "
+        "Secure on any request that arrived over HTTPS (directly or through a "
+        "trusted proxy) and not otherwise; true marks it always, false never",
+        type="boolean", category=SERVER,
     ),
     "customjs": _D(
         "Ignored. It added a script tag for the old node/ package, which no "
@@ -4533,7 +4537,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     ),
     "live_coding_agent.backend_type": _D(
         "Which agent backend drives the session: ollama_tool_use, "
-        "anthropic_tool_use, openai_tool_use, claude_sdk",
+        "anthropic_tool_use, openai_tool_use, or claude_sdk (needs the "
+        "claude-agent-sdk package and sandbox_mode: trusted, since Claude "
+        "Code's tools run on the host)",
         type="string", default="ollama_tool_use", category=AGENT,
     ),
     "live_coding_agent.ai_config": _D(
@@ -4543,8 +4549,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="object", category=AGENT,
     ),
     "live_coding_agent.working_dir": _D(
-        "Repository the agent works on. Copied per session into a sandbox "
-        "workspace rather than used in place, so agent edits never touch it. "
+        "Repository the agent works on. In container and bubblewrap mode it is "
+        "copied per session into a sandbox workspace, so agent edits never "
+        "touch it; in trusted mode the agent works in it directly and its edits "
+        "stay there. "
         "It may not be the task directory or contain it, overlap the annotation "
         "output, or contain the config file: the server refuses to start, since an "
         "annotator can read any workspace file back through the agent's Read tool. "
@@ -4774,7 +4782,8 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "decision_assist": _D(
         "A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the "
         "annotation page: one forward pass gives a probability for every option "
-        "in about 100 ms, fast enough to run while the annotator works. The "
+        "in a fraction of a second (Laya: about 80 ms on a laptop GPU, 270 ms "
+        "on its CPU), fast enough to run while the annotator works. The "
         "second look, option sets and the reference monitor use it. A feature "
         "that acts on a probability stays off for a scheme until a calibration "
         "fitted on min_calibration_labels labelled items covers it",
@@ -4810,8 +4819,8 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="object", category=AI,
     ),
     "decision_assist.option_sets": _D(
-        "Outline a conformal set of options that holds the right answer with "
-        "probability coverage, after the first answer by default. Keys: "
+        "Outline a conformal set of options that holds the study's annotators' "
+        "answer with probability coverage, after the first answer by default. Keys: "
         "enabled, schemes, coverage (0.9), min_options (4), show (after_answer "
         "or before), score (lac or aps), min_coverage_labels",
         type="object", category=AI,
@@ -4819,12 +4828,13 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "decision_assist.reference_monitor": _D(
         "Admin card: each annotator's rate of confident disagreement with the "
         "fixed reference model, with an anytime-valid interval and a flag when "
-        "it rises. Annotators see nothing. Keys: enabled, schemes, confident "
+        "it rises. Off for a scheme until its calibration passes the gate. "
+        "Annotators see nothing. Keys: enabled, schemes, confident "
         "(0.9), implausible (0.05), alpha (0.05), min_labels (30), every (25)",
         type="object", category=AI,
     ),
     "decision_assist.rationale_check": _D(
-        'A note beside a "why?" text box when the explanation contradicts the chosen label, read by the decision model as the annotator types. The model must run on this server. Keys: enabled, pairs, model_threshold (0.8), label_threshold (0.1), min_chars (20)',
+        'A note beside a "why?" text box when the explanation contradicts the chosen label, read by the decision model from the saved explanation. The model must run on this server. Keys: enabled, pairs, model_threshold (0.8), label_threshold (0.1), min_chars (20)',
         type="object", category=AI,
     ),
     "decision_assist.rationale_check.enabled": _D(
@@ -5177,13 +5187,13 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     ),
     "assist_policy": _D(
         "Where item text may go for AI assistance: data_locality local_only "
-        "(a remote endpoint is a startup error), redact_remote (remote calls "
+        "(a remote assistance endpoint is a startup error), redact_remote (remote calls "
         "get masked text) or any; remote_fields, the item fields a remote "
         "call may carry; escalation, the order models are tried in",
         type="object", category=AI,
     ),
     "assist_experiment.arms": _D(
-        'The arms: a list of {name, weight, surfaces}. surfaces names the AI features an arm gets (suggestion, option_highlighting, option_sets, second_look, keywords, rationales, chat, critique, pre_annotation); an arm named none gets none',
+        'The arms: a list of {name, weight, surfaces}. surfaces names the AI features an arm gets (suggestion, option_highlighting, option_sets, second_look, keywords, rationales, chat, critique, pre_annotation, rationale_check, where_to_look, code_fit, candidate_ranking, trace_locator, region_label, span_snapping, segment_proposals, segment_label_sets); an arm with no list gets every one, and an arm named none gets none',
         type="array", category=AI,
     ),
     "assist_experiment.unit": _D(
@@ -5199,7 +5209,7 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="integer", default=20, category=AI,
     ),
     "assist_policy.data_locality": _D(
-        'local_only (every AI endpoint must run on this machine or network; a remote one is a startup error), redact_remote (remote calls get PII-masked text and only remote_fields) or any',
+        'local_only (the endpoints of ai_support, chat_support, decision_assist.source, solo_mode.labeling_models and judge_alignment.ai_support must be local: vllm, ollama or laya, a systemone server on loopback, or another server on this machine whose model has no price on record; a remote one is a startup error. Other AI features are not checked), redact_remote (remote calls get PII-masked text and only remote_fields) or any',
         type="string", default='any', category=AI,
     ),
     "assist_policy.remote_fields": _D(
@@ -5215,7 +5225,7 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="boolean", default=False, category=AI,
     ),
     "decision_assist.option_sets.schemes": _D(
-        'Schemes that get option sets (radio, select, multiselect); all eligible ones by default',
+        'Schemes that get option sets (radio or select); all eligible ones by default',
         type="array", category=AI,
     ),
     "decision_assist.option_sets.coverage": _D(
@@ -5303,7 +5313,7 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="string", category=AI,
     ),
     "decision_assist.source.model": _D(
-        'Model name, e.g. openjev or jev-latest',
+        'Model name, e.g. openjev or jev-latest. Default convaiinnovations/laya for laya, jev-latest for systemone',
         type="string", category=AI,
     ),
     "decision_assist.source.calibration": _D(

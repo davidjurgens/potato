@@ -61,9 +61,12 @@ _UNIVERSAL_SCHEME_FIELDS = {"name", "description"}
 #   is read into 'taxonomy' at load (taxonomy_files.apply_taxonomy_files).
 #   select: schemas/select.py reads a built-in list instead of 'labels' when
 #   'use_predefined_labels' names one (config_module.PREDEFINED_SELECT_LABELS).
+#   volume_annotation: 'label_lut' is read into 'labels' at load
+#   (media/label_luts.apply_label_luts), before the required-field check.
 _REQUIRED_FIELD_ALTERNATIVES = {
     ("hierarchical_multiselect", "taxonomy"): ["taxonomy_preset", "taxonomy_file"],
     ("select", "labels"): ["use_predefined_labels"],
+    ("volume_annotation", "labels"): ["label_lut"],
 }
 
 def _data_source_types():

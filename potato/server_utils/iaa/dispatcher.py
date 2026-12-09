@@ -469,6 +469,13 @@ def _unpack_single(values: Dict[str, Any], key: str) -> List[str]:
     return [str(raw)]
 
 
+def _unpack_triage(values: Dict[str, Any], key: str) -> List[str]:
+    """``{"decision": "accept"}`` -> ``["accept"]``. ``skip`` is the annotator
+    saying they are unsure, not an answer, so it counts as none."""
+    atoms = _unpack_single(values, key)
+    return [] if atoms == ["skip"] else atoms
+
+
 #: annotation_type -> (stored key, unpacker). The key is the widget's
 #: ``label_name``, which is what becomes the dict key in the stored state.
 _PACKED_ANSWER: Dict[str, Any] = {
@@ -477,6 +484,7 @@ _PACKED_ANSWER: Dict[str, Any] = {
     "card_sort": (None, _unpack_card_sort),   # key is the schema's own name
     "conjoint": (None, _unpack_single),       # key is the schema's own name
     "pairwise": ("selection", _unpack_single),
+    "triage": ("decision", _unpack_triage),
 }
 
 

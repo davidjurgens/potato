@@ -12,9 +12,11 @@ and when a generative model is asked at all.
         - {tier: local_llm, when: "decision.max_p < 0.8"}   # hints only where it is unsure
 
 **Locality.** Each configured AI endpoint is local or remote by the rule the
-labeling engine and the cost ledger use (``potato.ai.cost.prompt_stays_local``):
-vllm, ollama, laya and a self-hosted systemone server count as local, as does
-a server on this machine with no price on record; hosted APIs are remote.
+labeling engine uses for redaction (``potato.ai.cost.prompt_stays_local``,
+stricter than the cost ledger's): vllm, ollama and laya count as local
+wherever they run; a systemone server only on this machine and when its model
+is not a hosted Jev name; any other server on this machine when no price is
+on record for its model. Hosted APIs are remote.
 
 * ``local_only``: a remote endpoint in one of the blocks
   ``assistance_endpoints`` lists is a startup error that names it. Only those:

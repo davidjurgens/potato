@@ -91,8 +91,9 @@ def apply_calibration(answers: List[Any], calibration: Optional[Dict[str, Any]]
                       ) -> List[Any]:
     """DecisionAnswers with calibrated probabilities, value and confidence.
 
-    A question the calibration does not cover, and a yes/no (``noul``)
-    answer, pass through unchanged.
+    A question the calibration does not cover passes through unchanged. A
+    yes/no (``noul``) answer, one per multiselect label, is calibrated only by
+    an entry fitted as ``noul``, and its value stays a bool.
     """
     if not calibration:
         return answers
@@ -101,10 +102,17 @@ def apply_calibration(answers: List[Any], calibration: Optional[Dict[str, Any]]
     for answer in answers:
         entry = questions.get(answer.id)
         probs = getattr(answer, "probabilities", None)
-        if not entry or not probs or set(probs) == {"yes", "no"}:
+        yes_no = bool(probs) and set(probs) == {"yes", "no"}
+        if not entry or not probs or (yes_no and entry.get("kind") != "noul"):
             out.append(answer)
             continue
         calibrated = calibrate_distribution(probs, entry)
+        if yes_no:
+            value = calibrated["yes"] >= 0.5
+            out.append(type(answer)(id=answer.id, value=value,
+                                    confidence=calibrated["yes" if value else "no"],
+                                    probabilities=calibrated, raw=answer.raw))
+            continue
         value = max(calibrated, key=calibrated.get)
         out.append(type(answer)(id=answer.id, value=value,
                                 confidence=calibrated[value],

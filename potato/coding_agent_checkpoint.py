@@ -6,11 +6,15 @@ commits after each file-modifying tool call, enabling rollback to any
 previous step.
 
 Uses a dedicated git branch (potato-agent-<session_id>) to avoid
-interfering with the user's branches.
+interfering with the user's branches. :meth:`CheckpointManager.cleanup` undoes
+only what :meth:`CheckpointManager.init` made: the session branch it created
+(HEAD goes back to the branch or commit it started from, and the working tree
+keeps the agent's edits), or the repository it initialised.
 """
 
 import logging
 import os
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -49,6 +53,16 @@ class CheckpointManager:
         self._branch_name = f"potato-agent-{session_id[:12]}"
         self._checkpoints: List[Checkpoint] = []
         self._initialized = False
+        #: What init() made, so cleanup() removes that and nothing else.
+        self._created_repo = False
+        self._created_branch = False
+        #: The branch name, or the commit when HEAD was detached, that the
+        #: session branch was made from.
+        self._original_ref: Optional[str] = None
+        self._original_is_branch = False
+        #: The original branch had no commits yet (a fresh ``git init``).
+        self._original_unborn = False
+        self._closed = False
 
     @property
     def checkpoints(self) -> List[Checkpoint]:
@@ -61,27 +75,50 @@ class CheckpointManager:
         """
         if self._initialized:
             return True
+        if self._closed:
+            return False
 
-        # Ensure git repo exists
-        if not self._is_git_repo():
+        # Ensure git repo exists. Only a repository whose top level is the
+        # workspace itself counts: a workspace inside a larger repository (a
+        # sandbox copy in .potato-sandboxes beside the working directory, in an
+        # operator's project) got that repository's branch switched and its
+        # whole tree committed by `git add -A`, and rollback ran
+        # `git reset --hard` on it. Such a workspace gets its own repository.
+        if not self._is_repo_root():
             try:
                 self._run_git("init")
+                self._created_repo = True
                 self._run_git("add", "-A")
                 self._run_git("commit", "--allow-empty", "-m", "[potato] init")
             except Exception as e:
                 logger.warning(f"Failed to init git repo: {e}")
+                self._undo()
                 return False
 
         # Create session branch from current HEAD
         try:
-            current_branch = self._run_git("rev-parse", "--abbrev-ref", "HEAD").strip()
+            if self._is_unborn():
+                # A repository with no commits yet: rev-parse cannot name
+                # HEAD, but symbolic-ref can, and checkout -b works from it.
+                current_branch = self._run_git("symbolic-ref", "--short", "HEAD").strip()
+                self._original_unborn = True
+            else:
+                current_branch = self._run_git("rev-parse", "--abbrev-ref", "HEAD").strip()
+            if current_branch == "HEAD":
+                self._original_ref = self._get_head_hash()
+                self._original_is_branch = False
+            else:
+                self._original_ref = current_branch
+                self._original_is_branch = True
             self._run_git("checkout", "-b", self._branch_name)
+            self._created_branch = True
         except subprocess.CalledProcessError:
             # Branch might already exist (session restart)
             try:
                 self._run_git("checkout", self._branch_name)
             except subprocess.CalledProcessError as e:
                 logger.warning(f"Failed to create/checkout session branch: {e}")
+                self._undo()
                 return False
 
         # Create initial checkpoint
@@ -234,24 +271,50 @@ class CheckpointManager:
         return [cp.to_dict() for cp in self._checkpoints]
 
     def cleanup(self) -> None:
-        """Clean up the session branch."""
-        if not self._initialized:
+        """Remove what init() made, once; later calls do nothing.
+
+        - A repository init() created is removed (its ``.git`` directory);
+          the files, with the agent's edits, stay.
+        - A session branch init() created is deleted after HEAD goes back to
+          the branch (or detached commit) it was made from. HEAD is moved
+          without a checkout and the index reset to it, so the working tree
+          keeps the agent's edits as uncommitted changes, and anything that
+          was uncommitted when the session began is still there.
+        - A branch that already existed (a restarted session) is left alone.
+        """
+        if self._closed:
             return
+        self._closed = True
+        self._initialized = False
+        self._undo()
 
+    def _undo(self) -> None:
+        """Remove what init() made so far. Keyed on what was created, not on
+        whether init() finished: an init() that failed after ``git init`` or
+        after ``checkout -b`` has something to remove too."""
+        created_repo, created_branch = self._created_repo, self._created_branch
+        self._created_repo = self._created_branch = False
+        if created_repo:
+            git_dir = os.path.join(self._working_dir, ".git")
+            if os.path.isdir(git_dir) and not os.path.islink(git_dir):
+                shutil.rmtree(git_dir, ignore_errors=True)
+                logger.info("Removed the checkpoint repository in %s", self._working_dir)
+            return
+        if not created_branch or not self._original_ref:
+            return
         try:
-            # Switch back to the original branch
-            branches = self._run_git("branch", "--list").strip().split("\n")
-            main_branch = None
-            for b in branches:
-                name = b.strip().lstrip("* ")
-                if name and name != self._branch_name:
-                    main_branch = name
-                    break
-
-            if main_branch:
-                self._run_git("checkout", main_branch)
-                self._run_git("branch", "-D", self._branch_name)
-                logger.info(f"Cleaned up session branch {self._branch_name}")
+            if self._original_is_branch:
+                self._run_git("symbolic-ref", "HEAD", "refs/heads/" + self._original_ref)
+            else:
+                self._run_git("update-ref", "--no-deref", "HEAD", self._original_ref)
+            if self._original_unborn:
+                # Back on a branch with no commits: empty the index, so the
+                # files are untracked again as they were.
+                self._run_git("rm", "-r", "-q", "--cached", "--ignore-unmatch", ".")
+            else:
+                self._run_git("reset", "-q")
+            self._run_git("branch", "-D", self._branch_name)
+            logger.info(f"Cleaned up session branch {self._branch_name}")
         except Exception as e:
             logger.warning(f"Failed to clean up session branch: {e}")
 
@@ -267,6 +330,22 @@ class CheckpointManager:
             return True
         except (subprocess.CalledProcessError, FileNotFoundError):
             return False
+
+    def _is_repo_root(self) -> bool:
+        """Whether the workspace is the top level of a git repository (or of
+        a worktree), not a directory somewhere inside one."""
+        try:
+            top = self._run_git("rev-parse", "--show-toplevel").strip()
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            return False
+        return bool(top) and os.path.realpath(top) == os.path.realpath(self._working_dir)
+
+    def _is_unborn(self) -> bool:
+        try:
+            self._run_git("rev-parse", "--verify", "-q", "HEAD")
+            return False
+        except subprocess.CalledProcessError:
+            return True
 
     def _get_head_hash(self) -> str:
         return self._run_git("rev-parse", "HEAD").strip()

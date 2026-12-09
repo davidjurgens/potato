@@ -119,10 +119,10 @@ Analyze and MINC files, and the clinical recordings listed in [Clinical and
 Pathology Formats](../science/clinical_formats.md), signed in or not, so a
 header cannot be downloaded around the filter. Set
 `serve_raw_medical_files: true` at the top level of the config to allow
-downloads. Like every other file under `/media/`, the raw files are then
-served without sign-in, to anyone who has the URL, so turn it on only for
-de-identified data. The slice images and the volume description need a
-signed-in user.
+downloads. The raw files are then served like every other file under
+`/media/`: to a signed-in user who has an item that names the file (see
+`media_access`), headers and all, so turn it on only for de-identified data.
+The slice images and the volume description need a signed-in user too.
 
 Three things the filter cannot cover:
 
@@ -365,7 +365,7 @@ annotation_schemes:
   - annotation_type: radio
     name: segmentation_ok
     description: Are both hippocampi segmented correctly?
-    labels: [yes, minor errors, major errors]
+    labels: ["yes", minor errors, major errors]
 ```
 
 The display is the same viewer: three views, zoom and pan, window presets,
@@ -454,12 +454,6 @@ views counts the nodes and trees.
   without converting from their own LPS coordinates by default, so a MINC
   file from them shows flipped left to right and front to back; save the
   volume as NIfTI or NRRD from ITK instead.
-
-Every volume file is read into the same geometry as NIfTI: canonical RAS
-orientation with the file's own affine. Masks, millimetre readouts, rulers
-and exports therefore line up whichever format a volume arrived in, and a
-`volume_nifti` export of a NRRD, MetaImage, Analyze or MINC volume is a
-NIfTI label volume in that file's voxel order and affine.
 - **Label maps** (`prefill_labelmap_field`): an integer volume (NIfTI or MGZ)
   on exactly the image's grid: same shape, and an affine within 0.001 mm.
   Each label's mask is the voxels holding its `value`; values no label has
@@ -494,6 +488,12 @@ NIfTI label volume in that file's voxel order and affine.
   item whose volume is not a DICOM series, is refused with the reason, and
   nothing is resampled. The page's status line calls the source an RTSTRUCT
   either way. Saving works as for an RTSTRUCT.
+
+Every volume file is read into the same geometry as NIfTI: canonical RAS
+orientation with the file's own affine. Masks, millimetre readouts, rulers
+and exports therefore line up whichever format a volume arrived in, and a
+`volume_nifti` export of a NRRD, MetaImage, Analyze or MINC volume is a
+NIfTI label volume in that file's voxel order and affine.
 
 ### Series on a DICOMweb server
 
@@ -837,9 +837,15 @@ supplies.
 The agreement report scores `volume_annotation` by 3D Dice per label between
 each pair of annotators of an item: 2|A∩B| / (|A| + |B|). A pair where
 neither painted a label is left out for that label rather than counted as
-agreeing. Boxes and skeletons are not scored. With three or more annotators
-on an item, STAPLE also estimates each annotator's sensitivity and
-specificity per label against the consensus.
+agreeing. Each pair is also scored in millimetres: the 95th-percentile
+Hausdorff distance (HD95), the average symmetric surface distance (ASSD), and
+the normalised surface Dice at `nsd_tolerance_mm`. It also gets the relative
+volume difference and a lesion-wise detection F1. The voxel spacing comes
+from the saved answer, or from the volume file for older answers; without
+either, distances are in voxels and the report says so. Boxes and skeletons
+are not scored. With three or more annotators on an item, STAPLE also
+estimates each annotator's sensitivity and specificity per label against the
+consensus.
 
 ## Limits
 

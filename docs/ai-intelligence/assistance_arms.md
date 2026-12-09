@@ -15,7 +15,7 @@ assist_experiment:
 
 | Key | Default | Description |
 |---|---|---|
-| `arms` | required | Two or more `{name, weight, surfaces}`. `surfaces` lists the assistance an arm gets: `suggestion`, `option_highlighting`, `option_sets`, `second_look`, `keywords`, `rationales`, `chat`, `critique`, `pre_annotation`. An arm with no list gets every surface the study has. `pre_annotation` also covers the inline judge prediction; `keywords` covers both the AI keyword assistant and admin keyword highlights |
+| `arms` | required | Two or more `{name, weight, surfaces}`. `surfaces` lists the assistance an arm gets, by the names its exposure records use: the hint assistants `suggestion`, `keywords` and `rationales`; `option_highlighting`, `chat`, `critique` and `pre_annotation`; the [decision-model](decision_assist.md) features `second_look`, `option_sets`, `rationale_check`, `where_to_look`, `code_fit`, `candidate_ranking` and `trace_locator`; and the [model-assisted tools](model_assisted_tools.md) `region_label`, `span_snapping`, `segment_proposals` and `segment_label_sets`. An arm with no list gets every surface the study has. `pre_annotation` also covers the inline judge prediction; `keywords` covers both the AI keyword assistant and admin keyword highlights |
 | `unit` | `pair` | What is randomised: each annotator-item pair; each annotator (one arm throughout); or blocks of `block_size` items in each annotator's order, for a within-person crossover |
 | `salt` | `""` | Mixed into the assignment hash |
 | `block_size` | `20` | Items per block when `unit` is `block` |
@@ -30,7 +30,7 @@ For each radio, select, likert, slider or triage scheme, one row per arm:
 
 - **Answers.**
 - **Match the model**: how often the answer equals the study's [decision model](decision_assist.md)'s top answer. The model is asked about every item, assisted or not, so this works in every arm.
-- **…when the model was right / …when it was wrong.** An item's reference is the majority answer of its `none`-arm annotators. Matching the model more where it is right is help; matching it more where it is wrong is over-reliance. Shown apart, the two cannot cancel out.
+- **…when the model was right / …when it was wrong.** An item's reference is the majority answer of its `none`-arm annotators. When the top answers tie, the item has no reference and is left out of this row and the next. Matching the model more where it is right is help; matching it more where it is wrong is over-reliance. Shown apart, the two cannot cancel out.
 - **Match unassisted majority.**
 - **Median time** per item.
 - **Model match vs none**: the difference from the `none` arm, with a 95% bootstrap interval over items, once both arms have 10 answers.

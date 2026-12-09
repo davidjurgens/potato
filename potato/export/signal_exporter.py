@@ -21,11 +21,15 @@ Exporters for ``interval_label`` answers (labels on a ``time_series`` signal).
     ``<output>/<user>/<instance>_annotations.edf``: a single "EDF Annotations"
     signal whose TALs hold every interval (onset and duration) and point
     event (onset only). A channel is written into the text as
-    ``label@@channel``. No patient or recording identification is written.
+    ``label@@channel``, as MNE-Python's own EDF export does.
+    ``mne.read_annotations`` returns that text whole; MNE splits it into
+    label and channel only when it reads the annotations with a recording
+    that has the channel (``mne.io.read_raw_edf``). No patient or recording
+    identification is written.
 
 ``wfdb_atr`` (format name)
     One WFDB annotation file per annotator and item, at
-    ``<output>/<user>/<record>.atr``, written with the ``wfdb`` library (the
+    ``<output>/<user>/<record>.potato``, written with the ``wfdb`` library (the
     ``signals`` extra). ``<record>`` is the source record's name when the item
     is a WFDB record, else the instance id. Sample numbers are times x the
     recording's sampling rate, so the recording is opened to read the rate
@@ -34,7 +38,11 @@ Exporters for ``interval_label`` answers (labels on a ``time_series`` signal).
     any other event is a comment annotation (``"``) with the label as its
     text. An interval is a waveform onset ``(`` and offset ``)`` pair with the
     label as both aux notes, so overlapping intervals and gaps survive.
-    ``--option annotation_extension=<ext>`` changes the extension.
+    ``--option annotation_extension=<ext>`` changes the extension (the WFDB
+    annotator name). The default is ``potato`` rather than ``atr`` because
+    ``atr`` is the reference annotator of PhysioNet records: a ``.atr`` file
+    copied beside a record replaces its reference annotations. Choosing
+    ``atr`` is allowed and the export warns.
 
 With several schemes, both write one folder per scheme, as ``bids_events``
 does.
@@ -274,12 +282,20 @@ def _wfdb_symbols() -> set:
     return {lab.symbol for lab in ann_labels} - {" ", "(", ")", "+", '"'}
 
 
+#: The WFDB annotator name (file extension) ``wfdb_atr`` writes by default.
+#: Not ``atr``: that is a PhysioNet record's reference annotator, and a file
+#: with that extension copied beside the record would replace it.
+WFDB_ANNOTATOR = "potato"
+
+
 class WFDBAnnotationsExporter(BaseExporter):
-    """WFDB annotation files (``.atr``), written with the ``wfdb`` library."""
+    """WFDB annotation files (``.potato`` by default), written with the
+    ``wfdb`` library."""
 
     format_name = "wfdb_atr"
-    description = "Signal labels as WFDB annotation files (.atr), one per annotator and item"
-    file_extensions = [".atr"]
+    description = ("Signal labels as WFDB annotation files (annotator 'potato', "
+                   "not the reference 'atr'), one per annotator and item")
+    file_extensions = ["." + WFDB_ANNOTATOR]
 
     def can_export(self, context: ExportContext) -> Tuple[bool, str]:
         ok, why = IntervalLabelExporter().can_export(context)
@@ -299,10 +315,19 @@ class WFDBAnnotationsExporter(BaseExporter):
         if not ok:
             return ExportResult(success=False, format_name=self.format_name, errors=[why])
         import wfdb
-        ext = str(options.get("annotation_extension") or "atr")
-        if not ext.isalnum():
+        ext = str(options.get("annotation_extension") or WFDB_ANNOTATOR)
+        # wfdb.wrann takes letters only ("extension must only comprise of
+        # letters"); isascii keeps out letters wfdb's readers would not expect.
+        if not (ext.isascii() and ext.isalpha()):
             return ExportResult(success=False, format_name=self.format_name,
-                                errors=["annotation_extension must be letters and digits, such as atr"])
+                                errors=["annotation_extension must be letters only, "
+                                        f"such as {WFDB_ANNOTATOR}"])
+        early_warnings: List[str] = []
+        if ext.lower() == "atr":
+            early_warnings.append(
+                "annotation_extension=atr: copying these files beside a PhysioNet "
+                "record replaces its reference annotations (<record>.atr); keep "
+                "them in a separate folder")
         fixed_fs = None
         if options.get("fs") not in (None, ""):
             try:
@@ -320,7 +345,7 @@ class WFDBAnnotationsExporter(BaseExporter):
         symbols = _wfdb_symbols()
         several = len({k[0] for k in answers}) > 1
         files: List[str] = []
-        warnings: List[str] = []
+        warnings: List[str] = list(early_warnings)
         total = 0
         for (name, uid, iid), answer in sorted(answers.items()):
             fs, record, problem = _sampling_rate(context, schemes[name], iid)

@@ -140,7 +140,7 @@ A red-team run whose judges are partly priced is refused the same way: the
 cap cannot cover the judge it has no price for. A run with nothing to send is
 never refused.
 
-Before 2026-12-08 an unpriced model logged a warning and ran under a cap.
+Before 2.16.0 an unpriced model logged a warning and ran under a cap.
 
 ### Prices matched from a model's family
 
@@ -192,7 +192,7 @@ for a `base_url` on this machine whose model has no price row. So a
 masked, and so are prompts to `gpt-4o` through a `localhost` proxy, hosted
 Jev and Hugging Face.
 
-Before 2026-12-08 `huggingface` was priced at zero, so a cap never counted
+Before 2.16.0 `huggingface` was priced at zero, so a cap never counted
 it, and `systemone` was unpriced except for the labeling engine's calls to
 `localhost`, which it charged at zero after the call.
 

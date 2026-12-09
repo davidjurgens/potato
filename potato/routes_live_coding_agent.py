@@ -220,7 +220,12 @@ def instruct_session(session_id):
     if not instruction:
         return jsonify({"error": "instruction is required"}), 400
 
-    runner.inject_instruction(instruction)
+    try:
+        runner.inject_instruction(instruction)
+    except RuntimeError as e:
+        # A backend that cannot take one now says so (claude_sdk after its
+        # Claude Code session has ended) rather than dropping it.
+        return jsonify({"error": str(e)}), 409
     return jsonify({"state": runner.state.value, "instruction": instruction})
 
 
@@ -282,11 +287,14 @@ def replay_session(session_id):
     instructions = data.get("instructions")
     edited_actions = data.get("edited_actions")
 
-    branch_id = runner.replay_from_step(
-        int(step_index),
-        instructions=instructions,
-        edited_actions=edited_actions,
-    )
+    try:
+        branch_id = runner.replay_from_step(
+            int(step_index),
+            instructions=instructions,
+            edited_actions=edited_actions,
+        )
+    except RuntimeError as e:
+        return jsonify({"error": str(e)}), 409
 
     if branch_id:
         return jsonify({

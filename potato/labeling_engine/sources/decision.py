@@ -22,7 +22,8 @@ DECISION_TYPES = ("radio", "select", "likert", "slider")
 class DecisionSource(Source):
     kind = "decision"
     #: 2: in-process Laya wraps the state as {"text": ...}, as systemone does.
-    CODE_VERSION = "2"
+    #: 3: the question no longer repeats the scheme description.
+    CODE_VERSION = "3"
 
     def __init__(self, cfg, app_config=None, engine_cfg=None):
         super().__init__(cfg, app_config, engine_cfg)
@@ -56,7 +57,11 @@ class DecisionSource(Source):
         from potato.ai.decision_endpoint import questions_for_scheme
         if not self.supports(scheme):
             raise SourceError(self.unsupported_reason(scheme))
-        questions = questions_for_scheme(scheme.raw, self.prompt_template(scheme))
+        # The question text already holds the scheme's description; only the
+        # source's own prompt goes before it. Passing prompt_template (prompt
+        # or description) put the description in twice when there was no
+        # prompt, so calibrations fitted on the page's wording did not match.
+        questions = questions_for_scheme(scheme.raw, self.cfg.prompt or "")
         endpoint = self._endpoint()
 
         def decide(text):

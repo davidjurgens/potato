@@ -218,6 +218,22 @@ def clear_caches() -> None:
 # Pre-annotations
 # ---------------------------------------------------------------------------
 
+#: Bytes a text file (an events.tsv) does not contain: control characters
+#: other than tab, newline and carriage return. A WFDB annotation word's high
+#: byte for a beat is one of them (type << 2: N is 0x04).
+_CONTROL_BYTES = frozenset(set(range(0, 9)) | {11, 12} | set(range(14, 32)))
+
+
+def _is_binary(path: str) -> bool:
+    """Whether a file's first 4 KB hold a control byte, as a WFDB annotation
+    file's do and a text events.tsv's do not."""
+    try:
+        with open(path, "rb") as handle:
+            return any(b in _CONTROL_BYTES for b in handle.read(4096))
+    except OSError:
+        return False
+
+
 def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[str, Any],
                    rec: SignalRecording) -> Dict[str, Any]:
     """The pre-annotations an interval_label scheme starts from.
@@ -225,7 +241,8 @@ def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[st
     The file's own annotations (EDF+ TALs, WFDB ``.atr``, inline
     ``annotations``) when ``pre_annotations`` is on (the default), plus
     whatever ``preannotation_field`` names: a BIDS ``*_events.tsv`` file, an
-    EDF+ annotation file, or the stored shape inline. Labels are renamed through
+    EDF+ annotation file, a WFDB annotation file (``100.atr``, or the
+    ``wfdb_atr`` export's ``100.potato``), or the stored shape inline. Labels are renamed through
     ``preannotation_labels`` (a label mapped to null is dropped), then kept
     only if the scheme declares it as that kind; a channel the recording does
     not have becomes null (all channels).
@@ -243,6 +260,17 @@ def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[st
             # An EDF+ annotation file, such as the edf_annotations export.
             from potato.science.converters.edf import read_edf_annotations
             extra = read_edf_annotations(resolve_signal_path(config, value))
+        elif _ext(str(value)) in (".atr", ".potato") \
+                or _is_binary(resolve_signal_path(config, value)):
+            # A WFDB annotation file, such as a PhysioNet .atr or the
+            # wfdb_atr export's .potato; any other annotator name is told
+            # apart from an events.tsv by being binary.
+            from potato.science.converters.wfdb_record import read_wfdb_annotations
+            rates = [c.sampling_rate for c in rec.channels if c.sampling_rate]
+            extra = read_wfdb_annotations(resolve_signal_path(config, value),
+                                          fs=rates[0] if rates else None,
+                                          end=rec.t_end,
+                                          names=[c.name for c in rec.channels])
         else:
             from potato.science.converters.bids_events import read_bids_events
             extra = read_bids_events(resolve_signal_path(config, value))
@@ -272,8 +300,40 @@ def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[st
                 a["channel"] = None
             kept.append(a)
         out[kind] = kept
+    out = _within_recording(out, rec)
     out = normalize_annotations(out, strict=False)
     return out
+
+
+def _within_recording(out: Dict[str, Any], rec: SignalRecording) -> Dict[str, Any]:
+    """Drop marks after the recording ends and cut intervals at its end. A
+    file for another or a longer record (a mark at 50 s on a 10 s record)
+    otherwise put annotations where nothing can be seen or edited."""
+    # Annotation times are on the recording's own clock, so the bound is its
+    # last sample time, not its length (they differ when it does not start
+    # at 0, and for discontinuous EDF+D).
+    end = float(getattr(rec, "t_end", 0) or 0)
+    if end <= 0:
+        return out
+    dropped = 0
+    events = []
+    for e in out["events"]:
+        if float(e.get("time", 0)) > end:
+            dropped += 1
+        else:
+            events.append(e)
+    intervals = []
+    for i in out["intervals"]:
+        if float(i.get("start", 0)) >= end:
+            dropped += 1
+            continue
+        if float(i.get("end", 0)) > end:
+            i["end"] = end
+        intervals.append(i)
+    if dropped:
+        logger.warning("%d pre-annotation(s) start after the recording's end "
+                       "(%.3g s) and were left out", dropped, end)
+    return {**out, "events": events, "intervals": intervals}
 
 
 def model_intervals(scheme: Dict[str, Any], payload: Any, rec: SignalRecording) -> list:

@@ -164,11 +164,12 @@ def test_wfdb_atr_round_trip_through_wfdb_and_the_reader(tmp):
     out = os.path.join(tmp, "wfdb")
     res = WFDBAnnotationsExporter().export(ctx, out)
     assert res.success, (res.errors, res.warnings)
-    # Named after the source record, so it drops in beside 100.hea.
-    atr = os.path.join(out, "ann1", "100.atr")
+    # Named after the source record, so it drops in beside 100.hea, as
+    # annotator "potato" rather than the reference "atr".
+    atr = os.path.join(out, "ann1", "100.potato")
     assert res.files_written == [atr]
 
-    a = wfdb.rdann(os.path.join(out, "ann1", "100"), "atr")
+    a = wfdb.rdann(os.path.join(out, "ann1", "100"), "potato")
     assert a.fs == 250
     marks = list(zip(a.sample.tolist(), a.symbol, a.aux_note))
     assert (12500, "N", "") in marks                      # a WFDB beat symbol stays a symbol
@@ -181,7 +182,7 @@ def test_wfdb_atr_round_trip_through_wfdb_and_the_reader(tmp):
     import shutil
     for ext in ("hea", "dat"):
         shutil.copy(os.path.join(media, f"100.{ext}"), os.path.join(out, "ann1", f"100.{ext}"))
-    rec = read_wfdb(os.path.join(out, "ann1", "100.hea"))
+    rec = read_wfdb(os.path.join(out, "ann1", "100.hea"), annotation_extension="potato")
     iv = sorted((round(x["start"], 3), round(x["end"] - x["start"], 3), x["label"], x["channel"])
                 for x in rec.annotations["intervals"])
     ev = sorted((round(x["time"], 3), x["label"], x["channel"]) for x in rec.annotations["events"])
@@ -204,10 +205,100 @@ def test_wfdb_atr_needs_a_sampling_rate(tmp):
     res = WFDBAnnotationsExporter().export(ctx, out)
     assert not res.success and "irregularly sampled" in " ".join(res.errors)
     res = WFDBAnnotationsExporter().export(ctx, out, {"fs": "100"})
-    assert res.success and res.files_written == [os.path.join(out, "ann1", "x.atr")]
+    assert res.success and res.files_written == [os.path.join(out, "ann1", "x.potato")]
+
+
+def test_wfdb_atr_leaves_the_reference_annotations_of_a_record_alone(tmp):
+    """potato-website: the export wrote <record>.atr, and the docs said to copy
+    it beside the .hea, which replaced a PhysioNet record's reference
+    annotations. It now writes annotator "potato" unless told otherwise."""
+    wfdb = pytest.importorskip("wfdb")
+    import numpy as np
+    from potato.export.signal_exporter import WFDBAnnotationsExporter
+    media = os.path.join(tmp, "media")
+    os.makedirs(media)
+    _record(media)
+    wfdb.wrann("100", "atr", np.array([7, 9]), symbol=["N", "N"], fs=250, write_dir=media)
+    ctx = _ctx(tmp, {("stage", "ann1", "r100"): ANSWER}, items={"r100": {"sig": "100.hea"}})
+    out = os.path.join(tmp, "wfdb_ref")
+    res = WFDBAnnotationsExporter().export(ctx, out)
+    assert res.success and not res.warnings
+    assert os.listdir(os.path.join(out, "ann1")) == ["100.potato"]
+    # Copied beside the record, as the docs say: the reference is untouched.
+    import shutil
+    shutil.copy(res.files_written[0], media)
+    ref = wfdb.rdann(os.path.join(media, "100"), "atr")
+    assert ref.sample.tolist() == [7, 9] and ref.symbol == ["N", "N"]
+
+    # Asking for atr still works, with a warning saying what it would replace.
+    res = WFDBAnnotationsExporter().export(ctx, os.path.join(tmp, "wfdb_atr"),
+                                           {"annotation_extension": "atr"})
+    assert res.success and res.files_written[0].endswith("100.atr")
+    assert any("reference annotations" in w for w in res.warnings)
+
+    # wfdb.wrann takes letters only; a digit failed inside wfdb mid-export.
+    res = WFDBAnnotationsExporter().export(ctx, os.path.join(tmp, "wfdb_digit"),
+                                           {"annotation_extension": "a1"})
+    assert not res.success and "letters only" in res.errors[0]
+
+
+def test_a_wfdb_annotation_file_is_a_preannotation_field(tmp):
+    """potato-website: interval_label's docstring said preannotation_field could
+    name a WFDB .atr file, but only BIDS events and EDF+ files were read."""
+    wfdb = pytest.importorskip("wfdb")
+    import shutil
+    from potato.export.signal_exporter import WFDBAnnotationsExporter
+    from potato.science.signal_store import open_signal, preannotations
+    media = os.path.join(tmp, "media")
+    os.makedirs(media)
+    _record(media)
+    ctx = _ctx(tmp, {("stage", "ann1", "r100"): ANSWER}, items={"r100": {"sig": "100.hea"}})
+    res = WFDBAnnotationsExporter().export(ctx, os.path.join(tmp, "wfdb_pre"))
+    assert res.success, res.errors
+    # One annotator's labels as the starting point for another pass, kept
+    # apart from the record so the record's own annotations are not read too.
+    os.makedirs(os.path.join(media, "first_pass"))
+    shutil.copy(res.files_written[0], os.path.join(media, "first_pass", "100.potato"))
+    # Any annotator name, told apart from a text events.tsv by its bytes.
+    shutil.copy(res.files_written[0], os.path.join(media, "first_pass", "100.ann1"))
+    config = {"task_dir": tmp, "media_directory": "media"}
+    _key, rec = open_signal(config, "100.hea")
+    scheme = {"labels": [{"name": "W"}, {"name": "N2"}, {"name": "artefact"},
+                         {"name": "arousal", "kind": "event"}],
+              "pre_annotations": False, "preannotation_field": "first"}
+    for name in ("first_pass/100.potato", "first_pass/100.ann1"):
+        got = preannotations(config, scheme, {"first": name}, rec)
+        assert sorted((round(i["start"], 3), i["label"], i["channel"])
+                      for i in got["intervals"]) == [(0.0, "W", None), (30.0, "N2", None),
+                                                     (41.248, "artefact", "V5")]
+        assert [(round(e["time"], 3), e["label"]) for e in got["events"]] == [(12.5, "arousal")]
 
 
 def test_new_exporters_are_registered():
     from potato.export.registry import export_registry
     assert export_registry.is_registered("edf_annotations")
     assert export_registry.is_registered("wfdb_atr")
+
+
+def test_preannotations_past_the_recordings_end_are_left_out():
+    """potato-skill: a WFDB mark at 50 s on a 10 s record was kept, where
+    nothing can be seen or edited. Applies to every pre-annotation source."""
+    from types import SimpleNamespace
+    from potato.science.signal_store import _within_recording
+    rec = SimpleNamespace(t_end=10.0)
+    out = _within_recording({
+        "events": [{"time": 5.0, "label": "N"}, {"time": 50.0, "label": "N"}],
+        "intervals": [{"start": 2.0, "end": 4.0, "label": "AF"},
+                      {"start": 8.0, "end": 12.0, "label": "AF"},
+                      {"start": 11.0, "end": 13.0, "label": "AF"}]}, rec)
+    assert [e["time"] for e in out["events"]] == [5.0]
+    assert [(i["start"], i["end"]) for i in out["intervals"]] == [(2.0, 4.0), (8.0, 10.0)]
+    # And preannotations() applies it, to the file's own marks too.
+    from potato.science.signal_store import preannotations
+    rec = SimpleNamespace(t_end=10.0, channels=[], annotations={
+        "intervals": [], "events": [{"time": 5.0, "label": "N"}, {"time": 50.0, "label": "N"}]})
+    got = preannotations({}, {}, {}, rec)
+    assert [e["time"] for e in got["events"]] == [5.0]
+    # An unknown length keeps everything.
+    unknown = {"events": [{"time": 50.0, "label": "N"}], "intervals": []}
+    assert _within_recording(unknown, SimpleNamespace(t_end=0)) == unknown

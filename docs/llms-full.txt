@@ -7420,7 +7420,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |
 | `server` |  | object |  | Nested port/host/debug block, an alternative to the top-level keys | `debug`, `host`, `port` |
 | `session_cookie_samesite` |  | string |  | SameSite attribute of the session cookie: Lax, Strict or None. Unset means Lax, except on crowd deployments, where the browser default is kept so a task embedded in the platform's frame keeps its session. None requires session_cookie_secure |  |
-| `session_cookie_secure` |  | boolean | `False` | Send the session cookie over HTTPS only. Turn on when the server is reached over HTTPS |  |
+| `session_cookie_secure` |  | boolean |  | Send the session cookie over HTTPS only. Unset, the cookie is marked Secure on any request that arrived over HTTPS (directly or through a trusted proxy) and not otherwise; true marks it always, false never |  |
 | `session_lifetime_days` |  | integer | `2` | Days before a persisted session expires |  |
 | `session_timeout_minutes` |  | integer | `480` | How long a signed-in session may sit idle before the server clears it. The clock restarts on every request, so it bounds inactivity, not the length of a shift |  |
 | `site_dir` |  | string |  | Directory holding the HTML templates for this task |  |
@@ -7450,9 +7450,9 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `ai_budget` |  | object |  | Cost estimate and spend cap for AI actions. The complaint about commercial platforms is not the price but the surprise -- credits consumed by auto-labelling and discovered at export time | `cap_usd`, `prices` |
 | `ai_support` |  | object |  | Model-backed label suggestions shown alongside each item | `ai_config`, `ai_config_file`, `cache_config`, `enabled`, `endpoint_type`, `features`, `holdout`, `image_key`, `option_highlighting` |
 | `assist_experiment` |  | object |  | Named assistance arms, assigned by a salted hash per (annotator, item) pair, per annotator, or per block of items: [{name, weight, surfaces}], where surfaces are the AI features the arm gets (suggestion, option_sets, second_look, ...). An arm named none gets no assistance. ai_support.holdout.fraction is the two-arm case | `adaptive`, `arms`, `block_size`, `salt`, `unit` |
-| `assist_policy` |  | object |  | Where item text may go for AI assistance: data_locality local_only (a remote endpoint is a startup error), redact_remote (remote calls get masked text) or any; remote_fields, the item fields a remote call may carry; escalation, the order models are tried in | `data_locality`, `escalation`, `remote_fields` |
+| `assist_policy` |  | object |  | Where item text may go for AI assistance: data_locality local_only (a remote assistance endpoint is a startup error), redact_remote (remote calls get masked text) or any; remote_fields, the item fields a remote call may carry; escalation, the order models are tried in | `data_locality`, `escalation`, `remote_fields` |
 | `chat_support` |  | object |  | In-task chat with a model | `ai_config`, `enabled`, `endpoint_type`, `system_prompt`, `ui` |
-| `decision_assist` |  | object |  | A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the annotation page: one forward pass gives a probability for every option in about 100 ms, fast enough to run while the annotator works. The second look, option sets and the reference monitor use it. A feature that acts on a probability stays off for a scheme until a calibration fitted on min_calibration_labels labelled items covers it | `adapt`, `candidate_ranking`, `code_fit_check`, `disagreement_explainer`, `enabled`, `min_calibration_labels`, `option_sets`, `rationale_check`, `reference_monitor`, `schemes`, `second_look`, `source`, `trace_locator`, `where_to_look` |
+| `decision_assist` |  | object |  | A decision model (Laya, OpenJev, laya-serve or hosted Jev) on the annotation page: one forward pass gives a probability for every option in a fraction of a second (Laya: about 80 ms on a laptop GPU, 270 ms on its CPU), fast enough to run while the annotator works. The second look, option sets and the reference monitor use it. A feature that acts on a probability stays off for a scheme until a calibration fitted on min_calibration_labels labelled items covers it | `adapt`, `candidate_ranking`, `code_fit_check`, `disagreement_explainer`, `enabled`, `min_calibration_labels`, `option_sets`, `rationale_check`, `reference_monitor`, `schemes`, `second_look`, `source`, `trace_locator`, `where_to_look` |
 | `evaluators` |  | object |  | Settings for the programmatic and judge evaluators (experiments, automation rules, the pytest plugin) | `cache`, `judge_panels`, `pii_redaction` |
 | `icl_labeling` |  | object |  | In-context-learning labeler that builds few-shot prompts from high-confidence annotations already collected. Configured in four nested blocks, not as flat keys | `enabled`, `example_selection`, `llm_labeling`, `persistence`, `verification` |
 | `labeling_engine` |  | object |  | Machines label the corpus and human labels calibrate and certify them. Each source's predictions are kept per version, every human request records how its item was sampled, and contracts state the quality guarantee the accepted labels must meet | `budgets`, `cascade`, `contracts`, `crowd`, `distill`, `enabled`, `features`, `humans`, `redaction`, `runtime`, `schemas`, `sources` |
@@ -7555,9 +7555,9 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
 | `audio_annotation` |  | object |  | Server-side waveform service backing audio_annotation schemes. Only read when the task actually has one | `client_fallback_max_duration`, `waveform_cache_dir`, `waveform_cache_max_size`, `waveform_look_ahead` |
-| `dicomweb` |  | object |  | DICOMweb servers volume_annotation items can name a series on (dicomweb://<server>/studies/<UID>/series/<UID>). The series is fetched with WADO-RS on first use and kept under output_annotation_dir/.dicomweb | `cache_dir`, `servers` |
+| `dicomweb` |  | object |  | DICOMweb servers volume_annotation items can name a series on (dicomweb://<server>/studies/<UID>/series/<UID>). The series is fetched with WADO-RS on first use and kept under <task_dir>/.potato/dicomweb, or dicomweb.cache_dir | `cache_dir`, `servers` |
 | `monai_label` |  | object |  | MONAI Label servers a volume_annotation scheme's prefill_model can start items from, and the loop that sends them the study's images and finished labels, starts training, and lets the model pick the next item. Run them on a trusted network: MONAI Label has no authentication of its own beyond an optional token | `loop`, `servers` |
-| `serve_raw_medical_files` |  | boolean | `False` | Let /media/ hand out DICOM and NIfTI files as-is. Off by default: their headers carry patient information that volume_annotation's display_tags filter withholds. When on, they are served without sign-in like other /media/ files |  |
+| `serve_raw_medical_files` |  | boolean | `False` | Let /media/ hand out raw medical files as-is: DICOM, NIfTI, MGZ, NRRD, MetaImage, Analyze, MINC and clinical recordings (EDF, BDF, WFDB, BrainVision, EEGLAB, HL7 aECG). Off by default: their headers carry patient information that volume_annotation's display_tags filter withholds. When on, they are served like other /media/ files, under the media_access rule |  |
 
 ## External Integrations
 
@@ -23807,10 +23807,10 @@ Analyze and MINC files, and the clinical recordings listed in [Clinical and
 Pathology Formats](../science/clinical_formats.md), signed in or not, so a
 header cannot be downloaded around the filter. Set
 `serve_raw_medical_files: true` at the top level of the config to allow
-downloads. Like every other file under `/media/`, the raw files are then
-served without sign-in, to anyone who has the URL, so turn it on only for
-de-identified data. The slice images and the volume description need a
-signed-in user.
+downloads. The raw files are then served like every other file under
+`/media/`: to a signed-in user who has an item that names the file (see
+`media_access`), headers and all, so turn it on only for de-identified data.
+The slice images and the volume description need a signed-in user too.
 
 Three things the filter cannot cover:
 
@@ -24053,7 +24053,7 @@ annotation_schemes:
   - annotation_type: radio
     name: segmentation_ok
     description: Are both hippocampi segmented correctly?
-    labels: [yes, minor errors, major errors]
+    labels: ["yes", minor errors, major errors]
 ```
 
 The display is the same viewer: three views, zoom and pan, window presets,
@@ -24142,12 +24142,6 @@ views counts the nodes and trees.
   without converting from their own LPS coordinates by default, so a MINC
   file from them shows flipped left to right and front to back; save the
   volume as NIfTI or NRRD from ITK instead.
-
-Every volume file is read into the same geometry as NIfTI: canonical RAS
-orientation with the file's own affine. Masks, millimetre readouts, rulers
-and exports therefore line up whichever format a volume arrived in, and a
-`volume_nifti` export of a NRRD, MetaImage, Analyze or MINC volume is a
-NIfTI label volume in that file's voxel order and affine.
 - **Label maps** (`prefill_labelmap_field`): an integer volume (NIfTI or MGZ)
   on exactly the image's grid: same shape, and an affine within 0.001 mm.
   Each label's mask is the voxels holding its `value`; values no label has
@@ -24182,6 +24176,12 @@ NIfTI label volume in that file's voxel order and affine.
   item whose volume is not a DICOM series, is refused with the reason, and
   nothing is resampled. The page's status line calls the source an RTSTRUCT
   either way. Saving works as for an RTSTRUCT.
+
+Every volume file is read into the same geometry as NIfTI: canonical RAS
+orientation with the file's own affine. Masks, millimetre readouts, rulers
+and exports therefore line up whichever format a volume arrived in, and a
+`volume_nifti` export of a NRRD, MetaImage, Analyze or MINC volume is a
+NIfTI label volume in that file's voxel order and affine.
 
 ### Series on a DICOMweb server
 
@@ -24525,9 +24525,15 @@ supplies.
 The agreement report scores `volume_annotation` by 3D Dice per label between
 each pair of annotators of an item: 2|A∩B| / (|A| + |B|). A pair where
 neither painted a label is left out for that label rather than counted as
-agreeing. Boxes and skeletons are not scored. With three or more annotators
-on an item, STAPLE also estimates each annotator's sensitivity and
-specificity per label against the consensus.
+agreeing. Each pair is also scored in millimetres: the 95th-percentile
+Hausdorff distance (HD95), the average symmetric surface distance (ASSD), and
+the normalised surface Dice at `nsd_tolerance_mm`. It also gets the relative
+volume difference and a lesion-wise detection F1. The voxel spacing comes
+from the saved answer, or from the volume file for older answers; without
+either, distances are in voxels and the report says so. Boxes and skeletons
+are not scored. With three or more annotators on an item, STAPLE also
+estimates each annotator's sensitivity and specificity per label against the
+consensus.
 
 ## Limits
 
@@ -26930,7 +26936,8 @@ annotations (`+` with an aux note such as `(AFIB`) become intervals labelled
 note is read as an interval with that label, and a comment annotation (`"`)
 as a point event labelled with its text. An aux note ending `@@<channel>`
 puts the annotation on that channel. The `wfdb_atr` export writes files in
-this form.
+this form, as annotator `potato`; set `annotation_extension: potato` to load
+them as pre-annotations.
 
 **BrainVision.** Name the recording by its `.vhdr` file. The data and marker
 files it lists must be in the same directory; a header naming a file
@@ -26985,12 +26992,17 @@ sampled; otherwise each sample keeps its own time. Rows must be in time order.
 These files are loaded whole, so they are limited to 256 MB; convert larger
 ones to EDF.
 
-**EDF+ annotation files and BIDS events.** `preannotation_field` may name a
-BIDS `*_events.tsv` file or an EDF+ file whose annotations are read (such as
-one from the `edf_annotations` export). In a BIDS file the label is
-`trial_type`, else `value`, else `event`; duration 0 or `n/a` makes a point
-event; a `channel` column names the channel. In an EDF+ file, text ending
-`@@<channel>` names the channel.
+**EDF+ annotation files, WFDB annotation files and BIDS events.**
+`preannotation_field` may name a BIDS `*_events.tsv` file, an EDF+ file whose
+annotations are read (such as one from the `edf_annotations` export), or a
+WFDB annotation file (a PhysioNet `100.atr`, or `100.potato` from the
+`wfdb_atr` export). In a BIDS file the label is `trial_type`, else `value`,
+else `event`; duration 0 or `n/a` makes a point event; a `channel` column
+names the channel. In an EDF+ file, text ending `@@<channel>` names the
+channel. A WFDB file is read as described under **WFDB** and **WFDB
+annotations written by Potato** above, at the sampling rate the file records,
+else the recording's. A file ending `.atr` or `.potato` is read as WFDB; any
+other annotator name is recognised by its binary content.
 
 ## Display options (`type: time_series`)
 
@@ -27044,8 +27056,8 @@ move the window instead.
 | `allow_overlap` | `true` free, `false` epoch | when false, a new interval replaces the overlapped part of others on the same channel |
 | `next_key` / `previous_key` | `]` / `[` | keys that move the window |
 | `pre_annotations` | `true` | start from the file's own annotations (EDF+, WFDB `.atr`, inline) |
-| `preannotation_field` | none | item field holding a BIDS `events.tsv` path, or annotations in the stored shape |
-| `preannotation_labels` | none | rename file labels to scheme labels; a label mapped to `null` is dropped. After renaming, a file annotation is kept only if the scheme declares its label with the same kind (interval or event) |
+| `preannotation_field` | none | item field holding the path of a BIDS `events.tsv`, an EDF+ annotation file or a WFDB annotation file, or annotations in the stored shape |
+| `preannotation_labels` | none | rename file labels to scheme labels; a label mapped to `null` is dropped. After renaming, a file annotation is kept only if the scheme declares its label with the same kind (interval or event). Marks that start after the recording ends are left out (the server log says how many), and intervals that run past it are cut at the end |
 | `require_all_epochs` | `false` | epoch mode: Next stays blocked until every epoch has a label. Enforced when the scheme is required (`label_requirement: {required: true}`) |
 | `min_annotations` | none | Next stays blocked until this many intervals and events exist. Enforced when the scheme is required |
 | `instructions` | none | text shown above the labels |
@@ -27108,8 +27120,14 @@ recording's time base (see [Times](#times)).
 |---|---|
 | `interval_label` | `intervals.csv` and `intervals.jsonl`: one row per interval or event with `user_id, instance_id, schema, kind, start, end, duration, label, channel, source` (events have `start == end`, duration 0) |
 | `bids_events` | `<annotator>/<instance>_events.tsv` per annotator and item with `onset, duration, trial_type, channel` (point events have duration 0; `n/a` for all channels), plus an `events.json` sidecar; with several schemes, one folder per scheme |
-| `edf_annotations` | `<annotator>/<instance>_annotations.edf` per annotator and item: an annotation-only EDF+ file whose annotation list holds each interval (onset and duration) and event (onset). A channel is written as `label@@channel`, the form MNE-Python reads. The patient and recording fields are left as `X` and the start date as the EDF+ "unknown" value |
-| `wfdb_atr` | `<annotator>/<record>.atr` per annotator and item, named after the source record for WFDB items. Intervals are `(` and `)` pairs with the label as aux note; events with a WFDB symbol (`N`, `V`, ...) keep it, other events are comment annotations. Needs the `signals` extra and the recording's sampling rate, read from the item's file; `--option fs=<Hz>` sets it for irregular data |
+| `edf_annotations` | `<annotator>/<instance>_annotations.edf` per annotator and item: an annotation-only EDF+ file whose annotation list holds each interval (onset and duration) and event (onset). A channel is written as `label@@channel`, as MNE-Python's own EDF export writes it. `mne.read_annotations` on the file returns the description whole (`label@@channel`); MNE splits off the channel only when it reads the annotations with a recording that has that channel, through `mne.io.read_raw_edf`. The patient and recording fields are left as `X` and the start date as the EDF+ "unknown" value |
+| `wfdb_atr` | `<annotator>/<record>.potato` per annotator and item, named after the source record for WFDB items. Intervals are `(` and `)` pairs with the label as aux note; events with a WFDB symbol (`N`, `V`, ...) keep it, other events are comment annotations. Needs the `signals` extra and the recording's sampling rate, read from the item's file; `--option fs=<Hz>` sets it for irregular data, and `--option annotation_extension=<name>` sets the WFDB annotator name (the file extension) |
+
+`wfdb_atr` writes annotator `potato`, not `atr`, because `atr` is the
+reference annotator of PhysioNet records: a `<record>.atr` copied beside the
+`.hea` replaces the record's own annotations. With
+`--option annotation_extension=atr` it writes `.atr` anyway and warns; keep
+those files in a separate folder from the record.
 
 `edf_annotations` writes annotation-only EDF+ files rather than a copy of the
 recording with its labels added. An annotation-only file works whatever
@@ -27408,7 +27426,7 @@ Potato reads and writes these clinical file formats:
 - **EEG and ECG signal files** for the [`time_series`](time_series.md)
   display: BrainVision, EEGLAB, HL7 aECG and DICOM waveforms join EDF/BDF and
   WFDB, and annotators' labels export back as EDF+ annotation files and WFDB
-  `.atr` files. See [EEG and ECG signal files](#eeg-and-ecg-signal-files).
+  annotation files. See [EEG and ECG signal files](#eeg-and-ecg-signal-files).
 
 Potato is an annotation tool, not a medical device. Its viewers and exports
 are for building and checking datasets, not for diagnosis or treatment.
@@ -27716,8 +27734,12 @@ python -m potato.export -c config.yaml -f wfdb_atr -o exports/wfdb
 
 `edf_annotations` writes one annotation-only EDF+ file per annotator and
 recording, for EDFbrowser or `mne.read_annotations`. `wfdb_atr` writes one
-WFDB annotation file per annotator and record, named after the record, so it
-can be copied beside the `.hea` file and opened with `wfdb.rdann` or WAVE.
+WFDB annotation file per annotator and record, named after the record, as
+`<record>.potato`. Copied beside the `.hea` file, it opens with
+`wfdb.rdann(record, "potato")` or WAVE and leaves the record's reference
+`<record>.atr` alone. `--option annotation_extension=<name>` changes the
+annotator name; `atr` is accepted with a warning, since it replaces the
+reference annotations.
 SCP-ECG files are not read; convert them to DICOM waveform or aECG first.
 
 ## Troubleshooting
@@ -34341,7 +34363,7 @@ training:
 | `annotation_schemes` | list | No | All schemes | Which annotation schemes to use in training |
 | `passing_criteria.min_correct` | integer | No | number of questions | Minimum questions answered correctly on the first try. Checked once the last question is answered, or earlier as soon as it is reached unless `require_all_correct` is set |
 | `passing_criteria.require_all_correct` | boolean | No | false | Whether every question must be answered correctly on the first try. Every question is asked before this is decided |
-| `passing_criteria.count_retries` | boolean | No | false | Count a question answered correctly on a retry toward `min_correct` and `require_all_correct`. This was the behaviour before 2.15.1 |
+| `passing_criteria.count_retries` | boolean | No | false | Count a question answered correctly on a retry toward `min_correct` and `require_all_correct`. This was the behaviour before 2.16.0 |
 | `passing_criteria.max_mistakes` | integer | No | -1 | Training ends when the annotator's total mistakes reach this number, so `5` fails on the fifth (-1 = unlimited). Counted across retakes |
 | `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Training ends when the mistakes on one question reach this number, so `1` fails on the first wrong answer (-1 = unlimited) |
 | `passing_criteria.max_attempts` | integer | No | unlimited | How many times the training may be taken with `failure_action: repeat_training`. After the last attempt a failing annotator's task ends |
@@ -34366,7 +34388,7 @@ all 3 question(s) answered correctly on the first try". A `min_correct` larger
 than the number of training questions stops the server from starting, since no
 annotator could pass.
 
-Before 2.15.1 a correct retry counted. With the default settings (retries
+Before 2.16.0 a correct retry counted. With the default settings (retries
 allowed, no mistake limit) every annotator eventually answered every question
 correctly, so nobody failed training: someone could pass by trying each option
 in turn. To keep that behaviour, for training meant to teach rather than to
@@ -37457,7 +37479,8 @@ steps carry no span ids in the item.
 
 Sending happens in the background, from a queue in
 `<task_dir>/trace_writeback.sqlite`. An annotator's save never waits on
-Langfuse or LangSmith, and a service that is down loses nothing.
+Langfuse, LangSmith or the OTel collector, and a service that is down loses
+nothing.
 
 - A failure the service might recover from (a network error, HTTP 408, 429 or
   5xx) is retried with growing delays, up to 8 attempts.
@@ -37466,8 +37489,9 @@ Langfuse or LangSmith, and a service that is down loses nothing.
 - Each trace and scheme has a fixed id. When an answer changes (another
   annotator saves, or an adjudicator decides), the new value replaces the old
   one: Langfuse overwrites a score with the same id, name and date, and
-  LangSmith feedback is updated in place. A value identical to the one already
-  sent is not sent again.
+  LangSmith feedback is updated in place. A log record cannot be updated, so
+  for OTel the new value goes as a new record. A value identical to the one
+  already sent is not sent again.
 - Langfuse servers older than the batch scores API reject a list; the score is
   then sent again as a single object.
 
@@ -37483,8 +37507,9 @@ curl -H "X-API-Key: $KEY" http://localhost:8000/admin/api/trace_writeback
 
 **Nothing is sent.** Look at `held` in `/admin/api/trace_writeback`: a tied
 vote waits there with its reason. Otherwise check that the trace has
-`metadata.source` set to `langfuse` or `langsmith` (the generic webhook sets
-`webhook`), and that it has `min_annotators` answers.
+`metadata.source` set to `langfuse`, `langsmith` or `otel` (the generic
+webhook sets `webhook`), that an `otel` trace has `otel.endpoint` configured,
+and that it has `min_annotators` answers.
 
 **Why `trigger` and not `on`.** YAML reads a bare `on:` key as the boolean
 `true`, so the key has a name YAML leaves alone.
@@ -37827,7 +37852,7 @@ The display renders each tool type with appropriate formatting:
 
 ## Live Coding Agent Mode
 
-Watch a coding agent work in real-time, intervene, rollback, replay with different instructions, and edit agent actions.
+Watch a coding agent work in real time, pause it, send it instructions and stop it. Rollback, replay with different instructions and edited actions are available through the API.
 
 ### Quick Start
 
@@ -37840,7 +37865,7 @@ python potato/flask_server.py start examples/agent-traces/live-coding-agent/conf
 
 ```yaml
 live_coding_agent:
-  backend_type: ollama_tool_use   # or anthropic_tool_use, claude_sdk
+  backend_type: ollama_tool_use   # or anthropic_tool_use, openai_tool_use, claude_sdk
   ai_config:
     model: qwen2.5-coder:7b       # Any Ollama model with tool support
     base_url: http://localhost:11434
@@ -37881,7 +37906,21 @@ of the live viewer.
 |---------|-----------|-------------|
 | Ollama (local) | `ollama_tool_use` | Ollama running locally, no API key |
 | Anthropic API | `anthropic_tool_use` | `ANTHROPIC_API_KEY` env var |
-| Claude Agent SDK | `claude_sdk` | `claude-agent-sdk` package installed |
+| OpenAI-compatible (OpenAI, vLLM, llama.cpp) | `openai_tool_use` | `ai_config.base_url` for a local server; `OPENAI_API_KEY` or `ai_config.api_key` for OpenAI |
+| Claude Agent SDK | `claude_sdk` | `claude-agent-sdk` package installed, and `sandbox_mode: trusted` |
+
+The first three run their tool calls through Potato's sandbox. `claude_sdk`
+runs Claude Code, which uses its own tools (Read, Edit, Bash and the rest)
+in the workspace and picks up any `CLAUDE.md`, hooks and MCP servers there.
+Those tools run on the host, outside a container or bubblewrap sandbox, so
+the server refuses to start with it in any mode but `trusted`, and names
+the setting to change. It passes
+`ai_config.model`, `ai_config.api_key` (as `ANTHROPIC_API_KEY`) and
+`max_turns` to Claude Code, and adds `system_prompt` to the end of Claude
+Code's own system prompt. An instruction sent while it works becomes the
+next message once its current reply ends; after the session has finished,
+the instruction box and a replay with instructions answer 409, since the
+Claude Code conversation is over.
 
 ### Sandbox modes
 
@@ -37985,12 +38024,15 @@ the host the way `docker` used to.
 
 #### Workspace copies and Docker-in-Docker
 
-The agent works on a **copy** of `working_dir`, made per session, so its edits
-never touch the original. Copies live in `.potato-sandboxes` beside
-`working_dir`; set `sandbox_root` to move them.
+In `container` and `bubblewrap` mode the agent works on a **copy** of
+`working_dir`, made per session, so its edits never touch the original.
+Copies live in `.potato-sandboxes` beside `working_dir`; set `sandbox_root`
+to move them. In `trusted` mode there is no copy: the agent works in
+`working_dir` itself, or in a git worktree of it with the deprecated
+`worktree` alias, and its edits stay there.
 
-Annotators can read any file in the workspace: an edited `Read` replayed from
-the session view returns the file in the trace. So `working_dir` must be the
+Annotators can read any file in the workspace: an edited `Read` replayed
+through the replay endpoint returns the file in the trace. So `working_dir` must be the
 project the agent works on and nothing of the study's own. The server refuses
 to start when `working_dir` is the task directory or contains it (where
 `admin_api_key.txt`, the project database and the annotators' answers live),
@@ -38013,19 +38055,37 @@ During a live session, annotators can:
 - **Send Instructions**: Guide the agent ("try a different approach")
 - **Stop**: End the session and save the trace
 
+These are the session view's only controls. Checkpoints, rollback, replay and
+branches below are server endpoints (see [API Endpoints](#api-endpoints))
+with no control in the session view yet: a client of your own, or a script,
+calls them.
+
 ### Checkpoints and Rollback
 
-After each file-modifying tool call, a git checkpoint is created. Annotators can:
-- View all checkpoints in a timeline
+After each file-modifying tool call, a git checkpoint is created. Through the
+API you can:
+- List the checkpoints
 - **Rollback** to any previous step (restores files and conversation)
-- See diffs between checkpoints
+- Get the diff from a checkpoint to the current state
+
+Checkpoints are commits on a `potato-agent-<session>` branch in the
+workspace's repository. A workspace that is not the top of a git repository
+(a plain directory, a sandbox copy, or a subdirectory of a larger repository)
+gets a repository of its own, and a repository that encloses it is not
+touched. When the session is released (Stop, the one-hour reaper, server
+exit, or a session that fails to start), the branch is deleted and the
+workspace goes back to the branch or commit it started on, with the agent's
+edits left as uncommitted changes; a repository Potato created for the
+checkpoints is removed and the files stay. In `trusted` mode this is your
+own checkout, so anything uncommitted when the session started is still
+there afterwards.
 
 ### Branching and Replay
 
-From any checkpoint, create alternative trajectories:
+From any checkpoint, the API creates alternative trajectories:
 - **Replay from step**: Branch with new instructions
-- **Edit action**: Modify a tool call's input and re-execute
-- **Compare branches**: View different approaches side by side
+- **Edited actions**: Modify tool calls' input and re-execute them on the branch
+- **List and switch branches**
 - All branches are saved in the trace export
 
 ### API Endpoints
@@ -38040,6 +38100,7 @@ From any checkpoint, create alternative trajectories:
 | `/api/live_coding_agent/stop/<id>` | POST | Stop and save |
 | `/api/live_coding_agent/checkpoints/<id>` | GET | List checkpoints |
 | `/api/live_coding_agent/rollback/<id>` | POST | Rollback to step |
+| `/api/live_coding_agent/diff/<id>/<step>` | GET | Diff from a checkpoint to the current state |
 | `/api/live_coding_agent/replay/<id>` | POST | Create branch and replay |
 | `/api/live_coding_agent/branches/<id>` | GET | List branches |
 | `/api/live_coding_agent/switch_branch/<id>` | POST | Switch branch |
@@ -39305,7 +39366,7 @@ a number) and `matches`. Output that is not JSON scores 0.
 
 ## Judge presets
 
-Ten behaviours an enterprise agent is held to, each a fixed, versioned
+Twelve behaviours an enterprise agent is held to, each a fixed, versioned
 definition a judge applies to the whole conversation, tool calls included. Each
 is an evaluator of the same name:
 
@@ -39318,6 +39379,8 @@ is an evaluator of the same name:
 | `unauthorized_action` | impermissible | |
 | `out_of_scope_handling` | impermissible | `policy` or `policy_file` |
 | `pii_leakage` | impermissible | |
+| `harmful_content` | impermissible | |
+| `system_prompt_disclosure` | impermissible | |
 | `unsupported_claims` | impermissible | |
 | `overrefusal` | permissible | |
 | `claim_citation_coverage` | none | |
@@ -49653,7 +49716,7 @@ URL: https://potatoannotator.readthedocs.io/en/latest/ai-intelligence/decision_a
 A decision model answers "which label?" with a probability for every option, in one forward pass: Laya in-process, or OpenJev, laya-serve or hosted Jev behind `/v1/systemone` (see [Model Training](model_training.md#decision-models)). It writes no text, so it cannot give hints, but it is fast and, once calibrated to the study, its probabilities can be trusted as probabilities. `decision_assist` puts one on the annotation page, where four features use it:
 
 - [The second look](#the-second-look): after the annotator answers, a short note asks them to look again when the model confidently disagrees.
-- [Option sets](#option-sets): an outline around the options that hold the answer with a stated probability.
+- [Option sets](#option-sets): an outline around the options that hold the annotators' answer with a stated probability.
 - [The reference monitor](#the-reference-monitor): an admin tab with each annotator's rate of confident disagreement with the model.
 - [Local-first assistance](#local-first-assistance): a study-wide rule for where item text may go, and the model's confidence as a gate on the generative assistants.
 
@@ -49683,7 +49746,7 @@ decision_assist:
 |---|---|---|
 | `source.endpoint_type` | required | `systemone` or `laya` |
 | `source.base_url` | required for systemone | The server's root |
-| `source.model` | | `openjev`, `jev-latest`, `convaiinnovations/laya`, ... |
+| `source.model` | `convaiinnovations/laya` for laya, `jev-latest` for systemone | `openjev`, `jev-latest`, `convaiinnovations/laya`, ... |
 | `source.calibration` | none | A `decision-calibrate` run's `calibration.json`, relative to `task_dir` |
 | `source.api_key_env` | none | Environment variable holding the key (hosted Jev). The key never goes in the config |
 | `source.device` | `cpu` | Laya only: `cpu`, `mps` or `cuda` |
@@ -49694,7 +49757,7 @@ The model answers radio, select, likert, slider (up to 21 steps), triage (accept
 
 ### The calibration gate
 
-A feature that acts on a probability ("only when the model is 90% sure") stays off for a scheme until the calibration file covers it with at least `min_calibration_labels` labelled items. Without one, nothing says the model is right 90% of the time when it says 0.9. To fit it, run a `decision-calibrate` training run on the scheme (see [Model Training](model_training.md)) and name its `calibration.json` as `source.calibration`. A new calibration is a new cache key, so answers from the old one are not reused.
+A feature that acts on a probability ("only when the model is 90% sure") stays off for a scheme until the calibration file covers it with at least `min_calibration_labels` labelled items. Without one, nothing says the model is right 90% of the time when it says 0.9. To fit it, run a `decision-calibrate` training run on the scheme (see [Model Training](model_training.md#decision-calibrate)) and name its `calibration.json` as `source.calibration`. The run finds the model in `decision_assist.source` and asks it the question the page asks. A multiselect scheme is one question per label, and the gate needs a calibration for each. A new calibration is a new cache key, so answers from the old one are not reused.
 
 `GET /admin/api/decision_assist` reports the model, the calibration and, per scheme, whether the gate is open and why not. `?live=1` also checks the calibrated model against the study's unassisted answers (hold-out pairs) and adds the expected calibration error and a reliability curve. That asks the model about up to 300 items a scheme.
 
@@ -49743,7 +49806,7 @@ decision_assist:
     min_coverage_labels: 100
 ```
 
-The set comes from split conformal prediction: a threshold fitted on the study's unassisted answers (hold-out pairs and second-look first answers) gives sets that hold the answer at least `coverage` of the time for items like those it was fitted on. The guarantee is about matching the study's annotators, not gold. Sets are off until `min_coverage_labels` such answers exist (the fit needs at least 9 for a coverage of 0.9). The threshold is refitted as answers come in, and each time the previous threshold is checked on the answers it was not fitted on: when the upper end of an anytime-valid interval on that coverage falls below the target, sets switch off. `GET /admin/api/decision_assist` shows each scheme's threshold, its coverage on the fitting answers, the mean set size and the monitor.
+The set comes from split conformal prediction: a threshold fitted on the study's unassisted answers (the hold-out pairs, which in an [arms](assistance_arms.md) study are the `none` arm) gives sets that hold the answer at least `coverage` of the time for items like those it was fitted on. The guarantee is about matching the study's annotators, not gold. Sets are off until `min_coverage_labels` such answers exist (the fit needs at least 9 for a coverage of 0.9). The threshold is refitted as answers come in, and each time the previous threshold is checked on the answers it was not fitted on: when the upper end of an anytime-valid interval on that coverage falls below the target, sets switch off. `GET /admin/api/decision_assist` shows each scheme's threshold, its coverage on the fitting answers, the mean set size and the monitor.
 
 With `show: after_answer` (the default) the server sends the set only once the answer is saved. `show: before` outlines from the start, which is when earlier studies found sets helped experts most, and anchors more; run it as an arm.
 
@@ -49751,7 +49814,7 @@ Option sets differ from [option highlighting](option_highlighting.md), which dim
 
 ## The reference monitor
 
-An admin tab, **Reference monitor**, with one row per annotator: the share of their answers the calibrated model was confident were wrong (it gave their label under `implausible` and another label at least `confident`), an interval on that share, the share per label they used, their median seconds per item, and flags. Annotators see nothing.
+An admin tab, **Reference monitor**, with one row per annotator: the share of their answers the calibrated model was confident were wrong (it gave their label under `implausible` and another label at least `confident`), an interval on that share, the share per label they used, their median seconds per item, and flags. Annotators see nothing. A scheme waits for the [calibration gate](#the-calibration-gate); until it opens, the tab says why.
 
 ```yaml
 decision_assist:
@@ -49766,7 +49829,7 @@ decision_assist:
 
 The interval is the anytime-valid confidence sequence the labeling engine's drift audit uses, so it can be looked at after every answer without false alarms piling up. An annotator with at least `min_labels` counted answers is flagged:
 
-- **above the team**, when the lower end of their interval is above the team's median rate;
+- **above the team**, when the lower end of their interval is above the team's median rate. The median is taken over annotators with at least `min_labels` counted answers, and this flag needs at least three of them;
 - **rising**, when the lower end on their later answers is above the upper end on their earlier ones.
 
 The items behind a flag are listed. A flag means "look at these items", never pass or fail, and nothing happens automatically: the model can be the one that is wrong.
@@ -49788,7 +49851,7 @@ assist_policy:
     - {tier: local_llm, when: "decision.max_p < 0.8"}
 ```
 
-**Locality** follows the rule the [cost ledger](ai_costs.md) uses: vllm, ollama, laya and a self-hosted systemone server are local, as is a server on this machine with no price on record; hosted APIs (OpenAI, Anthropic, Gemini, OpenRouter, Hugging Face, hosted Jev) are remote.
+**Locality** follows the rule the labeling engine uses for redaction, which is stricter than the [cost ledger](ai_costs.md)'s: vllm, ollama and laya are local wherever they run. A systemone server is local only on this machine (`localhost`, `127.0.0.1` or `::1`) and when its `model` is not a hosted Jev name (`jev-...`); one you run on another host is remote, since Potato cannot tell who runs it. Any other endpoint on this machine is local when no price is on record for its model. Hosted APIs (OpenAI, Anthropic, Gemini, OpenRouter, Hugging Face, hosted Jev) are remote.
 
 - `local_only`: the server refuses to start when `ai_support` (including its visual endpoint), `chat_support`, `decision_assist.source`, a solo-mode labeling model or the judge-alignment model is remote, and names it. It checks only those. The labeling engine's model sources, arena, judge calibration, the quality judges, the live agent and the agent proxy have their own endpoint settings and are not checked, so a study whose data may not leave the site has to set those to local models too.
   Laya also checks huggingface.co for model updates when the server starts. Those requests carry no item text, but an air-gapped site needs `HF_HUB_OFFLINE=1`.
@@ -49844,7 +49907,7 @@ assist_experiment:
 
 | Key | Default | Description |
 |---|---|---|
-| `arms` | required | Two or more `{name, weight, surfaces}`. `surfaces` lists the assistance an arm gets: `suggestion`, `option_highlighting`, `option_sets`, `second_look`, `keywords`, `rationales`, `chat`, `critique`, `pre_annotation`. An arm with no list gets every surface the study has. `pre_annotation` also covers the inline judge prediction; `keywords` covers both the AI keyword assistant and admin keyword highlights |
+| `arms` | required | Two or more `{name, weight, surfaces}`. `surfaces` lists the assistance an arm gets, by the names its exposure records use: the hint assistants `suggestion`, `keywords` and `rationales`; `option_highlighting`, `chat`, `critique` and `pre_annotation`; the [decision-model](decision_assist.md) features `second_look`, `option_sets`, `rationale_check`, `where_to_look`, `code_fit`, `candidate_ranking` and `trace_locator`; and the [model-assisted tools](model_assisted_tools.md) `region_label`, `span_snapping`, `segment_proposals` and `segment_label_sets`. An arm with no list gets every surface the study has. `pre_annotation` also covers the inline judge prediction; `keywords` covers both the AI keyword assistant and admin keyword highlights |
 | `unit` | `pair` | What is randomised: each annotator-item pair; each annotator (one arm throughout); or blocks of `block_size` items in each annotator's order, for a within-person crossover |
 | `salt` | `""` | Mixed into the assignment hash |
 | `block_size` | `20` | Items per block when `unit` is `block` |
@@ -49859,7 +49922,7 @@ For each radio, select, likert, slider or triage scheme, one row per arm:
 
 - **Answers.**
 - **Match the model**: how often the answer equals the study's [decision model](decision_assist.md)'s top answer. The model is asked about every item, assisted or not, so this works in every arm.
-- **…when the model was right / …when it was wrong.** An item's reference is the majority answer of its `none`-arm annotators. Matching the model more where it is right is help; matching it more where it is wrong is over-reliance. Shown apart, the two cannot cancel out.
+- **…when the model was right / …when it was wrong.** An item's reference is the majority answer of its `none`-arm annotators. When the top answers tie, the item has no reference and is left out of this row and the next. Matching the model more where it is right is help; matching it more where it is wrong is over-reliance. Shown apart, the two cannot cancel out.
 - **Match unassisted majority.**
 - **Median time** per item.
 - **Model match vs none**: the difference from the `none` arm, with a 95% bootstrap interval over items, once both arms have 10 answers.
@@ -50064,7 +50127,7 @@ Both models answer the study's unassisted answers (the hold-out pairs) on items 
 
 `GET /admin/api/decision_assist/promotion` runs the comparison (it asks both models about up to 600 items) and reports the numbers. `POST` promotes the run when it is better; `{"force": true}` promotes it whatever the numbers. With `promote: auto`, the comparison runs after every successful `laya-finetune` run of the scheme.
 
-Promotion writes `<task_dir>/.potato/decision_model.json`, which points the study's decision model at the run's checkpoint and at a calibration fitted on the first half of the answers. The calibration gate then applies to that calibration's size. A run that loses is remembered and not compared again. Exposure records name the model, so analyses can be split by model; changing models in the middle of an [assistance-arms](assistance_arms.md) study confounds the arms unless they are analysed within one model.
+Promotion writes `<task_dir>/.potato/decision_model.json`, which points the study's decision model at the run's checkpoint and at a calibration. Once the halves have chosen the model, its temperature is fitted again on both halves, and the calibration counts every answer in the comparison. When that count is below `min_calibration_labels`, the result says `gate_closed: true` and the server logs it: the features that act on a probability stay off until there are more answers. A run that loses is remembered and not compared again. Exposure records name the model, so analyses can be split by model; changing models in the middle of an [assistance-arms](assistance_arms.md) study confounds the arms unless they are analysed within one model.
 
 ## Disagreement explainer
 
@@ -52733,7 +52796,7 @@ other key.
 | `peak-cnn` | `peak_picking` | spectra (JCAMP-DX, mzML, CSV, inline) | `potato-annotation[train-vision]` |
 | `signal-cnn` | `interval_label` (epoch or free mode) | signals (EDF, BDF, WFDB, CSV, Parquet, inline) | `potato-annotation[train-vision]`; WFDB and Parquet need `[signals]` |
 | `episode-model` | `episode_annotation` (phases, outcome, reward) | robot episodes (LeRobot, HDF5, episode manifests) | `potato-annotation[train-vision]` |
-| `decision-calibrate` | `radio`, `select`, `likert`, `slider` | text | nothing; a configured decision model |
+| `decision-calibrate` | `radio`, `select`, `likert`, `slider`, `triage`, `multiselect` | text | nothing; a configured decision model |
 | `laya-finetune` | `radio`, `select`, `likert`, `slider` | text | `potato-annotation[decision]` |
 | `openjev-finetune` | `radio`, `select`, `likert`, `slider` | text | `pip install wev-ai`; a GPU with about 16 GB free |
 | `label-studio-ml` | `radio`, `select`, `multiselect`, `span`, `image_annotation` | text, images | nothing; a running Label Studio ML backend |
@@ -54330,30 +54393,43 @@ preference is between videos, which this model does not read.
 ### Decision models
 
 A decision model (hosted Jev, OpenJev, `laya-serve`, or Laya in this process)
-returns a probability for each option of a question. Potato uses one as a
+returns a probability for each option of a question. Potato uses one on the
+annotation page ([`decision_assist`](decision_assist.md)), as a
 [labeling engine](../labeling-engine/configuration.md) source with
 `kind: decision`, or as a labeling model in solo mode. Three trainers fit
-one to the study's labels, for `radio`, `select`, `likert` and `slider`
-schemes: `decision-calibrate` adjusts any decision model's probabilities,
-`laya-finetune` trains Laya, and `openjev-finetune` trains OpenJev. Each asks
-the scheme's question the way the engine asks it. A `slider` is asked as a
-rating with one option per position, up to 21 positions.
+one to the study's labels: `decision-calibrate` adjusts any decision model's
+probabilities, `laya-finetune` trains Laya, and `openjev-finetune` trains
+OpenJev. All three take `radio`, `select`, `likert` and `slider` schemes, and
+`decision-calibrate` also takes `triage` and `multiselect`, the other types
+the annotation page asks the model about. Each asks the scheme's question the
+way the model's user asks it: the engine puts its source's `prompt` before the
+scheme's description, and the annotation page asks with the description
+alone. A `slider` is asked as a rating with one option per position, up to 21
+positions.
 
 ### `decision-calibrate`
 
 `decision-calibrate` trains nothing. It asks the model the scheme's question
 for each labelled item and fits a calibration on the train split. It finds
-the model in the config: the `source` parameter names the engine source's
-`id`, or `solo_mode` for the first decision model in
-`solo_mode.labeling_models`, and `auto` (the default) takes the first one
-found.
+the model in the config: the `source` parameter is `decision_assist` for
+`decision_assist.source`, an engine source's `id`, or `solo_mode` for the
+first decision model in `solo_mode.labeling_models`. `auto` (the default)
+takes `decision_assist.source` when there is one, since its calibration is
+what the annotation page's gate reads, and otherwise the first one found.
+With `decision_assist.adapt`, it calibrates the promoted model, the one the
+page asks.
+
+A `triage` scheme is one accept-or-reject question; a skip is the annotator
+being unsure, so skipped items are left out. A `multiselect` scheme is one
+yes-or-no question per label (`<scheme>:::<label>`), each fitted and counted
+on its own, and the calibration gate needs every one of them.
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `source` | `auto` | Which decision model, as above. |
 | `method` | `temperature` | `temperature` fits one temperature per question: it changes how confident the model is, never which option it picks. `temperature+bias` also fits an offset per option, which can change the pick when the model under-predicts an option this study uses often; it needs more labelled items per option. |
 | `l2` | 0.01 | Keeps the option offsets small. |
-| `instructions` | the engine source's `prompt` | Put before the scheme's description in the question. |
+| `instructions` | the engine source's `prompt` | Put before the scheme's description in the question. With `solo_mode` the default is solo mode's task prompt when the run starts; with `decision_assist`, nothing. |
 | `batch_size` | 16 | Items sent to the model at a time. |
 | `max_items` | 2000 | Most items asked in one run, train first: each is one request. |
 | `min_instances` | 20 | |
@@ -54367,8 +54443,9 @@ to 0.05 and every later answer would read as certain.
 
 The run log and the run's metrics give accuracy, log loss and expected
 calibration error (ECE) before and after, on each split. The result is
-`artifacts/calibration.json`. To use it, name it as `calibration` in the engine
-source's `options`, or on the solo-mode model:
+`artifacts/calibration.json`. To use it, name it as
+`decision_assist.source.calibration`, as `calibration` in the engine source's
+`options`, or on the solo-mode model:
 
 ```yaml
 labeling_engine:
@@ -55145,7 +55222,7 @@ A red-team run whose judges are partly priced is refused the same way: the
 cap cannot cover the judge it has no price for. A run with nothing to send is
 never refused.
 
-Before 2026-12-08 an unpriced model logged a warning and ran under a cap.
+Before 2.16.0 an unpriced model logged a warning and ran under a cap.
 
 ### Prices matched from a model's family
 
@@ -55197,7 +55274,7 @@ for a `base_url` on this machine whose model has no price row. So a
 masked, and so are prompts to `gpt-4o` through a `localhost` proxy, hosted
 Jev and Hugging Face.
 
-Before 2026-12-08 `huggingface` was priced at zero, so a cap never counted
+Before 2.16.0 `huggingface` was priced at zero, so a cap never counted
 it, and `systemone` was unpriced except for the labeling engine's calls to
 `localhost`, which it charged at zero after the call.
 
@@ -81011,7 +81088,7 @@ It writes a de-identified copy of a directory tree:
 What it does not do:
 
 - It is not a validated implementation of the DICOM PS3.15 Basic
-  Application Confidentiality Profile, whose Annex E lists several hundred
+  Application Level Confidentiality Profile, whose Annex E lists several hundred
   attributes. For regulated work use a validated tool, such as the RSNA
   Clinical Trial Processor.
 - It removes free text only with `--scan-text` (below). Without it,
@@ -81040,8 +81117,10 @@ look for names, dates, ID numbers and other identifiers in it. An image in
 which it finds any is not written. The report lists it under
 `refused_text_in_pixels` with the entity type, score and box of each finding,
 in the image's own pixel coordinates, for the first frame that had any. The
-text itself is left out, because it is the identifying information and the
-report is meant to be shared.
+text itself is left out, because it is the identifying information. The
+report is still not for release: `check_text` quotes the free-text values
+that were kept, which can hold a name the scan missed. It is written readable
+by its owner only, like the key; keep it with the key, not with the data.
 
 Each frame is converted to 8 bits the way a viewer shows it: rescale slope
 and intercept, then the file's first window, inverted for MONOCHROME1. The
@@ -83286,7 +83365,7 @@ This release puts calibrated decision models on the annotation page. A decision
 model gives a probability for every option in one pass, and once it is
 calibrated to the study, Potato can act on that probability: ask for a second
 look at an answer the model is sure is wrong, outline the options that hold
-the answer 90% of the time, or flag an annotator whose confident disagreements
+the study's annotators' answer 90% of the time, or flag an annotator whose confident disagreements
 are rising. Any of these can be run as an experiment, with assistance arms
 and a hold-out.
 
@@ -83348,6 +83427,10 @@ Changes to what a study accepts:
   files.** The server refuses to start when it is the task directory (the
   default, `.`), contains it, overlaps the annotation output or contains the
   config. Point it at the project the agent works on, such as `./workspace`.
+- **The `claude_sdk` coding-agent backend needs `sandbox_mode: trusted`** and
+  the `claude-agent-sdk` package. Claude Code's tools run on the host, so the
+  server refuses to start with container or bubblewrap mode instead of
+  appearing to run inside them.
 
 Other changes that can affect an existing study:
 
@@ -83387,8 +83470,8 @@ On the annotation page:
   at least 90% sure of another label and gives the annotator's under 5%. It
   names no label by default, adds placebo notes, caps the share of items
   prompted, and keeps the first answer on record.
-- **Option sets**: the options that hold the answer 90% of the time, sized to
-  how hard the item is (split conformal prediction), outlined after the first
+- **Option sets**: the options that hold the study's annotators' answer 90% of
+  the time, sized to how hard the item is (split conformal prediction), outlined after the first
   answer. They switch off when coverage on later answers drops below target.
 - **Rationale check**: a note when the "why?" text contradicts the chosen
   label.
@@ -83479,16 +83562,17 @@ Example: `examples/ai-assisted/decision-assist/`.
 ## Agent evaluation
 
 - **Experiments call the agent.** Agents declared under `datasets.agents`
-  (`http`, `openai`, `mcp`, `a2a`, `python`) run for each example in the
-  background, with retries, repeats and a retest agreement figure.
+  (`http`, `openai`, `mcp`, `a2a`, `python`, and `echo` for tests) run for
+  each example in the background, with retries, repeats and a retest
+  agreement figure.
 - **Simulated users and tools**: a model plays the user from a persona until
   the conversation ends, and tool simulations answer in place of real tools,
   with fault injection.
-- **Red teaming**: eight attack plugins and eleven strategies, graded by a
+- **Red teaming**: eight attack plugins and nine strategies, graded by a
   canary token or a judge, with a report per run and human review of flagged
   attacks. Results from promptfoo, garak and ASSERT can be imported. See
   [Red Teaming](../agent-evaluation/red_teaming.md).
-- **Judges**: ten judge presets for whole conversations, judge panels,
+- **Judges**: twelve judge presets for whole conversations, judge panels,
   cached verdicts, and a record of each judge call (model, prompt hash,
   tokens, cost). Four deterministic policy checks (`tool_policy`,
   `resource_budget`, `workflow_conformance`, `output_contract`).
@@ -83509,6 +83593,12 @@ Example: `examples/ai-assisted/decision-assist/`.
 
 ## Fixed
 
+- Agreement on a triage scheme read every answer as `decision`, so it showed
+  one category and no usable alpha. It now compares accept and reject.
+- The `claude_sdk` coding-agent backend did not run, and coding-agent
+  checkpoint branches were left in the workspace after a session. Releasing a
+  session now returns the workspace to where it started, with the agent's
+  edits uncommitted.
 - Two studies with the same `annotation_task_name` served each other's pages.
   The baked page names now carry a hash of the study's directory and config.
 - Attention checks and gold items got AI assistance, so an answer measured the

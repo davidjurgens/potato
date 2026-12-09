@@ -25,9 +25,12 @@ half is lower. Labels given after assistance never enter the comparison, so a
 model cannot win by matching answers it helped produce.
 
 **Promotion** writes ``<task_dir>/.potato/decision_model.json``, which points
-the study's decision model at the run's checkpoint and at a calibration fitted
-on the first half (``decision_model/<run>/calibration.json``). The calibration
-gate then applies to that calibration's size as usual. Every exposure record
+the study's decision model at the run's checkpoint and at a calibration
+(``decision_model/<run>/calibration.json``) refitted on both halves once the
+comparison has chosen the model, so it counts every answer the comparison
+used. The calibration gate then applies to that count as usual: when it is
+under ``min_calibration_labels``, promotion closes the gate, and the result
+says so (``gate_closed``). Every exposure record
 names the model, so analyses can be split by model version; changing models in
 the middle of an assistance-arms study confounds the arms unless they are
 analysed within a version.
@@ -153,7 +156,11 @@ def evaluate(question, texts: Dict[str, str], rows_fit, rows_test, endpoint) -> 
     entry = fit_question(fit_pairs, question.options)
     calibrated = [(calibrate_distribution(p, entry), g) for p, g in test_pairs]
     accuracy = sum(1 for p, g in calibrated if max(p, key=p.get) == g) / max(1, len(calibrated))
-    return {"entry": entry, "nll": round(negative_log_likelihood(test_pairs, entry), 4),
+    # The calibration a promoted model is given: fitted on every answer, both
+    # halves, once the halves have done their job of choosing the model.
+    full = fit_question(fit_pairs + test_pairs, question.options)
+    return {"entry": entry, "full_entry": full,
+            "nll": round(negative_log_likelihood(test_pairs, entry), 4),
             "ece": round(expected_calibration_error(calibrated), 4),
             "accuracy": round(accuracy, 4)}
 
@@ -213,10 +220,12 @@ def compare(config: Dict[str, Any], user_states: Dict[str, Any], run=None,
                           make(os.path.join(run.artifact_dir, "model")))
     return {"challenger": run.run_id, "eval_labels": len(rows), "fit_labels": len(fit_rows),
             "test_labels": len(test_rows), "current_model": current_model,
-            "current": {k: v for k, v in current.items() if k != "entry"},
-            "candidate": {k: v for k, v in challenger.items() if k != "entry"},
+            "current": {k: v for k, v in current.items() if k not in ("entry", "full_entry")},
+            "candidate": {k: v for k, v in challenger.items()
+                          if k not in ("entry", "full_entry")},
             "better": challenger["nll"] < current["nll"],
-            "_entry": challenger["entry"], "_run": run}
+            "calibration_labels": len(fit_rows) + len(test_rows),
+            "_entry": challenger["full_entry"], "_run": run}
 
 
 def promote(config: Dict[str, Any], user_states: Dict[str, Any], run=None,
@@ -239,7 +248,7 @@ def promote(config: Dict[str, Any], user_states: Dict[str, Any], run=None,
                                    "calibration.json")
         _write_json(calibration, {
             "v": 1, "method": "temperature", "questions": {s["scheme"]: entry},
-            "n": {s["scheme"]: result["fit_labels"]},
+            "n": {s["scheme"]: result["calibration_labels"]},
             "metrics": {"val_nll_after": result["candidate"]["nll"],
                         "val_ece_after": result["candidate"]["ece"],
                         "val_accuracy_after": result["candidate"]["accuracy"]},
@@ -258,7 +267,16 @@ def promote(config: Dict[str, Any], user_states: Dict[str, Any], run=None,
         reset()
         logger.info("decision_assist: promoted %s (NLL %.4f against %.4f)", chosen.run_id,
                     result["candidate"]["nll"], result["current"]["nll"])
-        return {**result, "promoted": True}
+        from potato.ai.decision_assist import DEFAULT_MIN_CALIBRATION_LABELS, block
+        minimum = int(block(config).get("min_calibration_labels",
+                                        DEFAULT_MIN_CALIBRATION_LABELS))
+        if result["calibration_labels"] < minimum:
+            logger.warning("decision_assist: the promoted model's calibration counts %d "
+                           "answers; min_calibration_labels is %d, so the features that act "
+                           "on its probabilities are off until it has more",
+                           result["calibration_labels"], minimum)
+        return {**result, "promoted": True,
+                "gate_closed": result["calibration_labels"] < minimum}
 
 
 def after_training_run(config: Dict[str, Any], run) -> None:

@@ -151,7 +151,8 @@ annotations (`+` with an aux note such as `(AFIB`) become intervals labelled
 note is read as an interval with that label, and a comment annotation (`"`)
 as a point event labelled with its text. An aux note ending `@@<channel>`
 puts the annotation on that channel. The `wfdb_atr` export writes files in
-this form.
+this form, as annotator `potato`; set `annotation_extension: potato` to load
+them as pre-annotations.
 
 **BrainVision.** Name the recording by its `.vhdr` file. The data and marker
 files it lists must be in the same directory; a header naming a file
@@ -206,12 +207,17 @@ sampled; otherwise each sample keeps its own time. Rows must be in time order.
 These files are loaded whole, so they are limited to 256 MB; convert larger
 ones to EDF.
 
-**EDF+ annotation files and BIDS events.** `preannotation_field` may name a
-BIDS `*_events.tsv` file or an EDF+ file whose annotations are read (such as
-one from the `edf_annotations` export). In a BIDS file the label is
-`trial_type`, else `value`, else `event`; duration 0 or `n/a` makes a point
-event; a `channel` column names the channel. In an EDF+ file, text ending
-`@@<channel>` names the channel.
+**EDF+ annotation files, WFDB annotation files and BIDS events.**
+`preannotation_field` may name a BIDS `*_events.tsv` file, an EDF+ file whose
+annotations are read (such as one from the `edf_annotations` export), or a
+WFDB annotation file (a PhysioNet `100.atr`, or `100.potato` from the
+`wfdb_atr` export). In a BIDS file the label is `trial_type`, else `value`,
+else `event`; duration 0 or `n/a` makes a point event; a `channel` column
+names the channel. In an EDF+ file, text ending `@@<channel>` names the
+channel. A WFDB file is read as described under **WFDB** and **WFDB
+annotations written by Potato** above, at the sampling rate the file records,
+else the recording's. A file ending `.atr` or `.potato` is read as WFDB; any
+other annotator name is recognised by its binary content.
 
 ## Display options (`type: time_series`)
 
@@ -265,8 +271,8 @@ move the window instead.
 | `allow_overlap` | `true` free, `false` epoch | when false, a new interval replaces the overlapped part of others on the same channel |
 | `next_key` / `previous_key` | `]` / `[` | keys that move the window |
 | `pre_annotations` | `true` | start from the file's own annotations (EDF+, WFDB `.atr`, inline) |
-| `preannotation_field` | none | item field holding a BIDS `events.tsv` path, or annotations in the stored shape |
-| `preannotation_labels` | none | rename file labels to scheme labels; a label mapped to `null` is dropped. After renaming, a file annotation is kept only if the scheme declares its label with the same kind (interval or event) |
+| `preannotation_field` | none | item field holding the path of a BIDS `events.tsv`, an EDF+ annotation file or a WFDB annotation file, or annotations in the stored shape |
+| `preannotation_labels` | none | rename file labels to scheme labels; a label mapped to `null` is dropped. After renaming, a file annotation is kept only if the scheme declares its label with the same kind (interval or event). Marks that start after the recording ends are left out (the server log says how many), and intervals that run past it are cut at the end |
 | `require_all_epochs` | `false` | epoch mode: Next stays blocked until every epoch has a label. Enforced when the scheme is required (`label_requirement: {required: true}`) |
 | `min_annotations` | none | Next stays blocked until this many intervals and events exist. Enforced when the scheme is required |
 | `instructions` | none | text shown above the labels |
@@ -329,8 +335,14 @@ recording's time base (see [Times](#times)).
 |---|---|
 | `interval_label` | `intervals.csv` and `intervals.jsonl`: one row per interval or event with `user_id, instance_id, schema, kind, start, end, duration, label, channel, source` (events have `start == end`, duration 0) |
 | `bids_events` | `<annotator>/<instance>_events.tsv` per annotator and item with `onset, duration, trial_type, channel` (point events have duration 0; `n/a` for all channels), plus an `events.json` sidecar; with several schemes, one folder per scheme |
-| `edf_annotations` | `<annotator>/<instance>_annotations.edf` per annotator and item: an annotation-only EDF+ file whose annotation list holds each interval (onset and duration) and event (onset). A channel is written as `label@@channel`, the form MNE-Python reads. The patient and recording fields are left as `X` and the start date as the EDF+ "unknown" value |
-| `wfdb_atr` | `<annotator>/<record>.atr` per annotator and item, named after the source record for WFDB items. Intervals are `(` and `)` pairs with the label as aux note; events with a WFDB symbol (`N`, `V`, ...) keep it, other events are comment annotations. Needs the `signals` extra and the recording's sampling rate, read from the item's file; `--option fs=<Hz>` sets it for irregular data |
+| `edf_annotations` | `<annotator>/<instance>_annotations.edf` per annotator and item: an annotation-only EDF+ file whose annotation list holds each interval (onset and duration) and event (onset). A channel is written as `label@@channel`, as MNE-Python's own EDF export writes it. `mne.read_annotations` on the file returns the description whole (`label@@channel`); MNE splits off the channel only when it reads the annotations with a recording that has that channel, through `mne.io.read_raw_edf`. The patient and recording fields are left as `X` and the start date as the EDF+ "unknown" value |
+| `wfdb_atr` | `<annotator>/<record>.potato` per annotator and item, named after the source record for WFDB items. Intervals are `(` and `)` pairs with the label as aux note; events with a WFDB symbol (`N`, `V`, ...) keep it, other events are comment annotations. Needs the `signals` extra and the recording's sampling rate, read from the item's file; `--option fs=<Hz>` sets it for irregular data, and `--option annotation_extension=<name>` sets the WFDB annotator name (the file extension) |
+
+`wfdb_atr` writes annotator `potato`, not `atr`, because `atr` is the
+reference annotator of PhysioNet records: a `<record>.atr` copied beside the
+`.hea` replaces the record's own annotations. With
+`--option annotation_extension=atr` it writes `.atr` anyway and warns; keep
+those files in a separate folder from the record.
 
 `edf_annotations` writes annotation-only EDF+ files rather than a copy of the
 recording with its labels added. An annotation-only file works whatever
