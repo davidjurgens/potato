@@ -77,7 +77,7 @@ from potato.ai.ai_help_wrapper import generate_ai_help_html
 from potato.ai.ai_prompt import get_ai_prompt
 from potato.server_utils.schemas.span import get_span_color, set_span_color, SPAN_COLOR_PALETTE
 from potato.server_utils.i18n import UI_LANG_DEFAULTS, resolve_ui_language, ui_text
-from potato.server_utils.public_errors import log_failure, public_error
+from potato.server_utils.public_errors import log_failure, public_error, user_message
 from potato.server_utils.annotation_keys import (
     split_annotation_key, is_selection_marker, unsafe_schema_name)
 
@@ -3709,7 +3709,7 @@ def second_look_decision():
         found = record_choice(user_state, str(data.get("instance_id")), str(data.get("token")),
                               str(data.get("choice")))
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Recording the second-look choice")}), 400
     if not found:
         return jsonify({"error": "no such second look"}), 404
     get_user_state_manager().save_user_state(user_state)
@@ -3848,7 +3848,7 @@ def code_fit_check_decision():
         found = record_choice(user_state, str(data.get("instance_id")), str(data.get("token")),
                               str(data.get("choice")))
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Recording the code-check choice")}), 400
     if not found:
         return jsonify({"error": "no such note"}), 404
     get_user_state_manager().save_user_state(user_state)
@@ -6475,7 +6475,7 @@ def admin_api_code_fit():
         result = code_fit.fit(config, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
                               assist)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Fitting the code-definition check")}), 400
     return jsonify({"enabled": True, **result})
 
 
@@ -6499,7 +6499,7 @@ def admin_api_trace_locator():
         result = trace_locator.fit(config, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
                                    assist)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Fitting the first-error locator")}), 400
     return jsonify({"enabled": True, **result})
 
 
@@ -6527,8 +6527,8 @@ def admin_api_decision_promotion():
             data = request.get_json(silent=True) or {}
             result = dp.promote(config, states, force=bool(data.get("force")))
             pointer = dp.read_pointer(config)
-    except Exception as exc:  # noqa: BLE001 - report, keep the current model
-        return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 500
+    except Exception:  # noqa: BLE001 - logged; the current model stays
+        return jsonify({"error": log_failure("Comparing the decision models")}), 500
     return jsonify({"enabled": True, "current": pointer.get("current"),
                     "rejected": pointer.get("rejected", []), **result})
 
@@ -6559,7 +6559,7 @@ def admin_api_region_labels():
         result = region_label.fit(config, name, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
                                   image_for, lambda ref: load_image(ref, config))
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Fitting the region classifier")}), 400
     return jsonify({"enabled": True, **result})
 
 
@@ -6594,7 +6594,7 @@ def admin_api_segment_label_sets():
         result = segment_labels.fit(config, name, {u: usm.get_user_state(u) for u in usm.get_user_ids()},
                                     assist, media_for)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Fitting the segment label sets")}), 400
     return jsonify({"enabled": True, "scheme": name, **result})
 
 

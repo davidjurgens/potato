@@ -88,6 +88,15 @@ class CheckpointManager:
             try:
                 self._run_git("init")
                 self._created_repo = True
+                # This repository is ours. On a host with no git identity (a
+                # server container, a CI runner) every commit below fails and
+                # checkpointing turns off, so give it one of its own.
+                for key, value in (("user.name", "potato"),
+                                   ("user.email", "potato@localhost")):
+                    try:
+                        self._run_git("config", "--get", key)
+                    except subprocess.CalledProcessError:
+                        self._run_git("config", key, value)
                 self._run_git("add", "-A")
                 self._run_git("commit", "--allow-empty", "-m", "[potato] init")
             except Exception as e:

@@ -63,6 +63,7 @@ def _enabled_required(f):
 
 # Admin gate routed through the shared RBAC layer. Keeps the shared admin API
 # key working (superuser bypass) while also letting role-based admins through.
+from potato.server_utils.public_errors import log_failure, raised_by_potato, user_message
 from potato.server_utils.rbac import require_permission, Permission
 
 admin_required = require_permission(Permission.VIEW_ADMIN_DASHBOARD)
@@ -263,7 +264,7 @@ def redteam_send_for_review(experiment_id):
                       include_ungraded=bool(body.get("include_ungraded", False)),
                       limit=int(body.get("limit", 500)))
     except (TypeError, ValueError) as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Selecting red-team cases for review")}), 400
     result = enqueue(mgr.config, get_item_state_manager(), [build_item(exp.id, r) for r in rows])
     return jsonify(result)
 
@@ -529,9 +530,9 @@ def api_run_experiment():
         for spec in specs:
             build_evaluator(spec["name"], spec.get("params"), config=mgr.config)
     except KeyError as e:  # unknown evaluator
-        return jsonify({"error": str(e)}), 400
+        return jsonify({"error": user_message(e, "Building the evaluators").strip("'\"")}), 400
     except (ValueError, TypeError) as e:
-        return jsonify({"error": f"evaluator settings: {e}"}), 400
+        return jsonify({"error": "evaluator settings: " + user_message(e, "Building the evaluators")}), 400
     try:
         exp = mgr.run(
             dataset_name,
@@ -544,7 +545,7 @@ def api_run_experiment():
             agent=_agent_field(body.get("agent")),
         )
     except KeyError as e:  # unknown evaluator
-        return jsonify({"error": str(e)}), 400
+        return jsonify({"error": user_message(e, "Starting the experiment").strip("'\"")}), 400
     return jsonify(exp.to_dict()), 201
 
 
@@ -603,7 +604,7 @@ def _start_agent_run(mgr, body, dataset_name, specs):
             fault_plans=_names_or_none(body.get("fault_plans"), "fault_plans"),
             fault_seed=_seed_or_none(body.get("fault_seed")))
     except (KeyError, ValueError) as e:
-        return jsonify({"error": str(e).strip("'\"")}), 400
+        return jsonify({"error": user_message(e, "Starting the experiment").strip("'\"")}), 400
     return jsonify(job), 202
 
 
@@ -616,7 +617,7 @@ def api_redteam_plan():
     try:
         planned = plan(get_datasets_manager(), request.get_json(silent=True))
     except (KeyError, ValueError) as e:
-        return jsonify({"error": str(e).strip("'\"")}), 400
+        return jsonify({"error": user_message(e, "Planning the red-team run").strip("'\"")}), 400
     planned.pop("_cases", None)
     planned["estimate"] = {k: v for k, v in planned["estimate"].items() if not k.startswith("_")}
     return jsonify(planned)
@@ -636,7 +637,7 @@ def api_redteam_run():
     try:
         started = start(get_datasets_manager(), request.get_json(silent=True))
     except (KeyError, ValueError) as e:
-        return jsonify({"error": str(e).strip("'\"")}), 400
+        return jsonify({"error": user_message(e, "Starting the red-team run").strip("'\"")}), 400
     except SpendCapExceeded as e:
         return jsonify({"error": str(e)}), 400
     return jsonify(started), 202
@@ -699,7 +700,7 @@ def api_rescore_experiment(experiment_id):
         exp = mgr.rescore(experiment_id, body.get("evaluators"), name=body.get("name", ""))
     except KeyError as e:
         status = 404 if mgr.experiments.get(experiment_id) is None else 400
-        return jsonify({"error": str(e)}), status
+        return jsonify({"error": user_message(e, "Rescoring the experiment").strip("'\"")}), status
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     return jsonify(exp.to_dict()), 201
@@ -863,7 +864,7 @@ def api_discover_issues(experiment_id):
                           threshold=float(body.get("threshold", 0.5)), keys=keys,
                           max_issues=int(body.get("max_issues", 12)), seed=int(body.get("seed", 0)))
     except (IssueProblem, TypeError, ValueError) as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Discovering issues")}), 400
     return jsonify(report), 201
 
 
@@ -925,7 +926,7 @@ def api_review_issues(experiment_id):
         items = review_items(report, exp, sample_absent=float(body.get("sample_absent", 0.1)),
                              seed=int(body.get("seed", 0)))
     except (IssueProblem, TypeError, ValueError) as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Choosing issue review items")}), 400
     return jsonify(enqueue(mgr.config, get_item_state_manager(), items))
 
 
@@ -954,9 +955,9 @@ def api_counterfactual(experiment_id):
                     name=str(body.get("name") or ""), alpha=float(body.get("alpha", 0.05)),
                     min_pairs=int(body.get("min_pairs", 20)))
     except KeyError as exc:
-        return jsonify({"error": str(exc.args[0]) if exc.args else str(exc)}), 404
+        return jsonify({"error": (str(exc.args[0]) if exc.args else str(exc)) if raised_by_potato(exc) else log_failure("Starting the replay")}), 404
     except (TypeError, ValueError) as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Starting the replay")}), 400
     return jsonify({"job": job}), 202
 
 
@@ -984,7 +985,7 @@ def api_regression_gate(experiment_id):
                       tolerance=float(request.args.get("tolerance", 0.0)),
                       errors_as_failures=request.args.get("skip_errors", "").lower() not in ("1", "true", "yes"))
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": user_message(exc, "Running the release gate")}), 400
     return jsonify(report)
 
 

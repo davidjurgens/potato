@@ -4,6 +4,25 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Changed
+
+- `potato deid` without `--report` prints a summary only. The full report quotes the free
+  text that was kept, so it now goes to a file (`--report deid_report.json`) or, when asked
+  for, to stdout (`--report -`).
+- Region classifiers (`region_labels`) are saved as JSON weights in
+  `.potato/region_labels/<scheme>.weights.json`. A classifier fitted by 2.16.0 is not
+  loaded; the status reports "fitted by an earlier version", and one
+  `POST /admin/api/region_labels` fits it again.
+- Route errors raised inside a library (scikit-learn, numpy, nibabel, pydicom) are logged,
+  and the response names the operation that failed. Potato's own messages, such as
+  "12 labelled regions; min_labels is 100", still reach the page.
+
+### Fixed
+
+- The coding-agent checkpoint repository gets a local git identity when the host has
+  none (a server container, a CI runner). Before, its first commit failed and
+  checkpointing turned off.
+
 ## [2.16.0] - Calibrated Model Assistance, Medical Imaging, Agent Experiments
 
 ### Changed (breaking)

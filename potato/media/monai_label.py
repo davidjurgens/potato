@@ -108,8 +108,11 @@ def infer(config, server_name: str, model: str, volume, cache_key: str, session=
         raw = gzip.decompress(raw)
     try:
         image = nib.Nifti1Image.from_bytes(raw)
-    except Exception as exc:  # noqa: BLE001 - not a NIfTI
-        raise MonaiLabelError(f"MONAI Label's answer is not a NIfTI label map ({exc})") from None
+    except Exception:  # noqa: BLE001 - not a NIfTI
+        # nibabel's reason goes to the log; the page gets the fixed sentence.
+        import logging
+        logging.getLogger(__name__).warning("MONAI Label's answer is not a NIfTI", exc_info=True)
+        raise MonaiLabelError("MONAI Label's answer is not a NIfTI label map") from None
     import numpy as np
     image = nib.Nifti1Image(np.asanyarray(image.dataobj).astype(np.float32), image.affine)
     result = (_canonical(image, "nifti"), labels)

@@ -186,3 +186,64 @@ def test_each_saved_shape_is_checked_once_with_a_cap_and_a_throttle():
                      object_id=f"x{n}", drawn="car", noted=False)
     rl._last_check.clear()
     assert rl.may_check(state, "u1", "i1", "s9", "car") == "item check cap"
+
+
+# -- no pickle, and a guarded file name (CodeQL #629, #633-#636) -------------------
+
+@pytest.mark.parametrize("n_classes", [2, 3])
+def test_the_saved_classifier_gives_sklearns_probabilities(n_classes):
+    """The fit is kept as coef/intercept/classes in JSON and reproduces
+    LogisticRegression.predict_proba, binary (sigmoid) and multinomial."""
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    rng = np.random.RandomState(0)
+    X = rng.normal(size=(90, 5))
+    y = np.array([["a", "b", "c"][i % n_classes] for i in range(90)])
+    X[np.arange(90), np.arange(90) % 5] += 2.0       # something to learn
+    model = LogisticRegression(max_iter=2000).fit(X, y)
+    saved = rl.LinearClassifier.from_dict(json.loads(json.dumps(
+        rl.LinearClassifier.from_sklearn(model).to_dict())))
+    assert saved.classes_ == list(model.classes_)
+    assert np.allclose(saved.predict_proba(X), model.predict_proba(X), atol=1e-12)
+
+
+def test_a_fit_is_saved_and_read_without_pickle(config, monkeypatch):
+    import pickle
+    images, states = study(noise=0.0)
+    rl.fit(config, "objects", states, image_for=lambda iid: iid,
+           load_image=lambda ref: images[ref], embedder=embed)
+    folder = os.path.join(config["task_dir"], ".potato", "region_labels")
+    assert sorted(os.listdir(folder)) == ["objects.json", "objects.weights.json"]
+    rl._models.clear()
+
+    def refuse(*a, **k):
+        raise AssertionError("a pickle was loaded")
+    monkeypatch.setattr(pickle, "load", refuse)
+    monkeypatch.setattr(pickle, "loads", refuse)
+    from potato.ai.critique import regions_from_objects
+    region = regions_from_objects([box("apple", 10)], 200, 100)[0]
+    probs = rl.predict(config, "objects", picture((RED, BLUE)), region, embedder=embed)
+    assert probs is not None and max(probs, key=probs.get) == "apple"
+
+
+def test_an_old_pickled_fit_is_never_loaded(config):
+    """A fit saved by 2.15 as objects.joblib is ignored: status asks for a
+    new fit and load reads nothing, so no file can run code on load."""
+    folder = os.path.join(config["task_dir"], ".potato", "region_labels")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "objects.json"), "w") as handle:
+        json.dump({"n": 500, "labels": ["apple", "cup"]}, handle)
+    with open(os.path.join(folder, "objects.joblib"), "wb") as handle:
+        handle.write(b"not read")
+    assert rl.load(config, "objects") is None
+    status = rl.status(config, "objects")
+    assert status["ready"] is False and "fit again" in status["reason"]
+
+
+@pytest.mark.parametrize("name", ["../../escape", "a/b", ".hidden", "", "x\x00y"])
+def test_a_scheme_name_that_is_not_a_file_name_reaches_no_file(config, name):
+    from potato.ai.study_files import study_file
+    with pytest.raises(ValueError):
+        study_file(config, "region_labels", name, "json")
+    assert rl.load(config, name) is None
+    assert rl.status(config, name)["ready"] is False

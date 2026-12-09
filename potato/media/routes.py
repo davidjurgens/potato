@@ -43,6 +43,7 @@ _registered_config: dict = {}
 
 
 from potato.server_utils.public_errors import public_error as _public_error  # noqa: E402
+from potato.server_utils.public_errors import user_message as _user_message  # noqa: E402
 
 
 def _config() -> dict:
@@ -891,7 +892,7 @@ def volume_prefill():
         except MonaiLabelError as exc:
             return jsonify({"error": _public_error(exc)}), 502
         except ValueError as exc:
-            return jsonify({"error": _public_error(exc)}), 422
+            return jsonify({"error": _user_message(exc, "Reading the model's label map")}), 422
         return jsonify({"masks": {label: masks_from_volume(mask)
                                   for label, mask in found.items() if mask.any()},
                         "unmatched": [str(v) for v in unmatched]})
@@ -903,7 +904,7 @@ def volume_prefill():
         try:
             found, unmatched = labelmap_masks(labels_volume, vol, label_values(scheme))
         except ValueError as exc:
-            return jsonify({"error": _public_error(exc)}), 422
+            return jsonify({"error": _user_message(exc, "Reading the label map")}), 422
         return jsonify({"masks": {label: masks_from_volume(mask)
                                   for label, mask in found.items() if mask.any()},
                         "unmatched": [str(v) for v in unmatched]})
@@ -925,7 +926,7 @@ def volume_prefill():
         try:
             segments = seg_masks(rt_path, vol)
         except ValueError as exc:
-            return jsonify({"error": _public_error(exc)}), 422
+            return jsonify({"error": _user_message(exc, "Reading the DICOM SEG")}), 422
         except Exception as exc:
             logger.warning("DICOM SEG %s could not be read: %s", rt_path, exc)
             return jsonify({"error": "the DICOM SEG could not be read"}), 415
@@ -1002,7 +1003,7 @@ def volume_threshold():
     except (ToolError, VolumeError) as exc:
         return jsonify({"error": _public_error(exc)}), 422
     except (TypeError, ValueError) as exc:
-        return jsonify({"error": f"bad request: {_public_error(exc)}"}), 400
+        return jsonify({"error": "bad request: " + _user_message(exc, "The threshold tool")}), 400
     return jsonify({"cells": rle_encode(mask), "low": low, "high": high,
                     "voxels": int(mask.sum())})
 
@@ -1054,7 +1055,7 @@ def volume_grow_cut():
     except ToolError as exc:
         return jsonify({"error": _public_error(exc)}), 422
     except (TypeError, ValueError) as exc:
-        return jsonify({"error": f"bad request: {_public_error(exc)}"}), 400
+        return jsonify({"error": "bad request: " + _user_message(exc, "Grow cut")}), 400
     grown = {str(k): rle_encode(mask[:, :, k].T) for k in range(nk) if mask[:, :, k].any()}
     return jsonify({"grown": grown, **info})
 

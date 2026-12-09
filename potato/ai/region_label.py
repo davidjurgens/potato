@@ -107,8 +107,51 @@ def default_embedder(model_name: str) -> Callable[[Sequence[Any]], Any]:
 # -- the classifier ------------------------------------------------------------------
 
 def _path(config: Dict[str, Any], scheme: str, suffix: str) -> str:
-    return os.path.join(str(config.get("task_dir") or "."), ".potato", DIRECTORY,
-                        f"{scheme}.{suffix}")
+    from potato.ai.study_files import study_file
+    return study_file(config, DIRECTORY, scheme, suffix)
+
+
+class LinearClassifier:
+    """A fitted logistic regression kept as numbers, not a pickle.
+
+    ``predict_proba`` computes what scikit-learn's LogisticRegression does:
+    with two classes, a sigmoid of the one decision column; with more, a
+    softmax over the multinomial scores. Saved as JSON beside the metadata,
+    so loading a fit never runs code from a file.
+    """
+
+    def __init__(self, coef, intercept, classes):
+        import numpy as np
+        self.coef = np.asarray(coef, dtype=float)
+        self.intercept = np.asarray(intercept, dtype=float)
+        self.classes_ = [str(c) for c in classes]
+
+    @classmethod
+    def from_sklearn(cls, model) -> "LinearClassifier":
+        return cls(model.coef_, model.intercept_, list(model.classes_))
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"coef": self.coef.tolist(), "intercept": self.intercept.tolist(),
+                "classes": list(self.classes_)}
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "LinearClassifier":
+        model = cls(data["coef"], data["intercept"], data["classes"])
+        if model.coef.ndim != 2 or len(model.intercept) != model.coef.shape[0] \
+                or model.coef.shape[0] != (1 if len(model.classes_) == 2
+                                           else len(model.classes_)):
+            raise ValueError("the saved region classifier has inconsistent shapes")
+        return model
+
+    def predict_proba(self, X):
+        import numpy as np
+        scores = np.asarray(X, dtype=float) @ self.coef.T + self.intercept
+        if len(self.classes_) == 2:
+            p = 1.0 / (1.0 + np.exp(-scores[:, 0]))
+            return np.column_stack([1.0 - p, p])
+        scores = scores - scores.max(axis=1, keepdims=True)
+        exp = np.exp(scores)
+        return exp / exp.sum(axis=1, keepdims=True)
 
 
 def fit_classifier(vectors, labels: List[str]) -> Dict[str, Any]:
@@ -136,7 +179,7 @@ def fit_classifier(vectors, labels: List[str]) -> Dict[str, Any]:
     calibrated = [(calibrate_distribution(p, entry), g) for p, g in pairs]
     accuracy = sum(1 for p, g in calibrated if max(p, key=p.get) == g) / len(calibrated)
     model.fit(X, y)
-    return {"model": model, "temperature": entry, "labels": classes, "n": len(labels),
+    return {"model": LinearClassifier.from_sklearn(model), "temperature": entry, "labels": classes, "n": len(labels),
             "counts": counts, "cv_accuracy": round(accuracy, 4),
             "ece_before": round(expected_calibration_error(pairs), 4),
             "ece_after": round(expected_calibration_error(calibrated), 4)}
@@ -173,7 +216,6 @@ def labelled_regions(config: Dict[str, Any], user_states: Dict[str, Any], scheme
 def fit(config: Dict[str, Any], scheme_name: str, user_states: Dict[str, Any], image_for,
         load_image, embedder=None) -> Dict[str, Any]:
     """Fit and save the scheme's classifier from the study's labelled regions."""
-    import joblib
     from potato.ai.critique import regions_from_objects
     s = settings(config)
     embed = embedder or default_embedder(s["model"])
@@ -192,26 +234,36 @@ def fit(config: Dict[str, Any], scheme_name: str, user_states: Dict[str, Any], i
         raise ValueError(f"{len(labels)} labelled regions; region_labels.min_labels is "
                          f"{s['min_labels']}")
     fitted = fit_classifier(embed(crops), labels)
-    path = _path(config, scheme_name, "joblib")
+    path = _path(config, scheme_name, "weights.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    joblib.dump(fitted, path)
     meta = {k: v for k, v in fitted.items() if k != "model"}
-    with open(_path(config, scheme_name, "json"), "w") as handle:
-        json.dump(meta, handle, indent=1)
+    weights = {"temperature": fitted["temperature"], **fitted["model"].to_dict()}
+    for target, payload in ((path, weights), (_path(config, scheme_name, "json"), meta)):
+        with open(target + ".tmp", "w") as handle:
+            json.dump(payload, handle, indent=1)
+        os.replace(target + ".tmp", target)
     with _lock:
         _models.pop(path, None)
     return {"scheme": scheme_name, **meta}
 
 
 def load(config: Dict[str, Any], scheme_name: str) -> Optional[Dict[str, Any]]:
-    path = _path(config, scheme_name, "joblib")
+    """The fitted classifier, or None. Read from JSON numbers only: a fit
+    saved by an earlier version as a .joblib pickle is not loaded (fit again)."""
+    try:
+        path = _path(config, scheme_name, "weights.json")
+    except ValueError:
+        return None
     with _lock:
         if path in _models:
             return _models[path]
-    if not os.path.exists(path):
+    try:
+        with open(path) as handle:
+            data = json.load(handle)
+        fitted = {"model": LinearClassifier.from_dict(data),
+                  "temperature": data["temperature"]}
+    except (OSError, ValueError, KeyError, TypeError):
         return None
-    import joblib
-    fitted = joblib.load(path)
     with _lock:
         _models[path] = fitted
     return fitted
@@ -223,6 +275,10 @@ def status(config: Dict[str, Any], scheme_name: str) -> Dict[str, Any]:
             meta = json.load(handle)
     except (OSError, ValueError):
         return {"ready": False, "n": 0, "reason": "no fit yet: POST /admin/api/region_labels"}
+    if not os.path.isfile(_path(config, scheme_name, "weights.json")):
+        # A fit from before the weights were kept as JSON (a .joblib pickle).
+        return {"ready": False, **meta,
+                "reason": "fitted by an earlier version; fit again: POST /admin/api/region_labels"}
     minimum = int(settings(config)["min_labels"])
     ready = int(meta.get("n", 0)) >= minimum
     return {"ready": ready, **meta,

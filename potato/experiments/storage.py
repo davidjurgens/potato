@@ -40,19 +40,33 @@ class FileExperimentStore(ExperimentStore):
         self._lock = threading.RLock()
         os.makedirs(self._root, exist_ok=True)
 
-    def _path(self, experiment_id: str) -> str:
-        return os.path.join(self._root, f"{experiment_id}.json")
+    def _path(self, experiment_id: str) -> Optional[str]:
+        """The experiment's file, or None for an id that is not a plain file
+        name. Ids reach here from URLs (``/experiments/compare?ids=``), and
+        ``../x`` would otherwise read or delete a .json outside the store."""
+        experiment_id = str(experiment_id or "")
+        if (not experiment_id or experiment_id.startswith(".")
+                or any(c in experiment_id for c in ("/", "\\", "\x00", os.sep))):
+            return None
+        root = os.path.realpath(self._root)
+        path = os.path.realpath(os.path.join(root, f"{experiment_id}.json"))
+        if os.path.commonpath([root, path]) != root:
+            return None
+        return path
 
     def save(self, experiment: Experiment) -> None:
+        path = self._path(experiment.id)
+        if path is None:
+            raise ValueError(f"experiment id {experiment.id!r} cannot name a file")
         with self._lock:
-            tmp = self._path(experiment.id) + ".tmp"
+            tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(experiment.to_dict(), f, indent=2)
-            os.replace(tmp, self._path(experiment.id))
+            os.replace(tmp, path)
 
     def get(self, experiment_id: str) -> Optional[Experiment]:
         path = self._path(experiment_id)
-        if not os.path.exists(path):
+        if path is None or not os.path.exists(path):
             return None
         with open(path, "r", encoding="utf-8") as f:
             return Experiment.from_dict(json.load(f))
@@ -70,7 +84,7 @@ class FileExperimentStore(ExperimentStore):
 
     def delete(self, experiment_id: str) -> bool:
         path = self._path(experiment_id)
-        if os.path.exists(path):
+        if path is not None and os.path.exists(path):
             os.remove(path)
             return True
         return False

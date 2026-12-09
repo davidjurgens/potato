@@ -901,3 +901,17 @@ def test_the_report_is_private_because_it_quotes_kept_text(raw, tmp_path):
     assert deid.main([str(raw), str(tmp_path / "o"), "--report", str(report)]) == 0
     assert stat.S_IMODE(report.stat().st_mode) == 0o600
     assert json.loads(report.read_text())["check_text"]
+
+
+def test_without_report_the_kept_text_is_not_printed(raw, tmp_path, capsys):
+    """CodeQL #570: with no --report the whole report, check_text and all,
+    went to stdout, and from there into any log that captures it."""
+    assert deid.main([str(raw), str(tmp_path / "o")]) == 0
+    out = capsys.readouterr().out
+    assert '"check_text"' not in out and "--report" in out
+    # Asked for, it is printed.
+    assert deid.main([str(raw), str(tmp_path / "o2"), "--report", "-"]) == 0
+    printed = capsys.readouterr().out
+    report = json.loads(printed[printed.index("{"):])
+    assert report["check_text"]
+    assert not (tmp_path / "-").exists()

@@ -180,3 +180,26 @@ def test_the_page_carries_the_new_options(server):
     for text in ('data-axis="oblique"', 'data-action="grow-cut"', 'data-tool="threshold"',
                  'class="vol-compare"', 'data-overlay="Pial"', '"linkZoom": true'):
         assert text in page
+
+
+def test_a_library_error_in_a_tool_is_logged_not_returned(server, monkeypatch):
+    """CodeQL py/stack-trace-exposure: the threshold tool returned any
+    ValueError's text. One raised inside numpy now stays in the server log;
+    the tool's own messages still reach the page."""
+    import potato.media.volume_tools as volume_tools
+
+    def broken(plane, box):
+        np.reshape(np.zeros(3), (2, 2))       # numpy: "cannot reshape array of size 3 ..."
+
+    s, item, _other = _participant(server, "vt_library_error")
+    base = f"{server.base_url}/media/volume-tools"
+    good = {"axis": "axial", "index": 8, "box": [4, 4, 20, 16]}
+    monkeypatch.setattr(volume_tools, "threshold_region", broken)
+    r = s.post(f"{base}/threshold", params={"volume": f"cine_{item}.nii.gz"}, json=good, timeout=30)
+    assert r.status_code == 400
+    assert r.json()["error"] == "bad request: The threshold tool failed; see the server log"
+    assert "reshape" not in r.text
+    monkeypatch.undo()
+    r = s.post(f"{base}/threshold", params={"volume": f"cine_{item}.nii.gz"},
+               json={**good, "box": [1, 2]}, timeout=30)
+    assert r.status_code == 400 and r.json()["error"] == "bad request: box must be four numbers"

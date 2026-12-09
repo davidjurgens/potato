@@ -147,6 +147,10 @@ class TestResetPasswordCreatesAReservedAccount:
         import potato.password_reset as pr
         from potato.authentication import UserAuthenticator
 
+        # The authenticator is a singleton; another test on this worker may
+        # have built it against a directory that no longer exists.
+        import potato.authentication as authentication
+        monkeypatch.setattr(authentication, "USER_AUTHENTICATOR_SINGLETON", None)
         cfg = {"task_dir": str(tmp_path), "output_annotation_dir": str(tmp_path),
                "require_password": True,
                "adjudication": {"enabled": True, "adjudicator_users": ["adjudicator"]}}
@@ -162,7 +166,9 @@ class TestResetPasswordCreatesAReservedAccount:
     def test_it_still_refuses_an_ordinary_missing_user(self, monkeypatch, tmp_path):
         from types import SimpleNamespace
 
+        import potato.authentication as authentication
         import potato.password_reset as pr
+        monkeypatch.setattr(authentication, "USER_AUTHENTICATOR_SINGLETON", None)
         monkeypatch.setattr(pr, "init_config", lambda args: None)
         monkeypatch.setattr(pr, "config", {"task_dir": str(tmp_path),
                                            "output_annotation_dir": str(tmp_path)})

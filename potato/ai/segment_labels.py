@@ -229,8 +229,8 @@ def distribution(assist, scheme: Dict[str, Any], text: str) -> Dict[str, float]:
 
 
 def _fit_path(config: Dict[str, Any], scheme_name: str) -> str:
-    return os.path.join(str(config.get("task_dir") or "."), ".potato", DIRECTORY,
-                        f"{scheme_name}.json")
+    from potato.ai.study_files import study_file
+    return study_file(config, DIRECTORY, scheme_name, "json")
 
 
 def load_fit(config: Dict[str, Any], scheme_name: str) -> Optional[Dict[str, Any]]:

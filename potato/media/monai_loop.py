@@ -849,7 +849,12 @@ class Loop:
             try:
                 out["training"]["server_status"] = self.client.train_status()
             except Exception as exc:  # noqa: BLE001 - shown, not raised
-                out["training"]["server_status"] = {"error": _public(exc)}
+                # Potato's own MonaiLabelError and _Transient carry a fixed
+                # message (HTTP status, error type); anything else, such as a
+                # non-JSON answer's decoder error, is logged instead.
+                from potato.server_utils.public_errors import user_message
+                out["training"]["server_status"] = {
+                    "error": user_message(exc, "Reading MONAI Label's training status", logger)}
         return out
 
 

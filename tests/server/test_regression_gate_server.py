@@ -105,3 +105,25 @@ def test_a_counterfactual_run_over_http_reports_the_regression(server):
     bad = requests.post(f"{server.base_url}/datasets/api/experiments/exp-0001/counterfactual",
                         json={"agent": "bot@nope"}, headers={"X-API-Key": KEY})
     assert bad.status_code == 404 and "no variant" in bad.json()["error"]
+
+
+def test_a_library_error_inside_the_gate_is_not_returned(server, monkeypatch):
+    """CodeQL py/stack-trace-exposure: the route returned str(ValueError)
+    whatever raised it. A library's error now stays in the server log."""
+    import json as _json
+
+    import potato.experiments.regression_gate as regression_gate
+
+    def broken(*args, **kwargs):
+        _json.loads("{")                      # a ValueError raised inside json
+
+    monkeypatch.setattr(regression_gate, "gate", broken)
+    r = get(server, "gate-cand/gate", baseline="gate-base")
+    assert r.status_code == 400
+    assert r.json()["error"] == "Running the release gate failed; see the server log"
+    assert "Expecting property name" not in r.text
+
+
+def test_a_message_the_gate_raises_is_still_shown(server):
+    r = get(server, "gate-cand/gate", baseline="gate-base", alpha="x")
+    assert r.status_code == 400 and "could not convert" in r.json()["error"]

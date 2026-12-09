@@ -625,3 +625,38 @@ def test_claude_sdk_in_trusted_mode_passes_the_boot_check(monkeypatch):
     flask_server._preflight_coding_agent_sandbox({"live_coding_agent": {
         "backend_type": "claude_sdk", "sandbox_mode": "trusted",
         "acknowledge_untrusted_code_execution": True, "working_dir": "./workspace"}})
+
+
+def test_a_new_workspace_repository_needs_no_git_identity_on_the_host(monkeypatch):
+    """init() makes its own repository for a workspace that is not one, and
+    commits in it. On a host with no git identity (a server container, the
+    CI runner) that commit failed and checkpointing turned off."""
+    home = create_test_directory("coding_agent_no_identity_home")
+    work = create_test_directory("coding_agent_no_identity_work")
+    try:
+        monkeypatch.setenv("HOME", home)
+        monkeypatch.setenv("XDG_CONFIG_HOME", home)
+        monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.path.join(home, "none"))
+        monkeypatch.setenv("GIT_CEILING_DIRECTORIES", os.path.dirname(work))
+        # git otherwise guesses an identity from the account and host name,
+        # which works on a Mac and fails on the Linux CI runner.
+        monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+        monkeypatch.setenv("GIT_CONFIG_KEY_0", "user.useConfigOnly")
+        monkeypatch.setenv("GIT_CONFIG_VALUE_0", "true")
+        for var in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL",
+                    "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "EMAIL"):
+            monkeypatch.delenv(var, raising=False)
+        with open(os.path.join(work, "a.py"), "w") as fh:
+            fh.write("a = 1\n")
+
+        cm = CheckpointManager(work, "session-noident000")
+        assert cm.init()
+        with open(os.path.join(work, "a.py"), "w") as fh:
+            fh.write("a = 2\n")
+        assert cm.create_checkpoint(0, "Edit")
+        assert cm.rollback_to(-1)
+        assert open(os.path.join(work, "a.py")).read() == "a = 1\n"
+    finally:
+        cleanup_test_directory(work)
+        cleanup_test_directory(home)

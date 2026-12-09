@@ -951,7 +951,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                                        "UIDs on a later run (random when not given)")
     parser.add_argument("--keep-dates", action="store_true",
                         help="keep dates and times (retain longitudinal temporal information)")
-    parser.add_argument("--report", help="write the report as JSON here")
+    parser.add_argument("--report", help="write the report as JSON here (readable by its "
+                        "owner only); '-' prints it instead. Without it only a summary is "
+                        "printed: the report quotes the free text that was kept")
     parser.add_argument("--ocr", action="store_true",
                         help="OCR every DICOM image's pixels with Presidio and do not write "
                              "one that shows identifying text (needs the deid-ocr extra and "
@@ -1004,7 +1006,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"potato deid: {exc}", file=sys.stderr)
         return 2
     text = json.dumps(report, indent=2)
-    if args.report:
+    if args.report and args.report != "-":
         # check_text quotes the free text that was kept, which a person still
         # has to read for names: the report is kept like the key, not shared.
         with _private_file(args.report) as handle:
@@ -1044,8 +1046,14 @@ def main(argv: Optional[List[str]] = None) -> int:
               f"to NIfTI first)")
     if report["skipped"]:
         print(f"Not copied (not DICOM or NIfTI): {len(report['skipped'])}")
-    if not args.report:
+    if args.report == "-":
         print(text)
+    elif not args.report:
+        # The report used to be printed here whenever --report was left out,
+        # names the scan missed and all, into whatever captures stdout (a
+        # job log, a CI log). Only on request now.
+        print("The full report (with the kept free text to read for names) was not "
+              "written: pass --report <file>, or --report - to print it.")
     return 0
 
 
