@@ -203,7 +203,7 @@ def resolve_generated_templates_dir(package_templates_dir: str,
 def site_name_prefix(task_name: str, space: str = "-") -> str:
     """``annotation_task_name`` as the leading part of a generated filename.
 
-    Three places build a template filename out of the task name and all three
+    Three places built a template filename out of the task name and all three
     only ever replaced spaces, so any separator in the name became a directory
     boundary. ``annotation_task_name: "Pairwise left/right"`` crashed the
     server at boot with a ``FileNotFoundError`` naming a directory nobody had
@@ -225,3 +225,41 @@ def site_name_prefix(task_name: str, space: str = "-") -> str:
     if not any(character.isalnum() for character in name):
         return "task"
     return name
+
+
+def study_tag(config: dict) -> str:
+    """A short, stable tag that tells one study's generated files from another's.
+
+    The generated directory is shared by every server started from one install,
+    so a file named after the task name alone belongs to whichever server
+    booted last. Two studies with the same ``annotation_task_name`` (a pilot and
+    the main run, two experimental conditions, two test fixtures in parallel
+    workers) then served each other's pages, with nothing in the log.
+
+    The tag hashes the resolved task directory and config file path. Both are
+    fixed for a given study, so a restart or another gunicorn worker computes
+    the same name and finds the file it baked; and two config files in one
+    project directory still get different tags.
+
+    Files baked under the old task-name-only names are left where they are.
+    Nothing reads them once the server runs this code, and a server started
+    before the upgrade may still be rendering from one, so deleting them at
+    boot could break a live study.
+    """
+    parts = []
+    for key in ("task_dir", "__config_file__"):
+        value = config.get(key)
+        parts.append(os.path.realpath(value) if value else "")
+    digest = hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()
+    return digest[:10]
+
+
+def generated_template_name(config: dict, stem: str, space: str = "-") -> str:
+    """File name, inside the generated directory, of one of this study's pages.
+
+    ``stem`` is the page-specific part: ``base_template_v2.html`` for the
+    annotation page, ``<phase>.html`` for a phase page. Every writer goes
+    through here, and every reader uses the name the writer returned.
+    """
+    return (f"{site_name_prefix(config.get('annotation_task_name'), space)}"
+            f"-{study_tag(config)}-{stem}")

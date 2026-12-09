@@ -44,7 +44,7 @@ def bundled_template_dir() -> str:
 
 
 from potato.server_utils.generated_templates import (  # noqa: E402
-    resolve_generated_templates_dir, site_name_prefix)
+    generated_template_name, resolve_generated_templates_dir)
 
 
 # TODO: Move this to config.yaml files
@@ -525,12 +525,10 @@ def generate_annotation_html_template(config: dict) -> str:
         statistics_layout = generate_statistics_sidebar(STATS_KEYS)
         tmpl = tmpl.replace("{{statistics_nav}}", statistics_layout)
 
-        # Site file name: project + template basename, plus cohort suffix.
-        site_name = (
-            site_name_prefix(config["annotation_task_name"], "-")
-            + "-"
-            + os.path.basename(html_template_file)
-        )
+        # Site file name: project + study tag + template basename, plus cohort
+        # suffix. The tag keeps two studies with one task name apart.
+        site_name = generated_template_name(
+            config, os.path.basename(html_template_file), "-")
         if site_suffix:
             site_name += "-" + site_suffix
 
@@ -758,11 +756,7 @@ def generate_html_from_schematic(annotation_schemas: list[dict],
         cur_html_template = cur_html_template.replace("{{keybindings}}", keybindings_desc)
 
     # Cache the html as a template for use in flask server
-    site_name = (
-            site_name_prefix(config["annotation_task_name"], "_")
-            + "-"
-            + "%s.html" % phase_name
-        )
+    site_name = generated_template_name(config, "%s.html" % phase_name, "_")
 
     # Usually a "generated" subdirectory of the templates directory, but not
     # when the package is installed read-only (an ordinary pip install run by a

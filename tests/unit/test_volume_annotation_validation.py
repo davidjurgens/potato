@@ -25,7 +25,7 @@ def test_valid():
 
 @pytest.mark.parametrize("extra,match", [
     ({"tools": ["lasso"]}, "tools"),
-    ({"views": ["oblique"]}, "views"),
+    ({"views": ["transverse"]}, "views"),
     ({"brush_size": "big"}, "brush_size"),
     ({"brush_size": -3}, "brush_size"),
     ({"default_window": "Abdomen"}, "default_window"),

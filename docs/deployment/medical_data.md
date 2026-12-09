@@ -67,11 +67,77 @@ What it does not do:
   kept, because some of them are what annotators need, and every value is
   listed under `check_text` in the report, with its file, for a person to
   read before the data is released.
-- It does not read pixels. An image marked BurnedInAnnotation YES is not
-  written, and ultrasound, secondary captures and scanned documents are
-  written but listed under `check_pixels` for a person to look at.
-- It does not remove faces. Deface structural MR first (pydeface,
-  `mri_deface`).
+- It reads pixels only with `--ocr` (below). Without it, an image marked
+  BurnedInAnnotation YES is not written, and ultrasound, secondary captures
+  and scanned documents are written but listed under `check_pixels` for a
+  person to look at.
+- It removes faces only with `--deface` (below).
+
+### Text in the pixels: `--ocr`
+
+```bash
+pip install 'potato-annotation[deid-ocr]'
+brew install tesseract            # or: apt-get install tesseract-ocr
+potato deid raw_scans/ project/media/ --ocr --report deid_report.json
+```
+
+`--ocr` runs every DICOM image through
+[Presidio](https://microsoft.github.io/presidio/image-redactor/)'s image
+analyzer (MIT licence): Tesseract reads the text, and Presidio's recognizers
+look for names, dates, ID numbers and other identifiers in it. An image in
+which it finds any is not written. The report lists it under
+`refused_text_in_pixels` with the entity type, score and box of each finding,
+in the image's own pixel coordinates, for the first frame that had any. The
+text itself is left out, because it is the identifying information and the
+report is meant to be shared.
+
+Each frame is converted to 8 bits the way a viewer shows it: rescale slope
+and intercept, then the file's first window, inverted for MONOCHROME1. The
+full range of values is read as a second image, in case the text sits
+outside the window. Colour images are read as RGB, and every frame of a
+multi-frame image is read until one has a finding. An image whose longer
+side is under 1000 pixels is enlarged up to three times first, because
+Tesseract misreads small overlay text. An image whose pixels cannot be decoded, or on which the
+analyzer raises an error, is not written either, and is listed under
+`refused_ocr_failed`.
+
+OCR misses text: stylized fonts, low contrast, text over anatomy. So the
+`check_pixels` list is kept even when OCR found nothing, and those images
+still need a person to look at them. Presidio's analyzer also loads a spaCy
+model (`en_core_web_lg`), which it downloads on first use if it is missing;
+on an offline machine, install the model beforehand. Without the package or
+the Tesseract binary, `--ocr` stops before writing anything and says what to
+install.
+
+### Faces: `--deface`
+
+Structural MR and CT of the head show the face. `--deface` runs your
+defacing tool on each NIfTI and MGZ file:
+
+```bash
+potato deid raw_scans/ project/media/ --deface "pydeface {in} --outfile {out}" \
+    --deface-match 'anat/.*T1w\.nii\.gz$' --report deid_report.json
+```
+
+- The command is split like a shell line and run without a shell. `{in}`
+  and `{out}` must each be a whole argument.
+- `{in}` is a header-scrubbed copy in a temporary directory, never the
+  source file. The file the tool writes to `{out}` is scrubbed again, since
+  a defacer can add its own header text, before it goes in the output tree.
+- `--deface-match REGEX` limits it to the relative paths the expression
+  matches. The default is every NIfTI and MGZ file. Files it does not match
+  are written without defacing and listed under `deface_not_matched`.
+- `--deface-timeout` (default 900 seconds) gives up on a file and stops the
+  tool; on Linux and macOS, anything the tool started is stopped too.
+- A file whose command exits with an error, times out, or writes no
+  readable image is not written. It is listed under `refused_deface_failed`
+  with the exit code and the last 400 characters of the tool's stderr.
+- Files defaced are listed under `defaced`.
+
+DICOM series cannot be defaced this way. With `--deface`, DICOM MR and CT
+series are still written, but are listed under `dicom_not_defaced`, each
+with its output folder (`series`) and `modality`; convert them to NIfTI
+(`dcm2niix`), deface those, and use the NIfTI files instead.
 
 The key file (`--key`) maps each pseudonym to its original patient ID. It is
 what re-identifies the data, so the command refuses to write it inside the
@@ -89,6 +155,17 @@ The series are fetched on first use and kept, headers included, under
 rules apply as for files on disk: only de-identified data, and that folder
 protected like the media one.
 Potato fetches only series that an item names, from servers the config names.
+
+## Sending images to a model server
+
+With `prefill_model` or `monai_label.loop` (see [MONAI
+Label](../annotation-types/multimedia/volume_annotation.md#starting-from-a-model-monai-label)),
+Potato sends volumes, and with the loop also labels, to a MONAI Label
+server: the voxels and the affine, with no file or DICOM header text. The
+loop sends each item's id as the image id. Do not build item ids from
+accession numbers, patient IDs or names when items go to a model server.
+MONAI Label has no authentication of its own beyond an optional token, so
+run it on the same machine or network as Potato.
 
 ## Where to run it
 

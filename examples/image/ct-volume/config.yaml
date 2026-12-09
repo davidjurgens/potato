@@ -60,6 +60,26 @@ annotation_schemes:
     # allow_identifying_tags.
     display_tags: [Modality, BodyPartExamined, SliceThickness, SeriesDescription, PatientName]
     allow_identifying_tags: [SeriesDescription]
+    # Threshold (drag a box) and Grow (from the selected label's strokes)
+    # fill regions from the image's values; the oblique view is a plane at
+    # any angle, painted with the brush.
+    tools: [navigate, brush, eraser, box, polygon, threshold, grow_cut]
+    views: [axial, coronal, sagittal, oblique]
+    # A voxel is Lesion or Bone, never both: a stroke takes voxels from the
+    # other label, and Threshold, Grow and Interpolate leave them alone.
+    exclusive_labels: true
+    # The 3D panel; its "Paint in these planes" box paints there too.
+    engine: niivue
+    # The third item is a 4D follow-up: it opens at the phase its "phase"
+    # field names, and the Frame slider steps through the others.
+    frame_field: phase
+    # Shown over the views and in 3D, display only.
+    overlays:
+      - {name: Lesion surface, field: lesion_surface, color: "#facc15"}
+      - {name: Vessels, field: vessels, color: "#22d3ee"}
+    # The first scan below the views, following the cursor through the
+    # item's registration (follow-up scanner mm to baseline scanner mm).
+    compare: {name: First scan, field: baseline, transform_field: registration}
 
   - annotation_type: radio
     name: lesion_present

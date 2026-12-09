@@ -43,11 +43,14 @@ def ensure_cwd_restored():
 def per_worker_generated_templates():
     """Give each xdist worker its own generated-templates directory.
 
-    Potato bakes each task's page into <templates>/generated, named after the
-    annotation_task_name only. Most server tests keep the default "Test Task",
-    so two workers serving different schemes overwrite one file, and a page
-    can render the other worker's schemes. A serial run has one server at a
-    time and keeps the shared directory.
+    Potato bakes each task's page into <templates>/generated. The file names
+    used to depend on annotation_task_name only, and most server tests keep
+    the default "Test Task", so two workers serving different schemes
+    overwrote one file and a page could render the other worker's schemes.
+    The names now carry a per-study tag (generated_template_name), which fixes
+    that on its own; this directory still keeps the thousands of per-test
+    pages out of the package tree and is removed when the worker finishes. A
+    serial run keeps the shared directory.
     """
     worker = os.environ.get("PYTEST_XDIST_WORKER")
     if not worker:

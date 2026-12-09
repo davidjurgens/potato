@@ -11,6 +11,16 @@ Writes, from one array:
   data/phantom_dseg.tsv). Body has no label in the config, so the page says
   it was not loaded.
 
+And a follow-up scan for the third item:
+
+* media/phantom_followup.nii.gz  the phantom later, with a larger lesion, as
+  three contrast phases (a 4D NIfTI: the lesion is 60, 120 and 180 HU), the
+  patient lying 6 mm further left on the table
+* media/followup_to_baseline.txt  the registration that lines it up with
+  phantom.nii.gz: a 4 x 4 matrix, follow-up scanner mm to baseline scanner mm
+* media/lesion_surface.surf.gii  a surface around the follow-up's lesion (GIfTI)
+* media/vessels.tck  three straight "vessels" through the body (MRtrix tracts)
+
 The phantom is an elliptical body (40 HU) in air (-1000 HU) with a bone ring
 (700 HU) and a 9 mm-radius sphere (120 HU). The DICOM header carries made-up
 patient details, so the example shows identifying tags being withheld.
@@ -36,7 +46,7 @@ LESION_CENTER = (60, 30, 24)                  # col, row, slice
 LESION_RADIUS = 9.0                           # mm
 
 
-def phantom() -> np.ndarray:
+def phantom(lesion_radius: float = LESION_RADIUS, lesion_hu: float = 120.0) -> np.ndarray:
     """HU values, indexed [slice, row, col]."""
     rng = np.random.default_rng(7)
     z, y, x = np.mgrid[0:SLICES, 0:ROWS, 0:COLS].astype(float)
@@ -47,8 +57,8 @@ def phantom() -> np.ndarray:
     hu[(ring >= 6) & (ring <= 9) & body] = 700.0
     cx, cy, cz = LESION_CENTER
     lesion = np.sqrt(((x - cx) * PIXEL) ** 2 + ((y - cy) * PIXEL) ** 2
-                     + ((z - cz) * THICKNESS) ** 2) <= LESION_RADIUS
-    hu[lesion] = 120.0
+                     + ((z - cz) * THICKNESS) ** 2) <= lesion_radius
+    hu[lesion] = lesion_hu
     hu[body] += rng.normal(0, 6, size=int(body.sum()))
     return hu.round()
 
@@ -141,6 +151,60 @@ def write_labelmap(hu: np.ndarray, out: Path):
     nib.save(nib.MGHImage(labels.transpose(2, 1, 0), ras), out)
 
 
+#: The follow-up: a larger lesion, and the patient 6 mm further left (LPS +x).
+FOLLOWUP_RADIUS = 12.0
+FOLLOWUP_SHIFT_LPS = np.array([6.0, 0.0, 0.0])
+CONTRAST_PHASES_HU = (60.0, 120.0, 180.0)
+
+
+def write_followup(media: Path):
+    """The follow-up scan (4D), its registration to the first scan, and two
+    overlays: a surface around its lesion and three straight tracts."""
+    import nibabel as nib
+    affine = lps_affine()
+    affine[:3, 3] += FOLLOWUP_SHIFT_LPS
+    ras = np.diag([-1.0, -1.0, 1.0, 1.0]) @ affine
+    frames = [phantom(FOLLOWUP_RADIUS, hu).transpose(2, 1, 0) for hu in CONTRAST_PHASES_HU]
+    image = nib.Nifti1Image(np.stack(frames, axis=-1).astype(np.int16), ras)
+    image.header.set_xyzt_units("mm")
+    nib.save(image, media / "phantom_followup.nii.gz")
+
+    # The same anatomy sits 6 mm further left (RAS -x) in the follow-up's
+    # scanner space, so follow-up mm -> baseline mm adds 6 mm along RAS x.
+    shift_ras = -np.diag([-1.0, -1.0, 1.0]) @ FOLLOWUP_SHIFT_LPS
+    rows = np.eye(4)
+    rows[:3, 3] = shift_ras
+    (media / "followup_to_baseline.txt").write_text(
+        "# follow-up scanner mm (RAS) -> baseline scanner mm (RAS)\n"
+        + "".join(" ".join(f"{v:g}" for v in row) + "\n" for row in rows))
+
+    cx, cy, cz = LESION_CENTER
+    # The file's voxel [i, j, k] is [col, row, slice].
+    centre = (ras @ np.array([cx, cy, cz, 1.0]))[:3]
+    theta, phi = np.meshgrid(np.linspace(0, np.pi, 13), np.linspace(0, 2 * np.pi, 25, endpoint=False),
+                             indexing="ij")
+    points = np.stack([np.sin(theta) * np.cos(phi), np.sin(theta) * np.sin(phi), np.cos(theta)],
+                      -1).reshape(-1, 3) * FOLLOWUP_RADIUS + centre
+    rings, around = theta.shape
+    triangles = []
+    for r in range(rings - 1):
+        for a in range(around):
+            p, q = r * around + a, r * around + (a + 1) % around
+            triangles += [[p, q, p + around], [q, q + around, p + around]]
+    nib.save(nib.gifti.GiftiImage(darrays=[
+        nib.gifti.GiftiDataArray(points.astype(np.float32), intent="NIFTI_INTENT_POINTSET"),
+        nib.gifti.GiftiDataArray(np.array(triangles, np.int32), intent="NIFTI_INTENT_TRIANGLE")]),
+        str(media / "lesion_surface.surf.gii"))
+
+    lines = []
+    for col in (30, 48, 66):
+        top = (ras @ np.array([col, 20, 0, 1.0]))[:3]
+        bottom = (ras @ np.array([col, 20, SLICES - 1, 1.0]))[:3]
+        lines.append(np.linspace(top, bottom, 40).astype(np.float32))
+    nib.streamlines.save(nib.streamlines.Tractogram(lines, affine_to_rasmm=np.eye(4)),
+                         str(media / "vessels.tck"))
+
+
 def write_rtstruct(out: Path, study, series, frame, uids):
     from pydicom.dataset import Dataset, FileMetaDataset
     from pydicom.sequence import Sequence
@@ -223,6 +287,7 @@ def main():
     write_nifti(hu, media / "phantom.nii.gz")
     write_rtstruct(media / "phantom_rtstruct.dcm", study, series, frame, uids)
     write_labelmap(hu, media / "phantom_labels.mgz")
+    write_followup(media)
     print(f"wrote {media}")
 
 

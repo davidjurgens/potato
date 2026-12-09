@@ -55,3 +55,8 @@ def finish_annotation_write(user_state, instance_id: str, username: str,
     # LangSmith. Cheap when write-back is off; never raises.
     from potato.trace_ingestion.writeback import on_save as writeback_on_save
     writeback_on_save(instance_id)
+
+    # A volume item with enough answers queues its label for MONAI Label
+    # (monai_label.loop). A row in a local queue; never raises.
+    from potato.media.monai_loop import on_save as monai_on_save
+    monai_on_save(instance_id)

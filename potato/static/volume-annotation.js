@@ -195,6 +195,101 @@
         return inside;
     }
 
+    // -- geometry shared by the views ----------------------------------------
+    //
+    // ``g`` is any object with nI, nJ, nK (voxels) and dI, dJ, dK (mm): the
+    // manager itself, or the comparison volume. Orthogonal views follow the
+    // mapping at the top of volumes.py. The oblique view's geometry is
+    // volumes.py's "oblique slices", whose formula this repeats.
+
+    /** [columns, rows, column mm, row mm, slice count] of a view of g. */
+    function dimsOf(g, axis) {
+        if (axis === 'axial') return [g.nI, g.nJ, g.dI, g.dJ, g.nK];
+        if (axis === 'coronal') return [g.nI, g.nK, g.dI, g.dK, g.nJ];
+        if (axis === 'sagittal') return [g.nJ, g.nK, g.dJ, g.dK, g.nI];
+        const {cells, step} = g.obliqueGeometry;
+        return [cells, cells, step, step, cells];
+    }
+
+    /** The (fractional) voxel at screen cell (col, row) of slice ``index``. */
+    function toVoxelOf(g, axis, index, col, row) {
+        if (axis === 'axial') return [g.nI - 1 - col, g.nJ - 1 - row, index];
+        if (axis === 'coronal') return [g.nI - 1 - col, index, g.nK - 1 - row];
+        return [index, g.nJ - 1 - col, g.nK - 1 - row];
+    }
+
+    function toScreenOf(g, axis, i, j, k) {
+        if (axis === 'axial') return [g.nI - 1 - i, g.nJ - 1 - j];
+        if (axis === 'coronal') return [g.nI - 1 - i, g.nK - 1 - k];
+        return [g.nJ - 1 - j, g.nK - 1 - k];
+    }
+
+    /** Column step a, row step b and normal n of an oblique plane, unit
+     * vectors in grid millimetres: R = Ry(tiltJ) Rx(tiltI) applied to
+     * a0 = (-1, 0, 0) and b0 = (0, -1, 0). */
+    function obliqueBasis(tiltI, tiltJ) {
+        const x = tiltI * Math.PI / 180, y = tiltJ * Math.PI / 180;
+        const cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y);
+        const a = [-cy, 0, sy];
+        const b = [-sy * sx, -cx, -cy * sx];
+        const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        return {a, b, n};
+    }
+
+    /** An oblique plane through voxel ``center``, ``offset`` cells along its
+     * normal: cell (c, r) <-> voxel, both ways. */
+    function obliquePlane(g, center, tiltI, tiltJ, offset) {
+        const {cells, step} = g.obliqueGeometry;
+        const sp = [g.dI, g.dJ, g.dK];
+        const {a, b, n} = obliqueBasis(tiltI, tiltJ);
+        const h = (cells - 1) / 2;
+        const origin = [0, 1, 2].map(x => center[x] * sp[x] + offset * step * n[x]);
+        return {
+            cells, step, a, b, n, h,
+            voxel(c, r) {
+                const u = (c - h) * step, v = (r - h) * step;
+                return [0, 1, 2].map(x => (origin[x] + u * a[x] + v * b[x]) / sp[x]);
+            },
+            /** [col, row, depth in cells] of a (fractional) voxel. */
+            project(i, j, k) {
+                const d = [i * sp[0] - origin[0], j * sp[1] - origin[1], k * sp[2] - origin[2]];
+                const dot = w => (d[0] * w[0] + d[1] * w[1] + d[2] * w[2]) / step;
+                return [dot(a) + h, dot(b) + h, dot(n)];
+            },
+        };
+    }
+
+    /** A 4 x 4 affine (or its top 3 x 4) from item data, or throw. */
+    function checkMatrix(value) {
+        const rows = Array.isArray(value) ? value.map(r => Array.isArray(r) ? r.map(Number) : []) : [];
+        if (rows.length === 3) rows.push([0, 0, 0, 1]);
+        const ok = rows.length === 4 && rows.every(r => r.length === 4 && r.every(Number.isFinite))
+            && rows[3].every((v, n) => Math.abs(v - (n === 3 ? 1 : 0)) < 1e-9);
+        if (!ok) throw new Error('the transform is not a 4 x 4 affine');
+        return rows;
+    }
+
+    /** A 4 x 4 matrix's inverse (affines only: the last row is 0 0 0 1). */
+    function invertAffine(m) {
+        const [[a, b, c], [d, e, f], [g, h, i]] = m;
+        const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+        const r = [[(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det],
+                   [(f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det],
+                   [(d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det]];
+        const t = [m[0][3], m[1][3], m[2][3]];
+        return r.map((row, x) => [...row, -(row[0] * t[0] + row[1] * t[1] + row[2] * t[2])])
+            .concat([[0, 0, 0, 1]]);
+    }
+
+    function applyAffine(m, p) {
+        return [0, 1, 2].map(r => m[r][0] * p[0] + m[r][1] * p[1] + m[r][2] * p[2] + m[r][3]);
+    }
+
+    function multiplyAffine(a, b) {
+        return [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c =>
+            a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c] + a[r][3] * b[3][c]));
+    }
+
     class VolumeAnnotationManager {
         constructor(container, inputId, config) {
             this.container = container;
@@ -222,6 +317,12 @@
             this._lastAxis = {};          // label -> axis it was last painted on
             this.imagePath = null;        // the sequence shown (masks stay on this.path)
             this.readOnly = !!config.readOnly;
+            this.frame = 0;               // the frame shown of a 4D volume
+            this.frames = 1;
+            this.oblique = {tiltI: 0, tiltJ: 0, offset: 0};   // offset in cells
+            this.linkZoom = config.linkZoom !== false;
+            this.overlays = [];           // surfaces and tracts, display only
+            this.compareViews = {};
         }
 
         // -- startup -------------------------------------------------------
@@ -243,6 +344,9 @@
             this.affine = info.affine || null;
             [this.nI, this.nJ, this.nK] = info.shape;
             [this.dI, this.dJ, this.dK] = info.spacing;
+            this.obliqueGeometry = info.oblique || {cells: Math.max(this.nI, this.nJ, this.nK),
+                                                    step: Math.min(this.dI, this.dJ, this.dK)};
+            this.frames = Math.max(1, Number(info.frames) || 1);
             this.cursor = {i: Math.floor(this.nI / 2), j: Math.floor(this.nJ / 2),
                            k: Math.floor(this.nK / 2)};
             this._setupWindows(info.windows || []);
@@ -257,6 +361,9 @@
                 await this._prefill();
             }
             this._setupSequences();
+            this._setupFrames();
+            this._setupOverlays();
+            this._setupCompare();
             if (this.config.engine === 'niivue') this._initNiivue();
             this._selectLabel(this.label);
             this._selectTool('navigate');
@@ -406,7 +513,7 @@
                                                    dragAndDropEnabled: false, isColorbar: false});
                 await nv.attachToCanvas(panel.querySelector('.vol-3d-canvas'));
                 if (nv.setRadiologicalConvention) nv.setRadiologicalConvention(true);
-                await nv.loadVolumes([{url: this._url({format: 'nii'}, this.path), name: 'volume.nii.gz'}]);
+                await nv.loadVolumes([{url: this._niivueUrl(), name: 'volume.nii.gz'}]);
                 this.nv = nv;
                 this._niivueWindow();
                 const mode = panel.querySelector('.vol-3d-mode');
@@ -415,6 +522,9 @@
                 mode.addEventListener('change', apply);
                 apply();
                 await this._niivueLabels();
+                for (const overlay of this.overlays) await this._niivueMesh(overlay);
+                const paint = panel.querySelector('.vol-3d-paint-input');
+                if (paint) paint.addEventListener('change', () => this._niivuePaint(paint.checked));
                 panel.dataset.state = 'ready';
                 say('');
             } catch (err) {
@@ -432,9 +542,153 @@
         }
 
         _scheduleNiivue() {
-            if (!this.nv) return;
+            if (!this.nv || this._nvApplying) return;
             clearTimeout(this._nvTimer);
-            this._nvTimer = setTimeout(() => this._niivueLabels(), 400);
+            this._nvTimer = setTimeout(() => (this._nvPainting ? this._niivueDrawingFromMasks()
+                : this._niivueLabels()), this._nvPainting ? 60 : 400);
+        }
+
+        _niivueUrl() {
+            return this._url(this.frame ? {format: 'nii', frame: this.frame} : {format: 'nii'}, this.path);
+        }
+
+        /** The 3D panel shows the frame the slice views show. */
+        async _niivueFrame() {
+            const nv = this.nv;
+            if (!nv) return;
+            const wanted = this.frame;
+            const image = await root.niivue.NVImage.loadFromUrl({url: this._niivueUrl(),
+                                                                 name: 'volume.nii.gz'});
+            if (wanted !== this.frame || !nv.volumes.length) return;
+            const old = nv.volumes[0];
+            nv.addVolume(image);
+            nv.setVolume(image, 0);
+            nv.removeVolume(old);
+            this._niivueWindow();
+        }
+
+        /** A surface or tractogram in the 3D panel, in scanner millimetres. */
+        async _niivueMesh(overlay) {
+            const nv = this.nv, lib = root.niivue;
+            if (!nv || !overlay.kind || overlay.mesh || !lib.NVMesh) return;
+            const toMm = voxels => {
+                const out = new Float32Array(voxels.length);
+                for (let n = 0; n < voxels.length; n += 3) {
+                    const p = this.affine ? applyAffine(this.affine, [voxels[n], voxels[n + 1], voxels[n + 2]])
+                        : [voxels[n] * this.dI, voxels[n + 1] * this.dJ, voxels[n + 2] * this.dK];
+                    out[n] = p[0]; out[n + 1] = p[1]; out[n + 2] = p[2];
+                }
+                return out;
+            };
+            const rgba = new Uint8Array([...hexToRgb(overlay.color), 255]);
+            try {
+                overlay.mesh = overlay.kind === 'surface'
+                    ? new lib.NVMesh(toMm(overlay.vertices), overlay.triangles, overlay.name, rgba, 1,
+                                     overlay.shown, nv.gl)
+                    : await lib.NVMesh.readMesh(tckBytes(overlay.lengths, toMm(overlay.points)),
+                                                `${overlay.name}.tck`, nv.gl, 1, rgba, overlay.shown);
+                nv.addMesh(overlay.mesh);
+            } catch (err) {
+                console.warn('[volume] overlay not shown in 3D', overlay.name, err);
+            }
+        }
+
+        // -- painting in the 3D panel's planes --------------------------------
+        //
+        // NiiVue draws into one uint8 bitmap on the volume's grid, which the
+        // server sent in canonical order: bitmap index i + j*nI + k*nI*nJ is
+        // voxel (i, j, k). Pen value n + 1 is label n (so the first 255
+        // labels), 0 erases. A voxel shows one label there; with overlapping
+        // labels, the last in the list. After each stroke the bitmap is
+        // compared with the one before and the voxels that changed are set
+        // or cleared in the masks, the same way a slice-view stroke is.
+
+        _niivuePaint(on) {
+            const nv = this.nv;
+            const panel = this.container.querySelector('.vol-3d');
+            if (!nv || !panel) return;
+            const mode = panel.querySelector('.vol-3d-mode');
+            this._nvPainting = !!on;
+            if (on) {
+                mode.value = 'multiplanar';
+                mode.disabled = true;
+                nv.setSliceType(nv.sliceTypeMultiplanar);
+                if (this._nvLabels) { nv.removeVolume(this._nvLabels); this._nvLabels = null; }
+                const shown = this.labels.slice(0, 255);
+                const rgb = shown.map(l => hexToRgb(l.color));
+                nv.setDrawColormap({R: [0, ...rgb.map(c => c[0])], G: [0, ...rgb.map(c => c[1])],
+                                    B: [0, ...rgb.map(c => c[2])], A: [0, ...rgb.map(() => 255)],
+                                    I: shown.map((_l, n) => n).concat(shown.length),
+                                    labels: ['', ...shown.map(l => l.name)]});
+                nv.setDrawingEnabled(true);
+                this._niivueDrawingFromMasks();
+                this._niivuePen();
+                nv.onDrawingChanged = action => this._fromNiivueDrawing(action);
+                this._status(this.labels.length > 255
+                    ? 'Painting in the 3D panel: the first 255 labels can be painted there.'
+                    : 'Painting in the 3D panel\u2019s planes; the slice views update after each stroke.');
+            } else {
+                nv.onDrawingChanged = () => {};
+                nv.setDrawingEnabled(false);
+                nv.closeDrawing();
+                this._nvShadow = null;
+                mode.disabled = false;
+                this._niivueLabels();
+            }
+        }
+
+        /** Pen: the selected label, or 0 (erase) for the eraser tool. */
+        _niivuePen() {
+            const nv = this.nv;
+            if (!nv || !this._nvPainting) return;
+            const index = this.labels.findIndex(l => l.name === this.label);
+            const value = this.tool === 'eraser' ? 0 : (index >= 0 && index < 255 ? index + 1 : 0);
+            nv.opts.penSize = Math.max(1, Math.round(2 * Number(this.brushInput ? this.brushInput.value
+                                                                : this.config.brushSize) || 1));
+            nv.setPenValue(value, false);
+        }
+
+        _niivueDrawingFromMasks() {
+            const nv = this.nv;
+            if (!nv || !this._nvPainting) return;
+            if (!nv.drawBitmap) nv.createEmptyDrawing();
+            const bitmap = nv.drawBitmap;
+            const size = this.nI * this.nJ;
+            if (!bitmap || bitmap.length !== size * this.nK) return;
+            bitmap.fill(0);
+            this.labels.slice(0, 255).forEach((label, n) => {
+                const map = this.masks[label.name];
+                if (!map || this.hidden.has(label.name)) return;
+                for (const k of map.keys()) {
+                    map.runs(k, (start, end) => bitmap.fill(n + 1, k * size + start, k * size + end));
+                }
+            });
+            this._nvShadow = Uint8Array.from(bitmap);
+            nv.refreshDrawing(true);
+        }
+
+        _fromNiivueDrawing(action) {
+            const nv = this.nv, before = this._nvShadow;
+            if (!nv || !this._nvPainting || !nv.drawBitmap || !before) return;
+            if (action === 'close') return;
+            const after = nv.drawBitmap;
+            const size = this.nI * this.nJ;
+            let changed = 0;
+            for (let p = 0; p < after.length; p++) {
+                if (after[p] === before[p]) continue;
+                if (!changed) { this._snapshot(); this._maskVersion++; }
+                changed++;
+                const k = (p / size) | 0, rest = p - k * size;
+                const j = (rest / this.nI) | 0, i = rest - j * this.nI;
+                if (before[p]) this._unset(this.labels[before[p] - 1].name, i, j, k);
+                if (after[p]) this._set(this.labels[after[p] - 1].name, i, j, k, 'paint');
+            }
+            this._nvShadow = Uint8Array.from(after);
+            if (!changed) return;
+            this._compactMasks();
+            this._refreshOverlays();
+            this._nvApplying = true;
+            try { this._save(); } finally { this._nvApplying = false; }
         }
 
         /** The visible labels as one uint16 NIfTI on the volume's grid, each
@@ -553,7 +807,15 @@
             if (interp) interp.addEventListener('click', () => this.interpolate());
             const undo = this.container.querySelector('[data-action="undo"]');
             if (undo) undo.addEventListener('click', () => this.undo());
+            const grow = this.container.querySelector('[data-action="grow-cut"]');
+            if (grow) grow.addEventListener('click', () => this.growCut());
+            const link = this.container.querySelector('.vol-link-input');
+            if (link) {
+                link.checked = this.linkZoom;
+                link.addEventListener('change', () => { this.linkZoom = link.checked; });
+            }
             this.brushInput = this.container.querySelector('.vol-brush-size');
+            if (this.brushInput) this.brushInput.addEventListener('input', () => this._niivuePen());
             this.container.addEventListener('keydown', event => this._onKey(event));
             const fit = this.container.querySelector('[data-action="fit"]');
             if (fit) fit.addEventListener('click', () => this.fit());
@@ -602,8 +864,9 @@
         }
 
         _selectTool(tool) {
-            if (!(this.config.tools || []).includes(tool)) return;
+            if (!(this.config.tools || []).includes(tool) || tool === 'grow_cut') return;
             this.tool = tool;
+            this._niivuePen();
             this._polygon = null;
             this.container.querySelectorAll('[data-tool]').forEach(b =>
                 b.setAttribute('aria-pressed', b.dataset.tool === tool ? 'true' : 'false'));
@@ -616,6 +879,7 @@
             this.label = name;
             this.container.querySelectorAll('.vol-label-btn').forEach(b =>
                 b.setAttribute('aria-pressed', b.dataset.label === name ? 'true' : 'false'));
+            this._niivuePen();
         }
 
         _onKey(event) {
@@ -662,7 +926,10 @@
             const lower = key.toLowerCase();
             if (lower === 'i') { event.preventDefault(); this.interpolate(); return; }
             for (const [tool, k] of Object.entries(this.config.toolKeys || {})) {
-                if (k === lower) { event.preventDefault(); this._selectTool(tool); return; }
+                if (k !== lower) continue;
+                event.preventDefault();
+                if (tool === 'grow_cut') this.growCut(); else this._selectTool(tool);
+                return;
             }
             const label = this.labels.find(l => l.key_value != null && l.key_value !== ''
                 && String(l.key_value).toLowerCase() === lower);
@@ -681,25 +948,41 @@
 
         _dims(axis) {
             // [columns, rows, column mm, row mm, slice count]
-            if (axis === 'axial') return [this.nI, this.nJ, this.dI, this.dJ, this.nK];
-            if (axis === 'coronal') return [this.nI, this.nK, this.dI, this.dK, this.nJ];
-            return [this.nJ, this.nK, this.dJ, this.dK, this.nI];
+            return dimsOf(this, axis);
         }
 
         _index(axis) {
+            if (axis === 'oblique') return this.oblique.offset;
             return axis === 'axial' ? this.cursor.k : axis === 'coronal' ? this.cursor.j : this.cursor.i;
         }
 
         _setIndex(axis, value) {
             const [, , , , count] = this._dims(axis);
+            if (axis === 'oblique') {
+                const half = Math.floor(count / 2);
+                this.oblique.offset = Math.max(-half, Math.min(half, Math.round(value)));
+                return;
+            }
             const v = Math.max(0, Math.min(count - 1, Math.round(value)));
             if (axis === 'axial') this.cursor.k = v;
             else if (axis === 'coronal') this.cursor.j = v;
             else this.cursor.i = v;
         }
 
+        /** The oblique view's plane now (through the cursor). */
+        _obliquePlane() {
+            const c = this.cursor;
+            return obliquePlane(this, [c.i, c.j, c.k], this.oblique.tiltI, this.oblique.tiltJ,
+                                this.oblique.offset);
+        }
+
+        _obliqueKey() {
+            const c = this.cursor, o = this.oblique;
+            return `${c.i},${c.j},${c.k}|${o.tiltI},${o.tiltJ},${o.offset}`;
+        }
+
         _buildViews() {
-            this.container.querySelectorAll('.vol-view').forEach(el => {
+            this.container.querySelectorAll('.vol-view:not([data-compare])').forEach(el => {
                 const axis = el.dataset.axis;
                 const view = {
                     axis, el,
@@ -712,7 +995,20 @@
                     zoom: 1, panX: 0, panY: 0,
                 };
                 const [, , , , count] = this._dims(axis);
-                view.slider.max = String(count - 1);
+                if (axis === 'oblique') {
+                    // The plane's offset from the cursor along its normal.
+                    view.slider.min = String(-Math.floor(count / 2));
+                    view.slider.max = String(Math.floor(count / 2));
+                    el.querySelectorAll('.vol-tilt-i, .vol-tilt-j').forEach(input => {
+                        input.addEventListener('input', () => {
+                            this.oblique[input.classList.contains('vol-tilt-i') ? 'tiltI' : 'tiltJ']
+                                = Number(input.value) || 0;
+                            this._refreshView(view);
+                        });
+                    });
+                } else {
+                    view.slider.max = String(count - 1);
+                }
                 view.slider.addEventListener('input', () => {
                     this._setIndex(axis, Number(view.slider.value));
                     this._refreshView(view);
@@ -740,8 +1036,9 @@
         }
 
         _layout() {
-            for (const view of Object.values(this.views)) {
-                const [cols, rows, cmm, rmm] = this._dims(view.axis);
+            for (const view of this._allViews()) {
+                const [cols, rows, cmm, rmm] = view.compare ? dimsOf(this.compare, view.axis)
+                    : this._dims(view.axis);
                 const available = Math.max(160, view.stage.clientWidth || 300);
                 const aspect = (rows * rmm) / (cols * cmm);
                 const width = Math.round(available);
@@ -754,6 +1051,7 @@
                 view.stage.style.height = `${height}px`;
                 this._clampPan(view);
                 if (view.img.complete && view.img.naturalWidth) this._drawImage(view);
+                if (view.compare) this._drawCompareOverlay(view);
             }
             this._refreshOverlays();
         }
@@ -765,14 +1063,23 @@
             this._refreshCrosshairs();
         }
 
+        /** The cursor moved: the views that follow it (the oblique plane
+         * passes through it; the comparison maps it) load again. */
+        _cursorMoved() {
+            if (this.views.oblique) this._refreshView(this.views.oblique);
+            this._refreshCompare();
+        }
+
         _refreshAll() {
             for (const view of Object.values(this.views)) this._refreshView(view);
+            this._refreshCompare();
         }
 
         _refreshImages() {
             clearTimeout(this._imageTimer);
             this._imageTimer = setTimeout(() => {
                 for (const view of Object.values(this.views)) this._loadImage(view);
+                this._refreshCompare();
             }, 60);
         }
 
@@ -780,20 +1087,45 @@
             for (const view of Object.values(this.views)) this._drawOverlay(view);
         }
 
-        _refreshCrosshairs() { this._refreshOverlays(); }
+        _refreshCrosshairs() {
+            this._refreshOverlays();
+            this._cursorMoved();
+        }
 
         _refreshView(view) {
             const index = this._index(view.axis);
             const [, , , , count] = this._dims(view.axis);
             view.slider.value = String(index);
-            view.label.textContent = `${index + 1} / ${count}`;
+            if (view.axis === 'oblique') {
+                const o = this.oblique;
+                const mm = index * this.obliqueGeometry.step;
+                view.label.textContent = `${o.tiltI}°, ${o.tiltJ}° · ${mm >= 0 ? '+' : ''}${mm.toFixed(1)} mm`;
+            } else {
+                view.label.textContent = `${index + 1} / ${count}`;
+            }
             this._loadImage(view);
             this._drawOverlay(view);
             if (this.limit.on) this._ensureRaw(view);
         }
 
+        /** The volume route's parameters for slice ``index`` of an axis (for
+         * the oblique view, its plane at offset ``index``) at this frame. */
+        _sliceParams(axis, index) {
+            const params = {axis};
+            if (axis === 'oblique') {
+                const c = this.cursor;
+                params.center = `${c.i},${c.j},${c.k}`;
+                params.tilt = `${this.oblique.tiltI},${this.oblique.tiltJ}`;
+                params.offset = (index * this.obliqueGeometry.step).toFixed(4);
+            } else {
+                params.index = index;
+            }
+            if (this.frame) params.frame = this.frame;
+            return params;
+        }
+
         _sliceUrl(axis, index) {
-            return this._url({axis, index, wc: this.window.center.toFixed(1),
+            return this._url({...this._sliceParams(axis, index), wc: this.window.center.toFixed(1),
                               ww: this.window.width.toFixed(1)});
         }
 
@@ -842,18 +1174,43 @@
                 x = (event.clientX - rect.left) * view.overlay.width / rect.width;
                 y = (event.clientY - rect.top) * view.overlay.height / rect.height;
             } else {
-                const [c, r] = this._toScreen(view, this.cursor.i, this.cursor.j, this.cursor.k);
-                const [cols, rows] = this._dims(view.axis);
-                x = (c + 0.5) / cols * view.overlay.width * view.zoom + view.panX;
-                y = (r + 0.5) / rows * view.overlay.height * view.zoom + view.panY;
+                [x, y] = this._crosshairPx(view);
             }
-            // Keep the point under the pointer where it is.
+            this._applyZoom(view, zoom, x, y);
+            // Linked zoom: every other view to the same zoom, about its
+            // crosshair, so the point being looked at stays in all of them.
+            if (!this.linkZoom) return;
+            for (const other of this._allViews()) {
+                if (other !== view) this._applyZoom(other, zoom, ...this._crosshairPx(other));
+            }
+        }
+
+        _allViews() {
+            return [...Object.values(this.views), ...Object.values(this.compareViews)];
+        }
+
+        /** Zoom a view to ``zoom`` keeping canvas point (x, y) where it is. */
+        _applyZoom(view, zoom, x, y) {
             view.panX = x - (x - view.panX) * zoom / view.zoom;
             view.panY = y - (y - view.panY) * zoom / view.zoom;
             view.zoom = zoom;
             this._clampPan(view);
             this._drawImage(view);
-            this._drawOverlay(view);
+            if (view.compare) this._drawCompareOverlay(view); else this._drawOverlay(view);
+        }
+
+        /** The crosshair's position in a view's canvas pixels. */
+        _crosshairPx(view) {
+            let c, r, cols, rows;
+            if (view.compare) {
+                [cols, rows] = dimsOf(this.compare, view.axis);
+                [c, r] = toScreenOf(this.compare, view.axis, ...this._compareVoxel());
+            } else {
+                [cols, rows] = this._dims(view.axis);
+                [c, r] = this._toScreen(view, this.cursor.i, this.cursor.j, this.cursor.k);
+            }
+            return [(c + 0.5) / cols * view.overlay.width * view.zoom + view.panX,
+                    (r + 0.5) / rows * view.overlay.height * view.zoom + view.panY];
         }
 
         _clampPan(view) {
@@ -864,17 +1221,190 @@
 
         /** Every view back to the whole slice. */
         fit() {
-            for (const view of Object.values(this.views)) {
+            for (const view of this._allViews()) {
                 view.zoom = 1; view.panX = 0; view.panY = 0;
                 this._drawImage(view);
-                this._drawOverlay(view);
+                if (view.compare) this._drawCompareOverlay(view); else this._drawOverlay(view);
             }
+        }
+
+        // -- a comparison volume (an earlier scan) ---------------------------
+
+        /**
+         * A second volume of the same patient, shown read-only below the
+         * views and following the cursor: the cursor's voxel goes to scanner
+         * millimetres (this volume's affine), through the item's transform
+         * when it gives one (else unchanged: the scans must already share a
+         * space), and into the comparison's voxels. Nothing is resampled.
+         */
+        async _setupCompare() {
+            const spec = this.config.compare || {};
+            const section = this.container.querySelector('.vol-compare');
+            if (!spec.field || !section) return;
+            const record = this._record();
+            const path = typeof record[spec.field] === 'string' ? record[spec.field].trim() : '';
+            if (!path) return;
+            section.hidden = false;
+            const note = section.querySelector('.vol-compare-note');
+            const say = text => { note.textContent = text ? ` · ${text}` : ''; };
+            try {
+                const response = await fetch(this._url({info: 1, schema: this.config.schema}, path));
+                const info = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(info.error || `could not be loaded (${response.status})`);
+                if (!this.affine || !info.affine) throw new Error('a volume has no position in space');
+                let matrix = null;
+                const raw = spec.transform_field ? record[spec.transform_field] : null;
+                if (Array.isArray(raw)) {
+                    matrix = checkMatrix(raw);
+                } else if (typeof raw === 'string' && raw.trim()) {
+                    const r = await fetch(`/media/volume-tools/transform?${new URLSearchParams({path: raw.trim()})}`);
+                    const body = await r.json().catch(() => ({}));
+                    if (!r.ok) throw new Error(`its transform: ${body.error || `HTTP ${r.status}`}`);
+                    matrix = body.matrix;
+                }
+                const identity = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
+                const toMm = this.affine.length === 4 ? this.affine : [...this.affine, [0, 0, 0, 1]];
+                const theirs = info.affine.length === 4 ? info.affine : [...info.affine, [0, 0, 0, 1]];
+                const g = {path, info, nI: info.shape[0], nJ: info.shape[1], nK: info.shape[2],
+                           dI: info.spacing[0], dJ: info.spacing[1], dK: info.spacing[2]};
+                g.fromPrimary = multiplyAffine(invertAffine(theirs), multiplyAffine(matrix || identity, toMm));
+                g.toPrimary = invertAffine(g.fromPrimary);
+                const sameScale = (info.modality || '') && info.modality === (this.info.modality || '');
+                g.window = sameScale ? null : (info.windows || [])[0] || null;
+                this.compare = g;
+                this._buildCompareViews(section);
+                say(matrix ? 'lined up by the item\u2019s registration'
+                    : 'lined up by scanner coordinates (no registration given)');
+                this._refreshCompare();
+            } catch (err) {
+                section.dataset.state = 'error';
+                say(`not shown: ${err.message}`);
+            }
+        }
+
+        _buildCompareViews(section) {
+            section.querySelectorAll('.vol-view[data-compare]').forEach(el => {
+                const axis = el.dataset.axis;
+                const view = {axis, el, compare: true, stage: el.querySelector('.vol-stage'),
+                              image: el.querySelector('.vol-image'), overlay: el.querySelector('.vol-overlay'),
+                              label: el.querySelector('.vol-slice-label'), img: new Image(),
+                              zoom: 1, panX: 0, panY: 0, index: null};
+                view.img.onload = () => { this._drawImage(view); this._drawCompareOverlay(view); };
+                view.stage.addEventListener('wheel', event => {
+                    event.preventDefault();
+                    if (event.ctrlKey || event.metaKey) {
+                        this._zoomAt(view, event.deltaY < 0 ? 1.15 : 1 / 1.15, event);
+                        return;
+                    }
+                    // Step the comparison's slice; the cursor follows it back.
+                    const voxel = this._compareVoxel().map(Math.round);
+                    const at = {axial: 2, coronal: 1, sagittal: 0}[axis];
+                    voxel[at] += event.deltaY < 0 ? 1 : -1;
+                    this._cursorFromCompare(voxel);
+                }, {passive: false});
+                view.overlay.addEventListener('pointerdown', event => {
+                    if (event.button !== 0) return;
+                    view.overlay.setPointerCapture(event.pointerId);
+                    this._comparePan = {view, x: event.clientX, y: event.clientY, panX: view.panX,
+                                        panY: view.panY, moved: false, event};
+                });
+                view.overlay.addEventListener('pointermove', event => {
+                    const pan = this._comparePan;
+                    if (!pan || pan.view !== view) return;
+                    const dx = event.clientX - pan.x, dy = event.clientY - pan.y;
+                    if (!pan.moved && Math.hypot(dx, dy) < 4) return;
+                    pan.moved = true;
+                    const rect = view.overlay.getBoundingClientRect();
+                    view.panX = pan.panX + dx * view.overlay.width / rect.width;
+                    view.panY = pan.panY + dy * view.overlay.height / rect.height;
+                    this._clampPan(view);
+                    this._drawImage(view);
+                    this._drawCompareOverlay(view);
+                });
+                const release = () => {
+                    const pan = this._comparePan;
+                    this._comparePan = null;
+                    if (!pan || pan.view !== view || pan.moved || view.index === null) return;
+                    const rect = view.overlay.getBoundingClientRect();
+                    const [cols, rows] = dimsOf(this.compare, axis);
+                    const x = (pan.event.clientX - rect.left) * view.overlay.width / rect.width;
+                    const y = (pan.event.clientY - rect.top) * view.overlay.height / rect.height;
+                    const col = Math.floor((x - view.panX) / view.zoom / view.overlay.width * cols);
+                    const row = Math.floor((y - view.panY) / view.zoom / view.overlay.height * rows);
+                    this._cursorFromCompare(toVoxelOf(this.compare, axis, view.index, col, row));
+                };
+                view.overlay.addEventListener('pointerup', release);
+                view.overlay.addEventListener('pointercancel', () => { this._comparePan = null; });
+                this.compareViews[axis] = view;
+                this._resizeObserver && this._resizeObserver.observe(view.stage);
+            });
+            this._layout();
+        }
+
+        /** The comparison's (fractional) voxel at the cursor. */
+        _compareVoxel() {
+            const c = this.cursor;
+            return applyAffine(this.compare.fromPrimary, [c.i, c.j, c.k]);
+        }
+
+        _cursorFromCompare(voxel) {
+            const [i, j, k] = applyAffine(this.compare.toPrimary, voxel).map(Math.round);
+            this.cursor = {i: Math.max(0, Math.min(this.nI - 1, i)), j: Math.max(0, Math.min(this.nJ - 1, j)),
+                           k: Math.max(0, Math.min(this.nK - 1, k))};
+            this._refreshAll();
+        }
+
+        _refreshCompare() {
+            if (!this.compare) return;
+            const g = this.compare;
+            const voxel = this._compareVoxel();
+            const window = g.window || this.window;
+            for (const view of Object.values(this.compareViews)) {
+                const [, , , , count] = dimsOf(g, view.axis);
+                const at = {axial: 2, coronal: 1, sagittal: 0}[view.axis];
+                const index = Math.round(voxel[at]);
+                const inside = index >= 0 && index < count;
+                view.index = inside ? index : null;
+                view.label.textContent = inside ? `${index + 1} / ${count}` : 'outside this scan';
+                if (inside) {
+                    const url = this._url({axis: view.axis, index, wc: window.center.toFixed(1),
+                                           ww: window.width.toFixed(1)}, g.path);
+                    if (view.img.getAttribute('src') !== url) view.img.src = url;
+                    else this._drawCompareOverlay(view);
+                } else {
+                    view.img.removeAttribute('src');
+                    const ctx = view.image.getContext('2d');
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(0, 0, view.image.width, view.image.height);
+                    this._drawCompareOverlay(view);
+                }
+            }
+        }
+
+        _drawCompareOverlay(view) {
+            const canvas = view.overlay;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!this.compare || view.index === null) return;
+            const [cols, rows] = dimsOf(this.compare, view.axis);
+            const [c, r] = toScreenOf(this.compare, view.axis, ...this._compareVoxel());
+            const sx = canvas.width / cols, sy = canvas.height / rows;
+            ctx.setTransform(view.zoom, 0, 0, view.zoom, view.panX, view.panY);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+            ctx.lineWidth = 1 / view.zoom;
+            ctx.beginPath();
+            ctx.moveTo((c + 0.5) * sx, 0); ctx.lineTo((c + 0.5) * sx, canvas.height);
+            ctx.moveTo(0, (r + 0.5) * sy); ctx.lineTo(canvas.width, (r + 0.5) * sy);
+            ctx.stroke();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
         }
 
         // -- intensities: readout and the limited brush ----------------------
 
         _rawKey(view) {
-            return `${this.imagePath}|${view.axis}|${this._index(view.axis)}`;
+            return `${this.imagePath}|${JSON.stringify(this._sliceParams(view.axis, this._index(view.axis)))}`;
         }
 
         _rawFor(view) {
@@ -887,11 +1417,12 @@
             if (this._raw.has(key) || (this._rawLoading || new Set()).has(key)) return;
             this._rawLoading = this._rawLoading || new Set();
             this._rawLoading.add(key);
-            fetch(this._url({axis: view.axis, index: this._index(view.axis), raw: 1}))
+            fetch(this._url({...this._sliceParams(view.axis, this._index(view.axis)), raw: 1}))
                 .then(r => r.ok ? r.arrayBuffer().then(buf => ({buf, dtype: r.headers.get('X-Volume-Dtype')})) : null)
                 .then(got => {
                     if (!got) return;
                     const values = got.dtype === 'i2' ? new Int16Array(got.buf) : new Float32Array(got.buf);
+                    if (key !== this._rawKey(view) && view.axis === 'oblique') return;   // the plane moved
                     this._raw.set(key, values);
                     while (this._raw.size > 12) this._raw.delete(this._raw.keys().next().value);
                 })
@@ -915,7 +1446,9 @@
             const col = Math.floor(colF), row = Math.floor(rowF);
             const [cols, rows] = this._dims(view.axis);
             if (col < 0 || row < 0 || col >= cols || row >= rows) { el.textContent = ''; return; }
-            const [i, j, k] = this._toVoxel(view, col, row);
+            const voxel = this._cellVoxel(view, col, row);
+            if (!voxel) { el.textContent = ''; return; }
+            const [i, j, k] = voxel;
             let text = `Voxel ${i}, ${j}, ${k}`;
             const mm = this._mm([i, j, k]);
             if (mm) {
@@ -950,16 +1483,33 @@
         // -- coordinates ---------------------------------------------------
 
         _toVoxel(view, col, row) {
-            const index = this._index(view.axis);
-            if (view.axis === 'axial') return [this.nI - 1 - col, this.nJ - 1 - row, index];
-            if (view.axis === 'coronal') return [this.nI - 1 - col, index, this.nK - 1 - row];
-            return [index, this.nJ - 1 - col, this.nK - 1 - row];
+            if (view.axis === 'oblique') return this._obliquePlane().voxel(col, row);
+            return toVoxelOf(this, view.axis, this._index(view.axis), col, row);
         }
 
         _toScreen(view, i, j, k) {
-            if (view.axis === 'axial') return [this.nI - 1 - i, this.nJ - 1 - j];
-            if (view.axis === 'coronal') return [this.nI - 1 - i, this.nK - 1 - k];
-            return [this.nJ - 1 - j, this.nK - 1 - k];
+            if (view.axis === 'oblique') return this._obliquePlane().project(i, j, k).slice(0, 2);
+            return toScreenOf(this, view.axis, i, j, k);
+        }
+
+        /** The whole voxel a screen cell paints, or null outside the volume.
+         * The oblique view's cells fall between voxels: the nearest one. */
+        _cellVoxel(view, col, row) {
+            const v = this._toVoxel(view, col, row);
+            if (view.axis !== 'oblique') return v;
+            const [i, j, k] = v.map(Math.round);
+            if (i < 0 || j < 0 || k < 0 || i >= this.nI || j >= this.nJ || k >= this.nK) return null;
+            return [i, j, k];
+        }
+
+        /** [col, row, depth] of a voxel in a view: depth is how far, in
+         * slices (cells for the oblique view), it is from the view's plane. */
+        _project(view, i, j, k) {
+            if (view.axis === 'oblique') return this._obliquePlane().project(i, j, k);
+            const [c, r] = toScreenOf(this, view.axis, i, j, k);
+            const index = this._index(view.axis);
+            const depth = view.axis === 'axial' ? k - index : view.axis === 'coronal' ? j - index : i - index;
+            return [c, r, depth];
         }
 
         /** The (fractional) screen cell under a pointer event, through the
@@ -1030,7 +1580,7 @@
             }
             const low = this.limit.low, high = this.limit.high;
             this._maskVersion++;
-            this._lastAxis[this.label] = view.axis;
+            if (view.axis !== 'oblique') this._lastAxis[this.label] = view.axis;
             if (this.hidden.has(this.label)) this._toggleLabel(this.label);
             const radius = Number(this.brushInput ? this.brushInput.value : this.config.brushSize) || 2;
             const [, , cmm, rmm] = this._dims(view.axis);
@@ -1047,11 +1597,52 @@
                         const v = values[r * cols + c];
                         if ((low !== null && v < low) || (high !== null && v > high)) continue;
                     }
-                    const [i, j, k] = this._toVoxel(view, c, r);
-                    const plane = this._slice(this.label, k, !erase);
-                    if (plane) plane[j * this.nI + i] = erase ? 0 : 1;
+                    const voxel = this._cellVoxel(view, c, r);
+                    if (!voxel) continue;
+                    if (erase) this._unset(this.label, ...voxel);
+                    else this._set(this.label, ...voxel, 'paint');
                 }
             }
+        }
+
+        // -- setting voxels: one label per voxel, or overlapping labels -------
+
+        /** Other labels' planes of axial slice ``k`` that hold anything. */
+        _otherPlanes(label, k) {
+            const out = [];
+            for (const other of this.labels) {
+                if (other.name === label) continue;
+                const map = this.masks[other.name];
+                if (map && map.has(k)) {
+                    const plane = map.plane(k, false);
+                    if (plane) out.push(plane);
+                }
+            }
+            return out;
+        }
+
+        /**
+         * Set voxel (i, j, k) in ``label``. With ``exclusive_labels`` a voxel
+         * holds one label: ``mode`` 'paint' (a stroke: brush, polygon, the
+         * 3D panel) takes the voxel from any other label, and 'fill' (a
+         * computed region: interpolation, threshold, grow-cut) leaves a
+         * voxel another label holds alone. Without it labels may overlap and
+         * both modes just set the voxel. Returns whether the voxel was set.
+         */
+        _set(label, i, j, k, mode) {
+            const at = j * this.nI + i;
+            if (this.config.exclusive) {
+                const others = this._otherPlanes(label, k);
+                if (mode === 'fill' && others.some(plane => plane[at])) return false;
+                for (const plane of others) plane[at] = 0;
+            }
+            this._slice(label, k, true)[at] = 1;
+            return true;
+        }
+
+        _unset(label, i, j, k) {
+            const plane = this._slice(label, k, false);
+            if (plane) plane[j * this.nI + i] = 0;
         }
 
         /**
@@ -1092,6 +1683,16 @@
                 // A drag pans; a click (no drag) moves the crosshair.
                 this._pan = {view, x: event.clientX, y: event.clientY, panX: view.panX,
                              panY: view.panY, moved: false, col, row};
+                view.overlay.setPointerCapture(event.pointerId);
+                return;
+            }
+            if (view.axis === 'oblique' && !['brush', 'eraser'].includes(this.tool)) {
+                this._status(`${this.tool[0].toUpperCase()}${this.tool.slice(1)} works on the axial, `
+                    + 'coronal and sagittal views; in the oblique view, paint with the brush or eraser.');
+                return;
+            }
+            if (this.tool === 'threshold') {
+                this._thresholdBox = {view, start: [col, row], end: [col, row]};
                 view.overlay.setPointerCapture(event.pointerId);
                 return;
             }
@@ -1167,6 +1768,9 @@
             } else if (this._box && this._box.view === view) {
                 this._box.end = [col, row];
                 this._drawOverlay(view);
+            } else if (this._thresholdBox && this._thresholdBox.view === view) {
+                this._thresholdBox.end = [col, row];
+                this._drawOverlay(view);
             } else if (this._ruler && this._ruler.view === view) {
                 this._ruler.end = [col, row];
                 this._drawOverlay(view);
@@ -1178,10 +1782,21 @@
                 const pan = this._pan;
                 this._pan = null;
                 if (!pan.moved) {
-                    const [i, j, k] = this._toVoxel(view, Math.floor(pan.col), Math.floor(pan.row));
+                    const voxel = this._cellVoxel(view, Math.floor(pan.col), Math.floor(pan.row));
+                    if (!voxel) return;
+                    const [i, j, k] = voxel;
                     this.cursor = {i, j, k};
+                    // The plane through the new cursor is the one clicked on.
+                    if (view.axis === 'oblique') this.oblique.offset = 0;
                     this._refreshAll();
                 }
+                return;
+            }
+            if (this._thresholdBox && this._thresholdBox.view === view) {
+                const box = this._thresholdBox;
+                this._thresholdBox = null;
+                this._drawOverlay(view);
+                this._threshold(view, box.start, box.end);
                 return;
             }
             if (this._windowDrag) { this._windowDrag = null; return; }
@@ -1301,10 +1916,7 @@
                 const y = r + 0.5;
                 for (let c = c0; c <= c1; c++) {
                     if (!polygonContains(points, c + 0.5, y)) continue;
-                    const [i, j, k] = this._toVoxel(view, c, r);
-                    const plane = this._slice(this.label, k, true);
-                    plane[j * this.nI + i] = 1;
-                    filled++;
+                    if (this._set(this.label, ...this._toVoxel(view, c, r), 'paint')) filled++;
                 }
             }
             return filled;
@@ -1316,6 +1928,8 @@
                 // browsers (see newShapeId).
                 id: newShapeId(),
                 label: this.label, axis: view.axis, index: this._index(view.axis), type,
+                // A 4D volume: the frame the shape was drawn on.
+                ...(this.frames > 1 ? {frame: this.frame} : {}),
                 points: screenPoints.map(([c, r]) => {
                     const [i, j, k] = this._toVoxel(view, c, r);
                     return [Math.round(i * 100) / 100, Math.round(j * 100) / 100,
@@ -1378,7 +1992,8 @@
         _maskLayer(view) {
             const [cols, rows] = this._dims(view.axis);
             const index = this._index(view.axis);
-            const key = [index, this._maskVersion, this.opacity, this.outline,
+            const key = [index, view.axis === 'oblique' ? this._obliqueKey() : '',
+                         this._maskVersion, this.opacity, this.outline,
                          [...this.hidden].join('\u0001'), this._layersVersion || 0,
                          [...(this.layerShown || [])].join('\u0001'), !!this.heat].join('|');
             if (view.maskKey === key) return view.maskCanvas;
@@ -1420,6 +2035,7 @@
         /** Mark in ``cell`` (cols x rows, screen order) the voxels of one
          * label's ``map`` on a view's slice. Returns whether any were set. */
         _sliceInto(cell, map, axis, index, cols, rows) {
+            if (axis === 'oblique') return this._obliqueInto(cell, map);
             // Walks the runs of set voxels rather than expanding slices: a
             // coronal or sagittal view reads one line from every axial slice.
             const nI = this.nI, nJ = this.nJ, nK = this.nK;
@@ -1459,6 +2075,58 @@
                         }
                     });
                 }
+            }
+            return found;
+        }
+
+        /**
+         * The oblique plane's cells, sorted by the voxel each one shows
+         * (axial slice, then position in it), built once per plane: a
+         * label's runs are then merged against them slice by slice, so a
+         * mask is read without expanding any slice.
+         */
+        _obliqueCells() {
+            const key = this._obliqueKey();
+            if (this._oblCells && this._oblCells.key === key) return this._oblCells;
+            const plane = this._obliquePlane();
+            const n = plane.cells, size = this.nI * this.nJ;
+            const voxel = new Float64Array(n * n).fill(-1);
+            let inside = 0;
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    const [i, j, k] = plane.voxel(c, r).map(Math.round);
+                    if (i < 0 || j < 0 || k < 0 || i >= this.nI || j >= this.nJ || k >= this.nK) continue;
+                    voxel[r * n + c] = k * size + j * this.nI + i;
+                    inside++;
+                }
+            }
+            const ids = new Uint32Array(inside);
+            for (let id = 0, t = 0; id < voxel.length; id++) if (voxel[id] >= 0) ids[t++] = id;
+            ids.sort((x, y) => voxel[x] - voxel[y]);
+            this._oblCells = {key, ids, voxel, size};
+            return this._oblCells;
+        }
+
+        _obliqueInto(cell, map) {
+            const {ids, voxel, size} = this._obliqueCells();
+            let found = false;
+            for (let t = 0; t < ids.length;) {
+                const k = Math.floor(voxel[ids[t]] / size);
+                let end = t;
+                while (end < ids.length && Math.floor(voxel[ids[end]] / size) === k) end++;
+                if (map.has(k)) {
+                    const base = k * size;
+                    let at = t;
+                    map.runs(k, (start, stop) => {
+                        while (at < end && voxel[ids[at]] - base < start) at++;
+                        while (at < end && voxel[ids[at]] - base < stop) {
+                            cell[ids[at]] = 1;
+                            found = true;
+                            at++;
+                        }
+                    });
+                }
+                t = end;
             }
             return found;
         }
@@ -1569,7 +2237,7 @@
             // Boxes and polygons on this slice.
             ctx.lineWidth = 2 / view.zoom;
             for (const shape of this.shapes) {
-                if (shape.axis !== view.axis || shape.index !== index) continue;
+                if (shape.axis !== view.axis || shape.index !== index || view.axis === 'oblique') continue;
                 if (this.hidden.has(shape.label)) continue;
                 const label = this.labels.find(l => l.name === shape.label);
                 ctx.strokeStyle = label ? label.color : '#e6553a';
@@ -1598,8 +2266,9 @@
                 }
                 ctx.stroke();
             }
-            if (this._box && this._box.view === view) {
-                const {start, end} = this._box;
+            for (const pending of [this._box, this._thresholdBox]) {
+                if (!pending || pending.view !== view) continue;
+                const {start, end} = pending;
                 ctx.setLineDash([4, 3]);
                 ctx.strokeStyle = '#ffffff';
                 ctx.strokeRect(Math.min(start[0], end[0]) * sx, Math.min(start[1], end[1]) * sy,
@@ -1628,7 +2297,8 @@
 
             // Skeleton: nodes and edges within a few slices of this one,
             // fainter with distance; the selected node has a white ring.
-            const nodes = this.nodes || [];
+            // Not on the oblique view, whose plane has no slice depth.
+            const nodes = view.axis === 'oblique' ? [] : (this.nodes || []);
             if (nodes.length) {
                 const byId = new Map(nodes.map(n => [n.id, n]));
                 const reach = 3;
@@ -1665,6 +2335,8 @@
                 ctx.globalAlpha = 1;
             }
 
+            this._drawSurfacesAndTracts(view, ctx, sx, sy);
+
             // Crosshair: where the other two views cut this one.
             const [ci, cj, ck] = [this.cursor.i, this.cursor.j, this.cursor.k];
             const [hc, hr] = this._toScreen(view, ci, cj, ck);
@@ -1675,6 +2347,253 @@
             ctx.moveTo(0, (hr + 0.5) * sy); ctx.lineTo(canvas.width, (hr + 0.5) * sy);
             ctx.stroke();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+
+        // -- region tools: threshold and grow-cut ------------------------------
+
+        /** Tool-route URL with the volume (and frame) the per-item gate
+         * checks: the sequence shown, on the masks' grid. */
+        _toolUrl(name) {
+            const query = new URLSearchParams({volume: this.imagePath || this.path});
+            if (this.frame) query.set('frame', String(this.frame));
+            return `/media/volume-tools/${name}?${query}`;
+        }
+
+        async _postTool(name, body) {
+            const response = await fetch(this._toolUrl(name), {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+            });
+            const answer = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(answer.error || `${name} failed (${response.status})`);
+            return answer;
+        }
+
+        /** Otsu's threshold in a box on one slice; the region holding the
+         * box's centre is added to the selected label (see volume_tools.py). */
+        async _threshold(view, start, end) {
+            if (!this.label) return;
+            if (Math.abs(end[0] - start[0]) < 2 || Math.abs(end[1] - start[1]) < 2) {
+                this._status('Drag a box around the structure: Threshold splits the values inside it.');
+                return;
+            }
+            const index = this._index(view.axis);
+            let answer;
+            try {
+                this._status('Thresholding…');
+                answer = await this._postTool('threshold', {axis: view.axis, index,
+                                                            box: [start[0], start[1], end[0], end[1]]});
+            } catch (err) {
+                this._status(err.message, 'error');
+                return;
+            }
+            const [cols, rows] = this._dims(view.axis);
+            const cells = rleDecode(answer.cells || [], cols * rows);
+            this._snapshot();
+            this._maskVersion++;
+            this._lastAxis[this.label] = view.axis;
+            let added = 0;
+            for (let n = 0; n < cells.length; n++) {
+                if (!cells[n]) continue;
+                const r = Math.floor(n / cols), c = n - r * cols;
+                const [i, j, k] = toVoxelOf(this, view.axis, index, c, r);
+                if (this._set(this.label, i, j, k, 'fill')) added++;
+            }
+            this._compactMasks();
+            const show = v => (Number.isInteger(v) ? String(v) : Number(v).toPrecision(4));
+            const lo = answer.low, hi = answer.high;
+            const range = lo != null && hi != null ? `from ${show(lo)} to ${show(hi)}`
+                : lo != null ? `above ${show(lo)}` : `up to ${show(hi)}`;
+            this._status(`Threshold: added ${added} voxel${added === 1 ? '' : 's'} with values ${range} `
+                + `to ${this.label}. Undo removes them.`);
+            this._refreshOverlays();
+            this._save();
+        }
+
+        /** Grow the selected label from its strokes (volume_tools.grow_cut):
+         * every other label's voxels, and the faces of the region around the
+         * strokes, are background. */
+        async growCut() {
+            if (!this.label || this.readOnly) return;
+            const map = this.masks[this.label];
+            if (!map || !map.any()) {
+                this._status(`Paint ${this.label} inside the structure first: Grow starts from its strokes.`);
+                return;
+            }
+            const margin = this.config.growMargin || 16;
+            const ks = [...map.keys()].filter(k => map.has(k));
+            const lo = Math.min(...ks) - margin, hi = Math.max(...ks) + margin;
+            // The other labels near the strokes, as one mask per slice.
+            const size = this.nI * this.nJ;
+            const blocked = {};
+            for (let k = Math.max(0, lo); k <= Math.min(this.nK - 1, hi); k++) {
+                let plane = null;
+                for (const other of this.labels) {
+                    const m = other.name !== this.label && this.masks[other.name];
+                    if (!m || !m.has(k)) continue;
+                    plane = plane || new Uint8Array(size);
+                    m.runs(k, (start, end) => plane.fill(1, start, end));
+                }
+                if (plane) blocked[k] = rleEncode(plane);
+            }
+            let answer;
+            try {
+                this._status('Growing…');
+                answer = await this._postTool('grow-cut', {seeds: map.toStored(), blocked, margin});
+            } catch (err) {
+                this._status(err.message, 'error');
+                return;
+            }
+            this._snapshot();
+            this._maskVersion++;
+            let added = 0;
+            for (const [k, counts] of Object.entries(answer.grown || {})) {
+                const kk = Number(k);
+                rleRuns(counts, size, (start, end) => {
+                    for (let p = start; p < end; p++) {
+                        const j = (p / this.nI) | 0, i = p - j * this.nI;
+                        const plane = this._slice(this.label, kk, false);
+                        if (plane && plane[p]) continue;
+                        if (this._set(this.label, i, j, kk, 'fill')) added++;
+                    }
+                });
+            }
+            this._compactMasks();
+            this._status(`Grew ${this.label} by ${added} voxel${added === 1 ? '' : 's'}`
+                + `${answer.converged ? '' : ' (stopped before it settled; Grow again to continue)'}. `
+                + 'Undo removes them.');
+            this._refreshOverlays();
+            this._save();
+        }
+
+        // -- surfaces and tracts (display only) ---------------------------------
+
+        /** Fetch each overlay the item names (volume_overlays.py's binary
+         * form, already in this volume's voxel grid). */
+        _setupOverlays() {
+            const record = this._record();
+            for (const spec of this.config.overlays || []) {
+                const path = record[spec.field];
+                const toggle = this.container.querySelector(
+                    `.vol-overlay-input[data-overlay="${CSS.escape(spec.name)}"]`);
+                if (typeof path !== 'string' || !path.trim()) {
+                    if (toggle) { toggle.disabled = true; toggle.parentElement.title = 'Not in this item'; }
+                    continue;
+                }
+                const overlay = {name: spec.name, color: spec.color, shown: !toggle || toggle.checked};
+                this.overlays.push(overlay);
+                if (toggle) toggle.addEventListener('change', () => {
+                    overlay.shown = toggle.checked;
+                    this._overlayVersion = (this._overlayVersion || 0) + 1;
+                    if (overlay.mesh && this.nv) this.nv.setMeshProperty(overlay.mesh.id, 'visible', overlay.shown);
+                    this._refreshOverlays();
+                });
+                const query = new URLSearchParams({path: path.trim(), volume: this.path});
+                fetch(`/media/volume-tools/overlay?${query}`).then(async response => {
+                    if (!response.ok) {
+                        const body = await response.json().catch(() => ({}));
+                        throw new Error(body.error || `HTTP ${response.status}`);
+                    }
+                    Object.assign(overlay, parseOverlay(await response.arrayBuffer(),
+                                                        response.headers.get('X-Overlay-Kind')));
+                    this._overlayVersion = (this._overlayVersion || 0) + 1;
+                    this._refreshOverlays();
+                    this._niivueMesh(overlay);
+                }).catch(err => {
+                    overlay.error = err.message;
+                    if (toggle) { toggle.disabled = true; toggle.parentElement.title = err.message; }
+                    this._status(`${spec.name} is not shown: ${err.message}`, 'error');
+                });
+            }
+        }
+
+        /**
+         * Where the overlays cross a view's plane, in screen cells: a
+         * surface as the line segments where its triangles cut the plane, a
+         * tractogram as the points within half a slice of it. Cached per
+         * plane.
+         */
+        _overlayMarks(view, overlay) {
+            const key = [view.axis, this._index(view.axis),
+                         view.axis === 'oblique' ? this._obliqueKey() : ''].join('|');
+            overlay.marks = overlay.marks || {};
+            const cached = overlay.marks[view.axis];
+            if (cached && cached.key === key) return cached;
+            const out = {key, segments: [], points: []};
+            if (overlay.kind === 'surface') {
+                const v = overlay.vertices, count = v.length / 3;
+                const proj = new Float32Array(count * 3);
+                for (let n = 0; n < count; n++) {
+                    const p = this._project(view, v[3 * n], v[3 * n + 1], v[3 * n + 2]);
+                    proj[3 * n] = p[0]; proj[3 * n + 1] = p[1]; proj[3 * n + 2] = p[2];
+                }
+                const t = overlay.triangles;
+                for (let n = 0; n < t.length; n += 3) {
+                    const crossing = [];
+                    for (const [x, y] of [[t[n], t[n + 1]], [t[n + 1], t[n + 2]], [t[n + 2], t[n]]]) {
+                        const dx = proj[3 * x + 2], dy = proj[3 * y + 2];
+                        if ((dx < 0) === (dy < 0)) continue;
+                        const f = dx / (dx - dy);
+                        crossing.push(proj[3 * x] + f * (proj[3 * y] - proj[3 * x]),
+                                      proj[3 * x + 1] + f * (proj[3 * y + 1] - proj[3 * x + 1]));
+                    }
+                    if (crossing.length === 4) out.segments.push(...crossing);
+                }
+            } else if (overlay.kind === 'tracts') {
+                const p = overlay.points;
+                for (let n = 0; n < p.length; n += 3) {
+                    const q = this._project(view, p[n], p[n + 1], p[n + 2]);
+                    if (Math.abs(q[2]) <= 0.5) out.points.push(q[0], q[1]);
+                }
+            }
+            overlay.marks[view.axis] = out;
+            return out;
+        }
+
+        _drawSurfacesAndTracts(view, ctx, sx, sy) {
+            for (const overlay of this.overlays) {
+                if (!overlay.shown || !overlay.kind) continue;
+                const marks = this._overlayMarks(view, overlay);
+                ctx.strokeStyle = overlay.color;
+                ctx.fillStyle = overlay.color;
+                ctx.lineWidth = 1.5 / view.zoom;
+                if (marks.segments.length) {
+                    const seg = marks.segments;
+                    ctx.beginPath();
+                    for (let n = 0; n < seg.length; n += 4) {
+                        ctx.moveTo((seg[n] + 0.5) * sx, (seg[n + 1] + 0.5) * sy);
+                        ctx.lineTo((seg[n + 2] + 0.5) * sx, (seg[n + 3] + 0.5) * sy);
+                    }
+                    ctx.stroke();
+                }
+                const dot = Math.max(1, Math.min(sx, sy) * 0.6);
+                const pts = marks.points;
+                for (let n = 0; n < pts.length; n += 2) {
+                    ctx.fillRect((pts[n] + 0.5) * sx - dot / 2, (pts[n + 1] + 0.5) * sy - dot / 2, dot, dot);
+                }
+            }
+        }
+
+        // -- 4D volumes: frames ------------------------------------------------
+
+        _setupFrames() {
+            const control = this.container.querySelector('.vol-frame');
+            if (!control || this.frames < 2) return;
+            const input = control.querySelector('.vol-frame-input');
+            const label = control.querySelector('.vol-frame-label');
+            control.hidden = false;
+            input.max = String(this.frames - 1);
+            const field = this.config.frameField;
+            const start = field ? Number(this._record()[field]) : 0;
+            if (Number.isInteger(start) && start >= 0 && start < this.frames) this.frame = start;
+            input.value = String(this.frame);
+            const show = () => { label.textContent = `${this.frame + 1} / ${this.frames}`; };
+            show();
+            input.addEventListener('input', () => {
+                this.frame = Math.max(0, Math.min(this.frames - 1, Number(input.value) || 0));
+                show();
+                this._refreshImages();
+                this._niivueFrame();
+            });
         }
 
         // -- interpolation and prefill --------------------------------------
@@ -1755,8 +2674,7 @@
                 for (let r = 0; r < height; r++) {
                     for (let c = 0; c < width; c++) {
                         if (!plane[r * width + c]) continue;
-                        const [i, j, k] = voxel(Number(n), r, c);
-                        this._slice(this.label, k, true)[j * nI + i] = 1;
+                        this._set(this.label, ...voxel(Number(n), r, c), 'fill');
                     }
                 }
             }
@@ -1932,6 +2850,45 @@
         }
     }
 
+    /** An overlay from /media/volume-tools/overlay (see volume_overlays.py). */
+    function parseOverlay(buffer, kind) {
+        const view = new DataView(buffer);
+        const first = view.getUint32(0, true), second = view.getUint32(4, true);
+        if (kind === 'surface') {
+            return {kind, vertices: new Float32Array(buffer, 8, first * 3),
+                    triangles: new Uint32Array(buffer, 8 + first * 12, second * 3)};
+        }
+        const lengths = new Uint32Array(buffer, 8, first);
+        return {kind: 'tracts', lengths, points: new Float32Array(buffer, 8 + first * 4, second * 3)};
+    }
+
+    /** MRtrix .tck bytes for streamlines in millimetres, for NiiVue. */
+    function tckBytes(lengths, pointsMm) {
+        let header = `mrtrix tracks\ndatatype: Float32LE\ncount: ${lengths.length}\nfile: . `;
+        const pad = n => header + String(n) + '\nEND\n';
+        // The data starts at ``offset``, a multiple of 4 (a Float32Array's
+        // alignment) that the header line naming it fits in front of.
+        let offset = 0;
+        for (;;) {
+            const want = Math.ceil(pad(offset).length / 4) * 4;
+            if (want === offset) break;
+            offset = want;
+        }
+        const text = new TextEncoder().encode(pad(offset));
+        const floats = (pointsMm.length / 3 + lengths.length + 1) * 3;
+        const buffer = new ArrayBuffer(offset + floats * 4);
+        new Uint8Array(buffer).set(text);
+        const out = new Float32Array(buffer, offset);
+        let at = 0, p = 0;
+        for (const length of lengths) {
+            out.set(pointsMm.subarray(p * 3, (p + length) * 3), at);
+            at += length * 3; p += length;
+            out[at++] = NaN; out[at++] = NaN; out[at++] = NaN;
+        }
+        out[at++] = Infinity; out[at++] = Infinity; out[at++] = Infinity;
+        return buffer;
+    }
+
     /**
      * A NIfTI-1 file (uint16, little-endian) for ``data`` in i-fastest order,
      * with ``affine`` (canonical voxel -> RAS mm) as its sform: the 3D view's
@@ -1993,6 +2950,9 @@
     root.VolumeAnnotationRLE = {encode: rleEncode, decode: rleDecode, LabelSlices};
     root.VolumeAnnotationGrid = {sameGrid};
     root.VolumeAnnotationNifti = {niftiBytes};
+    root.VolumeAnnotationGeometry = {dimsOf, toVoxelOf, toScreenOf, obliqueBasis, obliquePlane,
+                                     invertAffine, applyAffine, multiplyAffine, checkMatrix,
+                                     parseOverlay, tckBytes};
     VolumeAnnotationManager.newShapeId = newShapeId;
 
     // Live collaborative sessions (collab.js): a teammate's saved answer is

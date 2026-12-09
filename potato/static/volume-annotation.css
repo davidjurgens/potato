@@ -181,3 +181,52 @@
 .vol-3d[data-state="failed"] .vol-3d-stage { display: none; }
 .vol-3d-status { min-height: 1.2em; font-size: var(--text-dense); color: var(--muted-foreground); }
 .vol-3d-status[data-kind="error"] { color: var(--destructive-text); }
+
+/* Frames of a 4D volume, linked zoom. */
+.vol-frame,
+.vol-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-dense);
+  color: var(--muted-foreground);
+}
+.vol-frame[hidden] { display: none; }
+.vol-frame-label { font-variant-numeric: tabular-nums; min-width: 4.5ch; }
+
+/* Surfaces and tracts: a swatch in the overlay's colour. */
+.vol-overlay-toggle .vol-label-dot { border-radius: 2px; }
+
+/* The oblique view's two tilts, under its plane slider. */
+.vol-tilts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  margin-top: var(--space-xs);
+  font-size: var(--text-dense);
+  color: var(--muted-foreground);
+}
+.vol-tilt { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.vol-tilt input { width: 7rem; }
+
+/* A comparison volume (an earlier scan), read-only, below the views. */
+.vol-compare { margin-top: var(--space-md); }
+.vol-compare[hidden] { display: none; }
+.vol-compare-name {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-dense);
+  font-weight: 600;
+  color: var(--foreground);
+}
+.vol-compare-note { font-weight: 400; color: var(--muted-foreground); }
+.vol-compare[data-state="error"] .vol-compare-views { display: none; }
+.vol-compare[data-state="error"] .vol-compare-note { color: var(--destructive-text); }
+
+.vol-3d-paint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+  font-size: var(--text-dense);
+  color: var(--muted-foreground);
+}

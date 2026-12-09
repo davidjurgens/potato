@@ -850,6 +850,8 @@ class AdjudicationManager:
         on_adjudication(decision)
         from potato.trace_ingestion.writeback import on_adjudication as writeback_on_adjudication
         writeback_on_adjudication(decision, self.config)
+        from potato.media.monai_loop import on_adjudication as monai_on_adjudication
+        monai_on_adjudication(decision)
         return True
 
     def _has_machine_raters(self, instance_id: str) -> bool:

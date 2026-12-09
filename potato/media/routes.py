@@ -18,7 +18,9 @@ package exists to replace.
 
 from __future__ import annotations
 
+import json
 import logging
+import math
 import os
 from pathlib import Path
 
@@ -679,6 +681,10 @@ def volume(filepath: str):
       fresh header, for the 3D engine (``engine: niivue``).
     - ``?axis=&index=&raw=1``: the same slice's values, unwindowed, as
       little-endian int16 or float32 (``X-Volume-Dtype: i2|f4``), row by row.
+    - ``?axis=oblique&center=i,j,k&tilt=a,b&offset=mm``: a plane at any
+      angle (geometry in volumes.py, "oblique slices"), as a PNG or, with
+      ``raw=1``, float32 values (NaN outside the volume).
+    - ``&frame=t`` on any of these: that frame of a 4D volume (default 0).
     """
     from flask import Response, jsonify, request, session
 
@@ -695,9 +701,14 @@ def volume(filepath: str):
         scheme = _volume_schema(request.args.get("schema", "")) or {}
         return jsonify(describe(vol, scheme.get("display_tags") or (),
                                 scheme.get("allow_identifying_tags") or ()))
+    vol, error = _volume_frame(vol, request.args)
+    if error:
+        return error
     axis = request.args.get("axis", "axial")
+    if axis == "oblique":
+        return _oblique(vol, request.args)
     if axis not in AXES:
-        return jsonify({"error": f"axis must be one of {', '.join(AXES)}"}), 400
+        return jsonify({"error": f"axis must be one of {', '.join(AXES)} or oblique"}), 400
     try:
         index = int(request.args.get("index", "0"))
     except ValueError:
@@ -731,6 +742,58 @@ def volume(filepath: str):
     except VolumeError as exc:
         return jsonify({"error": _public_error(exc)}), 400
     response = Response(png, mimetype="image/png")
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    return response
+
+
+def _volume_frame(vol, args):
+    """(frame ``?frame=`` of ``vol``, None) or (None, error response)."""
+    from flask import jsonify
+
+    from potato.media.volumes import VolumeError, frame_of
+    raw = args.get("frame")
+    if raw in (None, "", "0"):
+        return vol, None
+    try:
+        return frame_of(vol, int(raw)), None
+    except ValueError:
+        return None, (jsonify({"error": "frame must be an integer"}), 400)
+    except VolumeError as exc:
+        return None, (jsonify({"error": _public_error(exc)}), 400)
+
+
+def _numbers(text, count, name):
+    values = [float(v) for v in str(text or "").split(",") if v.strip() != ""]
+    if len(values) != count or not all(math.isfinite(v) for v in values):
+        raise ValueError(f"{name} must be {count} comma-separated numbers")
+    return values
+
+
+def _oblique(vol, args):
+    """An oblique plane (see ``volume``)."""
+    from flask import Response, jsonify
+
+    from potato.media.volumes import oblique_slice, render_plane_png, windows
+    try:
+        center = _numbers(args.get("center"), 3, "center")
+        tilt = _numbers(args.get("tilt", "0,0"), 2, "tilt")
+        offset = float(args.get("offset", 0) or 0)
+        if not math.isfinite(offset) or any(abs(t) > 360 for t in tilt):
+            raise ValueError("tilt and offset are out of range")
+    except ValueError as exc:
+        return jsonify({"error": _public_error(exc)}), 400
+    plane = oblique_slice(vol, center, tilt[0], tilt[1], offset)
+    if args.get("raw") in ("1", "true", "yes"):
+        response = Response(plane.astype("<f4").tobytes(), mimetype="application/octet-stream")
+        response.headers["X-Volume-Dtype"] = "f4"
+        response.headers["X-Oblique-Size"] = str(plane.shape[0])
+    else:
+        default = windows(vol)[0]
+        center_w = _float_arg(args, "wc")
+        width_w = _float_arg(args, "ww")
+        response = Response(render_plane_png(
+            plane, default["center"] if center_w is None else center_w,
+            default["width"] if width_w is None or width_w <= 0 else width_w), mimetype="image/png")
     response.headers["Cache-Control"] = "private, max-age=3600"
     return response
 
@@ -855,6 +918,158 @@ def volume_prefill():
     return jsonify({"masks": masks, "unmatched": unmatched})
 
 
+def _signed_in_volume():
+    """(volume at frame ``?frame=``, None) for ``?volume=``, or (None, error)."""
+    from flask import jsonify, request, session
+    if not session.get("username"):
+        return None, (jsonify({"error": "sign in first"}), 401)
+    vol, error = _open_volume(request.args.get("volume", ""))
+    if error:
+        return None, error
+    return _volume_frame(vol, request.args)
+
+
+def volume_threshold():
+    """
+    ``POST /media/volume-tools/threshold?volume=&frame=`` -- Otsu's threshold
+    in a box on one slice (see potato/media/volume_tools.py).
+
+    Body: ``{"axis": "axial", "index": k, "box": [c0, r0, c1, r1]}`` in the
+    view's columns and rows. Answers ``{"cells": rle, "low": a, "high": b,
+    "voxels": n}``: the region as an RLE over the view's rows x columns, in
+    the view's own order, and the value range it was cut from (values above
+    ``low`` and at most ``high``; null for an open end).
+    """
+    from flask import jsonify, request
+
+    from potato.media.volume_masks import rle_encode
+    from potato.media.volume_tools import ToolError, threshold_region
+    from potato.media.volumes import AXES, VolumeError, view_slice
+
+    vol, error = _signed_in_volume()
+    if error:
+        return error
+    body = request.get_json(silent=True) or {}
+    try:
+        axis = str(body.get("axis"))
+        if axis not in AXES:
+            raise ValueError(f"axis must be one of {', '.join(AXES)}")
+        plane = view_slice(vol, axis, int(body.get("index")))
+        box = [float(v) for v in body.get("box") or ()]
+        if len(box) != 4 or not all(math.isfinite(v) for v in box):
+            raise ValueError("box must be four numbers")
+        mask, low, high = threshold_region(plane, box)
+    except (ToolError, VolumeError) as exc:
+        return jsonify({"error": _public_error(exc)}), 422
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": f"bad request: {_public_error(exc)}"}), 400
+    return jsonify({"cells": rle_encode(mask), "low": low, "high": high,
+                    "voxels": int(mask.sum())})
+
+
+def volume_grow_cut():
+    """
+    ``POST /media/volume-tools/grow-cut?volume=&frame=`` -- grow a label from
+    its strokes (see potato/media/volume_tools.py).
+
+    Body: ``{"seeds": {"k": rle}, "blocked": {"k": rle}, "margin": n}``: the
+    label's axial slices, and the other labels' (background). Answers
+    ``{"grown": {"k": rle}, "region": ..., "passes": n, "converged": bool}``
+    with the label's voxels after growing, its strokes included.
+    """
+    from flask import jsonify, request
+
+    from potato.media.volume_masks import rle_decode, rle_encode
+    import numpy as np
+
+    from potato.media.volume_tools import ToolBusy, ToolError, grow_cut, grow_cut_slot
+
+    vol, error = _signed_in_volume()
+    if error:
+        return error
+    body = request.get_json(silent=True) or {}
+    ni, nj, nk = vol.shape
+    try:
+        def volume_of(slices):
+            out = np.zeros((ni, nj, nk), dtype=bool)
+            if not isinstance(slices, dict) or len(slices) > MAX_INTERPOLATE_SLICES:
+                raise ValueError("slices must be a mapping of at most "
+                                 f"{MAX_INTERPOLATE_SLICES} axial slices")
+            for k, counts in slices.items():
+                k = int(k)
+                if 0 <= k < nk:
+                    # rle_decode gives (rows=j, cols=i); the volume is [i, j, k].
+                    out[:, :, k] = rle_decode(counts, (nj, ni)).T
+            return out
+        seeds = volume_of(body.get("seeds") or {})
+        blocked = volume_of(body.get("blocked") or {})
+        margin = int(body.get("margin") or 16)
+        if not 1 <= margin <= 128:
+            raise ValueError("margin must be from 1 to 128 voxels")
+        from flask import session
+        with grow_cut_slot(str(session.get("username"))):
+            mask, info = grow_cut(vol.data, seeds, blocked, margin=margin)
+    except ToolBusy as exc:
+        return jsonify({"error": _public_error(exc)}), 409
+    except ToolError as exc:
+        return jsonify({"error": _public_error(exc)}), 422
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": f"bad request: {_public_error(exc)}"}), 400
+    grown = {str(k): rle_encode(mask[:, :, k].T) for k in range(nk) if mask[:, :, k].any()}
+    return jsonify({"grown": grown, **info})
+
+
+def volume_overlay():
+    """
+    ``GET /media/volume-tools/overlay?path=&volume=`` -- a surface or a
+    tractogram on the volume's grid, in the binary form described in
+    potato/media/volume_overlays.py. Display only.
+    """
+    from flask import Response, jsonify, request
+
+    from potato.media.volume_overlays import OverlayError, overlay_payload
+
+    vol, error = _signed_in_volume()
+    if error:
+        return error
+    _media_dir, path = _resolve_media_path(_config(), request.args.get("path", ""))
+    if path is None:
+        return jsonify({"error": "forbidden"}), 403
+    if not os.path.isfile(path):
+        return jsonify({"error": f"{Path(request.args.get('path', '')).name} not found"}), 404
+    try:
+        kind, payload, info = overlay_payload(path, vol, cache_key=request.args.get("volume"))
+    except OverlayError as exc:
+        return jsonify({"error": _public_error(exc)}), 415
+    response = Response(payload, mimetype="application/octet-stream")
+    response.headers["X-Overlay-Kind"] = kind
+    response.headers["X-Overlay-Info"] = json.dumps(info)
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    return response
+
+
+def volume_transform():
+    """
+    ``GET /media/volume-tools/transform?path=`` -- a registration transform
+    file as a 4 x 4 RAS matrix: ``{"matrix": [[...] x 4]}``.
+    """
+    from flask import jsonify, request, session
+
+    from potato.media.volume_overlays import OverlayError, describe_transform, read_transform
+
+    if not session.get("username"):
+        return jsonify({"error": "sign in first"}), 401
+    _media_dir, path = _resolve_media_path(_config(), request.args.get("path", ""))
+    if path is None:
+        return jsonify({"error": "forbidden"}), 403
+    if not os.path.isfile(path):
+        return jsonify({"error": "transform not found"}), 404
+    try:
+        return jsonify({"matrix": describe_transform(read_transform(path))})
+    except OverlayError as exc:
+        return jsonify({"error": _public_error(exc)}), 422
+
+
 def register_media_routes(app, config: dict) -> None:
     """
     Wire the proxy routes.
@@ -884,6 +1099,14 @@ def register_media_routes(app, config: dict) -> None:
                      volume_interpolate, methods=["POST"])
     app.add_url_rule("/media/volume-tools/prefill", "media_volume_prefill",
                      volume_prefill, methods=["GET"])
+    app.add_url_rule("/media/volume-tools/threshold", "media_volume_threshold",
+                     volume_threshold, methods=["POST"])
+    app.add_url_rule("/media/volume-tools/grow-cut", "media_volume_grow_cut",
+                     volume_grow_cut, methods=["POST"])
+    app.add_url_rule("/media/volume-tools/overlay", "media_volume_overlay",
+                     volume_overlay, methods=["GET"])
+    app.add_url_rule("/media/volume-tools/transform", "media_volume_transform",
+                     volume_transform, methods=["GET"])
     # Depth maps: colourised, described, raw, or unprojected. See depth_map.
     app.add_url_rule("/media/depth/<path:filepath>", "media_depth",
                      depth_map, methods=["GET"])
@@ -908,3 +1131,6 @@ def register_media_routes(app, config: dict) -> None:
     # Segmentation weights and the ONNX runtime, downloaded per install.
     app.add_url_rule("/models/<path:filepath>", "serve_model_file",
                      serve_model_file, methods=["GET"])
+    # The MONAI Label loop (monai_label.loop): its worker and admin endpoints.
+    from potato.media.monai_loop import register_monai_label_routes
+    register_monai_label_routes(app, config)

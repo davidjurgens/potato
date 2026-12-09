@@ -45,7 +45,78 @@ All notable changes to the Potato annotation platform are documented in this fil
   model. A `systemone` server on another host is priced at zero, and its
   prompts are still masked.
 
+### Changed
+
+- **The `potato deid` report always has an `ocr` entry**, `{"ran": false}`
+  without `--ocr`, so a reader can tell whether the pixels were read.
+
 ### Added
+
+- **volume_annotation: an oblique view.** `views: [..., oblique]` adds a
+  plane through the crosshair at any angle, set by two tilt sliders, and the
+  brush and eraser paint on it: each cell paints its nearest voxel, in the
+  same masks as the other views.
+- **volume_annotation: Threshold and Grow.** `threshold` (drag a box) keeps
+  the region at the box's centre after Otsu's split, splitting again while
+  the kept values are still two groups, so a box that takes in air or bone
+  ends with the structure. `grow_cut` grows the selected label from its
+  strokes in 3D (grow-cut); other labels and a margin around the strokes
+  (`grow_cut_margin`, 16 voxels) stop it. One Grow runs at a time per
+  annotator and two per server.
+- **volume_annotation: one label per voxel.** `exclusive_labels: true`: a
+  stroke takes voxels from other labels, and Threshold, Grow and Interpolate
+  fill only voxels no other label holds.
+- **volume_annotation: 4D volumes.** A 4D NIfTI or MGZ opens at its first
+  frame, or at the item's `frame_field`, and a Frame slider steps through
+  the rest; the masks apply to every frame, and points, rulers and boxes
+  record their frame. 4D files used to be refused.
+- **volume_annotation: surfaces and tracts.** `overlays` draws GIfTI and
+  FreeSurfer surfaces (where they cross each slice) and `.trk`/`.tck`
+  tractograms (points near each slice) over the views and in the 3D panel.
+  The server sends coordinates only, no file header.
+- **volume_annotation: a comparison volume.** `compare` shows another
+  volume of the item, such as a baseline scan, read-only below the views,
+  following the crosshair through the item's registration (a 4 x 4 matrix
+  or an ITK affine) or through scanner coordinates.
+- **volume_annotation: painting in the 3D panel.** With `engine: niivue`,
+  **Paint in these planes** paints and erases in NiiVue's three planes,
+  saved in the masks like any stroke and undone the same way.
+- **volume_annotation: linked zoom** (`link_zoom`, on by default): zooming
+  one view zooms the others about their crosshairs.
+- **MONAI Label loop** (`monai_label.loop`). Potato sends each volume item's
+  image to a MONAI Label server's datastore as NIfTI with a new header, never
+  the source file. Once an item's label is final it sends the label too:
+  enough answers (one as is, several by majority or STAPLE), or an
+  adjudicated decision, which takes precedence. It starts training after
+  every `train_after` labels. With `assignment_strategy: active_learning`,
+  the server's active-learning strategy can choose each annotator's next
+  item, among the items that annotator could be given anyway. Uploads run in
+  a background thread with timeouts and retries; saving an answer never
+  waits on MONAI Label. Status, errors and MONAI's training status are at
+  `GET /admin/api/monai_label`.
+- `potato monai-label push-images|push-labels|train|status <config>` does
+  the same from the command line, with the server running or stopped.
+- The config loader now checks `monai_label.servers` (an http or https
+  `url`) and `monai_label.loop`, and names each problem.
+- **`potato deid --ocr` reads text in DICOM pixels.** Every image goes
+  through Presidio's image analyzer (Tesseract OCR, then Presidio's PII
+  recognizers), and an image in which it finds a name, date or other
+  identifier is not written. The report lists it under
+  `refused_text_in_pixels` with entity types, scores and boxes, but not the
+  text. Frames are converted to 8 bits through the rescale and the file's
+  window, with the full value range read as a second image. An image whose
+  pixels cannot be read is not written either (`refused_ocr_failed`).
+  `check_pixels` is still listed, since OCR misses text. Needs the new
+  `deid-ocr` extra (`pip install 'potato-annotation[deid-ocr]'`, MIT) and the
+  Tesseract binary; without them `--ocr` stops before writing anything.
+- **`potato deid --deface "pydeface {in} --outfile {out}"`** runs a defacing
+  tool on each NIfTI/MGZ file, on a header-scrubbed copy and never on the
+  source, without a shell and with a timeout (`--deface-timeout`, 900 s by
+  default). `--deface-match REGEX` limits it to some paths. A file whose
+  command fails, times out or writes no readable image is not written
+  (`refused_deface_failed`, with the exit code and the end of stderr). DICOM
+  MR and CT series, which it cannot deface, are listed under
+  `dicom_not_defaced` with their modality.
 
 - **Label maps for `volume_annotation`.** `prefill_labelmap_field` starts an
   item from an integer label map (FreeSurfer, TotalSegmentator, nnU-Net
@@ -270,6 +341,18 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Two studies with the same `annotation_task_name` served each other's
+  pages.** This hit a pilot run next to the main study, two conditions run side
+  by side, and test fixtures booted in parallel workers. Every server started
+  from one install writes its baked annotation and phase pages into one
+  directory, and the file names came from the task name alone, so the last
+  server to start overwrote the other's files. The other server then showed
+  the wrong questions and layout, and nothing in the log said so. The names now
+  carry a short hash of the study's task directory and config file path
+  (`Review-sentiment-3442f82129-base_template_v2.html`), which stays the same
+  across restarts. Files written under the old names are left in place:
+  nothing reads them after the upgrade, and a server started before it may
+  still be rendering from one.
 - **Volume masks no longer fill the browser's memory with many labels.** The
   viewer kept a full plane per label per slice, and every undo step copied all
   of them: about 243 MB for a synthetic 110-label 256³ volume, times up to 30

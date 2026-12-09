@@ -1005,6 +1005,37 @@ def unregister_assignment_exclusion(provider) -> None:
         _assignment_exclusion_providers.remove(provider)
 
 
+# Under ``assignment_strategy: active_learning``, items an outside model would
+# like a user to see next (MONAI Label's active-learning strategy). Each
+# provider maps a username to item ids, best first. They are asked before the
+# assignment lock is taken, since a provider may ask a server; the strategy
+# serves a preferred item first only when it is one the user may be given.
+_assignment_preference_providers: List = []
+
+
+def register_assignment_preference(provider) -> None:
+    """Add ``provider(username) -> list of item ids`` (idempotent)."""
+    if provider not in _assignment_preference_providers:
+        _assignment_preference_providers.append(provider)
+
+
+def unregister_assignment_preference(provider) -> None:
+    if provider in _assignment_preference_providers:
+        _assignment_preference_providers.remove(provider)
+
+
+def preferred_items_for(username) -> List[str]:
+    """Every provider's preferred items for ``username``, in order; [] on any error."""
+    preferred: List[str] = []
+    for provider in list(_assignment_preference_providers):
+        try:
+            preferred += [str(i) for i in (provider(str(username)) or ()) if i is not None]
+        except Exception as exc:  # noqa: BLE001 - the normal order still works
+            logging.getLogger(__name__).warning(
+                "Assignment preference provider %r failed: %s", provider, exc)
+    return preferred
+
+
 def excluded_items_for(username) -> Set[str]:
     """Union of every provider's exclusions for ``username``."""
     if not username or not _assignment_exclusion_providers:
@@ -2310,6 +2341,14 @@ class ItemStateManager:
             if getattr(self, '_exclusion_cache', None) is None:
                 self._exclusion_cache = {}
             self._exclusion_cache[username] = excluded_items_for(username)
+        # Outside the lock: a preference provider may wait on a server.
+        if (_assignment_preference_providers and username
+                and self.assignment_strategy == AssignmentStrategy.ACTIVE_LEARNING
+                and not self._assignment_paused
+                and user_state.has_remaining_assignments()):
+            if getattr(self, '_preference_cache', None) is None:
+                self._preference_cache = {}
+            self._preference_cache[username] = preferred_items_for(username)
         try:
             # One assignment at a time. Two requests for the same user (two
             # tabs, a double click) could both pass the cap check in
@@ -2322,6 +2361,9 @@ class ItemStateManager:
             cache = getattr(self, '_exclusion_cache', None)
             if cache is not None:
                 cache.pop(username, None)
+            preferences = getattr(self, '_preference_cache', None)
+            if preferences is not None:
+                preferences.pop(username, None)
 
         new_assignments = (set(user_state.get_assigned_instance_ids())
                            - existing_assignments)
@@ -2575,6 +2617,14 @@ class ItemStateManager:
                     unlabeled_items.append(iid)
             if not unlabeled_items:
                 return 0
+            # An outside model's pick (MONAI Label) goes first, but only
+            # from the items this pass found the user may be given.
+            preferred = (getattr(self, '_preference_cache', None) or {}).get(
+                getattr(user_state, 'user_id', None)) or []
+            if preferred:
+                available = set(unlabeled_items)
+                first = [iid for iid in dict.fromkeys(preferred) if iid in available]
+                unlabeled_items = first + [iid for iid in unlabeled_items if iid not in first]
             to_assign = unlabeled_items[:instances_to_assign]
             self.logger.debug(f"Active learning: assigning items {to_assign} to user {getattr(user_state, 'user_id', None)}")
             for item_id in to_assign:

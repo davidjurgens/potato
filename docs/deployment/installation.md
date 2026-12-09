@@ -79,6 +79,7 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `transcribe` | Local speech-to-text and speaker diarization |
 | `wsi` | Whole-slide images (SVS, NDPI, MRXS, pyramidal TIFF) |
 | `volumes` | DICOM series and NIfTI volumes |
+| `deid-ocr` | `potato deid --ocr`, which reads text in DICOM pixels with Presidio. Needs the Tesseract binary |
 | `microscopy` | OME-Zarr and OME-TIFF |
 | `chemistry` | RDKit, for grading chemical structures and InChI in the export |
 | `astro` | FITS images |

@@ -2571,11 +2571,10 @@ def load_phase_data(config: dict) -> None:
                         html_template = html_template.replace("{{ PROJECT_BASE_CSS }}", project_css)
 
                         from potato.server_utils.generated_templates import (
-                            resolve_generated_templates_dir, site_name_prefix)
-                        site_name = (
-                            site_name_prefix(config["annotation_task_name"], "_")
-                            + "-" + "%s.html" % phase_name
-                        )
+                            generated_template_name,
+                            resolve_generated_templates_dir)
+                        site_name = generated_template_name(
+                            config, "%s.html" % phase_name, "_")
                         generated_dir = resolve_generated_templates_dir(
                             config["site_dir"])
                         output_html_fname = os.path.join(generated_dir, site_name)
@@ -7553,6 +7552,12 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'dicomweb':
         from potato.media.dicomweb import main as dicomweb_main
         sys.exit(dicomweb_main(sys.argv[2:]))
+
+    # ``monai-label`` sends images and finished labels to the MONAI Label
+    # server in a config's monai_label.loop, starts training, shows status.
+    if len(sys.argv) > 1 and sys.argv[1] == 'monai-label':
+        from potato.media.monai_loop import main as monai_label_main
+        sys.exit(monai_label_main(sys.argv[2:]))
 
     # ``deploy`` puts a task on a host and takes it down again. It has its own
     # subcommands and flag set, so it does not fit the mode + config_file

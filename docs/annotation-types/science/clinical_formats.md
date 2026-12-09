@@ -18,8 +18,10 @@ tag says YES, but that check trusts the tag: scanned film, secondary captures
 and some ultrasound carry the patient's name in the pixels with the tag absent
 or wrong, and such an image passes. Removing identifying text from pixels is
 the data owner's job before the files reach Potato. `potato deid` makes a de-identified copy of DICOM and
-NIfTI files; see [Medical Imaging Data](../../deployment/medical_data.md) for
-what it does and does not cover.
+NIfTI files. With `--ocr` it reads the pixels with Presidio and Tesseract and
+does not write an image that shows identifying text, and with `--deface` it
+runs a defacing tool such as pydeface on NIfTI files. See [Medical Imaging
+Data](../../deployment/medical_data.md) for what it does and does not cover.
 
 Potato does not embed OHIF or Cornerstone3D. Both are full viewer
 applications rather than components that fit inside an annotation page, so

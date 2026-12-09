@@ -373,8 +373,14 @@ KNOWN_CONFIG_KEYS = {
     "serve_raw_medical_files": None,
     # Series fetched from DICOMweb servers (potato/media/dicomweb.py).
     "dicomweb": {"servers", "cache_dir"},
-    # MONAI Label servers a volume scheme's prefill_model runs on.
-    "monai_label": {"servers"},
+    # MONAI Label servers a volume scheme's prefill_model runs on, and the
+    # loop that sends them images and labels (potato/media/monai_loop.py).
+    "monai_label": {
+        "servers": None,
+        "loop": {"server", "model", "schema", "trigger", "min_annotators", "consensus",
+                 "train_after", "train_params", "strategy", "strategy_params",
+                 "strategy_timeout", "timeout", "push_images_on_start"},
+    },
 
     # === External integrations ===
     # Crowd-provider selection + per-provider sub-blocks (validated by the
@@ -3413,6 +3419,10 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     validate_event_template_config(config_data)
     validate_corpus_map_config(config_data)
 
+    # monai_label.servers and monai_label.loop (potato/media/monai_loop.py)
+    from potato.media.monai_loop import validate_config as validate_monai_label_config
+    validate_monai_label_config(config_data, ConfigValidationError)
+
     # Validate the consensus export's parameters (potato/aggregation/config.py)
     from potato.aggregation.config import validate_consensus_aggregation_config
     validate_consensus_aggregation_config(config_data, ConfigValidationError)
@@ -5110,9 +5120,15 @@ def _validate_volume_annotation(scheme: Dict[str, Any], path: str) -> None:
         presets = vol._window_presets(scheme.get("window_presets"))
         vol._sequences(scheme.get("sequences"), scheme.get("source_field", "volume"))
         vol._engine(scheme.get("engine"))
+        vol._overlays(scheme.get("overlays"))
+        vol._compare(scheme.get("compare"))
+        vol._grow_margin(scheme.get("grow_cut_margin"))
+        vol._field(scheme.get("frame_field"), "frame_field")
+        vol._flag(scheme, "link_zoom", True)
+        vol._flag(scheme, "exclusive_labels", False)
     except ValueError as e:
         raise ConfigValidationError(f"{path}: {e}")
-    for key, valid in (("tools", vol.VALID_TOOLS), ("views", vol.VIEWS)):
+    for key, valid in (("tools", vol.VALID_TOOLS), ("views", vol.VALID_VIEWS)):
         value = scheme.get(key)
         if value is None:
             continue

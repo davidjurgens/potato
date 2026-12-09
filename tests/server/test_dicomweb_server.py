@@ -165,6 +165,23 @@ def test_another_items_series_and_an_unnamed_series_are_refused(server):
     assert Stub.log == []                                       # nothing was fetched
 
 
+@pytest.mark.parametrize("method, route", [("post", "threshold"), ("post", "grow-cut"),
+                                           ("get", "overlay")])
+def test_the_volume_tools_refuse_a_series_that_is_not_yours(server, method, route):
+    # Found 2026-12-08 (potato-skill review): the gate's DICOMweb check read
+    # ?volume= only for the prefill route, so Threshold, Grow and the overlay
+    # route had the server fetch any series and answer with its anatomy.
+    s, item = _participant(server, f"dw_tool_{route}")
+    other = SERIES_B if item == "a" else SERIES_A
+    for series in (other, UNNAMED):
+        Stub.log.clear()
+        r = getattr(s, method)(f"{server.base_url}/media/volume-tools/{route}", params={
+            "volume": f"dicomweb://pacs/studies/{STUDY}/series/{series}", "path": "x.gii"},
+            json={"axis": "axial", "index": 1, "box": [0, 0, 9, 9], "seeds": {}}, timeout=30)
+        assert r.status_code == 403, r.text
+        assert Stub.log == []                                   # nothing was fetched
+
+
 def test_refs_name_servers_and_uids_only():
     for bad in ("dicomweb://pacs/studies/1.2/series/x;rm", "dicomweb://evil.example.org:80/"
                 "studies/1/series/2", "dicomweb://pacs/studies/1", "dicomweb://pa/cs/studies/1/series/2"):

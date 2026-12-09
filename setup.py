@@ -98,6 +98,12 @@ _SAML_DEPS = ["python3-saml>=1.16"]
 # DICOM series and NIfTI volumes (volume_annotation): reading, NIfTI label
 # export, and DICOM SEG export.
 _VOLUME_DEPS = ["pydicom>=2.4", "nibabel>=5.0", "highdicom>=0.22"]
+# `potato deid --ocr`: Presidio's image analyzer (MIT) reads text in DICOM
+# pixels with Tesseract, which is a system binary (brew install tesseract /
+# apt-get install tesseract-ocr), and loads a spaCy model on first use. It
+# pulls in OpenCV, python-gdcm and matplotlib, so it stays out of `all`.
+# 0.0.55 is the first release that declares Python 3.9 support.
+_DEID_OCR_DEPS = _VOLUME_DEPS + ["presidio-image-redactor>=0.0.55"]
 # Chemistry: RDKit (BSD-3-Clause) grades chemical_structure answer keys,
 # fills InChI/InChIKey into the export, and featurizes molecules for the
 # rdkit-property trainer. The browser side needs none of it.
@@ -273,6 +279,7 @@ setup(
         "wsi": _WSI_DEPS,
         "saml": _SAML_DEPS,
         "volumes": _VOLUME_DEPS,
+        "deid-ocr": _DEID_OCR_DEPS,
         "chemistry": _CHEMISTRY_DEPS,
         "astro": _ASTRO_DEPS,
         "microscopy": _MICROSCOPY_DEPS,

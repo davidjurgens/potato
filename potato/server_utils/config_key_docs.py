@@ -274,15 +274,92 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     ),
     "monai_label": _D(
         "MONAI Label servers a volume_annotation scheme's prefill_model can "
-        "start items from. Run them on a trusted network: MONAI Label has no "
+        "start items from, and the loop that sends them the study's images and "
+        "finished labels, starts training, and lets the model pick the next "
+        "item. Run them on a trusted network: MONAI Label has no "
         "authentication of its own beyond an optional token",
         type="object", category=MEDIA,
     ),
     "monai_label.servers": _D(
-        "Servers by name, each with url and token_env (an environment variable "
-        "holding a bearer token, optional)",
+        "Servers by name, each with url (http or https) and token_env (an "
+        "environment variable holding a bearer token, optional)",
         type="object", category=MEDIA,
         example={"local": {"url": "http://127.0.0.1:8000"}},
+    ),
+    "monai_label.loop": _D(
+        "Send each volume item's image (a fresh NIfTI header, never the source "
+        "file) and its final label to a MONAI Label server, train its model "
+        "every train_after labels, and, with strategy, let its active-learning "
+        "strategy choose the next item. Network work runs in a background "
+        "thread; GET /admin/api/monai_label shows what was sent and what "
+        "failed. CLI: potato monai-label push-images|push-labels|train|status",
+        type="object", category=MEDIA,
+        example={"server": "local", "model": "segmentation_spleen",
+                 "train_after": 10, "strategy": "random"},
+    ),
+    "monai_label.loop.server": _D(
+        "The server, named under monai_label.servers",
+        type="string", category=MEDIA, required=True,
+    ),
+    "monai_label.loop.model": _D(
+        "The MONAI Label model whose label values the labels use and which "
+        "training runs",
+        type="string", category=MEDIA, required=True,
+    ),
+    "monai_label.loop.schema": _D(
+        "The volume_annotation scheme whose answers are sent. Needed only when "
+        "the config has more than one",
+        type="string", category=MEDIA,
+    ),
+    "monai_label.loop.trigger": _D(
+        "When a label is final: fully_annotated (min_annotators people have "
+        "answered; one answer is sent as is, several as their majority) or "
+        "adjudicated (an adjudicator decided it). An adjudicated decision is "
+        "always preferred, and an item waiting for adjudication is held",
+        type="string", default="fully_annotated", category=MEDIA,
+    ),
+    "monai_label.loop.min_annotators": _D(
+        "Answers an item needs before its label is sent. Default: "
+        "num_annotators_per_item, or 1 when that is unlimited",
+        type="integer", category=MEDIA, minimum=1,
+    ),
+    "monai_label.loop.consensus": _D(
+        "How several answers become one label: majority (per voxel) or staple "
+        "(needs three answers; fewer fall back to majority)",
+        type="string", default="majority", category=MEDIA,
+    ),
+    "monai_label.loop.train_after": _D(
+        "Start training after this many labels are sent (new or changed). "
+        "0 leaves training to potato monai-label train and the admin endpoint",
+        type="integer", default=0, category=MEDIA, minimum=0,
+    ),
+    "monai_label.loop.train_params": _D(
+        "Request body for POST /train/<model> (max_epochs, ...)",
+        type="object", category=MEDIA,
+    ),
+    "monai_label.loop.strategy": _D(
+        "A MONAI Label active-learning strategy (random, first, epistemic, ...) "
+        "that picks each annotator's next item. Needs assignment_strategy: "
+        "active_learning; on any error the normal order is used",
+        type="string", category=MEDIA,
+    ),
+    "monai_label.loop.strategy_params": _D(
+        "Request body for POST /activelearning/<strategy>",
+        type="object", category=MEDIA,
+    ),
+    "monai_label.loop.strategy_timeout": _D(
+        "Seconds to wait for the strategy's answer before using the normal order",
+        type="number", default=2.0, category=MEDIA, maximum=30,
+    ),
+    "monai_label.loop.timeout": _D(
+        "Seconds to wait for an image or label upload",
+        type="number", default=120.0, category=MEDIA, maximum=3600,
+    ),
+    "monai_label.loop.push_images_on_start": _D(
+        "Queue every item's image for upload when the server starts. Off by "
+        "default; potato monai-label push-images does it by hand, and an "
+        "item's image is always sent before its first label",
+        type="boolean", default=False, category=MEDIA,
     ),
     "serve_raw_medical_files": _D(
         "Let /media/ hand out DICOM and NIfTI files as-is. Off by default: "

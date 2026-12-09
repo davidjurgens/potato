@@ -55,8 +55,14 @@ NIfTI, an RTSTRUCT, and an MGZ label map with a BIDS `dseg.tsv`:
 | `label_lut` | none | A FreeSurfer colour LUT or a BIDS `dseg.tsv`, relative to `task_dir`, that supplies label names, colours and values |
 | `label_lut_values` | all rows | The table's values to make labels of, such as `[17, 53]` for the two hippocampi |
 | `source_field` | `volume` | Item field holding the volume path |
-| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton`, `point` and `ruler` (`navigate` is always added; the last three only when listed) |
-| `views` | all three | Any of `axial`, `coronal`, `sagittal` |
+| `tools` | `navigate`, `brush`, `eraser`, `box`, `polygon` | Any of those and `skeleton`, `point`, `ruler`, `threshold` and `grow_cut` (`navigate` is always added; the last five only when listed) |
+| `views` | `axial`, `coronal`, `sagittal` | Any of those and `oblique`, a plane at any angle (see [The oblique view](#the-oblique-view)) |
+| `exclusive_labels` | `false` | `true`: a voxel holds at most one label (see [One label per voxel](#one-label-per-voxel)) |
+| `link_zoom` | `true` | Zooming one view zooms the others about their crosshairs. The viewer has a **Link zoom** box to turn it off and on |
+| `grow_cut_margin` | `16` | How far, in voxels, **Grow** looks past the selected label's strokes (1 to 128) |
+| `frame_field` | none | Item field holding the frame a 4D volume opens at, counting from 0 (see [4D volumes](#4d-volumes)) |
+| `overlays` | none | Surfaces and tractograms to draw over the views, `[{name, field, color}]` (see [Surfaces and tracts](#surfaces-and-tracts)) |
+| `compare` | none | `{field, name, transform_field}`: another volume of the item, such as an earlier scan, shown below the views (see [Comparing with an earlier scan](#comparing-with-an-earlier-scan)) |
 | `default_window` | first preset | Name of the window preset to start in: one of `window_presets`, a built-in CT preset (Soft tissue, Lung, Bone, Brain), `Auto`, or a percentile preset (`Narrow (5-95%)`, `Wide (0.5-99.5%)`) |
 | `window_presets` | none | Extra presets, `{name, center, width}`, listed first. A NIfTI file has no modality header, so fixed CT presets for NIfTI data come from here |
 | `brush_size` | `2` | Starting brush radius, in voxels of the finest axis; a positive number |
@@ -159,6 +165,25 @@ images, as DICOM requires; a NIfTI export carries none.
   deletes one, and they export to `__shapes.json`.
 - **Skeleton** (<kbd>k</kbd>): trace a branching structure. See
   [Tracing skeletons](#tracing-skeletons).
+- **Threshold** (<kbd>o</kbd>), when listed in `tools`: drag a box around a
+  structure on an axial, coronal or sagittal slice. Otsu's method splits the
+  values in the box into two groups and keeps the group the box's centre is
+  in, then splits that group again while it still holds two clearly
+  different groups of values. A box around a lesion that also takes in air
+  or bone ends with the lesion's values. Of those voxels, the connected
+  region holding the centre is added to the selected label on that slice,
+  and the status line gives the value range used. Draw the box with the
+  structure at its centre.
+- **Grow** (<kbd>g</kbd>), when `grow_cut` is listed in `tools`: grows the
+  selected label from its strokes into the voxels around them, in 3D, by
+  grow-cut. A few strokes inside a structure, or one Threshold slice, are
+  enough. Other labels' voxels stop it, and so does a box `grow_cut_margin`
+  voxels larger than the strokes on every side, so paint where the structure
+  ends if it runs on into tissue of the same brightness. The status line
+  says how many voxels were added; Undo removes them. A run stops after 200
+  passes and says so; press Grow again to continue it. Each annotator can
+  run one Grow at a time, and the server runs two at once.
+- **Link zoom**: on by default; see `link_zoom`.
 - **Labels**: click one, or press its `key_value`. The ◉ button beside a
   label hides or shows it; painting a hidden label shows it again.
 - **Opacity** and **Outlines only** change how the masks are drawn, not what
@@ -190,6 +215,105 @@ the views are anatomical whatever order the scanner wrote the slices in. For
 an oblique acquisition the three views are the planes of the nearest
 orthogonal grid, not true axial, coronal and sagittal planes.
 
+## The oblique view
+
+With `oblique` in `views`, a fourth view shows a plane through the
+crosshair at any angle: the two **Tilt** sliders under it turn the plane
+front to back and left to right, up to 90 degrees each way. Its slider, the
+arrow keys and the scroll wheel move the plane along its own direction, and
+the label above the view gives the tilts and that offset in millimetres. At
+zero tilt it is the axial view, and a 90 degree front-back tilt gives the
+coronal view.
+
+The brush and the eraser paint on it: each cell of the plane paints the
+voxel nearest to it, so a stroke on the oblique view is saved in the same
+masks as any other stroke and shows in the other views. The other tools work
+on the axial, coronal and sagittal views. In Navigate mode a click moves the
+crosshair to the voxel clicked, and the plane then passes through it.
+
+The server draws the plane, interpolating the volume's values between
+voxels. Its cells are as large as the volume's smallest voxel side, and a
+plane is at most 768 cells across.
+
+## One label per voxel
+
+By default labels may overlap: a voxel can be in Lesion and in Organ. With
+`exclusive_labels: true` a voxel holds at most one label. A stroke (brush,
+polygon, painting in the 3D panel) takes the voxels it covers from any
+other label. Tools that compute a region (Threshold, Grow, Interpolate) fill
+only voxels no other label holds, so they do not undo someone's painting.
+Starting masks from an RTSTRUCT are loaded as they are, overlaps included.
+
+## 4D volumes
+
+A 4D NIfTI or MGZ (fMRI, dynamic contrast, cardiac cine) opens at its first
+frame, or at the frame the item's `frame_field` names, and a **Frame**
+slider steps through the others. The masks are on the volume's grid and
+apply to every frame. A point, ruler or box records the frame it was drawn
+on (`frame`). For a mask per frame, such as end-diastole and
+end-systole, make one item per frame and set `frame_field`. The 3D panel
+shows the same frame as the slice views. A 4D label map is refused as a
+starting point; save the frame wanted as its own file. 4D DICOM series are
+not read.
+
+## Surfaces and tracts
+
+`overlays` draws files an item names over the views, for looking only:
+
+```yaml
+overlays:
+  - {name: Pial, field: pial_surface, color: "#facc15"}
+  - {name: Corticospinal tract, field: tracts}
+```
+
+- **Surfaces**: GIfTI (`.surf.gii`) and FreeSurfer surfaces (`lh.pial`,
+  `rh.white`, ...). Each slice view draws the line where the surface crosses
+  its plane.
+- **Tracts**: TrackVis `.trk` and MRtrix `.tck`. Each slice view draws the
+  points within half a slice of its plane. A tractogram over 1.5 million
+  points is thinned by keeping every n-th streamline. Files over 256 MB
+  are refused, since a tractogram is read whole before it is thinned.
+
+The 3D panel shows both in 3D. A checkbox for each overlay, beside
+**Outlines only**, hides or shows it. The server reads the file and sends only its coordinates, on
+the volume's grid: no header text reaches the browser (a FreeSurfer surface
+records who made it and when).
+
+Coordinates are taken as scanner millimetres, which is what tract files
+hold and what GIfTI surfaces from fMRIPrep and Connectome Workbench hold. FreeSurfer's own surface files hold coordinates relative to
+the volume's centre instead; the `cras` line FreeSurfer 6 and later write
+moves them, and a surface without one is refused (convert it with
+`mris_convert --to-scanner`).
+
+## Comparing with an earlier scan
+
+`compare` shows another volume of the item read-only below the views, such
+as the baseline scan beside a follow-up:
+
+```yaml
+compare: {name: Baseline, field: baseline_scan, transform_field: registration}
+```
+
+Its three views follow the crosshair: the crosshair's voxel goes to scanner
+millimetres, through the item's registration when `transform_field` gives
+one, and into the other volume's voxels. A click on it moves the crosshair
+back the same way, and scrolling it steps its slice. Nothing is resampled,
+so each scan is shown on its own grid. Without a registration the two scans
+are matched by scanner coordinates, which only lines them up when the
+patient lay in the same place.
+
+The registration maps a point of the labelled volume to the same point of
+the comparison, in millimetres. That is the direction ITK and ANTs write
+for a registration whose fixed image is the labelled volume and whose
+moving image is the comparison. It can be:
+
+- a 4 x 4 matrix in the item, in RAS millimetres;
+- a text file of four rows of four numbers, in RAS millimetres;
+- an ITK text transform (`#Insight Transform File`) holding one affine; it
+  is in LPS millimetres and is converted. Save a rigid transform as an
+  `AffineTransform` first (`ConvertTransformFile` or `antsApplyTransforms`
+  can).
+
 ## The 3D view
 
 `engine: niivue` adds a panel under the slice views that shows the volume and
@@ -198,8 +322,16 @@ the masks in 3D (volume rendering, or three planes you can turn), drawn by
 pages that use it). Drag to rotate. The masks update a moment after each
 edit, in their label colours, at the overlay opacity, without hidden labels.
 
-The panel is for looking: painting stays in the slice views, which own the
-saved masks. The volume is sent to the browser whole (as NIfTI with a fresh
+**Paint in these planes** turns the panel into three planes you can paint
+in with NiiVue's pen: the brush paints the selected label and the eraser
+erases, at the brush size. After each stroke the voxels it changed are set
+in the masks, as a stroke on a slice view would set them, and Undo takes it
+back. The panel shows one label per voxel (with overlapping labels, the one
+later in the list), and only the first 255 labels can be painted there.
+NiiVue cannot paint on a tilted plane; use [the oblique view](#the-oblique-view)
+for that. Untick the box to go back to the 3D rendering.
+
+The volume is sent to the browser whole (as NIfTI with a fresh
 header, so no file or DICOM header text goes with it), up to 64 million
 voxels; a larger one gets a message in the panel and the slice views work as
 usual. The panel needs WebGL 2; without it, or if its script cannot load, it
@@ -288,8 +420,8 @@ views counts the nodes and trees.
   in the series); a gantry tilt over 0.5°, which `dcm2niix` resamples away;
   and `BurnedInAnnotation` YES. A DICOM SEG exported from a multi-frame
   source refers to that file's frames in the file's own order.
-- **NIfTI**: `.nii` and `.nii.gz`, 3D (a 4D file with one volume is read as
-  3D).
+- **NIfTI**: `.nii` and `.nii.gz`, 3D or 4D (see [4D volumes](#4d-volumes);
+  a 4D file with one volume is read as 3D).
 - **MGZ / MGH**: FreeSurfer's formats (`T1.mgz`, `aseg.mgz`). Only the voxels
   and the affine are read.
 - **Label maps** (`prefill_labelmap_field`): an integer volume (NIfTI or MGZ)
@@ -379,6 +511,162 @@ The model runs once per item, and as with any starting point, pressing Next
 without editing saves it as the annotator's answer. MONAI Label has no
 authentication of its own beyond an optional token: name only servers on a
 trusted network.
+
+### Training the model as you annotate (MONAI Label)
+
+`monai_label.loop` connects a study to a MONAI Label server. Potato puts the
+study's volumes in the server's datastore, sends each item's label once it is
+final, starts training every few labels, and can let the server's
+active-learning strategy choose which item an annotator gets next.
+
+```yaml
+monai_label:
+  servers:
+    local: {url: "http://127.0.0.1:8000", token_env: MONAI_LABEL_TOKEN}
+  loop:
+    server: local
+    model: segmentation_spleen
+    train_after: 10          # train after every 10 labels sent
+    train_params: {max_epochs: 50}
+    strategy: random         # MONAI picks the next item
+
+assignment_strategy: active_learning   # needed for strategy
+
+annotation_schemes:
+  - annotation_type: volume_annotation
+    name: spleen
+    labels: [Spleen]
+    prefill_model: {server: local, model: segmentation_spleen}
+```
+
+**Images.** Each item's volume goes to the datastore under the item's id
+(`PUT /datastore/image?image=<id>`). Potato sends the volume the way the 3D
+view gets it: NIfTI in canonical orientation with a new header holding only
+the voxels and the affine. The file the item names is never sent, so DICOM
+tags and NIfTI description fields stay on the Potato server. An item's image
+is sent before its first label. The item id is sent too, as the image's
+id, so items whose ids hold an accession number or a patient ID put that
+number on the MONAI Label server: give such items other ids. To send every image up front, run
+`potato monai-label push-images config.yaml` or set
+`push_images_on_start: true`. MONAI's local datastore names files after the
+image id, so item ids may hold only letters, digits, `.`, `_` and `-`, and
+must not start with `.`. Items with other ids are skipped, and the admin
+status lists them.
+
+**Labels.** With `trigger: fully_annotated` (the default) an item's label is
+sent once `min_annotators` people have answered it. `min_annotators` defaults
+to `num_annotators_per_item`, or 1 when that is unlimited. One answer is sent
+as it is. Several answers are combined voxel by voxel, by majority vote, or
+with `consensus: staple` by STAPLE (which needs three answers and falls back
+to majority with fewer). When an adjudicator has decided an item, the
+decision is sent instead and replaces anything sent before. An item waiting
+in the adjudication queue is held until it is decided. With
+`trigger: adjudicated` only adjudicated decisions are sent; this needs
+`adjudication.enabled: true`.
+
+The label is one label map on the same grid as the uploaded image. Each
+label takes the model's value for the label of the same name (from the
+server's `/info/`), or its own `value` when the model has no such name, as
+with `prefill_model`. It goes to `PUT /datastore/label?image=<id>&tag=final`
+with the method (`single`, `majority`, `staple`, `adjudicated`) and the
+number of annotators, but no annotator names. If an answer changes after its
+label was sent, the new label replaces it. A label identical to the last one
+sent is not sent again.
+
+**Training.** After every `train_after` labels sent (new or changed), Potato
+calls `POST /train/<model>` with `train_params` as the body. If a training
+task is already running, the count is kept and training starts after the
+next label. `train_after: 0` (the default) leaves training to you:
+`potato monai-label train config.yaml`, or
+`POST /admin/api/monai_label/train` with the admin key.
+
+**Choosing the next item.** With `strategy` set and
+`assignment_strategy: active_learning`, each time an annotator is given new
+work Potato asks `POST /activelearning/<strategy>` (`random`, `first`, or any
+strategy the MONAI app defines) for an item. The item comes first in the
+annotator's queue only if it is one they could be given anyway: in the
+study, not finished, not already theirs, and under its annotator cap.
+Otherwise the usual order applies, and the same happens when the server is
+slow (`strategy_timeout`, 2 seconds by default) or answers with an error.
+After an error Potato does not ask again for a minute. MONAI's strategies
+pick among images in its datastore that have no final label, so push the
+images first.
+
+**Background work.** Saving an answer only adds a row to a queue in
+`<task_dir>/.potato/monai_label.sqlite`. A background thread does the
+uploads, with a timeout on every call (`timeout`, 120 seconds by default for
+uploads). A failed upload is retried with growing delays (up to six tries),
+except a client error such as HTTP 400, which fails at once. An
+annotator's save never waits on MONAI Label, and its errors are not shown
+to annotators.
+
+**Status.** `GET /admin/api/monai_label` (admin key or an admin session)
+lists how many images and labels were sent, are pending, waiting or failed,
+the latest errors, which items wait and why ("1 of 2 annotators", "waiting
+for adjudication"), the labels counted toward the next training run, the
+last training start, MONAI's own training status (`GET /train/`), and the
+active-learning counts. Add `?remote=0` to skip the call to MONAI.
+`POST /admin/api/monai_label/push_images` and `/push_labels` queue every
+item, with `{"force": true}` to send images again.
+
+**From the command line.** `potato monai-label` works from the config and
+the output directory, with the server running or stopped, and records what
+it sends in the same queue file:
+
+```bash
+potato monai-label push-images config.yaml            # every item's volume
+potato monai-label push-labels config.yaml            # every final label
+potato monai-label push-labels config.yaml --items case_01 case_02 --force
+potato monai-label train config.yaml
+potato monai-label status config.yaml
+```
+
+The adjudication queue exists only in the running server's memory, so
+`push-labels` cannot hold an item that is waiting for adjudication. Use
+`trigger: adjudicated` if every label must come from an adjudicator.
+
+| Key under `monai_label.loop` | Default | Meaning |
+|---|---|---|
+| `server` | required | A server named under `monai_label.servers` |
+| `model` | required | The MONAI Label model whose label values are used and which is trained |
+| `schema` | the only volume scheme | The `volume_annotation` scheme whose answers are sent; required when there are several |
+| `trigger` | `fully_annotated` | `fully_annotated` or `adjudicated` |
+| `min_annotators` | `num_annotators_per_item`, else 1 | Answers needed before a label is sent |
+| `consensus` | `majority` | `majority` or `staple` for several answers |
+| `train_after` | 0 (off) | Start training after this many labels |
+| `train_params` | none | Body of `POST /train/<model>` |
+| `strategy` | none | Active-learning strategy; needs `assignment_strategy: active_learning` |
+| `strategy_params` | none | Body of `POST /activelearning/<strategy>` |
+| `strategy_timeout` | 2 | Seconds to wait for the strategy (at most 30) |
+| `timeout` | 120 | Seconds to wait for an upload |
+| `push_images_on_start` | `false` | Queue every image when the server starts |
+
+Potato checks the block when it loads the config and names each problem: a
+server that is not listed, a missing model, `strategy` without
+`assignment_strategy: active_learning`, `trigger: adjudicated` without
+adjudication, or an ambiguous `schema`.
+
+Servers come only from the config, tokens only from environment variables,
+and redirects are not followed. Nothing from item data goes into a URL: the
+item id is a query parameter, and the model and strategy names come from the
+config. MONAI Label has no authentication beyond the optional token and its
+documentation says to run it on a trusted network, so name only servers on
+the same machine or network as Potato.
+
+**Troubleshooting.**
+
+- *Labels stay "waiting".* The admin status gives the reason. "1 of 2
+  annotators" means `min_annotators` is higher than the number of people who
+  have answered; "waiting for adjudication" means the item is in the
+  adjudication queue.
+- *"cannot be a MONAI Label image id".* The item id holds a character MONAI's
+  datastore cannot use in a file name. Give the items plain ids.
+- *"drawn on a volume of shape ...".* The volume file changed after the item
+  was annotated. The label is not sent, because it would land on the wrong
+  voxels.
+- *The strategy never changes the order.* Check `active_learning.errors` in
+  the status, and that the images are in the datastore
+  (`potato monai-label status` shows the counts).
 
 ## What is stored
 
@@ -503,7 +791,7 @@ specificity per label against the consensus.
   instead of 243 MB, 30 undo steps add about 6 MB, and drawing every label on
   one slice takes about 3 ms. Load and save times on a real parcellation have
   not been measured.
-- No 4D (time series) volumes, no fused PET/CT, no oblique reformats.
+- A 4D volume's frames share one set of masks; no fused PET/CT.
 - A volume over 300 million voxels is refused when read, before its voxels
   are loaded; crop or downsample it first.
 

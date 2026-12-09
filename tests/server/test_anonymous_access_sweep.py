@@ -111,8 +111,11 @@ class TestAnonymousAccessSweep:
         media_like = {e for e in endpoints
                       if any(rule.rule.startswith(("/media/", "/api/episode", "/screenshots/"))
                              for rule in self.app.url_map.iter_rules(e))}
-        # /media/volume and its tools carry their own login check.
-        media_like -= {"media_volume", "media_volume_interpolate", "media_volume_prefill"}
+        # /media/volume and its tools carry their own login check
+        # (tests/server/test_volume_tools_server.py checks the newer ones).
+        media_like -= {"media_volume", "media_volume_interpolate", "media_volume_prefill",
+                       "media_volume_threshold", "media_volume_grow_cut", "media_volume_overlay",
+                       "media_volume_transform"}
         assert media_like <= MEDIA_ENDPOINTS, sorted(media_like - MEDIA_ENDPOINTS)
         assert MEDIA_ENDPOINTS <= endpoints, sorted(MEDIA_ENDPOINTS - endpoints)
 

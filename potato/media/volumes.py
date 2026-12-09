@@ -133,10 +133,18 @@ class Volume:
     source_shape: Tuple[int, ...] = ()
     #: The source file's own voxel -> RAS affine, for exports in its order.
     source_affine: Any = None
+    #: A 4D source (fMRI, DCE, cardiac cine): every frame, [i, j, k, t], in
+    #: canonical order. ``data`` is frame 0; ``frame_of`` gives the others.
+    #: None for a 3D source.
+    frames_data: Optional[np.ndarray] = None
 
     @property
     def shape(self) -> Tuple[int, int, int]:
         return tuple(int(n) for n in self.data.shape[:3])
+
+    @property
+    def frame_count(self) -> int:
+        return 1 if self.frames_data is None else int(self.frames_data.shape[3])
 
 
 # -- raw files -------------------------------------------------------------
@@ -203,16 +211,51 @@ def _canonical(image, kind, **extra) -> Volume:
     source_ornt = io_orientation(image.affine)
     canonical = nib.as_closest_canonical(image)
     data = np.asanyarray(canonical.dataobj)
+    frames = None
     if data.ndim == 4 and data.shape[3] == 1:
         data = data[..., 0]
+    elif data.ndim == 4:
+        # Frames over time on one grid: the viewer steps through them and
+        # the masks, painted on the grid, apply to every frame.
+        frames = data
+        data = data[..., 0]
     if data.ndim != 3:
-        raise VolumeError(f"expected a 3D volume, found {data.ndim} dimensions "
+        raise VolumeError(f"expected a 3D or 4D volume, found {data.ndim} dimensions "
                           f"(shape {data.shape})")
     zooms = tuple(float(z) for z in canonical.header.get_zooms()[:3])
     return Volume(data=data, affine=np.asarray(canonical.affine, dtype=float),
                   spacing=zooms, kind=kind, source_ornt=source_ornt,
                   source_shape=tuple(image.shape[:3]),
-                  source_affine=np.asarray(image.affine, dtype=float), **extra)
+                  source_affine=np.asarray(image.affine, dtype=float),
+                  frames_data=frames, **extra)
+
+
+def frame_of(volume: Volume, frame: int) -> Volume:
+    """Frame ``frame`` of a 4D volume as a Volume of its own (frame 0 is
+    ``volume`` itself). Kept on the volume, so its window presets and engine
+    file are computed once per frame, and dropped with it."""
+    count = volume.frame_count
+    if not 0 <= int(frame) < count:
+        raise VolumeError(f"frame {frame} is outside 0..{count - 1}")
+    if int(frame) == 0:
+        return volume
+    cache = getattr(volume, "_frames", None)
+    if cache is None:
+        cache = OrderedDict()
+        object.__setattr__(volume, "_frames", cache)
+    frame = int(frame)
+    with _cache_lock:
+        found = cache.get(frame)
+        if found is not None:
+            cache.move_to_end(frame)
+            return found
+    import dataclasses
+    found = dataclasses.replace(volume, data=volume.frames_data[..., frame], frames_data=None)
+    with _cache_lock:
+        cache[frame] = found
+        while len(cache) > 8:
+            cache.popitem(last=False)
+    return found
 
 
 def _read_nifti(path: str) -> Volume:
@@ -515,15 +558,7 @@ def _windows(volume: Volume) -> List[Dict[str, Any]]:
 
 
 def render_png(volume: Volume, axis: str, index: int, center: float, width: float) -> bytes:
-    from PIL import Image
-    plane = view_slice(volume, axis, index).astype(np.float32)
-    width = max(float(width), 1e-6)
-    low = center - width / 2
-    scaled = np.clip((plane - low) / width, 0, 1) * 255
-    image = Image.fromarray(scaled.astype(np.uint8), mode="L")
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG", optimize=False)
-    return buffer.getvalue()
+    return render_plane_png(view_slice(volume, axis, index).astype(np.float32), center, width)
 
 
 def header_tags(volume: Volume, display_tags: Sequence[str],
@@ -638,4 +673,96 @@ def describe(volume: Volume, display_tags=(), allow_identifying_tags=()) -> Dict
         "range": [float(finite.min()), float(finite.max())] if finite.size else [0, 0],
         "windows": windows(volume),
         "tags": header_tags(volume, display_tags, allow_identifying_tags),
+        "frames": volume.frame_count,
+        # The oblique view's plane: cells per side and cell size in mm (the
+        # browser turns cells into voxels with these; see "oblique slices").
+        "oblique": dict(zip(("cells", "step"), oblique_geometry(volume))),
     }
+
+
+# -- oblique slices ----------------------------------------------------------
+#
+# An oblique view is a plane through the volume at any angle. Its geometry is
+# shared with volume-annotation.js (``_obliqueBasis``), which turns a screen
+# cell into the voxel this function sampled there; change both together.
+#
+# Work in "grid millimetres": voxel index times spacing, along the canonical
+# axes (i toward Right, j toward Anterior, k toward Superior). At zero tilt
+# the plane is axial and drawn like the axial view: a column step is
+# a0 = (-1, 0, 0) (toward the patient's left) and a row step is
+# b0 = (0, -1, 0) (toward posterior). The tilts rotate both, first by
+# ``tilt_i`` degrees about the i axis, then ``tilt_j`` degrees about the j
+# axis: R = Ry(tilt_j) @ Rx(tilt_i). The plane's normal n = a x b is +k at
+# zero tilt, and ``offset`` moves the plane that many millimetres along it.
+#
+# The plane is N x N cells of s mm, s the smallest voxel spacing and N enough
+# cells to cover the volume's diagonal (at most OBLIQUE_MAX_CELLS), centred on
+# ``center`` (a voxel, fractional allowed):
+#
+#   point(c, r) = center*spacing + offset*n + (c - h)*s*a + (r - h)*s*b,  h = (N-1)/2
+#   voxel(c, r) = point(c, r) / spacing
+
+#: The widest an oblique plane is drawn, in cells.
+OBLIQUE_MAX_CELLS = 768
+
+
+def oblique_basis(tilt_i: float, tilt_j: float):
+    """(a, b, n): the column step, row step and normal, unit vectors in grid
+    millimetres, for tilts in degrees."""
+    x, y = np.radians(float(tilt_i)), np.radians(float(tilt_j))
+    rx = np.array([[1, 0, 0], [0, np.cos(x), -np.sin(x)], [0, np.sin(x), np.cos(x)]])
+    ry = np.array([[np.cos(y), 0, np.sin(y)], [0, 1, 0], [-np.sin(y), 0, np.cos(y)]])
+    rotation = ry @ rx
+    a = rotation @ np.array([-1.0, 0.0, 0.0])
+    b = rotation @ np.array([0.0, -1.0, 0.0])
+    return a, b, np.cross(a, b)
+
+
+def oblique_geometry(volume: Volume) -> Tuple[int, float]:
+    """(N, s): cells per side and cell size in mm of every oblique plane."""
+    spacing = np.asarray(volume.spacing, dtype=float)
+    step = float(spacing.min())
+    diagonal = float(np.linalg.norm(np.asarray(volume.shape) * spacing))
+    return int(min(OBLIQUE_MAX_CELLS, max(2, np.ceil(diagonal / step)))), step
+
+
+def oblique_voxels(volume: Volume, center: Sequence[float], tilt_i: float, tilt_j: float,
+                   offset: float = 0.0) -> np.ndarray:
+    """The fractional voxel (i, j, k) of every cell: shape (N, N, 3), [row, col]."""
+    size, step = oblique_geometry(volume)
+    spacing = np.asarray(volume.spacing, dtype=float)
+    a, b, n = oblique_basis(tilt_i, tilt_j)
+    origin = np.asarray(center, dtype=float) * spacing + float(offset) * n
+    h = (size - 1) / 2.0
+    cols = (np.arange(size) - h) * step
+    rows = (np.arange(size) - h) * step
+    points = (origin[None, None, :] + cols[None, :, None] * a[None, None, :]
+              + rows[:, None, None] * b[None, None, :])
+    return points / spacing
+
+
+def oblique_slice(volume: Volume, center: Sequence[float], tilt_i: float, tilt_j: float,
+                  offset: float = 0.0) -> np.ndarray:
+    """The oblique plane's values, linearly interpolated, NaN outside the volume."""
+    from scipy.ndimage import map_coordinates
+    voxels = oblique_voxels(volume, center, tilt_i, tilt_j, offset)
+    coords = voxels.reshape(-1, 3).T
+    values = map_coordinates(np.asarray(volume.data, dtype=np.float32), coords, order=1,
+                             mode="constant", cval=np.nan)
+    size = voxels.shape[0]
+    shape = np.asarray(volume.shape)[:, None]
+    outside = np.any((coords < -0.5) | (coords > shape - 0.5), axis=0)
+    values[outside] = np.nan
+    return values.reshape(size, size)
+
+
+def render_plane_png(plane: np.ndarray, center: float, width: float) -> bytes:
+    """A windowed 8-bit PNG of a 2D array; NaN (outside the volume) is black."""
+    from PIL import Image
+    width = max(float(width), 1e-6)
+    low = center - width / 2
+    scaled = np.clip((np.nan_to_num(plane, nan=low) - low) / width, 0, 1) * 255
+    image = Image.fromarray(scaled.astype(np.uint8), mode="L")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=False)
+    return buffer.getvalue()

@@ -788,7 +788,8 @@ def _register_builtin_schemas():
                              "bids_subject_field", "bids_session_field", "bids_desc",
                              "sequences", "nsd_tolerance_mm", "engine", "prefill_model",
                              "display_tags", "allow_identifying_tags", "default_window",
-                             "window_presets", "brush_size"],
+                             "window_presets", "brush_size", "link_zoom", "exclusive_labels",
+                             "grow_cut_margin", "overlays", "compare", "frame_field"],
             supports_keybindings=True,
             description="3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export"
         ),

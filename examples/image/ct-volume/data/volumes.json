@@ -2,5 +2,9 @@
   {"id": "phantom_dicom", "volume": "phantom_dicom", "rtstruct": "phantom_rtstruct.dcm",
    "text": "Synthetic CT phantom (DICOM series), with the lesion outlined in an RTSTRUCT"},
   {"id": "phantom_nifti", "volume": "phantom.nii.gz", "labels": "phantom_labels.mgz",
-   "text": "The same phantom as NIfTI, starting from an automated label map"}
+   "text": "The same phantom as NIfTI, starting from an automated label map"},
+  {"id": "phantom_followup", "volume": "phantom_followup.nii.gz", "phase": 1,
+   "baseline": "phantom.nii.gz", "registration": "followup_to_baseline.txt",
+   "lesion_surface": "lesion_surface.surf.gii", "vessels": "vessels.tck",
+   "text": "A follow-up scan in three contrast phases, beside the first scan"}
 ]

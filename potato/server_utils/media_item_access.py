@@ -65,6 +65,12 @@ PER_ITEM_ENDPOINTS = frozenset({
 #: returns an item's masks, which outline its anatomy.
 QUERY_PATH_ENDPOINTS = {
     "media_volume_prefill": ("volume", "rtstruct", "labelmap"),
+    # Region tools answer with masks outlining the volume's anatomy, and the
+    # overlay and transform routes read files an item names beside it.
+    "media_volume_threshold": ("volume",),
+    "media_volume_grow_cut": ("volume",),
+    "media_volume_overlay": ("volume", "path"),
+    "media_volume_transform": ("path",),
 }
 
 #: Sub-routes of /media/ whose remainder is a media path.
@@ -411,12 +417,13 @@ def _elevated(request, session) -> bool:
 def _dicomweb_refs(endpoint: str, request) -> List[str]:
     """The DICOMweb series a volume request names (canonical form), if any."""
     from potato.media import dicomweb
-    if endpoint == "media_volume":
-        candidates = [str((request.view_args or {}).get("filepath", ""))]
-    elif endpoint == "media_volume_prefill":
-        candidates = [str(request.args.get("volume") or "")]
-    else:
-        return []
+    # Every argument QUERY_PATH_ENDPOINTS lists, not a hand-kept list: the
+    # volume tools added later (threshold, grow-cut, overlay) take ?volume=
+    # too, and a route missing here let any signed-in annotator have the
+    # server fetch a series no item names.
+    candidates = [str(request.args.get(arg) or "") for arg in QUERY_PATH_ENDPOINTS.get(endpoint, ())]
+    if endpoint in PER_ITEM_ENDPOINTS:
+        candidates.append(str((request.view_args or {}).get("filepath", "")))
     refs = []
     for value in candidates:
         if dicomweb.is_ref(value):

@@ -123,6 +123,10 @@ def grid_problem(labels_volume, volume) -> Optional[str]:
     from; nothing is resampled here, because nearest-neighbour resampling of
     a label map moves boundaries the annotator would then be asked to trust.
     """
+    frames = getattr(labels_volume, "frame_count", 1)
+    if frames > 1:
+        return (f"the label map has {frames} frames; a label map is one 3D volume. "
+                f"Save the frame you mean as its own file")
     if tuple(labels_volume.shape) != tuple(volume.shape):
         return (f"the label map's grid is {list(labels_volume.shape)} and the image's is "
                 f"{list(volume.shape)}. Resample the label map onto the image first "
