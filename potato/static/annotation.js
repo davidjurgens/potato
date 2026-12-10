@@ -2570,14 +2570,21 @@ function validateRequiredFields(options) {
         // must not block navigation or be flagged as unfilled.
         if (isSchemaHiddenByDisplayLogic(schemaName, form)) return;
         if (!formGroups[schemaName]) {
-            formGroups[schemaName] = { form: form, radios: {}, others: [] };
+            formGroups[schemaName] = { form: form, choices: {}, others: [] };
         }
-        if (input.type === 'radio') {
-            const name = input.name;
-            if (!formGroups[schemaName].radios[name]) {
-                formGroups[schemaName].radios[name] = [];
+        // A radio group is answered when one radio is checked. The checkboxes
+        // of a required multiselect form one group the same way: each checkbox
+        // has a non-empty value, so the per-input test below always passed
+        // them, and only the server refused the page.
+        const isMultiselect = input.type === 'checkbox'
+            && input.classList.contains('shadcn-multiselect-checkbox')
+            && input.getAttribute('validation') === 'required';
+        if (input.type === 'radio' || isMultiselect) {
+            const name = isMultiselect ? '__multiselect__' : input.name;
+            if (!formGroups[schemaName].choices[name]) {
+                formGroups[schemaName].choices[name] = [];
             }
-            formGroups[schemaName].radios[name].push(input);
+            formGroups[schemaName].choices[name].push(input);
         } else {
             formGroups[schemaName].others.push(input);
         }
@@ -2589,16 +2596,21 @@ function validateRequiredFields(options) {
         const schemaName = form.getAttribute('data-schema-name') || form.id;
         if (!schemaName || formGroups[schemaName]) return;
         if (isSchemaHiddenByDisplayLogic(schemaName, form)) return;
-        formGroups[schemaName] = { form: form, radios: {}, others: [] };
+        formGroups[schemaName] = { form: form, choices: {}, others: [] };
     });
 
     // Check each schema's required inputs
     for (const [schemaName, group] of Object.entries(formGroups)) {
         let schemaFilled = true;
 
-        // Check radio groups
-        for (const [name, inputs] of Object.entries(group.radios)) {
-            if (!inputs.some(input => input.checked)) {
+        // Check radio and multiselect groups. Text in a `has_free_response`
+        // field answers the question too: the server stores it as a label of
+        // the schema and accepts it.
+        const freeText = group.form.querySelector(
+            '.shadcn-radio-free-input, .shadcn-multiselect-free-input');
+        const hasFreeText = !!(freeText && freeText.value.trim() !== '');
+        for (const [name, inputs] of Object.entries(group.choices)) {
+            if (!hasFreeText && !inputs.some(input => input.checked)) {
                 schemaFilled = false;
                 break;
             }
