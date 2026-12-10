@@ -3744,7 +3744,8 @@ def _scheme_has_required_annotation(user_state, instance_id: str, scheme: dict) 
     kind = scheme.get("annotation_type")
     for label_key, value in label_annotations.items():
         if hasattr(label_key, "get_schema") and label_key.get_schema() == schema_name:
-            if value_has_answer(value, kind, label_key.get_name()):
+            name = label_key.get_name() if hasattr(label_key, "get_name") else ""
+            if value_has_answer(value, kind, name):
                 return True
 
     # Spans, links and events count only when they belong to this scheme. Any
