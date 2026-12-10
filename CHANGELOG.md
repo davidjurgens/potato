@@ -6,9 +6,18 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- A required image, tier, timeline, volume or similar question counted as
+  answered after the annotator drew something and deleted it all. An untouched
+  image item counted too: the widget writes `[]` on load, and Next saves it.
+  These widgets save an empty structure when they hold nothing (`[]`, a tier
+  map of empty lists, a video blob with its metadata), and any non-empty value
+  passed. An empty structure is no longer an answer, in the browser or on the
+  server.
 - On the last item, Next or a reload ended the study as soon as any question
   there had an answer, even with a required question still open. With
   `active_pairs`, the last pair of a round showed the wait page the same way.
+  Answering part of an item, skipping past it with Go to and finishing the rest
+  also finished the study; Next now takes the annotator back to that item.
   The browser caught most of these, so it showed on questions the browser does
   not check (span, image, link).
 - A span answered every required question on its item. The server counted any

@@ -3738,9 +3738,13 @@ def _scheme_has_required_annotation(user_state, instance_id: str, scheme: dict) 
             except Exception:
                 item_data = None
         return all_blanks_filled(scheme, given, item_data)
+    # An empty JSON structure ("[]", a tier map of empty lists) is what a
+    # widget writes once the annotator clears it, and is not an answer.
+    from potato.server_utils.annotation_values import value_has_answer
+    kind = scheme.get("annotation_type")
     for label_key, value in label_annotations.items():
         if hasattr(label_key, "get_schema") and label_key.get_schema() == schema_name:
-            if value:
+            if value_has_answer(value, kind, label_key.get_name()):
                 return True
 
     # Spans, links and events count only when they belong to this scheme. Any
@@ -3756,7 +3760,6 @@ def _scheme_has_required_annotation(user_state, instance_id: str, scheme: dict) 
     if any(_belongs(span) for span in span_annotations):
         return True
 
-    kind = scheme.get("annotation_type")
     if kind in ("span_link", "coreference") and hasattr(user_state, "get_link_annotations"):
         links = user_state.get_link_annotations(instance_id) or {}
         if any(_belongs(link) for link in links.values()):

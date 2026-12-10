@@ -85,6 +85,122 @@ def required_label_set(scheme: Any) -> set:
     return set()
 
 
+def _region_caption_answered(blob: dict) -> bool:
+    # A region is drawn by the widget's own sync; the caption is the answer.
+    return any(isinstance(c, dict) and isinstance(c.get("caption"), str)
+               and c["caption"].strip() for c in blob.get("captions") or [])
+
+
+def _rollout_answered(blob: dict) -> bool:
+    # A confidence or a note alone does not answer; "No breaks" on a stream
+    # (`clean`) and a tie winner do.
+    pref = blob.get("preference") or {}
+    counter = blob.get("counterfactual") or {}
+    return (_holds_content(blob.get("violations")) or _holds_content(blob.get("clean"))
+            or _holds_content(pref.get("winner") if isinstance(pref, dict) else None)
+            or _holds_content(pref.get("rubric") if isinstance(pref, dict) else None)
+            or _holds_content(counter.get("verdict") if isinstance(counter, dict) else None))
+
+
+def _video_answered(blob: dict) -> bool:
+    # `video_metadata` is always present, and deleting every keyframe of a
+    # track leaves the track entry with its id and label.
+    if any(_holds_content(blob.get(k)) for k in
+           ("segments", "frame_annotations", "keyframes", "tracking", "relations")):
+        return True
+    tracks = blob.get("tracks") or {}
+    items = tracks.values() if isinstance(tracks, dict) else tracks
+    return any(isinstance(t, dict) and _holds_content(t.get("keyframes")) for t in items)
+
+
+#: How to judge a `_data` blob that carries metadata even when the annotator
+#: has added nothing, by annotation type: the keys that hold the answer, or a
+#: function of the parsed blob. Other types are judged on the whole value.
+#: Shapes are the ones the widgets write (static/*.js serialize()).
+ANSWER_KEYS: dict = {
+    # {annotations: {tier: []}, time_slots: {}, media_duration: 12.3}
+    "tiered_annotation": ("annotations",),
+    # {volume, shape, spacing, labels, masks: {}, shapes: [], skeleton?}
+    "volume_annotation": ("masks", "shapes", "skeleton"),
+    # {regions: {}, absent: [], verdicts: {}, spans?, coverage?}; spans alone
+    # leave every expression unanswered in the widget too.
+    "grounding_eval": ("regions", "absent", "verdicts"),
+    # {display_field, sample_hz, trace: [], final: null}
+    "affect_grid": ("trace", "final"),
+    "region_caption": _region_caption_answered,
+    "rollout_evaluation": _rollout_answered,
+    "video_annotation": _video_answered,
+}
+
+#: Types whose stored values are text a person typed, which is never read as
+#: JSON: an answer of "[]" in a text box is an answer.
+FREE_TEXT_TYPES = frozenset({"text"})
+
+#: Types that store "" for "no answer" and write an empty structure only when
+#: the annotator acts, so "[]" is an answer of its own: speech_transcript after
+#: clearing every flag on an item that arrived with some
+#: (schemas/speech_transcript.py), multi_document_event after emptying a
+#: document that had memberships (static/multi-document-event.js).
+#: annotation.js validateRequiredFields keeps the same list.
+EMPTY_IS_ANSWER_TYPES = frozenset({"speech_transcript", "multi_document_event"})
+
+
+def _holds_content(node: Any) -> bool:
+    """Whether a parsed JSON value holds anything an annotator put there.
+
+    A number or a boolean is content (a score of 0, an answer of false); null
+    and blank strings are not; a list or object holds content when any member
+    does.
+    """
+    if node is None:
+        return False
+    if isinstance(node, bool) or isinstance(node, (int, float)):
+        return True
+    if isinstance(node, str):
+        return bool(node.strip())
+    if isinstance(node, dict):
+        return any(_holds_content(v) for v in node.values())
+    if isinstance(node, (list, tuple)):
+        return any(_holds_content(v) for v in node)
+    return True
+
+
+def value_has_answer(value: Any, annotation_type: str = "", label_name: str = "") -> bool:
+    """Whether a stored label value answers its question.
+
+    Widgets that keep their state as JSON write an empty structure once the
+    annotator clears them ("[]", {"segments": []}, a tier map of empty lists).
+    The server stores any non-empty string, so a required image, tier or
+    timeline question counted as answered after the annotator drew a shape and
+    deleted it. A value that starts with "[" or "{" and parses as JSON is an
+    answer only when it holds content (`_holds_content`), judged on the type's
+    ANSWER_KEYS when it has them. Anything else keeps the old test: truthy, and
+    not blank. Typed text ("text" schemes, `free_response`) is never parsed.
+    """
+    if value is None or value is False:
+        return False
+    if not isinstance(value, str):
+        return bool(value)
+    stripped = value.strip()
+    if not stripped:
+        return False
+    if (annotation_type in FREE_TEXT_TYPES or annotation_type in EMPTY_IS_ANSWER_TYPES
+            or label_name == "free_response" or stripped[0] not in "[{"):
+        return True
+    try:
+        parsed = json.loads(stripped)
+    except (ValueError, TypeError):
+        return True
+    # The rules describe the widget's `_data` blob; another label of the same
+    # scheme (affect_grid's point) is judged on its whole value.
+    rule = ANSWER_KEYS.get(annotation_type) if label_name == "_data" else None
+    if rule and isinstance(parsed, dict):
+        if callable(rule):
+            return bool(rule(parsed))
+        return any(_holds_content(parsed.get(k)) for k in rule)
+    return _holds_content(parsed)
+
+
 #: Values that mean "this option was not chosen" rather than being an answer.
 FALSEY = (False, None, "", "false", "False", 0, "0")
 

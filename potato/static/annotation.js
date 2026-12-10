@@ -2601,6 +2601,33 @@ function textShortfall(form) {
 }
 
 function validateRequiredFields(options) {
+    // Whether a machine-written value holds an answer. Mirrors the server's
+    // annotation_values.value_has_answer: a value that starts with a bracket
+    // or a brace and parses as JSON answers only when it holds a number, a
+    // boolean or non-blank text somewhere. Nested here so every reader of this
+    // function gets it. Brace characters are written as char codes: tests
+    // read this function by counting its braces.
+    // Types that store "" for no answer and write an empty list only when
+    // the annotator acts, so that list is an answer (server:
+    // annotation_values.EMPTY_IS_ANSWER_TYPES).
+    const EMPTY_IS_ANSWER_TYPES = ['speech_transcript', 'multi_document_event'];
+    function jsonHoldsAnswer(value) {
+        const text = String(value).trim();
+        const first = text.charCodeAt(0);
+        if (!text || (first !== 91 && first !== 123)) return text !== '';
+        let parsed;
+        try { parsed = JSON.parse(text); } catch (e) { return true; }
+        const holds = node => {
+            if (node === null || node === undefined) return false;
+            if (typeof node === 'number' || typeof node === 'boolean') return true;
+            if (typeof node === 'string') return node.trim() !== '';
+            if (Array.isArray(node)) return node.some(holds);
+            if (typeof node === 'object') return Object.values(node).some(holds);
+            return true;
+        };
+        return holds(parsed);
+    }
+
     // If user has already attempted forward validation, always show errors
     // so they get real-time feedback as they fill in fields
     const showErrors = (options && options.showErrors) || hasAttemptedForwardValidation;
@@ -2706,6 +2733,14 @@ function validateRequiredFields(options) {
                     break;
                 }
             } else if (!input.value || input.value.trim() === '') {
+                schemaFilled = false;
+                break;
+            } else if (input.type === 'hidden' && !jsonHoldsAnswer(input.value)
+                    && !EMPTY_IS_ANSWER_TYPES.includes(
+                        group.form.getAttribute('data-annotation-type'))) {
+                // A widget that keeps its state as JSON writes an empty
+                // structure once the annotator clears it (an empty list, or an
+                // object of empty lists), and that passed as an answer.
                 schemaFilled = false;
                 break;
             }

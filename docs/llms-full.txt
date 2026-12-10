@@ -12754,6 +12754,11 @@ page (HTTP 400), however the request was sent. Free text in the
 `has_free_response` field of a radio or multiselect answers `required: true`,
 but not `required_label`.
 
+For a question answered by drawing or marking (image boxes, tiers, a timeline,
+a volume), `required: true` needs at least one shape, segment or mark. A widget
+the annotator cleared again holds an empty structure, and that is not an
+answer.
+
 A `pure_display` or `video` scheme is never required, because it stores
 nothing to answer. `require_fully_annotated` skips them, and `required: true`
 on one has no effect.

@@ -78,7 +78,7 @@ from potato.ai.ai_prompt import get_ai_prompt
 from potato.server_utils.schemas.span import get_span_color, set_span_color, SPAN_COLOR_PALETTE
 from potato.server_utils.i18n import UI_LANG_DEFAULTS, resolve_ui_language, ui_text
 from potato.server_utils.public_errors import log_failure, public_error, user_message
-from potato.server_utils.annotation_values import required_label_set
+from potato.server_utils.annotation_values import required_label_set, value_has_answer
 from potato.server_utils.annotation_keys import (
     split_annotation_key, is_selection_marker, unsafe_schema_name)
 
@@ -214,10 +214,14 @@ def _unmet_required_labels(user_state) -> list:
         return []
     stored = (getattr(user_state, "phase_to_page_to_label_to_value", {}) or {}).get(phase, {}).get(page, {}) or {}
     selected = {}
+    kinds = {sc.get("name"): sc.get("annotation_type") for sc in schemes if isinstance(sc, dict)}
     for label, value in stored.items():
         if value is None or value is False:
             continue
         if isinstance(value, str) and value.strip().lower() in ("", "false", "off"):
+            continue
+        # An empty JSON structure from a cleared widget is not an answer.
+        if not value_has_answer(value, kinds.get(label.get_schema(), ""), label.get_name()):
             continue
         chosen = selected.setdefault(label.get_schema(), set())
         chosen.add(label.get_name())
@@ -2696,19 +2700,30 @@ def prestudy():
         logger.debug("GET <-- PRESTUDY")
         return get_current_page_html(config, username)
 
-def _current_item_owes_required(user_state) -> bool:
-    """Whether the item on screen still lacks a required answer.
+def _first_item_owing_required(user_state):
+    """Index of the first item that still lacks a required answer, or None.
 
     An item counts as annotated as soon as autosave stores any answer on it,
-    so /annotate used to finish the study on the last item before the Next
-    handler checked its required questions: one answered question, then Next
-    or a reload, ended the study with a required span or image question
-    unanswered. The completion checks ask this first and stay on the item;
-    Next then gets the usual refusal naming the question.
+    so /annotate finished the study as soon as every item held something.
+    The item on screen could still owe a required span or image (one answered
+    question, then Next or a reload), and so could an earlier item: answer
+    part of item 2, go back to item 1, jump to item 3 with go_to (which checks
+    only the item being left) and finish it. The completion checks ask this
+    first. The item on screen is checked first, then the others in order.
     """
+    schemes = config.get("annotation_schemes", []) or []
+    from potato.server_utils.annotation_values import required_label_set
+    if not any(isinstance(s, dict) and (_scheme_is_required(s) or required_label_set(s))
+               for s in schemes):
+        return None
+    current = user_state.get_current_instance_index()
     current_id = user_state.get_current_instance_id()
-    return bool(current_id) and bool(
-        _instance_meets_required_annotation_rules(user_state, current_id))
+    if current_id and _instance_meets_required_annotation_rules(user_state, current_id):
+        return current
+    for index, iid in enumerate(getattr(user_state, "instance_id_ordering", []) or []):
+        if index != current and _instance_meets_required_annotation_rules(user_state, iid):
+            return index
+    return None
 
 
 def _check_required_or_block(user_state, instance_id: str):
@@ -3204,17 +3219,17 @@ def annotate():
     # active_pairs: out of pairs while the round is still open. The next
     # round is made when everyone's pairs are judged; until then this
     # annotator waits on the no-work page rather than finishing.
-    # Not while the pair on screen owes a required answer (see
-    # _current_item_owes_required): one autosaved answer made it count as
-    # judged, and the wait page left the required question behind.
+    # Not while a pair owes a required answer (see _first_item_owing_required):
+    # one autosaved answer made it count as judged, and the wait page left the
+    # required question behind.
     if (not reviewing and not user_state.has_remaining_assignments()
-            and _active_pairs_running() and not _current_item_owes_required(user_state)):
+            and _active_pairs_running() and _first_item_owing_required(user_state) is None):
         if not _active_pairs_check_and_advance(user_state) and _active_pairs_running():
             return _active_pairs_wait_page()
 
     # See if this user has finished annotating all of their assigned instances
     if (not reviewing and not user_state.has_remaining_assignments()
-            and not _current_item_owes_required(user_state)):
+            and _first_item_owing_required(user_state) is None):
         # For IBWS, don't advance phase if more rounds are possible
         if config.get("ibws_config"):
             from potato.ibws_manager import get_ibws_manager
@@ -3300,6 +3315,16 @@ def annotate():
         moved_forward = move_to_next_instance(username)
         if not moved_forward and user_state.is_at_end_index():
             logger.debug(f"User {username} reached the end of assigned instances")
+            # The item being left passed the check above, but an earlier one
+            # can still owe a required answer (skipped with go_to): go there
+            # rather than finish (see _first_item_owing_required).
+            owing = (None if user_state.has_remaining_assignments()
+                     else _first_item_owing_required(user_state))
+            if owing is not None:
+                logger.info("%s reached the end with item %s still owing a required "
+                            "answer; moving them there", username, owing)
+                user_state.go_to_index(owing)
+                return redirect(url_for("annotate"))
             if not user_state.has_remaining_assignments():
                 # IBWS: try to advance round before giving up
                 if config.get("ibws_config"):
@@ -3421,8 +3446,17 @@ def annotate():
     # After processing the action, check again if user has completed all assignments
     # This handles the case where the user just finished their last item
     # (not while they are reviewing earlier items; see `reviewing` above)
+    owing = None
+    if not reviewing and not user_state.has_remaining_assignments():
+        owing = _first_item_owing_required(user_state)
+        if owing is not None and owing != user_state.get_current_instance_index():
+            # Every item holds something, but an earlier one still owes a
+            # required answer: take the annotator there instead of finishing.
+            logger.info("%s finished with item %s still owing a required answer; "
+                        "moving them there", username, owing)
+            user_state.go_to_index(owing)
     if (not reviewing and not user_state.has_remaining_assignments()
-            and not _current_item_owes_required(user_state)):
+            and owing is None):
         if _active_pairs_running():
             # active_pairs still running: try for the next round's pairs.
             _active_pairs_check_and_advance(user_state)
