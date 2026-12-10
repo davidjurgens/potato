@@ -655,6 +655,7 @@ expcompare_row_examples: "예시"
 # Participant-facing annotation page and completion page
 instance_label: "항목"
 select_placeholder: "-- 하나를 선택하세요 --"
+nothing_here: "여기에는 표시할 것이 없습니다"
 char_count: "{count}자"
 char_count_min: "{count}/{n}자 이상"
 retrel_none: "이 항목에는 검색된 문서가 없습니다."

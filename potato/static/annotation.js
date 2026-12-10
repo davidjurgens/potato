@@ -1407,7 +1407,11 @@ function clearAllFormInputs() {
 
     const checkboxInputs = document.querySelectorAll('input[type="checkbox"]');
     checkboxInputs.forEach(input => {
-        input.checked = false;
+        // A "Nothing to mark here" box is not a label: the server's
+        // `checked` attribute is its stored answer (flask_server
+        // _tick_nothing_boxes), and nothing rebuilds it afterwards.
+        input.checked = input.classList.contains('nothing-here-checkbox')
+            ? input.hasAttribute('checked') : false;
     });
     // A max_selections refusal on the last item is not about this one.
     document.querySelectorAll('.shadcn-multiselect-cap').forEach(hint => {
@@ -1824,6 +1828,15 @@ function navigationEndpoint() {
  * feature needs the server to know about a save has to travel in the body.
  */
 function decorateSavePayload(payload) {
+    // "Nothing to mark here" (schemas/nothing_option.py): every save carries
+    // the full list of ticked schemes, so unticking one clears it. Pages
+    // without the option send nothing, which leaves the stored answer alone.
+    const nothingBoxes = document.querySelectorAll('input.nothing-here-checkbox');
+    if (nothingBoxes.length) {
+        payload.nothing_schemas = Array.from(nothingBoxes)
+            .filter(box => box.checked)
+            .map(box => box.getAttribute('data-schema'));
+    }
     const hooks = window.potatoSaveHooks;
     if (!hooks || typeof hooks.decorate !== 'function') return payload;
     try {
@@ -2251,7 +2264,23 @@ function clearServerUnansweredOnInteraction(event) {
     validateRequiredFields();
 }
 
+/**
+ * Ticking or unticking "Nothing to mark here" saves the item. The box is not
+ * an annotation input (its answer is not a label), so the usual input
+ * handlers do not see it.
+ */
+function onNothingHereChange(event) {
+    const box = event.target;
+    if (!box || !box.classList || !box.classList.contains('nothing-here-checkbox')) return;
+    validateRequiredFields();
+    if (typeof saveAnnotations === 'function' && typeof currentInstance !== 'undefined'
+            && currentInstance) {
+        saveAnnotations({ background: true });
+    }
+}
+
 if (typeof document !== 'undefined') {
+    document.addEventListener('change', onNothingHereChange);
     // Not keyup: tabbing into a question would clear its mark.
     for (const type of ['input', 'change', 'pointerup']) {
         document.addEventListener(type, clearServerUnansweredOnInteraction, true);
@@ -2687,6 +2716,12 @@ function validateRequiredFields(options) {
 
     // Check each schema's required inputs
     for (const [schemaName, group] of Object.entries(formGroups)) {
+        // "Nothing to mark here" answers the question: the widget's own
+        // inputs and minimum counts (data-incomplete-reason) do not apply.
+        if (group.form.querySelector('input.nothing-here-checkbox:checked')) {
+            if (showErrors) group.form.classList.remove('required-unfilled');
+            continue;
+        }
         let schemaFilled = true;
 
         // Check radio and multiselect groups. Text in a `has_free_response`

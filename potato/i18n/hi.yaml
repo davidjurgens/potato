@@ -655,6 +655,7 @@ expcompare_row_examples: "उदाहरण"
 # Participant-facing annotation page and completion page
 instance_label: "आइटम"
 select_placeholder: "-- एक विकल्प चुनें --"
+nothing_here: "यहाँ चिह्नित करने के लिए कुछ नहीं है"
 char_count: "{count} अक्षर"
 char_count_min: "{count}/{n} न्यूनतम अक्षर"
 retrel_none: "इस आइटम में कोई प्राप्त दस्तावेज़ नहीं है।"

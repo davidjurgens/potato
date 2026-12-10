@@ -11,7 +11,7 @@ import json
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from potato.collab.state import EVENT, LABEL, LINK, SPAN, split_label_key
+from potato.collab.state import EVENT, LABEL, LINK, NOTHING, SPAN, split_label_key
 
 _MAX_QUOTE = 40
 
@@ -179,6 +179,9 @@ def describe_ops(ops: Iterable[Dict[str, Any]], config: Dict[str, Any],
             verb = "added" if op.get("before") is None else (
                 "removed" if op.get("after") is None else "changed")
             lines.append(f"{verb} event {ev.get('event_type', '')}".rstrip())
+        elif key.startswith(NOTHING):
+            verb = "ticked" if op.get("after") is not None else "unticked"
+            lines.append(f"{verb} Nothing to mark here on {key[len(NOTHING):]}")
 
     for schema, sops in label_ops.items():
         scheme = schemes.get(schema)

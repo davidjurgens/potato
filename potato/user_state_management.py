@@ -1782,6 +1782,10 @@ class UserState:
         # Experiment-flow record, timed-trial records and prestudy status.
         d['flow_record'] = getattr(self, 'flow_record', {})
         d['instance_id_to_trial'] = getattr(self, 'instance_id_to_trial', {})
+        # "Nothing to mark here" answers (schemas/nothing_option.py).
+        d['instance_id_to_nothing'] = {
+            iid: sorted(names) for iid, names in
+            (getattr(self, 'instance_id_to_nothing', {}) or {}).items() if names}
         d['prestudy_passed'] = getattr(self, 'prestudy_passed', None)
         d['prelabels_resolved_ids'] = sorted(getattr(self, 'prelabels_resolved_ids', ()))
 
@@ -1954,6 +1958,9 @@ class UserState:
         # Absent in states written before experiment flow existed.
         user_state.flow_record = upgrade_flow_record(j.get('flow_record', {}) or {})
         user_state.instance_id_to_trial = j.get('instance_id_to_trial', {}) or {}
+        user_state.instance_id_to_nothing = {
+            str(iid): set(names) for iid, names in
+            (j.get('instance_id_to_nothing') or {}).items() if names}
         user_state.prestudy_passed = j.get('prestudy_passed')
         user_state.prelabels_resolved_ids = set(j.get('prelabels_resolved_ids') or ())
 
@@ -2096,10 +2103,15 @@ class UserState:
         question inherits the previous one's answers and grades against them. Uses the
         non-creating container lookup so an untouched page is not materialised.
         """
+        # "Nothing to mark here" ticks share the page key too
+        # (schemas/nothing_option.py): the next question came up pre-ticked.
+        page = self.get_current_phase_and_page()[1]
+        removed = len(self.get_nothing_schemas(f"__phase_page__:{page}"))
+        self.set_nothing_schemas(f"__phase_page__:{page}", ())
         container = self._label_container('__phase_page__', create=False)
         if not container:
-            return 0
-        removed = len(container)
+            return removed
+        removed += len(container)
         container.clear()
         return removed
 
@@ -2292,6 +2304,11 @@ class InMemoryUserState(UserState):
         # Timed-trial records (trial_timing), keyed by instance id. Kept
         # beside the labels because a timed-out trial has no label at all.
         self.instance_id_to_trial = {}
+
+        # "Nothing to mark here" answers (schemas/nothing_option.py): instance
+        # id -> the schemes the annotator said have nothing to mark. Kept out
+        # of the labels, whose readers would take it for a mark or a category.
+        self.instance_id_to_nothing = {}
 
         # Prestudy pass/fail. None until something decides it (a screen-out
         # sets False). Read by get_prestudy_status().
@@ -3006,6 +3023,7 @@ class InMemoryUserState(UserState):
                     | set(self.instance_id_to_span_to_value.keys()) \
                     | set(self.instance_id_to_link_to_value.keys()) \
                     | set(self.instance_id_to_event_to_value.keys()) \
+                    | self._nothing_instance_ids() \
                     | self._timed_out_instance_ids()
 
     def get_labeled_instance_ids(self) -> set[str]:
@@ -3020,14 +3038,41 @@ class InMemoryUserState(UserState):
         return set(self.instance_id_to_label_to_value.keys()) \
                     | set(self.instance_id_to_span_to_value.keys()) \
                     | set(self.instance_id_to_link_to_value.keys()) \
-                    | set(self.instance_id_to_event_to_value.keys())
+                    | set(self.instance_id_to_event_to_value.keys()) \
+                    | self._nothing_instance_ids()
 
     def has_labeled(self, instance_id: str) -> bool:
         """See get_labeled_instance_ids."""
         return instance_id in self.instance_id_to_label_to_value \
             or instance_id in self.instance_id_to_span_to_value \
             or instance_id in self.instance_id_to_link_to_value \
-            or instance_id in self.instance_id_to_event_to_value
+            or instance_id in self.instance_id_to_event_to_value \
+            or instance_id in self._nothing_instance_ids()
+
+    def _nothing_instance_ids(self) -> set[str]:
+        """Items where the annotator said a scheme has nothing to mark.
+
+        That is an answer, with no label behind it (schemas/nothing_option.py).
+        """
+        # Phase pages keep theirs under "__phase_page__:<page>"; not items.
+        return {iid for iid, names in
+                (getattr(self, 'instance_id_to_nothing', None) or {}).items()
+                if names and not str(iid).startswith("__phase_page__")}
+
+    def get_nothing_schemas(self, instance_id: str) -> set[str]:
+        """The schemes the annotator marked "nothing here" on this item."""
+        return set((getattr(self, 'instance_id_to_nothing', None) or {})
+                   .get(str(instance_id)) or ())
+
+    def set_nothing_schemas(self, instance_id: str, schemas) -> None:
+        """Replace this item's "nothing here" schemes (empty clears them)."""
+        if not isinstance(getattr(self, 'instance_id_to_nothing', None), dict):
+            self.instance_id_to_nothing = {}
+        names = {str(n) for n in (schemas or ()) if n}
+        if names:
+            self.instance_id_to_nothing[str(instance_id)] = names
+        else:
+            self.instance_id_to_nothing.pop(str(instance_id), None)
 
     def _timed_out_instance_ids(self) -> set[str]:
         """Items whose timed trial ran out with no answer (trial_timing).
@@ -3082,6 +3127,7 @@ class InMemoryUserState(UserState):
             or instance_id in self.instance_id_to_span_to_value \
             or instance_id in self.instance_id_to_link_to_value \
             or instance_id in self.instance_id_to_event_to_value \
+            or instance_id in self._nothing_instance_ids() \
             or (bool(getattr(self, 'instance_id_to_trial', None))
                 and instance_id in self._timed_out_instance_ids())
 
@@ -3094,6 +3140,8 @@ class InMemoryUserState(UserState):
         self.instance_id_to_behavioral_data.clear()
         if isinstance(getattr(self, 'instance_id_to_trial', None), dict):
             self.instance_id_to_trial.clear()
+        if isinstance(getattr(self, 'instance_id_to_nothing', None), dict):
+            self.instance_id_to_nothing.clear()
         self.ai_hints.clear()
 
     def clear_instance_annotations(self, instance_id: str) -> None:
@@ -3105,6 +3153,8 @@ class InMemoryUserState(UserState):
         self.instance_id_to_behavioral_data.pop(instance_id, None)
         if isinstance(getattr(self, 'instance_id_to_trial', None), dict):
             self.instance_id_to_trial.pop(instance_id, None)
+        if isinstance(getattr(self, 'instance_id_to_nothing', None), dict):
+            self.instance_id_to_nothing.pop(instance_id, None)
         getattr(self, 'prelabels_resolved_ids', set()).discard(str(instance_id))
         self.ai_hints.pop(instance_id, None)
 
@@ -3559,6 +3609,10 @@ class InMemoryUserState(UserState):
         # Experiment-flow record, timed-trial records and prestudy status.
         d['flow_record'] = getattr(self, 'flow_record', {})
         d['instance_id_to_trial'] = getattr(self, 'instance_id_to_trial', {})
+        # "Nothing to mark here" answers (schemas/nothing_option.py).
+        d['instance_id_to_nothing'] = {
+            iid: sorted(names) for iid, names in
+            (getattr(self, 'instance_id_to_nothing', {}) or {}).items() if names}
         d['prestudy_passed'] = getattr(self, 'prestudy_passed', None)
         d['prelabels_resolved_ids'] = sorted(getattr(self, 'prelabels_resolved_ids', ()))
 
@@ -3793,6 +3847,9 @@ class InMemoryUserState(UserState):
         # Absent in states written before experiment flow existed.
         user_state.flow_record = upgrade_flow_record(j.get('flow_record', {}) or {})
         user_state.instance_id_to_trial = j.get('instance_id_to_trial', {}) or {}
+        user_state.instance_id_to_nothing = {
+            str(iid): set(names) for iid, names in
+            (j.get('instance_id_to_nothing') or {}).items() if names}
         user_state.prestudy_passed = j.get('prestudy_passed')
         user_state.prelabels_resolved_ids = set(j.get('prelabels_resolved_ids') or ())
 

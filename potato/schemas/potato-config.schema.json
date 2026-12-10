@@ -1733,6 +1733,7 @@
           "nonsensitive_prevalence": {},
           "nonsensitive_statement": {},
           "normalize": {},
+          "nothing_option": {},
           "now_label": {},
           "nsd_tolerance_mm": {},
           "option_labels": {},
@@ -10172,6 +10173,11 @@
         },
         "next_button": {},
         "not_labeled_badge": {},
+        "nothing_here": {
+          "default": "Nothing to mark here",
+          "description": "Checkbox under a required marking question (boxes, segments, spans) that answers it with \"there is nothing to mark\"; a scheme's `nothing_option` text overrides it",
+          "type": "string"
+        },
         "or_divider": {},
         "password_label": {},
         "powered_by": {},

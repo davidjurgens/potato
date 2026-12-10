@@ -702,6 +702,8 @@ UI_LANG_DEFAULTS = {
     # Annotation page: schema widgets (rendered server-side through ui_text).
     # {count} is the live character-count element; {n} is min_chars.
     'select_placeholder': '-- select one --',
+    # A required marking question with nothing to mark (nothing_option.py).
+    'nothing_here': 'Nothing to mark here',
     'char_count': '{count} characters',
     'char_count_min': '{count}/{n} min characters',
     # retrieval_relevance scheme ({n}, {done}, {total}, {id} filled by the page).

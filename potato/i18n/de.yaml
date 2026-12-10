@@ -655,6 +655,7 @@ expcompare_row_examples: "Beispiele"
 # Participant-facing annotation page and completion page
 instance_label: "Eintrag"
 select_placeholder: "– Bitte auswählen –"
+nothing_here: "Hier gibt es nichts zu markieren"
 char_count: "{count} Zeichen"
 char_count_min: "{count} von mindestens {n} Zeichen"
 retrel_none: "Dieses Element hat keine abgerufenen Dokumente."

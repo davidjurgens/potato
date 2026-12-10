@@ -655,6 +655,7 @@ expcompare_row_examples: "例"
 # Participant-facing annotation page and completion page
 instance_label: "項目"
 select_placeholder: "-- 選択してください --"
+nothing_here: "ここに印を付けるものはありません"
 char_count: "{count} 文字"
 char_count_min: "{count}/{n} 文字（最小）"
 retrel_none: "この項目には検索された文書がありません。"

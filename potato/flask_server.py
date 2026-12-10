@@ -3404,6 +3404,21 @@ def _tracker_page_flags(config, phase, page, interaction_tracking_client_config,
     }
 
 
+def _tick_nothing_boxes(soup, user_state, key) -> None:
+    """Tick the "Nothing to mark here" boxes stored for this item or page.
+
+    The answer lives outside the labels (schemas/nothing_option.py), so the
+    label restore walk never reaches it.
+    """
+    get_nothing = getattr(user_state, "get_nothing_schemas", None)
+    names = get_nothing(key) if get_nothing else set()
+    if not names:
+        return
+    for box in soup.select("input.nothing-here-checkbox"):
+        if box.get("data-schema") in names:
+            box["checked"] = "checked"
+
+
 def get_current_page_html(config, username):
     """
     Returns the HTML for the current page that the user is on.
@@ -3555,6 +3570,7 @@ def get_current_page_html(config, username):
     soup = BeautifulSoup(rendered_html, "html.parser")
 
     phase_annotations = user_state.phase_to_page_to_label_to_value.get(phase, {}).get(page, {})
+    _tick_nothing_boxes(soup, user_state, f"__phase_page__:{page}")
     # Ontology-backed labels: inputs for stored terms (see the annotation page).
     if phase_annotations and soup.find(attrs={"data-ontology-picker": "true"}) is not None:
         from potato.ontology.picker import add_stored_term_inputs
@@ -3722,6 +3738,14 @@ def _scheme_is_required(scheme: dict) -> bool:
 def _scheme_has_required_annotation(user_state, instance_id: str, scheme: dict) -> bool:
     """Check whether a required scheme has any annotation value for an instance."""
     schema_name = scheme.get("name", "")
+
+    # "Nothing to mark here" answers a marking scheme that offers it
+    # (schemas/nothing_option.py). Kept outside the labels.
+    get_nothing = getattr(user_state, "get_nothing_schemas", None)
+    if get_nothing is not None and schema_name in get_nothing(instance_id):
+        from potato.server_utils.schemas.nothing_option import offers_nothing_option
+        if offers_nothing_option(scheme):
+            return True
 
     label_annotations = user_state.instance_id_to_label_to_value.get(instance_id, {})
 
@@ -5243,6 +5267,8 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
                         if label == "select-one":
                             option = input_field.findChildren("option", {"value": value})[0]
                             option["selected"] = "selected"
+
+    _tick_nothing_boxes(soup, user_state, instance_id)
 
     # Record which order every ordered scheme's options are shown in, and
     # shuffle the ones configured for it.

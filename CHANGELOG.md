@@ -4,6 +4,16 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Added
+
+- **"Nothing to mark here" for required marking questions.** Some items have
+  nothing to mark, and a required image, audio, video, spectrogram, span, link
+  or similar question needs at least one mark. A required scheme of these
+  types now offers a checkbox that answers it. `nothing_option: false` hides
+  it; a string sets its text. The answer is stored apart from the labels, and
+  exports carry it as a `<scheme>.nothing_here` column (CSV, TSV) or a
+  `nothing_here` list (JSONL).
+
 ### Fixed
 
 - A required image, tier, timeline, volume or similar question counted as

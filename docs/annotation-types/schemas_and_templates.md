@@ -1460,6 +1460,45 @@ a volume), `required: true` needs at least one shape, segment or mark. A widget
 the annotator cleared again holds an empty structure, and that is not an
 answer.
 
+#### Nothing to mark
+
+Some items have nothing to mark: no calls in the clip, no person in the
+sentence, no car in the photo. A required marking question offers a
+**Nothing to mark here** checkbox under the widget, and ticking it answers the
+question. It appears on required schemes of these types: `image_annotation`,
+`audio_annotation`, `video_annotation`, `spectrogram_annotation`,
+`spatial_annotation`, `volume_annotation`, `tiered_annotation`, `span`,
+`span_link`, `coreference`, `event_annotation`, `error_span`,
+`interval_label`, `peak_picking`, `microscopy`, `viewer_selection`,
+`geo_annotation` and `speech_transcript`. `grounding_eval`,
+`rollout_evaluation` and `extractive_qa` have their own control ("Not
+present", "clean", "Unanswerable") and do not get one.
+
+```yaml
+annotation_schemes:
+  - annotation_type: spectrogram_annotation
+    name: calls
+    description: Box every bird call
+    required: true
+    nothing_option: "No calls in this clip"   # the checkbox text
+  - annotation_type: image_annotation
+    name: cars
+    description: Box every car
+    required: true
+    nothing_option: false                     # no checkbox: every item needs a box
+```
+
+The answer is stored apart from the scheme's labels, in the annotator's
+`user_state.json` (`instance_id_to_nothing`). The CSV and TSV exports give it a
+`<scheme>.nothing_here` column, and the JSONL export a `nothing_here` list per
+record. If an item has marks for the scheme as well, the marks are the answer.
+The checkbox text is the `nothing_here` UI string, translated with the rest of
+the page (`ui_language`).
+
+Questions asked per segment (`segment_schemes` on audio, video or tiers) get
+no checkbox, because their answers are stored inside the parent's segments. Training grading reads labels only, so a gold
+answer cannot be "nothing to mark".
+
 A `pure_display` or `video` scheme is never required, because it stores
 nothing to answer. `require_fully_annotated` skips them, and `required: true`
 on one has no effect.

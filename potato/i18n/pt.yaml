@@ -655,6 +655,7 @@ expcompare_row_examples: "Exemplos"
 # Participant-facing annotation page and completion page
 instance_label: "Item"
 select_placeholder: "-- selecione uma opção --"
+nothing_here: "Não há nada para marcar aqui"
 char_count: "{count} caracteres"
 char_count_min: "{count}/{n} caracteres mín."
 retrel_none: "Este item não tem documentos recuperados."

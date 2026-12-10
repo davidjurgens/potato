@@ -214,9 +214,19 @@ def load_annotations_from_output_dir(output_dir: str, schemas: list,
         link_data = user_state.get("instance_id_to_link_to_value", {}) or {}
         event_data = user_state.get("instance_id_to_event_to_value", {}) or {}
 
-        # Collect all instance IDs
+        # "Nothing to mark here" answers (schemas/nothing_option.py), kept
+        # apart from the labels. Phase pages ("__phase_page__:<page>") are
+        # not items.
+        nothing_data = {
+            iid: names for iid, names in
+            (user_state.get("instance_id_to_nothing") or {}).items()
+            if names and not str(iid).startswith("__phase_page__")}
+
+        # Collect all instance IDs. An item answered only with "nothing here"
+        # has no label, span, link or event, and is still an answer.
         all_instances = (set(label_data.keys()) | set(span_data.keys())
-                         | set(link_data.keys()) | set(event_data.keys()))
+                         | set(link_data.keys()) | set(event_data.keys())
+                         | set(nothing_data.keys()))
 
         for instance_id in all_instances:
             # Labels may be stored as a list of [[{schema, name}, value], ...]
@@ -295,6 +305,9 @@ def load_annotations_from_output_dir(output_dir: str, schemas: list,
                 # the agent_chat_turns sidecar.
                 "_agent_chat": _agent_chat_record(
                     agent_chats.get((str(user_id), str(instance_id)))),
+                # Schemes the annotator answered "Nothing to mark here" on.
+                # If the item also has marks for one, the marks are the answer.
+                "_nothing_here": sorted(nothing_data.get(instance_id) or ()),
             }
 
             # Process span data.

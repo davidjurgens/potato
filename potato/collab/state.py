@@ -32,6 +32,8 @@ LABEL = "L:"
 SPAN = "S:"
 LINK = "K:"
 EVENT = "E:"
+#: "Nothing to mark here" ticked for a scheme (schemas/nothing_option.py).
+NOTHING = "N:"
 
 # Values the core treats as "no answer" for a label.
 _EMPTY = (None, "")
@@ -72,6 +74,10 @@ def item_snapshot(user_state, instance_id: str) -> Dict[str, Any]:
     getter = getattr(user_state, "get_event_annotations", None)
     for event_id, event in ((getter(instance_id) or {}).items() if getter else ()):
         snap[EVENT + str(event_id)] = _jsonable(event.to_dict())
+    # Kept outside the labels, so read from its own store.
+    getter = getattr(user_state, "get_nothing_schemas", None)
+    for schema in (sorted(getter(instance_id)) if getter else ()):
+        snap[NOTHING + schema] = True
     return snap
 
 
@@ -325,7 +331,22 @@ def merge_payload(payload: Dict[str, Any], base: Dict[str, Any], current: Dict[s
     if "span_annotations" in payload:
         payload["span_annotations"] = kept_spans
 
-    changed = bool(annotations or new_cleared or kept_spans
+    # "Nothing to mark here" ticks, merged three ways like labels: only what
+    # the member changed since `base` is applied over `current`, so a stale
+    # page saving an unrelated edit cannot untick a teammate's tick (every
+    # save carries the page's full list). A tick is yes/no per scheme, so two
+    # changes from the same base always agree, and there is no conflict to
+    # report. A save that only ticks is still a change.
+    nothing_changed = False
+    if isinstance(payload.get("nothing_schemas"), list):
+        def ticked(snapshot):
+            return {k[len(NOTHING):] for k in snapshot if k.startswith(NOTHING)}
+        mine = {str(n) for n in payload["nothing_schemas"]}
+        was, now = ticked(base), ticked(current)
+        final = (now - (was - mine)) | (mine - was)
+        payload["nothing_schemas"] = sorted(final)
+        nothing_changed = final != now
+    changed = bool(annotations or new_cleared or kept_spans or nothing_changed
                    or payload.get("link_annotations") or payload.get("event_annotations"))
     return MergeResult(payload, conflicts, changed)
 
@@ -391,6 +412,9 @@ def write_values(user_state, instance_id: str, values: Dict[str, Any]) -> None:
             user_state.remove_link_annotation(instance_id, key[len(LINK):])
         elif key.startswith(EVENT):
             user_state.remove_event_annotation(instance_id, key[len(EVENT):])
+        elif key.startswith(NOTHING):
+            user_state.set_nothing_schemas(
+                instance_id, user_state.get_nothing_schemas(instance_id) - {key[len(NOTHING):]})
 
     def put(key, value):
         if key.startswith(LABEL):
@@ -411,6 +435,9 @@ def write_values(user_state, instance_id: str, values: Dict[str, Any]) -> None:
             user_state.add_link_annotation(instance_id, SpanLink.from_dict(value))
         elif key.startswith(EVENT):
             user_state.add_event_annotation(instance_id, EventAnnotation.from_dict(value))
+        elif key.startswith(NOTHING):
+            user_state.set_nothing_schemas(
+                instance_id, user_state.get_nothing_schemas(instance_id) | {key[len(NOTHING):]})
 
     for key, value in values.items():
         if value is None:

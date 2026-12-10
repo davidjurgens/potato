@@ -240,9 +240,15 @@ def _unmet_required_labels(user_state) -> list:
                            "required question there counts as visible", page,
                            exc_info=True)
     unmet = []
+    # "Nothing to mark here" on this page (schemas/nothing_option.py).
+    get_nothing = getattr(user_state, "get_nothing_schemas", None)
+    nothing = get_nothing(f"__phase_page__:{page}") if get_nothing else set()
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
     for scheme in schemes:
         name = scheme.get("name")
         if name in hidden:
+            continue
+        if name in nothing and offers_nothing_option(scheme):
             continue
         required = required_label_set(scheme)
         if required:
@@ -284,6 +290,12 @@ def _drop_hidden_phase_answers(user_state) -> None:
         logger.warning("display_logic could not be evaluated on %s; its answers "
                        "are kept as given", page, exc_info=True)
         return
+    # A "Nothing to mark here" tick on a hidden question goes too.
+    if hidden and hasattr(user_state, "get_nothing_schemas"):
+        key = f"__phase_page__:{page}"
+        ticked = user_state.get_nothing_schemas(key)
+        if ticked & set(hidden):
+            user_state.set_nothing_schemas(key, ticked - set(hidden))
     stored = (getattr(user_state, "phase_to_page_to_label_to_value", {}) or {}).get(
         phase, {}).get(page)
     if not hidden or not stored:
@@ -9496,6 +9508,25 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                 _bd = get_or_create_behavioral_data(
                     user_state.instance_id_to_behavioral_data, instance_id)
                 _bd.trial = _rec
+
+    # "Nothing to mark here" (schemas/nothing_option.py): the page posts the
+    # full list of schemes it is ticked for, so a missing key leaves the
+    # store alone and an empty list clears it. Only schemes that offer the
+    # option count; a phase page keeps its answer per page.
+    nothing_payload = data.get("nothing_schemas")
+    if isinstance(nothing_payload, list):
+        from potato.server_utils.schemas.nothing_option import offers_nothing_option
+        if is_phase_page_update:
+            _page = user_state.get_current_phase_and_page()[1]
+            _schemes = (config.get("_phase_page_schemes") or {}).get(_page) or []
+            _key = f"__phase_page__:{_page}"
+        else:
+            _schemes = config.get("annotation_schemes") or []
+            _key = instance_id
+        _offered = {sc.get("name") for sc in _schemes
+                    if isinstance(sc, dict) and offers_nothing_option(sc)}
+        user_state.set_nothing_schemas(
+            _key, [n for n in nothing_payload if isinstance(n, str) and n in _offered])
 
     grid_timing = data.get("grid_timing")
     if (isinstance(grid_timing, dict) and data.get("source_view") == "grid"

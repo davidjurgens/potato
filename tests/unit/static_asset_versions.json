@@ -16,8 +16,8 @@
     "version": "7"
   },
   "annotation.js": {
-    "sha256": "e989e078d712b044",
-    "version": "73"
+    "sha256": "f26b5bd1b7dce1e7",
+    "version": "74"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -576,8 +576,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "2ceb8667a61f53a4",
-    "version": "50"
+    "sha256": "42ca0ec3c62c895a",
+    "version": "51"
   },
   "tap-along.js": {
     "sha256": "c7d0c7890fff7c38",

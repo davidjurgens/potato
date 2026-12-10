@@ -655,6 +655,7 @@ expcompare_row_examples: "Примеры"
 # Participant-facing annotation page and completion page
 instance_label: "Элемент"
 select_placeholder: "-- выберите вариант --"
+nothing_here: "Здесь нечего отмечать"
 char_count: "{count} символов"
 char_count_min: "{count}/{n} символов мин."
 retrel_none: "У этого элемента нет найденных документов."

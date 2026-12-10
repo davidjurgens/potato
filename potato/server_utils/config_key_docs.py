@@ -1775,6 +1775,12 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Empty first option of a select question',
         type="string", default='-- select one --', category=UI,
     ),
+    "ui_language.nothing_here": _D(
+        'Checkbox under a required marking question (boxes, segments, spans) '
+        'that answers it with "there is nothing to mark"; a scheme\'s '
+        '`nothing_option` text overrides it',
+        type="string", default='Nothing to mark here', category=UI,
+    ),
     "ui_language.char_count": _D(
         'Character counter of a text question without min_chars. {count} is the live count, without spaces at the start and at the end',
         type="string", default='{count} characters', category=UI,

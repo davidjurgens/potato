@@ -84,6 +84,10 @@ def render_segment_question_template(
         # annotation_id would be stale the moment the annotator picks another
         # segment. The client namespaces ids by segment instead.
         scheme["annotation_id"] = f"{parent_schema_name}_segment_{index}"
+        # "Nothing to mark here" is an answer to an item's question; a
+        # segment's answers are stored inside the parent's blob, where the
+        # tick would be thrown away (schemas/nothing_option.py).
+        scheme["nothing_option"] = False
 
         try:
             field_html, _ = schema_registry.generate(scheme)

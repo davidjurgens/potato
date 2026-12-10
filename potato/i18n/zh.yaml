@@ -655,6 +655,7 @@ expcompare_row_examples: "示例"
 # Participant-facing annotation page and completion page
 instance_label: "条目"
 select_placeholder: "-- 请选择 --"
+nothing_here: "这里没有需要标注的内容"
 char_count: "{count} 个字符"
 char_count_min: "{count}/{n} 个字符（最少）"
 retrel_none: "此条目没有检索到的文档。"

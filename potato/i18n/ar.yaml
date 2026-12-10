@@ -671,6 +671,7 @@ expcompare_row_examples: "الأمثلة"
 # Participant-facing annotation page and completion page
 instance_label: "العنصر"
 select_placeholder: "-- اختر خيارًا --"
+nothing_here: "لا يوجد ما يُحدَّد هنا"
 char_count: "{count} حرفًا"
 char_count_min: "{count}/{n} حرفًا كحد أدنى"
 retrel_none: "لا يحتوي هذا العنصر على مستندات مسترجعة."

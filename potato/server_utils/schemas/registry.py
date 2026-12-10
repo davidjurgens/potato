@@ -63,6 +63,9 @@ UNIVERSAL_OPTIONAL_FIELDS = frozenset({
     "ai_support",
     "keybinding_strategy",
     "lock_after_answer",
+    # "Nothing to mark here" on a required marking question
+    # (schemas/nothing_option.py).
+    "nothing_option",
 })
 
 #: Keys the *server* writes onto a scheme dict before handing it to a generator.
@@ -261,6 +264,11 @@ class SchemaRegistry:
 
         logger.debug(f"Generating layout for annotation type: {annotation_type}")
         html, keybindings = schema.generator(annotation_scheme)
+
+        # "Nothing to mark here" on a required marking question
+        # (schemas/nothing_option.py), inside the scheme's root element.
+        from potato.server_utils.schemas.nothing_option import add_nothing_option
+        html = add_nothing_option(html, annotation_scheme)
 
         # lock_after_answer: a "Lock in answer" button under the scheme
         # (static/answer-lock.js; potato/server_utils/answer_lock.py).

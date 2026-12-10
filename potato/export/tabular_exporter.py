@@ -128,6 +128,12 @@ def _flatten_annotation(ann: dict, single_select: Optional[set] = None,
         else:
             row[schema_name] = labels if not isinstance(labels, (dict, list)) else json.dumps(labels)
 
+    # "Nothing to mark here" (schemas/nothing_option.py): the answer is not a
+    # label, and without a column an item answered this way read as a blank
+    # row, the same as one never answered.
+    for schema_name in ann.get("_nothing_here") or ():
+        row[f"{schema_name}.nothing_here"] = True
+
     # Flatten spans as JSON strings.
     #
     # A stored span is offsets and a label with no content, so this column used
@@ -314,6 +320,10 @@ class JSONLExporter(BaseExporter):
                     # A person's review of this machine answer (MCP review
                     # form), as the CSV's _review column carries it.
                     record["review"] = ann["_review"]
+                if ann.get("_nothing_here"):
+                    # Schemes answered "Nothing to mark here"; the marks win
+                    # where a scheme has both.
+                    record["nothing_here"] = list(ann["_nothing_here"])
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
         files_written = [out_file] if context.annotations else []
