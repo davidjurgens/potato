@@ -141,7 +141,12 @@ def test_behavioural_data_carries_no_model_view(stub_model):
         assert exposures(get_user_state_manager().get_user_state("annot"), "r1", "second_look")
         bd = s.get(f"{srv.base_url}/api/behavioral_data/r1")
         assert bd.status_code == 200
-        assert "model_distribution" not in bd.text and "0.97" not in bd.text
+        assert "model_distribution" not in bd.text
+        # The stub model's 0.97 as a whole number, in a value or inside a JSON
+        # string. A plain search for "0.97" also matched a timestamp such as
+        # 1796943120.973957 and failed at random.
+        import re
+        assert not re.search(r'(?<![\d.])0\.97(?!\d)', bd.text)
     finally:
         srv.stop()
         cleanup_test_directory(d)
