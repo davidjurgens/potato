@@ -196,7 +196,7 @@ def _generate_likert_layout_internal(annotation_scheme):
                                schema="{identifiers['schema']}"
                                label_name="{identifiers['label_name']}"
                                selection_constraint="single"
-                               validation="{validation}"
+                               validation="{generate_validation_attribute(annotation_scheme, label)}"
                                {data_key_attr}
                                onclick="onlyOne(this);registerAnnotation(this);">
                         <label class="shadcn-likert-button" for="{identifiers['id']}"></label>

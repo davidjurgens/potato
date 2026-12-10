@@ -59,6 +59,32 @@ INCOMPARABLE_TYPES = {
 }
 
 
+#: Types that show something and store nothing. A required one could never be
+#: answered, so the item never completed and Next refused it for good:
+#: `require_fully_annotated` stamped `required` onto them, and a config could
+#: set it by hand. Neither is required now.
+ANSWERLESS_TYPES = frozenset({"pure_display", "video"})
+
+
+def required_label_set(scheme: Any) -> set:
+    """The labels `label_requirement.required_label` names, as strings.
+
+    A config may write one label or a list, and YAML reads `required_label: 5`
+    on a likert as an int. Calling set() on that int raised TypeError, so every
+    Next and reload on the item returned 500. Labels are stored as strings, so
+    each one is compared as a string.
+    """
+    lr = scheme.get("label_requirement") if isinstance(scheme, dict) else None
+    wanted = lr.get("required_label") if isinstance(lr, dict) else None
+    if wanted is None or wanted == "" or wanted is False:
+        return set()
+    if isinstance(wanted, (list, tuple, set, frozenset)):
+        return {str(w) for w in wanted if w is not None and w != ""}
+    if isinstance(wanted, (str, int, float)):
+        return {str(wanted)}
+    return set()
+
+
 #: Values that mean "this option was not chosen" rather than being an answer.
 FALSEY = (False, None, "", "false", "False", 0, "0")
 

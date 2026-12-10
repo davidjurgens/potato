@@ -116,7 +116,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `gold_standards_file` |  | string |  | Gold items file, the flat alternative to the gold_standards block |  |
 | `machine_annotators` |  | object |  | Declare raters that are tools or models rather than people, so agreement, adjudication and the IRT engine can separate them from human annotators instead of counting them as people | `annotators`, `enabled`, `phases`, `require_declaration` |
 | `quality_control` |  | object |  | Aggregate quality thresholds and actions |  |
-| `require_fully_annotated` |  | boolean |  | Refuse to advance until every scheme on the page has an answer |  |
+| `require_fully_annotated` |  | boolean |  | Refuse to advance until every scheme on the page that takes an answer has one. pure_display and video schemes store nothing and are skipped |  |
 | `text_as_image` |  | boolean or object | `False` | Render each item's text to a PNG so annotators cannot copy or paste it | `enabled`, `font_path`, `font_size`, `max_width` |
 
 ## AI Support

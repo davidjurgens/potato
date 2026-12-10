@@ -313,13 +313,11 @@ def generate_validation_attribute(annotation_scheme: dict, label_name: str = Non
     logger.debug(f"generate_validation_attribute called with label_requirement: {label_requirement}")
     logger.debug(f"label_name: {label_name}")
 
-    # Check for required_label validation
-    if label_name and label_requirement.get("required_label"):
-        required_labels = label_requirement["required_label"]
-        if isinstance(required_labels, str) and label_name == required_labels:
-            logger.debug(f"Returning 'required_label' for label: {label_name}")
-            return "required_label"
-        elif isinstance(required_labels, list) and label_name in required_labels:
+    # Check for required_label validation. Compared as strings: a likert
+    # point is the label "5", and YAML reads `required_label: 5` as an int.
+    if label_name is not None and label_requirement.get("required_label") is not None:
+        from potato.server_utils.annotation_values import required_label_set
+        if str(label_name) in required_label_set({"label_requirement": label_requirement}):
             logger.debug(f"Returning 'required_label' for label: {label_name}")
             return "required_label"
 

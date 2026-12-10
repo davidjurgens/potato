@@ -1061,6 +1061,11 @@ def _apply_require_fully_annotated(config_data: Dict[str, Any]) -> None:
             continue
         if "label_requirement" in scheme or "required" in scheme:
             continue
+        # A display-only scheme stores nothing, so "required" would refuse
+        # every item for good.
+        from potato.server_utils.annotation_values import ANSWERLESS_TYPES
+        if scheme.get("annotation_type") in ANSWERLESS_TYPES:
+            continue
         scheme["label_requirement"] = {"required": True}
         stamped += 1
 
@@ -3654,13 +3659,16 @@ def validate_grid_view_config(config_data: Dict[str, Any]) -> None:
     # An item labelled in the grid counts as done, and the annotator never
     # sees it on the normal page again, so a second *required* scheme would
     # end the study with that scheme unanswered on every grid item.
+    from potato.server_utils.annotation_values import ANSWERLESS_TYPES
+
     def _scheme_is_required(s):  # mirrors flask_server._scheme_is_required
+        if s.get("annotation_type") in ANSWERLESS_TYPES:
+            return False
         lr = s.get("label_requirement", {})
         return (s.get("required") is True or lr is True
                 or (isinstance(lr, dict) and lr.get("required") is True))
     required_others = [n for n, s in schemes.items()
-                       if n != name and s.get("annotation_type") != "pure_display"
-                       and _scheme_is_required(s)]
+                       if n != name and _scheme_is_required(s)]
     if required_others:
         raise ConfigValidationError(
             f"grid_view labels only '{name}', and an item labelled in the grid counts as "

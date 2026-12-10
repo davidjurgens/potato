@@ -3701,7 +3701,13 @@ def _sanitize_codebook_url(url: str) -> str:
 
 
 def _scheme_is_required(scheme: dict) -> bool:
-    """Check if an annotation scheme is marked as required."""
+    """Check if an annotation scheme is marked as required.
+
+    A display-only type (ANSWERLESS_TYPES) never is: it has nothing to answer.
+    """
+    from potato.server_utils.annotation_values import ANSWERLESS_TYPES
+    if scheme.get("annotation_type") in ANSWERLESS_TYPES:
+        return False
     if scheme.get("required") is True:
         return True
 
@@ -3737,14 +3743,55 @@ def _scheme_has_required_annotation(user_state, instance_id: str, scheme: dict) 
             if value:
                 return True
 
-    span_annotations = user_state.instance_id_to_span_to_value.get(instance_id, {})
-    if span_annotations:
-        if isinstance(span_annotations, dict) and span_annotations:
+    # Spans, links and events count only when they belong to this scheme. Any
+    # span on the item used to answer every required scheme, so marking one
+    # entity let a required radio, image or triage question go unanswered.
+    # span_link, coreference and event_annotation keep their answers in the
+    # link and event stores; their spans sit under another scheme
+    # (`span_schema`), so the old check passed them with no link or event.
+    def _belongs(entry):
+        return hasattr(entry, "get_schema") and entry.get_schema() == schema_name
+
+    span_annotations = user_state.instance_id_to_span_to_value.get(instance_id) or {}
+    if any(_belongs(span) for span in span_annotations):
+        return True
+
+    kind = scheme.get("annotation_type")
+    if kind in ("span_link", "coreference") and hasattr(user_state, "get_link_annotations"):
+        links = user_state.get_link_annotations(instance_id) or {}
+        if any(_belongs(link) for link in links.values()):
             return True
-        if isinstance(span_annotations, list) and len(span_annotations) > 0:
+    if kind == "event_annotation" and hasattr(user_state, "get_event_annotations"):
+        events = user_state.get_event_annotations(instance_id) or {}
+        if any(_belongs(event) for event in events.values()):
             return True
 
     return False
+
+
+def _scheme_misses_required_label(user_state, instance_id: str, scheme: dict) -> bool:
+    """Whether a scheme with `required_label` lacks every one of those labels.
+
+    The page enforced this ("I agree" must be ticked) and phase pages check it
+    on the server (routes._unmet_required_labels), but an annotation page
+    checked only `required`, so a direct POST skipped it.
+    """
+    from potato.server_utils.annotation_values import FALSEY, required_label_set
+    wanted = required_label_set(scheme)
+    if not wanted:
+        return False
+    schema_name = scheme.get("name", "")
+    chosen = set()
+    for label_key, value in (
+            user_state.instance_id_to_label_to_value.get(instance_id, {}) or {}).items():
+        if not (hasattr(label_key, "get_schema") and label_key.get_schema() == schema_name):
+            continue
+        if value in FALSEY or (isinstance(value, str) and not value.strip()):
+            continue
+        chosen.add(label_key.get_name())
+        if isinstance(value, str):
+            chosen.add(value)
+    return not (chosen & wanted)
 
 
 def _flat_annotations_for_instance(user_state, instance_id: str) -> dict:
@@ -3822,6 +3869,8 @@ def _instance_meets_required_annotation_rules(user_state, instance_id: str) -> l
         if name in hidden:
             continue
         if _scheme_is_required(scheme) and not _scheme_has_required_annotation(user_state, instance_id, scheme):
+            unsatisfied.append(name)
+        elif _scheme_misses_required_label(user_state, instance_id, scheme):
             unsatisfied.append(name)
         elif _text_scheme_too_short(user_state, instance_id, scheme):
             unsatisfied.append(name)

@@ -2,6 +2,7 @@
 Select Layout
 """
 
+import json
 import os
 from pathlib import Path
 
@@ -50,6 +51,16 @@ def _generate_select_layout_internal(annotation_scheme):
     # Generate consistent identifiers
     identifiers = generate_element_identifier(annotation_scheme["name"], "select-one", "select")
     validation = generate_validation_attribute(annotation_scheme)
+    # One <select> holds every option, so `required_label` cannot sit on an
+    # option as it does on a radio. The select carries the labels instead and
+    # validateRequiredFields() checks the chosen value against them.
+    from potato.server_utils.annotation_values import required_label_set
+    wanted = required_label_set(annotation_scheme)
+    required_labels_attr = ""
+    if wanted:
+        validation = "required_label"
+        required_labels_attr = (
+            f' data-required-labels="{escape_html_content(json.dumps(sorted(wanted)))}"')
 
     # Get layout attributes for grid positioning
     layout_attrs = generate_layout_attributes(annotation_scheme)
@@ -60,7 +71,7 @@ def _generate_select_layout_internal(annotation_scheme):
         + f"  <legend>{escape_html_content(annotation_scheme['description'])}</legend>"
         + (
             f'  <select type="select-one" class="{escape_html_content(annotation_scheme["description"])} annotation-input" '
-            f'id="{identifiers["id"]}" name="{identifiers["name"]}" validation="{validation}" '
+            f'id="{identifiers["id"]}" name="{identifiers["name"]}" validation="{validation}"{required_labels_attr} '
             f'schema="{identifiers["schema"]}" label_name="{identifiers["label_name"]}">'
         )
     )

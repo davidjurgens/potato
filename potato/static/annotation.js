@@ -2193,7 +2193,9 @@ async function handleNavigationResponseError(response) {
                 const schemas = (data.unsatisfied_schemas || []).join(', ');
                 showNotification(schemas ? uiText('required_not_completed', { schemas: schemas })
                                          : (data.message || uiText('required_not_completed', { schemas: '' })), 'error');
-                // Re-run validation to highlight unfilled fields
+                // Re-run validation to highlight unfilled fields, including
+                // the ones only the server can judge.
+                markServerUnanswered(data.unsatisfied_schemas || []);
                 hasAttemptedForwardValidation = true;
                 validateRequiredFields({ showErrors: true });
                 return;
@@ -2203,6 +2205,57 @@ async function handleNavigationResponseError(response) {
         }
     }
     showNotification(uiText('navigation_failed'), 'error');
+}
+
+/**
+ * Mark the questions the server refused Next for.
+ *
+ * validateRequiredFields() judges only inputs that carry `validation`. Image,
+ * tier, link, event and span answers have none, so when the server refused
+ * the move the annotator read a toast and found nothing marked on the page.
+ * The verdict stays on the form as `data-server-unanswered` until the
+ * annotator works in that question (clearServerUnansweredOnInteraction) or
+ * the next item loads.
+ */
+function markServerUnanswered(schemaNames) {
+    // Compared as attribute values, not built into a selector: a scheme name
+    // is config text and may hold a quote.
+    const wanted = new Set(schemaNames);
+    document.querySelectorAll('.annotation-form').forEach(form => {
+        if (wanted.has(form.getAttribute('data-schema-name') || form.id)) {
+            form.setAttribute('data-server-unanswered', 'true');
+        }
+    });
+}
+
+function clearServerUnansweredOnInteraction(event) {
+    const target = event.target && event.target.closest ? event.target : null;
+    if (!target) return;
+    let forms = [];
+    const form = target.closest('.annotation-form[data-server-unanswered]');
+    if (form) {
+        forms = [form];
+    } else if (target.closest('.instance-area')) {
+        // Spans, links and events are drawn on the text, outside their
+        // question's form, so work there clears those questions' marks.
+        forms = Array.from(document.querySelectorAll(
+            '.annotation-form[data-server-unanswered]')).filter(f =>
+            ['span', 'span_link', 'coreference', 'event_annotation'].includes(
+                f.getAttribute('data-annotation-type')));
+    }
+    if (!forms.length) return;
+    forms.forEach(f => {
+        f.removeAttribute('data-server-unanswered');
+        f.classList.remove('required-unfilled');
+    });
+    validateRequiredFields();
+}
+
+if (typeof document !== 'undefined') {
+    // Not keyup: tabbing into a question would clear its mark.
+    for (const type of ['input', 'change', 'pointerup']) {
+        document.addEventListener(type, clearServerUnansweredOnInteraction, true);
+    }
 }
 
 async function navigateToNext(options = {}) {
@@ -2555,7 +2608,8 @@ function validateRequiredFields(options) {
     // Check all inputs with validation="required" or validation="required_label"
     const requiredInputs = document.querySelectorAll(
         'input[validation="required"], input[validation="required_label"], ' +
-        'select[validation="required"], textarea[validation="required"]'
+        'select[validation="required"], select[validation="required_label"], ' +
+        'textarea[validation="required"]'
     );
     let allRequiredFilled = true;
     const unfilledSchemas = [];
@@ -2576,11 +2630,16 @@ function validateRequiredFields(options) {
         // of a required multiselect form one group the same way: each checkbox
         // has a non-empty value, so the per-input test below always passed
         // them, and only the server refused the page.
-        const isMultiselect = input.type === 'checkbox'
-            && input.classList.contains('shadcn-multiselect-checkbox')
-            && input.getAttribute('validation') === 'required';
-        if (input.type === 'radio' || isMultiselect) {
-            const name = isMultiselect ? '__multiselect__' : input.name;
+        // `label_requirement.required_label` marks the boxes that must be
+        // ticked ("I agree"). They have values too, so the per-input test
+        // passed them unticked. All the checkboxes of one scheme form one
+        // group (see the check below for how required labels decide it).
+        const validation = input.getAttribute('validation');
+        const isChoiceBox = input.type === 'checkbox' && (validation === 'required_label'
+            || (validation === 'required'
+                && input.classList.contains('shadcn-multiselect-checkbox')));
+        if (input.type === 'radio' || isChoiceBox) {
+            const name = isChoiceBox ? '__checkboxes__' : input.name;
             if (!formGroups[schemaName].choices[name]) {
                 formGroups[schemaName].choices[name] = [];
             }
@@ -2609,8 +2668,17 @@ function validateRequiredFields(options) {
         const freeText = group.form.querySelector(
             '.shadcn-radio-free-input, .shadcn-multiselect-free-input');
         const hasFreeText = !!(freeText && freeText.value.trim() !== '');
-        for (const [name, inputs] of Object.entries(group.choices)) {
-            if (!hasFreeText && !inputs.some(input => input.checked)) {
+        // When a group holds required labels, only one of them answers it:
+        // neither another option nor free text is "I agree". A scheme with
+        // both `required` and `required_label` renders both values in one
+        // group, and the required label decides, as on the server.
+        for (const inputs of Object.values(group.choices)) {
+            const labelInputs = inputs.filter(
+                input => input.getAttribute('validation') === 'required_label');
+            const answered = labelInputs.length
+                ? labelInputs.some(input => input.checked)
+                : hasFreeText || inputs.some(input => input.checked);
+            if (!answered) {
                 schemaFilled = false;
                 break;
             }
@@ -2623,6 +2691,17 @@ function validateRequiredFields(options) {
                 // the annotator moved it, or the server sent one back.
                 if (input.getAttribute('data-modified') !== 'true'
                         && input.getAttribute('data-server-set') !== 'true') {
+                    schemaFilled = false;
+                    break;
+                }
+            } else if (input.tagName === 'SELECT'
+                    && input.getAttribute('validation') === 'required_label') {
+                // A select with `required_label` carries the labels that
+                // answer it (schemas/select.py): any other choice does not.
+                let wanted = [];
+                try { wanted = JSON.parse(input.getAttribute('data-required-labels') || '[]'); }
+                catch (e) { wanted = []; }
+                if (!wanted.includes(input.value)) {
                     schemaFilled = false;
                     break;
                 }
@@ -2672,8 +2751,13 @@ function validateRequiredFields(options) {
             }
         }
 
-        if (!schemaFilled) {
-            allRequiredFilled = false;
+        // The server's verdict from the last refused Next (see
+        // markServerUnanswered) is shown even where this check passes: the
+        // span checkboxes pick a label and say nothing about whether a span
+        // exists. It never blocks Next here. The server judges again.
+        const serverUnanswered = group.form.hasAttribute('data-server-unanswered');
+        if (!schemaFilled || serverUnanswered) {
+            if (!schemaFilled) allRequiredFilled = false;
             const legend = group.form.querySelector('legend');
             const label = legend ? legend.textContent.trim() : schemaName;
             unfilledSchemas.push({ name: schemaName, label: label, reason: reason });
@@ -2681,9 +2765,22 @@ function validateRequiredFields(options) {
 
         // Only show visual feedback if user has attempted forward navigation
         if (showErrors && group.form) {
-            group.form.classList.toggle('required-unfilled', !schemaFilled);
+            group.form.classList.toggle('required-unfilled', !schemaFilled || serverUnanswered);
         }
     }
+
+    // Required questions this check cannot judge (image, tiers, links, events
+    // and other widgets with no `validation` input) are left to the server.
+    // When it refuses Next it names them, and they are marked here.
+    document.querySelectorAll('.annotation-form[data-server-unanswered]').forEach(form => {
+        const schemaName = form.getAttribute('data-schema-name') || form.id;
+        if (!schemaName || formGroups[schemaName]) return;
+        if (isSchemaHiddenByDisplayLogic(schemaName, form)) return;
+        const legend = form.querySelector('legend');
+        unfilledSchemas.push({
+            name: schemaName, label: legend ? legend.textContent.trim() : schemaName, reason: null });
+        if (showErrors) form.classList.add('required-unfilled');
+    });
 
     // Only show error messages after first forward attempt
     if (showErrors) {

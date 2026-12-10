@@ -4,6 +4,32 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Fixed
+
+- On the last item, Next or a reload ended the study as soon as any question
+  there had an answer, even with a required question still open. With
+  `active_pairs`, the last pair of a round showed the wait page the same way.
+  The browser caught most of these, so it showed on questions the browser does
+  not check (span, image, link).
+- A span answered every required question on its item. The server counted any
+  span as an answer, so after one entity was marked a required radio, image or
+  triage question could be skipped. A span now answers only its own scheme.
+- A required `span_link` or `coreference` scheme needs a link, and a required
+  `event_annotation` scheme needs an event. Before, any span passed them, and an
+  event with no span on the item did not.
+- `label_requirement.required_label` is checked on annotation pages by the
+  server, as it was on consent and survey pages. In the browser, a required
+  `required_label` checkbox ("I agree") passed unticked, and likert and select
+  questions did not check it at all.
+- A `required_label` written as a number (`required_label: 5` on a likert)
+  made a consent or survey page return 500 on submit.
+- `require_fully_annotated` made `pure_display` and `video` schemes required.
+  They store nothing, so every item was refused. They are never required now.
+- When the server refuses Next, the page marks the questions it named. For
+  widgets the browser does not check (image, span, link, event, tier), the
+  annotator used to see a message naming the question and nothing marked on
+  the page.
+
 ## [2.16.1] - Region Classifier Storage, Error Messages
 
 ### Changed

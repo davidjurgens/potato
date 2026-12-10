@@ -8373,7 +8373,7 @@
       "type": "object"
     },
     "require_fully_annotated": {
-      "description": "Refuse to advance until every scheme on the page has an answer",
+      "description": "Refuse to advance until every scheme on the page that takes an answer has one. pure_display and video schemes store nothing and are skipped",
       "type": "boolean"
     },
     "require_no_password": {

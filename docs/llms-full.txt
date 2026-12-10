@@ -7439,7 +7439,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `gold_standards_file` |  | string |  | Gold items file, the flat alternative to the gold_standards block |  |
 | `machine_annotators` |  | object |  | Declare raters that are tools or models rather than people, so agreement, adjudication and the IRT engine can separate them from human annotators instead of counting them as people | `annotators`, `enabled`, `phases`, `require_declaration` |
 | `quality_control` |  | object |  | Aggregate quality thresholds and actions |  |
-| `require_fully_annotated` |  | boolean |  | Refuse to advance until every scheme on the page has an answer |  |
+| `require_fully_annotated` |  | boolean |  | Refuse to advance until every scheme on the page that takes an answer has one. pure_display and video schemes store nothing and are skipped |  |
 | `text_as_image` |  | boolean or object | `False` | Render each item's text to a PNG so annotators cannot copy or paste it | `enabled`, `font_path`, `font_size`, `max_width` |
 
 ## AI Support
@@ -12748,10 +12748,19 @@ label_requirement:
 When `required: true` is set, annotators must complete all fields in the schema before they can proceed to the next instance. This is particularly useful for ensuring data quality in multi-rate and other complex annotation tasks.
 
 With `required_label`, the annotator must choose one of the listed options to
-continue. On a consent, instructions, prestudy or poststudy page the server
-checks this too: a participant who chose "I disagree" on a consent question
-that requires "I agree" is kept on the consent page (HTTP 400), however the
-request was sent.
+continue. The server checks this on every page: a participant who chose
+"I disagree" on a consent question that requires "I agree" is kept on the
+page (HTTP 400), however the request was sent. Free text in the
+`has_free_response` field of a radio or multiselect answers `required: true`,
+but not `required_label`.
+
+A `pure_display` or `video` scheme is never required, because it stores
+nothing to answer. `require_fully_annotated` skips them, and `required: true`
+on one has no effect.
+
+When the server refuses Next, the page marks each question it named, including
+image, span, link and other widgets the browser cannot check itself. The mark
+goes away when the annotator works in that question.
 
 ### Multiple Schemas
 

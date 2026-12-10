@@ -769,7 +769,8 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         see_also=("machine_annotators", "adjudication"),
     ),
     "require_fully_annotated": _D(
-        "Refuse to advance until every scheme on the page has an answer",
+        "Refuse to advance until every scheme on the page that takes an answer "
+        "has one. pure_display and video schemes store nothing and are skipped",
         type="boolean", category=QC,
     ),
 

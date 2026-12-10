@@ -78,6 +78,7 @@ from potato.ai.ai_prompt import get_ai_prompt
 from potato.server_utils.schemas.span import get_span_color, set_span_color, SPAN_COLOR_PALETTE
 from potato.server_utils.i18n import UI_LANG_DEFAULTS, resolve_ui_language, ui_text
 from potato.server_utils.public_errors import log_failure, public_error, user_message
+from potato.server_utils.annotation_values import required_label_set
 from potato.server_utils.annotation_keys import (
     split_annotation_key, is_selection_marker, unsafe_schema_name)
 
@@ -239,10 +240,8 @@ def _unmet_required_labels(user_state) -> list:
         name = scheme.get("name")
         if name in hidden:
             continue
-        lr = scheme.get("label_requirement")
-        required = lr.get("required_label") if isinstance(lr, dict) else None
+        required = required_label_set(scheme)
         if required:
-            required = {required} if isinstance(required, str) else set(required)
             if not (selected.get(name, set()) & required):
                 unmet.append(name)
         elif _scheme_is_required(scheme) and not selected.get(name):
@@ -2697,6 +2696,21 @@ def prestudy():
         logger.debug("GET <-- PRESTUDY")
         return get_current_page_html(config, username)
 
+def _current_item_owes_required(user_state) -> bool:
+    """Whether the item on screen still lacks a required answer.
+
+    An item counts as annotated as soon as autosave stores any answer on it,
+    so /annotate used to finish the study on the last item before the Next
+    handler checked its required questions: one answered question, then Next
+    or a reload, ended the study with a required span or image question
+    unanswered. The completion checks ask this first and stay on the item;
+    Next then gets the usual refusal naming the question.
+    """
+    current_id = user_state.get_current_instance_id()
+    return bool(current_id) and bool(
+        _instance_meets_required_annotation_rules(user_state, current_id))
+
+
 def _check_required_or_block(user_state, instance_id: str):
     """Check required annotations and return a response refusing the move if
     they are not met, or None if OK."""
@@ -3190,12 +3204,17 @@ def annotate():
     # active_pairs: out of pairs while the round is still open. The next
     # round is made when everyone's pairs are judged; until then this
     # annotator waits on the no-work page rather than finishing.
-    if not reviewing and not user_state.has_remaining_assignments() and _active_pairs_running():
+    # Not while the pair on screen owes a required answer (see
+    # _current_item_owes_required): one autosaved answer made it count as
+    # judged, and the wait page left the required question behind.
+    if (not reviewing and not user_state.has_remaining_assignments()
+            and _active_pairs_running() and not _current_item_owes_required(user_state)):
         if not _active_pairs_check_and_advance(user_state) and _active_pairs_running():
             return _active_pairs_wait_page()
 
     # See if this user has finished annotating all of their assigned instances
-    if not reviewing and not user_state.has_remaining_assignments():
+    if (not reviewing and not user_state.has_remaining_assignments()
+            and not _current_item_owes_required(user_state)):
         # For IBWS, don't advance phase if more rounds are possible
         if config.get("ibws_config"):
             from potato.ibws_manager import get_ibws_manager
@@ -3402,7 +3421,8 @@ def annotate():
     # After processing the action, check again if user has completed all assignments
     # This handles the case where the user just finished their last item
     # (not while they are reviewing earlier items; see `reviewing` above)
-    if not reviewing and not user_state.has_remaining_assignments():
+    if (not reviewing and not user_state.has_remaining_assignments()
+            and not _current_item_owes_required(user_state)):
         if _active_pairs_running():
             # active_pairs still running: try for the next round's pairs.
             _active_pairs_check_and_advance(user_state)
