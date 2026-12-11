@@ -988,7 +988,19 @@ window.AdjudicationForms = (function () {
             }
         });
 
-        return { decisions: decisions, sources: sources, spanDecisions: spanDecisions };
+        // "Nothing to mark here" rulings. Marks chosen for the same schema
+        // are its answer, as on the annotation page.
+        var nothingHere = [];
+        document.querySelectorAll('.adj-nothing-here-cb:checked').forEach(function (cb) {
+            var schema = cb.dataset.schema;
+            if (schema && nothingHere.indexOf(schema) === -1) {
+                nothingHere.push(schema);
+                if (!sources[schema]) sources[schema] = 'adjudicator';
+            }
+        });
+
+        return { decisions: decisions, sources: sources, spanDecisions: spanDecisions,
+                 nothingHere: nothingHere };
     }
 
     /**

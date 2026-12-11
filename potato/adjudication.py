@@ -90,6 +90,93 @@ class AdjudicationConfig:
     output_subdir: str = "adjudication"
 
 
+def _marked_schemes(user_state, instance_id: str) -> set:
+    """Schemes with a span, link or event from this annotator on the item."""
+    out = set()
+    stores = (getattr(user_state, "instance_id_to_span_to_value", None) or {},
+              getattr(user_state, "instance_id_to_link_to_value", None) or {},
+              getattr(user_state, "instance_id_to_event_to_value", None) or {})
+    for store in stores:
+        entries = store.get(instance_id) or {}
+        for key, value in entries.items():
+            for obj in (key, value):
+                schema = (obj.get("schema") if isinstance(obj, dict)
+                          else getattr(obj, "schema", None)
+                          or (obj.get_schema() if callable(getattr(obj, "get_schema", None))
+                              else None))
+                if schema:
+                    out.add(str(schema))
+                    break
+    return out
+
+
+#: A "Nothing to mark here" answer, when answers are compared as JSON text.
+#: Not valid JSON, so no stored value can collide with it.
+_NOTHING_VALUE = "<nothing_here>"
+
+
+def _nothing_schemes(user_state, instance_id: str) -> List[str]:
+    """The schemes this annotator answered "Nothing to mark here" on, sorted."""
+    get = getattr(user_state, "get_nothing_schemas", None)
+    return sorted(get(instance_id)) if callable(get) else []
+
+
+def _nothing_as_empty(item_annotations: Dict[str, Dict],
+                      item_nothing: Optional[Dict[str, List[str]]],
+                      schema: str) -> List[list]:
+    """One empty answer per annotator who said "Nothing to mark here".
+
+    For the schemes whose answer is a list of shapes or segments: two
+    annotators who both said it agree, and one who said it against one who
+    drew does not. Marks stored beside a tick are the answer, so a tick
+    counts only where the annotator stored nothing for the scheme.
+    """
+    return [[] for user_id, schemes in (item_nothing or {}).items()
+            if schema in schemes
+            and schema not in (item_annotations.get(user_id) or {})]
+
+
+def _has_marks(item_annotations: Dict[str, Dict], item_spans: Dict[str, List[Dict]],
+               user_id: str, schema: str, scheme_def: Optional[dict]) -> bool:
+    """Whether this annotator stored marks (not an empty structure) for a scheme."""
+    if any(isinstance(sp, dict) and sp.get("schema") == schema
+           for sp in (item_spans.get(user_id) or [])):
+        return True
+    value = (item_annotations.get(user_id) or {}).get(schema)
+    if value is None:
+        return False
+    atype = (scheme_def or {}).get("annotation_type", "")
+    if isinstance(value, dict):
+        return any(annotation_values.value_has_answer(v, atype, str(k))
+                   for k, v in value.items())
+    return annotation_values.value_has_answer(value, atype, "_data")
+
+
+def _nothing_agreement(item_annotations: Dict[str, Dict],
+                       item_spans: Dict[str, List[Dict]],
+                       item_nothing: Dict[str, List[str]], schema: str,
+                       scheme_def: Optional[dict]) -> Optional[float]:
+    """Pairwise agreement on whether a scheme has anything to mark.
+
+    None unless someone answered "Nothing to mark here" and at least one pair
+    can be compared: a pair of ticks agrees, a tick and marks disagree, and a
+    pair of marks is left out (this does not compare marks).
+    """
+    answers = []
+    for user_id in set(item_annotations) | set(item_spans) | set(item_nothing):
+        if _has_marks(item_annotations, item_spans, user_id, schema, scheme_def):
+            answers.append("marks")
+        elif schema in (item_nothing.get(user_id) or ()):
+            answers.append("nothing")
+    if "nothing" not in answers:
+        return None
+    pairs = [(a, b) for i, a in enumerate(answers) for b in answers[i + 1:]
+             if "nothing" in (a, b)]
+    if not pairs:
+        return None
+    return sum(1 for a, b in pairs if a == b) / len(pairs)
+
+
 @dataclass
 class AdjudicationItem:
     """Represents an item eligible for adjudication with all annotator data."""
@@ -107,6 +194,10 @@ class AdjudicationItem:
     # adjudicator choosing between two answers needs to know that one of them
     # came from a tool, and which version of it.
     annotator_origins: Dict[str, str] = field(default_factory=dict)
+    # user_id -> the schemes that annotator answered "Nothing to mark here"
+    # (schemas/nothing_option.py). That answer is not a label or a span, so
+    # without this the adjudicator saw the annotator as having left it blank.
+    nothing_here: Dict[str, List[str]] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary for JSON output."""
@@ -125,6 +216,8 @@ class AdjudicationItem:
             result["mace_predictions"] = self.mace_predictions
         if self.annotator_origins:
             result["annotator_origins"] = self.annotator_origins
+        if self.nothing_here:
+            result["nothing_here"] = self.nothing_here
         return result
 
 
@@ -147,10 +240,14 @@ class AdjudicationDecision:
     # made. Stored rather than derived, because a later config edit could
     # otherwise change what a past decision appears to have meant.
     source_origins: Dict[str, str] = field(default_factory=dict)
+    # Schemes the adjudicator ruled "Nothing to mark here" on
+    # (schemas/nothing_option.py). Without it a ruling of "no marks" could not
+    # be told apart from a scheme left undecided.
+    nothing_here: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary for JSON output."""
-        return {
+        result = {
             "instance_id": self.instance_id,
             "adjudicator_id": self.adjudicator_id,
             "timestamp": self.timestamp,
@@ -165,6 +262,9 @@ class AdjudicationDecision:
             "time_spent_ms": self.time_spent_ms,
             "source_origins": self.source_origins,
         }
+        if self.nothing_here:
+            result["nothing_here"] = list(self.nothing_here)
+        return result
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "AdjudicationDecision":
@@ -185,6 +285,7 @@ class AdjudicationDecision:
             guideline_update_notes=d.get("guideline_update_notes", ""),
             time_spent_ms=d.get("time_spent_ms", 0),
             source_origins=d.get("source_origins", {}) or {},
+            nothing_here=list(d.get("nothing_here") or []),
         )
 
 
@@ -360,6 +461,7 @@ class AdjudicationManager:
                 item_annotations = {}
                 item_spans = {}
                 item_behavioral = {}
+                item_nothing = {}
 
                 for user_id in annotators:
                     user_state = usm.get_user_state(user_id)
@@ -388,12 +490,16 @@ class AdjudicationManager:
                     if bd:
                         item_behavioral[user_id] = self._serialize_behavioral(bd)
 
-                if not item_annotations and not item_spans:
+                    nothing = _nothing_schemes(user_state, instance_id_str)
+                    if nothing:
+                        item_nothing[user_id] = nothing
+
+                if not item_annotations and not item_spans and not item_nothing:
                     continue
 
                 # Compute agreement scores
                 agreement_scores = self._compute_agreement(
-                    item_annotations, scheme_names
+                    item_annotations, scheme_names, item_nothing, item_spans
                 )
                 overall = self._compute_overall_agreement(agreement_scores)
 
@@ -438,6 +544,7 @@ class AdjudicationManager:
                     assigned_adjudicator=assigned,
                     mace_predictions=mace_preds,
                     annotator_origins=item_origins,
+                    nothing_here=item_nothing,
                 )
 
             self._queue_built = True
@@ -500,6 +607,7 @@ class AdjudicationManager:
             item_annotations: Dict[str, Any] = {}
             item_spans: Dict[str, Any] = {}
             item_behavioral: Dict[str, Any] = {}
+            item_nothing: Dict[str, List[str]] = {}
             for user_id in annotators:
                 ustate = usm.get_user_state(user_id)
                 if not ustate:
@@ -514,11 +622,15 @@ class AdjudicationManager:
                 bd = ustate.instance_id_to_behavioral_data.get(instance_id_str, {})
                 if bd:
                     item_behavioral[user_id] = self._serialize_behavioral(bd)
+                nothing = _nothing_schemes(ustate, instance_id_str)
+                if nothing:
+                    item_nothing[user_id] = nothing
 
-            if not item_annotations and not item_spans:
+            if not item_annotations and not item_spans and not item_nothing:
                 return False
 
-            agreement_scores = self._compute_agreement(item_annotations, scheme_names)
+            agreement_scores = self._compute_agreement(
+                item_annotations, scheme_names, item_nothing, item_spans)
             overall = self._compute_overall_agreement(agreement_scores)
             if not self.adj_config.show_all_items:
                 if (overall is not None
@@ -537,6 +649,7 @@ class AdjudicationManager:
                 status=existing.status if existing else "pending",
                 assigned_adjudicator=existing.assigned_adjudicator if existing else None,
                 annotator_origins=item_origins,
+                nothing_here=item_nothing,
             )
             # %s, not %.3f: overall is None when no scheme had a comparable
             # value, and a format error inside logging is swallowed (or, under
@@ -609,7 +722,9 @@ class AdjudicationManager:
         return {}
 
     def _compute_agreement(
-        self, item_annotations: Dict[str, Dict], scheme_names: List[str]
+        self, item_annotations: Dict[str, Dict], scheme_names: List[str],
+        item_nothing: Optional[Dict[str, List[str]]] = None,
+        item_spans: Optional[Dict[str, List[Dict]]] = None,
     ) -> Dict[str, float]:
         """
         Compute per-schema agreement for an item.
@@ -642,7 +757,8 @@ class AdjudicationManager:
                 continue
 
             if scheme_def is not None and annotation_values.supports_geometry(scheme_def):
-                score = self._geometry_agreement(item_annotations, schema, scheme_def)
+                score = self._geometry_agreement(item_annotations, schema, scheme_def,
+                                                 item_nothing)
                 if score is not None:
                     agreement_scores[schema] = score
                 continue
@@ -661,6 +777,10 @@ class AdjudicationManager:
                             scheme_def if scheme_def is not None
                             else {"name": schema},
                             user_annots[schema]))
+            # A timeline compares as its segment list, so "Nothing to mark
+            # here" is the empty one.
+            if scheme_def is not None and annotation_values.supports_temporal(scheme_def):
+                values += _nothing_as_empty(item_annotations, item_nothing, schema)
 
             if len(values) < 2:
                 continue
@@ -678,10 +798,25 @@ class AdjudicationManager:
                 agree_count / total_pairs if total_pairs > 0 else 1.0
             )
 
+        # A scheme left without a score (spans, links, the marking types with
+        # no distance) can still be scored where "Nothing to mark here" was
+        # answered: two ticks agree, and a tick against marks does not. Two
+        # sets of marks are not compared here, as before.
+        for schema in scheme_names:
+            if schema in agreement_scores:
+                continue
+            score = _nothing_agreement(item_annotations, item_spans or {},
+                                       item_nothing or {}, schema,
+                                       scheme_by_name.get(schema))
+            if score is not None:
+                agreement_scores[schema] = score
+
         return agreement_scores
 
     def _geometry_agreement(self, item_annotations: Dict[str, Dict],
-                            schema: str, scheme_def: dict) -> Optional[float]:
+                            schema: str, scheme_def: dict,
+                            item_nothing: Optional[Dict[str, List[str]]] = None,
+                            ) -> Optional[float]:
         """
         Mean pairwise geometry agreement for one image schema on one item.
 
@@ -694,6 +829,7 @@ class AdjudicationManager:
             for annots in item_annotations.values()
             if schema in annots
         ]
+        values += _nothing_as_empty(item_annotations, item_nothing, schema)
         if len(values) < 2:
             return None
 
@@ -1390,6 +1526,8 @@ class AdjudicationManager:
                 result["provenance"] = decision.source
                 if decision.source_origins:
                     result["source_origins"] = decision.source_origins
+                if decision.nothing_here:
+                    result["nothing_here"] = list(decision.nothing_here)
                 results.append(result)
                 continue
 
@@ -1405,6 +1543,10 @@ class AdjudicationManager:
 
             # Collect annotations
             annotations = {}
+            nothing = {}
+            # Schemes each annotator marked in the span, link and event
+            # stores, which the label store does not hold.
+            marked = {}
             for user_id in annotators:
                 user_state = usm.get_user_state(user_id)
                 if not user_state:
@@ -1415,29 +1557,58 @@ class AdjudicationManager:
                 if labels:
                     annotations[user_id] = self._serialize_labels(
                         labels, user_state, instance_id_str)
+                ticked = _nothing_schemes(user_state, instance_id_str)
+                if ticked:
+                    nothing[user_id] = ticked
+                marked[user_id] = _marked_schemes(user_state, instance_id_str)
 
-            if not annotations:
+            if not annotations and not nothing:
                 continue
 
-            # Check for unanimity per schema
+            # Check for unanimity per schema. "Nothing to mark here" is an
+            # answer: a tick against another annotator's marks is a
+            # disagreement, and ticks all round are agreement on no marks.
+            # Marks stored beside a tick are that annotator's answer. Spans,
+            # links and events are not compared with each other (as before),
+            # only with a tick.
             unanimous_labels = {}
+            unanimous_nothing = []
             is_unanimous = True
+            scheme_by_name = {sc.get("name"): sc for sc in annotation_schemes
+                              if isinstance(sc, dict)}
             for schema in scheme_names:
                 values = []
-                for user_annots in annotations.values():
-                    if schema in user_annots:
+                store_marks = False
+                for user_id in set(annotations) | set(nothing) | set(marked):
+                    user_annots = annotations.get(user_id) or {}
+                    if schema in (marked.get(user_id) or ()):
+                        store_marks = True
+                    elif (schema in (nothing.get(user_id) or ())
+                          and not _has_marks(annotations, {}, user_id, schema,
+                                             scheme_by_name.get(schema))):
+                        values.append(_NOTHING_VALUE)
+                    elif schema in user_annots:
                         values.append(json.dumps(user_annots[schema], sort_keys=True))
+
+                if store_marks:
+                    if _NOTHING_VALUE in values:
+                        is_unanimous = False
+                    continue
 
                 if len(values) < 2:
                     continue
 
-                if len(set(values)) == 1:
-                    unanimous_labels[schema] = json.loads(values[0])
-                else:
+                if len(set(values)) != 1:
                     is_unanimous = False
+                elif values[0] == _NOTHING_VALUE:
+                    unanimous_nothing.append(schema)
+                else:
+                    unanimous_labels[schema] = json.loads(values[0])
 
-            if is_unanimous and unanimous_labels:
+            if is_unanimous and (unanimous_labels or unanimous_nothing):
                 result["labels"] = unanimous_labels
+                if unanimous_nothing:
+                    result["nothing_here"] = sorted(unanimous_nothing)
                 # Four tools agreeing is not unanimity in the human sense.
                 # Pipelines that share a reference database make the same
                 # mistake together, so their agreement is evidence about their
@@ -1448,7 +1619,7 @@ class AdjudicationManager:
                 from potato.annotator_origin import is_machine
                 kinds = {
                     "machine" if is_machine(usm.get_user_state(u)) else "human"
-                    for u in annotations
+                    for u in set(annotations) | set(nothing)
                 }
                 if kinds == {"human"}:
                     result["source"] = "unanimous"
@@ -1498,7 +1669,7 @@ def clear_adjudication_manager():
 # ``annotator_origins`` is keyed by user id like the rest. Left out of this
 # list, it sent the blinded adjudicator the real id of every declared machine.
 _ANNOTATOR_KEYED = ("annotations", "span_annotations", "behavioral_data",
-                    "annotator_origins")
+                    "annotator_origins", "nothing_here")
 
 
 def _answer_set(value: Any) -> frozenset:

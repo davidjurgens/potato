@@ -53,11 +53,21 @@ def diff_snapshots(old: Dict[str, Any], new: Dict[str, Any], limit: int = 20) ->
         "agreement": agreement,
         "config_changed": (old.get("config_sha256") != new.get("config_sha256")
                            if old.get("config_sha256") and new.get("config_sha256") else None),
+        # Snapshots of different formats record different answers (format 2
+        # added links, events and "Nothing to mark here"), so some changes
+        # below are the format's, not the annotators'.
+        "format_changed": (None if old.get("format", 1) == new.get("format", 1)
+                           else {"from": old.get("format", 1), "to": new.get("format", 1)}),
     }
 
 
 def format_diff(result: Dict[str, Any]) -> str:
     lines = [f"{result['from']} -> {result['to']}"]
+    if result.get("format_changed"):
+        change = result["format_changed"]
+        lines.append(f"Note: snapshot format {change['from']} -> {change['to']}. "
+                     "Format 2 also records links, events and \"Nothing to mark "
+                     "here\" answers, so those appear as added.")
     if result["same_content"]:
         lines.append("Same content.")
         return "\n".join(lines)

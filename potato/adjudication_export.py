@@ -134,6 +134,10 @@ def main():
             if item.get("source_origins"):
                 flat["source_origins"] = json.dumps(item["source_origins"],
                                                     sort_keys=True)
+            # "Nothing to mark here", in the column name the annotation
+            # export uses (schemas/nothing_option.py).
+            for schema in item.get("nothing_here") or []:
+                flat[f"{schema}.nothing_here"] = True
 
             fieldnames.update(flat.keys())
             flat_results.append(flat)

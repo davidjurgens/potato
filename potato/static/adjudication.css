@@ -1605,3 +1605,39 @@
   color: var(--muted-foreground, #555); }
 .adj-explainer-sentences { margin: 0; padding-left: 1.25rem; font-size: var(--text-dense, .875rem); }
 .adj-explainer-pull { color: var(--muted-foreground, #555); font-style: italic; }
+
+/* "Nothing to mark here" under a schema's decision form: the ruling, and
+   which annotators answered it. */
+.adj-nothing-here {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin: 0.75rem 0 0;
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+}
+
+.adj-nothing-here-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 0.5rem);
+    color: var(--foreground);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.adj-nothing-here-choice:has(input:checked) {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.adj-nothing-here-choice input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--primary);
+}

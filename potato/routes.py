@@ -14530,6 +14530,21 @@ def _adjudication_policy_error(adj_mgr, data):
     return None
 
 
+def _adjudicated_nothing(value):
+    """The schemes an adjudicator ruled "Nothing to mark here" on.
+
+    Only schemes that offer the option (schemas/nothing_option.py); anything
+    else in the list is dropped, as /updateinstance drops it.
+    """
+    if not isinstance(value, list):
+        return []
+    from potato.server_utils.cohort_schemes import get_cohort_scheme_resolver
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
+    offered = {s.get("name") for s in get_cohort_scheme_resolver().union_of_all_schemes()
+               if isinstance(s, dict) and offers_nothing_option(s)}
+    return sorted({n for n in value if isinstance(n, str) and n in offered})
+
+
 def _check_adjudicator_auth():
     """Check if current user is an authorized adjudicator.
 
@@ -14618,6 +14633,7 @@ def adjudicate():
     # cohort, so they see the union of all cohort scheme sets (falls back to the
     # global annotation_schemes when per-cohort schemas are not configured).
     from potato.server_utils.cohort_schemes import get_cohort_scheme_resolver
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
     annotation_schemes = get_cohort_scheme_resolver().union_of_all_schemes()
 
     return render_template(
@@ -14634,6 +14650,10 @@ def adjudicate():
             'require_notes_on_override': adj_mgr.adj_config.require_notes_on_override,
             'error_taxonomy': adj_mgr.adj_config.error_taxonomy,
             'similarity_enabled': adj_mgr.adj_config.similarity_enabled,
+            # Schemes whose decision can be "Nothing to mark here".
+            'nothing_options': sorted(
+                s.get('name') for s in annotation_schemes
+                if isinstance(s, dict) and offers_nothing_option(s)),
         },
     )
 
@@ -15836,6 +15856,7 @@ def adjudicate_api_submit():
             guideline_update_flag=data.get('guideline_update_flag', False),
             guideline_update_notes=data.get('guideline_update_notes', ''),
             time_spent_ms=data.get('time_spent_ms', 0),
+            nothing_here=_adjudicated_nothing(data.get('nothing_here')),
         )
 
         success = adj_mgr.submit_decision(decision)

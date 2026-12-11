@@ -800,6 +800,10 @@ def _gather_blobs(
         for uid, ustate in user_states.items():
             values = _schema_values(ustate, iid, schema_name)
             if values is None:
+                # "Nothing to mark here" with no blob stored is the same
+                # answer as an empty one (schemas/nothing_option.py).
+                if schema_name in _nothing_schemes(ustate, iid):
+                    per_user[uid] = []
                 continue
             objects = annotation_values.comparable_value(scheme, values)
             if not isinstance(objects, list):
@@ -810,6 +814,15 @@ def _gather_blobs(
         if len(per_user) >= 2:
             rows[iid] = per_user
     return rows
+
+
+def _nothing_schemes(ustate, iid) -> set:
+    """The schemes this annotator answered "Nothing to mark here" on."""
+    getter = getattr(ustate, "get_nothing_schemas", None)
+    try:
+        return set(getter(iid)) if callable(getter) else set()
+    except Exception:
+        return set()
 
 
 def _gather_raw(

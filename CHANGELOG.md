@@ -12,10 +12,17 @@ All notable changes to the Potato annotation platform are documented in this fil
   types now offers a checkbox that answers it. `nothing_option: false` hides
   it; a string sets its text. The answer is stored apart from the labels, and
   exports carry it as a `<scheme>.nothing_here` column (CSV, TSV) or a
-  `nothing_here` list (JSONL).
+  `nothing_here` list (JSONL). An adjudicator can decide an item that way
+  too, and the adjudication export and final dataset record it. Project snapshots
+  record it, and an MCP machine annotator or adjudicator sends it as
+  `nothing_here`.
 
 ### Fixed
 
+- Project snapshots left out span links, coreference chains and events.
+  `annotations.jsonl`, the content hash and `snapshot diff` now include them,
+  and the snapshot format is 2. `snapshot diff` between a format 1 and a
+  format 2 snapshot says so, since those answers show as added.
 - A required image, tier, timeline, volume or similar question counted as
   answered after the annotator drew something and deleted it all. An untouched
   image item counted too: the widget writes `[]` on load, and Next saves it.

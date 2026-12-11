@@ -32,6 +32,10 @@ potato snapshot verify --dir ./downloaded-snapshot
 | `verify [ref]` | Re-hash the snapshot's files and contents against its manifest. `--dir <folder>` checks a folder holding a snapshot's files instead, such as a copy downloaded from a deposit, and needs no config |
 | `deposit [ref]` | Upload the snapshot's files to Zenodo (see [Depositing a snapshot](#depositing-a-snapshot)) |
 
+Snapshots from before links, events and "Nothing to mark here" answers were
+recorded are `format` 1, and later ones 2. `diff` between the two notes the
+change, since those answers show as added.
+
 A `ref` is a snapshot id, the start of one (`20261019-1205`), the start of its
 content hash, a tag, or `latest`. Tags cannot be named `latest`. `list`,
 `show` and `diff` take `--json`.
@@ -45,9 +49,9 @@ the UTC time and the first 8 characters of the content hash, for example
 | File | Contents |
 |---|---|
 | `bundle.tar.gz` | The config file, the study's files (see below), the annotation output directory and the project's SQLite databases (memos, codebook, labeling engine) |
-| `annotations.jsonl` | One row per annotator, item and scheme, with every label and span saved for it, in a fixed order. `diff` reads this |
+| `annotations.jsonl` | One row per annotator, item and scheme, with every label, span, link and event saved for it, in a fixed order. A span is `[name, start, end]`; a link or event names its spans as `[scheme, name, start, end]`. A "Nothing to mark here" answer is `"nothing_here": true`. `diff` reads this |
 | `items.json` | The item ids in the data files |
-| `manifest.json` | The id, time, note, Potato version, hashes, counts, its place in the sequence of snapshots, and the agreement summary Paper Mode computes |
+| `manifest.json` | The id, time, note, Potato version, snapshot `format`, hashes, counts, its place in the sequence of snapshots, and the agreement summary Paper Mode computes |
 
 The study's files are the data files plus every file the config refers to:
 phase and survey files, attention-check and gold item files, consent and

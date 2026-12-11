@@ -661,7 +661,9 @@ def get_task_spec(principal: Principal, args: dict) -> Dict[str, Any]:
         "how_to_answer": (
             "Pass answers to potato__submit_annotation as {scheme: answer} in "
             "the shape each scheme's `answer` describes. Schemes with "
-            "writable: false cannot be answered over MCP."),
+            "writable: false cannot be answered over MCP. A scheme with "
+            "nothing_here: true takes \"Nothing to mark here\" instead: list "
+            "it in submit_annotation's nothing_here."),
     }
 
 
@@ -678,6 +680,9 @@ def _answers_of(username: str, instance_id: str) -> Dict[str, Any]:
                    **({"attributes": dict(s.attributes)}
                       if getattr(s, "attributes", None) else {})}
                   for s in spans],
+        # The schemes answered "Nothing to mark here", in the shape
+        # submit_annotation's nothing_here takes.
+        "nothing_here": sorted(state.get_nothing_schemas(instance_id)),
     }
 
 
@@ -723,14 +728,15 @@ def _validated_item(entry: Dict[str, Any]) -> Dict[str, Any]:
     annotations, spans = answer_shapes.build_payload(
         _schemes(), entry.get("answers"), entry.get("spans"),
         text if isinstance(text, str) else None)
-    if not annotations and not spans:
+    nothing = answer_shapes.nothing_to_payload(_schemes(), entry.get("nothing_here"))
+    if not annotations and not spans and not nothing:
         raise answer_shapes.AnswerError(
             f"{instance_id}: no answers given. potato__get_task_spec lists "
             f"the schemes")
     return {"instance_id": str(instance_id), "annotations": annotations,
-            "span_annotations": spans,
+            "span_annotations": spans, "nothing_here": nothing,
             "missing_required": answer_shapes.missing_required(
-                _schemes(), annotations, spans)}
+                _schemes(), annotations, spans, nothing)}
 
 
 def _spans_missing_attributes(spans: List[Dict[str, Any]],
@@ -835,7 +841,8 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
     if entries is None:
         entries = [{"instance_id": args.get("instance_id"),
                     "answers": args.get("answers"),
-                    "spans": args.get("spans")}]
+                    "spans": args.get("spans"),
+                    "nothing_here": args.get("nothing_here")}]
     if not isinstance(entries, list) or not entries:
         raise Refusal(400, "items must be a non-empty list")
     if len(entries) > MAX_BATCH:
@@ -875,6 +882,10 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
         stored |= {getattr(span, "get_schema", lambda: None)()
                    for span in state.instance_id_to_span_to_value.get(
                        payload["instance_id"], {})}
+        # "Nothing to mark here": this write's list replaces the stored one.
+        stored |= set(payload["nothing_here"]
+                      if payload["nothing_here"] is not None
+                      else state.get_nothing_schemas(payload["instance_id"]))
         missing = [n for n in payload["missing_required"] if n not in stored]
         # What the success result reports, too: a scheme already stored on
         # the item is not missing, whatever this write leaves out.
@@ -907,10 +918,13 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
         previous = reviews.pop(iid, None)
         if review is not None:
             reviews[iid] = review
+        body_out = {"instance_id": iid,
+                    "annotations": payload["annotations"],
+                    "span_annotations": payload["span_annotations"]}
+        if payload["nothing_here"] is not None:
+            body_out["nothing_schemas"] = payload["nothing_here"]
         status, body = internal("POST", "/updateinstance", username=machine,
-                                payload={"instance_id": iid,
-                                         "annotations": payload["annotations"],
-                                         "span_annotations": payload["span_annotations"]})
+                                payload=body_out)
         if status >= 400:
             reviews.pop(iid, None)
             if previous is not None:
@@ -922,10 +936,13 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
             results.append({"instance_id": iid, "written": False,
                             "status": status, "error": message.strip()})
             continue
-        results.append({"instance_id": iid, "written": True,
-                        "labels": len(payload["annotations"]),
-                        "spans": len(payload["span_annotations"]),
-                        "missing_required": payload["missing_required"]})
+        written_row = {"instance_id": iid, "written": True,
+                       "labels": len(payload["annotations"]),
+                       "spans": len(payload["span_annotations"]),
+                       "missing_required": payload["missing_required"]}
+        if payload["nothing_here"] is not None:
+            written_row["nothing_here"] = payload["nothing_here"]
+        results.append(written_row)
         audit("annotation_submitted", instance_id=iid,
               labels=len(payload["annotations"]),
               spans=len(payload["span_annotations"]),
@@ -1409,15 +1426,20 @@ def adjudication_submit(principal, args):
     answers = args.get("answers")
     try:
         answer_shapes.build_payload(_schemes(), answers)
+        nothing = answer_shapes.nothing_to_payload(_schemes(), args.get("nothing_here"))
     except answer_shapes.AnswerError as e:
         raise Refusal(400, str(e))
+    if not answers and not nothing:
+        raise Refusal(400, "Give answers, nothing_here, or both.")
     confidence = args.get("confidence") or "medium"
     if confidence not in ("low", "medium", "high"):
         raise Refusal(400, "confidence must be low, medium or high")
     code, body = internal(
         "POST", "/adjudicate/api/submit", username=principal.machine_id,
-        payload={"instance_id": str(instance_id), "label_decisions": answers,
-                 "source": {s: "adjudicator" for s in (answers or {})},
+        payload={"instance_id": str(instance_id), "label_decisions": answers or {},
+                 "source": {s: "adjudicator"
+                            for s in list(answers or {}) + list(nothing or [])},
+                 "nothing_here": nothing or [],
                  "confidence": confidence, "notes": args.get("rationale") or ""})
     if code >= 400:
         raise Refusal(code, (body or {}).get("error") or "The decision was not saved")

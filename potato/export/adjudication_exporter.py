@@ -113,20 +113,32 @@ class AdjudicationExporter(BaseExporter):
                     seen.add(name)
                     schema_order.append(name)
 
+        for d in decisions:
+            for name in (d.get("nothing_here") or []):
+                if isinstance(name, str) and name not in seen:
+                    seen.add(name)
+                    schema_order.append(name)
+
         rows: List[Dict[str, Any]] = []
         n_span_decisions = 0
         for d in decisions:
             iid = str(d.get("instance_id", ""))
             sources = d.get("source") or {}
             label_decisions = d.get("label_decisions") or {}
+            # "Nothing to mark here" (schemas/nothing_option.py): a row with
+            # no value and nothing_here true, so a ruling of no marks is not
+            # read as a scheme left undecided.
+            nothing = set(d.get("nothing_here") or [])
             n_span_decisions += len(d.get("span_decisions") or [])
             for name in schema_order:
-                if name not in label_decisions:
+                if name not in label_decisions and name not in nothing:
                     continue
                 rows.append({
                     "instance_id": iid,
                     "schema": name,
-                    "value": _flatten(label_decisions[name]),
+                    "value": (_flatten(label_decisions[name])
+                              if name in label_decisions else ""),
+                    "nothing_here": "true" if name in nothing else "",
                     # "adjudicator" when they answered it themselves, an
                     # annotator id when they adopted that annotator's answer.
                     "source": sources.get(name, ""),
@@ -158,6 +170,9 @@ class AdjudicationExporter(BaseExporter):
         # none -- keeps the columns it had.
         if any(r["source_origin"] for r in rows):
             fieldnames.insert(fieldnames.index("source") + 1, "source_origin")
+        # Likewise only when some decision ruled "Nothing to mark here".
+        if any(r["nothing_here"] for r in rows):
+            fieldnames.insert(fieldnames.index("value") + 1, "nothing_here")
         with open(csv_path, "w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
             writer.writeheader()

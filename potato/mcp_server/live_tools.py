@@ -153,10 +153,17 @@ _TOOLS: List[LiveTool] = [
                            "The item's id. Required unless `items` is given"),
                  LiveParam("answers", "object", False, _ANSWERS_DOC),
                  LiveParam("spans", "array", False, _SPANS_DOC),
+                 LiveParam("nothing_here", "array", False,
+                           "Schemes answered \"Nothing to mark here\" "
+                           "(those with nothing_here: true in "
+                           "potato__get_task_spec). Replaces the item's "
+                           "stored list; [] clears it, omit to keep it. "
+                           "Marks written for a ticked scheme are its answer; "
+                           "the tick stays stored until cleared"),
                  LiveParam("items", "array", False,
                            "Several items at once: [{instance_id, answers, "
-                           "spans}], up to 50. All are validated before any "
-                           "is written"),
+                           "spans, nothing_here}], up to 50. All are "
+                           "validated before any is written"),
                  LiveParam("dry_run", "boolean", False,
                            "Validate and report what would be written, "
                            "without writing", False),
@@ -276,7 +283,11 @@ _TOOLS: List[LiveTool] = [
              writes_annotations=True,
              parameters=(
                  LiveParam("instance_id", "string", True, "The item's id"),
-                 LiveParam("answers", "object", True, _ANSWERS_DOC),
+                 LiveParam("answers", "object", False,
+                           _ANSWERS_DOC + ". Required unless nothing_here is given"),
+                 LiveParam("nothing_here", "array", False,
+                           "Schemes ruled \"Nothing to mark here\" (those "
+                           "with nothing_here: true in potato__get_task_spec)"),
                  LiveParam("rationale", "string", False,
                            "Why this answer; stored with the decision"),
                  LiveParam("confidence", "string", False,

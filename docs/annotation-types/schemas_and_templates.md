@@ -1492,6 +1492,10 @@ The answer is stored apart from the scheme's labels, in the annotator's
 `user_state.json` (`instance_id_to_nothing`). The CSV and TSV exports give it a
 `<scheme>.nothing_here` column, and the JSONL export a `nothing_here` list per
 record. If an item has marks for the scheme as well, the marks are the answer.
+The [adjudication page](../administration/adjudication.md) lists the
+annotators who answered it, [project snapshots](../tools/snapshots.md) record
+it, and a machine annotator sends it over [MCP](../tools/mcp_server.md) in
+`submit_annotation`'s `nothing_here`.
 The checkbox text is the `nothing_here` UI string, translated with the rest of
 the page (`ui_language`).
 

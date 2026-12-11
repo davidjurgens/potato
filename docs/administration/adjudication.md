@@ -174,6 +174,24 @@ or one where every schema was answered by a single annotator. Such items are
 queued with a **no score** badge, ahead of the scored ones: without a score,
 nothing says their annotators agreed.
 
+An annotator who ticked **Nothing to mark here** on a required marking question
+(see [Nothing to mark](../annotation-types/schemas_and_templates.md#nothing-to-mark))
+has answered it. Two annotators who both ticked it agree, and one who ticked it
+disagrees with one who marked something. On `image_annotation` and on audio and
+video segments the tick is scored as no shapes beside the other annotators'
+shapes. On spans, links and the other marking types, which have no score of
+their own, the tick is scored against whether the others marked anything. If
+an annotator also drew marks for the scheme, the marks are their answer.
+
+The page lists who ticked it in the annotator summary and under the scheme's
+decision form. Where the scheme offers the option, the form has its own
+**Nothing to mark here** checkbox, and a decision can be submitted with only
+that. It is stored in the decision's `nothing_here` list. The
+`adjudication` export gives it a row with an empty `value` and `nothing_here`
+set to `true`. In the final dataset from the [export CLI](#export-cli), an item
+carries a `nothing_here` list (a `<scheme>.nothing_here` column in CSV). An
+item where every annotator ticked it counts as unanimous on that scheme.
+
 Agreement is computed as pairwise percentage agreement: for each annotation schema, the system counts how many annotator pairs chose the same label and divides by the total number of pairs. The overall agreement is the mean across all schemas.
 
 The queue is sorted with pending items first (lowest agreement first), followed by in-progress items, and finally completed items. Adjudicators therefore reach the most contentious items first.
@@ -449,6 +467,7 @@ Each item in the exported dataset includes the following fields:
 | `confidence` | Adjudicator's confidence level (adjudicated items only) |
 | `provenance` | Per-schema source mapping (adjudicated items only) |
 | `num_annotators` | Number of annotators (unanimous/unresolved items) |
+| `nothing_here` | Schemes decided as "Nothing to mark here", by the adjudicator or by every annotator. Present only when there are any. In CSV, a `<scheme>.nothing_here` column per scheme |
 
 ### Export Summary
 

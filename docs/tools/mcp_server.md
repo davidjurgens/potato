@@ -365,6 +365,18 @@ Span offsets count code points in the item text that `get_next_item` returned.
 Other types are reported with `writable: false` and a note that a person can
 answer them on the annotation page.
 
+A required marking scheme that offers **Nothing to mark here** (see
+[Nothing to mark](../annotation-types/schemas_and_templates.md#nothing-to-mark))
+is reported with `nothing_here: true`, even when its marks cannot be written
+over MCP. To answer it that way,
+list it in `nothing_here`: `{"instance_id": "i1", "nothing_here": ["entities"]}`.
+The list replaces the one stored for the item, `[]` clears it, and leaving it
+out keeps it. Marks written later for a ticked scheme are its answer, but the
+tick stays stored until a list without it is sent. A scheme that does not offer
+the option is refused. `get_annotations` returns the stored list as
+`nothing_here`. `adjudication_submit` takes `nothing_here` the same way, to
+decide an item as having nothing to mark.
+
 Every answer is checked before anything is written, and every problem is
 returned at once, naming the valid labels or range. `dry_run: true` validates
 without writing. `items` submits up to 50 items in one call. All of them are

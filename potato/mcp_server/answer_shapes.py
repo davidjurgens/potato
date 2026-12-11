@@ -87,6 +87,11 @@ def scheme_spec(scheme: Dict[str, Any]) -> Dict[str, Any]:
         "required": _is_required(scheme),
     }
     kind = _kind(scheme)
+    # "Nothing to mark here" (schemas/nothing_option.py), answered through
+    # submit_annotation's `nothing_here`, writable or not.
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
+    if offers_nothing_option(scheme):
+        spec["nothing_here"] = True
     if atype == "pure_display":
         spec["display_only"] = True
         text = scheme.get("labels") or scheme.get("description")
@@ -97,6 +102,9 @@ def scheme_spec(scheme: Dict[str, Any]) -> Dict[str, Any]:
         spec["writable"] = False
         spec["note"] = (f"{atype} answers cannot be written over MCP yet. "
                         "A person can answer it on the annotation page.")
+        if spec.get("nothing_here"):
+            spec["note"] += (" An item with nothing to mark can be answered "
+                             "with submit_annotation's nothing_here.")
         return spec
 
     spec["writable"] = True
@@ -422,6 +430,29 @@ def spans_to_payload(schemes: Dict[str, Dict[str, Any]], spans: Any,
     return out
 
 
+def nothing_to_payload(schemes: Dict[str, Dict[str, Any]],
+                       nothing: Any) -> Optional[List[str]]:
+    """`nothing_here` checked: the schemes answered "Nothing to mark here".
+
+    None when it was not given, which leaves the stored answer alone; a list
+    (possibly empty) replaces it, as the annotation page's save does.
+    """
+    if nothing is None:
+        return None
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
+    if not isinstance(nothing, list) or not all(isinstance(n, str) for n in nothing):
+        raise AnswerError("nothing_here must be a list of scheme names")
+    wrong = [n for n in nothing
+             if n not in schemes or not offers_nothing_option(schemes[n])]
+    if wrong:
+        offered = sorted(n for n, s in schemes.items() if offers_nothing_option(s))
+        raise AnswerError(
+            f"nothing_here: {wrong} do not offer 'Nothing to mark here'; the "
+            f"schemes that do are {offered} (nothing_here: true in "
+            f"potato__get_task_spec)")
+    return sorted(set(nothing))
+
+
 def build_payload(schemes: Dict[str, Dict[str, Any]], answers: Any,
                   spans: Any = None, text: Optional[str] = None,
                   ) -> Tuple[Dict[str, str], List[Dict[str, Any]]]:
@@ -456,10 +487,12 @@ def build_payload(schemes: Dict[str, Dict[str, Any]], answers: Any,
 
 def missing_required(schemes: Dict[str, Dict[str, Any]],
                      annotations: Dict[str, str],
-                     spans: List[Dict[str, Any]]) -> List[str]:
+                     spans: List[Dict[str, Any]],
+                     nothing: Optional[List[str]] = None) -> List[str]:
     """Required schemes the payload leaves unanswered."""
     answered = {key.split(SEP, 1)[0] for key in annotations}
     answered |= {s["schema"] for s in spans}
+    answered |= set(nothing or ())
     return [name for name, scheme in schemes.items()
             if _is_required(scheme) and _kind(scheme) is not None
             and name not in answered]

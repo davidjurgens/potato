@@ -12791,6 +12791,10 @@ The answer is stored apart from the scheme's labels, in the annotator's
 `user_state.json` (`instance_id_to_nothing`). The CSV and TSV exports give it a
 `<scheme>.nothing_here` column, and the JSONL export a `nothing_here` list per
 record. If an item has marks for the scheme as well, the marks are the answer.
+The [adjudication page](../administration/adjudication.md) lists the
+annotators who answered it, [project snapshots](../tools/snapshots.md) record
+it, and a machine annotator sends it over [MCP](../tools/mcp_server.md) in
+`submit_annotation`'s `nothing_here`.
 The checkbox text is the `nothing_here` UI string, translated with the rest of
 the page (`ui_language`).
 
@@ -67495,6 +67499,24 @@ or one where every schema was answered by a single annotator. Such items are
 queued with a **no score** badge, ahead of the scored ones: without a score,
 nothing says their annotators agreed.
 
+An annotator who ticked **Nothing to mark here** on a required marking question
+(see [Nothing to mark](../annotation-types/schemas_and_templates.md#nothing-to-mark))
+has answered it. Two annotators who both ticked it agree, and one who ticked it
+disagrees with one who marked something. On `image_annotation` and on audio and
+video segments the tick is scored as no shapes beside the other annotators'
+shapes. On spans, links and the other marking types, which have no score of
+their own, the tick is scored against whether the others marked anything. If
+an annotator also drew marks for the scheme, the marks are their answer.
+
+The page lists who ticked it in the annotator summary and under the scheme's
+decision form. Where the scheme offers the option, the form has its own
+**Nothing to mark here** checkbox, and a decision can be submitted with only
+that. It is stored in the decision's `nothing_here` list. The
+`adjudication` export gives it a row with an empty `value` and `nothing_here`
+set to `true`. In the final dataset from the [export CLI](#export-cli), an item
+carries a `nothing_here` list (a `<scheme>.nothing_here` column in CSV). An
+item where every annotator ticked it counts as unanimous on that scheme.
+
 Agreement is computed as pairwise percentage agreement: for each annotation schema, the system counts how many annotator pairs chose the same label and divides by the total number of pairs. The overall agreement is the mean across all schemas.
 
 The queue is sorted with pending items first (lowest agreement first), followed by in-progress items, and finally completed items. Adjudicators therefore reach the most contentious items first.
@@ -67770,6 +67792,7 @@ Each item in the exported dataset includes the following fields:
 | `confidence` | Adjudicator's confidence level (adjudicated items only) |
 | `provenance` | Per-schema source mapping (adjudicated items only) |
 | `num_annotators` | Number of annotators (unanimous/unresolved items) |
+| `nothing_here` | Schemes decided as "Nothing to mark here", by the adjudicator or by every annotator. Present only when there are any. In CSV, a `<scheme>.nothing_here` column per scheme |
 
 ### Export Summary
 
@@ -73167,6 +73190,18 @@ Span offsets count code points in the item text that `get_next_item` returned.
 Other types are reported with `writable: false` and a note that a person can
 answer them on the annotation page.
 
+A required marking scheme that offers **Nothing to mark here** (see
+[Nothing to mark](../annotation-types/schemas_and_templates.md#nothing-to-mark))
+is reported with `nothing_here: true`, even when its marks cannot be written
+over MCP. To answer it that way,
+list it in `nothing_here`: `{"instance_id": "i1", "nothing_here": ["entities"]}`.
+The list replaces the one stored for the item, `[]` clears it, and leaving it
+out keeps it. Marks written later for a ticked scheme are its answer, but the
+tick stays stored until a list without it is sent. A scheme that does not offer
+the option is refused. `get_annotations` returns the stored list as
+`nothing_here`. `adjudication_submit` takes `nothing_here` the same way, to
+decide an item as having nothing to mark.
+
 Every answer is checked before anything is written, and every problem is
 returned at once, naming the valid labels or range. `dry_run: true` validates
 without writing. `items` submits up to 50 items in one call. All of them are
@@ -73798,6 +73833,10 @@ potato snapshot verify --dir ./downloaded-snapshot
 | `verify [ref]` | Re-hash the snapshot's files and contents against its manifest. `--dir <folder>` checks a folder holding a snapshot's files instead, such as a copy downloaded from a deposit, and needs no config |
 | `deposit [ref]` | Upload the snapshot's files to Zenodo (see [Depositing a snapshot](#depositing-a-snapshot)) |
 
+Snapshots from before links, events and "Nothing to mark here" answers were
+recorded are `format` 1, and later ones 2. `diff` between the two notes the
+change, since those answers show as added.
+
 A `ref` is a snapshot id, the start of one (`20261019-1205`), the start of its
 content hash, a tag, or `latest`. Tags cannot be named `latest`. `list`,
 `show` and `diff` take `--json`.
@@ -73811,9 +73850,9 @@ the UTC time and the first 8 characters of the content hash, for example
 | File | Contents |
 |---|---|
 | `bundle.tar.gz` | The config file, the study's files (see below), the annotation output directory and the project's SQLite databases (memos, codebook, labeling engine) |
-| `annotations.jsonl` | One row per annotator, item and scheme, with every label and span saved for it, in a fixed order. `diff` reads this |
+| `annotations.jsonl` | One row per annotator, item and scheme, with every label, span, link and event saved for it, in a fixed order. A span is `[name, start, end]`; a link or event names its spans as `[scheme, name, start, end]`. A "Nothing to mark here" answer is `"nothing_here": true`. `diff` reads this |
 | `items.json` | The item ids in the data files |
-| `manifest.json` | The id, time, note, Potato version, hashes, counts, its place in the sequence of snapshots, and the agreement summary Paper Mode computes |
+| `manifest.json` | The id, time, note, Potato version, snapshot `format`, hashes, counts, its place in the sequence of snapshots, and the agreement summary Paper Mode computes |
 
 The study's files are the data files plus every file the config refers to:
 phase and survey files, attention-check and gold item files, consent and

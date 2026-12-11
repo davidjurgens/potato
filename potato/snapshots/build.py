@@ -22,7 +22,9 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import yaml
 
 SNAPSHOT_DIR = "snapshots"
-FORMAT_VERSION = 1
+#: 2: annotations.jsonl also holds links, events and "Nothing to mark here"
+#: answers. `snapshot diff` says so when it compares across versions.
+FORMAT_VERSION = 2
 
 
 class SnapshotUnchanged(Exception):
@@ -269,11 +271,50 @@ def _canonical(value: Any) -> Any:
     return json.loads(json.dumps(value, sort_keys=True, default=str))
 
 
+def _span_refs(state: Dict[str, Any]) -> Dict[str, Dict[str, list]]:
+    """Item id -> span id -> [schema, name, start, end], from a stored state."""
+    refs: Dict[str, Dict[str, list]] = {}
+    for iid, spans in (state.get("instance_id_to_span_to_value") or {}).items():
+        for pair in spans or []:
+            if (isinstance(pair, (list, tuple)) and len(pair) == 2
+                    and isinstance(pair[0], dict) and pair[0].get("id") is not None):
+                span = pair[0]
+                refs.setdefault(str(iid), {})[str(span["id"])] = [
+                    str(span.get("schema")), str(span.get("name")),
+                    span.get("start"), span.get("end")]
+    return refs
+
+
+def _span_ref(span_id: Any, refs: Dict[str, list]) -> Any:
+    """The span an id names, or the id itself when no stored span has it."""
+    return refs.get(str(span_id), str(span_id))
+
+
+def _link_record(entry: Dict[str, Any], refs: Dict[str, list]) -> Dict[str, Any]:
+    return _canonical({
+        "link_type": entry.get("link_type"),
+        "spans": [_span_ref(s, refs) for s in entry.get("span_ids") or []],
+        "direction": entry.get("direction"),
+        "properties": entry.get("properties") or {},
+    })
+
+
+def _event_record(entry: Dict[str, Any], refs: Dict[str, list]) -> Dict[str, Any]:
+    return _canonical({
+        "event_type": entry.get("event_type"),
+        "trigger": _span_ref(entry.get("trigger_span_id"), refs),
+        "arguments": [{"role": a.get("role"), "span": _span_ref(a.get("span_id"), refs)}
+                      for a in entry.get("arguments") or [] if isinstance(a, dict)],
+        "properties": entry.get("properties") or {},
+    })
+
+
 def annotation_records(paths: Dict[str, Any]) -> List[Dict[str, Any]]:
     """One record per (annotator, item, scheme), sorted.
 
-    The value is every label entry (name and stored value) and span the
-    annotator saved for that scheme, sorted, so two snapshots of the same
+    The value is every label entry (name and stored value), span, link and
+    event the annotator saved for that scheme, sorted, plus ``nothing_here:
+    true`` for a "Nothing to mark here" answer, so two snapshots of the same
     answers produce identical records whatever order the saves happened in.
     """
     from potato.server_utils.stored_states import iter_stored_states
@@ -300,9 +341,36 @@ def annotation_records(paths: Dict[str, Any]) -> List[Dict[str, Any]]:
                 key = (user, str(iid), str(span.get("schema")))
                 grouped.setdefault(key, {"labels": [], "spans": []})["spans"].append(
                     [str(span.get("name")), span.get("start"), span.get("end")])
+        # Links (span_link, coreference) and events keep stores of their own,
+        # so reading labels and spans alone left those answers out. They name
+        # spans by id, and span records carry none, so each id is replaced by
+        # the span it names; the link's or event's own id is left out, since
+        # it is generated and identical answers would otherwise differ.
+        refs = _span_refs(state)
+        for iid, entries in (state.get("instance_id_to_link_to_value") or {}).items():
+            for entry in (entries or {}).values():
+                if isinstance(entry, dict):
+                    key = (user, str(iid), str(entry.get("schema")))
+                    grouped.setdefault(key, {"labels": [], "spans": []}).setdefault(
+                        "links", []).append(_link_record(entry, refs.get(str(iid), {})))
+        for iid, entries in (state.get("instance_id_to_event_to_value") or {}).items():
+            for entry in (entries or {}).values():
+                if isinstance(entry, dict):
+                    key = (user, str(iid), str(entry.get("schema")))
+                    grouped.setdefault(key, {"labels": [], "spans": []}).setdefault(
+                        "events", []).append(_event_record(entry, refs.get(str(iid), {})))
+        # "Nothing to mark here" (schemas/nothing_option.py) is an answer with
+        # no label or span behind it. Phase-page keys are not items.
+        for iid, schemes in (state.get("instance_id_to_nothing") or {}).items():
+            if str(iid).startswith("__phase_page__"):
+                continue
+            for schema in schemes or []:
+                key = (user, str(iid), str(schema))
+                grouped.setdefault(key, {"labels": [], "spans": []})["nothing_here"] = True
     records = []
     for (user, iid, schema), value in sorted(grouped.items()):
-        value = {k: sorted(v, key=lambda x: json.dumps(x, sort_keys=True))
+        value = {k: (sorted(v, key=lambda x: json.dumps(x, sort_keys=True))
+                     if isinstance(v, list) else v)
                  for k, v in value.items() if v}
         records.append({"annotator": user, "item": iid, "schema": schema, "value": value})
     return records

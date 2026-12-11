@@ -655,6 +655,7 @@
                 ' <span class="adj-schema-type">' + AdjudicationForms.escapeHtml(schemaType) + '</span></span>' +
                 agreementHtml + '</div>';
             formHtml += AdjudicationForms.renderForm(schema, item.annotations, item.behavioral_data, config, item.span_annotations, currentImageUrl);
+            formHtml += nothingHereControl(item, schemaName);
             formHtml += '</div>';
 
             decisionsContainer.innerHTML += formHtml;
@@ -674,9 +675,47 @@
      * decision form, the answers the form's own chips already show -- about
      * 600px of scrolling before the adjudicator could decide anything.
      */
+    var NOTHING_HERE_TEXT = 'Nothing to mark here';
+
+    /** Whether this annotator answered "Nothing to mark here" on a schema. */
+    function saidNothing(item, userId, schemaName) {
+        var ticked = (item.nothing_here || {})[userId] || [];
+        return ticked.indexOf(schemaName) !== -1;
+    }
+
+    /**
+     * Under a schema's decision form: the annotators who answered "Nothing to
+     * mark here", and, where the schema offers it, the choice to rule that
+     * way. That answer has no shapes or spans to pick, so without the choice
+     * an item every annotator ticked could not be decided at all.
+     */
+    function nothingHereControl(item, schemaName) {
+        var esc = AdjudicationForms.escapeHtml;
+        var offered = (config.nothing_options || []).indexOf(schemaName) !== -1;
+        var who = Object.keys(item.nothing_here || {}).filter(function (u) {
+            return saidNothing(item, u, schemaName);
+        });
+        if (!offered && !who.length) return '';
+        var html = '<div class="adj-nothing-here" data-schema="' + esc(schemaName) + '">';
+        if (offered) {
+            html += '<label class="adj-nothing-here-choice">' +
+                '<input type="checkbox" class="adj-nothing-here-cb" data-schema="' +
+                esc(schemaName) + '"> ' + NOTHING_HERE_TEXT + '</label>';
+        }
+        if (who.length) {
+            html += '<span class="adj-nothing-here-who">' +
+                (offered ? 'Answered by ' : NOTHING_HERE_TEXT + ': ') +
+                who.map(function (u) {
+                    return '<span data-annotator="' + esc(u) + '">' + esc(u) + '</span>';
+                }).join(', ') + '</span>';
+        }
+        return html + '</div>';
+    }
+
     function renderAnnotatorSummary(item, shown, container) {
         var annotators = [];
         Object.keys(item.annotations || {}).concat(Object.keys(item.span_annotations || {}))
+            .concat(Object.keys(item.nothing_here || {}))
             .forEach(function (u) { if (annotators.indexOf(u) === -1) annotators.push(u); });
 
         var count = document.getElementById('adj-responses-count');
@@ -701,6 +740,11 @@
                     if (userAnn[name] !== undefined) text = formatComplexAnnotationSummary(userAnn[name], type);
                 } else if (userAnn[name] !== undefined) {
                     text = formatAnnotationValue(userAnn[name]);
+                }
+                // Marks stored beside a "Nothing to mark here" tick are the
+                // answer, so the tick shows only where there are none.
+                if ((text === null || text === '') && saidNothing(item, userId, name)) {
+                    text = NOTHING_HERE_TEXT;
                 }
                 if (text === null || text === '') return;
                 answers += '<span class="adj-answer">' +
@@ -791,6 +835,11 @@
      * Populate forms with an existing decision
      */
     function populateExistingDecision(decision) {
+        (decision.nothing_here || []).forEach(function (schema) {
+            document.querySelectorAll('.adj-nothing-here-cb').forEach(function (cb) {
+                if (cb.dataset.schema === schema) cb.checked = true;
+            });
+        });
         var labels = decision.label_decisions || {};
         Object.keys(labels).forEach(function (schema) {
             var val = labels[schema];
@@ -935,7 +984,8 @@
 
         var result = AdjudicationForms.collectDecisions();
         if (Object.keys(result.decisions).length === 0 &&
-                (result.spanDecisions || []).length === 0) {
+                (result.spanDecisions || []).length === 0 &&
+                (result.nothingHere || []).length === 0) {
             setStatus('Choose a label in "Your decision" before submitting.');
             return;
         }
@@ -964,6 +1014,7 @@
             instance_id: currentItemId,
             label_decisions: result.decisions,
             span_decisions: result.spanDecisions || [],
+            nothing_here: result.nothingHere || [],
             source: result.sources,
             // No `|| 'medium'`: an absent confidence has to reach the server
             // absent, or the export cannot tell a default from a choice.
