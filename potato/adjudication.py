@@ -110,6 +110,11 @@ def _marked_schemes(user_state, instance_id: str) -> set:
     return out
 
 
+#: How a "Nothing to mark here" answer reads where a label would be shown.
+NOTHING_HERE_LABEL = "Nothing to mark here"
+#: A consensus vote for spans, which have no label to show.
+_SPANS_VOTE = object()
+
 #: A "Nothing to mark here" answer, when answers are compared as JSON text.
 #: Not valid JSON, so no stored value can collide with it.
 _NOTHING_VALUE = "<nothing_here>"
@@ -1207,6 +1212,9 @@ class AdjudicationManager:
         schema whatever order their answers were stored in."""
         names = {name for ua in item.annotations.values()
                  for name, val in ua.items() if val is not None}
+        # "Nothing to mark here" answers a schema too.
+        names |= {name for ticked in (item.nothing_here or {}).values()
+                  for name in ticked}
         return min(names) if names else None
 
     def _get_consensus_label(self, item: AdjudicationItem,
@@ -1219,21 +1227,34 @@ class AdjudicationManager:
         disagreeing annotators -- the usual queue item -- the "consensus" was
         whoever iterated first, and flipped with the hash seed.
         """
-        if not item.annotations:
+        if not item.annotations and not item.nothing_here:
             return None
         if schema_name is None:
             schema_name = self._consensus_schema(item)
         if schema_name is None:
             return None
-        values = [self._label_string(ua[schema_name])
-                  for ua in item.annotations.values()
-                  if ua.get(schema_name) is not None]
+        # "Nothing to mark here" is a vote, unless the annotator also stored
+        # marks for the schema, which are then their answer.
+        values = []
+        for user_id in set(item.annotations) | set(item.nothing_here or {}):
+            ua = item.annotations.get(user_id) or {}
+            ticked = schema_name in ((item.nothing_here or {}).get(user_id) or ())
+            marks = _has_marks(item.annotations, item.span_annotations or {},
+                               user_id, schema_name, None)
+            if ticked and not marks:
+                values.append(NOTHING_HERE_LABEL)
+            elif ua.get(schema_name) is not None:
+                values.append(self._label_string(ua[schema_name]))
+            elif marks:
+                # Spans have no label to show, but they are a vote against
+                # "nothing".
+                values.append(_SPANS_VOTE)
         if not values:
             return None
         ranked = Counter(values).most_common(2)
         if len(ranked) > 1 and ranked[0][1] == ranked[1][1]:
             return None
-        return ranked[0][0]
+        return None if ranked[0][0] == _SPANS_VOTE else ranked[0][0]
 
     # ------------------------------------------------------------------
     # Phase 3: Behavioral signal analysis

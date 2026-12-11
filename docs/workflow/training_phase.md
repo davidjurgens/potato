@@ -198,6 +198,24 @@ The `correct_answers` field should match your annotation schemes:
 }
 ```
 
+A question whose answer is that there is nothing to mark takes
+`{"nothing_here": true}`:
+
+```json
+{
+  "people": {"nothing_here": true}
+}
+```
+
+The trainee gets it right by ticking **Nothing to mark here** under the
+scheme and drawing nothing; a drawn shape beside the tick makes it wrong.
+Only a scheme that shows the checkbox can take this answer: a required
+marking scheme without `nothing_option: false` (see
+[Nothing to mark](../annotation-types/schemas_and_templates.md#nothing-to-mark)).
+A training file that gives it to any other scheme stops the server at
+startup with an error naming the question. Spans are not
+graded in training, so on a `span` scheme only the tick is checked.
+
 ## User Experience
 
 ### Training Interface

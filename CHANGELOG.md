@@ -13,7 +13,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   it; a string sets its text. The answer is stored apart from the labels, and
   exports carry it as a `<scheme>.nothing_here` column (CSV, TSV) or a
   `nothing_here` list (JSONL). An adjudicator can decide an item that way
-  too, and the adjudication export and final dataset record it. Project snapshots
+  too, and the adjudication export and final dataset record it. A training
+  question can have it as its correct answer (`{"nothing_here": true}`). Project snapshots
   record it, and an MCP machine annotator or adjudicator sends it as
   `nothing_here`.
 

@@ -2117,10 +2117,15 @@ class UserState:
 
     def check_training_pass(self, instance_id: str, correct_answers: Dict[str, Any]) -> bool:
         """Grade the current training question against its gold answers."""
-        from potato.server_utils.training_grading import check_training_answer
+        from potato.server_utils.config_module import config
+        from potato.server_utils.training_grading import check_training_answer, scheme_types
 
         user_annotations = self.get_training_answers()
-        is_correct = check_training_answer(user_annotations, correct_answers)
+        page = self.get_current_phase_and_page()[1]
+        is_correct = check_training_answer(
+            user_annotations, correct_answers,
+            nothing=self.get_nothing_schemas(f"__phase_page__:{page}"),
+            schema_types=scheme_types(config.get("annotation_schemes")))
 
         attempts = 1
         if instance_id in self.training_state.completed_questions:

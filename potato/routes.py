@@ -2499,8 +2499,14 @@ def training():
             # Update user's training answer
             user_state.update_training_answer(instance_id, annotation_data)
 
-            # Check if the answer is correct
-            is_correct = check_training_answer(annotation_data, correct_answers)
+            # Check if the answer is correct. "Nothing to mark here" ticks
+            # are kept apart from the labels, under the page's key.
+            _page = user_state.get_current_phase_and_page()[1]
+            from potato.server_utils.training_grading import scheme_types
+            is_correct = check_training_answer(
+                annotation_data, correct_answers,
+                nothing=user_state.get_nothing_schemas(f"__phase_page__:{_page}"),
+                schema_types=scheme_types(_training_page_schemes()))
 
             # Track category performance for category-based assignment, from
             # the FIRST attempt at each question. Recording every attempt
@@ -9517,8 +9523,14 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
     if isinstance(nothing_payload, list):
         from potato.server_utils.schemas.nothing_option import offers_nothing_option
         if is_phase_page_update:
-            _page = user_state.get_current_phase_and_page()[1]
-            _schemes = (config.get("_phase_page_schemes") or {}).get(_page) or []
+            _phase, _page = user_state.get_current_phase_and_page()
+            # A training page asks the main questions (or the subset named in
+            # training.annotation_schemes) and is not in _phase_page_schemes,
+            # so a trainee's tick used to be dropped here.
+            if _phase == UserPhase.TRAINING:
+                _schemes = _training_page_schemes()
+            else:
+                _schemes = (config.get("_phase_page_schemes") or {}).get(_page) or []
             _key = f"__phase_page__:{_page}"
         else:
             _schemes = config.get("annotation_schemes") or []
@@ -14528,6 +14540,17 @@ def _adjudication_policy_error(adj_mgr, data):
                     "(require_confidence).")
 
     return None
+
+
+def _training_page_schemes():
+    """The questions a training page asks: the main schemes, or the subset
+    named in ``training.annotation_schemes``."""
+    schemes = [s for s in (config.get("annotation_schemes") or []) if isinstance(s, dict)]
+    wanted = (config.get("training") or {}).get("annotation_schemes")
+    if wanted:
+        wanted = [wanted] if isinstance(wanted, str) else list(wanted)
+        schemes = [s for s in schemes if s.get("name") in wanted]
+    return schemes
 
 
 def _adjudicated_nothing(value):

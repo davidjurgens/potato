@@ -14,7 +14,7 @@ wrong regardless of what the user picked.
 """
 
 import logging
-from typing import Any, Dict
+from typing import Any, Collection, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,36 @@ logger = logging.getLogger(__name__)
 #: clearly found and outlined the right thing, loose enough that a few pixels
 #: of boundary difference is not a failure.
 DEFAULT_GEOMETRY_TOLERANCE = 0.5
+
+
+def is_nothing_answer(value: Any) -> bool:
+    """True for the gold answer ``{"nothing_here": true}``: the trainee should
+    tick "Nothing to mark here" (schemas/nothing_option.py) and mark nothing."""
+    return isinstance(value, dict) and value == {"nothing_here": True}
+
+
+def _has_content(value: Any, annotation_type: str = "") -> bool:
+    """Whether a collapsed answer holds marks, not an empty structure.
+
+    Judged by the type's ANSWER_KEYS (annotation_values), as the required
+    check is: a video blob always carries its metadata and a tier map its time
+    slots, so without the type an untouched widget read as marked.
+    """
+    import json as _json
+    from potato.server_utils.annotation_values import value_has_answer
+    if value is None:
+        return False
+    if isinstance(value, (list, tuple, set, dict)):
+        if isinstance(value, set):
+            value = sorted(value, key=str)
+        value = _json.dumps(value, default=str)
+    return value_has_answer(value, annotation_type or "", "_data")
+
+
+def scheme_types(schemes: Any) -> Dict[str, str]:
+    """Scheme name -> annotation_type, for ``check_training_answer``."""
+    return {s.get("name"): s.get("annotation_type", "")
+            for s in (schemes or []) if isinstance(s, dict) and s.get("name")}
 
 
 def looks_like_geometry(value: Any) -> bool:
@@ -88,7 +118,9 @@ def geometry_answer_is_correct(user_value: Any, correct_value: Any,
 
 def check_training_answer(user_answer: Dict[str, Any],
                           correct_answers: Dict[str, Any],
-                          geometry_tolerance: float = DEFAULT_GEOMETRY_TOLERANCE) -> bool:
+                          geometry_tolerance: float = DEFAULT_GEOMETRY_TOLERANCE,
+                          nothing: Optional[Collection[str]] = None,
+                          schema_types: Optional[Dict[str, str]] = None) -> bool:
     """
     Check if the user's answer matches the correct answers.
 
@@ -101,11 +133,24 @@ def check_training_answer(user_answer: Dict[str, Any],
     Args:
         user_answer: Collapsed ``{schema: comparable_value}`` answers.
         correct_answers: Gold answers by schema name, from the training data file.
+            ``{"nothing_here": true}`` means the scheme has nothing to mark.
+        nothing: The schemes the trainee ticked "Nothing to mark here" on.
+        schema_types: Scheme name -> annotation_type, so an empty widget's
+            stored structure is not read as marks.
 
     Returns:
         True if all answers are correct, False otherwise
     """
+    ticked = set(nothing or ())
     for schema_name, correct_value in correct_answers.items():
+        # "Nothing to mark here": the box ticked and no marks. Marks beside a
+        # tick are the answer, so they make it wrong.
+        if is_nothing_answer(correct_value):
+            if schema_name not in ticked or _has_content(
+                    user_answer.get(schema_name), (schema_types or {}).get(schema_name, "")):
+                return False
+            continue
+
         if schema_name not in user_answer:
             return False
 

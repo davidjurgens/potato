@@ -1503,9 +1503,17 @@ def load_training_data(config: dict) -> None:
             )
 
         # Validate correct_answers correspond to annotation schemes
-        for scheme_name in instance['correct_answers'].keys():
+        for scheme_name, answer in instance['correct_answers'].items():
             if scheme_name not in scheme_names:
                 logger.warning(f"Training instance {instance['id']} contains unknown scheme: {scheme_name}")
+            from potato.server_utils.config_module import _nothing_gold_problem
+            problem = _nothing_gold_problem(config.get("annotation_schemes"),
+                                            scheme_name, answer)
+            if problem:
+                # No trainee could ever answer it right.
+                from potato.server_utils.config_module import ConfigValidationError
+                raise ConfigValidationError(
+                    f"Training instance {instance['id']}: {problem}")
 
         # Normalize the category field (string or list), from whichever of
         # the accepted keys this author used.

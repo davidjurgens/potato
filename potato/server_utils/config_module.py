@@ -8836,11 +8836,34 @@ def validate_training_data_file(data_file_path: str, annotation_schemes: List[Di
         for scheme_name, answer in correct_answers.items():
             if scheme_name not in scheme_names:
                 raise ConfigValidationError(f"Training instance {i}.correct_answers contains unknown scheme: {scheme_name}")
+            problem = _nothing_gold_problem(annotation_schemes, scheme_name, answer)
+            if problem:
+                raise ConfigValidationError(f"Training instance {i}.correct_answers: {problem}")
 
         # Validate explanation if present
         if 'explanation' in instance:
             if not isinstance(instance['explanation'], str):
                 raise ConfigValidationError(f"Training instance {i}.explanation must be a string")
+
+
+def _nothing_gold_problem(annotation_schemes, scheme_name, answer):
+    """Why a gold answer of ``{"nothing_here": true}`` cannot be given, or None.
+
+    Only a scheme that shows the "Nothing to mark here" checkbox can be
+    answered that way (schemas/nothing_option.py); elsewhere no trainee could
+    ever get the question right.
+    """
+    from potato.server_utils.training_grading import is_nothing_answer
+    if not is_nothing_answer(answer):
+        return None
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
+    scheme = next((s for s in annotation_schemes or []
+                   if isinstance(s, dict) and s.get("name") == scheme_name), None)
+    if scheme is not None and offers_nothing_option(scheme):
+        return None
+    return (f"'{scheme_name}' is answered {{nothing_here: true}}, but it shows no "
+            f"\"Nothing to mark here\" checkbox. Only a required marking scheme "
+            f"without nothing_option: false shows one.")
 
 
 def validate_batch_assignment_config(config_data: Dict[str, Any]) -> None:

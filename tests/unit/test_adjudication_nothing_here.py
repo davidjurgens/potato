@@ -289,3 +289,25 @@ def test_unanimity_reads_spans_beside_a_tick_as_marks():
             "bob": _with_span(FakeUserState(labels={("tone", "calm"): True}))}
     row = _final(both)
     assert row["source"] == "unanimous" and row["labels"] == {"tone": {"calm": True}}
+
+
+def test_the_similar_item_consensus_counts_ticks():
+    # The consensus shown beside similar items read labels only: an item every
+    # annotator ticked had none, and a tick did not count against a label.
+    from potato.adjudication import AdjudicationItem, NOTHING_HERE_LABEL
+    mgr = AdjudicationManager(_config())
+
+    def item(annotations, nothing, spans=None):
+        return AdjudicationItem(instance_id="i1", annotations=annotations,
+                                span_annotations=spans or {}, behavioral_data={},
+                                agreement_scores={}, overall_agreement=None,
+                                num_annotators=3, nothing_here=nothing)
+
+    ticks = item({}, {"a": ["entities"], "b": ["entities"]})
+    assert mgr._get_consensus_label(ticks) == NOTHING_HERE_LABEL
+    two_to_one = item({"c": {"cars": BOX}}, {"a": ["cars"], "b": ["cars"]})
+    assert mgr._get_consensus_label(two_to_one, "cars") == NOTHING_HERE_LABEL
+    # A span beside the tick is that annotator's answer, so 1 tick vs 1 span ties.
+    tied = item({}, {"a": ["entities"], "b": ["entities"]},
+                spans={"b": [{"schema": "entities", "name": "PER", "start": 0, "end": 3}]})
+    assert mgr._get_consensus_label(tied, "entities") is None

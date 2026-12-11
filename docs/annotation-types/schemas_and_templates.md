@@ -1500,8 +1500,9 @@ The checkbox text is the `nothing_here` UI string, translated with the rest of
 the page (`ui_language`).
 
 Questions asked per segment (`segment_schemes` on audio, video or tiers) get
-no checkbox, because their answers are stored inside the parent's segments. Training grading reads labels only, so a gold
-answer cannot be "nothing to mark".
+no checkbox, because their answers are stored inside the parent's segments. A
+training question can have it as its correct answer: `{"nothing_here": true}`
+(see [Training Phase](../workflow/training_phase.md#correct-answers-format)).
 
 A `pure_display` or `video` scheme is never required, because it stores
 nothing to answer. `require_fully_annotated` skips them, and `required: true`
