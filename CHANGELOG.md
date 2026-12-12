@@ -6,6 +6,29 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Personal API tokens.** With `api_tokens.enabled: true`, a user creates
+  tokens at `/account/tokens` and a script sends one as
+  `Authorization: Bearer <token>` to act as that user, with their role, for
+  that request only. Tokens are stored hashed, expire (`api_tokens.max_days`,
+  default 365), can be read-only, and are revoked by their owner, by an
+  admin (`/api/tokens`, `/admin/api/tokens`), or by a password change or
+  reset.
+- **Admin audit log.** Every admin write and export is appended to
+  `admin_audit.jsonl` in the output directory with who made it (token, signed-in admin,
+  or the shared key), the route, the outcome and what it acted on, never
+  secrets or config values. `admin_audit_log` sets the path or turns it off;
+  `/admin/api/audit_log` reads it.
+- **HTTP response headers.** `security_headers.enabled: true` adds
+  `X-Content-Type-Options`, `Referrer-Policy` and, over HTTPS,
+  `Strict-Transport-Security`; `https_redirect: true` redirects plain HTTP
+  to HTTPS (308). Annotation pages stay frameable.
+- **Python client.** `potato.client.PotatoClient`: sign in or use a token,
+  read and save annotations, move through the queue, and call the admin
+  endpoints (export, overview, agreement, audit log).
+- Server start and `potato validate` warn about a credential written into
+  the config (an API key, a client secret, a token) instead of a `${VAR}`
+  reference.
+
 - **Code all matches.** In QDA Mode, the coded-segments page applies a code
   to every match of a phrase, or to every turn of one speaker in
   `Name: words` transcripts, as one run: preview the matches in context,
@@ -61,6 +84,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- `reset-password` on the command line left the user's existing sessions
+  signed in; it now ends them, as the web resets do.
 - **Claim** ignored `max_annotations_per_item`, so an annotator could claim
   an item that already had all the annotators the project allows.
 - A codebook seeded from labels with `parent:` put every code at the top

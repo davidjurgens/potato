@@ -267,12 +267,14 @@ nav:
         - Password Management: auth-users/password_management.md
         - Passwordless Login: auth-users/passwordless_login.md
         - SSO & OAuth: auth-users/sso_authentication.md
+        - API Tokens: auth-users/api_tokens.md
     - Administration:
         - Admin Dashboard: administration/admin_dashboard.md
         - Annotator Dashboard: administration/annotator_dashboard.md
         - Adjudication: administration/adjudication.md
         - Annotation History: administration/annotation_history.md
         - Productivity: administration/productivity.md
+        - Audit Log: administration/audit_log.md
     - Data & Export:
         - Export Formats: data-export/export_formats.md
         - CV Format Matrix: data-export/format_matrix.md
@@ -328,12 +330,14 @@ nav:
         - Deploy Buttons: deployment/deploy-buttons.md
         - Getting Annotations Back: deployment/deploy-pull.md
         - Reverse Proxy: deployment/reverse-proxy.md
+        - Hardening: deployment/hardening.md
         - Air-Gapped Deployment: deployment/air_gap.md
         - Medical Imaging Data: deployment/medical_data.md
         - Third-Party Components: deployment/third_party_licenses.md
         - Scaling: deployment/scaling.md
     - API Reference:
         - API Reference: api-reference/api_reference.md
+        - Python Client: api-reference/python_client.md
         - Machine-Readable Specs: api-reference/machine_readable.md
     - Release Notes:
         - v2.16.1: releasenotes/v2.16.1.md

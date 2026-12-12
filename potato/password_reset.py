@@ -74,7 +74,16 @@ def cli_reset_password(args):
     # Update password
     if authenticator.update_password(username, new_password):
         authenticator.save_user_config()
+        # As the web resets do: the sessions and API tokens signed in with
+        # the old password end. A running server reads the revocation file
+        # when it changes.
+        from potato.server_utils.session_revocation import revoke
+        from potato.server_utils.user_tokens import revoke_all_for_user
+        revoke(config, username)
+        revoked = revoke_all_for_user(config, username, by="password reset")
         print(f"Password for '{username}' has been reset successfully.")
+        if revoked:
+            print(f"Revoked {revoked} API token(s) of '{username}'.")
     else:
         print(f"Error: Failed to reset password for '{username}'.")
         sys.exit(1)

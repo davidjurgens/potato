@@ -52,6 +52,25 @@
         ]
       }
     },
+    "/account/tokens": {
+      "get": {
+        "operationId": "get_user_tokens_tokens_page",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "tags": [
+          "user_tokens"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/adjudicate": {
       "get": {
         "operationId": "get_adjudicate",
@@ -685,6 +704,29 @@
         "summary": "The study's assistance arms (assist_experiment) compared per scheme: model",
         "tags": [
           "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/audit_log": {
+      "get": {
+        "operationId": "get_admin_audit_audit_log",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Newest admin actions first. Query: ``limit`` (max 1000), ``actor``.",
+        "tags": [
+          "admin_audit"
         ],
         "x-potato-auth": [
           "inline:admin_access"
@@ -2981,6 +3023,61 @@
           "core"
         ],
         "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/tokens": {
+      "get": {
+        "operationId": "get_user_tokens_admin_list_tokens",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "user_tokens"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/tokens/{token_id}": {
+      "delete": {
+        "operationId": "delete_user_tokens_admin_revoke_token",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "user_tokens"
+        ],
+        "x-potato-auth": [
+          "inline:session_username",
           "inline:admin_access"
         ]
       }
@@ -8723,6 +8820,71 @@
         },
         "tags": [
           "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/tokens": {
+      "get": {
+        "operationId": "get_user_tokens_my_tokens",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "tags": [
+          "user_tokens"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      },
+      "post": {
+        "operationId": "post_user_tokens_create_token",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "tags": [
+          "user_tokens"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/tokens/{token_id}": {
+      "delete": {
+        "operationId": "delete_user_tokens_revoke_my_token",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "tags": [
+          "user_tokens"
         ],
         "x-potato-auth": [
           "inline:session_username"

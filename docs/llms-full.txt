@@ -74,7 +74,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 32 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 643 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 649 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -7448,7 +7448,9 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
+| `admin_audit_log` |  |  | `True` | Append every admin write and export (who, how they signed in, the route, the outcome, the item or user acted on) to a JSON-lines file. true writes admin_audit.jsonl in output_annotation_dir; a string is the file path (a relative one must stay inside task_dir); false turns it off. Read it at /admin/api/audit_log |  |
 | `ai_requests_per_minute` |  | integer | `120` | AI requests one signed-in user's page may make per minute (hints, option highlights, critique, chat, prelabels, Boundary Lab probes, waveforms, think-aloud transcription). 0 turns the limit off |  |
+| `api_tokens` |  | object |  | Personal API tokens: a script sends `Authorization: Bearer <token>` and acts as the token's owner, with the owner's role, for that request only. Users create and revoke their own at /account/tokens | `enabled`, `max_days` |
 | `base_html_template` |  | string |  | Ignored. Every page renders through the built-in base_template_v2.html, so nothing reads this key -- `potato validate` reports it |  |
 | `credentials` |  | object |  | How credentials in the config are resolved before use | `env_file`, `env_substitution` |
 | `customjs` |  | boolean |  | Ignored. It added a script tag for the old node/ package, which no page includes since every page moved to base_template_v2.html -- `potato validate` reports it |  |
@@ -7458,6 +7460,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `media_access` |  | string | `per_item` | Who may fetch a file in the media directory. per_item: a file that item data names goes only to people who have one of those items (plus admins and adjudicators); files no item names need a sign-in. signed_in: any signed-in account gets any file |  |
 | `persist_sessions` |  | boolean | `False` | Keep annotator sessions across a server restart |  |
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |
+| `security_headers` |  | object |  | HTTP security headers set by Potato itself, for a server reached directly or behind a proxy that does not set them. Annotation pages stay frameable for crowd platforms | `enabled`, `hsts_include_subdomains`, `hsts_max_age`, `https_redirect`, `redirect_host`, `referrer_policy` |
 | `server` |  | object |  | Nested port/host/debug block, an alternative to the top-level keys | `debug`, `host`, `port` |
 | `session_cookie_samesite` |  | string |  | SameSite attribute of the session cookie: Lax, Strict or None. Unset means Lax, except on crowd deployments, where the browser default is kept so a task embedded in the platform's frame keeps its session. None requires session_cookie_secure |  |
 | `session_cookie_secure` |  | boolean |  | Send the session cookie over HTTPS only. Unset, the cookie is marked Secure on any request that arrived over HTTPS (directly or through a trusted proxy) and not otherwise; true marks it always, false never |  |
@@ -66691,6 +66694,106 @@ A: They're separate authentication backends. Clerk is a paid service with its ow
 
 ---
 
+<!-- source: docs/auth-users/api_tokens.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/auth-users/api_tokens/
+
+# Personal API Tokens
+
+A personal API token lets a script act as one named person: read their items,
+save their annotations, and, if their role allows, call admin endpoints. It is
+the way to automate work that should be recorded under a person's name. The
+shared [admin API key](../administration/admin_dashboard.md#api-key-authentication)
+names nobody, and the [MCP agent tokens](../tools/mcp_server.md) act as declared
+machine annotators, never as a person.
+
+## Configuration
+
+Tokens are off unless the project turns them on:
+
+```yaml
+api_tokens:
+  enabled: true
+  max_days: 365      # longest lifetime a new token may have (default 365)
+```
+
+## Creating a token
+
+Signed in, open `/account/tokens`. Give the token a name (so you can tell your
+tokens apart later), a lifetime in days, and tick **Read-only** if the script
+only reads. **Create token** shows the token once; copy it then. Potato keeps
+only a SHA-256 hash of it, so a lost token cannot be shown again: revoke it
+and create another.
+
+The same page lists your tokens (name, last four characters, access, expiry,
+last use) and revokes them.
+
+## Using a token
+
+Send it in the `Authorization` header:
+
+```bash
+curl -H "Authorization: Bearer potato_pat_..." \
+  https://potato.example.org/api/current_instance
+```
+
+Or with the [Python client](../api-reference/python_client.md):
+
+```python
+from potato.client import PotatoClient
+
+potato = PotatoClient("https://potato.example.org", token="potato_pat_...")
+item = potato.current_item()
+potato.save(item["id"], labels={"sentiment": "positive"})
+```
+
+A request carrying a token is signed in as the token's owner for that request
+only. No session cookie is set, and the owner's role decides what it may do,
+as in the owner's browser: an annotator's token reaches the
+annotator's items, an admin's reaches the admin endpoints. Admin actions made
+with a token are recorded under the owner's name in the
+[audit log](../administration/audit_log.md).
+
+A token that is unknown, expired or revoked is refused with `401`; it never
+falls back to a cookie the request also carries. A read-only token is refused
+`403` on anything but `GET`, `HEAD` and `OPTIONS`. A request made with a token
+cannot create tokens, so a leaked token cannot mint itself a successor.
+
+## Revoking
+
+An owner revokes their own tokens at `/account/tokens`. Changing or
+resetting a user's password (an admin reset, a reset link, or
+`reset-password` on the command line) revokes all of that user's tokens,
+since a reset usually follows a suspected leak. Signing out of the browser
+does not revoke tokens, and a request made with a token to `/logout` does
+not sign the owner out of their browsers. An admin lists and revokes
+anyone's:
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/api/tokens` | the signed-in user's tokens |
+| POST | `/api/tokens` | create one: `{"name", "days", "read_only"}`; the answer holds `token` |
+| DELETE | `/api/tokens/<id>` | revoke one of your own |
+| GET | `/admin/api/tokens` | admin: every token |
+| DELETE | `/admin/api/tokens/<id>` | admin: revoke any token |
+
+## Security notes
+
+- Anyone holding a token can act as its owner until it expires or is revoked.
+  Keep tokens out of shared notebooks and repositories; read them from an
+  environment variable.
+- Tokens are stored as hashes in the project database (`project.sqlite`).
+- Give a token the shortest lifetime that works, and make it read-only when
+  the script only reads.
+
+## Related
+
+- [Roles and Permissions](roles_and_permissions.md)
+- [Python client](../api-reference/python_client.md)
+- [Audit log](../administration/audit_log.md)
+
+
+---
+
 <!-- source: docs/administration/admin_dashboard.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/administration/admin_dashboard/
 
@@ -69055,6 +69158,87 @@ a mapping from the scheme name to labels. For example:
 You can check out our [example project](https://github.com/davidjurgens/potato-showcase/tree/master/label_suggestions) in the potato-showcase repository regarding how to set up label suggestions
 
 ![Alt text](../img/label_suggestions.png)
+
+
+---
+
+<!-- source: docs/administration/audit_log.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/administration/audit_log/
+
+# Audit Log
+
+Potato records who did what on the admin side: every export, every change to
+assignment, user accounts or the project config, and every other admin write.
+Each action is one line of JSON in `admin_audit.jsonl` in the output
+directory (`output_annotation_dir`), written once the request has been
+answered.
+
+## Fields
+
+```json
+{"ts": "2026-12-12T20:41:07+00:00", "actor": "alice", "via": "token",
+ "token": "nightly export", "method": "POST", "path": "/admin/api/export",
+ "endpoint": "admin_api_export", "permission": "export_data", "status": 200,
+ "ip": "10.0.0.7", "args": {"format": "jsonl"}}
+```
+
+| Field | Meaning |
+|---|---|
+| `actor` | Who acted: the username behind a personal API token or a signed-in admin session, or `admin_api_key` for the shared key |
+| `via` | `token`, `session` or `admin_key` |
+| `token` | The token's name, for `via: token` |
+| `session_user` | With the shared key, the signed-in user, if any |
+| `permission` | The permission the action needs (`export_data`, `manage_assignment`, ...) |
+| `status` | The HTTP status of the answer; refused attempts are recorded too |
+| `args` | What was acted on: item, user, format, scheme. Never passwords, tokens or config values; a config change records only the names of the settings it changed |
+
+The shared admin key names nobody, so actions taken with it read
+`admin_api_key`. To have admin actions recorded under a person's name, give
+the people who administer the study an admin role in
+[`rbac`](../auth-users/roles_and_permissions.md) and have them sign in, or
+use [personal API tokens](../auth-users/api_tokens.md).
+
+Reads that only show the dashboard are not recorded; reads that hand over
+data (archive downloads and the like) are. The log covers admin routes, the
+ones the admin role guards. Work done through the annotation-side tools is
+recorded elsewhere or not at all: codebook edits in the codebook's change
+log, adjudication decisions in the adjudication records, annotators' saves
+in [annotation history](annotation_history.md); solo-mode actions are not
+logged.
+
+A refusal of a caller who presented no credentials at all is not written:
+anyone can send those, and a line each would let a stranger grow the file.
+A refused attempt by a signed-in user or a token is written.
+
+Values in `args` that look like a credential (a provider API key, a Potato
+token) are written as `[redacted]`, and free text is cut at 200 characters.
+The file is created readable by its owner only (mode 600).
+
+## Configuration
+
+The log is on by default; `admin_audit_log` moves it or turns it off:
+
+```yaml
+admin_audit_log: true                 # default: <output_annotation_dir>/admin_audit.jsonl
+# admin_audit_log: logs/admin.jsonl   # a path inside task_dir, or an absolute path
+# admin_audit_log: false              # off
+```
+
+## Reading it
+
+`GET /admin/api/audit_log` (admin) returns the newest entries first;
+`limit` (default 200, at most 1000) and `actor` filter them. The file is
+plain JSON lines, so `jq` reads it too:
+
+```bash
+jq -c 'select(.permission == "export_data")' admin_audit.jsonl
+```
+
+## Related
+
+- [Admin Dashboard](admin_dashboard.md)
+- [Roles and Permissions](../auth-users/roles_and_permissions.md)
+- [Hardening a deployment](../deployment/hardening.md)
 
 
 ---
@@ -81230,6 +81414,101 @@ correct. `/done`, `/logout` and `/pocket` were unprefixed for the same reason.
 
 ---
 
+<!-- source: docs/deployment/hardening.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/deployment/hardening/
+
+# Hardening a Deployment
+
+What Potato does itself to protect a deployment reached over a network, and
+what to turn on.
+
+## HTTPS
+
+Serve the study over HTTPS: put it behind a reverse proxy that terminates TLS
+([Reverse Proxy](reverse-proxy.md)), or give Potato a certificate with
+`--ssl-cert` and `--ssl-key`. The session cookie is marked `Secure` whenever a
+request arrives over HTTPS; `session_cookie_secure: true` marks it always.
+
+## Security headers
+
+Most proxies can add security headers. Where yours does not, or the server is
+reached directly, Potato can:
+
+```yaml
+security_headers:
+  enabled: true
+  hsts_max_age: 31536000            # Strict-Transport-Security; 0 sends none
+  hsts_include_subdomains: false
+  referrer_policy: strict-origin-when-cross-origin
+  https_redirect: false             # true: plain HTTP is redirected (308)
+  redirect_host: ""                 # host the redirect sends browsers to
+```
+
+With `enabled: true` every response carries `X-Content-Type-Options: nosniff`
+and `Referrer-Policy`, and every response served over HTTPS carries
+`Strict-Transport-Security`. A header a route sets itself is kept.
+
+`https_redirect: true` sends a plain-HTTP request to the same path over HTTPS
+with status 308, which keeps the method and body. `/health` and
+`/admin/health` stay reachable over HTTP for load-balancer probes.
+
+Behind a proxy that terminates TLS, start Potato with `POTATO_PROXY_FIX=1`
+so it reads the original scheme from `X-Forwarded-Proto` (see
+[Reverse Proxy](reverse-proxy.md)). Without it every request reaches Potato
+as plain HTTP and is redirected forever; Potato logs a warning at start when
+`https_redirect` is on and `POTATO_PROXY_FIX` is not set. Most proxies can
+do the redirect themselves, which is the simpler setup.
+
+The redirect goes to `redirect_host` when it is set, else to Flask's
+`SERVER_NAME`, else to the host the request named in its `Host` header. A
+client chooses that header, so set `redirect_host` when the server can be
+reached under names you do not control.
+
+Annotation pages get no `X-Frame-Options`: crowd platforms show them in a
+frame. Admin pages refuse framing whatever the setting.
+
+## Secrets in the config
+
+Write credentials as environment variable references, not values:
+
+```yaml
+ai_support:
+  ai_config:
+    api_key: ${OPENAI_API_KEY}
+authentication:
+  providers:
+    google:
+      client_secret: ${GOOGLE_CLIENT_SECRET}
+```
+
+Server start and `potato validate` warn about any value that looks like a
+pasted credential (an API key, a client secret, a token), naming the key and
+the `${VAR}` form to use. A value that announces itself as a stand-in
+(containing `demo`, `example`, `replace`, `your-`, `changeme` or
+`placeholder`, as the shipped examples do) is not reported. `potato deploy`
+refuses to upload any of them (D006). A `${VAR}` is expanded when the config
+loads.
+
+## At rest
+
+Potato does not encrypt what it stores. Annotations (`annotation_output/`),
+the project database (`project.sqlite`), memos and logs are plain files in
+the task directory. Passwords are stored as salted PBKDF2 hashes, and API and
+agent tokens as SHA-256 hashes. Protect the task directory with disk or
+volume encryption and file permissions.
+
+## Accounts and access
+
+- [Roles and Permissions](../auth-users/roles_and_permissions.md) gives each
+  person only the access they need.
+- [Personal API tokens](../auth-users/api_tokens.md) let scripts act as a
+  named person, revocably, instead of sharing the admin key.
+- The [audit log](../administration/audit_log.md) records every admin write
+  and export, with who made it.
+
+
+---
+
 <!-- source: docs/deployment/air_gap.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/deployment/air_gap/
 
@@ -81984,8 +82263,11 @@ http://localhost:8000
 Most endpoints require an active session. Sessions are established via the login endpoints and maintained via cookies.
 
 A script signs in by posting the login form and keeping the session cookie
-(see [Login](#login)). Admin endpoints (`/admin/api/*`) also accept the admin
-API key in an `X-API-Key` header.
+(see [Login](#login)), or, where the project enables them, sends a
+[personal API token](../auth-users/api_tokens.md) as
+`Authorization: Bearer <token>` to act as that token's owner. Admin endpoints
+(`/admin/api/*`) also accept the admin API key in an `X-API-Key` header. The
+[Python client](python_client.md) wraps all three.
 
 ### Response Format
 All API endpoints return JSON responses. Error responses include an `error` field with a description.
@@ -83667,6 +83949,91 @@ Currently, Potato uses polling for real-time updates. WebSocket support may be a
 
 ---
 
+<!-- source: docs/api-reference/python_client.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/api-reference/python_client/
+
+# Python Client
+
+`potato.client.PotatoClient` talks to a running Potato server: sign in,
+read and save annotations, move through the queue, and call the admin
+endpoints. It ships with Potato (`pip install potato-annotation`) and needs
+only `requests`.
+
+```python
+from potato.client import PotatoClient, PotatoError
+
+# As a person, with a personal API token (api_tokens.enabled on the server)
+potato = PotatoClient("https://potato.example.org", token=os.environ["POTATO_TOKEN"])
+
+# ...or by signing in, which keeps a session cookie
+potato = PotatoClient("http://localhost:8000")
+potato.login("alice", "secret")
+```
+
+The base URL includes any path prefix the study is served under
+(`https://host/study1`).
+
+## Annotating
+
+```python
+item = potato.current_item()            # {"id", "current_index", "data", ...}
+potato.save(item["id"],
+            labels={"sentiment": "positive",          # radio / select
+                    "topics": ["cost", "access"]},   # multiselect: the whole answer
+            spans=[{"schema": "entities", "name": "PER", "start": 0, "end": 5}])
+potato.annotations(item["id"])          # what is stored for you on that item
+potato.next()                           # also previous() and go_to(index)
+```
+
+`save` writes the way the annotation page does. A multiselect list is the
+complete answer (an empty list clears it). Span offsets are character offsets
+into the item's text, `end` exclusive; spans are added, and a span passed with
+`"value": None` is removed. For a text box, pass `raw={"comment:::text_box":
+"..."}`.
+
+## Admin
+
+Admin calls need the admin key (`PotatoClient(url, api_key=...)`) or a token
+whose owner has an admin role.
+
+```python
+admin = PotatoClient("http://localhost:8000", api_key=os.environ["POTATO_ADMIN_API_KEY"])
+admin.overview()                        # dashboard numbers
+admin.items(page=1, page_size=100)      # the instances table
+admin.export("jsonl")                   # writes under the study's exports folder
+admin.code_agreement(schema="codes")    # intercoder agreement per code
+admin.audit_log(limit=50)               # recent admin actions
+```
+
+## Qualitative coding
+
+```python
+potato.coded_segments("codes::cost concerns", case="P01")
+potato.keyword_in_context("commute")
+potato.word_frequency(code="codes::cost concerns")
+```
+
+## Anything else
+
+`request(method, path, params=..., json=...)`, `get(path, **params)` and
+`post(path, json)` call any endpoint in the
+[API reference](api_reference.md); the
+[OpenAPI spec](machine_readable.md) lists them all. A refused request raises
+`PotatoError` with `status`, `message` and the parsed `body`.
+
+There is no TypeScript client. The OpenAPI spec
+(`docs/api-reference/openapi.json`) can generate one with any OpenAPI
+generator, for example
+`npx @openapitools/openapi-generator-cli generate -i openapi.json -g typescript-fetch -o potato-client`.
+
+## Related
+
+- [API Reference](api_reference.md)
+- [Personal API tokens](../auth-users/api_tokens.md)
+
+
+---
+
 <!-- source: docs/api-reference/machine_readable.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/api-reference/machine_readable/
 
@@ -83695,7 +84062,7 @@ Validates a task `config.yaml` before you ever start the server. It is generated
 from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
-It currently covers **198 top-level config keys**, **86 annotation types**, and
+It currently covers **201 top-level config keys**, **86 annotation types**, and
 **32 display types**.
 
 ### Editor validation
@@ -83745,7 +84112,7 @@ display types, invalid `assignment_strategy` values, a missing
 
 ## OpenAPI 3.1 spec
 
-An index of Potato's HTTP surface: **643 paths / 700 operations**, generated by
+An index of Potato's HTTP surface: **649 paths / 707 operations**, generated by
 walking the live Flask `url_map`.
 
 Two extensions carry information a plain OpenAPI document cannot:

@@ -1725,9 +1725,13 @@ def logout_page():
     saml_session = session.get('saml')
 
     # End this user's sessions everywhere: a copy of the cookie taken
-    # earlier stopped working only when it expired.
-    from potato.server_utils.session_revocation import revoke as _revoke
-    _revoke(config, session.get('username'))
+    # earlier stopped working only when it expired. Not for a request made
+    # with an API token: a token (even a read-only one) must not be able to
+    # sign its owner out of every browser.
+    from flask import g as _g
+    if getattr(_g, "potato_token", None) is None:
+        from potato.server_utils.session_revocation import revoke as _revoke
+        _revoke(config, session.get('username'))
 
     # Clear the session
     session.clear()
@@ -13618,9 +13622,12 @@ def admin_reset_password():
                                  f"password is managed by the identity provider"}), 409
 
     if user_authenticator.update_password(username, new_password):
-        # A new password ends the sessions signed in with the old one.
+        # A new password ends the sessions signed in with the old one, and
+        # the API tokens issued under it.
         from potato.server_utils.session_revocation import revoke as _revoke
         _revoke(config, username)
+        from potato.server_utils.user_tokens import revoke_all_for_user
+        revoke_all_for_user(config, username, by="password reset")
         user_authenticator.save_user_config()
         return jsonify({"status": "success", "message": f"Password reset for '{username}'"})
     else:
@@ -13763,9 +13770,12 @@ def reset_password_with_token(token):
                              token_invalid=True)
 
     if user_authenticator.update_password(username, new_password):
-        # A new password ends the sessions signed in with the old one.
+        # A new password ends the sessions signed in with the old one, and
+        # the API tokens issued under it.
         from potato.server_utils.session_revocation import revoke as _revoke
         _revoke(config, username)
+        from potato.server_utils.user_tokens import revoke_all_for_user
+        revoke_all_for_user(config, username, by="password reset")
         user_authenticator.save_user_config()
         return render_template("reset_password.html",
                              title=config.get("annotation_task_name", "Annotation Platform"),
@@ -13864,6 +13874,26 @@ def configure_routes(flask_app, app_config):
     # Set up session configuration
     from potato.server_utils.session_config import configure_session
     configure_session(app, config)
+
+    # Personal API tokens: a bearer token signs a request in as its owner,
+    # ahead of every other gate, and never sets a session cookie. After
+    # configure_session, so the cookie suppression wraps the interface in use.
+    from potato.server_utils.user_tokens import install as _install_token_auth
+    _install_token_auth(app)
+    if "user_tokens" not in app.blueprints:
+        from potato.server_utils.user_token_routes import user_tokens_bp
+        app.register_blueprint(user_tokens_bp)
+
+    # Opt-in security headers and HTTPS redirect (installed after the token
+    # gate so a redirect, when on, runs first of all).
+    from potato.server_utils.security_headers import install as _install_security_headers
+    _install_security_headers(app, config)
+
+    # Who exported, who changed assignment: every admin write and export.
+    from potato.server_utils.admin_audit import admin_audit_bp, install as _install_admin_audit
+    _install_admin_audit(app)
+    if "admin_audit" not in app.blueprints:
+        app.register_blueprint(admin_audit_bp)
 
     # No session under a declared machine's id, however it started. Here
     # rather than in flask_server's idle gate so the test harness, which
@@ -14540,6 +14570,10 @@ def configure_routes(flask_app, app_config):
             app.register_blueprint(rooms_bp)
         except ImportError:
             pass
+
+    # Last: every replacement of app.session_interface has happened by now.
+    from potato.server_utils.user_tokens import suppress_token_cookies
+    suppress_token_cookies(app)
 
 # ============================================================================
 # Adjudication Routes

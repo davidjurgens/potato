@@ -86,7 +86,9 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
+| `admin_audit_log` |  |  | `True` | Append every admin write and export (who, how they signed in, the route, the outcome, the item or user acted on) to a JSON-lines file. true writes admin_audit.jsonl in output_annotation_dir; a string is the file path (a relative one must stay inside task_dir); false turns it off. Read it at /admin/api/audit_log |  |
 | `ai_requests_per_minute` |  | integer | `120` | AI requests one signed-in user's page may make per minute (hints, option highlights, critique, chat, prelabels, Boundary Lab probes, waveforms, think-aloud transcription). 0 turns the limit off |  |
+| `api_tokens` |  | object |  | Personal API tokens: a script sends `Authorization: Bearer <token>` and acts as the token's owner, with the owner's role, for that request only. Users create and revoke their own at /account/tokens | `enabled`, `max_days` |
 | `base_html_template` |  | string |  | Ignored. Every page renders through the built-in base_template_v2.html, so nothing reads this key -- `potato validate` reports it |  |
 | `credentials` |  | object |  | How credentials in the config are resolved before use | `env_file`, `env_substitution` |
 | `customjs` |  | boolean |  | Ignored. It added a script tag for the old node/ package, which no page includes since every page moved to base_template_v2.html -- `potato validate` reports it |  |
@@ -96,6 +98,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `media_access` |  | string | `per_item` | Who may fetch a file in the media directory. per_item: a file that item data names goes only to people who have one of those items (plus admins and adjudicators); files no item names need a sign-in. signed_in: any signed-in account gets any file |  |
 | `persist_sessions` |  | boolean | `False` | Keep annotator sessions across a server restart |  |
 | `port` |  | integer | `8000` | Port to listen on. The -p flag overrides this |  |
+| `security_headers` |  | object |  | HTTP security headers set by Potato itself, for a server reached directly or behind a proxy that does not set them. Annotation pages stay frameable for crowd platforms | `enabled`, `hsts_include_subdomains`, `hsts_max_age`, `https_redirect`, `redirect_host`, `referrer_policy` |
 | `server` |  | object |  | Nested port/host/debug block, an alternative to the top-level keys | `debug`, `host`, `port` |
 | `session_cookie_samesite` |  | string |  | SameSite attribute of the session cookie: Lax, Strict or None. Unset means Lax, except on crowd deployments, where the browser default is kept so a task embedded in the platform's frame keeps its session. None requires session_cookie_secure |  |
 | `session_cookie_secure` |  | boolean |  | Send the session cookie over HTTPS only. Unset, the cookie is marked Secure on any request that arrived over HTTPS (directly or through a trusted proxy) and not otherwise; true marks it always, false never |  |

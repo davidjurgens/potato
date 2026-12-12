@@ -251,3 +251,10 @@
   .cbd-actions { flex-wrap: wrap; gap: 6px; }
   .cbs-codes { top: 0; }
 }
+
+/* ---- API tokens page (/account/tokens) ---- */
+.tok-main { max-width: 960px; margin: 0 auto; padding: var(--cb-space-5, 24px); }
+.tok-new { margin: var(--cb-space-4, 16px) 0; }
+.tok-value { display: inline-block; max-width: 100%; padding: 6px 8px; border-radius: 6px;
+  background: var(--cb-surface-3, light-dark(#eef0f6, #1c1e27)); overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; }

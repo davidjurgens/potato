@@ -585,6 +585,67 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "trusted proxy) and not otherwise; true marks it always, false never",
         type="boolean", category=SERVER,
     ),
+    "api_tokens": _D(
+        "Personal API tokens: a script sends `Authorization: Bearer <token>` "
+        "and acts as the token's owner, with the owner's role, for that request "
+        "only. Users create and revoke their own at /account/tokens",
+        type="object", category=SERVER, see_also=("admin_api_key",),
+    ),
+    "api_tokens.enabled": _D(
+        "Accept personal API tokens and serve /account/tokens and /api/tokens",
+        type="boolean", default=False, category=SERVER,
+    ),
+    "api_tokens.max_days": _D(
+        "Longest lifetime a new token may be given, in days. A token's default "
+        "is 90 days, or this when it is shorter",
+        type="integer", default=365, category=SERVER,
+    ),
+    "security_headers": _D(
+        "HTTP security headers set by Potato itself, for a server reached "
+        "directly or behind a proxy that does not set them. Annotation pages "
+        "stay frameable for crowd platforms",
+        type="object", category=SERVER, see_also=("session_cookie_secure",),
+    ),
+    "security_headers.enabled": _D(
+        "Add X-Content-Type-Options: nosniff and Referrer-Policy to every "
+        "response, and Strict-Transport-Security to responses served over HTTPS",
+        type="boolean", default=False, category=SERVER,
+    ),
+    "security_headers.hsts_max_age": _D(
+        "Strict-Transport-Security max-age in seconds; 0 sends no HSTS header",
+        type="integer", default=31536000, category=SERVER,
+    ),
+    "security_headers.hsts_include_subdomains": _D(
+        "Add includeSubDomains to the HSTS header. Only when every subdomain "
+        "of the host serves HTTPS",
+        type="boolean", default=False, category=SERVER,
+    ),
+    "security_headers.referrer_policy": _D(
+        "Value of the Referrer-Policy header",
+        type="string", default="strict-origin-when-cross-origin", category=SERVER,
+    ),
+    "security_headers.https_redirect": _D(
+        "Redirect plain-HTTP requests to HTTPS (308, keeping the method). "
+        "/health and /admin/health stay on HTTP for load-balancer probes. "
+        "Behind a proxy that terminates TLS, set POTATO_PROXY_FIX=1 so Potato "
+        "reads X-Forwarded-Proto; without it every request looks like HTTP and "
+        "is redirected forever",
+        type="boolean", default=False, category=SERVER,
+    ),
+    "security_headers.redirect_host": _D(
+        "Host the HTTPS redirect sends browsers to (e.g. potato.example.org). "
+        "Unset, Flask's SERVER_NAME, else the request's own Host header, which "
+        "the client chooses",
+        type="string", category=SERVER,
+    ),
+    "admin_audit_log": _D(
+        "Append every admin write and export (who, how they signed in, the "
+        "route, the outcome, the item or user acted on) to a JSON-lines file. "
+        "true writes admin_audit.jsonl in output_annotation_dir; a string is "
+        "the file path (a relative one must stay inside task_dir); false turns "
+        "it off. Read it at /admin/api/audit_log",
+        type="any", default=True, category=SERVER,
+    ),
     "customjs": _D(
         "Ignored. It added a script tag for the old node/ package, which no "
         "page includes since every page moved to base_template_v2.html -- `potato "

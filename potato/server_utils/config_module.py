@@ -119,6 +119,14 @@ KNOWN_CONFIG_KEYS = {
     "session_lifetime_days": None,
     "session_cookie_samesite": None,
     "session_cookie_secure": None,
+    # Personal API tokens (server_utils/user_tokens.py).
+    "api_tokens": {"enabled": None, "max_days": None},
+    # Opt-in HTTP security headers (server_utils/security_headers.py).
+    "security_headers": {"enabled": None, "hsts_max_age": None,
+                         "hsts_include_subdomains": None, "referrer_policy": None,
+                         "https_redirect": None, "redirect_host": None},
+    # Admin action audit log (server_utils/admin_audit.py): bool or a path.
+    "admin_audit_log": None,
     "max_request_mb": None,
     "media_access": None,
     "ai_requests_per_minute": None,
@@ -911,6 +919,50 @@ DEPRECATED_KEY_VALUE_ALIASES = {
 _DEPRECATION_REMOVAL_NOTE = "It will stop being read in a later release."
 
 
+_PLACEHOLDER_MARKERS = ("demo", "example", "replace", "your-", "your_", "changeme",
+                        "change-me", "placeholder", "xxxx")
+
+
+def _looks_like_placeholder(value: Any) -> bool:
+    text = str(value or "").lower()
+    return any(marker in text for marker in _PLACEHOLDER_MARKERS)
+
+
+def _value_at(config_data: Dict[str, Any], key_path: str) -> Any:
+    """The value at a literal_secrets key path (``a.b[2].c``)."""
+    node: Any = config_data
+    for part in re.findall(r"[^.\[\]]+|\[\d+\]", key_path):
+        try:
+            node = node[int(part[1:-1])] if part.startswith("[") else node[part]
+        except (KeyError, IndexError, TypeError, ValueError):
+            return None
+    return node
+
+
+def warn_on_literal_secrets(config_data: Dict[str, Any]) -> List[str]:
+    """Warn for every value that looks like a pasted credential (an API key,
+    a client secret, a token) instead of a ``${VAR}`` reference. The same test
+    the deploy preflight refuses a deploy over (D006). Returns the key paths."""
+    try:
+        from potato.deploy.preflight import literal_secrets
+        found = literal_secrets(config_data)
+    except Exception:  # noqa: BLE001 - a check that cannot run is not a finding
+        return []
+    # A value that announces itself as a stand-in ("demo-admin-key",
+    # "replace-with-your-token") is not a leaked credential; the shipped
+    # examples carry such values, and warning on them taught people to
+    # ignore the warning. `potato deploy` still refuses them (D006).
+    found = [k for k in found if not _looks_like_placeholder(_value_at(config_data, k))]
+    for key_path in found:
+        leaf = key_path.split(".")[-1].split("[")[0]
+        logger.warning(
+            "%s holds what looks like a literal credential. Anyone with the "
+            "config file has it. Put it in an environment variable and write "
+            "%s: ${%s} instead (`potato deploy` refuses this, D006).",
+            key_path, leaf, leaf.upper())
+    return found
+
+
 def normalize_config_before_validation(
     config_data: Dict[str, Any], config_file_dir: str
 ) -> Dict[str, Any]:
@@ -921,6 +973,10 @@ def normalize_config_before_validation(
     environment variable was rejected as an unknown endpoint type, because
     nothing had expanded the `${...}` yet. One function, both callers.
     """
+    # Before any ${VAR} is expanded: a literal credential in the file is one
+    # that ends up in version control, backups and the deploy upload.
+    warn_on_literal_secrets(config_data)
+
     # Merge external AI config file if specified (before validation)
     config_data = _merge_ai_config_file(config_data, config_file_dir)
 

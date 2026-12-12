@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API tokens</title>
+  {% include '_theme_head.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=16">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_document.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_segments.css') }}?v=5">
+</head>
+<body class="cbd-body">
+  <header class="cbd-topbar">
+    <a class="cbd-back" href="{{ prefix }}/">&larr; Annotation</a>
+    <div class="cbd-title-wrap">
+      <h1 class="cbd-title">API tokens</h1>
+      <span class="cbd-project">{{ username }}</span>
+    </div>
+  </header>
+
+  <main class="cbs-main tok-main">
+    <p class="cbs-auto-help">A token lets a script read and save as you, with your role, by sending
+      <code>Authorization: Bearer &lt;token&gt;</code>. Anyone holding it can act as you until it expires
+      or you revoke it, so keep it out of shared code and notebooks.</p>
+
+    <form class="cbs-filters" id="tok-form">
+      <label class="cbs-field"><span>Name</span>
+        <input id="tok-name" class="cbs-input" maxlength="80" placeholder="e.g. analysis notebook" required></label>
+      <label class="cbs-field"><span>Days until it expires</span>
+        <input id="tok-days" class="cbs-input" type="number" min="1" max="{{ max_days }}" value="{{ [90, max_days] | min }}"></label>
+      <label class="cbs-field cbw-check"><input type="checkbox" id="tok-ro"> <span>Read-only</span></label>
+      <button type="submit" class="cbd-btn cbd-btn-primary">Create token</button>
+    </form>
+
+    <div class="cbs-auto tok-new" id="tok-new" hidden role="status">
+      <h2 class="cbs-auto-h">Copy your token now</h2>
+      <p class="cbs-auto-help">It is shown once. Potato stores only a hash of it.</p>
+      <p><code id="tok-value" class="tok-value"></code>
+        <button type="button" class="cbd-btn cbd-btn-ghost" id="tok-copy">Copy</button></p>
+    </div>
+
+    <h2 class="cbs-auto-h">Your tokens</h2>
+    <div class="cbw-table-wrap">
+      <table class="cbw-table" id="tok-table">
+        <caption class="cbd-sr-only">Your API tokens</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Ends with</th><th scope="col">Access</th>
+          <th scope="col">Expires</th><th scope="col">Last used</th><th scope="col"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+  <div class="cbd-toast" id="cbs-toast" hidden role="status"></div>
+  <script>window.PotatoTokens = {prefix: {{ prefix | tojson }}};</script>
+  <script src="{{ url_for('static', filename='account_tokens.js') }}?v=1"></script>
+</body>
+</html>

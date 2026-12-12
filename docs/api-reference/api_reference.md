@@ -15,8 +15,11 @@ http://localhost:8000
 Most endpoints require an active session. Sessions are established via the login endpoints and maintained via cookies.
 
 A script signs in by posting the login form and keeping the session cookie
-(see [Login](#login)). Admin endpoints (`/admin/api/*`) also accept the admin
-API key in an `X-API-Key` header.
+(see [Login](#login)), or, where the project enables them, sends a
+[personal API token](../auth-users/api_tokens.md) as
+`Authorization: Bearer <token>` to act as that token's owner. Admin endpoints
+(`/admin/api/*`) also accept the admin API key in an `X-API-Key` header. The
+[Python client](python_client.md) wraps all three.
 
 ### Response Format
 All API endpoints return JSON responses. Error responses include an `error` field with a description.

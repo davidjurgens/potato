@@ -285,6 +285,10 @@
       "description": "Shared key for the admin API, sent as the X-API-Key header. Generated and persisted to {task_dir}/admin_api_key.txt when unset",
       "type": "string"
     },
+    "admin_audit_log": {
+      "default": true,
+      "description": "Append every admin write and export (who, how they signed in, the route, the outcome, the item or user acted on) to a JSON-lines file. true writes admin_audit.jsonl in output_annotation_dir; a string is the file path (a relative one must stay inside task_dir); false turns it off. Read it at /admin/api/audit_log"
+    },
     "agent_proxy": {
       "description": "Run an agent as the subject of annotation. This block only configures the backend -- to put the chat on the page, add an `instance_display` field of `type: interactive_chat`, which renders the panel the annotator talks to. Connection settings (api_key, base_url, model) may be written directly in the block or under `ai_config` inside it, as the other model-backed blocks take them; a `base_url` pointing at an OpenAI-compatible server needs no key. Set `enabled: false` to turn it off without deleting the block",
       "examples": [
@@ -4313,6 +4317,23 @@
           "default": true,
           "description": "Show project-wide totals",
           "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "api_tokens": {
+      "additionalProperties": true,
+      "description": "Personal API tokens: a script sends `Authorization: Bearer <token>` and acts as the token's owner, with the owner's role, for that request only. Users create and revoke their own at /account/tokens",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Accept personal API tokens and serve /account/tokens and /api/tokens",
+          "type": "boolean"
+        },
+        "max_days": {
+          "default": 365,
+          "description": "Longest lifetime a new token may be given, in days. A token's default is 90 days, or this when it is shorter",
+          "type": "integer"
         }
       },
       "type": "object"
@@ -8551,6 +8572,42 @@
     "secret_key": {
       "description": "Flask session signing key. Set this for any deployment that must keep sessions valid across restarts",
       "type": "string"
+    },
+    "security_headers": {
+      "additionalProperties": true,
+      "description": "HTTP security headers set by Potato itself, for a server reached directly or behind a proxy that does not set them. Annotation pages stay frameable for crowd platforms",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Add X-Content-Type-Options: nosniff and Referrer-Policy to every response, and Strict-Transport-Security to responses served over HTTPS",
+          "type": "boolean"
+        },
+        "hsts_include_subdomains": {
+          "default": false,
+          "description": "Add includeSubDomains to the HSTS header. Only when every subdomain of the host serves HTTPS",
+          "type": "boolean"
+        },
+        "hsts_max_age": {
+          "default": 31536000,
+          "description": "Strict-Transport-Security max-age in seconds; 0 sends no HSTS header",
+          "type": "integer"
+        },
+        "https_redirect": {
+          "default": false,
+          "description": "Redirect plain-HTTP requests to HTTPS (308, keeping the method). /health and /admin/health stay on HTTP for load-balancer probes. Behind a proxy that terminates TLS, set POTATO_PROXY_FIX=1 so Potato reads X-Forwarded-Proto; without it every request looks like HTTP and is redirected forever",
+          "type": "boolean"
+        },
+        "redirect_host": {
+          "description": "Host the HTTPS redirect sends browsers to (e.g. potato.example.org). Unset, Flask's SERVER_NAME, else the request's own Host header, which the client chooses",
+          "type": "string"
+        },
+        "referrer_policy": {
+          "default": "strict-origin-when-cross-origin",
+          "description": "Value of the Referrer-Policy header",
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "segment_proposals": {
       "additionalProperties": true,
