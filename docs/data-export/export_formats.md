@@ -330,7 +330,11 @@ and colours; span annotations become `PlainTextSelection` elements with a
 
 Memos are written as `Notes`. A memo on a passage is referenced from an
 uncoded `PlainTextSelection` over that passage, a memo on a whole item from
-the item's `TextSource`, and replies are appended to their memo's text.
+the item's `TextSource`, a memo about a code from that `Code`, and replies
+are appended to their memo's text. Two codes with the same name under
+different parents are both exported, each with its own memos. A coding
+records only the code's name, so codings of that name go to the first of
+them, and the export warns.
 Private and personal memos are left out unless you pass
 `--option include_private_memos=true`, because a `.qdpx` is usually made to
 hand to someone else; the export warns how many it left out.

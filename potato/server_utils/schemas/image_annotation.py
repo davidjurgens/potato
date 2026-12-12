@@ -859,18 +859,20 @@ def _generate_html(annotation_scheme, js_config, schema_name, labels, tools, ai_
                             }});
                         }}
 
-                        container.querySelectorAll('.label-btn').forEach(function(btn) {{
-                            btn.addEventListener('click', function() {{
-                                var label = this.dataset.label;
-                                var color = this.dataset.color;
-                                manager.setLabel(label, color);
-                                container.querySelectorAll('.label-btn').forEach(function(b) {{
-                                    b.classList.remove('active');
-                                    b.setAttribute('aria-pressed', 'false');
-                                }});
-                                this.classList.add('active');
-                                this.setAttribute('aria-pressed', 'true');
+                        // One listener on the container, not one per button: a
+                        // code added to the codebook while the page is open gets a
+                        // new button (codebook.js), and a per-button listener left
+                        // that button doing nothing.
+                        container.addEventListener('click', function(e) {{
+                            var btn = e.target.closest ? e.target.closest('.label-btn') : null;
+                            if (!btn || !container.contains(btn)) return;
+                            manager.setLabel(btn.dataset.label, btn.dataset.color);
+                            container.querySelectorAll('.label-btn').forEach(function(b) {{
+                                b.classList.remove('active');
+                                b.setAttribute('aria-pressed', 'false');
                             }});
+                            btn.classList.add('active');
+                            btn.setAttribute('aria-pressed', 'true');
                         }});
 
                         container.querySelectorAll('.zoom-btn').forEach(function(btn) {{

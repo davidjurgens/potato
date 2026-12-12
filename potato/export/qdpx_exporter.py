@@ -177,7 +177,7 @@ class QDPXExporter(BaseExporter):
         project_name = context.config.get("annotation_task_name", "Potato project")
         out_file = os.path.join(output_path, f"{_safe_stem(project_name)}.qdpx")
 
-        codes, code_guid = self._build_codes(context, flatten, warnings)
+        codes, code_guid, code_elements = self._build_codes(context, flatten, warnings)
         include_private = str(options.get("include_private_memos", False)).strip().lower() in (
             "1", "true", "yes", "on")
         memos_by_item = self._load_memos(context, include_private, warnings)
@@ -243,6 +243,8 @@ class QDPXExporter(BaseExporter):
         for element in (cases, variables):
             if element is not None:
                 root.insert(position, element)
+        self._write_code_notes(context, notes_element, code_elements,
+                               include_private, user_guid)
         if len(notes_element):
             root.append(notes_element)
 
@@ -265,7 +267,7 @@ class QDPXExporter(BaseExporter):
             stats={
                 "num_sources": len(payloads),
                 "num_selections": num_selections,
-                "num_codes": len(code_guid),
+                "num_codes": len(code_elements),
                 "num_notes": len(notes_element),
                 "num_cases": len(cases) if cases is not None else 0,
                 "flattened": flatten,
@@ -276,7 +278,8 @@ class QDPXExporter(BaseExporter):
 
     @staticmethod
     def _build_codes(context: ExportContext, flatten: bool,
-                     warnings: List[str]) -> Tuple[ET.Element, Dict[str, str]]:
+                     warnings: List[str]) -> Tuple[ET.Element, Dict[str, str],
+                                                   Dict[str, ET.Element]]:
         """
         Build ``<CodeBook><Codes>`` and a ``code name -> guid`` index.
 
@@ -292,50 +295,76 @@ class QDPXExporter(BaseExporter):
         # config; the CSV export already fell back to it and this one did not.
         definitions = CodebookExporter._codebook_definitions(context)
 
-        # name -> (parent name, description, colour), in declaration order.
-        entries: Dict[str, Tuple[str, str, str]] = {}
+        # key -> (name, parent key, description, colour), in declaration
+        # order. A codebook row's key is its code id: the codebook allows the
+        # same name under two parents, and keying by name merged them, so the
+        # second code (and the memos about it) were lost or landed on the
+        # first. Other schemes have no ids, and their key is the name.
+        entries: Dict[str, Tuple[str, str, str, str]] = {}
+        seen_names = set()
         for scheme in context.schemas:
             if scheme.get("annotation_type") not in CODEABLE:
                 continue
             for row in CodebookExporter._codebook_rows(context, scheme):
                 name = row.get("code") or ""
-                if name and name not in entries:
-                    entries[name] = (row.get("parent") or "",
-                                     row.get("description")
-                                     or definitions.get(name, ""),
-                                     row.get("color") or "")
+                if not name:
+                    continue
+                if row.get("id"):
+                    key, parent_key = "id:" + row["id"], (
+                        "id:" + row["parent_id"] if row.get("parent_id") else "")
+                else:
+                    if name in seen_names:
+                        continue
+                    key, parent_key = name, row.get("parent") or ""
+                if key in entries:
+                    continue
+                seen_names.add(name)
+                entries[key] = (name, parent_key,
+                                row.get("description") or definitions.get(name, ""),
+                                row.get("color") or "")
 
         guid_by_name: Dict[str, str] = {}
         element_by_name: Dict[str, ET.Element] = {}
+        element_by_key: Dict[str, ET.Element] = {}
+        used_guids = set()
         depth_warned = False
 
-        def path_of(name: str) -> str:
-            parts = [name]
-            seen = {name}
-            parent = entries.get(name, ("", "", ""))[0]
+        def path_of(key: str) -> str:
+            parts = [entries.get(key, (key,))[0]]
+            seen = {key}
+            parent = entries.get(key, ("", "", "", ""))[1]
             while parent and parent not in seen:
-                parts.append(parent)
+                parts.append(entries.get(parent, (parent,))[0])
                 seen.add(parent)
-                parent = entries.get(parent, ("", "", ""))[0]
+                parent = entries.get(parent, ("", "", "", ""))[1]
             return PATH_SEPARATOR.join(reversed(parts))
 
-        def depth_of(name: str) -> int:
-            return path_of(name).count(PATH_SEPARATOR)
+        def depth_of(key: str) -> int:
+            return path_of(key).count(PATH_SEPARATOR)
 
-        for name, (parent, description, colour) in entries.items():
+        duplicated = sorted({n for n in (e[0] for e in entries.values())
+                             if sum(1 for e in entries.values() if e[0] == n) > 1})
+        if duplicated:
+            warnings.append(
+                f"{len(duplicated)} code name(s) are used by more than one code "
+                f"({', '.join(duplicated[:5])}). A coding records only the name, so "
+                f"codings of that name are written to the first such code; memos "
+                f"stay with their own code.")
+
+        for key, (name, parent, description, colour) in entries.items():
             if flatten:
-                display = path_of(name)
+                display = path_of(key)
                 container = codes_element
             else:
                 display = name
-                container = element_by_name.get(parent, codes_element)
-                if parent and parent not in element_by_name:
+                container = element_by_key.get(parent, codes_element)
+                if parent and parent not in element_by_key:
                     # A child declared before its parent, which the schema
                     # config allows. Hanging it off the root keeps the code
                     # rather than dropping it, and the name still says where
                     # it belongs.
-                    display = path_of(name)
-                if not depth_warned and depth_of(name) >= 2:
+                    display = path_of(key)
+                if not depth_warned and depth_of(key) >= 2:
                     warnings.append(
                         "This codebook nests more than one level deep. "
                         "ATLAS.ti supports a single level of subcode and will "
@@ -344,7 +373,11 @@ class QDPXExporter(BaseExporter):
                     depth_warned = True
 
             guid = _deterministic_guid("code", display)
-            guid_by_name[name] = guid
+            if guid in used_guids:
+                # Same display name in two places: seed from the full path.
+                guid = _deterministic_guid("code", path_of(key))
+            used_guids.add(guid)
+            guid_by_name.setdefault(name, guid)
             element = ET.SubElement(container, f"{{{QDA_NS}}}Code", {
                 "guid": guid,
                 "name": display,
@@ -362,9 +395,10 @@ class QDPXExporter(BaseExporter):
                         f"a colour REFI-QDA can carry; it was left off")
             if description:
                 ET.SubElement(element, f"{{{QDA_NS}}}Description").text = description
-            element_by_name[name] = element
+            element_by_name.setdefault(name, element)
+            element_by_key[key] = element
 
-        return codebook, guid_by_name
+        return codebook, guid_by_name, element_by_key
 
     @staticmethod
     def _build_users(context: ExportContext,
@@ -591,6 +625,51 @@ class QDPXExporter(BaseExporter):
                 f"{withheld} private or personal memo(s) were left out; pass "
                 f"include_private_memos=true to include them.")
         return out
+
+    @classmethod
+    def _write_code_notes(cls, context: ExportContext, notes: ET.Element,
+                          code_elements: Dict[str, ET.Element],
+                          include_private: bool, user_guid: Dict[str, str]) -> None:
+        """Memos about a code become Notes referenced from that ``<Code>``
+        (CodeType: Description, NoteRef*, Code*)."""
+        task_dir, project = cls._project_db(context)
+        if task_dir is None:
+            return
+        try:
+            from potato.codebook.codebook import Codebook
+            from potato.memos import store as memo_store
+            ids = Codebook.load(task_dir, project).label_to_id()
+        except Exception:  # noqa: BLE001 - no codebook or memo tables
+            return
+        for key, element in code_elements.items():
+            # A codebook code's key is its id; another scheme's is a label
+            # name, which may also be a codebook code.
+            code_id = key[3:] if key.startswith("id:") else ids.get(key)
+            if not code_id:
+                continue
+            try:
+                memos = memo_store.list_for_code(task_dir, project, code_id)
+            except Exception:  # noqa: BLE001
+                return
+            roots = [dict(m, replies=[r for r in memos if r.get("parent_id") == m["id"]])
+                     for m in memos if not m.get("parent_id")]
+            refs = []
+            for memo in roots:
+                if memo.get("visibility") in ("private", "personal") and not include_private:
+                    continue
+                note_guid = _deterministic_guid("note", str(memo["id"]))
+                body = cls._note_body(memo)
+                note = ET.SubElement(notes, f"{{{QDA_NS}}}Note", {
+                    "guid": note_guid, "name": (body.splitlines()[0] if body else "Memo")[:80]})
+                if memo.get("created_by") in user_guid:
+                    note.set("creatingUser", user_guid[memo["created_by"]])
+                ET.SubElement(note, f"{{{QDA_NS}}}PlainTextContent").text = body
+                refs.append(ET.Element(f"{{{QDA_NS}}}NoteRef", {"targetGUID": note_guid}))
+            if refs:
+                children = list(element)
+                at = 1 if children and children[0].tag.endswith("}Description") else 0
+                for offset, ref in enumerate(refs):
+                    element.insert(at + offset, ref)
 
     @staticmethod
     def _note_body(memo: dict) -> str:

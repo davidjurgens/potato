@@ -279,6 +279,21 @@ def delete_code(
                 seen.add(aid)
                 affected.append(aid)
     n = store.delete_codes(task_dir, ids)
+    # Memos about the deleted codes go with them; left behind they were
+    # still served by /api/memos?code_id= and exported with no code.
+    import sqlite3
+    from potato.memos import store as memo_store
+    try:
+        memo_store.delete_for_codes(task_dir, project, list(ids))
+    except sqlite3.OperationalError as exc:
+        if "no such table" in str(exc):
+            logger.debug("no memo tables in this project; no code memos to delete")
+        else:
+            logger.warning("Could not delete the memos about deleted code %s: %s",
+                           code_id, exc)
+    except Exception as exc:  # noqa: BLE001 - the code is deleted either way
+        logger.warning("Could not delete the memos about deleted code %s: %s",
+                       code_id, exc)
     # Removing a code also changes the option set.
     new_rev = revision.bump_revision(task_dir, project)
     changelog.log_change(

@@ -199,6 +199,7 @@ pre-annotation.
 | Coded text selections | Spans |
 | Codings on a whole source | Answers to the `document_codes` question |
 | Notes on a source, a selection or a coding | Shared [memos](../advanced/memos.md) on that item or passage |
+| Notes on a code | Shared memos about that code |
 | Cases | Cases: each item's case is written to a `case_id` field, and the server builds the [cases](../advanced/cases.md) from it at start |
 | Case variables | Case attributes, and fields on each member item |
 | Variables on a source | Fields on that item |
@@ -211,7 +212,7 @@ the same username (`Ann Lee` and `Ann_Lee`) get distinct ones. The import
 warns about each.
 
 Not carried over, and counted in the import's output: picture, PDF, audio and
-video sources; notes on codes and on the project; codes applied to a case;
+video sources; notes on the project; codes applied to a case;
 a source's second case, since a Potato item belongs to one case; and a case
 with no text source. Sets,
 links and graphs are not read.

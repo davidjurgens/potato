@@ -38,6 +38,10 @@
                border-radius: var(--radius); padding: 0.12rem 0.3rem;
                background: var(--background); color: var(--foreground); }
   .rb-empty { color: var(--muted-foreground); font-style: italic; font-size: 0.8rem; }
+  .rb-pill.rb-rework { background: hsl(0 80% 94%); color: hsl(0 55% 35%); }
+  .rb-rework-form { display: grid; gap: 4px; margin-top: 6px; }
+  .rb-rework-form select, .rb-rework-form textarea { font: inherit; font-size: 0.75rem;
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px; width: 100%; box-sizing: border-box; }
   .rb-status { font-size: 0.85rem; min-height: 1.2em; margin-bottom: 0.6rem; }
   .rb-status.err { color: hsl(0 65% 45%); }
   .rb-adj-link { font-size: 0.72rem; }
@@ -79,7 +83,11 @@
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(body)
     } : undefined).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          throw new Error(d.error || ('HTTP ' + r.status));
+        });
+      }
       return r.json();
     });
   }
@@ -98,6 +106,9 @@
     var meta = el('div', {'class': 'rb-meta'});
     if (item.priority) meta.appendChild(
       el('span', {'class': 'rb-pill rb-prio'}, 'p' + item.priority));
+    if (item.rework_open) meta.appendChild(
+      el('span', {'class': 'rb-pill rb-rework', title: 'Open rework requests'},
+         'rework open' + (item.rework_open > 1 ? ' \u00d7' + item.rework_open : '')));
     var sel = el('select', {'class': 'rb-assign', title: 'Assignee',
                             'aria-label': 'Assignee for ' + item.instance_id});
     sel.appendChild(el('option', {value: ''}, 'unassigned'));
@@ -136,6 +147,36 @@
       });
       actions.appendChild(b);
     });
+    if ((item.annotators || []).length) {
+      var send = el('button', {'class': 'rb-btn', type: 'button',
+                               'aria-expanded': 'false'}, 'Send back for rework');
+      actions.appendChild(send);
+      send.addEventListener('click', function () {
+        var open = c.querySelector('.rb-rework-form');
+        if (open) { open.remove(); send.setAttribute('aria-expanded', 'false'); return; }
+        send.setAttribute('aria-expanded', 'true');
+        var form = el('form', {'class': 'rb-rework-form'});
+        var who = el('select', {'aria-label': 'Annotator to send ' + item.instance_id + ' back to'});
+        item.annotators.forEach(function (a) { who.appendChild(el('option', {value: a}, a)); });
+        var note = el('textarea', {rows: '2', placeholder: 'What needs rework?',
+                                   'aria-label': 'Note to the annotator'});
+        var go = el('button', {'class': 'rb-btn', type: 'submit'}, 'Send');
+        form.appendChild(who); form.appendChild(note); form.appendChild(go);
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!note.value.trim()) { note.focus(); return; }
+          api('/admin/api/review/rework',
+              {instance_id: item.instance_id, annotator: who.value, note: note.value})
+            .then(function (res) {
+              setStatus('Sent ' + item.instance_id + ' back to ' + who.value
+                        + (res.reopened ? ' (their finished queue was reopened)' : '') + '.');
+              load();
+            }).catch(function (e) { setStatus('Send back failed: ' + e, true); });
+        });
+        c.appendChild(form);
+        note.focus();
+      });
+    }
     c.appendChild(actions);
     return c;
   }

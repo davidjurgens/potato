@@ -2632,6 +2632,51 @@
         ]
       }
     },
+    "/admin/api/review/rework": {
+      "get": {
+        "operationId": "get_review_workflow_review_rework_list_api",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Rework requests, newest first; ``instance_id`` or ``annotator`` narrows.",
+        "tags": [
+          "review_workflow"
+        ],
+        "x-potato-auth": [
+          "_admin_required"
+        ]
+      },
+      "post": {
+        "operationId": "post_review_workflow_review_rework_api",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Send an item back to one of its annotators (potato/rework.py):",
+        "tags": [
+          "review_workflow"
+        ],
+        "x-potato-auth": [
+          "_admin_required",
+          "inline:session_username"
+        ]
+      }
+    },
     "/admin/api/rollout/alignment": {
       "get": {
         "operationId": "get_admin_rollout_alignment",
@@ -6056,6 +6101,34 @@
           }
         },
         "summary": "The current annotator's review worklist: their instances labeled",
+        "tags": [
+          "codebook"
+        ]
+      }
+    },
+    "/api/codebook/suggest": {
+      "post": {
+        "operationId": "post_codebook_suggest_codes",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "AI code suggestions for one item from the codebook (suggest.py).",
+        "tags": [
+          "codebook"
+        ]
+      }
+    },
+    "/api/codebook/suggest/accept": {
+      "post": {
+        "operationId": "post_codebook_accept_suggestion",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Save one suggestion as the coder's span.",
         "tags": [
           "codebook"
         ]

@@ -74,7 +74,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 32 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 649 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 652 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -3132,6 +3132,7 @@ pre-annotation.
 | Coded text selections | Spans |
 | Codings on a whole source | Answers to the `document_codes` question |
 | Notes on a source, a selection or a coding | Shared [memos](../advanced/memos.md) on that item or passage |
+| Notes on a code | Shared memos about that code |
 | Cases | Cases: each item's case is written to a `case_id` field, and the server builds the [cases](../advanced/cases.md) from it at start |
 | Case variables | Case attributes, and fields on each member item |
 | Variables on a source | Fields on that item |
@@ -3144,7 +3145,7 @@ the same username (`Ann Lee` and `Ann_Lee`) get distinct ones. The import
 warns about each.
 
 Not carried over, and counted in the import's output: picture, PDF, audio and
-video sources; notes on codes and on the project; codes applied to a case;
+video sources; notes on the project; codes applied to a case;
 a source's second case, since a Potato item belongs to one case; and a case
 with no text source. Sets,
 links and graphs are not read.
@@ -7730,7 +7731,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `gui_trajectory` | (none beyond name/description) | `steps_key`, `screenshot_key`, `action_key`, `coord_space`, `verdict_options` | Computer-use/GUI agent step review: per-step screenshot + action correctness + click grounding | `examples/agent-traces/gui-trajectory/config.yaml` |
 | `handoff_review` | (none beyond name/description) | `steps_key`, `agent_key`, `flags`, `quality_scale` | Annotate agent-to-agent handoffs: inter-agent misalignment flags + quality | `examples/agent-traces/handoff-review/config.yaml` |
 | `hierarchical_multiselect` | `taxonomy` | `auto_select_children`, `auto_select_parent`, `show_search`, `max_selections`, `taxonomy_preset`, `tooltips`, `taxonomy_file`, `show_codes` | Hierarchical tree-structured multi-label selection | `examples/classification/hierarchical-multiselect/config.yaml` |
-| `image_annotation` | `tools`, `labels` | `zoom_enabled`, `pan_enabled`, `min_annotations`, `max_annotations`, `freeform_brush_size`, `freeform_simplify`, `brush_size`, `eraser_size`, `mask_opacity`, `fill_mode`, `fill_tolerance`, `fill_max_pixels`, `source_field`, `ai_support`, `keybinding_profile`, `carry_over`, `viewer`, `tiles`, `segmentation`, `instance_masks`, `text_prompt`, `skeletons`, `mask_mode`, `attributes`, `label_source` | Image annotation with bounding boxes, polygons, freeform drawing, and landmarks | `examples/image/image-annotation/config.yaml` |
+| `image_annotation` | `tools`, `labels` | `zoom_enabled`, `pan_enabled`, `min_annotations`, `max_annotations`, `freeform_brush_size`, `freeform_simplify`, `brush_size`, `eraser_size`, `mask_opacity`, `fill_mode`, `fill_tolerance`, `fill_max_pixels`, `source_field`, `ai_support`, `keybinding_profile`, `carry_over`, `viewer`, `tiles`, `segmentation`, `instance_masks`, `text_prompt`, `skeletons`, `mask_mode`, `attributes`, `label_source`, `codebook` | Image annotation with bounding boxes, polygons, freeform drawing, and landmarks | `examples/image/image-annotation/config.yaml` |
 | `interlinear_gloss` | (none beyond name/description) | `source_field`, `morphemes_field`, `gloss_field`, `translation_field`, `tiers`, `abbreviations`, `language`, `metalanguage`, `show_translation`, `instructions`, `label_requirement` | Interlinear glossed text: morpheme segmentation and glosses aligned per word (Leipzig rules) | `examples/span/interlinear-gloss/config.yaml` |
 | `interval_label` | `labels`, `signal_field` | `mode`, `epoch_length`, `channel_scope`, `auto_advance`, `allow_overlap`, `next_key`, `previous_key`, `pre_annotations`, `preannotation_field`, `preannotation_labels`, `require_all_epochs`, `min_annotations`, `instructions`, `label_requirement` | Label intervals and point events on a time_series signal; free or fixed-epoch mode | `examples/advanced/time-series-intervals/config.yaml` |
 | `likert` | `min_label`, `max_label`, `size` | `label_requirement`, `labels`, `displaying_score`, `bad_text_label`, `sequential_key_binding` | Likert scale rating | `examples/classification/likert/config.yaml` |
@@ -7761,7 +7762,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `slider` | `min_value`, `max_value`, `starting_value` | `step`, `label_requirement`, `labels`, `show_labels`, `maxTick` | Slider for selecting a value in a range | `examples/classification/slider/config.yaml` |
 | `soft_label` | `labels` | `total`, `min_per_label`, `show_distribution_chart` | Probability distribution across labels via constrained sliders | `examples/classification/soft-label/config.yaml` |
 | `span` | `labels` | `sequential_key_binding`, `bad_text_label`, `title`, `allow_discontinuous`, `entity_linking`, `show_span_labels`, `target_field`, `columns`, `displaying_score`, `codebook`, `label_source`, `attributes`, `span_units` | Text span annotation/highlighting with optional entity linking to knowledge bases | `examples/span/span-labeling/config.yaml` |
-| `span_link` | `link_types`, `span_schema` | `visual_display` | Create relationships/links between spans (e.g., PERSON works_for ORGANIZATION) | `examples/span/span-linking/config.yaml` |
+| `span_link` | `link_types`, `span_schema` | `visual_display`, `span_schemas` | Create relationships/links between spans (e.g., PERSON works_for ORGANIZATION) | `examples/span/span-linking/config.yaml` |
 | `spatial_annotation` | `tools`, `labels` | `source_field`, `calibration_field`, `color_mode`, `point_size`, `max_points`, `lod`, `point_budget`, `min_screen_size`, `max_loaded_nodes`, `mpr`, `slab_thickness`, `default_box_height`, `fit_box_height`, `brush_size`, `min_annotations`, `max_annotations`, `attributes` | 3D point cloud annotation with oriented cuboids, points, polylines, and per-point segments | `examples/spatial/kitti-cuboids/config.yaml` |
 | `spectrogram_annotation` | `labels` | `source_field`, `min_freq`, `max_freq`, `fft_size`, `colormap`, `height`, `min_boxes`, `max_boxes`, `instructions`, `label_requirement` | Time-frequency boxes drawn on a spectrogram of the item's audio (bioacoustics) | `examples/audio/bioacoustics-boxes/config.yaml` |
 | `speech_transcript` | (none beyond name/description) | `segments_key`, `audio_key`, `error_types`, `allow_correction`, `turns_key`, `speaker_key`, `text_key` | Aligned-transcript speech-error annotation: per-segment ASR/TTS error tags + correction | `examples/agent-traces/speech-transcript/config.yaml` |
@@ -17311,6 +17312,12 @@ annotation_schemes:
 | `span_schema` | Name of the span annotation schema to link (must match the `name` of a span schema) |
 | `link_types` | Array of link type definitions |
 
+#### Optional Fields
+
+| Field | Description |
+|-------|-------------|
+| `span_schemas` | More span schemes whose spans these links join, for links across layers: an entity in one span scheme linked to a claim in another. Each name must be a span scheme in the config. Agreement scores links over the spans of `span_schema` and of these schemes |
+
 #### Link Type Options
 
 Each link type can have the following properties:
@@ -17408,7 +17415,8 @@ Annotations are saved with both span annotations and link annotations:
 ## Agreement
 
 `/admin/iaa` scores span-link schemes by comparing links over the spans in
-`span_schema`, matched by offsets and link type. It reports `link_f1` and
+`span_schema` and any `span_schemas`, matched by offsets and link type. A
+link to a span in an undeclared scheme is left out. It reports `link_f1` and
 `mention_f1` for each pair of annotators, pooled over the items both saved,
 and averages over pairs. The figures are not chance-corrected.
 
@@ -44372,6 +44380,28 @@ preview, priority, an assignee dropdown, and move buttons. Cards in the
 (`/adjudicate?instance=<id>`) — resolving the disagreement there, then moving
 the card to done, is the intended handoff.
 
+### Send back for rework
+
+**Send back for rework** on a card returns the item to one of the annotators
+who saved it, with a note saying what to change. It needs
+[memos](../advanced/memos.md), because the note reaches the annotator as a
+memo issue:
+
+1. The note becomes an open issue on the item, assigned to the annotator. It
+   is listed under *Assigned to me* in their Notes panel, with a link to the
+   item. Resolving the issue marks the rework done.
+2. An annotator who had finished their queue is taken back to the annotation
+   phase, on that item. While the issue is open, opening the annotation page
+   shows them the item instead of the completion page; Next past their last
+   item finishes them as before. An annotator still working through their
+   queue keeps their place. A participant the study sent away (screened out,
+   failed training, or blocked by attention checks) is not reopened; the
+   issue is still opened.
+3. The card moves back to *pending*, which the throughput tab already counts
+   as rework.
+
+A card with an open rework request is marked *rework open*, with the count when there is more than one.
+
 Reviewers (plain logged-in users) can pull their open assignments:
 
 ```bash
@@ -44387,6 +44417,8 @@ curl -b cookies localhost:8000/api/review/my_queue
 | GET | `/admin/api/review/board` | `{states, board: {state: [items]}}` |
 | POST | `/admin/api/review/move` | `{instance_id, state, note?}` |
 | POST | `/admin/api/review/assign` | `{instance_id, assignee, priority?}` |
+| POST | `/admin/api/review/rework` | `{instance_id, annotator, note}`: send the item back to that annotator. `400` without a note, `404` when the annotator has not saved the item, `409` when memos are off |
+| GET | `/admin/api/review/rework` | Rework requests, newest first, each with `open` from its issue; filter with `instance_id` or `annotator` |
 | GET | `/api/review/my_queue` | Current reviewer's open assignments |
 
 Admin endpoints accept the shared `X-API-Key` or an RBAC admin session.
@@ -61038,7 +61070,7 @@ qda_mode:
 |--------|---------|-------------|
 | `qda_mode.enabled` | `false` | Master switch. Initialises QDA Mode and applies the qualitative defaults above. |
 | `qda_mode.memos.enabled` | `true` | Together with `show_sidebar_by_default`, decides whether the Notes sidebar starts open; set it to `false` and the sidebar starts closed. It does not turn memos off: use `annotation_ui.memos: false` for that. (Memo storage is universal — see [Memos](memos.md).) |
-| `qda_mode.memos.show_sidebar_by_default` | `true` | Whether the Notes sidebar starts open (only while `qda_mode.memos.enabled` is true). |
+| `qda_mode.memos.show_sidebar_by_default` | `true` | Whether the Notes sidebar starts open (only while `qda_mode.memos.enabled` is true). On a screen narrower than 1024px it starts closed either way, because the panel covers most of the page there. |
 | `qda_mode.codebook.enabled` | `true` | Informational: reported by `/qda/status`, read by nothing else. The codebook is on under QDA Mode either way; set top-level `codebook.enabled: false` to turn it off. |
 | `qda_mode.codebook.mode` | `open` | Annotator edit rights — `open` / `extensible` / `fixed` (see [Codebook modes](codebook.md#modes)). Equivalent to top-level `codebook_mode`; when both are set, `codebook_mode` (or `codebook.mode`) wins. A crowdsourcing backend still force-locks `fixed`. |
 
@@ -61095,6 +61127,8 @@ segments** in the codebook tray or on the codebook page.
   appears only for items in your own queue.
 - The filters are kept in the page address, so a view can be bookmarked or
   shared.
+- With a code picked, **Memos on this code** lists the memos about it and
+  adds one. See [Memos on codes](memos.md#memos-on-codes).
 
 A signed-in annotator sees only their own segments. An admin (the admin API
 key, or an RBAC admin role) or an adjudicator sees every coder's, and gets a
@@ -61181,6 +61215,49 @@ items in their queue, or every item when `search.annotator_claim` is on.
 Endpoints: `GET /api/codebook/words` (`code`, `stopwords=0`, `min_length`,
 `limit`) and `GET /api/codebook/kwic` (`q`, `limit`).
 
+## AI code suggestions
+
+With [`ai_support`](../ai-intelligence/ai_support.md) configured, the
+codebook tray has **Suggest codes for this item**. The model is given the
+codebook, each code with its short definition, and the item's text, and
+proposes up to 8 codings: a code, the passage it applies to, and a sentence
+on why the definition fits. Nothing is saved until you press **Accept** on a
+suggestion, which codes that passage as your own span, the same as
+highlighting it yourself. **Dismiss** drops a suggestion.
+
+The model's passage is found in the item's text on the server. A suggestion
+is dropped when its passage is not in the text, when its code is not in the
+codebook, or when you have already coded that passage with that code, so
+asking again after accepting does not offer the same coding twice.
+
+It needs QDA Mode, a span scheme with `codebook: true`, and `ai_support`. It
+uses the project's AI endpoint and its `assist_policy`, like the other
+assistants. The text sent is cut at 12,000 characters, and passages are
+looked for only in that part. A passage that occurs more than once goes to
+the first occurrence you have not already coded with that code. Each coder
+can ask once every 5 seconds; sooner is a `429`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/codebook/suggest` | `{instance_id}`: suggestions for that item, each with `code`, `name`, `start`, `end`, `text`, `before`, `after` and `reason`. `429` within 5 seconds of your last request, `502` when the endpoint does not answer, `503` when none is configured |
+| POST | `/api/codebook/suggest/accept` | `{instance_id, code, start, end}`: save one as your span |
+
+## Layers and coding stripes
+
+An item coded in more than one span scheme draws every layer's highlights on
+top of each other. With two or more span schemes on the page, a **Show
+layers** box above the first span question turns each scheme's highlights off
+and on. It hides highlights only; the annotations stay, and saving is
+unaffected.
+
+**Coding stripes** draws a margin beside the text with one column per code
+and a bar wherever that code covers the text, so codes that overlap in the
+text sit side by side. A line under the text names the columns from left to
+right, and hovering a bar outlines its passage. Codes in a hidden layer are
+left out. The text gives up the margin's width while stripes are on.
+
+Both choices are kept per project in the browser.
+
 ## Co-occurrence and crosstab
 
 The admin dashboard's [Codes tab](../administration/admin_dashboard.md#7-codes-tab)
@@ -61231,6 +61308,8 @@ Two exporters turn coded data into qualitative-research deliverables:
 - **`quotation_report`** — one row per coded span (the quote, its
   character offsets, instance, and coder); add `include_memos=true` to
   append memo rows too.
+- **`qdpx`** — a REFI-QDA project for NVivo, ATLAS.ti or MAXQDA, with the
+  codebook, coded passages, memos (including memos on codes), and cases.
 
 ```bash
 python -m potato.export -c config.yaml -f quotation_report \
@@ -61874,7 +61953,14 @@ to two lines; "Open full codebook" has the whole entry, and "Coded
 segments" lists every passage coded with each code (see
 [QDA Mode](qda.md#coded-segments)). When
 `codebook_mode` is `extensible`/`open`, the tray also shows an "Add a
-code…" composer.
+code…" composer. With `ai_support` on, **Suggest codes for this item** asks
+the model for codings from the codebook's definitions (see
+[AI code suggestions](qda.md#ai-code-suggestions)).
+
+Notes and the Codebook tray share the right edge, and one is open at a time:
+opening one puts the other away. On a screen 1024px or wider, the other's tab
+sits at the open panel's edge. Narrower than that, Notes does not open on its
+own, and Escape closes either panel.
 
 ### Add a code while coding
 
@@ -61886,6 +61972,26 @@ the form on every page load (it polls a lightweight
 `/api/codebook/version` and only re-downloads the full codebook when
 the revision moved), so codes added mid-session keep working across
 navigation and their selections are restored.
+
+### Image schemes
+
+`codebook: true` works on an `image_annotation` scheme too: its label palette
+comes from the codebook, and a code added from the tray appears in the
+palette at once and can be drawn with. Boxes and other shapes are saved under
+the code's name, as for any image label. They count as codings of that code,
+and renaming, merging or splitting the code updates the shapes drawn with it.
+
+```yaml
+- annotation_type: image_annotation
+  name: animals
+  description: Box each animal
+  source_field: image_url
+  tools: [bbox]
+  codebook: true
+  labels:
+    - name: deer
+      color: "#f58231"
+```
 
 ### In-vivo coding (code from a selection)
 
@@ -62272,11 +62378,26 @@ position. If the shape has since been moved or deleted, the panel says so.
 
 | Request | Does |
 |---|---|
+| `GET /api/memos?code_id=…` | Memos about a code (see [Memos on codes](#memos-on-codes)) |
 | `GET /api/memos?instance_id=…` | Notes and replies on an instance, each with `can_edit`, `can_delete`, `can_resolve` and `can_assign` for you |
-| `POST /api/memos` | A note: `instance_id`, `body`, `visibility`, `anchor`, and `issue: true` with an optional `assignee` |
+| `POST /api/memos` | A note: `instance_id` (or `code_id`, for a memo about a code), `body`, `visibility`, `anchor`, and `issue: true` with an optional `assignee` |
 | `POST /api/memos/<id>/reply` | A reply: `body` |
 | `PATCH /api/memos/<id>` | Any of `body`, `visibility`, `status` (`open` or `resolved`), `assignee` (empty to clear) |
 | `GET /api/memos/issues?status=open&assignee=me` | Issues across the project that you can see. Each issue on an item in your queue has `position`, its 0-based place there |
+
+## Memos on codes
+
+A memo can be about a code rather than an item: what the code means in this
+study, how its use has drifted, a question for the team. In QDA Mode, pick a
+code on the [coded segments page](qda.md#coded-segments) and **Memos on this
+code** lists them, with a box to add one. A memo on a code is private unless
+you tick **Shared with the team**; it cannot be an issue or have an anchor.
+
+`GET /api/memos?code_id=<id>` lists the memos on a code that you can see, and
+`POST /api/memos` with `code_id` in place of `instance_id` adds one. A
+[`.qdpx` export](../data-export/export_formats.md) writes them as notes on the
+code, and a `.qdpx` import brings notes on codes back as memos on them.
+Deleting a code deletes the memos about it and about the codes under it.
 
 ## Exporting memos
 
@@ -66926,7 +67047,10 @@ The Instances tab is a paginated list of every annotation instance and its stati
   - Disagreement score (asc/desc)
   - Instance ID (asc/desc)
   - Average time (asc/desc)
-- **Filtering**: Show all, completed only, or incomplete only
+- **Filtering**: Show all, completed only, or incomplete only. These combine
+  with three more filters: an annotator (the items they saved), a label (the
+  items where someone chose it), and a minimum disagreement, typed as a
+  number from 0 to 1
 
 ### 4. Questions Tab
 
@@ -67255,6 +67379,12 @@ Returns paginated instances data with sorting and filtering options.
 - `sort_by`: Sort field (annotation_count, completion_percentage, disagreement, id, average_time)
 - `sort_order`: Sort order (asc, desc)
 - `filter_completion`: Filter by completion (completed, incomplete, all)
+- `annotator`: Only items this annotator saved
+- `label`: Only items where someone chose this label, as `schema::label` or a
+  bare label name in any schema
+- `page` and `page_size` that are not whole numbers are a `400`
+- `min_disagreement`: Only items whose disagreement is at least this value,
+  from 0 to 1. A value that is not a number is a `400`
 
 Each row's `most_frequent_label` pools every schema. `label_summary_by_schema`
 lists the modal label per schema as `{schema, label, count, total}`.
@@ -69578,7 +69708,11 @@ and colours; span annotations become `PlainTextSelection` elements with a
 
 Memos are written as `Notes`. A memo on a passage is referenced from an
 uncoded `PlainTextSelection` over that passage, a memo on a whole item from
-the item's `TextSource`, and replies are appended to their memo's text.
+the item's `TextSource`, a memo about a code from that `Code`, and replies
+are appended to their memo's text. Two codes with the same name under
+different parents are both exported, each with its own memos. A coding
+records only the code's name, so codings of that name go to the first of
+them, and the export warns.
 Private and personal memos are left out unless you pass
 `--option include_private_memos=true`, because a `.qdpx` is usually made to
 hand to someone else; the export warns how many it left out.
@@ -84112,7 +84246,7 @@ display types, invalid `assignment_strategy` values, a missing
 
 ## OpenAPI 3.1 spec
 
-An index of Potato's HTTP surface: **649 paths / 707 operations**, generated by
+An index of Potato's HTTP surface: **652 paths / 711 operations**, generated by
 walking the live Flask `url_map`.
 
 Two extensions carry information a plain OpenAPI document cannot:

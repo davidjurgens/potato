@@ -71,10 +71,12 @@ def gather_links(instance_ids: Iterable[str], user_states: Dict[str, Any],
     Items nobody answered are left out.
     """
     from potato.server_utils.iaa.dispatcher import _saved_item
-    from potato.training.structured import canonical_answer, span_schema_of
+    from potato.training.structured import canonical_answer, span_schemas_of
 
     answer_kind, structure, _ = _SPECS[kind]
-    span_schema = span_schema_of(scheme)
+    # A span_link may declare several layers (span_schemas); a link between
+    # spans of two of them is scored, not dropped as a link to nothing.
+    span_schemas = span_schemas_of(scheme)
     rows: Dict[str, Dict[str, Any]] = {}
     for iid in instance_ids:
         per_user: Dict[str, Any] = {}
@@ -85,7 +87,7 @@ def gather_links(instance_ids: Iterable[str], user_states: Dict[str, Any],
             except Exception:
                 flat = {}
             spans = [s for s in _as_dicts(flat or {})
-                     if str(s.get("schema", "")) == span_schema]
+                     if str(s.get("schema", "")) in span_schemas]
             answer = canonical_answer(
                 answer_kind, scheme, spans=spans,
                 links=_as_dicts(_records(ustate, "get_link_annotations", iid)),

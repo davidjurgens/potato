@@ -142,7 +142,7 @@ qda_mode:
 |--------|---------|-------------|
 | `qda_mode.enabled` | `false` | Master switch. Initialises QDA Mode and applies the qualitative defaults above. |
 | `qda_mode.memos.enabled` | `true` | Together with `show_sidebar_by_default`, decides whether the Notes sidebar starts open; set it to `false` and the sidebar starts closed. It does not turn memos off: use `annotation_ui.memos: false` for that. (Memo storage is universal — see [Memos](memos.md).) |
-| `qda_mode.memos.show_sidebar_by_default` | `true` | Whether the Notes sidebar starts open (only while `qda_mode.memos.enabled` is true). |
+| `qda_mode.memos.show_sidebar_by_default` | `true` | Whether the Notes sidebar starts open (only while `qda_mode.memos.enabled` is true). On a screen narrower than 1024px it starts closed either way, because the panel covers most of the page there. |
 | `qda_mode.codebook.enabled` | `true` | Informational: reported by `/qda/status`, read by nothing else. The codebook is on under QDA Mode either way; set top-level `codebook.enabled: false` to turn it off. |
 | `qda_mode.codebook.mode` | `open` | Annotator edit rights — `open` / `extensible` / `fixed` (see [Codebook modes](codebook.md#modes)). Equivalent to top-level `codebook_mode`; when both are set, `codebook_mode` (or `codebook.mode`) wins. A crowdsourcing backend still force-locks `fixed`. |
 
@@ -199,6 +199,8 @@ segments** in the codebook tray or on the codebook page.
   appears only for items in your own queue.
 - The filters are kept in the page address, so a view can be bookmarked or
   shared.
+- With a code picked, **Memos on this code** lists the memos about it and
+  adds one. See [Memos on codes](memos.md#memos-on-codes).
 
 A signed-in annotator sees only their own segments. An admin (the admin API
 key, or an RBAC admin role) or an adjudicator sees every coder's, and gets a
@@ -285,6 +287,49 @@ items in their queue, or every item when `search.annotator_claim` is on.
 Endpoints: `GET /api/codebook/words` (`code`, `stopwords=0`, `min_length`,
 `limit`) and `GET /api/codebook/kwic` (`q`, `limit`).
 
+## AI code suggestions
+
+With [`ai_support`](../ai-intelligence/ai_support.md) configured, the
+codebook tray has **Suggest codes for this item**. The model is given the
+codebook, each code with its short definition, and the item's text, and
+proposes up to 8 codings: a code, the passage it applies to, and a sentence
+on why the definition fits. Nothing is saved until you press **Accept** on a
+suggestion, which codes that passage as your own span, the same as
+highlighting it yourself. **Dismiss** drops a suggestion.
+
+The model's passage is found in the item's text on the server. A suggestion
+is dropped when its passage is not in the text, when its code is not in the
+codebook, or when you have already coded that passage with that code, so
+asking again after accepting does not offer the same coding twice.
+
+It needs QDA Mode, a span scheme with `codebook: true`, and `ai_support`. It
+uses the project's AI endpoint and its `assist_policy`, like the other
+assistants. The text sent is cut at 12,000 characters, and passages are
+looked for only in that part. A passage that occurs more than once goes to
+the first occurrence you have not already coded with that code. Each coder
+can ask once every 5 seconds; sooner is a `429`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/codebook/suggest` | `{instance_id}`: suggestions for that item, each with `code`, `name`, `start`, `end`, `text`, `before`, `after` and `reason`. `429` within 5 seconds of your last request, `502` when the endpoint does not answer, `503` when none is configured |
+| POST | `/api/codebook/suggest/accept` | `{instance_id, code, start, end}`: save one as your span |
+
+## Layers and coding stripes
+
+An item coded in more than one span scheme draws every layer's highlights on
+top of each other. With two or more span schemes on the page, a **Show
+layers** box above the first span question turns each scheme's highlights off
+and on. It hides highlights only; the annotations stay, and saving is
+unaffected.
+
+**Coding stripes** draws a margin beside the text with one column per code
+and a bar wherever that code covers the text, so codes that overlap in the
+text sit side by side. A line under the text names the columns from left to
+right, and hovering a bar outlines its passage. Codes in a hidden layer are
+left out. The text gives up the margin's width while stripes are on.
+
+Both choices are kept per project in the browser.
+
 ## Co-occurrence and crosstab
 
 The admin dashboard's [Codes tab](../administration/admin_dashboard.md#7-codes-tab)
@@ -335,6 +380,8 @@ Two exporters turn coded data into qualitative-research deliverables:
 - **`quotation_report`** — one row per coded span (the quote, its
   character offsets, instance, and coder); add `include_memos=true` to
   append memo rows too.
+- **`qdpx`** — a REFI-QDA project for NVivo, ATLAS.ti or MAXQDA, with the
+  codebook, coded passages, memos (including memos on codes), and cases.
 
 ```bash
 python -m potato.export -c config.yaml -f quotation_report \

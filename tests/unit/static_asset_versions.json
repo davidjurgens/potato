@@ -84,16 +84,20 @@
     "version": "2"
   },
   "codebook.js": {
-    "sha256": "23469cb067ed7f28",
-    "version": "22"
+    "sha256": "03e525cefdcb46ff",
+    "version": "25"
+  },
+  "coding-stripes.js": {
+    "sha256": "3f2c256ca55ca6eb",
+    "version": "3"
   },
   "coding-trace.css": {
     "sha256": "4bca924e005a6ca3",
     "version": "2"
   },
   "collab.js": {
-    "sha256": "07f2260a42ec5f39",
-    "version": "8"
+    "sha256": "c1820044cf086b6c",
+    "version": "9"
   },
   "conversation-tree.js": {
     "sha256": "b49f094d2ff6e06a",
@@ -112,8 +116,8 @@
     "version": "5"
   },
   "css/codebook.css": {
-    "sha256": "892589ca127ab792",
-    "version": "16"
+    "sha256": "6d28aa3e3b63a0bf",
+    "version": "17"
   },
   "css/collab.css": {
     "sha256": "44cc69ddd80324af",
@@ -348,8 +352,8 @@
     "version": "1"
   },
   "memos.js": {
-    "sha256": "a374c68de86d58cd",
-    "version": "8"
+    "sha256": "0d3f8b705565126b",
+    "version": "10"
   },
   "microscopy.css": {
     "sha256": "c0f261877a8efdcf",
@@ -539,6 +543,10 @@
     "sha256": "49dee83af85b8dcf",
     "version": "32"
   },
+  "span-layers.js": {
+    "sha256": "3bab411e3ad5544f",
+    "version": "2"
+  },
   "span-link-manager.js": {
     "sha256": "c74cebb7ff8d33fe",
     "version": "21"
@@ -556,8 +564,8 @@
     "version": "1"
   },
   "span-styles.css": {
-    "sha256": "1053936959037b11",
-    "version": "5"
+    "sha256": "e84e47d8e831d7cb",
+    "version": "9"
   },
   "span-touch.js": {
     "sha256": "c35d731585c1f6b9",
@@ -576,8 +584,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "42ca0ec3c62c895a",
-    "version": "51"
+    "sha256": "dae072bc6afabcd5",
+    "version": "52"
   },
   "tap-along.js": {
     "sha256": "c7d0c7890fff7c38",

@@ -31,10 +31,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=51">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=52">
 
     <!-- Span Annotation Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=5">
+    <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=9">
 
     {% set frontend_assets = frontend_assets | default({}) %}
 
@@ -289,7 +289,7 @@
     <!-- Universal Memos sidebar styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/memos.css') }}?v=6">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/search.css') }}?v=3">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=16">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=17">
 
     <!-- jQuery (required for span annotation) -->
     <!-- jQuery (vendored). Span annotation does not work without it, so this
@@ -307,7 +307,7 @@
     {% if collab_context %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/collab.css') }}?v=3">
     <script>window.potatoCollab = {{ collab_context | tojson }};</script>
-    <script src="{{ url_for('static', filename='collab.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='collab.js') }}?v=9"></script>
     {% endif %}
 </head>
 
@@ -1516,7 +1516,7 @@
             </div>
         </div>
     </div>
-    <script src="{{ url_for('static', filename='memos.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='memos.js') }}?v=10"></script>
     {% endif %}
     {% endif %}
 
@@ -1639,7 +1639,9 @@
             <div id="cb-mode-hint" class="cb-mode-hint"></div>
         </div>
     </div>
-    <script src="{{ url_for('static', filename='codebook.js') }}?v=22"></script>
+    <script src="{{ url_for('static', filename='codebook.js') }}?v=25"></script>
+    <script src="{{ url_for('static', filename='span-layers.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='coding-stripes.js') }}?v=3"></script>
     {% endif %}
     {% endif %}
 </body>

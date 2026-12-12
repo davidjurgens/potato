@@ -295,6 +295,11 @@ body {
   body.potato-rail-open {
     padding-right: 360px;
   }
+  /* The other panels' tabs sit at the open panel's edge, not under it. */
+  body.potato-rail-open .memo-panel-toggle,
+  body.potato-rail-open .cb-panel-toggle {
+    right: 360px;
+  }
 }
 
 /* Shadcn-style button */

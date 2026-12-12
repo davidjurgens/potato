@@ -66,6 +66,12 @@ annotation_schemes:
 | `span_schema` | Name of the span annotation schema to link (must match the `name` of a span schema) |
 | `link_types` | Array of link type definitions |
 
+#### Optional Fields
+
+| Field | Description |
+|-------|-------------|
+| `span_schemas` | More span schemes whose spans these links join, for links across layers: an entity in one span scheme linked to a claim in another. Each name must be a span scheme in the config. Agreement scores links over the spans of `span_schema` and of these schemes |
+
 #### Link Type Options
 
 Each link type can have the following properties:
@@ -163,7 +169,8 @@ Annotations are saved with both span annotations and link annotations:
 ## Agreement
 
 `/admin/iaa` scores span-link schemes by comparing links over the spans in
-`span_schema`, matched by offsets and link type. It reports `link_f1` and
+`span_schema` and any `span_schemas`, matched by offsets and link type. A
+link to a span in an undeclared scheme is left out. It reports `link_f1` and
 `mention_f1` for each pair of annotators, pooled over the items both saved,
 and averages over pairs. The figures are not chance-corrected.
 

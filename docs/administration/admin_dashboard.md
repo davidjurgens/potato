@@ -127,7 +127,10 @@ The Instances tab is a paginated list of every annotation instance and its stati
   - Disagreement score (asc/desc)
   - Instance ID (asc/desc)
   - Average time (asc/desc)
-- **Filtering**: Show all, completed only, or incomplete only
+- **Filtering**: Show all, completed only, or incomplete only. These combine
+  with three more filters: an annotator (the items they saved), a label (the
+  items where someone chose it), and a minimum disagreement, typed as a
+  number from 0 to 1
 
 ### 4. Questions Tab
 
@@ -456,6 +459,12 @@ Returns paginated instances data with sorting and filtering options.
 - `sort_by`: Sort field (annotation_count, completion_percentage, disagreement, id, average_time)
 - `sort_order`: Sort order (asc, desc)
 - `filter_completion`: Filter by completion (completed, incomplete, all)
+- `annotator`: Only items this annotator saved
+- `label`: Only items where someone chose this label, as `schema::label` or a
+  bare label name in any schema
+- `page` and `page_size` that are not whole numbers are a `400`
+- `min_disagreement`: Only items whose disagreement is at least this value,
+  from 0 to 1. A value that is not a number is a `400`
 
 Each row's `most_frequent_label` pools every schema. `label_summary_by_schema`
 lists the modal label per schema as `{schema, label, count, total}`.

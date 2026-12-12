@@ -150,6 +150,8 @@ CROSS_MODULE_KEYS = [
     ("radio", "codebook", "potato/codebook/schema_bridge.py"),
     ("multiselect", "codebook", "potato/codebook/schema_bridge.py"),
     ("select", "codebook", "potato/codebook/schema_bridge.py"),
+    ("image_annotation", "codebook", "potato/codebook/schema_bridge.py"),
+    ("span_link", "span_schemas", "potato/training/structured.py"),
     ("speech_transcript", "speaker_key", "potato/server_utils/transcripts/binding.py"),
     ("speech_transcript", "text_key", "potato/server_utils/transcripts/binding.py"),
     ("voice_interaction", "text_key", "potato/server_utils/transcripts/binding.py"),

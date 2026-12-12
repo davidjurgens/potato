@@ -48,6 +48,7 @@ WRITE_PERMISSIONS = {
     "admin_api_reclaim_instance": Permission.MANAGE_ASSIGNMENT,
     "review_workflow.review_assign_api": Permission.MANAGE_ASSIGNMENT,
     "review_workflow.review_move_api": Permission.MANAGE_ASSIGNMENT,
+    "review_workflow.review_rework_api": Permission.MANAGE_ASSIGNMENT,
     "eval_admin.control_assignment": Permission.MANAGE_ASSIGNMENT,
     # Accounts and participant contact details.
     "admin_reset_password": Permission.MANAGE_USERS,

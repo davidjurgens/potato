@@ -265,6 +265,7 @@
                 }
                 codeCounts = data.codes || [];
                 renderCodes();
+                loadCodeMemos();
                 renderFilters(data);
                 renderSegments(data, append);
             })
@@ -294,6 +295,62 @@
         }).catch(function () {
             toast("Could not open that item.", true);
         });
+    }
+
+    // ---- memos about the selected code -------------------------------------
+
+    var MEMOS = PREFIX + "/api/memos";
+
+    function selectedCodeId() {
+        if (!facets || !facets.memos || !state.code) { return null; }
+        var name = state.code.split("::").slice(1).join("::") || state.code;
+        return (facets.code_ids || {})[name] || null;
+    }
+
+    function loadCodeMemos() {
+        var panel = $("cbs-code-memos");
+        var codeId = selectedCodeId();
+        panel.hidden = !codeId;
+        if (!codeId) { return; }
+        $("cbs-code-memos-h").textContent = "Memos on " + (state.code.split("::").slice(1).join("::") || state.code);
+        fetch(MEMOS + "?code_id=" + encodeURIComponent(codeId), {credentials: "same-origin"})
+            .then(function (r) { return r.ok ? r.json() : {memos: []}; })
+            .then(function (d) {
+                var list = $("cbs-memo-list");
+                list.textContent = "";
+                var memos = d.memos || [];
+                if (!memos.length) {
+                    list.appendChild(el("li", "cbs-memo-meta", "No memos on this code yet."));
+                }
+                memos.forEach(function (m) {
+                    var li = el("li");
+                    var when = new Date((m.created_at || 0) * 1000).toLocaleDateString();
+                    li.appendChild(el("div", "cbs-memo-meta",
+                        (m.parent_id ? "\u21b3 " : "") + m.created_by + " \u00b7 " + when
+                        + (m.visibility === "shared" ? " \u00b7 shared" : " \u00b7 private")));
+                    li.appendChild(el("p", "cbs-memo-body", m.body));
+                    list.appendChild(li);
+                });
+            });
+    }
+
+    function addCodeMemo(e) {
+        e.preventDefault();
+        var codeId = selectedCodeId();
+        var body = $("cbs-memo-body").value.trim();
+        if (!codeId || !body) { return; }
+        fetch(MEMOS, {
+            method: "POST", credentials: "same-origin",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({code_id: codeId, body: body,
+                                  visibility: $("cbs-memo-shared").checked ? "shared" : "private"}),
+        }).then(function (r) {
+            return r.json().then(function (d) {
+                if (!r.ok) { throw new Error(d.error || ("HTTP " + r.status)); }
+                $("cbs-memo-body").value = "";
+                loadCodeMemos();
+            });
+        }).catch(function (err) { toast(err.message, true); });
     }
 
     // ---- auto-code -------------------------------------------------------
@@ -513,6 +570,7 @@
     function init() {
         readUrl();
         $("cbs-code-filter").addEventListener("input", renderCodes);
+        $("cbs-memo-form").addEventListener("submit", addCodeMemo);
         $("cbs-filters").addEventListener("submit", function (e) {
             e.preventDefault();
             state.coder = $("cbs-coder").value;

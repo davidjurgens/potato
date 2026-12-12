@@ -1145,10 +1145,23 @@
 
     const RAIL_KEY = 'potato-collab-rail';
 
+    // One right-hand panel at a time; see announceRail in codebook.js.
+    document.addEventListener('potato:rail-open', (e) => {
+        if (e.detail === 'collab') return;
+        const rail = el('collab-rail');
+        if (rail && !rail.hidden) {
+            rail.hidden = true;
+            const toggle = el('collab-rail-toggle');
+            if (toggle) toggle.setAttribute('aria-expanded', 'false');
+            try { sessionStorage.setItem(RAIL_KEY, '0'); } catch (err) { /* storage off */ }
+        }
+    });
+
     function setRail(open) {
         const rail = el('collab-rail');
         const toggle = el('collab-rail-toggle');
         if (!rail || !toggle) return;
+        if (open) document.dispatchEvent(new CustomEvent('potato:rail-open', { detail: 'collab' }));
         rail.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
         document.body.classList.toggle('potato-rail-open', open);

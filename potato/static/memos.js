@@ -43,9 +43,22 @@
         document.body.classList.toggle("potato-rail-open", !!open);
     }
 
+    // One right-hand panel at a time; see announceRail in codebook.js.
+    document.addEventListener("potato:rail-open", function (e) {
+        if (e.detail === "memos") return;
+        var panel = el("memo-panel"), toggle = el("memo-panel-toggle");
+        if (panel && toggle && !panel.hidden) {
+            panel.hidden = true;
+            toggle.hidden = false;
+            // Put away for another panel: the same as closing it.
+            setDismissed(true);
+        }
+    });
+
     function openPanel() {
         var panel = el("memo-panel"), toggle = el("memo-panel-toggle");
         if (!panel || !toggle) return;
+        document.dispatchEvent(new CustomEvent("potato:rail-open", {detail: "memos"}));
         panel.hidden = false;
         toggle.hidden = true;
         setRail(true);
@@ -328,7 +341,10 @@
                 if (!data) return;
                 state.memos = data.memos || [];
                 render();
-                if (data.open_by_default && !dismissed()) openPanel();
+                // Below 1024px the panel covers most of the page (and the
+                // Codebook tab), so it waits to be opened there.
+                var wide = !window.matchMedia || window.matchMedia("(min-width: 1024px)").matches;
+                if (data.open_by_default && !dismissed() && wide) openPanel();
             })
             .catch(function () { /* network: leave panel as-is */ })
             .then(function () {
@@ -508,6 +524,9 @@
                 openPanel();
                 setDismissed(false);
                 render();
+                // Opened by hand: put the keyboard in the panel.
+                var body = el("memo-new-body");
+                (body && !body.disabled ? body : el("memo-panel-close") || panel).focus();
             });
         }
         if (close && panel && toggle) {
@@ -517,6 +536,13 @@
                 setRail(false);
                 // Closing it means closing it, not closing it until the next item.
                 setDismissed(true);
+                toggle.focus();
+            });
+            panel.addEventListener("keydown", function (e) {
+                if (e.key === "Escape") {
+                    e.preventDefault();
+                    close.click();
+                }
             });
         }
         var add = el("memo-add-btn");

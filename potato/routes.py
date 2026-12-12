@@ -2722,6 +2722,18 @@ def prestudy():
         logger.debug("GET <-- PRESTUDY")
         return get_current_page_html(config, username)
 
+def _rework_open_for(username) -> bool:
+    """Whether ``username`` has an open rework request (potato/rework.py)."""
+    try:
+        from potato.memos.api import memos_enabled
+        if not memos_enabled(config):
+            return False
+        from potato.rework import requests_for
+        return any(r["open"] for r in requests_for(config, username=username))
+    except Exception:  # noqa: BLE001 - no rework table yet
+        return False
+
+
 def _first_item_owing_required(user_state):
     """Index of the first item that still lacks a required answer, or None.
 
@@ -3249,9 +3261,13 @@ def annotate():
         if not _active_pairs_check_and_advance(user_state) and _active_pairs_running():
             return _active_pairs_wait_page()
 
-    # See if this user has finished annotating all of their assigned instances
+    # See if this user has finished annotating all of their assigned instances.
+    # An annotator sent back for rework (potato/rework.py) has saved every item
+    # already; while the request is open, opening the page shows the item rather
+    # than finishing them again. Next at the end of the list still finishes.
     if (not reviewing and not user_state.has_remaining_assignments()
-            and _first_item_owing_required(user_state) is None):
+            and _first_item_owing_required(user_state) is None
+            and not _rework_open_for(username)):
         # For IBWS, don't advance phase if more rounds are possible
         if config.get("ibws_config"):
             from potato.ibws_manager import get_ibws_manager
@@ -3478,7 +3494,7 @@ def annotate():
                         "moving them there", username, owing)
             user_state.go_to_index(owing)
     if (not reviewing and not user_state.has_remaining_assignments()
-            and owing is None):
+            and owing is None and not _rework_open_for(username)):
         if _active_pairs_running():
             # active_pairs still running: try for the next round's pairs.
             _active_pairs_check_and_advance(user_state)
@@ -5046,13 +5062,24 @@ def admin_api_instances():
         flask.Response: JSON response with paginated instances data
     """
     # Get query parameters
-    page = int(request.args.get('page', 1))
-    page_size = int(request.args.get('page_size', 25))
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = max(1, int(request.args.get('page_size', 25)))
+    except ValueError:
+        return jsonify({"error": "page and page_size must be whole numbers"}), 400
     sort_by = request.args.get('sort_by', 'annotation_count')
     sort_order = request.args.get('sort_order', 'desc')
     filter_completion = request.args.get('filter_completion')
+    try:
+        min_disagreement = float(request.args['min_disagreement']) \
+            if request.args.get('min_disagreement') not in (None, '') else None
+    except ValueError:
+        return jsonify({"error": "min_disagreement must be a number from 0 to 1"}), 400
 
     result = admin_dashboard.get_instances_data(
+        filter_annotator=request.args.get('annotator') or None,
+        filter_label=request.args.get('label') or None,
+        min_disagreement=min_disagreement,
         page=page,
         page_size=page_size,
         sort_by=sort_by,

@@ -155,9 +155,17 @@ def _item_refused(username, priv, instance_id):
 @memos_bp.route("", methods=["GET"])
 @memos_required
 def list_memos(task_dir, project, username, priv):
+    code_id = request.args.get("code_id")
+    if code_id:
+        # Memos about a code. No item is involved, so no item check: the
+        # memo's own visibility decides who reads it.
+        from potato.memos.service import list_visible_for_code
+        return jsonify({"memos": list_visible_for_code(
+            task_dir, project=project, code_id=code_id,
+            requester=username, is_privileged=priv)})
     instance_id = request.args.get("instance_id")
     if not instance_id:
-        return jsonify({"error": "instance_id is required"}), 400
+        return jsonify({"error": "instance_id or code_id is required"}), 400
     refused = _item_refused(username, priv, instance_id)
     if refused is not None:
         return refused
@@ -203,9 +211,22 @@ def _announce_assignment(memo, previous, by):
 @memos_required
 def post_memo(task_dir, project, username, priv):
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send a JSON object"}), 400
+    code_id = data.get("code_id")
+    if code_id:
+        from potato.codebook import store as code_store
+        code = code_store.get_code(task_dir, str(code_id))
+        if code is None or code.get("project") not in (None, project):
+            return jsonify({"error": f"No code with id {code_id!r}"}), 400
+        visibility = data.get("visibility") or _default_visibility(_config())
+        return _handle(lambda: jsonify({"memo": create_memo(
+            task_dir, project=project, code_id=str(code_id),
+            body=data.get("body", ""), created_by=username, visibility=visibility,
+            issue=bool(data.get("issue")), anchor=data.get("anchor"))}))
     instance_id = data.get("instance_id")
     if not instance_id:
-        return jsonify({"error": "instance_id is required"}), 400
+        return jsonify({"error": "instance_id or code_id is required"}), 400
     if not _item_exists(instance_id):
         # A typo'd id made a note nobody could ever reach.
         return jsonify({"error": f"No item with instance_id {instance_id!r}"}), 400

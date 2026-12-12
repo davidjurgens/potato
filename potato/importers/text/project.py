@@ -230,6 +230,28 @@ def write_coder_states(result: TextImportResult, output: Path,
     return written
 
 
+def _seeded_code_ids(labels: List[dict], project: str) -> Dict[str, str]:
+    """Label name -> the id the codebook seed will give it
+    (schema_bridge.deterministic_code_id over the parent chain)."""
+    from potato.codebook.schema_bridge import deterministic_code_id
+    from potato.codebook.store import ROOT
+    parent_of = {l["name"]: l.get("parent") or "" for l in labels if l.get("name")}
+    ids: Dict[str, str] = {}
+
+    def resolve(name: str, depth: int = 0) -> str:
+        if name in ids:
+            return ids[name]
+        parent = parent_of.get(name, "")
+        parent_id = ROOT if not parent or parent not in parent_of or depth > 50 \
+            else resolve(parent, depth + 1)
+        ids[name] = deterministic_code_id(project, parent_id, name)
+        return ids[name]
+
+    for name in parent_of:
+        resolve(name)
+    return ids
+
+
 def write_memos(result: TextImportResult, output: Path,
                 task_name: str) -> int:
     """Write the source's notes as shared memos in the project database.
@@ -238,14 +260,23 @@ def write_memos(result: TextImportResult, output: Path,
         return 0
     from potato.memos.service import create_memo
     names = username_map(result)
+    code_ids = _seeded_code_ids(result.labels, task_name)
     written = 0
     for memo in result.memos:
         try:
-            create_memo(
-                str(output), project=task_name,
-                instance_id=memo["instance_id"], body=memo["body"],
-                created_by=names.get(memo.get("author"), "import") if memo.get("author") else "import",
-                anchor=memo.get("anchor"), visibility="shared")
+            author = names.get(memo.get("author"), "import") if memo.get("author") else "import"
+            if memo.get("code"):
+                # About a code. The codebook is seeded from these labels at
+                # server start, with ids derived from project, parent and
+                # name, so the memo can name the id before the code exists.
+                create_memo(str(output), project=task_name,
+                            code_id=code_ids[memo["code"]], body=memo["body"],
+                            created_by=author, visibility="shared")
+            else:
+                create_memo(
+                    str(output), project=task_name,
+                    instance_id=memo["instance_id"], body=memo["body"],
+                    created_by=author, anchor=memo.get("anchor"), visibility="shared")
             written += 1
         except Exception as exc:  # noqa: BLE001 - one bad note is not the import
             result.warnings.append(

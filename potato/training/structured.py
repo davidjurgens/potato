@@ -35,6 +35,18 @@ def span_schema_of(scheme: Dict[str, Any]) -> str:
     return str(scheme.get("span_schema") or "")
 
 
+def span_schemas_of(scheme: Dict[str, Any]) -> set:
+    """Every span scheme a link scheme's links may join: ``span_schema``
+    plus the layers ``span_schemas`` adds (a span_link between an entity in
+    one span scheme and a claim in another)."""
+    names = {span_schema_of(scheme)}
+    extra = scheme.get("span_schemas")
+    if isinstance(extra, (list, tuple)):
+        names.update(str(n) for n in extra if isinstance(n, str) and n)
+    names.discard("")
+    return names
+
+
 def _spans(raw: Sequence[Any]) -> Tuple[List[Dict[str, Any]],
                                           Dict[str, int], Dict[Tuple[int, int], int]]:
     """Sorted unique spans, and lookups from a span id and from offsets to

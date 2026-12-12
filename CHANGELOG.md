@@ -29,6 +29,38 @@ All notable changes to the Potato annotation platform are documented in this fil
   the config (an API key, a client secret, a token) instead of a `${VAR}`
   reference.
 
+- **AI code suggestions.** In QDA Mode with `ai_support` on, **Suggest codes
+  for this item** in the codebook tray asks the model for codings from the
+  codebook's definitions: a code, the passage, and why it fits. **Accept**
+  saves one as the coder's span; nothing is saved before that. Passages not
+  in the text the model was shown, codes not in the codebook, and codings
+  already made are dropped. One request per coder every 5 seconds.
+  `POST /api/codebook/suggest` and `/api/codebook/suggest/accept`.
+- **Memos on codes.** A memo can be about a code rather than an item. The
+  coded-segments page lists and adds them for the picked code, and
+  `/api/memos` takes `code_id`. QDPX export writes them as notes on the code,
+  and QDPX import reads notes on codes back as memos. Deleting a code deletes
+  its memos.
+- **Coding stripes and layer toggles.** With two or more span schemes on the
+  page, **Show layers** hides one scheme's highlights. **Coding stripes**
+  draws a margin with one column per code and a bar where the code covers
+  the text, so overlapping codes sit side by side.
+- `span_link` takes `span_schemas`: more span schemes its links may join, for
+  links across layers. Agreement scores links over those spans too; before,
+  a link to a span in another scheme was dropped from the comparison.
+- `codebook: true` is declared and validated on `image_annotation`: the
+  palette comes from the codebook, a code added from the tray can be drawn
+  with at once, and drawn shapes count as codings of their code, so code
+  counts and renames, merges and splits include them.
+- **Send back for rework.** On the review board, a reviewer sends an item
+  back to one of its annotators with a note. The note becomes a memo issue
+  assigned to them; an annotator who had finished is returned to the item;
+  the card goes back to *pending* and shows its open requests.
+  `/admin/api/review/rework`.
+- The admin Instances tab filters by annotator, by a chosen label, and by a
+  minimum disagreement (`annotator`, `label` and `min_disagreement` on
+  `/admin/api/instances`).
+
 - **Code all matches.** In QDA Mode, the coded-segments page applies a code
   to every match of a phrase, or to every turn of one speaker in
   `Name: words` transcripts, as one run: preview the matches in context,
@@ -83,6 +115,17 @@ All notable changes to the Potato annotation platform are documented in this fil
   `nothing_here`.
 
 ### Fixed
+
+- Notes and the Codebook tray could both be open, one on top of the other,
+  and closing either gave the page back its width under the one still open.
+  With Notes open, the Codebook tab sat under the panel and could not be
+  clicked. One panel is open at a time now, and on wide screens the other's
+  tab sits at the open panel's edge. Below 1024px Notes no longer opens on
+  its own, and Escape closes it.
+- A `.qdpx` export of a codebook with two codes of the same name under
+  different parents exported only one of them, and that one held the other's
+  memos.
+- `/admin/api/instances` answered `page=x` with a 500; it is a 400 now.
 
 - `reset-password` on the command line left the user's existing sessions
   signed in; it now ends them, as the web resets do.

@@ -21,6 +21,7 @@ project; otherwise they do nothing.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from typing import Any, Dict, Iterable, Optional, Set, Tuple
@@ -133,17 +134,36 @@ def map_retired_names(user_state, instance_id: str, scheme_names: Set[str],
     return changed
 
 
+def _regions(value) -> Optional[list]:
+    """The regions in a drawn-shape scheme's saved value (image_annotation
+    keeps them as a JSON list under one `_data` label), or None when the
+    value is not that."""
+    if not isinstance(value, str) or not value.lstrip().startswith("["):
+        return None
+    try:
+        regions = json.loads(value)
+    except ValueError:
+        return None
+    if not isinstance(regions, list) or not all(isinstance(r, dict) for r in regions):
+        return None
+    return regions
+
+
 def saved_code_names(user_state, instance_id: str,
                      scheme_names: Set[str]) -> Set[str]:
-    """Label and span names this coder saved on the instance under a
-    codebook-backed scheme."""
+    """Label, span and drawn-region names this coder saved on the instance
+    under a codebook-backed scheme."""
     names: Set[str] = set()
     labels = user_state.get_label_annotations(instance_id) or {}
     for label, value in labels.items():
         if (getattr(label, "get_schema", None)
                 and label.get_schema() in scheme_names
                 and value not in _UNSELECTED):
-            names.add(label.get_name())
+            regions = _regions(value) if label.get_name() == "_data" else None
+            if regions is not None:
+                names.update(str(r["label"]) for r in regions if r.get("label"))
+            else:
+                names.add(label.get_name())
     spans = user_state.get_span_annotations(instance_id) or {}
     for span in spans:
         if getattr(span, "get_schema", None) and span.get_schema() in scheme_names:
@@ -247,6 +267,18 @@ def _rename_in_state(user_state, instance_id: str, schemes: Set[str],
     # Both accessors return the live containers, so editing them in place
     # edits the state that save_user_state writes.
     labels = user_state.get_label_annotations(instance_id) or {}
+    # Drawn regions carry their code inside the saved JSON.
+    for label in [k for k in labels
+                  if getattr(k, "get_schema", None)
+                  and k.get_schema() in schemes and k.get_name() == "_data"]:
+        regions = _regions(labels[label])
+        if not regions or not any(r.get("label") == old_name for r in regions):
+            continue
+        for region in regions:
+            if region.get("label") == old_name:
+                region["label"] = new_name
+        labels[label] = json.dumps(regions, separators=(",", ":"))
+        changed = True
     for label in [k for k in labels
                   if getattr(k, "get_schema", None)
                   and k.get_schema() in schemes

@@ -147,11 +147,26 @@ position. If the shape has since been moved or deleted, the panel says so.
 
 | Request | Does |
 |---|---|
+| `GET /api/memos?code_id=…` | Memos about a code (see [Memos on codes](#memos-on-codes)) |
 | `GET /api/memos?instance_id=…` | Notes and replies on an instance, each with `can_edit`, `can_delete`, `can_resolve` and `can_assign` for you |
-| `POST /api/memos` | A note: `instance_id`, `body`, `visibility`, `anchor`, and `issue: true` with an optional `assignee` |
+| `POST /api/memos` | A note: `instance_id` (or `code_id`, for a memo about a code), `body`, `visibility`, `anchor`, and `issue: true` with an optional `assignee` |
 | `POST /api/memos/<id>/reply` | A reply: `body` |
 | `PATCH /api/memos/<id>` | Any of `body`, `visibility`, `status` (`open` or `resolved`), `assignee` (empty to clear) |
 | `GET /api/memos/issues?status=open&assignee=me` | Issues across the project that you can see. Each issue on an item in your queue has `position`, its 0-based place there |
+
+## Memos on codes
+
+A memo can be about a code rather than an item: what the code means in this
+study, how its use has drifted, a question for the team. In QDA Mode, pick a
+code on the [coded segments page](qda.md#coded-segments) and **Memos on this
+code** lists them, with a box to add one. A memo on a code is private unless
+you tick **Shared with the team**; it cannot be an issue or have an anchor.
+
+`GET /api/memos?code_id=<id>` lists the memos on a code that you can see, and
+`POST /api/memos` with `code_id` in place of `instance_id` adds one. A
+[`.qdpx` export](../data-export/export_formats.md) writes them as notes on the
+code, and a `.qdpx` import brings notes on codes back as memos on them.
+Deleting a code deletes the memos about it and about the codes under it.
 
 ## Exporting memos
 

@@ -200,6 +200,19 @@
               <option value="incomplete">{{ ui_lang.admin_filter_incomplete|default('Incomplete Only') }}</option>
             </select>
 
+            <input id="filterAnnotator" class="instances-filter" list="filterAnnotatorList"
+                   placeholder="Annotator" aria-label="Only items this annotator annotated"
+                   onchange="currentPage = 1; loadInstances()" autocomplete="off">
+            <datalist id="filterAnnotatorList"></datalist>
+            <input id="filterLabel" class="instances-filter" list="filterLabelList"
+                   placeholder="Label (scheme::label)" aria-label="Only items where someone chose this label"
+                   onchange="currentPage = 1; loadInstances()" autocomplete="off">
+            <datalist id="filterLabelList"></datalist>
+            <input id="filterDisagreement" class="instances-filter instances-filter-num" type="number"
+                   min="0" max="1" step="0.1" placeholder="Disagreement ≥"
+                   aria-label="Only items whose label disagreement is at least this (0 to 1)"
+                   onchange="currentPage = 1; loadInstances()">
+
             <button
               onclick="refreshInstances()"
               class="shadcn-button shadcn-button-outline"
@@ -1274,6 +1287,28 @@
       }
 
       // Instances functions
+      // Suggestions for the annotator and label filters, gathered from the
+      // rows the table has shown (no extra request).
+      const instanceFilterSeen = { annotators: new Set(), labels: new Set() };
+      function fillInstanceFilterLists(data) {
+        // The server lists every annotator and chosen label across all items,
+        // not only the page shown or each item's most common label.
+        const options = data.filter_options || {};
+        (options.annotators || []).forEach(a => instanceFilterSeen.annotators.add(a));
+        (options.labels || []).forEach(l => instanceFilterSeen.labels.add(l));
+        const fill = (id, values) => {
+          const list = document.getElementById(id);
+          list.innerHTML = "";
+          Array.from(values).sort().forEach(v => {
+            const opt = document.createElement("option");
+            opt.value = v;
+            list.appendChild(opt);
+          });
+        };
+        fill("filterAnnotatorList", instanceFilterSeen.annotators);
+        fill("filterLabelList", instanceFilterSeen.labels);
+      }
+
       async function loadInstances() {
         try {
           // Update global state from form controls
@@ -1292,9 +1327,16 @@
           if (currentFilter) {
             params.append("filter_completion", currentFilter);
           }
+          const annotator = document.getElementById("filterAnnotator").value.trim();
+          const label = document.getElementById("filterLabel").value.trim();
+          const disagreement = document.getElementById("filterDisagreement").value.trim();
+          if (annotator) params.append("annotator", annotator);
+          if (label) params.append("label", label);
+          if (disagreement !== "") params.append("min_disagreement", disagreement);
 
           const data = await makeApiRequest(`/admin/api/instances?${params}`);
           displayInstances(data);
+          fillInstanceFilterLists(data);
         } catch (error) {
           console.error("Error loading instances:", error);
           showError(L.admin_err_instances || "Failed to load instances data");

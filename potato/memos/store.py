@@ -86,15 +86,32 @@ _SCOPE_MIGRATION = Migration(
     """,
 )
 
+# A memo about a code rather than an item: the code's id here, and an empty
+# instance_id on the memo row (NOT NULL holds; no item has the empty id). A
+# side table for the same reasons as the two above. Replies carry no row:
+# they are found through their thread's root.
+_CODE_TARGET_MIGRATION = Migration(
+    name="0004_memo_code_target",
+    sql="""
+    CREATE TABLE IF NOT EXISTS memo_code_targets (
+        memo_id  TEXT PRIMARY KEY REFERENCES memos(id) ON DELETE CASCADE,
+        code_id  TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_memo_code_targets_code ON memo_code_targets (code_id);
+    """,
+)
+
 # Registered at import so the tables exist on the first get_db() call.
 register_migration(_MEMOS_MIGRATION)
 register_migration(_THREADS_MIGRATION)
 register_migration(_SCOPE_MIGRATION)
+register_migration(_CODE_TARGET_MIGRATION)
 
 _SELECT = """SELECT m.*, t.parent_id, t.status, t.assignee, t.resolved_by, t.resolved_at,
-                    s.scope, s.team_id
+                    s.scope, s.team_id, c.code_id
              FROM memos m LEFT JOIN memo_threads t ON t.memo_id = m.id
-                          LEFT JOIN memo_scope s ON s.memo_id = m.id"""
+                          LEFT JOIN memo_scope s ON s.memo_id = m.id
+                          LEFT JOIN memo_code_targets c ON c.memo_id = m.id"""
 
 # The visibility the rest of the code sees for a personal memo. Stored as
 # 'private' plus a scope row, so the column's CHECK constraint still holds.
@@ -110,6 +127,7 @@ def _db(task_dir: str):
     register_migration(_MEMOS_MIGRATION)
     register_migration(_THREADS_MIGRATION)
     register_migration(_SCOPE_MIGRATION)
+    register_migration(_CODE_TARGET_MIGRATION)
     return get_db(task_dir)
 
 
@@ -148,8 +166,11 @@ def create(
     status: Optional[str] = None,
     assignee: Optional[str] = None,
     team_id: Optional[str] = None,
+    code_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Insert a memo row (and its thread and scope rows, if any) and return it.
+
+    With ``code_id`` the memo is about that code: ``instance_id`` is ''.
 
     ``visibility='personal'`` stores a private row plus a personal scope row.
     """
@@ -169,6 +190,9 @@ def create(
         ),
     )
     _write_scope(conn, memo_id, visibility, team_id)
+    if code_id:
+        conn.execute("INSERT INTO memo_code_targets (memo_id, code_id) VALUES (?, ?)",
+                     (memo_id, code_id))
     if parent_id or status or assignee:
         conn.execute(
             "INSERT INTO memo_threads (memo_id, parent_id, status, assignee) VALUES (?, ?, ?, ?)",
@@ -196,6 +220,32 @@ def list_for_instance(
         (project, instance_id),
     ).fetchall()
     return [_row_to_dict(r) for r in rows]
+
+
+def list_for_code(task_dir: str, project: str, code_id: str) -> List[Dict[str, Any]]:
+    """Memos about a code, and the replies in their threads (no visibility
+    filtering)."""
+    conn = _db(task_dir)
+    roots = conn.execute(
+        f"""{_SELECT} WHERE m.project = ? AND c.code_id = ? ORDER BY m.created_at ASC""",
+        (project, code_id)).fetchall()
+    root_ids = [r["id"] for r in roots]
+    replies = []
+    if root_ids:
+        marks = ",".join("?" * len(root_ids))
+        replies = conn.execute(
+            f"""{_SELECT} WHERE t.parent_id IN ({marks}) ORDER BY m.created_at ASC""",
+            root_ids).fetchall()
+    return [_row_to_dict(r) for r in list(roots) + list(replies)]
+
+
+def code_memo_counts(task_dir: str, project: str) -> Dict[str, int]:
+    """code_id -> number of memo threads about it."""
+    rows = _db(task_dir).execute(
+        """SELECT c.code_id, COUNT(*) AS n FROM memo_code_targets c
+           JOIN memos m ON m.id = c.memo_id WHERE m.project = ?
+           GROUP BY c.code_id""", (project,)).fetchall()
+    return {r["code_id"]: r["n"] for r in rows}
 
 
 def list_issues(task_dir: str, project: str, status: Optional[str] = None,
@@ -267,6 +317,20 @@ def delete(task_dir: str, memo_id: str) -> bool:
         conn.execute("DELETE FROM memos WHERE id = ?", (reply,))
     conn.execute("DELETE FROM memo_threads WHERE memo_id = ?", (memo_id,))
     conn.execute("DELETE FROM memo_scope WHERE memo_id = ?", (memo_id,))
+    conn.execute("DELETE FROM memo_code_targets WHERE memo_id = ?", (memo_id,))
     cur = conn.execute("DELETE FROM memos WHERE id = ?", (memo_id,))
     conn.commit()
     return cur.rowcount > 0
+
+
+def delete_for_codes(task_dir: str, project: str, code_ids: List[str]) -> int:
+    """Delete the memos about these codes (a deleted code's memos have
+    nothing left to be about). Returns the number of threads removed."""
+    if not code_ids:
+        return 0
+    marks = ",".join("?" * len(code_ids))
+    rows = _db(task_dir).execute(
+        f"""SELECT c.memo_id FROM memo_code_targets c JOIN memos m ON m.id = c.memo_id
+            WHERE m.project = ? AND c.code_id IN ({marks})""",
+        [project, *code_ids]).fetchall()
+    return sum(1 for (memo_id,) in rows if delete(task_dir, memo_id))

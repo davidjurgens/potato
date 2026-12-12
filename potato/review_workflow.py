@@ -386,10 +386,55 @@ def review_board_page():
 def review_board_api():
     config = _config()
     data = board(config.get("task_dir", "."), _project(config))
+    from potato.rework import open_counts
+    rework = open_counts(config)
+    try:
+        from potato.item_state_management import get_item_state_manager
+        ism = get_item_state_manager()
+    except Exception:  # noqa: BLE001
+        ism = None
     for items in data.values():
         for item in items:
             item["preview"] = _preview(item["instance_id"])
+            item["rework_open"] = rework.get(str(item["instance_id"]), 0)
+            try:
+                item["annotators"] = sorted(ism.get_annotators_for_item(str(item["instance_id"])) or []) \
+                    if ism is not None else []
+            except Exception:  # noqa: BLE001
+                item["annotators"] = []
     return jsonify({"states": list(STATES), "board": data})
+
+
+@review_bp.route("/admin/api/review/rework", methods=["POST"])
+@_enabled_guard
+@_admin_required
+def review_rework_api():
+    """Send an item back to one of its annotators (potato/rework.py):
+    ``{instance_id, annotator, note}``."""
+    from potato.rework import ReworkError, request_rework
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Send {instance_id, annotator, note}"}), 400
+    try:
+        result = request_rework(
+            _config(), instance_id=str(payload.get("instance_id") or ""),
+            annotator=str(payload.get("annotator") or ""),
+            note=payload.get("note"),
+            requested_by=session.get("username") or "admin-api")
+    except ReworkError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    return jsonify(result)
+
+
+@review_bp.route("/admin/api/review/rework", methods=["GET"])
+@_enabled_guard
+@_admin_required
+def review_rework_list_api():
+    """Rework requests, newest first; ``instance_id`` or ``annotator`` narrows."""
+    from potato.rework import requests_for
+    return jsonify({"requests": requests_for(
+        _config(), instance_id=request.args.get("instance_id") or None,
+        username=request.args.get("annotator") or None)})
 
 
 @review_bp.route("/admin/api/review/move", methods=["POST"])

@@ -3471,6 +3471,7 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     _validate_bws_scheme_has_config(config_data)
     _validate_answer_locks_without_collab(config_data)
     _validate_event_annotation_labels(config_data)
+    _validate_span_link_layers(config_data)
 
     # Schemes whose whole surface is served by a block or a companion scheme
     # they do not declare themselves.
@@ -4704,6 +4705,40 @@ def _validate_event_annotation_labels(config_data: Dict[str, Any]) -> None:
                         f"does not offer, so no span could ever fill this role. "
                         f"Its labels are: {', '.join(sorted(available))}."
                     )
+
+
+def _validate_span_link_layers(config_data: Dict[str, Any]) -> None:
+    """``span_schemas`` on a span_link names more span schemes its links may
+    join; each must be a span scheme in this config."""
+    schemes = [s for s in (config_data.get('annotation_schemes') or []) if isinstance(s, dict)]
+    span_names = {s.get('name') for s in schemes if s.get('annotation_type') == 'span'}
+    for scheme in schemes:
+        if scheme.get('annotation_type') != 'span_link' or 'span_schemas' not in scheme:
+            continue
+        extra = scheme.get('span_schemas')
+        name = scheme.get('name', '<unnamed>')
+        if not isinstance(extra, list) or not all(isinstance(n, str) for n in extra):
+            raise ConfigValidationError(
+                f"span_link scheme '{name}': span_schemas must be a list of span "
+                f"scheme names")
+        if not extra:
+            raise ConfigValidationError(
+                f"span_link scheme '{name}': span_schemas is empty. List the span "
+                f"schemes these links may also join, or leave the key out.")
+        types = {s.get('name'): s.get('annotation_type') for s in schemes}
+        listing = ', '.join(sorted(n for n in span_names if n)) or '(none)'
+        not_span = [n for n in extra if n in types and n not in span_names]
+        if not_span:
+            raise ConfigValidationError(
+                f"span_link scheme '{name}': span_schemas names "
+                + ", ".join(f"'{n}' (a {types[n]} scheme)" for n in not_span)
+                + f"; links join spans, so each must be a span scheme. Span schemes: "
+                f"{listing}.")
+        unknown = [n for n in extra if n not in types]
+        if unknown:
+            raise ConfigValidationError(
+                f"span_link scheme '{name}': span_schemas names {unknown!r}, which "
+                f"are not schemes in this config. Span schemes: {listing}.")
 
 
 def _validate_answer_locks_without_collab(config_data: Dict[str, Any]) -> None:

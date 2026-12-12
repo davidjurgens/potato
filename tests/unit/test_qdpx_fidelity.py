@@ -130,13 +130,19 @@ def test_notes_become_memos_on_the_right_target(imported):
     by_body = {m["body"].splitlines()[0]: m for m in imported.memos}
     assert by_body["Rent shock"]["author"] == "Alice"
     assert by_body["Rent shock"]["body"] == "Rent shock\n\nSecond interviewee to say this."
-    assert len(imported.memos) == 3
+    assert len([m for m in imported.memos if m.get("instance_id")]) == 3
+
+
+def test_a_note_on_a_code_becomes_a_memo_about_the_code(imported):
+    (code_memo,) = [m for m in imported.memos if m.get("code")]
+    assert code_memo["code"] == "Money"
+    assert code_memo["body"] == "Money: anything about cost."
 
 
 def test_notes_with_nowhere_to_go_are_counted(imported):
-    assert imported.skipped["notes on codes"] == 1
+    assert "notes on codes" not in imported.skipped
     assert imported.skipped["notes on the project"] == 1
-    assert any("notes on codes" in w for w in imported.warnings)
+    assert any("notes on the project" in w for w in imported.warnings)
 
 
 def test_cases_and_variables_become_item_fields(imported):
@@ -214,6 +220,27 @@ def test_memos_are_written_to_the_project_database(tmp_path, imported):
     assert len(memos) == 3
     assert {m["visibility"] for m in memos} == {"shared"}
     assert {m["created_by"] for m in memos} == {"Alice", "Bob", "import"}
+    # The code memo names the id the codebook seed will give "Money".
+    from potato.codebook.schema_bridge import deterministic_code_id
+    from potato.codebook.store import ROOT
+    money = deterministic_code_id(config["annotation_task_name"], ROOT, "Money")
+    (code_memo,) = store.list_for_code(str(out), config["annotation_task_name"], money)
+    assert code_memo["body"] == "Money: anything about cost." and code_memo["instance_id"] == ""
+
+
+def test_imported_code_memo_matches_the_seeded_code(tmp_path, imported):
+    """Start-up seeding gives the nested code the same id the memo names."""
+    out, config, _ = _write(tmp_path, imported, keep=False)
+    from potato.codebook.codebook import Codebook
+    from potato.codebook.schema_bridge import apply_codebook_to_schemes
+    config["task_dir"] = str(out)
+    apply_codebook_to_schemes(config, task_dir=str(out))
+    ids = Codebook.load(str(out), config["annotation_task_name"]).label_to_id()
+    from potato.memos import store
+    assert store.list_for_code(str(out), config["annotation_task_name"], ids["Money"])
+    rent = [c for c in Codebook.load(str(out), config["annotation_task_name"])._codes
+            if c["name"] == "Rent"][0]
+    assert rent["parent_id"] == ids["Money"]
 
 
 # ------------------------------------------------------------------ export
@@ -449,3 +476,112 @@ def test_duplicate_source_guid_and_empty_case_are_reported(tmp_path):
     assert "case_id" not in docs["Second"].extra
     assert any("share the guid s1" in w for w in result.warnings)
     assert result.skipped["cases with no text source"] == 1
+
+
+def test_a_memo_about_a_code_exports_on_that_code(tmp_path):
+    from potato.codebook import create_code
+    from potato.memos.service import create_memo
+    project = "Code memos"
+    code = create_code(str(tmp_path), project=project, name="Rent", created_by="a",
+                       color=None)
+    create_memo(str(tmp_path), project=project, code_id=code["id"],
+                body="Rent means housing cost only.", created_by="alice", visibility="shared")
+    context = ExportContext(
+        config={"annotation_task_name": project, "task_dir": str(tmp_path),
+                "item_properties": {"text_key": "text"}},
+        annotations=[], items={"i1": {"id": "i1", "text": T1}},
+        schemas=[{"annotation_type": "span", "name": "codes", "description": "c",
+                  "codebook": True, "labels": [{"name": "Rent", "description": "d"}]}],
+        output_dir="")
+    result = QDPXExporter().export(context, str(tmp_path / "out"))
+    with zipfile.ZipFile(result.files_written[0]) as archive:
+        root = ET.fromstring(archive.read("project.qde"))
+    code_el = next(e for e in root.iter() if _local(e) == "Code" and e.get("name") == "Rent")
+    kinds = [_local(c) for c in code_el]
+    # CodeType: Description?, NoteRef*, Code*. This code has no definition.
+    assert kinds == ["NoteRef"]
+    note = next(n for n in root.iter() if _local(n) == "Note"
+                and n.get("guid") == code_el[0].get("targetGUID"))
+    assert next(c for c in note if _local(c) == "PlainTextContent").text == "Rent means housing cost only."
+
+
+def test_a_code_memo_follows_the_codes_description(tmp_path):
+    from potato.codebook.schema_bridge import seed_label
+    from potato.memos.service import create_memo
+    project = "Code memo order"
+    code = seed_label(str(tmp_path), project, {"name": "Rent", "description": "Housing cost."},
+                      created_by="config")
+    create_memo(str(tmp_path), project=project, code_id=code["id"],
+                body="A memo.", created_by="alice", visibility="shared")
+    context = ExportContext(
+        config={"annotation_task_name": project, "task_dir": str(tmp_path),
+                "item_properties": {"text_key": "text"}},
+        annotations=[], items={"i1": {"id": "i1", "text": T1}},
+        schemas=[{"annotation_type": "span", "name": "codes", "description": "c",
+                  "codebook": True, "labels": [{"name": "Rent"}]}], output_dir="")
+    result = QDPXExporter().export(context, str(tmp_path / "out"))
+    with zipfile.ZipFile(result.files_written[0]) as archive:
+        root = ET.fromstring(archive.read("project.qde"))
+    code_el = next(e for e in root.iter() if _local(e) == "Code" and e.get("name") == "Rent")
+    assert [_local(c) for c in code_el] == ["Description", "NoteRef"]
+
+
+def test_same_named_codes_keep_their_own_memos(tmp_path):
+    """The codebook allows one name under two parents. Keyed by name, the
+    export merged them: one Dup carried the other's memo and the second Dup
+    was missing."""
+    from potato.codebook import create_code
+    from potato.memos.service import create_memo
+    project = "Dup memos"
+    task = str(tmp_path)
+    a = create_code(task, project=project, name="A", created_by="x", color=None)
+    b = create_code(task, project=project, name="B", created_by="x", color=None)
+    dup_a = create_code(task, project=project, name="Dup", parent_id=a["id"],
+                        created_by="x", color=None)
+    dup_b = create_code(task, project=project, name="Dup", parent_id=b["id"],
+                        created_by="x", color=None)
+    create_memo(task, project=project, code_id=dup_a["id"], body="about A's Dup",
+                created_by="alice", visibility="shared")
+    create_memo(task, project=project, code_id=dup_b["id"], body="about B's Dup",
+                created_by="alice", visibility="shared")
+    context = ExportContext(
+        config={"annotation_task_name": project, "task_dir": task,
+                "item_properties": {"text_key": "text"}},
+        annotations=[], items={"i1": {"id": "i1", "text": T1}},
+        schemas=[{"annotation_type": "span", "name": "codes", "description": "c",
+                  "codebook": True, "labels": ["A", "Dup", "B"]}], output_dir="")
+    result = QDPXExporter().export(context, str(tmp_path / "out"))
+    with zipfile.ZipFile(result.files_written[0]) as archive:
+        root = ET.fromstring(archive.read("project.qde"))
+    notes = {n.get("guid"): next(c for c in n if _local(c) == "PlainTextContent").text
+             for n in root.iter() if _local(n) == "Note"}
+
+    def memo_under(parent):
+        parent_el = next(e for e in root.iter() if _local(e) == "Code" and e.get("name") == parent)
+        dup = next(c for c in parent_el if _local(c) == "Code" and c.get("name") == "Dup")
+        return [notes[r.get("targetGUID")] for r in dup if _local(r) == "NoteRef"]
+    assert memo_under("A") == ["about A's Dup"]
+    assert memo_under("B") == ["about B's Dup"]
+    guids = [e.get("guid") for e in root.iter() if _local(e) == "Code"]
+    assert len(guids) == len(set(guids)) == 4
+    assert any("more than one code" in w for w in result.warnings)
+
+
+def test_deleting_a_code_deletes_the_memos_about_it(tmp_path):
+    from potato.codebook import create_code
+    from potato.codebook.service import delete_code
+    from potato.memos import store as memo_store
+    from potato.memos.service import create_memo
+    project = "Delete memos"
+    task = str(tmp_path)
+    parent = create_code(task, project=project, name="Parent", created_by="x", color=None)
+    child = create_code(task, project=project, name="Child", parent_id=parent["id"],
+                        created_by="x", color=None)
+    keep = create_code(task, project=project, name="Keep", created_by="x", color=None)
+    for code in (parent, child, keep):
+        create_memo(task, project=project, code_id=code["id"], body=code["name"],
+                    created_by="alice", visibility="shared")
+    delete_code(task, parent["id"], project=project)
+    assert memo_store.list_for_code(task, project, parent["id"]) == []
+    assert memo_store.list_for_code(task, project, child["id"]) == []
+    assert [m["body"] for m in memo_store.list_for_code(task, project, keep["id"])] == ["Keep"]

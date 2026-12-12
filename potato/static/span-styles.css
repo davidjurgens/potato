@@ -467,3 +467,59 @@
 .span-touch-highlight[hidden] {
     display: none;
 }
+
+
+/* Span layers: show or hide each span scheme's highlights (span-layers.js). */
+.span-layers-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    margin: 0 0 12px;
+    padding: 6px 12px;
+    border: 1px solid var(--border, #e4e4e7);
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+.span-layers-bar legend {
+    float: left;
+    margin: 0 8px 0 0;
+    padding: 0;
+    font-size: 0.85rem;
+    line-height: 28px;
+    font-weight: 600;
+    color: var(--muted-foreground, #71717a);
+}
+.span-layers-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    cursor: pointer;
+}
+
+
+/* Coding stripes (coding-stripes.js): a margin beside the text, one column
+   per code. The text box gives up the margin's width while stripes are on. */
+#text-content.has-coding-stripes { margin-right: var(--stripes-width, 0px); }
+.coding-stripes {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    pointer-events: auto;
+}
+.coding-stripe {
+    position: absolute;
+    width: 6px;            /* set per column by coding-stripes.js */
+    border-radius: 3px;
+    opacity: 0.85;
+    cursor: default;
+}
+.coding-stripe:hover { opacity: 1; box-shadow: 0 0 0 1px currentColor; }
+.span-overlay-pure.coding-stripe-focus { outline: 2px solid currentColor; outline-offset: 1px; }
+.coding-stripes-legend {
+    margin: 4px 0 0;
+    font-size: 0.75rem;
+    color: var(--muted-foreground, #71717a);
+}

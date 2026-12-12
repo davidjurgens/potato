@@ -1867,6 +1867,7 @@
           "snapping": {},
           "source_field": {},
           "span_schema": {},
+          "span_schemas": {},
           "span_units": {},
           "speaker_key": {},
           "spectrogram": {},

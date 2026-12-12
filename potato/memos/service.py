@@ -98,7 +98,7 @@ def create_memo(
     task_dir: str,
     *,
     project: str,
-    instance_id: str,
+    instance_id: str = "",
     body: str,
     created_by: str,
     anchor: Optional[Dict[str, Any]] = None,
@@ -106,10 +106,17 @@ def create_memo(
     issue: bool = False,
     assignee: Optional[str] = None,
     team_id: Optional[str] = None,
+    code_id: Optional[str] = None,
 ) -> Dict[str, Any]:
+    """A memo on an item (``instance_id``, optionally anchored) or about a
+    code (``code_id``), never both."""
     body = (body or "").strip()
     if not body:
         raise MemoError("Memo body must not be empty")
+    if bool(code_id) == bool(instance_id):
+        raise MemoError("A memo is on an item (instance_id) or about a code (code_id)")
+    if code_id and (anchor or issue):
+        raise MemoError("A memo about a code has no anchor and cannot be an issue")
     if visibility not in VALID_VISIBILITY:
         raise MemoError(
             f"visibility must be one of {VALID_VISIBILITY} (got {visibility!r})"
@@ -120,11 +127,11 @@ def create_memo(
     if issue and assignee is not None and not str(assignee).strip():
         assignee = None
     return store.create(
-        task_dir, project=project, instance_id=instance_id, body=body,
+        task_dir, project=project, instance_id=instance_id or "", body=body,
         created_by=created_by, anchor=anchor, visibility=visibility,
         status="open" if issue else None,
         assignee=str(assignee).strip() if issue and assignee else None,
-        team_id=team_id or None,
+        team_id=team_id or None, code_id=code_id or None,
     )
 
 
@@ -157,6 +164,26 @@ def list_visible(
     root's visibility, including a later change to it.
     """
     memos = store.list_for_instance(task_dir, project, instance_id)
+    roots = {m["id"]: m for m in memos if not m.get("parent_id")}
+    visible = []
+    for m in memos:
+        root = roots.get(m.get("parent_id")) if m.get("parent_id") else m
+        if root is not None and _can_read(root, requester, is_privileged):
+            visible.append(with_permissions(m, requester, is_privileged))
+    return visible
+
+
+def list_visible_for_code(
+    task_dir: str,
+    *,
+    project: str,
+    code_id: str,
+    requester: str,
+    is_privileged: bool = False,
+) -> List[Dict[str, Any]]:
+    """Memos about a code the requester may see, threads included (a reply
+    follows its root's visibility, as on an item)."""
+    memos = store.list_for_code(task_dir, project, code_id)
     roots = {m["id"]: m for m in memos if not m.get("parent_id")}
     visible = []
     for m in memos:

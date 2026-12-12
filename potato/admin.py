@@ -464,7 +464,10 @@ class AdminDashboard:
 
     def get_instances_data(self, page: int = 1, page_size: int = 25,
                           sort_by: str = "annotation_count", sort_order: str = "desc",
-                          filter_completion: Optional[str] = None) -> Dict[str, Any]:
+                          filter_completion: Optional[str] = None,
+                          filter_annotator: Optional[str] = None,
+                          filter_label: Optional[str] = None,
+                          min_disagreement: Optional[float] = None) -> Dict[str, Any]:
         """
         Get paginated instances data with sorting and filtering.
 
@@ -474,6 +477,11 @@ class AdminDashboard:
             sort_by: Field to sort by (annotation_count, completion_percentage, disagreement, id)
             sort_order: Sort order (asc, desc)
             filter_completion: Filter by completion status (completed, incomplete, all)
+            filter_annotator: Only items this annotator has annotated
+            filter_label: Only items where someone chose this label, written
+                ``scheme::label`` or as a bare label name (any scheme)
+            min_disagreement: Only items whose label disagreement (share of
+                votes not for the modal label, 0 to 1) is at least this
 
         Returns:
             Dict containing paginated instances data
@@ -495,6 +503,7 @@ class AdminDashboard:
             # Convert items to InstanceData objects
             instances_data = []
             label_summaries: Dict[str, List[Dict[str, Any]]] = {}
+            labels_by_item: Dict[str, Dict[str, List[str]]] = {}
             for item in items:
                 item_id = item.get_id()
                 annotators = ism.get_annotators_for_item(item_id)
@@ -515,6 +524,7 @@ class AdminDashboard:
                     most_frequent_label, disagreement = self._label_stats_from_names(stats["labels"])
                     label_summaries[item_id] = self._label_summary_by_schema(
                         stats.get("labels_by_schema") or {})
+                    labels_by_item[item_id] = stats.get("labels_by_schema") or {}
                     timed = stats["timed_count"]
                     avg_time = stats["total_seconds"] / timed if timed else None
                     ai_count = stats["ai_count"]
@@ -533,11 +543,38 @@ class AdminDashboard:
                 )
                 instances_data.append(instance_data)
 
+            # Every annotator and chosen label, before filtering: the page
+            # offers these as the filters' choices.
+            filter_options = {
+                "annotators": sorted({a for i in instances_data for a in (i.annotators or [])}),
+                "labels": sorted({f"{schema}::{name}"
+                                  for by_schema in labels_by_item.values()
+                                  for schema, names in (by_schema or {}).items()
+                                  for name in (names or [])}),
+            }
+
             # Apply filters
             if filter_completion == "completed":
                 instances_data = [i for i in instances_data if i.completion_percentage >= 100]
             elif filter_completion == "incomplete":
                 instances_data = [i for i in instances_data if i.completion_percentage < 100]
+            if filter_annotator:
+                instances_data = [i for i in instances_data
+                                  if filter_annotator in (i.annotators or [])]
+            if filter_label:
+                schema, _, name = filter_label.partition("::")
+
+                def _has_label(item_id):
+                    by_schema = labels_by_item.get(item_id) or {}
+                    # `schema::label` (a label may itself contain "::"), or
+                    # a bare label in any schema.
+                    if name and name in (by_schema.get(schema) or []):
+                        return True
+                    return any(filter_label in names for names in by_schema.values())
+                instances_data = [i for i in instances_data if _has_label(i.id)]
+            if min_disagreement is not None:
+                instances_data = [i for i in instances_data
+                                  if i.label_disagreement >= min_disagreement]
 
             # Apply sorting
             reverse = sort_order.lower() == "desc"
@@ -577,6 +614,7 @@ class AdminDashboard:
 
             return {
                 "instances": serialized_instances,
+                "filter_options": filter_options,
                 "pagination": {
                     "page": page,
                     "page_size": page_size,

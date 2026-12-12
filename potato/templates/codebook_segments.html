@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Coded segments</title>
   {% include '_theme_head.html' %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=16">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=17">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_document.css') }}?v=3">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_segments.css') }}?v=5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_segments.css') }}?v=6">
 </head>
 <body class="cbd-body">
   <header class="cbd-topbar">
@@ -81,6 +81,19 @@
         <button type="button" class="cbd-btn cbd-btn-ghost" id="cbs-clear">Clear</button>
       </form>
 
+      <section class="cbs-auto cbs-code-memos" id="cbs-code-memos" hidden aria-labelledby="cbs-code-memos-h">
+        <h2 class="cbs-auto-h" id="cbs-code-memos-h">Memos on this code</h2>
+        <ul class="cbs-memo-list" id="cbs-memo-list"></ul>
+        <form class="cbs-memo-form" id="cbs-memo-form">
+          <label class="cbd-sr-only" for="cbs-memo-body">New memo on this code</label>
+          <textarea id="cbs-memo-body" class="cbs-input" rows="2" placeholder="What does this code mean in this study? What have you noticed?"></textarea>
+          <div class="cbs-memo-actions">
+            <label class="cbs-field cbw-check"><input type="checkbox" id="cbs-memo-shared"> <span>Shared with the team</span></label>
+            <button type="submit" class="cbd-btn cbd-btn-ghost">Add memo</button>
+          </div>
+        </form>
+      </section>
+
       <p class="cbs-summary" id="cbs-summary" aria-live="polite">Loading…</p>
       <ol class="cbs-list" id="cbs-list"></ol>
       <button type="button" class="cbd-btn cbd-btn-ghost cbs-more" id="cbs-more" hidden>Show more</button>
@@ -94,6 +107,6 @@
     window.CodebookSegments.prefix = {{ prefix | tojson }};
     window.CodebookSegments.signedIn = {{ signed_in | tojson }};
   </script>
-  <script src="{{ url_for('static', filename='codebook_segments.js') }}?v=3"></script>
+  <script src="{{ url_for('static', filename='codebook_segments.js') }}?v=4"></script>
 </body>
 </html>

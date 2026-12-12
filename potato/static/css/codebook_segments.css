@@ -258,3 +258,13 @@
 .tok-value { display: inline-block; max-width: 100%; padding: 6px 8px; border-radius: 6px;
   background: var(--cb-surface-3, light-dark(#eef0f6, #1c1e27)); overflow-wrap: anywhere;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; }
+
+/* ---- memos about a code (segments page) ---- */
+.cbs-code-memos { margin-bottom: var(--cb-space-3, 12px); }
+.cbs-memo-list { list-style: none; margin: 0 0 var(--cb-space-2, 8px); padding: 0; }
+.cbs-memo-list li { padding: 6px 0; border-bottom: 1px solid var(--cb-line, light-dark(#e4e5ec, #474952)); font-size: 0.88rem; }
+.cbs-memo-list li:last-child { border-bottom: 0; }
+.cbs-memo-meta { font-size: 0.74rem; color: var(--cb-ink-soft, light-dark(#5b6072, #bdbfc7)); }
+.cbs-memo-body { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cbs-memo-form textarea { width: 100%; resize: vertical; }
+.cbs-memo-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }

@@ -132,7 +132,14 @@ to two lines; "Open full codebook" has the whole entry, and "Coded
 segments" lists every passage coded with each code (see
 [QDA Mode](qda.md#coded-segments)). When
 `codebook_mode` is `extensible`/`open`, the tray also shows an "Add a
-code…" composer.
+code…" composer. With `ai_support` on, **Suggest codes for this item** asks
+the model for codings from the codebook's definitions (see
+[AI code suggestions](qda.md#ai-code-suggestions)).
+
+Notes and the Codebook tray share the right edge, and one is open at a time:
+opening one puts the other away. On a screen 1024px or wider, the other's tab
+sits at the open panel's edge. Narrower than that, Notes does not open on its
+own, and Escape closes either panel.
 
 ### Add a code while coding
 
@@ -144,6 +151,26 @@ the form on every page load (it polls a lightweight
 `/api/codebook/version` and only re-downloads the full codebook when
 the revision moved), so codes added mid-session keep working across
 navigation and their selections are restored.
+
+### Image schemes
+
+`codebook: true` works on an `image_annotation` scheme too: its label palette
+comes from the codebook, and a code added from the tray appears in the
+palette at once and can be drawn with. Boxes and other shapes are saved under
+the code's name, as for any image label. They count as codings of that code,
+and renaming, merging or splitting the code updates the shapes drawn with it.
+
+```yaml
+- annotation_type: image_annotation
+  name: animals
+  description: Box each animal
+  source_field: image_url
+  tools: [bbox]
+  codebook: true
+  labels:
+    - name: deer
+      color: "#f58231"
+```
 
 ### In-vivo coding (code from a selection)
 

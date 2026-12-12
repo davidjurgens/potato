@@ -57,6 +57,28 @@ preview, priority, an assignee dropdown, and move buttons. Cards in the
 (`/adjudicate?instance=<id>`) — resolving the disagreement there, then moving
 the card to done, is the intended handoff.
 
+### Send back for rework
+
+**Send back for rework** on a card returns the item to one of the annotators
+who saved it, with a note saying what to change. It needs
+[memos](../advanced/memos.md), because the note reaches the annotator as a
+memo issue:
+
+1. The note becomes an open issue on the item, assigned to the annotator. It
+   is listed under *Assigned to me* in their Notes panel, with a link to the
+   item. Resolving the issue marks the rework done.
+2. An annotator who had finished their queue is taken back to the annotation
+   phase, on that item. While the issue is open, opening the annotation page
+   shows them the item instead of the completion page; Next past their last
+   item finishes them as before. An annotator still working through their
+   queue keeps their place. A participant the study sent away (screened out,
+   failed training, or blocked by attention checks) is not reopened; the
+   issue is still opened.
+3. The card moves back to *pending*, which the throughput tab already counts
+   as rework.
+
+A card with an open rework request is marked *rework open*, with the count when there is more than one.
+
 Reviewers (plain logged-in users) can pull their open assignments:
 
 ```bash
@@ -72,6 +94,8 @@ curl -b cookies localhost:8000/api/review/my_queue
 | GET | `/admin/api/review/board` | `{states, board: {state: [items]}}` |
 | POST | `/admin/api/review/move` | `{instance_id, state, note?}` |
 | POST | `/admin/api/review/assign` | `{instance_id, assignee, priority?}` |
+| POST | `/admin/api/review/rework` | `{instance_id, annotator, note}`: send the item back to that annotator. `400` without a note, `404` when the annotator has not saved the item, `409` when memos are off |
+| GET | `/admin/api/review/rework` | Rework requests, newest first, each with `open` from its issue; filter with `instance_id` or `annotator` |
 | GET | `/api/review/my_queue` | Current reviewer's open assignments |
 
 Admin endpoints accept the shared `X-API-Key` or an RBAC admin session.

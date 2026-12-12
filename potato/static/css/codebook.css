@@ -778,3 +778,18 @@
 .cb-inline-save { background: var(--cb-accent); color: var(--cb-accent-ink); }
 .cb-inline-save:hover { background: var(--cb-accent-press); }
 .cb-inline-save:disabled { opacity: 0.6; cursor: default; }
+
+/* AI code suggestions in the tray */
+.cb-suggest { margin: 0 0 var(--cb-space-3); }
+.cb-suggest-btn, .cb-suggest-accept, .cb-suggest-dismiss {
+    min-height: 28px; padding: 2px 10px; border: 1px solid var(--cb-line-strong);
+    border-radius: 6px; background: var(--cb-surface); color: var(--cb-ink);
+    font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+.cb-suggest-btn:disabled { opacity: 0.6; cursor: progress; }
+.cb-suggest-items { list-style: none; margin: var(--cb-space-2) 0 0; padding: 0; }
+.cb-suggest-item { padding: var(--cb-space-2) 0; border-bottom: 1px solid var(--cb-line); font-size: 0.82rem; }
+.cb-suggest-code { font-weight: 700; }
+.cb-suggest-quote { margin: 2px 0; overflow-wrap: anywhere; }
+.cb-suggest-reason { color: var(--cb-ink-soft); }
+.cb-suggest-actions { display: flex; gap: var(--cb-space-2); margin-top: 4px; }

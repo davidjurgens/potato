@@ -228,6 +228,7 @@ class QDPXImporter(BaseTextImporter):
                 doc_by_guid[guid] = document
 
         self._read_cases(root, variables, doc_by_guid, selection_source, result)
+        self._read_code_notes(root, code_by_guid, notes, noted, result)
         self._count_unplaced_notes(root, notes, noted, result)
 
         used = {code for document in result.documents
@@ -633,21 +634,37 @@ class QDPXImporter(BaseTextImporter):
             result.case_attributes = case_vars
 
     @staticmethod
+    def _read_code_notes(root: ET.Element, code_by_guid: Dict[str, dict],
+                         notes: Dict[str, dict], noted: set,
+                         result: TextImportResult) -> None:
+        """Notes on a code become memos about that code (``"code"`` names
+        the imported label; the project writer turns it into the code's id)."""
+        codebook = _find(root, "CodeBook")
+        if codebook is None:
+            return
+        for element in codebook.iter():
+            if _tag(element) != "Code":
+                continue
+            entry = code_by_guid.get(element.get("guid") or "")
+            if entry is None:
+                continue
+            for ref in _findall(element, "NoteRef"):
+                note = notes.get(ref.get("targetGUID") or "")
+                if note is None:
+                    continue
+                noted.add(ref.get("targetGUID"))
+                result.memos.append({"code": entry["name"], "instance_id": None,
+                                     "body": note["body"], "author": note["author"],
+                                     "anchor": None})
+
+    @staticmethod
     def _count_unplaced_notes(root: ET.Element, notes: Dict[str, dict],
                               noted: set, result: TextImportResult) -> None:
-        """Notes on codes, cases or the project have nowhere to go yet."""
-        def refs(element: Optional[ET.Element]) -> int:
-            if element is None:
-                return 0
-            return sum(1 for e in element.iter() if _tag(e) == "NoteRef")
-        codebook = _find(root, "CodeBook")
-        on_codes = refs(codebook)
-        if on_codes:
-            result.skipped["notes on codes"] = on_codes
+        """Notes on the project have nowhere to go yet."""
         on_project = len(_findall(root, "NoteRef"))
         if on_project:
             result.skipped["notes on the project"] = on_project
-        loose = len([g for g in notes if g not in noted]) - on_codes - on_project
+        loose = len([g for g in notes if g not in noted]) - on_project
         if loose > 0:
             result.skipped["notes attached to nothing"] = loose
         if result.skipped:

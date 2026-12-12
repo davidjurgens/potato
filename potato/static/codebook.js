@@ -113,9 +113,16 @@
                 + 'Coded segments</a>'
                 + '<a class="cb-fullpage-link" href="' + url("/codebook/words") + '">'
                 + 'Words</a></div>';
-            box.innerHTML = link + (tree.length
+            var suggestBlock = (data && data.can_suggest)
+                ? '<div class="cb-suggest">'
+                  + '<button type="button" class="cb-suggest-btn">Suggest codes for this item</button>'
+                  + '<div class="cb-suggest-list" aria-live="polite"></div></div>'
+                : "";
+            box.innerHTML = link + suggestBlock + (tree.length
                 ? '<ul class="cb-root">' + renderTree(tree) + "</ul>"
                 : '<div class="cb-empty">No codes yet.</div>');
+            var suggestBtn = box.querySelector(".cb-suggest-btn");
+            if (suggestBtn) suggestBtn.addEventListener("click", requestSuggestions);
             // Show inline-edit affordances only when the user may mutate
             // content (open mode / privileged); otherwise an edit still
             // queues a proposal, but we keep the tray read-only-looking.
@@ -126,6 +133,70 @@
         if (composer) composer.hidden = !(data && data.can_add);
         var hint = el("cb-mode-hint");
         if (hint && data) hint.textContent = MODE_HINT[data.mode] || "";
+    }
+
+    // ---- AI code suggestions (QDA Mode + ai_support) ----------------------
+
+    function requestSuggestions() {
+        var list = document.querySelector(".cb-suggest-list");
+        var btn = document.querySelector(".cb-suggest-btn");
+        var iid = instanceId();
+        if (!list || !iid) return;
+        list.innerHTML = '<div class="cb-empty">Asking the model\u2026</div>';
+        if (btn) btn.disabled = true;
+        fetch(API + "/suggest", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({instance_id: iid}),
+        }).then(function (r) {
+            return r.json().then(function (d) {
+                if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+                return d;
+            });
+        }).then(function (d) {
+            renderSuggestions(list, iid, d.suggestions || []);
+        }).catch(function (err) {
+            list.innerHTML = '<div class="cb-empty">' + esc(err.message) + "</div>";
+        }).then(function () { if (btn) btn.disabled = false; });
+    }
+
+    function renderSuggestions(list, iid, suggestions) {
+        if (!suggestions.length) {
+            list.innerHTML = '<div class="cb-empty">No code fits this item, or every fit is already coded.</div>';
+            return;
+        }
+        list.innerHTML = '<ul class="cb-suggest-items">' + suggestions.map(function (sg, i) {
+            return '<li class="cb-suggest-item" data-i="' + i + '">'
+                + '<div class="cb-suggest-code">' + esc(sg.name) + "</div>"
+                + '<div class="cb-suggest-quote">\u201c' + esc(sg.text) + '\u201d</div>'
+                + (sg.reason ? '<div class="cb-suggest-reason">' + esc(sg.reason) + "</div>" : "")
+                + '<div class="cb-suggest-actions">'
+                + '<button type="button" class="cb-suggest-accept">Accept</button>'
+                + '<button type="button" class="cb-suggest-dismiss">Dismiss</button></div></li>';
+        }).join("") + "</ul>";
+        list.querySelectorAll(".cb-suggest-item").forEach(function (li) {
+            var sg = suggestions[parseInt(li.getAttribute("data-i"), 10)];
+            li.querySelector(".cb-suggest-dismiss").addEventListener("click", function () {
+                li.remove();
+            });
+            li.querySelector(".cb-suggest-accept").addEventListener("click", function () {
+                fetch(API + "/suggest/accept", {
+                    method: "POST", headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({instance_id: iid, code: sg.code,
+                                          start: sg.start, end: sg.end}),
+                }).then(function (r) {
+                    return r.json().then(function (d) {
+                        if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+                        li.remove();
+                        if (window.spanManager && typeof window.spanManager.loadAnnotations === "function") {
+                            window.spanManager.loadAnnotations(iid);
+                        }
+                    });
+                }).catch(function (err) {
+                    var note = li.querySelector(".cb-suggest-reason") || li;
+                    note.textContent = err.message;
+                });
+            });
+        });
     }
 
     // ---- panel inline content edit (quick definition / add example) -----
@@ -377,9 +448,12 @@
     /**
      * Drawing palettes (image, spatial, episode) render `.label-btn` buttons,
      * not option inputs, and were skipped entirely — so in an image project
-     * you could mint a code and never draw with it. The buttons are wired by
-     * a delegated handler on the container, so a cloned button works with no
-     * extra binding; it needs the same dataset and colour the server emits.
+     * you could mint a code and never draw with it. The image palette selects
+     * through one delegated listener on its container, so a cloned button
+     * works with no extra binding; it needs the same dataset and colour the
+     * server emits. The clone's copied visibility toggle names the template's
+     * label, so it is dropped and the palette's visibility manager adds a
+     * fresh one.
      */
     function reconcileLabelButtons(form, tmpl, labels) {
         var parent = tmpl.parentElement;
@@ -408,9 +482,20 @@
             });
             if (text) text.nodeValue = name;
             else node.appendChild(document.createTextNode(name));
+            node.querySelectorAll(".label-visibility-toggle").forEach(function (eye) {
+                eye.remove();
+            });
             parent.appendChild(node);
             have[name] = true;
         });
+        var container = form.closest(".image-annotation-container")
+            || form.querySelector(".image-annotation-container") || form;
+        var manager = container && container.annotationManager;
+        var visibility = manager && manager.labelVisibility;
+        if (visibility && typeof visibility._decorateButtons === "function") {
+            visibility._decorateButtons();
+            if (typeof visibility._apply === "function") visibility._apply();
+        }
     }
 
     function reconcileForm(form, labels) {
@@ -1386,6 +1471,23 @@
         document.body.classList.toggle("potato-rail-open", !!open);
     }
 
+    // One right-hand panel at a time (Notes, Codebook, the collab rail): they
+    // share the same 360px of screen, so a second one lands on top of the
+    // first, and closing either gave the page its width back under the other.
+    // A panel about to open says so; the others close without taking focus.
+    function announceRail(name) {
+        document.dispatchEvent(new CustomEvent("potato:rail-open", {detail: name}));
+    }
+    document.addEventListener("potato:rail-open", function (e) {
+        if (e.detail === "codebook") return;
+        var panel = el("cb-panel");
+        var toggle = el("cb-panel-toggle");
+        if (panel && !panel.hidden) {
+            panel.hidden = true;
+            if (toggle) toggle.hidden = false;
+        }
+    });
+
     function closePanel() {
         var panel = el("cb-panel");
         var toggle = el("cb-panel-toggle");
@@ -1400,6 +1502,7 @@
         var close = el("cb-panel-close");
         if (toggle && panel) {
             toggle.addEventListener("click", function () {
+                announceRail("codebook");
                 panel.hidden = false;
                 toggle.hidden = true;
                 setRail(true);

@@ -221,7 +221,48 @@ def get_codebook(ctx):
             _config().get("codebook_invivo_key") or "i")[:1].lower(),
         "can_add": _can_mutate(ctx, need_open=False),
         "can_edit": _can_mutate(ctx, need_open=True),
+        "can_suggest": _suggest_available(),
     })
+
+
+def _suggest_available() -> bool:
+    try:
+        from potato.codebook.suggest import available
+        return available(_config())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+@codebook_bp.route("/suggest", methods=["POST"])
+@codebook_view
+def suggest_codes(ctx):
+    """AI code suggestions for one item from the codebook (suggest.py)."""
+    from potato.codebook.suggest import SuggestError, suggest
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data.get("instance_id"):
+        return jsonify({"error": "instance_id is required"}), 400
+    try:
+        return jsonify(suggest(_config(), instance_id=str(data["instance_id"]),
+                               username=ctx["username"]))
+    except SuggestError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+
+
+@codebook_bp.route("/suggest/accept", methods=["POST"])
+@codebook_view
+def accept_suggestion(ctx):
+    """Save one suggestion as the coder's span."""
+    from potato.codebook.autocode import AutocodeError
+    from potato.codebook.suggest import SuggestError, accept
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data.get("instance_id"):
+        return jsonify({"error": "instance_id is required"}), 400
+    try:
+        return jsonify(accept(_config(), instance_id=str(data["instance_id"]),
+                              username=ctx["username"], code=str(data.get("code") or ""),
+                              start=data.get("start"), end=data.get("end")))
+    except (SuggestError, AutocodeError) as exc:
+        return jsonify({"error": str(exc)}), exc.status
 
 
 @codebook_bp.route("/version", methods=["GET"])
@@ -413,12 +454,20 @@ def _segment_facets(cfg: dict) -> dict:
     from potato.codebook.segments import segment_schemes
     span, item = segment_schemes(cfg)
     colors = {}
+    code_ids = {}
     try:
-        for code in Codebook.load(task_dir, project)._codes:
+        book = Codebook.load(task_dir, project)
+        for code in book._codes:
             if code.get("color"):
                 colors[code["name"]] = code["color"]
+        code_ids = book.label_to_id()
     except Exception:  # noqa: BLE001
         pass
+    try:
+        from potato.memos.api import memos_enabled
+        memos_on = memos_enabled(cfg)
+    except Exception:  # noqa: BLE001
+        memos_on = False
     from potato.codebook import autocode
     from potato.search.service import search_settings
     return {
@@ -426,6 +475,9 @@ def _segment_facets(cfg: dict) -> dict:
         "attributes": sorted(keys),
         "schemes": sorted(span | item),
         "colors": colors,
+        # Code name -> codebook id, for memos about a code.
+        "code_ids": code_ids,
+        "memos": memos_on,
         # Whether this caller may auto-code, and whether matches outside
         # their queue can be claimed into it.
         "autocode": autocode.enabled(cfg) and bool(session.get("username")),

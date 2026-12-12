@@ -172,6 +172,10 @@ class CodebookExporter(BaseExporter):
                     "parent": parent_name,
                     "description": definitions.get(code["name"], ""),
                     "color": code.get("color") or "",
+                    # The codebook allows one name under two parents; the
+                    # qdpx exporter keys its codes by these.
+                    "id": code["id"],
+                    "parent_id": parent_id or "",
                 }
                 yield from walk(code["id"], code["name"])
 
