@@ -3,9 +3,11 @@
 **QDA Mode** turns Potato into a qualitative data analysis workspace. It
 composes Potato's universal qualitative-coding features — the
 [codebook](codebook.md), [memos](memos.md), [cases](cases.md), and
-full-text [search](search.md) — into one coherent, single-coder
-workflow tuned for reading and coding a whole corpus (interview
-transcripts, open-ended survey responses, field notes, documents).
+full-text [search](search.md) — into one workflow tuned for reading and
+coding a whole corpus (interview transcripts, open-ended survey
+responses, field notes, documents), by one analyst or by a team that
+codes the same transcripts and compares (see
+[Intercoder agreement](#intercoder-agreement)).
 
 Each of those features also works on its own in standard annotation and
 in [solo mode](../solo-mode/solo_mode.md). QDA Mode is the switch that
@@ -14,9 +16,8 @@ each one up by hand.
 
 ## What "QDA Mode" changes
 
-Setting `qda_mode.enabled: true` is a single-coder posture (one analyst
-over the entire corpus, no inter-annotator sampling to protect). On that
-basis it flips the universal features to their qualitative defaults:
+Setting `qda_mode.enabled: true` flips the universal features to their
+qualitative defaults:
 
 | Feature | Standard default | Under `qda_mode.enabled: true` |
 |---------|------------------|--------------------------------|
@@ -43,9 +44,12 @@ python -m potato.importers --input project.qdpx --output-dir my-study/
 python -m potato.export -c my-study/config.yaml -f qdpx -o ./export/
 ```
 
-The codebook keeps its hierarchy, along with the codings; each imported span
-records the analyst who made it. See
-[Bringing a Project Into Potato](../guides/migrating-into-potato.md).
+The import comes ready for QDA Mode: the codebook keeps its hierarchy,
+colours and descriptions, notes become memos, and cases with their variables
+come across. Add `--keep-annotators` to bring each coder's codings in as that
+coder's own work, so agreement can be computed straight away. See
+[Bringing a Project Into Potato](../guides/migrating-into-potato.md) for what
+carries over and what does not.
 
 ## Interview audio
 
@@ -142,8 +146,8 @@ qda_mode:
 | `qda_mode.codebook.enabled` | `true` | Informational: reported by `/qda/status`, read by nothing else. The codebook is on under QDA Mode either way; set top-level `codebook.enabled: false` to turn it off. |
 | `qda_mode.codebook.mode` | `open` | Annotator edit rights — `open` / `extensible` / `fixed` (see [Codebook modes](codebook.md#modes)). Equivalent to top-level `codebook_mode`; when both are set, `codebook_mode` (or `codebook.mode`) wins. A crowdsourcing backend still force-locks `fixed`. |
 
-Unknown `qda_mode.*` keys are preserved (not rejected) so you can write
-forward-compatible YAML for features that land in later phases.
+Other `qda_mode.*` keys are kept rather than rejected, but nothing reads
+them.
 
 ## Endpoints
 
@@ -171,11 +175,91 @@ universal namespaces — see the linked feature docs.
   selection, private to you or shared with the team.
 - **Cases** group excerpts into units of analysis (a participant, a
   document) and lift case-level attributes (e.g. `condition`) so the
-  admin **code crosstab** can tabulate codes by participant-level
+  admin dashboard's **Codes** tab can tabulate codes by participant-level
   variables.
 - **Search** (FTS5) finds excerpts by text. With
   `annotator_claim: true`, Claim adds a match to the end of your queue;
   it does not open it, and you reach it by paging forward with Next.
+
+## Coded segments
+
+`/codebook/segments` lists every passage coded with a code, across items,
+with up to 80 characters of text on each side. Open it from **Coded
+segments** in the codebook tray or on the codebook page.
+
+- Pick a code on the left. The count beside each code follows the other
+  filters, so it says how many segments picking that code would show.
+- Filter by case, or by an attribute and a value. The attribute is read from
+  the item's own fields first and then from its case, as the crosstab does.
+  Leave the value empty to keep every item that has the attribute.
+- Codes from a codebook-backed radio, multiselect or select scheme apply to
+  the whole item. They are listed too, marked *Whole item*, with the start of
+  the item's text.
+- **Open item N** moves your annotation queue to that item and opens it. It
+  appears only for items in your own queue.
+- The filters are kept in the page address, so a view can be bookmarked or
+  shared.
+
+A signed-in annotator sees only their own segments. An admin (the admin API
+key, or an RBAC admin role) or an adjudicator sees every coder's, and gets a
+coder filter.
+
+The page reads `GET /api/codebook/segments`:
+
+| Parameter | Meaning |
+|---|---|
+| `code` | `scheme::name`, or a bare code name |
+| `schema` | one scheme only |
+| `coder` | repeatable; narrows within what the caller may see |
+| `case` | a case id (listed under `facets`) |
+| `attribute`, `value` | an item or case attribute; leave out `value` to keep any item that has one |
+| `limit`, `offset` | paging; `limit` defaults to 100, at most 500 |
+| `facets=1` | also return the cases, case-attribute keys, schemes and code colours |
+
+Each segment has `kind` (`span` or `item`), `code`, `schema`, `name`,
+`coder`, `instance_id`, `start`, `end`, `field`, `text`, `before`, `after`,
+`case_id`, `case_name`, and `position` (the item's place in the caller's
+queue) when the item is in it. `total` counts every match; `codes` counts
+segments per code under every filter except `code`.
+
+## Co-occurrence and crosstab
+
+The admin dashboard's [Codes tab](../administration/admin_dashboard.md#7-codes-tab)
+shows which codes appear on the same items or on overlapping spans, and how
+codes spread across the values of an item or case attribute, as counts or
+percentages. Its cells link back to the coded segments.
+
+## Intercoder agreement
+
+When two or more coders code the same items, the admin dashboard's
+[Codes tab](../administration/admin_dashboard.md#7-codes-tab) scores
+agreement per code and compares any two coders.
+
+- **Agreement by code.** For a span code each character is a unit, coded
+  or not by each coder who saved the item; for a whole-item code each item
+  is a unit. The table gives Cohen's κ for each pair of coders, averaged
+  over the pairs (Light's κ; with two coders, their Cohen's κ),
+  Krippendorff's α over all coders, percent agreement, and overlap (the
+  share of what either coder coded that both coded). Pick two coders to see
+  that pair alone. An item counts only once two or more coders have saved
+  it, and a coder who never saved an item is not counted as disagreeing on
+  it.
+- **Compare two coders.** Lists the items both saved, the ones they
+  differ on most first. **Show** displays the item's text once per code,
+  marked where both coders applied the code, where only the first did, and
+  where only the second did, with whole-item codes in a table.
+
+Percent agreement runs high for a code that covers little of the text,
+because uncoded text counts as agreement; read it next to overlap.
+
+The project-wide [IAA report](../administration/admin_dashboard.md) still
+scores each scheme as a whole. If coders claim their own items through
+search (`search.annotator_claim`), they decide which items get a second
+coder, so plan the overlap you need before turning claiming on.
+
+The numbers come from `GET /admin/api/code_agreement` (`schema`, and
+`coder` repeated for a pair) and `GET /admin/api/code_comparison`
+(`coder_a`, `coder_b`, optional `schema` and `instance_id`).
 
 ## Exporting your coding
 

@@ -93,21 +93,83 @@ def deterministic_code_id(project: str, parent_id: str, name: str) -> str:
     return uuid.uuid5(_NS, f"{project}\x1f{parent_id}\x1f{name}").hex
 
 
+def _label_parent(entry: Any) -> str:
+    """The name of a label's parent code, or "" for a top-level label.
+    A flat YAML label names its parent this way; the QDPX importer writes
+    a nested source codebook out like this."""
+    if isinstance(entry, dict):
+        return str(entry.get("parent") or "").strip()
+    return ""
+
+
+def _resolve_parent_id(task_dir: str, project: str, parent_name: str) -> str:
+    """The id of the code called ``parent_name``, or ROOT when there is
+    none. Names are unique per level, not per project; the first match in
+    tree order wins, which is what label_to_id does too."""
+    if not parent_name:
+        return ROOT
+    matches = [c for c in Codebook.load(task_dir, project)._codes
+               if c.get("name") == parent_name]
+    if len(matches) > 1:
+        logger.warning(
+            "codebook seed: %d codes are named %r; the child goes under the "
+            "first. Give the parents distinct names to choose.",
+            len(matches), parent_name)
+    if matches:
+        return matches[0]["id"]
+    logger.warning(
+        "codebook seed: parent %r not found; seeding its child at the top "
+        "level", parent_name)
+    return ROOT
+
+
+def order_for_seeding(entries: List[Any]) -> List[Any]:
+    """Labels ordered so every parent comes before its children. A child
+    listed above its parent would otherwise find no parent code yet and
+    land at the top level. Order is otherwise preserved; a parent cycle
+    or a parent absent from the list leaves the entry in place."""
+    entries = list(entries or [])
+    names = {_label_name(e) for e in entries}
+    placed: set = set()
+    out: List[Any] = []
+    pending = entries
+    while pending:
+        rest = []
+        for entry in pending:
+            parent = _label_parent(entry)
+            if not parent or parent in placed or parent not in names:
+                out.append(entry)
+                placed.add(_label_name(entry))
+            else:
+                rest.append(entry)
+        if len(rest) == len(pending):   # a cycle: keep the remainder as is
+            out.extend(rest)
+            break
+        pending = rest
+    return out
+
+
 def seed_label(task_dir: str, project: str, entry: Any, *,
                created_by: str) -> Optional[Dict[str, Any]]:
-    """Create the code for one YAML label: its deterministic id, colour
-    and definition. The one seeding path for the server and the CLI --
-    the CLI used to create bare names, and the server then skipped
+    """Create the code for one YAML label: its deterministic id, colour,
+    definition and parent. The one seeding path for the server and the
+    CLI -- the CLI used to create bare names, and the server then skipped
     seeding because the codebook was no longer empty, so a project
     initialised from the CLI never got its configured colours or
     descriptions.
+
+    A label with ``parent: <name>`` is created under that code, which
+    must already exist (callers seed in ``order_for_seeding`` order).
+    Every code used to be created at the top level, so a code tree
+    imported from QDPX went flat as soon as ``codebook: true`` was on.
 
     Returns the new code, or None when the entry has no name or the code
     already exists (seeding is idempotent)."""
     name = _label_name(entry)
     if not name:
         return None
-    code_id = deterministic_code_id(project, ROOT, name)
+    parent_id = _resolve_parent_id(task_dir, project, _label_parent(entry))
+    code_id = deterministic_code_id(project, parent_id, name)
     # A code that was seeded and since renamed still holds this id; it is
     # the researcher's now, and inserting again would collide on it.
     if store.get_code(task_dir, code_id) is not None:
@@ -115,7 +177,7 @@ def seed_label(task_dir: str, project: str, entry: Any, *,
     try:
         code = create_code(
             task_dir, project=project, name=name, created_by=created_by,
-            color=_label_color(entry), code_id=code_id)
+            color=_label_color(entry), parent_id=parent_id, code_id=code_id)
     except DuplicateCodeError:
         return None
     gloss = _label_gloss(entry)
@@ -127,7 +189,7 @@ def seed_label(task_dir: str, project: str, entry: Any, *,
 def _seed_from_yaml(
     task_dir: str, project: str, yaml_labels: List[Any]
 ) -> None:
-    for entry in yaml_labels or []:
+    for entry in order_for_seeding(yaml_labels):
         seed_label(task_dir, project, entry, created_by="config")
 
 

@@ -326,8 +326,31 @@ python -m potato.export -c config.yaml -f qdpx -o ./export/
 A `.qdpx` is a ZIP holding `project.qde` (REFI-QDA XML) and one UTF-8 `.txt`
 per annotated item under `sources/`. Codes carry their hierarchy, descriptions
 and colours; span annotations become `PlainTextSelection` elements with a
-`Coding` each; annotators become `Users`. Memos and cases are not exported
-yet; the export warns when the project has them.
+`Coding` each; annotators become `Users`.
+
+Memos are written as `Notes`. A memo on a passage is referenced from an
+uncoded `PlainTextSelection` over that passage, a memo on a whole item from
+the item's `TextSource`, and replies are appended to their memo's text.
+Private and personal memos are left out unless you pass
+`--option include_private_memos=true`, because a `.qdpx` is usually made to
+hand to someone else; the export warns how many it left out.
+[Cases](../advanced/cases.md) are written as `Cases` naming their member
+sources, and case attributes as text `Variables`. Image-region memos, sets
+and links are not exported. Characters XML cannot hold (control characters
+other than tab and newline) are removed from code names, quotations and memo
+text, with a warning; the source text files keep them, so offsets still
+match.
+
+Colours are written as `#RRGGBB`. The format accepts only hex colours, so
+`rgb()`/`rgba()`, the `(r, g, b)` form and common CSS colour names are
+converted, and short hex (`#0f0`) is expanded; a colour that cannot be read is
+left off with a warning.
+
+An item whose spans were drawn on more than one field (a multi-span page,
+where each span records its `target_field`) becomes one `TextSource` per
+field: the item's text under its id, and each other field as
+`<id> / <field>`, each holding the spans drawn on it. Whole-item codes go on
+the item's own source.
 
 Two things worth knowing:
 

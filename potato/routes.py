@@ -6252,9 +6252,12 @@ def admin_api_code_cooccurrence():
     Query params:
         schema (optional): Restrict to a single schema name.
         min_count (optional): Minimum co-occurrence count to include (default 1).
+        mode (optional): "item" (default) counts codes applied to the same
+            item; "overlap" counts span codes whose spans overlap.
 
     Returns:
-        JSON with codes, pairs ({code_a, code_b, count}), n_instances.
+        JSON with codes, pairs ({code_a, code_b, count}), code_counts,
+        n_instances, mode.
     """
     schema = request.args.get("schema")
     try:
@@ -6262,7 +6265,8 @@ def admin_api_code_cooccurrence():
     except ValueError:
         min_count = 1
     result = admin_dashboard.get_code_cooccurrence_matrix(
-        schema_filter=schema, min_count=min_count
+        schema_filter=schema, min_count=min_count,
+        mode=request.args.get("mode") or "item",
     )
     if isinstance(result, tuple):
         return jsonify(result[0]), result[1]
@@ -6280,7 +6284,8 @@ def admin_api_code_crosstab():
         schema (optional): Restrict to a single schema name.
 
     Returns:
-        JSON with codes, values, cells ({code, value, count}), n_instances.
+        JSON with codes, values, cells ({code, value, count}), value_totals,
+        code_totals, n_instances.
     """
     attribute = request.args.get("attribute")
     if not attribute:
@@ -6291,6 +6296,69 @@ def admin_api_code_crosstab():
     )
     if isinstance(result, tuple):
         return jsonify(result[0]), result[1]
+    return jsonify(result)
+
+
+@app.route("/admin/api/code_agreement", methods=["GET"])
+def admin_api_code_agreement():
+    """
+    Intercoder agreement per code.
+
+    Query params:
+        schema (optional): one scheme only.
+        coder (optional, repeatable): compare only these coders; two names
+            give that pair's numbers.
+
+    Returns:
+        JSON with codes ({code, kind, unit, kappa, alpha, percent_agreement,
+        overlap, items_coded, coders}), coders, n_items_compared.
+    """
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    from potato.codebook.agreement import code_agreement
+    try:
+        result = code_agreement(
+            config, usernames=list(get_users()),
+            schema=request.args.get("schema") or None,
+            coders=request.args.getlist("coder") or None)
+    except Exception:
+        logger.exception("Error computing per-code agreement")
+        return jsonify({"error": "Failed to compute agreement; see the server log"}), 500
+    return jsonify(result)
+
+
+@app.route("/admin/api/code_comparison", methods=["GET"])
+def admin_api_code_comparison():
+    """
+    Where two coders differ, by code.
+
+    Query params:
+        coder_a, coder_b (required): the two coders.
+        schema (optional): one scheme only.
+        instance_id (optional): one item's text and the ranges each coder
+            coded alone or both coded. Without it, the items both saved,
+            most different first.
+    """
+    if not admin_dashboard.check_admin_access():
+        return jsonify({"error": "Admin access required"}), 403
+    coder_a = request.args.get("coder_a")
+    coder_b = request.args.get("coder_b")
+    if not coder_a or not coder_b or coder_a == coder_b:
+        return jsonify({"error": "coder_a and coder_b must name two different coders"}), 400
+    users = set(get_users())
+    if coder_a not in users or coder_b not in users:
+        return jsonify({"error": "Unknown coder"}), 404
+    from potato.codebook.agreement import coding_comparison
+    try:
+        result = coding_comparison(
+            config, coder_a=coder_a, coder_b=coder_b,
+            schema=request.args.get("schema") or None,
+            instance_id=request.args.get("instance_id") or None)
+    except Exception:
+        logger.exception("Error computing coding comparison")
+        return jsonify({"error": "Failed to compare coders; see the server log"}), 500
+    if result.get("error"):
+        return jsonify(result), 404
     return jsonify(result)
 
 
@@ -10572,8 +10640,52 @@ def admin():
     }
     context["analysis_links"] = _admin_analysis_links()
     context["adjudication_enabled"] = bool((config.get("adjudication") or {}).get("enabled"))
+    context.update(_admin_codes_tab_context())
 
     return render_template("admin.html", **context)
+
+
+def _admin_codes_tab_context() -> dict:
+    """What the admin Codes tab (co-occurrence and crosstab) needs: whether
+    the project has codes at all, the schemes to pick from, and attribute
+    keys to suggest for the crosstab."""
+    schemes = [s for s in (config.get("annotation_schemes") or []) if isinstance(s, dict)]
+    code_schemes = [s.get("name") for s in schemes
+                    if s.get("name") and (s.get("annotation_type") in ("span", "multiselect")
+                                          or s.get("codebook"))]
+    qda = bool((config.get("qda_mode") or {}).get("enabled"))
+    keys: set = set()
+    if code_schemes or qda:
+        item_props = config.get("item_properties", {}) or {}
+        skip = {item_props.get("id_key", "id"), item_props.get("text_key", "text")}
+        try:
+            ism = get_item_state_manager()
+            for item in list(ism.items())[:200]:
+                data = item.get_data() if hasattr(item, "get_data") else {}
+                for key, value in (data or {}).items():
+                    if key not in skip and isinstance(value, (str, int, float, bool)):
+                        keys.add(str(key))
+        except Exception:
+            pass
+        try:
+            from potato.cases import service as _cases
+            td = config.get("task_dir", ".")
+            project = config.get("annotation_task_name") or "default"
+            for case in _cases.list_cases(td, project):
+                keys.update(_cases.attributes(td, case["id"]).keys())
+        except Exception:
+            pass
+    try:
+        from potato.codebook.api import codebook_enabled
+        cb_enabled = codebook_enabled(config)
+    except Exception:
+        cb_enabled = False
+    return {
+        "codes_tab_enabled": bool(code_schemes) or qda,
+        "code_schemes": code_schemes,
+        "crosstab_attribute_keys": sorted(keys)[:100],
+        "codebook_enabled": cb_enabled,
+    }
 
 
 @app.route("/admin/logout", methods=["POST"])
@@ -14154,6 +14266,8 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/admin/api/agreement", "admin_api_agreement", admin_api_agreement, methods=["GET"])
     app.add_url_rule("/admin/api/code_cooccurrence", "admin_api_code_cooccurrence", admin_api_code_cooccurrence, methods=["GET"])
     app.add_url_rule("/admin/api/code_crosstab", "admin_api_code_crosstab", admin_api_code_crosstab, methods=["GET"])
+    app.add_url_rule("/admin/api/code_agreement", "admin_api_code_agreement", admin_api_code_agreement, methods=["GET"])
+    app.add_url_rule("/admin/api/code_comparison", "admin_api_code_comparison", admin_api_code_comparison, methods=["GET"])
     app.add_url_rule("/admin/api/quality_control", "admin_api_quality_control", admin_api_quality_control, methods=["GET"])
     app.add_url_rule("/admin/api/expertise", "admin_api_expertise", admin_api_expertise, methods=["GET"])
     app.add_url_rule("/admin/api/behavioral_analytics", "admin_api_behavioral_analytics", admin_api_behavioral_analytics, methods=["GET"])

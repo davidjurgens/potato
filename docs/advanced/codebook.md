@@ -92,6 +92,23 @@ model.
 `tooltip` is used when there is no `description`; it is the documented
 per-label spelling, so a config that uses it seeds a codebook too.
 
+A label with `parent` is seeded under the code of that name, so a nested
+codebook keeps its tree:
+
+```yaml
+  labels:
+  - name: barriers
+  - name: cost
+    parent: barriers
+  - name: distance
+    parent: barriers
+```
+
+The parent can be listed after its children. A `parent` that names no label
+leaves the code at the top level. This is the form a
+[QDPX import](../guides/migrating-into-potato.md) writes, so an imported
+code tree survives turning `codebook: true` on.
+
 The seed runs once, on an empty codebook. It never overwrites wording a
 researcher has since edited.
 
@@ -111,7 +128,9 @@ When a codebook is enabled, a **Codebook** toggle appears on the right
 edge of the annotation page (below Notes). It lists the codes with each
 code's short definition underneath, so an annotator can check what a
 code means without leaving the item they are coding. Definitions are clamped
-to two lines; "Open full codebook" has the whole entry. When
+to two lines; "Open full codebook" has the whole entry, and "Coded
+segments" lists every passage coded with each code (see
+[QDA Mode](qda.md#coded-segments)). When
 `codebook_mode` is `extensible`/`open`, the tray also shows an "Add a
 code…" composer.
 
@@ -260,7 +279,8 @@ follow the link.
 | GET | `/api/codebook/version` | just `{revision}` — the cheap navigation poll |
 | GET | `/api/codebook/similar?name=` | near-duplicate existing codes for soft suggest-on-create |
 | GET | `/api/codebook/provenance?instance_id=` | is this instance stale for me + codes added since |
-| GET | `/api/codebook/stale` | my review worklist (stale instances + nav index) |
+| GET | `/api/codebook/stale` | my review worklist (stale instances + each one's position in my queue) |
+| GET | `/api/codebook/segments` | coded segments for a code across items; mine, or everyone's for an admin/adjudicator (see [QDA Mode](qda.md#coded-segments)) |
 | GET | `/api/codebook/admin/stale` | project-wide stale set (admin/adjudicator) |
 | POST | `/api/codebook` | add a code (`extensible`/`open`) |
 | PATCH | `/api/codebook/<id>` | rename / recolor / move (`open`) |

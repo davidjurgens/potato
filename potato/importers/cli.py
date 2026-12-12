@@ -136,8 +136,8 @@ def parse_args(args=None):
               "inferred from the answers, and options nobody chose are lost."))
     parser.add_argument(
         "--keep-annotators", action="store_true",
-        help=("Label Studio, Argilla, Zooniverse and W3C Web Annotation: write "
-              "each source annotator's answers "
+        help=("Label Studio, Argilla, Zooniverse, W3C Web Annotation and "
+              "REFI-QDA (.qdpx): write each source annotator's answers "
               "as that person's saved work, so agreement can be computed at "
               "once. Unlike --seed-user this fabricates nobody: the answers "
               "are real people's. Without it they are left out and only model "
@@ -812,7 +812,8 @@ def _run_text_import(parsed, fmt: str, options: dict) -> int:
 
     written = write_project(result, parsed.output_dir, schema_name,
                             source=parsed.input,
-                            config_only=parsed.config_only)
+                            config_only=parsed.config_only,
+                            keep_annotators=parsed.keep_annotators)
 
     for warning in result.warnings[:20]:
         logger.warning(warning)
@@ -827,6 +828,14 @@ def _run_text_import(parsed, fmt: str, options: dict) -> int:
     print(f"Imported {stats.get('num_documents', 0)} document(s), "
           f"{stats.get('num_spans', 0)} span(s), "
           f"{stats.get('num_codes', 0)} code(s) into {parsed.output_dir}")
+    if stats.get("num_memos") or stats.get("num_cases"):
+        print(f"  and {stats.get('num_memos', 0)} memo(s), "
+              f"{stats.get('num_cases', 0)} case(s)")
+    if result.qda and result.num_spans and not parsed.keep_annotators:
+        print("  Codings are pre-annotations. Add --keep-annotators to bring "
+              "each coder's codings across as that coder's saved work.")
+    for what, count in sorted(result.skipped.items()):
+        print(f"  left out: {count} {what}")
     config_path = os.path.join(parsed.output_dir, "config.yaml")
     print(f"\nRun it:\n  potato start {config_path} -p 8000")
     logger.debug("wrote %s", ", ".join(written))

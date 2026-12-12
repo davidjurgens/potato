@@ -2125,24 +2125,34 @@ class AdminDashboard:
         return str(value)
 
     def get_code_cooccurrence_matrix(self, schema_filter: Optional[str] = None,
-                                     min_count: int = 1) -> Dict[str, Any]:
+                                     min_count: int = 1,
+                                     mode: str = "item") -> Dict[str, Any]:
         """
         Compute pairwise code co-occurrence across instances.
 
-        Two codes co-occur on an instance when at least one annotator applied
-        each to that instance. Pairs are de-duplicated within an instance
-        (multiple annotators applying the same pair count once).
+        ``mode="item"``: two codes co-occur on an instance when at least one
+        annotator applied each to that instance. ``mode="overlap"``: two span
+        codes co-occur on an instance when one annotator drew a span of each
+        and the two spans overlap on the same field. In both modes a pair
+        counts once per instance, however many annotators or spans produced
+        it.
 
         Args:
             schema_filter: If set, restrict to codes belonging to this schema.
             min_count: Skip pairs with co-occurrence below this threshold.
+            mode: "item" or "overlap".
 
         Returns:
             Dict with `codes` (sorted code list), `pairs`
-            ({code_a, code_b, count}), and `n_instances` for context.
+            ({code_a, code_b, count}), `code_counts` (instances carrying each
+            code, the denominator for a percentage), `n_instances` and `mode`.
         """
         if not self.check_admin_access():
             return {"error": "Admin access required"}, 403
+        if mode not in ("item", "overlap"):
+            return {"error": "mode must be 'item' or 'overlap'"}, 400
+        if mode == "overlap":
+            return self._span_overlap_cooccurrence(schema_filter, min_count)
 
         try:
             ism = get_item_state_manager()
@@ -2181,17 +2191,108 @@ class AdminDashboard:
             all_codes = sorted({
                 code for codes in codes_per_instance.values() for code in codes
             })
+            code_counts: Dict[str, int] = {}
+            for codes in codes_per_instance.values():
+                for code in codes:
+                    code_counts[code] = code_counts.get(code, 0) + 1
 
             return {
                 "codes": all_codes,
                 "pairs": pairs,
+                "code_counts": code_counts,
                 "n_instances": len(codes_per_instance),
                 "n_pairs": len(pairs),
                 "schema_filter": schema_filter,
                 "min_count": min_count,
+                "mode": "item",
             }
         except Exception as e:
             self.logger.exception("Error computing co-occurrence")
+            return {"error": "Failed to compute co-occurrence; see the server log"}, 500
+
+    def _span_overlap_cooccurrence(self, schema_filter: Optional[str],
+                                   min_count: int) -> Dict[str, Any]:
+        """Co-occurrence of span codes whose spans overlap (see
+        get_code_cooccurrence_matrix). Overlap is half-open: [0, 5) and
+        [5, 9) touch but do not overlap. Spans by different annotators are
+        never paired: that is agreement, not co-occurrence."""
+        try:
+            ism = get_item_state_manager()
+            usm = get_user_state_manager()
+            users = get_users()
+            # A span that names the text field is on the same text as one
+            # that names no field.
+            text_key = (config.get("item_properties", {}) or {}).get("text_key", "text")
+
+            pairs_per_instance: Dict[str, set] = {}
+            codes_per_instance: Dict[str, set] = {}
+            for item in ism.items():
+                instance_id = item.get_id()
+                pairs: set = set()
+                codes: set = set()
+                for username in users:
+                    user_state = usm.get_user_state(username)
+                    if not user_state:
+                        continue
+                    try:
+                        spans = user_state.get_span_annotations(instance_id) or {}
+                    except Exception:
+                        continue
+                    marks = []
+                    for span in spans:
+                        schema_name = getattr(span, "schema", None)
+                        name = getattr(span, "name", None)
+                        if not schema_name or not name:
+                            continue
+                        if schema_filter and schema_name != schema_filter:
+                            continue
+                        try:
+                            start, end = int(span.start), int(span.end)
+                        except (TypeError, ValueError, AttributeError):
+                            continue
+                        if end <= start:
+                            continue
+                        code = f"{schema_name}::{name}"
+                        codes.add(code)
+                        field = getattr(span, "target_field", None) or ""
+                        if field == text_key:
+                            field = ""
+                        marks.append((code, field, start, end))
+                    for i in range(len(marks)):
+                        for j in range(i + 1, len(marks)):
+                            a, b = marks[i], marks[j]
+                            if a[0] == b[0] or a[1] != b[1]:
+                                continue
+                            if a[2] < b[3] and b[2] < a[3]:
+                                pairs.add(tuple(sorted((a[0], b[0]))))
+                if codes:
+                    codes_per_instance[instance_id] = codes
+                if pairs:
+                    pairs_per_instance[instance_id] = pairs
+
+            pair_counts: Dict[Tuple[str, str], int] = {}
+            for pairs in pairs_per_instance.values():
+                for key in pairs:
+                    pair_counts[key] = pair_counts.get(key, 0) + 1
+            out = [{"code_a": a, "code_b": b, "count": c}
+                   for (a, b), c in pair_counts.items() if c >= min_count]
+            out.sort(key=lambda x: x["count"], reverse=True)
+            code_counts: Dict[str, int] = {}
+            for codes in codes_per_instance.values():
+                for code in codes:
+                    code_counts[code] = code_counts.get(code, 0) + 1
+            return {
+                "codes": sorted(code_counts),
+                "pairs": out,
+                "code_counts": code_counts,
+                "n_instances": len(codes_per_instance),
+                "n_pairs": len(out),
+                "schema_filter": schema_filter,
+                "min_count": min_count,
+                "mode": "overlap",
+            }
+        except Exception:
+            self.logger.exception("Error computing span-overlap co-occurrence")
             return {"error": "Failed to compute co-occurrence; see the server log"}, 500
 
     def get_code_crosstab(self, attribute_key: str,
@@ -2225,6 +2326,10 @@ class AdminDashboard:
             values_seen: set = set()
             codes_seen: set = set()
             n_instances_with_attr = 0
+            # Instances per attribute value and per code: the denominators
+            # for column and row percentages.
+            value_totals: Dict[str, int] = {}
+            code_totals: Dict[str, int] = {}
 
             # When the attribute is not on the instance itself, fall
             # back to the case-level attribute (cases group instances by
@@ -2250,6 +2355,7 @@ class AdminDashboard:
                 attr_value = str(attr_value)
                 values_seen.add(attr_value)
                 n_instances_with_attr += 1
+                value_totals[attr_value] = value_totals.get(attr_value, 0) + 1
 
                 codes: set = set()
                 for username in users:
@@ -2263,6 +2369,7 @@ class AdminDashboard:
 
                 for code in codes:
                     codes_seen.add(code)
+                    code_totals[code] = code_totals.get(code, 0) + 1
                     key = (code, attr_value)
                     cell_counts[key] = cell_counts.get(key, 0) + 1
 
@@ -2276,6 +2383,8 @@ class AdminDashboard:
                 "codes": sorted(codes_seen),
                 "values": sorted(values_seen),
                 "cells": cells,
+                "value_totals": value_totals,
+                "code_totals": code_totals,
                 "n_instances": n_instances_with_attr,
                 "attribute_key": attribute_key,
                 "schema_filter": schema_filter,

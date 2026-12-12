@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coded segments</title>
+  {% include '_theme_head.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=16">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_document.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_segments.css') }}?v=2">
+</head>
+<body class="cbd-body">
+  <header class="cbd-topbar">
+    {% if signed_in %}<a class="cbd-back" href="{{ prefix }}/">&larr; Annotation</a>{% endif %}
+    <div class="cbd-title-wrap">
+      <h1 class="cbd-title">Coded segments</h1>
+      <span class="cbd-project">{{ project }}</span>
+    </div>
+    <div class="cbd-actions">
+      <a class="cbd-btn cbd-btn-ghost" href="{{ prefix }}/codebook">Codebook</a>
+    </div>
+  </header>
+
+  <div class="cbs-shell">
+    <nav class="cbs-codes" aria-label="Codes">
+      <label class="cbd-sr-only" for="cbs-code-filter">Filter codes</label>
+      <input type="search" id="cbs-code-filter" class="cbs-input" placeholder="Filter codes" autocomplete="off">
+      <ul class="cbs-code-list" id="cbs-code-list"></ul>
+    </nav>
+
+    <main class="cbs-main">
+      <form class="cbs-filters" id="cbs-filters" aria-label="Filter segments">
+        <label class="cbs-field" id="cbs-coder-wrap" hidden>
+          <span>Coder</span>
+          <select id="cbs-coder" class="cbs-input"><option value="">All coders</option></select>
+        </label>
+        <label class="cbs-field" id="cbs-case-wrap" hidden>
+          <span>Case</span>
+          <select id="cbs-case" class="cbs-input"><option value="">All cases</option></select>
+        </label>
+        <label class="cbs-field">
+          <span>Attribute</span>
+          <input id="cbs-attr" class="cbs-input" list="cbs-attr-keys" placeholder="e.g. site" autocomplete="off">
+          <datalist id="cbs-attr-keys"></datalist>
+        </label>
+        <label class="cbs-field">
+          <span>Value</span>
+          <input id="cbs-value" class="cbs-input" placeholder="any value" autocomplete="off">
+        </label>
+        <button type="submit" class="cbd-btn cbd-btn-primary">Apply</button>
+        <button type="button" class="cbd-btn cbd-btn-ghost" id="cbs-clear">Clear</button>
+      </form>
+
+      <p class="cbs-summary" id="cbs-summary" aria-live="polite">Loading…</p>
+      <ol class="cbs-list" id="cbs-list"></ol>
+      <button type="button" class="cbd-btn cbd-btn-ghost cbs-more" id="cbs-more" hidden>Show more</button>
+    </main>
+  </div>
+
+  <div class="cbd-toast" id="cbs-toast" hidden role="status"></div>
+
+  <script>
+    window.CodebookSegments = window.CodebookSegments || {};
+    window.CodebookSegments.prefix = {{ prefix | tojson }};
+    window.CodebookSegments.signedIn = {{ signed_in | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='codebook_segments.js') }}?v=2"></script>
+</body>
+</html>

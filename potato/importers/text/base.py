@@ -100,6 +100,9 @@ class ImportedDocument:
     labels: Dict[str, Any] = field(default_factory=dict)
     #: Extra per-item fields to carry into the generated data file.
     extra: Dict[str, Any] = field(default_factory=dict)
+    #: Who applied each document-level code, ``scheme -> coder -> [labels]``,
+    #: when the source records it. ``labels`` holds the union.
+    label_coders: Dict[str, Dict[str, List[str]]] = field(default_factory=dict)
 
     def verify_offsets(self) -> List[str]:
         """
@@ -138,6 +141,19 @@ class TextImportResult:
     annotators: List[str] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
     stats: Dict[str, Any] = field(default_factory=dict)
+    #: Analytic notes to write as memos: ``{instance_id, body, author,
+    #: anchor}`` where ``anchor`` is None (the whole item) or
+    #: ``{start, end}``. QDA sources only.
+    memos: List[Dict[str, Any]] = field(default_factory=list)
+    #: True for a qualitative-analysis source: the generated project turns
+    #: on QDA Mode and backs its schemes with the codebook.
+    qda: bool = False
+    #: Item field naming each document's case, when the source has cases,
+    #: and the case-level variables copied onto the case.
+    case_key: Optional[str] = None
+    case_attributes: List[str] = field(default_factory=list)
+    #: What the source held that was not carried over, ``what -> count``.
+    skipped: Dict[str, int] = field(default_factory=dict)
 
     @property
     def num_spans(self) -> int:

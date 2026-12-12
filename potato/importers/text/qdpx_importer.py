@@ -68,6 +68,34 @@ def _tag(element: ET.Element) -> str:
     return _NS_STRIP.sub("", element.tag)
 
 
+_VALUE_TAGS = ("TextValue", "BooleanValue", "IntegerValue", "FloatValue",
+               "DateValue", "DateTimeValue")
+
+
+#: Item fields the generated project owns. A variable with one of these
+#: names is renamed: an "id" variable used to replace the item's id, and a
+#: "text" variable the text every offset indexes.
+RESERVED_FIELDS = {"id", "text", "predictions", "case_id", "annotator"}
+
+
+def variable_field(name: str) -> str:
+    """The item field a REFI variable is written to."""
+    return f"variable_{name}" if name in RESERVED_FIELDS else name
+
+
+def _variable_values(holder: ET.Element, variables: Dict[str, str]):
+    """``(variable name, value as text)`` for each ``<VariableValue>``
+    directly under ``holder``."""
+    for vv in holder:
+        if _tag(vv) != "VariableValue":
+            continue
+        ref = next((c for c in vv if _tag(c) == "VariableRef"), None)
+        name = variables.get(ref.get("targetGUID") if ref is not None else "")
+        value = next((c.text for c in vv if _tag(c) in _VALUE_TAGS), None)
+        if name and value is not None and value.strip():
+            yield name, value.strip()
+
+
 def _find(parent: ET.Element, name: str) -> Optional[ET.Element]:
     for child in parent:
         if _tag(child) == name:
@@ -142,7 +170,7 @@ class QDPXImporter(BaseTextImporter):
                 f"is <{_tag(root)}>")
 
         result = TextImportResult()
-        codes, code_by_guid = self._read_codebook(root)
+        codes, code_by_guid = self._read_codebook(root, result.warnings)
         result.labels = codes
 
         users = self._read_users(root)
@@ -178,11 +206,29 @@ class QDPXImporter(BaseTextImporter):
         convention = self._decide_convention(loaded, options, result.warnings)
         inclusive = convention != "exclusive"
 
+        result.qda = True
+        notes = self._read_notes(root, sources, users, result.warnings)
+        variables = self._read_variables(root, result.warnings)
+        noted: set = set()
+        doc_by_guid: Dict[str, ImportedDocument] = {}
+        selection_source: Dict[str, str] = {}
         for element, name, text in loaded:
             document = self._build_document(
                 element, name, text, code_by_guid, users, inclusive,
-                result.warnings)
+                result.warnings, notes=notes, variables=variables,
+                memos=result.memos, noted=noted,
+                selection_source=selection_source)
             result.documents.append(document)
+            guid = element.get("guid")
+            if guid and guid in doc_by_guid:
+                result.warnings.append(
+                    f"Two sources share the guid {guid}; references to it "
+                    f"(cases) go to the first, '{doc_by_guid[guid].instance_id}'.")
+            elif guid:
+                doc_by_guid[guid] = document
+
+        self._read_cases(root, variables, doc_by_guid, selection_source, result)
+        self._count_unplaced_notes(root, notes, noted, result)
 
         used = {code for document in result.documents
                 for code in document.labels.get(DOCUMENT_CODES_SCHEME, [])}
@@ -198,6 +244,9 @@ class QDPXImporter(BaseTextImporter):
         result.summarize(
             num_sources=len(text_sources),
             end_position=convention,
+            num_memos=len(result.memos),
+            num_cases=len({d.extra.get(result.case_key) for d in result.documents
+                           if result.case_key and d.extra.get(result.case_key)}),
         )
         return result
 
@@ -239,7 +288,8 @@ class QDPXImporter(BaseTextImporter):
         return users
 
     @staticmethod
-    def _read_codebook(root: ET.Element) -> Tuple[List[dict], Dict[str, dict]]:
+    def _read_codebook(root: ET.Element,
+                       warnings: Optional[List[str]] = None) -> Tuple[List[dict], Dict[str, dict]]:
         """
         Flatten the code tree, keeping each code's parent.
 
@@ -249,6 +299,7 @@ class QDPXImporter(BaseTextImporter):
         codebook survives a round trip even though the span schema itself is
         flat.
         """
+        warnings = warnings if warnings is not None else []
         codebook = _find(root, "CodeBook")
         codes_element = _find(codebook, "Codes") if codebook is not None else None
         if codes_element is None:
@@ -256,12 +307,28 @@ class QDPXImporter(BaseTextImporter):
 
         flat: List[dict] = []
         by_guid: Dict[str, dict] = {}
+        used: set = set()
 
         def walk(element: ET.Element, parent: str) -> None:
             for code in _findall(element, "Code"):
                 name = code.get("name") or ""
                 if not name:
                     continue
+                if name in used:
+                    # Potato's labels are names, so two codes called "Other"
+                    # under different parents would be one label (and one
+                    # parent for both sets of children). Qualify the second
+                    # by its parent, as flatten_subcodes names a path.
+                    qualified = f"{parent} > {name}" if parent else name
+                    n = 2
+                    while qualified in used:
+                        qualified = f"{parent} > {name} ({n})" if parent else f"{name} ({n})"
+                        n += 1
+                    warnings.append(
+                        f"Two codes are named '{name}'; the one under "
+                        f"'{parent or 'the top level'}' was imported as '{qualified}'.")
+                    name = qualified
+                used.add(name)
                 description = _find(code, "Description")
                 entry = {"name": name}
                 if parent:
@@ -357,8 +424,27 @@ class QDPXImporter(BaseTextImporter):
     def _build_document(element: ET.Element, name: str, text: str,
                         code_by_guid: Dict[str, dict], users: Dict[str, str],
                         inclusive: bool,
-                        warnings: List[str]) -> ImportedDocument:
+                        warnings: List[str], *,
+                        notes: Optional[Dict[str, dict]] = None,
+                        variables: Optional[Dict[str, str]] = None,
+                        memos: Optional[List[dict]] = None,
+                        noted: Optional[set] = None,
+                        selection_source: Optional[Dict[str, str]] = None,
+                        ) -> ImportedDocument:
         spans: List[ImportedSpan] = []
+        notes = notes or {}
+        memos = memos if memos is not None else []
+        noted = noted if noted is not None else set()
+
+        def attach(holder: ET.Element, anchor: Optional[dict]) -> None:
+            """A memo for every note `holder` refers to."""
+            for ref in _findall(holder, "NoteRef"):
+                note = notes.get(ref.get("targetGUID") or "")
+                if note is None:
+                    continue
+                noted.add(ref.get("targetGUID"))
+                memos.append({"instance_id": name, "body": note["body"],
+                              "author": note["author"], "anchor": anchor})
 
         for selection in _findall(element, "PlainTextSelection"):
             try:
@@ -377,15 +463,23 @@ class QDPXImporter(BaseTextImporter):
                     f"{len(text)}-character source; skipped")
                 continue
 
+            if selection_source is not None and selection.get("guid"):
+                selection_source[selection.get("guid")] = name
+            anchor = {"start": start, "end": end}
+            attach(selection, anchor)
+            for coding in _findall(selection, "Coding"):
+                attach(coding, anchor)
+
             annotator = users.get(selection.get("creatingUser") or "")
             codings = _findall(selection, "Coding")
             if not codings:
-                # An uncoded selection is a highlight, not an annotation.
-                # Dropping it loses nothing an annotator would act on, but it
-                # is worth saying so rather than leaving a silent count gap.
-                warnings.append(
-                    f"'{name}': selection [{start},{end}) carries no code and "
-                    f"was not imported as a span")
+                # An uncoded selection is a highlight, not an annotation. A
+                # note on it is kept as a memo on that passage; otherwise
+                # say so rather than leaving a silent count gap.
+                if not _findall(selection, "NoteRef"):
+                    warnings.append(
+                        f"'{name}': selection [{start},{end}) carries no code and "
+                        f"was not imported as a span")
                 continue
 
             for coding in codings:
@@ -410,15 +504,152 @@ class QDPXImporter(BaseTextImporter):
 
         # Codings hung directly off the source apply to the whole document.
         whole_document = []
+        by_coder: Dict[str, List[str]] = {}
         for coding in _findall(element, "Coding"):
             reference = _find(coding, "CodeRef")
             target = reference.get("targetGUID") if reference is not None else None
             code = code_by_guid.get(target or "")
             if code is not None:
                 whole_document.append(code["name"])
+                coder = users.get(coding.get("creatingUser") or "")
+                if coder:
+                    names = by_coder.setdefault(coder, [])
+                    if code["name"] not in names:
+                        names.append(code["name"])
+            attach(coding, None)
         if whole_document:
             # A question of its own, so the codes reach the page and the
             # exports; as an extra field they were carried and read by nothing.
             document.labels[DOCUMENT_CODES_SCHEME] = list(dict.fromkeys(whole_document))
+            if by_coder:
+                document.label_coders[DOCUMENT_CODES_SCHEME] = by_coder
+
+        attach(element, None)
+
+        # Source-level variables become item fields, which the crosstab and
+        # the coded-segments filter read.
+        for name_, value in _variable_values(element, variables or {}):
+            document.extra.setdefault(name_, value)
 
         return document
+
+    # ------------------------------------------------------ notes and cases
+
+    @staticmethod
+    def _read_notes(root: ET.Element, sources: Dict[str, bytes],
+                    users: Dict[str, str], warnings: List[str]) -> Dict[str, dict]:
+        """``guid -> {body, author}`` for every ``<Note>``. A note is a text
+        source of its own: inline ``PlainTextContent`` or a file in the
+        archive. Its name, when it has one, heads the memo."""
+        notes_element = _find(root, "Notes")
+        if notes_element is None:
+            return {}
+        out: Dict[str, dict] = {}
+        for note in _findall(notes_element, "Note"):
+            guid = note.get("guid")
+            if not guid:
+                continue
+            body = QDPXImporter._read_source_text(note, sources, warnings) or ""
+            title = (note.get("name") or "").strip()
+            if title and not body.startswith(title):
+                body = f"{title}\n\n{body}" if body else title
+            if not body.strip():
+                continue
+            out[guid] = {"body": body.strip(),
+                         "author": users.get(note.get("creatingUser") or "")}
+        return out
+
+    @staticmethod
+    def _read_variables(root: ET.Element,
+                        warnings: Optional[List[str]] = None) -> Dict[str, str]:
+        """``guid -> item field`` for each variable (see variable_field)."""
+        element = _find(root, "Variables")
+        if element is None:
+            return {}
+        out = {}
+        for v in _findall(element, "Variable"):
+            guid, name = v.get("guid"), v.get("name")
+            if not guid or not name:
+                continue
+            field = variable_field(name)
+            if field != name and warnings is not None:
+                warnings.append(
+                    f"Variable '{name}' has a name Potato uses for its own item "
+                    f"field; it was imported as '{field}'.")
+            out[guid] = field
+        return out
+
+    @staticmethod
+    def _read_cases(root: ET.Element, variables: Dict[str, str],
+                    doc_by_guid: Dict[str, ImportedDocument],
+                    selection_source: Dict[str, str],
+                    result: TextImportResult) -> None:
+        """Cases become an item field, ``case_id``, naming each source's
+        case; the case's variables become item fields too. Potato's case
+        auto-detection builds the cases from those fields at server start.
+        A source can sit in only one Potato case; a second membership is
+        counted and left out."""
+        cases_element = _find(root, "Cases")
+        if cases_element is None:
+            return
+        doc_by_name = {d.instance_id: d for d in result.documents}
+        key = "case_id"
+        case_vars: List[str] = []
+        for case in _findall(cases_element, "Case"):
+            case_name = case.get("name") or case.get("guid")
+            if not case_name:
+                continue
+            members: List[ImportedDocument] = []
+            for ref in _findall(case, "SourceRef"):
+                doc = doc_by_guid.get(ref.get("targetGUID") or "")
+                if doc is not None and doc not in members:
+                    members.append(doc)
+            for ref in _findall(case, "SelectionRef"):
+                doc = doc_by_name.get(selection_source.get(ref.get("targetGUID") or "", ""))
+                if doc is not None and doc not in members:
+                    members.append(doc)
+            if _findall(case, "CodeRef"):
+                result.skipped["codes applied to a case"] = (
+                    result.skipped.get("codes applied to a case", 0)
+                    + len(_findall(case, "CodeRef")))
+            if not members:
+                result.skipped["cases with no text source"] = (
+                    result.skipped.get("cases with no text source", 0) + 1)
+                continue
+            values = list(_variable_values(case, variables))
+            for var_name, _ in values:
+                if var_name not in case_vars:
+                    case_vars.append(var_name)
+            for doc in members:
+                if doc.extra.get(key) not in (None, case_name):
+                    result.skipped["second case memberships"] = (
+                        result.skipped.get("second case memberships", 0) + 1)
+                    continue
+                doc.extra[key] = case_name
+                for var_name, value in values:
+                    doc.extra.setdefault(var_name, value)
+        if any(d.extra.get(key) for d in result.documents):
+            result.case_key = key
+            result.case_attributes = case_vars
+
+    @staticmethod
+    def _count_unplaced_notes(root: ET.Element, notes: Dict[str, dict],
+                              noted: set, result: TextImportResult) -> None:
+        """Notes on codes, cases or the project have nowhere to go yet."""
+        def refs(element: Optional[ET.Element]) -> int:
+            if element is None:
+                return 0
+            return sum(1 for e in element.iter() if _tag(e) == "NoteRef")
+        codebook = _find(root, "CodeBook")
+        on_codes = refs(codebook)
+        if on_codes:
+            result.skipped["notes on codes"] = on_codes
+        on_project = len(_findall(root, "NoteRef"))
+        if on_project:
+            result.skipped["notes on the project"] = on_project
+        loose = len([g for g in notes if g not in noted]) - on_codes - on_project
+        if loose > 0:
+            result.skipped["notes attached to nothing"] = loose
+        if result.skipped:
+            listed = ", ".join(f"{n} {what}" for what, n in sorted(result.skipped.items()))
+            result.warnings.append(f"Not imported: {listed}.")

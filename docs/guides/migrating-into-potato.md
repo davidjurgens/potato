@@ -169,13 +169,52 @@ Miner all read and write.
 python -m potato.importers --input project.qdpx --output-dir potato-project/
 ```
 
-The codebook comes across with its hierarchy (each code keeps its parent),
-along with descriptions (shown as each code's tooltip), colours and the
-codings. The codings arrive as pre-annotations, a starting point every
-annotator sees, and each span keeps the name of the analyst who made it as
-`annotator` in the item data; they are not written as that analyst's saved
-work. Codes applied to a whole source become a `document_codes` multiselect
-question.
+The project arrives set up for [QDA Mode](../advanced/qda.md):
+`qda_mode.enabled: true`, and the span scheme and the `document_codes`
+question backed by the project codebook (`codebook: true`). The codebook is
+seeded from the source's codes with their hierarchy, descriptions (also shown
+as each code's tooltip) and colours.
+
+The codings arrive as pre-annotations by default: a starting point every
+annotator sees, with each span keeping the name of the analyst who made it as
+`annotator` in the item data. Add `--keep-annotators` to write each coder's
+codings as that coder's own saved work instead, so the
+[agreement by code](../advanced/qda.md#intercoder-agreement) can be read
+straight away:
+
+```bash
+python -m potato.importers --input project.qdpx --output-dir potato-project/ \
+  --keep-annotators
+```
+
+The coders become the project's accounts, with no passwords
+(`require_password: false`, and enrolment closed to those names); set
+passwords before deploying it. A coding the source credits to nobody stays a
+pre-annotation.
+
+| In the `.qdpx` | In Potato |
+|---|---|
+| Codes, their tree, colours, descriptions | Codebook codes |
+| Text sources | Items |
+| Coded text selections | Spans |
+| Codings on a whole source | Answers to the `document_codes` question |
+| Notes on a source, a selection or a coding | Shared [memos](../advanced/memos.md) on that item or passage |
+| Cases | Cases: each item's case is written to a `case_id` field, and the server builds the [cases](../advanced/cases.md) from it at start |
+| Case variables | Case attributes, and fields on each member item |
+| Variables on a source | Fields on that item |
+
+Potato's codes are identified by name, so a second code with the same name
+under a different parent is renamed `Parent > Name`. A variable named `id`,
+`text`, `case_id`, `annotator` or `predictions` would collide with a field
+Potato writes, so it becomes `variable_<name>`. Coders whose names fold to
+the same username (`Ann Lee` and `Ann_Lee`) get distinct ones. The import
+warns about each.
+
+Not carried over, and counted in the import's output: picture, PDF, audio and
+video sources; notes on codes and on the project; codes applied to a case;
+a source's second case, since a Potato item belongs to one case; and a case
+with no text source. Sets,
+links and graphs are not read.
 
 Exporting back out:
 

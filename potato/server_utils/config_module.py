@@ -696,18 +696,13 @@ KNOWN_CONFIG_KEYS = {
     },
     # qda_mode sub-keys are deliberately leaf (None): validation stops at
     # memos/codebook and does NOT recurse into their sub-keys. This is
-    # intentional forward-compat — parse_qda_mode_config() routes any
-    # unrecognized qda_mode.* keys into `extras` so configs can declare
-    # not-yet-shipped blocks (cases/queries/smart_codes/network/media_sync)
-    # without tripping unknown-key warnings. The tradeoff: a typo like
-    # qda_mode.memos.enabledd is silently accepted. Revisit (deepen the
-    # schema) once those sub-blocks ship and their shapes are stable.
+    # intentional: parse_qda_mode_config() keeps unrecognized qda_mode.*
+    # keys in `extras` (unread). The tradeoff: a typo like
+    # qda_mode.memos.enabledd is silently accepted.
     "qda_mode": {
         "enabled": None,
         "memos": None,
         "codebook": None,
-        # Sub-blocks reserved for later phases:
-        # "cases", "queries", "smart_codes", "network", "media_sync"
     },
     # Universal annotation UI feature toggles (not QDA-gated). `memos`
     # turns the memo sidebar on/off (default off in standard mode, on for

@@ -34,20 +34,15 @@ class CodebookConfig:
 
 @dataclass
 class QDAModeConfig:
-    """Top-level QDA Mode config.
+    """Top-level QDA Mode config: ``enabled``, ``memos`` and ``codebook``.
 
-    Sub-blocks for codebook, cases, queries, etc. land in subsequent phases;
-    they're declared here as Optional so configs can write forward-compatible
-    YAML now without breaking when those features ship.
+    Other keys under ``qda_mode`` are kept in ``extras`` rather than
+    rejected, but nothing reads them.
     """
     enabled: bool = False
     memos: MemosConfig = field(default_factory=MemosConfig)
     codebook: Optional[CodebookConfig] = None
-    # Sub-blocks added in later phases (typed as Any to keep this stable):
-    # cases, queries, smart_codes, network, media_sync
-
-    # Free-form passthrough for forward compatibility — anything we haven't
-    # explicitly modeled gets preserved here for later phases to consume.
+    # Free-form passthrough: keys we don't model are preserved, unread.
     extras: Dict[str, Any] = field(default_factory=dict)
 
     def validate(self) -> List[str]:

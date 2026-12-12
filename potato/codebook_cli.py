@@ -33,6 +33,7 @@ from potato.codebook.codebook import Codebook
 from potato.codebook.schema_bridge import (  # noqa: F401
     _label_name,
     deterministic_code_id,
+    order_for_seeding,
     seed_label,
 )
 
@@ -60,7 +61,7 @@ def init_codebook(config_file: str, *, dry_run: bool = False) -> Dict[str, int]:
             continue
         cb = Codebook.load(task_dir, project)
         present = set(cb.labels())
-        for entry in scheme.get("labels") or []:
+        for entry in order_for_seeding(scheme.get("labels")):
             name = _label_name(entry)
             if not name:
                 continue

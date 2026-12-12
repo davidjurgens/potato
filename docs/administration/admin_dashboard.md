@@ -144,7 +144,8 @@ For **Radio/Select** questions:
 
 For **Multiselect** questions:
 - Label frequency histogram
-- Co-occurrence analysis
+- Chosen together: the ten label pairs one annotator most often chose in the
+  same answer
 - Average labels per item
 
 For **Likert/Slider/Number** questions:
@@ -294,7 +295,43 @@ How fast each annotator works, and how often their work is sent back.
   counts for every annotator who saved an answer on it.
 - Declared machine raters are left out.
 
-### 7. Crowdsourcing Tab
+### 7. Codes Tab
+
+Shown when the project has a span or multiselect scheme, a codebook-backed
+scheme, or `qda_mode.enabled: true`. Codes are written `scheme::name`; pick a
+scheme at the top to drop the prefix and see one scheme's codes.
+
+- **Co-occurrence** is a code-by-code table. *Same item* counts the items on
+  which both codes were applied, by any coders. *Overlapping spans* counts
+  span codes only, on items where one coder's spans of the two codes overlap
+  on the same field; spans by different coders are not paired. An item
+  counts once per pair either way. The diagonal is the number of items
+  carrying each code. With **Percentages** on, a cell is the share of the row
+  code's items that also carry the column code. The table shows the 40 most
+  frequent codes.
+- **Codes by attribute** counts the items carrying each code for each value
+  of an attribute you name: an item field such as `site`, or a
+  [case](../advanced/cases.md) attribute such as `condition` when the item
+  has no field of that name. Each column header gives the number of items
+  with that value, and **All** gives each code's total. With **Percentages**
+  on, a cell is the share of that column's items that carry the code.
+
+- **Agreement by code** scores each code over the items two or more coders
+  saved: Cohen's κ averaged over coder pairs, Krippendorff's α, percent
+  agreement and overlap. A span code's units are characters; a whole-item
+  code's are items. Pick a Coder A and a Coder B to score that pair alone.
+  A statistic shows *n/a* when it is not defined, for example when neither
+  coder applied the code.
+- **Compare two coders** lists the items both saved, most different first,
+  with the characters each coded alone. **Show** marks the item's text per
+  code: both, the first coder only, the second coder only. See
+  [Intercoder agreement](../advanced/qda.md#intercoder-agreement).
+
+When the codebook is on, each code name in the co-occurrence table and each
+non-zero crosstab cell links to the [coded segments](../advanced/qda.md#coded-segments)
+behind it.
+
+### 8. Crowdsourcing Tab
 
 The Crowdsourcing tab breaks the same statistics out by platform for Prolific and Amazon Mechanical Turk (MTurk) workers.
 
@@ -337,7 +374,7 @@ This tab is particularly useful for:
 - Tracking multiple studies/HITs
 - Ensuring workers receive completion codes
 
-### 8. Configuration Tab
+### 9. Configuration Tab
 
 The Configuration tab changes assignment settings on a running server.
 

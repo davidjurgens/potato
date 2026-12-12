@@ -425,7 +425,7 @@ class TestDetection:
 
 
 class TestLeftOutIsNamed:
-    """Media sources, memos and cases are not carried yet. Each is named."""
+    """Media sources are not carried yet, and are named."""
 
     def test_media_sources_beside_text_are_named(self):
         from tests.helpers.test_utils import create_test_directory
@@ -445,41 +445,13 @@ class TestLeftOutIsNamed:
         (warning,) = [w for w in result.warnings if "Not imported" in w]
         assert "2 <AudioSource>" in warning and "1 <PictureSource>" in warning
 
-    def test_memos_and_cases_are_named_on_export(self, tmp_path):
-        context = make_context()
-        context.config.update({"annotation_ui": {"memos": True}, "cases": {"enabled": True}})
-        _, result = export(tmp_path, context)
-        assert any("memos and cases" in w for w in result.warnings)
-
-    def test_qda_mode_alone_names_memos_and_cases(self, tmp_path):
-        """qda_mode turns both on with neither key written."""
+    def test_memos_and_cases_are_no_longer_named_as_left_out(self, tmp_path):
+        """The export carries memos and cases now (see test_qdpx_fidelity),
+        so the "does not include" warning is gone even under qda_mode."""
         context = make_context()
         context.config.update({"qda_mode": {"enabled": True}})
         _, result = export(tmp_path, context)
-        assert any("memos and cases" in w for w in result.warnings)
-
-    def test_qda_mode_with_cases_off_names_memos_only(self, tmp_path):
-        context = make_context()
-        context.config.update({"qda_mode": {"enabled": True},
-                               "cases": {"enabled": False}})
-        _, result = export(tmp_path, context)
-        (warning,) = [w for w in result.warnings if "does not include" in w]
-        assert "has memos," in warning and "cases" not in warning
-
-    def test_solo_mode_names_memos(self, tmp_path):
-        context = make_context()
-        context.config.update({"solo_mode": {"enabled": True}})
-        _, result = export(tmp_path, context)
-        (warning,) = [w for w in result.warnings if "does not include" in w]
-        assert "has memos," in warning and "cases" not in warning
-
-    def test_memos_switched_off_under_qda_mode_are_not_named(self, tmp_path):
-        context = make_context()
-        context.config.update({"qda_mode": {"enabled": True},
-                               "annotation_ui": {"memos": False}})
-        _, result = export(tmp_path, context)
-        (warning,) = [w for w in result.warnings if "does not include" in w]
-        assert "has cases," in warning and "memos" not in warning
+        assert not any("does not include" in w for w in result.warnings)
 
     def test_a_plain_project_has_no_such_warning(self, tmp_path):
         _, result = export(tmp_path, make_context())

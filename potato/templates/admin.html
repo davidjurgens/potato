@@ -84,6 +84,9 @@
           <button type="button" role="tab" class="admin-tab" data-tab="questions" aria-controls="questions" aria-selected="false">{{ ui_lang.admin_tab_questions|default('Questions') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="behavioral" aria-controls="behavioral" aria-selected="false">{{ ui_lang.admin_tab_behavioral|default('Behavioral') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="throughput" aria-controls="throughput" aria-selected="false">Throughput</button>
+          {% if codes_tab_enabled | default(false) %}
+          <button type="button" role="tab" class="admin-tab" data-tab="codes" aria-controls="codes" aria-selected="false">Codes</button>
+          {% endif %}
           {% if ai_influence_enabled %}
           <button type="button" role="tab" class="admin-tab" data-tab="ai-influence" aria-controls="ai-influence" aria-selected="false">AI influence</button>
           {% endif %}
@@ -522,6 +525,104 @@
           <div id="throughputBody"><p style="color: var(--muted-foreground);">Loading...</p></div>
         </div>
 
+        {% if codes_tab_enabled | default(false) %}
+        <div class="admin-tab-content" id="codes">
+          <div class="dashboard-card codes-intro">
+            <h3 style="margin-top: 0;">Which codes go together, and where?</h3>
+            <p style="color: var(--muted-foreground);">
+              Co-occurrence counts the items on which two codes both appear.
+              In <em>overlapping spans</em> mode it counts only items where one
+              coder's spans of the two codes overlap. Each item counts once per
+              pair, however many coders applied it. The crosstab counts the
+              items carrying each code for each value of an item or case
+              attribute.
+            </p>
+            <form class="codes-controls" id="codesControls">
+              <label>Scheme
+                <select id="codesScheme">
+                  <option value="">All schemes</option>
+                  {% for name in code_schemes %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+                </select>
+              </label>
+              <label>Show
+                <select id="codesUnit">
+                  <option value="count">Counts</option>
+                  <option value="pct">Percentages</option>
+                </select>
+              </label>
+            </form>
+          </div>
+
+          <section class="dashboard-card codes-section" aria-labelledby="coocHeading">
+            <div class="codes-section-head">
+              <h3 id="coocHeading">Co-occurrence</h3>
+              <div class="codes-toggle" role="group" aria-label="Co-occurrence mode">
+                <button type="button" class="codes-mode" data-mode="item" aria-pressed="true">Same item</button>
+                <button type="button" class="codes-mode" data-mode="overlap" aria-pressed="false">Overlapping spans</button>
+              </div>
+            </div>
+            <p class="codes-note" id="coocNote"></p>
+            <div class="admin-table-container codes-matrix-wrap" id="coocBody"><p class="codes-note">Loading...</p></div>
+          </section>
+
+          <section class="dashboard-card codes-section" aria-labelledby="agreeHeading">
+            <div class="codes-section-head">
+              <h3 id="agreeHeading">Agreement by code</h3>
+              <form class="codes-controls" id="agreeForm">
+                <label>Coder A
+                  <select id="agreeCoderA"><option value="">All coders</option></select>
+                </label>
+                <label>Coder B
+                  <select id="agreeCoderB"><option value="">All coders</option></select>
+                </label>
+              </form>
+            </div>
+            <p class="codes-note">
+              Each code is scored over the items two or more coders saved. A span
+              code's units are characters; a whole-item code's units are items.
+              &kappa; is Cohen's kappa averaged over coder pairs, &alpha; is
+              Krippendorff's alpha over all coders, and overlap is the share of
+              characters (or items) either coder coded that both coded.
+              Percent agreement counts uncoded text as agreement, so it runs high
+              for a code that covers little of the text.
+            </p>
+            <p class="codes-note" id="agreeNote"></p>
+            <div class="admin-table-container codes-matrix-wrap" id="agreeBody"><p class="codes-note">Loading...</p></div>
+          </section>
+
+          <section class="dashboard-card codes-section" aria-labelledby="compareHeading">
+            <div class="codes-section-head">
+              <h3 id="compareHeading">Compare two coders</h3>
+              <form class="codes-controls" id="compareForm">
+                <label>Coder A <select id="compareA"></select></label>
+                <label>Coder B <select id="compareB"></select></label>
+                <button type="submit" class="shadcn-button shadcn-button-outline">Compare</button>
+              </form>
+            </div>
+            <p class="codes-note" id="compareNote">Pick two coders to list the items they both saved, most different first.</p>
+            <div class="admin-table-container codes-matrix-wrap" id="compareItems" hidden></div>
+            <div class="codes-compare-detail" id="compareDetail" hidden></div>
+          </section>
+
+          <section class="dashboard-card codes-section" aria-labelledby="crosstabHeading">
+            <div class="codes-section-head">
+              <h3 id="crosstabHeading">Codes by attribute</h3>
+              <form class="codes-controls" id="crosstabForm">
+                <label>Attribute
+                  <input id="crosstabAttr" list="crosstabAttrKeys" placeholder="e.g. site" autocomplete="off">
+                  <datalist id="crosstabAttrKeys">
+                    {% for key in crosstab_attribute_keys %}<option value="{{ key }}">{% endfor %}
+                  </datalist>
+                </label>
+                <button type="submit" class="shadcn-button shadcn-button-outline">Show</button>
+              </form>
+            </div>
+            <p class="codes-note" id="crosstabNote">Pick an item or case attribute to tabulate codes against.</p>
+            <div class="admin-table-container codes-matrix-wrap" id="crosstabBody"></div>
+          </section>
+        </div>
+        {% endif %}
+
         {% if ai_influence_enabled %}
         <div class="admin-tab-content" id="ai-influence">
           <div class="dashboard-card" style="margin-bottom: 1.5rem;">
@@ -800,6 +901,9 @@
             break;
           case "throughput":
             loadThroughput();
+            break;
+          case "codes":
+            loadCodes();
             break;
           case "ai-influence":
             loadAiInfluence();
@@ -1540,6 +1644,18 @@
           html += "</p>";
         }
 
+        // Pairs one annotator chose together, most frequent first.
+        const pairs = Object.entries(analysis.data.co_occurrence || {})
+          .sort((a, b) => b[1] - a[1]).slice(0, 10);
+        if (pairs.length) {
+          html += "<h4>Chosen together</h4><ul class=\"codes-pairs\">";
+          html += pairs.map(([key, count]) => {
+            const [a, b] = key.split("|");
+            return `<li>${escapeHtml(a)} + ${escapeHtml(b)}: ${escapeHtml(count)} answer${count === 1 ? "" : "s"}</li>`;
+          }).join("");
+          html += "</ul>";
+        }
+
         return html;
       }
 
@@ -1925,6 +2041,314 @@
             time; the middle half between ${escapeHtml(formatDuration(Math.round(d.p25)))} and
             ${escapeHtml(formatDuration(Math.round(d.p75)))}; 90% under ${escapeHtml(formatDuration(Math.round(d.p90)))}
             (${d.n} timed items).</figcaption></figure>`;
+      }
+
+      // ---- Codes tab: co-occurrence and crosstab -------------------------
+      const CODEBOOK_ENABLED = {{ 'true' if codebook_enabled | default(false) else 'false' }};
+      const codesState = { mode: "item", wired: false, coders: null };
+      const CODES_MAX = 40;
+
+      function codeLabel(code, schemaPicked) {
+        return schemaPicked ? code.split("::").slice(1).join("::") : code;
+      }
+
+      function heat(fraction) {
+        const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 55);
+        return pct ? `background: color-mix(in srgb, var(--primary) ${pct}%, transparent);` : "";
+      }
+
+      function segmentsLink(code, extra) {
+        if (!CODEBOOK_ENABLED) return null;
+        const q = new URLSearchParams(Object.assign({ code }, extra || {}));
+        return potatoUrl(`/codebook/segments?${q.toString()}`);
+      }
+
+      function wireCodes() {
+        if (codesState.wired) return;
+        codesState.wired = true;
+        document.getElementById("codesScheme").addEventListener("change", () => loadCodes());
+        document.getElementById("codesUnit").addEventListener("change", () => loadCodes());
+        document.querySelectorAll(".codes-mode").forEach(btn => {
+          btn.addEventListener("click", () => {
+            codesState.mode = btn.dataset.mode;
+            document.querySelectorAll(".codes-mode").forEach(b =>
+              b.setAttribute("aria-pressed", String(b === btn)));
+            loadCooccurrence();
+          });
+        });
+        document.getElementById("crosstabForm").addEventListener("submit", e => {
+          e.preventDefault();
+          loadCrosstab();
+        });
+        ["agreeCoderA", "agreeCoderB"].forEach(id =>
+          document.getElementById(id).addEventListener("change", () => loadAgreement()));
+        document.getElementById("compareForm").addEventListener("submit", e => {
+          e.preventDefault();
+          loadComparison();
+        });
+      }
+
+      function loadCodes() {
+        wireCodes();
+        loadCooccurrence();
+        loadAgreement();
+        if (document.getElementById("crosstabAttr").value.trim()) loadCrosstab();
+      }
+
+      function fmtStat(v, pct) {
+        if (v === null || v === undefined) return '<span class="codes-zero" title="Not defined: no pair compared, or neither coder ever applied the code">n/a</span>';
+        return pct ? `${Math.round(v * 100)}%` : v.toFixed(2);
+      }
+
+      function fillCoderSelect(select, coders, blank) {
+        const keep = select.value;
+        select.innerHTML = (blank ? `<option value="">${escapeHtml(blank)}</option>` : "")
+          + coders.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        if (coders.includes(keep)) select.value = keep;
+      }
+
+      async function loadAgreement() {
+        const body = document.getElementById("agreeBody");
+        const note = document.getElementById("agreeNote");
+        const schema = document.getElementById("codesScheme").value;
+        const a = document.getElementById("agreeCoderA").value;
+        const b = document.getElementById("agreeCoderB").value;
+        const q = new URLSearchParams();
+        if (schema) q.set("schema", schema);
+        if (a && b && a !== b) { q.append("coder", a); q.append("coder", b); }
+        body.innerHTML = '<p class="codes-note">Loading...</p>';
+        try {
+          const data = await makeApiRequest(`/admin/api/code_agreement?${q.toString()}`);
+          if (!codesState.coders) {
+            codesState.coders = data.coders || [];
+            fillCoderSelect(document.getElementById("agreeCoderA"), codesState.coders, "All coders");
+            fillCoderSelect(document.getElementById("agreeCoderB"), codesState.coders, "All coders");
+            fillCoderSelect(document.getElementById("compareA"), codesState.coders);
+            fillCoderSelect(document.getElementById("compareB"), codesState.coders);
+            if (codesState.coders.length > 1) document.getElementById("compareB").value = codesState.coders[1];
+          }
+          note.textContent = data.n_items_compared
+            ? `${data.n_items_compared} item${data.n_items_compared === 1 ? "" : "s"} saved by two or more of ${(a && b && a !== b) ? `${a} and ${b}` : "the coders"}.`
+            : "No item has been saved by two coders yet, so there is nothing to compare.";
+          const rows = (data.codes || []).filter(c => c.items_coded || c.kappa !== null).map(c => `<tr>
+              <th scope="row">${escapeHtml(codeLabel(c.code, !!schema))}</th>
+              <td>${c.unit === "item" ? "item" : "character"}</td>
+              <td class="num">${fmtStat(c.kappa)}</td><td class="num">${fmtStat(c.alpha)}</td>
+              <td class="num">${fmtStat(c.percent_agreement, true)}</td><td class="num">${fmtStat(c.overlap, true)}</td>
+              <td class="num">${c.items_coded}</td></tr>`).join("");
+          body.innerHTML = rows ? `<table class="admin-table codes-matrix"><caption class="sr-only">Agreement by code</caption>
+            <thead><tr><th scope="col">Code</th><th scope="col">Unit</th><th scope="col" class="num">&kappa;</th>
+            <th scope="col" class="num">&alpha;</th><th scope="col" class="num">Agreement</th>
+            <th scope="col" class="num">Overlap</th><th scope="col" class="num">Items coded</th></tr></thead>
+            <tbody>${rows}</tbody></table>` : (data.n_items_compared ? '<p class="codes-note">No code applied on the shared items yet.</p>' : "");
+        } catch (err) {
+          note.textContent = "";
+          body.innerHTML = `<p class="codes-note">Could not load agreement: ${escapeHtml(err.message || err)}</p>`;
+        }
+      }
+
+      async function loadComparison() {
+        const a = document.getElementById("compareA").value;
+        const b = document.getElementById("compareB").value;
+        const note = document.getElementById("compareNote");
+        const list = document.getElementById("compareItems");
+        document.getElementById("compareDetail").hidden = true;
+        if (!a || !b || a === b) {
+          note.textContent = "Pick two different coders.";
+          list.hidden = true;
+          return;
+        }
+        const schema = document.getElementById("codesScheme").value;
+        const q = new URLSearchParams({ coder_a: a, coder_b: b });
+        if (schema) q.set("schema", schema);
+        try {
+          const data = await makeApiRequest(`/admin/api/code_comparison?${q.toString()}`);
+          const items = data.items || [];
+          note.textContent = items.length
+            ? `${items.length} item${items.length === 1 ? "" : "s"} saved by both. Characters coded by one coder only, most first.`
+            : `${a} and ${b} have not both saved any item.`;
+          list.hidden = !items.length;
+          list.innerHTML = `<table class="admin-table codes-matrix"><caption class="sr-only">Items both coders saved</caption>
+            <thead><tr><th scope="col">Item</th><th scope="col" class="num">${escapeHtml(a)} only</th>
+            <th scope="col" class="num">${escapeHtml(b)} only</th><th scope="col" class="num">Both</th>
+            <th scope="col">Codes that differ</th><th scope="col"></th></tr></thead><tbody>${items.map(it => `<tr>
+              <th scope="row">${escapeHtml(it.instance_id)}</th><td class="num">${it.a_only}</td>
+              <td class="num">${it.b_only}</td><td class="num">${it.both}</td>
+              <td>${it.codes_differing.length ? it.codes_differing.map(c => escapeHtml(codeLabel(c, !!schema))).join(", ") : '<span class="codes-zero">none</span>'}</td>
+              <td><button type="button" class="shadcn-button shadcn-button-outline codes-open" data-item="${escapeHtml(it.instance_id)}">Show</button></td></tr>`).join("")}</tbody></table>`;
+          list.querySelectorAll(".codes-open").forEach(btn =>
+            btn.addEventListener("click", () => loadComparisonItem(a, b, btn.dataset.item)));
+        } catch (err) {
+          note.textContent = `Could not compare: ${err.message || err}`;
+          list.hidden = true;
+        }
+      }
+
+      function markedText(text, ranges) {
+        const frag = document.createDocumentFragment();
+        let pos = 0;
+        ranges.forEach(r => {
+          if (r.start > pos) frag.appendChild(document.createTextNode(text.slice(pos, r.start)));
+          const mark = document.createElement("mark");
+          mark.className = `cmp-${r.state}`;
+          mark.textContent = text.slice(r.start, r.end);
+          frag.appendChild(mark);
+          pos = r.end;
+        });
+        if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+        return frag;
+      }
+
+      async function loadComparisonItem(a, b, item) {
+        const box = document.getElementById("compareDetail");
+        const schema = document.getElementById("codesScheme").value;
+        const q = new URLSearchParams({ coder_a: a, coder_b: b, instance_id: item });
+        if (schema) q.set("schema", schema);
+        box.hidden = false;
+        box.textContent = "Loading...";
+        try {
+          const data = await makeApiRequest(`/admin/api/code_comparison?${q.toString()}`);
+          box.textContent = "";
+          const head = document.createElement("h4");
+          head.textContent = `Item ${item}`;
+          box.appendChild(head);
+          const legend = document.createElement("p");
+          legend.className = "codes-legend";
+          legend.innerHTML = `<mark class="cmp-both">both</mark> <mark class="cmp-a">${escapeHtml(a)} only</mark> <mark class="cmp-b">${escapeHtml(b)} only</mark>`;
+          box.appendChild(legend);
+          (data.fields || []).forEach(field => {
+            if (!field.codes.length) return;
+            field.codes.sort((x, y) => (y.a + y.b) - (x.a + x.b));
+            field.codes.forEach(code => {
+              const block = document.createElement("div");
+              block.className = "codes-compare-block";
+              const title = document.createElement("div");
+              title.className = "codes-compare-title";
+              title.textContent = `${codeLabel(code.code, !!schema)}${field.field ? ` (${field.field})` : ""}: `
+                + `${code.both} both, ${code.a} ${a} only, ${code.b} ${b} only`;
+              const text = document.createElement("p");
+              text.className = "codes-compare-text";
+              text.appendChild(markedText(field.text, code.ranges));
+              block.append(title, text);
+              box.appendChild(block);
+            });
+          });
+          if (data.item_codes && data.item_codes.length) {
+            const t = document.createElement("table");
+            t.className = "admin-table codes-matrix";
+            t.innerHTML = `<caption class="sr-only">Whole-item codes</caption><thead><tr><th scope="col">Whole-item code</th>
+              <th scope="col">${escapeHtml(a)}</th><th scope="col">${escapeHtml(b)}</th></tr></thead><tbody>${data.item_codes.map(c => `<tr>
+              <th scope="row">${escapeHtml(codeLabel(c.code, !!schema))}</th><td>${c.a ? "applied" : "no"}</td><td>${c.b ? "applied" : "no"}</td></tr>`).join("")}</tbody>`;
+            box.appendChild(t);
+          }
+          if (!box.querySelector(".codes-compare-block, table")) {
+            box.appendChild(Object.assign(document.createElement("p"), { className: "codes-note", textContent: "Neither coder coded this item." }));
+          }
+          box.scrollIntoView({ block: "nearest" });
+        } catch (err) {
+          box.textContent = `Could not load the item: ${err.message || err}`;
+        }
+      }
+
+      async function loadCooccurrence() {
+        const body = document.getElementById("coocBody");
+        const note = document.getElementById("coocNote");
+        const schema = document.getElementById("codesScheme").value;
+        const asPct = document.getElementById("codesUnit").value === "pct";
+        const q = new URLSearchParams({ mode: codesState.mode });
+        if (schema) q.set("schema", schema);
+        body.innerHTML = '<p class="codes-note">Loading...</p>';
+        try {
+          const data = await makeApiRequest(`/admin/api/code_cooccurrence?${q.toString()}`);
+          const counts = data.code_counts || {};
+          let codes = (data.codes || []).slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || a.localeCompare(b));
+          const truncated = codes.length > CODES_MAX;
+          if (truncated) codes = codes.slice(0, CODES_MAX);
+          if (!codes.length) {
+            note.textContent = "";
+            body.innerHTML = `<p class="codes-note">${codesState.mode === "overlap"
+              ? "No overlapping spans yet." : "No codes applied yet."}</p>`;
+            return;
+          }
+          const pair = {};
+          let maxPair = 0;
+          (data.pairs || []).forEach(p => {
+            pair[`${p.code_a}\u0000${p.code_b}`] = p.count;
+            pair[`${p.code_b}\u0000${p.code_a}`] = p.count;
+            maxPair = Math.max(maxPair, p.count);
+          });
+          note.textContent = `${data.n_instances} item${data.n_instances === 1 ? "" : "s"} with codes`
+            + (asPct ? ". A cell is the share of the row code's items that also carry the column code." : ".")
+            + (truncated ? ` Showing the ${CODES_MAX} most frequent of ${data.codes.length} codes.` : "")
+            + " The diagonal is each code's own item count.";
+          const head = codes.map(c => `<th scope="col" class="codes-colhead"><span>${escapeHtml(codeLabel(c, !!schema))}</span></th>`).join("");
+          const rows = codes.map(row => {
+            const cells = codes.map(col => {
+              if (row === col) return `<td class="num codes-diag">${counts[row] || 0}</td>`;
+              const n = pair[`${row}\u0000${col}`] || 0;
+              if (!n) return `<td class="num codes-zero">${asPct ? "0%" : "0"}</td>`;
+              const share = counts[row] ? n / counts[row] : 0;
+              const shown = asPct ? `${Math.round(share * 100)}%` : String(n);
+              const title = `${codeLabel(row, !!schema)} and ${codeLabel(col, !!schema)}: ${n} item${n === 1 ? "" : "s"}, ${Math.round(share * 100)}% of ${codeLabel(row, !!schema)}`;
+              return `<td class="num" style="${heat(asPct ? share : n / maxPair)}" title="${escapeHtml(title)}">${shown}</td>`;
+            }).join("");
+            const link = segmentsLink(row);
+            const label = escapeHtml(codeLabel(row, !!schema));
+            return `<tr><th scope="row">${link ? `<a href="${escapeHtml(link)}">${label}</a>` : label}</th>${cells}</tr>`;
+          }).join("");
+          body.innerHTML = `<table class="admin-table codes-matrix"><caption class="sr-only">Code co-occurrence</caption>
+            <thead><tr><td></td>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+        } catch (err) {
+          note.textContent = "";
+          body.innerHTML = `<p class="codes-note">Could not load co-occurrence: ${escapeHtml(err.message || err)}</p>`;
+        }
+      }
+
+      async function loadCrosstab() {
+        const body = document.getElementById("crosstabBody");
+        const note = document.getElementById("crosstabNote");
+        const attr = document.getElementById("crosstabAttr").value.trim();
+        if (!attr) return;
+        const schema = document.getElementById("codesScheme").value;
+        const asPct = document.getElementById("codesUnit").value === "pct";
+        const q = new URLSearchParams({ attribute: attr });
+        if (schema) q.set("schema", schema);
+        body.innerHTML = '<p class="codes-note">Loading...</p>';
+        try {
+          const data = await makeApiRequest(`/admin/api/code_crosstab?${q.toString()}`);
+          const values = data.values || [];
+          const codeTotals = data.code_totals || {};
+          const valueTotals = data.value_totals || {};
+          const codes = (data.codes || []).slice().sort((a, b) => (codeTotals[b] || 0) - (codeTotals[a] || 0) || a.localeCompare(b));
+          if (!values.length) {
+            note.textContent = `No item or case has a value for "${attr}".`;
+            body.innerHTML = "";
+            return;
+          }
+          const cell = {};
+          let max = 0;
+          (data.cells || []).forEach(c => { cell[`${c.code}\u0000${c.value}`] = c.count; max = Math.max(max, c.count); });
+          note.textContent = `${data.n_instances} item${data.n_instances === 1 ? "" : "s"} have a value for "${attr}"`
+            + (asPct ? ". A cell is the share of that column's items that carry the code." : ".");
+          const head = values.map(v => `<th scope="col" class="num">${escapeHtml(v)}<br><small>${valueTotals[v] || 0} items</small></th>`).join("");
+          const rows = codes.map(code => {
+            const cells = values.map(v => {
+              const n = cell[`${code}\u0000${v}`] || 0;
+              const share = valueTotals[v] ? n / valueTotals[v] : 0;
+              const shown = asPct ? `${Math.round(share * 100)}%` : String(n);
+              const link = n ? segmentsLink(code, { attribute: attr, value: v }) : null;
+              const inner = link ? `<a href="${escapeHtml(link)}">${shown}</a>` : shown;
+              return `<td class="num${n ? "" : " codes-zero"}" style="${n ? heat(asPct ? share : n / max) : ""}">${inner}</td>`;
+            }).join("");
+            return `<tr><th scope="row">${escapeHtml(codeLabel(code, !!schema))}</th>${cells}<td class="num codes-diag">${codeTotals[code] || 0}</td></tr>`;
+          }).join("");
+          body.innerHTML = codes.length ? `<table class="admin-table codes-matrix"><caption class="sr-only">Codes by ${escapeHtml(attr)}</caption>
+            <thead><tr><td></td>${head}<th scope="col" class="num">All</th></tr></thead><tbody>${rows}</tbody></table>`
+            : '<p class="codes-note">No codes on those items yet.</p>';
+        } catch (err) {
+          note.textContent = "";
+          body.innerHTML = `<p class="codes-note">Could not load the crosstab: ${escapeHtml(err.message || err)}</p>`;
+        }
       }
 
       async function loadThroughput() {

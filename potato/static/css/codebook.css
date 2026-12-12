@@ -685,6 +685,7 @@
     text-decoration: none;
 }
 .cb-fullpage-link:hover { text-decoration: underline; }
+.cb-fullpage-links { display: flex; flex-wrap: wrap; gap: 0 var(--cb-space-4); }
 
 .cb-node-row { display: flex; align-items: center; gap: var(--cb-space-2); }
 .cb-node-row .cb-name { flex: 1; min-width: 0; }

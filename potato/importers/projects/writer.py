@@ -260,26 +260,33 @@ def _write_annotators(result: ProjectImportResult, output: Path,
                         encoding="utf-8")
         written.append(str(path))
 
-    # The roster. The server refuses to register a name that already owns
-    # annotations but is not a known account (it would hand a stranger
-    # someone's work), so the imported people have to be accounts already.
-    # This is the default user_config_path for output_annotation_dir
-    # "annotation_output/".
     if by_user:
-        roster = output / "annotation_output" / "user_config.json"
-        known = set()
-        if roster.exists():
-            for line in roster.read_text(encoding="utf-8").splitlines():
-                try:
-                    known.add(json.loads(line).get("username"))
-                except (ValueError, AttributeError):
-                    continue
-        with roster.open("a", encoding="utf-8") as handle:
-            for user in sorted(by_user):
-                if user not in known:
-                    handle.write(json.dumps({"username": user}) + "\n")
-        written.append(str(roster))
+        written.append(append_roster(output, sorted(by_user)))
     return written
+
+
+def append_roster(output: Path, users: List[str]) -> str:
+    """Add ``users`` to the project's account roster; returns its path.
+
+    The server refuses to register a name that already owns annotations but
+    is not a known account (it would hand a stranger someone's work), so
+    imported people have to be accounts already. This is the default
+    user_config_path for output_annotation_dir "annotation_output/".
+    """
+    roster = output / "annotation_output" / "user_config.json"
+    roster.parent.mkdir(parents=True, exist_ok=True)
+    known = set()
+    if roster.exists():
+        for line in roster.read_text(encoding="utf-8").splitlines():
+            try:
+                known.add(json.loads(line).get("username"))
+            except (ValueError, AttributeError):
+                continue
+    with roster.open("a", encoding="utf-8") as handle:
+        for user in users:
+            if user not in known:
+                handle.write(json.dumps({"username": user}) + "\n")
+    return str(roster)
 
 
 def _write_readme(path: Path, result: ProjectImportResult, source: str,

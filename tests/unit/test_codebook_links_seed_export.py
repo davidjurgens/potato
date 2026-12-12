@@ -228,7 +228,8 @@ class TestExportsReadTheCodebook:
         kids = [k.get("name") for k in parent if k.tag.endswith("}Code")]
         assert kids == ["C"]
         child = next(c for c in codes if c.get("name") == "C")
-        assert child.get("color") == "#0f0"
+        # Written as #RRGGBB; the exporter expands short hex.
+        assert child.get("color") == "#00FF00"
         desc = [d.text for d in child if d.tag.endswith("}Description")]
         assert desc == ["child code"]
 

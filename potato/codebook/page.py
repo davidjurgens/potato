@@ -32,3 +32,22 @@ def codebook_document_page():
         "codebook_document.html",
         project=config.get("annotation_task_name") or "default",
     )
+
+
+@codebook_page_bp.route("/codebook/segments")
+def codebook_segments_page():
+    """Every passage coded with a code, across items: the coded-segments
+    view. A shell over ``/api/codebook/segments``, which applies the
+    access rules (annotators see their own work)."""
+    from potato.server_utils.config_module import config
+    from potato.codebook.api import codebook_enabled, _admin_or_adjudicator
+    if not codebook_enabled(config):
+        return ("Codebook is not enabled in this deployment.", 404)
+    if not session.get("username") and not _admin_or_adjudicator():
+        return redirect(request.script_root + "/")
+    return render_template(
+        "codebook_segments.html",
+        project=config.get("annotation_task_name") or "default",
+        signed_in=bool(session.get("username")),
+        prefix=request.script_root,
+    )

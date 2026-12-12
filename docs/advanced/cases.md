@@ -37,12 +37,14 @@ When disabled the `/api/cases` endpoints return `503`.
 
 ## Crosstab integration
 
-The admin **code crosstab** (`/admin/api/code_crosstab`) uses the
-requested attribute from the instance data, and **falls back to the
-case-level attribute** when the instance has no such field. This lets
+The admin dashboard's **Codes** tab, and the crosstab endpoint behind it
+(`/admin/api/code_crosstab`), use the requested attribute from the instance
+data, and **fall back to the case-level attribute** when the instance has no
+such field. This lets
 you tabulate codes by participant-level variables (e.g. study
 `condition`) even though that variable is recorded once per participant,
-not on every excerpt.
+not on every excerpt. The [coded segments](qda.md#coded-segments) page reads
+attributes the same way, and can also filter by case.
 
 ## API
 

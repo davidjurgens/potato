@@ -103,8 +103,14 @@
         var box = el("cb-tree");
         if (box) {
             var tree = (data && data.tree) || [];
-            var link = '<a class="cb-fullpage-link" href="/codebook">'
-                + '&#128214; Open full codebook</a>';
+            // Through potatoUrl: a link built here is not rewritten by the
+            // URL-prefix shim, so a bare "/codebook" 404'd behind a prefix.
+            var url = window.potatoUrl || function (p) { return p; };
+            var link = '<div class="cb-fullpage-links">'
+                + '<a class="cb-fullpage-link" href="' + url("/codebook") + '">'
+                + '&#128214; Open full codebook</a>'
+                + '<a class="cb-fullpage-link" href="' + url("/codebook/segments") + '">'
+                + 'Coded segments</a></div>';
             box.innerHTML = link + (tree.length
                 ? '<ul class="cb-root">' + renderTree(tree) + "</ul>"
                 : '<div class="cb-empty">No codes yet.</div>');

@@ -6,6 +6,38 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Coded segments.** `/codebook/segments` lists every passage coded with a
+  code, across items, with the text around it. It filters by case, by an item
+  or case attribute, and (for admins and adjudicators) by coder, and **Open
+  item** jumps to the item in your queue. Annotators see only their own
+  segments. The tray and the codebook page link to it, and
+  `GET /api/codebook/segments` serves the same data.
+- **Codes tab on the admin dashboard.** A code co-occurrence table and a
+  codes-by-attribute crosstab, as counts or percentages, with links to the
+  coded segments behind a cell. Co-occurrence has a new *overlapping spans*
+  mode (`/admin/api/code_cooccurrence?mode=overlap`) that pairs span codes
+  only where one coder's spans of the two overlap. The co-occurrence endpoint
+  now returns `code_counts`, and the crosstab returns `value_totals` and
+  `code_totals`.
+- **Intercoder agreement per code.** The Codes tab scores each code over
+  the items two or more coders saved: Cohen's kappa averaged over coder pairs,
+  Krippendorff's alpha, percent agreement and overlap, with characters as
+  the units for span codes and items for whole-item codes. **Compare two
+  coders** lists the items two coders differ on most and marks the text
+  where both, only one, or only the other applied each code. Served by
+  `/admin/api/code_agreement` and `/admin/api/code_comparison`.
+- **QDPX import and export carry more.** Import turns on QDA Mode and the
+  codebook for the imported schemes, writes notes on sources, selections
+  and codings as shared memos, and brings cases and variables across as
+  item fields that become cases at server start. `--keep-annotators` now
+  works for `.qdpx` and writes each coder's codings as their own saved work.
+  Export writes memos as notes (private ones only with
+  `include_private_memos=true`) and cases with their attributes as
+  variables.
+- The Questions tab lists the multiselect label pairs chosen together most
+  often. The data was computed already and the admin guide described it, but
+  the page never showed it.
+
 - **"Nothing to mark here" for required marking questions.** Some items have
   nothing to mark, and a required image, audio, video, spectrogram, span, link
   or similar question needs at least one mark. A required scheme of these
@@ -20,6 +52,23 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- A codebook seeded from labels with `parent:` put every code at the top
+  level, so a code tree imported from QDPX went flat once `codebook: true`
+  was on. Seeding (server start and `potato codebook`) now nests each code
+  under its parent, in whatever order the labels are listed.
+- The QDPX export wrote every span against the item's main text, including
+  spans drawn on another field, so their offsets pointed at the wrong words.
+  Each field with spans now gets its own `TextSource`.
+- The QDPX export copied code colours as they were written in the config.
+  REFI-QDA accepts only hex (`#RGB` or `#RRGGBB`), so a CSS name, `rgb()` or
+  `(r, g, b)` made an invalid file. Colours are now written as `#RRGGBB`, and
+  an unreadable colour is dropped with a warning.
+- **Go** in the codebook review worklist opened the wrong item whenever the
+  annotator's queue order differed from the project's item order. It, and
+  the jump on a memo issue assigned to you, are no longer offered once you
+  have finished your queue, where they led to the completion page.
+- The API reference showed the login form with `username`/`password` fields.
+  `/auth` reads `email` and `pass`.
 - Project snapshots left out span links, coreference chains and events.
   `annotations.jsonl`, the content hash and `snapshot diff` now include them,
   and the snapshot format is 2. `snapshot diff` between a format 1 and a

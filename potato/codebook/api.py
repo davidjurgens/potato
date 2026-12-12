@@ -181,15 +181,13 @@ def _codebook_scheme_names() -> list:
             if isinstance(s, dict) and s.get("codebook") and s.get("name")]
 
 
-def _instance_index_map() -> dict:
-    """instance_id -> 0-based position, so the review worklist can jump
-    via the existing index-based navigateToInstance()."""
-    try:
-        from potato.item_state_management import get_item_state_manager
-        ids = get_item_state_manager().get_instance_ids()
-        return {str(iid): i for i, iid in enumerate(ids)}
-    except Exception:
-        return {}
+def _instance_index_map(username: str) -> dict:
+    """instance_id -> position in this user's queue, for the review
+    worklist's jump via navigateToInstance(). It used to be the item's
+    position in the project, but go_to indexes the user's own ordering,
+    so "Go" opened the wrong item whenever the two differed."""
+    from potato.server_utils.queue_positions import user_queue_positions
+    return user_queue_positions(username, _config())
 
 
 def _with_glosses(tree: list, glosses: dict) -> list:
@@ -293,7 +291,7 @@ def stale(ctx):
         content_stale_instances(
             ctx["task_dir"], ctx["project"], ctx["username"]),
         key=lambda it: it["instance_id"])
-    idx = _instance_index_map()
+    idx = _instance_index_map(ctx["username"])
     for it in items:
         it["index"] = idx.get(str(it["instance_id"]))
     return jsonify({"stale": items, "count": len(items)})
@@ -337,6 +335,96 @@ def _admin_or_adjudicator() -> bool:
         except Exception:
             pass
     return False
+
+
+def _all_usernames() -> list:
+    try:
+        from potato.flask_server import get_users
+        return list(get_users())
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _int_arg(name: str, default: int, lo: int, hi: int) -> int:
+    try:
+        value = int(request.args.get(name, default))
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, value))
+
+
+@codebook_bp.route("/segments", methods=["GET"])
+def segments():
+    """Coded segments for one code (or all codes) across items.
+
+    Query: ``code`` (``schema::name`` or a bare name), ``schema``,
+    ``coder`` (repeatable), ``case``, ``attribute`` + ``value``,
+    ``limit`` (max 500), ``offset``, ``facets=1`` for the case list and the
+    attribute keys the filters offer.
+
+    An annotator sees only their own segments. An admin or adjudicator
+    sees everyone's and can narrow by coder.
+    """
+    from potato.codebook.segments import coded_segments
+    from potato.server_utils.queue_positions import user_queue_positions
+    cfg = _config()
+    if not codebook_enabled(cfg):
+        return jsonify({"error": "Codebook is not enabled in this deployment."}), 503
+    username = session.get("username")
+    privileged = _admin_or_adjudicator()
+    if not privileged and not username:
+        return jsonify({"error": "Not authenticated"}), 401
+    usernames = _all_usernames() if privileged else [username]
+
+    result = coded_segments(
+        cfg,
+        usernames=usernames,
+        code=request.args.get("code") or None,
+        schema=request.args.get("schema") or None,
+        coders=request.args.getlist("coder") or None,
+        case_id=request.args.get("case") or None,
+        attribute=request.args.get("attribute") or None,
+        attribute_value=request.args.get("value"),
+        limit=_int_arg("limit", 100, 1, 500),
+        offset=_int_arg("offset", 0, 0, 10**9),
+        positions=user_queue_positions(username, cfg) if username else None,
+    )
+    result["scope"] = "all" if privileged else "own"
+    if request.args.get("facets"):
+        result["facets"] = _segment_facets(cfg)
+    return jsonify(result)
+
+
+def _segment_facets(cfg: dict) -> dict:
+    """Cases and case-attribute keys, for the filter pickers."""
+    task_dir = cfg.get("task_dir", ".")
+    project = cfg.get("annotation_task_name") or "default"
+    try:
+        from potato.cases import service as cases
+        rows = cases.list_cases(task_dir, project)
+    except Exception:  # noqa: BLE001 - no cases: empty pickers
+        rows = []
+    keys = set()
+    for row in rows:
+        try:
+            keys.update(cases.attributes(task_dir, row["id"]).keys())
+        except Exception:  # noqa: BLE001
+            pass
+    from potato.codebook.segments import segment_schemes
+    span, item = segment_schemes(cfg)
+    colors = {}
+    try:
+        for code in Codebook.load(task_dir, project)._codes:
+            if code.get("color"):
+                colors[code["name"]] = code["color"]
+    except Exception:  # noqa: BLE001
+        pass
+    return {
+        "cases": [{"id": r["id"], "name": r["name"]} for r in rows],
+        "attributes": sorted(keys),
+        "schemes": sorted(span | item),
+        "colors": colors,
+    }
 
 
 @codebook_bp.route("/admin/stale", methods=["GET"])

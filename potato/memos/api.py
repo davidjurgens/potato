@@ -266,15 +266,8 @@ def get_issues(task_dir, project, username, priv):
 
 
 def _positions(username):
-    if _config().get("jumping_to_id_disabled"):
-        return {}
-    try:
-        from potato.user_state_management import get_user_state_manager
-        state = get_user_state_manager().get_user_state(username)
-        ordering = list(getattr(state, "instance_id_ordering", None) or [])
-    except Exception:  # noqa: BLE001 - no queue: no jump links
-        return {}
-    return {iid: index for index, iid in enumerate(ordering)}
+    from potato.server_utils.queue_positions import user_queue_positions
+    return user_queue_positions(username, _config())
 
 
 @memos_bp.route("/<memo_id>/reply", methods=["POST"])

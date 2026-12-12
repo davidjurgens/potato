@@ -14,10 +14,9 @@ http://localhost:8000
 ### Authentication
 Most endpoints require an active session. Sessions are established via the login endpoints and maintained via cookies.
 
-For programmatic access, you can:
-1. Use session cookies from a browser
-2. Use the debug mode with automatic user creation
-3. Implement the login flow programmatically
+A script signs in by posting the login form and keeping the session cookie
+(see [Login](#login)). Admin endpoints (`/admin/api/*`) also accept the admin
+API key in an `X-API-Key` header.
 
 ### Response Format
 All API endpoints return JSON responses. Error responses include an `error` field with a description.
@@ -34,10 +33,26 @@ Content-Type: application/x-www-form-urlencoded
 
 **Request Body:**
 ```
-username=your_username&password=your_password
+email=your_username&pass=your_password
 ```
 
-**Response:** Redirects to annotation page on success, or returns error.
+The fields are `email` and `pass`, whatever the login page labels them. The
+`email` field holds the username, which need not be an email address. When the
+project sets `require_password: false`, `pass` can be left out. The account
+must exist: create one first with `POST /register` and the same two fields.
+
+**Response:** Redirects to the annotation page on success. A failed login
+re-renders the login page with an error, so check the session afterwards:
+`GET /api/current_instance` returns `401` without one.
+
+```python
+import requests
+
+session = requests.Session()
+session.post("http://localhost:8000/auth",
+             data={"email": "alice", "pass": "secret"})
+assert session.get("http://localhost:8000/api/current_instance").status_code == 200
+```
 
 ### Check Session
 ```http
@@ -843,6 +858,74 @@ GET /api/ai_assistant?instance_id={instance_id}&schema={schema_name}
   ]
 }
 ```
+
+### Code co-occurrence
+```http
+GET /admin/api/code_cooccurrence?mode=item&schema=codes&min_count=1
+```
+
+Pairs of codes that appear together. `mode=item` (the default) counts the
+items on which both codes were applied, by any coders. `mode=overlap` counts
+only span codes, on items where one coder's spans of the two codes overlap on
+the same field. Each item counts once per pair in both modes. `schema`
+restricts to one scheme; `min_count` drops rarer pairs.
+
+**Response:** `codes`, `pairs` (`code_a`, `code_b`, `count`), `code_counts`
+(items carrying each code), `n_instances`, `mode`. Codes are written
+`scheme::name`.
+
+### Codes by attribute (crosstab)
+```http
+GET /admin/api/code_crosstab?attribute=condition&schema=codes
+```
+
+For each code and each value of an item field (or, when the item lacks it,
+the item's case attribute), the number of items carrying the code.
+
+**Response:** `codes`, `values`, `cells` (`code`, `value`, `count`),
+`value_totals` (items per value), `code_totals` (items per code),
+`n_instances`.
+
+The admin dashboard's **Codes** tab draws both as tables.
+
+### Agreement by code
+```http
+GET /admin/api/code_agreement?schema=codes&coder=alice&coder=bob
+```
+
+Intercoder agreement per code, over the items two or more coders saved.
+Without `coder`, every coder takes part; two `coder` values give that pair.
+`kappa` is Cohen's kappa per coder pair averaged over the pairs; `alpha` is
+Krippendorff's alpha over all coders. Every coder who saved an item takes
+part on it, for whole-item codes as for span codes.
+
+**Response:** `codes`, each with `code`, `kind` (`span` or `item`), `unit`
+(`character` or `item`), `kappa`, `alpha`, `percent_agreement`, `overlap`
+(each `null` when undefined), `items_coded` and `coders`; plus `coders` and
+`n_items_compared`.
+
+### Coding comparison
+```http
+GET /admin/api/code_comparison?coder_a=alice&coder_b=bob
+GET /admin/api/code_comparison?coder_a=alice&coder_b=bob&instance_id=t1
+```
+
+Without `instance_id`: `items`, the items both coders saved, each with
+`a_only`, `b_only` and `both` (characters) and `codes_differing`, most
+different first. With it: `fields`, each with `text` and per-code `ranges`
+(`start`, `end`, `state` of `both`, `a` or `b`), and `item_codes` (whole-item
+codes with whether each coder applied them). `400` for a missing or repeated
+coder, `404` for an unknown coder or an item they did not both save.
+
+### Coded segments
+```http
+GET /api/codebook/segments?code=codes::cost%20concerns&limit=100
+```
+
+Every passage coded with a code, across items, with its surrounding text.
+Needs a signed-in session or the admin key. A signed-in annotator gets only
+their own segments; an admin or adjudicator gets everyone's. See
+[QDA Mode](../advanced/qda.md#coded-segments) for the parameters and fields.
 
 ---
 

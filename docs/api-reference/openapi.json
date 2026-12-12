@@ -806,6 +806,52 @@
         ]
       }
     },
+    "/admin/api/code_agreement": {
+      "get": {
+        "operationId": "get_admin_api_code_agreement",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Intercoder agreement per code.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/admin/api/code_comparison": {
+      "get": {
+        "operationId": "get_admin_api_code_comparison",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Where two coders differ, by code.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_access"
+        ]
+      }
+    },
     "/admin/api/code_cooccurrence": {
       "get": {
         "operationId": "get_admin_api_code_cooccurrence",
@@ -5728,6 +5774,30 @@
         ]
       }
     },
+    "/api/codebook/segments": {
+      "get": {
+        "operationId": "get_codebook_segments",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Coded segments for one code (or all codes) across items.",
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username",
+          "inline:admin_access"
+        ]
+      }
+    },
     "/api/codebook/similar": {
       "get": {
         "operationId": "get_codebook_similar",
@@ -9565,6 +9635,26 @@
             "description": "Authentication required"
           }
         },
+        "tags": [
+          "codebook_page"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/codebook/segments": {
+      "get": {
+        "operationId": "get_codebook_page_codebook_segments_page",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Every passage coded with a code, across items: the coded-segments",
         "tags": [
           "codebook_page"
         ],
