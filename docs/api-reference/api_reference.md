@@ -917,6 +917,29 @@ different first. With it: `fields`, each with `text` and per-code `ranges`
 codes with whether each coder applied them). `400` for a missing or repeated
 coder, `404` for an unknown coder or an item they did not both save.
 
+### Auto-coding and word queries
+```http
+GET  /api/codebook/autocode/preview?kind=search&q=commut&code=codes::access%20barriers
+POST /api/codebook/autocode            {"kind": "speaker", "q": "Pat", "code": "themes::cost", "instance_ids": ["t1"]}
+GET  /api/codebook/autocode/runs
+POST /api/codebook/autocode/<run_id>/undo
+GET  /api/codebook/speakers
+GET  /api/codebook/words?code=codes::cost&stopwords=0
+GET  /api/codebook/kwic?q=commute
+```
+
+Auto-coding needs QDA Mode and a signed-in coder (`403` without QDA Mode,
+`401` without a session); `code` must name a code of a codebook-backed span
+or multiselect scheme. Preview returns `matches` (`instance_id`, `start`,
+`end`, `text`, `before`, `after`, `already`, `in_queue`), `total`, `items`,
+`new`, and `out_of_reach` (the matching items outside your queue; always 0
+unless you are an admin or adjudicator, since an annotator may not learn
+what other items contain). Apply returns `run_id`, `coded`, `items`,
+`already_coded`, `claimed` and `refused`; more than 2,000 matches is `413`.
+Undo returns `removed`; an unknown run, or another coder's, is `404`, and a
+run already undone is `409`. See
+[QDA Mode](../advanced/qda.md#code-all-matches).
+
 ### Coded segments
 ```http
 GET /api/codebook/segments?code=codes::cost%20concerns&limit=100

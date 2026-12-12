@@ -419,12 +419,179 @@ def _segment_facets(cfg: dict) -> dict:
                 colors[code["name"]] = code["color"]
     except Exception:  # noqa: BLE001
         pass
+    from potato.codebook import autocode
+    from potato.search.service import search_settings
     return {
         "cases": [{"id": r["id"], "name": r["name"]} for r in rows],
         "attributes": sorted(keys),
         "schemes": sorted(span | item),
         "colors": colors,
+        # Whether this caller may auto-code, and whether matches outside
+        # their queue can be claimed into it.
+        "autocode": autocode.enabled(cfg) and bool(session.get("username")),
+        # Every code auto-coding can apply: codebook-backed span and
+        # multiselect schemes.
+        "codes": [{"code": f"{sc.get('name')}::{l.get('name') if isinstance(l, dict) else l}",
+                   "unit": "span" if sc.get("annotation_type") == "span" else "item"}
+                  for sc in (cfg.get("annotation_schemes") or [])
+                  if isinstance(sc, dict) and sc.get("codebook")
+                  and sc.get("annotation_type") in ("span", "multiselect")
+                  for l in (sc.get("labels") or [])],
+        "claim": bool(search_settings(cfg).get("annotator_claim")),
     }
+
+
+def _reader():
+    """(config, username, privileged, None) for a corpus read, or an error
+    response as the last element."""
+    cfg = _config()
+    if not codebook_enabled(cfg):
+        return cfg, None, False, (jsonify(
+            {"error": "Codebook is not enabled in this deployment."}), 503)
+    username = session.get("username")
+    privileged = _admin_or_adjudicator()
+    if not privileged and not username:
+        return cfg, None, False, (jsonify({"error": "Not authenticated"}), 401)
+    return cfg, username, privileged, None
+
+
+@codebook_bp.route("/kwic", methods=["GET"])
+def kwic():
+    """Keyword in context: every occurrence of ``q`` in the items the
+    caller may read, with the words around it."""
+    from potato.codebook.corpus import keyword_in_context, readable_items
+    cfg, username, privileged, err = _reader()
+    if err:
+        return err
+    q = (request.args.get("q") or "").strip()
+    if not q:
+        return jsonify({"error": "Query parameter 'q' is required"}), 400
+    items = readable_items(cfg, username, privileged)
+    result = keyword_in_context(cfg, q, items, limit=_int_arg("limit", 200, 1, 1000))
+    from potato.server_utils.queue_positions import user_queue_positions
+    positions = user_queue_positions(username, cfg) if username else {}
+    for line in result["lines"]:
+        if line["instance_id"] in positions:
+            line["position"] = positions[line["instance_id"]]
+    return jsonify(result)
+
+
+@codebook_bp.route("/words", methods=["GET"])
+def words():
+    """Word frequency over the items the caller may read, or, with
+    ``code``, over the passages coded with it (the caller's own, or
+    everyone's for an admin)."""
+    from potato.codebook.corpus import readable_items, word_frequency
+    cfg, username, privileged, err = _reader()
+    if err:
+        return err
+    items = readable_items(cfg, username, privileged)
+    code = request.args.get("code") or None
+    spans = None
+    if code:
+        from potato.codebook.segments import _all_rows, _split_code
+        schema, name = _split_code(code)
+        who = _all_usernames() if privileged else [username]
+        spans = {}
+        allowed = set(items)
+        for row in _all_rows(cfg, who):
+            if row["kind"] != "span" or row["name"] != name or row["field"]:
+                continue
+            if schema and row["schema"] != schema:
+                continue
+            if row["instance_id"] in allowed:
+                spans.setdefault(row["instance_id"], []).append((row["start"], row["end"]))
+        items = list(spans)
+    result = word_frequency(
+        cfg, items, stopwords=request.args.get("stopwords", "1") not in ("0", "false"),
+        min_length=_int_arg("min_length", 2, 1, 20), limit=_int_arg("limit", 100, 1, 500),
+        spans=spans)
+    result["code"] = code
+    result["items"] = len(items)
+    return jsonify(result)
+
+
+@codebook_bp.route("/speakers", methods=["GET"])
+def list_speakers():
+    """Speaker names found in transcript-shaped text (``Name: words``
+    lines), with turn counts, for the auto-code by speaker picker."""
+    from potato.codebook.corpus import readable_items, speakers
+    from potato.codebook.segments import _ItemText
+    cfg, username, privileged, err = _reader()
+    if err:
+        return err
+    texts = _ItemText(cfg)
+    items = readable_items(cfg, username, privileged)[:5000]
+    return jsonify({"speakers": [{"name": n, "turns": c} for n, c in
+                                 speakers(texts.anchor(i, None) or "" for i in items)]})
+
+
+def _autocode_ctx():
+    """(config, username, None) for auto-coding, or an error response."""
+    from potato.codebook import autocode
+    cfg = _config()
+    if not codebook_enabled(cfg) or not autocode.enabled(cfg):
+        return cfg, None, (jsonify({
+            "error": "Auto-coding is part of QDA Mode.",
+            "hint": "Set qda_mode.enabled: true."}), 403)
+    username = session.get("username")
+    if not username:
+        return cfg, None, (jsonify({"error": "Not authenticated"}), 401)
+    return cfg, username, None
+
+
+def _autocode_call(fn):
+    from potato.codebook.autocode import AutocodeError
+    try:
+        return jsonify(fn())
+    except AutocodeError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+
+
+@codebook_bp.route("/autocode/preview", methods=["GET"])
+def autocode_preview():
+    from potato.codebook import autocode
+    cfg, username, err = _autocode_ctx()
+    if err:
+        return err
+    return _autocode_call(lambda: autocode.preview(
+        cfg, username=username, kind=request.args.get("kind") or "search",
+        query=request.args.get("q") or "", code=request.args.get("code") or "",
+        limit=_int_arg("limit", 500, 1, 2000), privileged=_admin_or_adjudicator()))
+
+
+@codebook_bp.route("/autocode", methods=["POST"])
+def autocode_apply():
+    from potato.codebook import autocode
+    cfg, username, err = _autocode_ctx()
+    if err:
+        return err
+    data = request.get_json(silent=True) or {}
+    ids = data.get("instance_ids")
+    if ids is not None and not isinstance(ids, list):
+        return jsonify({"error": "instance_ids must be a list"}), 400
+    return _autocode_call(lambda: autocode.apply(
+        cfg, username=username, kind=data.get("kind") or "search",
+        query=str(data.get("q") or ""), code=str(data.get("code") or ""),
+        instance_ids=ids))
+
+
+@codebook_bp.route("/autocode/runs", methods=["GET"])
+def autocode_runs():
+    from potato.codebook import autocode
+    cfg, username, err = _autocode_ctx()
+    if err:
+        return err
+    return jsonify({"runs": autocode.list_runs(cfg, username)})
+
+
+@codebook_bp.route("/autocode/<run_id>/undo", methods=["POST"])
+def autocode_undo(run_id):
+    from potato.codebook import autocode
+    cfg, username, err = _autocode_ctx()
+    if err:
+        return err
+    return _autocode_call(lambda: autocode.undo(cfg, username=username, run_id=run_id))
 
 
 @codebook_bp.route("/admin/stale", methods=["GET"])

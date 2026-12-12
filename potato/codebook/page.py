@@ -51,3 +51,21 @@ def codebook_segments_page():
         signed_in=bool(session.get("username")),
         prefix=request.script_root,
     )
+
+
+@codebook_page_bp.route("/codebook/words")
+def codebook_words_page():
+    """Word frequency and keyword in context over the items the viewer may
+    read. A shell over /api/codebook/words and /api/codebook/kwic."""
+    from potato.server_utils.config_module import config
+    from potato.codebook.api import codebook_enabled, _admin_or_adjudicator
+    if not codebook_enabled(config):
+        return ("Codebook is not enabled in this deployment.", 404)
+    if not session.get("username") and not _admin_or_adjudicator():
+        return redirect(request.script_root + "/")
+    return render_template(
+        "codebook_words.html",
+        project=config.get("annotation_task_name") or "default",
+        signed_in=bool(session.get("username")),
+        prefix=request.script_root,
+    )

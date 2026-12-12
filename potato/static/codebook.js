@@ -110,7 +110,9 @@
                 + '<a class="cb-fullpage-link" href="' + url("/codebook") + '">'
                 + '&#128214; Open full codebook</a>'
                 + '<a class="cb-fullpage-link" href="' + url("/codebook/segments") + '">'
-                + 'Coded segments</a></div>';
+                + 'Coded segments</a>'
+                + '<a class="cb-fullpage-link" href="' + url("/codebook/words") + '">'
+                + 'Words</a></div>';
             box.innerHTML = link + (tree.length
                 ? '<ul class="cb-root">' + renderTree(tree) + "</ul>"
                 : '<div class="cb-empty">No codes yet.</div>');

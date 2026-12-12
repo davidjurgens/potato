@@ -34,9 +34,9 @@ afterEach(() => { delete window.potatoUrl; });
 
 test('links carry the prefix when one is configured', async () => {
     window.potatoUrl = p => '/study' + p;
-    expect(await loadTray()).toEqual(['/study/codebook', '/study/codebook/segments']);
+    expect(await loadTray()).toEqual(['/study/codebook', '/study/codebook/segments', '/study/codebook/words']);
 });
 
 test('links are unchanged without a prefix helper', async () => {
-    expect(await loadTray()).toEqual(['/codebook', '/codebook/segments']);
+    expect(await loadTray()).toEqual(['/codebook', '/codebook/segments', '/codebook/words']);
 });

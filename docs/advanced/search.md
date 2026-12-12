@@ -44,7 +44,9 @@ search:
   does not open the item: you reach it by paging forward with Next.
   Claiming an item already in your queue changes nothing
   (`already_assigned: true`). A claim that would take your queue past
-  `max_annotations_per_user` is refused with `409`.
+  `max_annotations_per_user`, or give the item more annotators than
+  `max_annotations_per_item` (or the item's own override) allows, is
+  refused with `409`.
 
 Each result carries a `snippet` with the matched term wrapped for
 highlighting and the `instance_id`.

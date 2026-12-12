@@ -6,6 +6,15 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Code all matches.** In QDA Mode, the coded-segments page applies a code
+  to every match of a phrase, or to every turn of one speaker in
+  `Name: words` transcripts, as one run: preview the matches in context,
+  untick items, apply, and undo the run later. Span codes become spans; a
+  whole-item multiselect code is added to the item's answer.
+- **Words page.** `/codebook/words` lists the most frequent words in the
+  text, or in the passages coded with one code, and shows any word or phrase
+  in context (keyword in context) with a link to each item.
+
 - **Coded segments.** `/codebook/segments` lists every passage coded with a
   code, across items, with the text around it. It filters by case, by an item
   or case attribute, and (for admins and adjudicators) by coder, and **Open
@@ -52,6 +61,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Claim** ignored `max_annotations_per_item`, so an annotator could claim
+  an item that already had all the annotators the project allows.
 - A codebook seeded from labels with `parent:` put every code at the top
   level, so a code tree imported from QDPX went flat once `codebook: true`
   was on. Seeding (server start and `potato codebook`) now nests each code

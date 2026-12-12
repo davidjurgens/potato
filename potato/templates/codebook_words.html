@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Words</title>
+  {% include '_theme_head.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=16">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_document.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_segments.css') }}?v=4">
+</head>
+<body class="cbd-body">
+  <header class="cbd-topbar">
+    {% if signed_in %}<a class="cbd-back" href="{{ prefix }}/">&larr; Annotation</a>{% endif %}
+    <div class="cbd-title-wrap">
+      <h1 class="cbd-title">Words</h1>
+      <span class="cbd-project">{{ project }}</span>
+    </div>
+    <div class="cbd-actions">
+      <a class="cbd-btn cbd-btn-ghost" href="{{ prefix }}/codebook/segments">Coded segments</a>
+      <a class="cbd-btn cbd-btn-ghost" href="{{ prefix }}/codebook">Codebook</a>
+    </div>
+  </header>
+
+  <div class="cbs-shell cbw-shell">
+    <section class="cbw-freq" aria-labelledby="cbw-freq-h">
+      <h2 class="cbs-auto-h" id="cbw-freq-h">Most frequent words</h2>
+      <form class="cbs-filters" id="cbw-form">
+        <label class="cbs-field">
+          <span>In</span>
+          <select id="cbw-code" class="cbs-input"><option value="">All text</option></select>
+        </label>
+        <label class="cbs-field cbw-check">
+          <input type="checkbox" id="cbw-stop" checked> <span>Leave out common words</span>
+        </label>
+      </form>
+      <p class="cbs-summary" id="cbw-summary" aria-live="polite">Loading…</p>
+      <div class="cbw-table-wrap">
+        <table class="cbw-table" id="cbw-table">
+          <caption class="cbd-sr-only">Word frequency</caption>
+          <thead><tr><th scope="col">Word</th><th scope="col" class="cbw-num">Count</th><th scope="col" class="cbw-num">Items</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <main class="cbs-main" aria-labelledby="cbw-kwic-h">
+      <h2 class="cbs-auto-h" id="cbw-kwic-h">Keyword in context</h2>
+      <form class="cbs-filters" id="cbw-kwic-form">
+        <label class="cbs-field">
+          <span>Word or phrase</span>
+          <input id="cbw-q" class="cbs-input" autocomplete="off" placeholder="e.g. commute">
+        </label>
+        <button type="submit" class="cbd-btn cbd-btn-primary">Show</button>
+      </form>
+      <p class="cbs-summary" id="cbw-kwic-summary" aria-live="polite">Pick a word, or type one.</p>
+      <ol class="cbw-lines" id="cbw-lines"></ol>
+    </main>
+  </div>
+
+  <div class="cbd-toast" id="cbs-toast" hidden role="status"></div>
+  <script>
+    window.CodebookWords = window.CodebookWords || {};
+    window.CodebookWords.prefix = {{ prefix | tojson }};
+    window.CodebookWords.signedIn = {{ signed_in | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='codebook_words.js') }}?v=1"></script>
+</body>
+</html>

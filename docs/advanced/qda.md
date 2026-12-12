@@ -222,6 +222,69 @@ Each segment has `kind` (`span` or `item`), `code`, `schema`, `name`,
 queue) when the item is in it. `total` counts every match; `codes` counts
 segments per code under every filter except `code`.
 
+## Code all matches
+
+**Code all matches** on the coded-segments page applies one code to every
+match of a phrase, or to every turn of one speaker, as a single run.
+
+- **A phrase** matches the words in order, each as the start of a word, case
+  insensitively: `commut` finds *commute* and *Commuting*. Each match
+  becomes a span.
+- **A speaker's turns** reads transcript lines written `Name: words`
+  (a dialogue field renders its turns this way, and an optional `[3]` turn
+  number is allowed) and codes the words of each of that speaker's turns,
+  without the name.
+- Matching reads each item's main text (`item_properties.text_key`).
+  Other fields an `instance_display` page shows are not searched.
+- A whole-item code (a codebook-backed multiselect) is added to each
+  matching item's answer instead. The item's other choices stay as they
+  were.
+
+**Preview** lists every match with the words around it, grouped by item,
+marks those already coded, and lets you untick items. Nothing is written
+until **Apply**. Matches are found again on the server when you apply, in
+the text span offsets index, so a run lands on the words the page shows.
+A run writes through the same save as the annotation page. One run codes at
+most 2,000 matches.
+
+Each run is listed under **Your recent runs** with **Undo**, which removes
+what that run added and still exists; a span you deleted since stays
+deleted, and a span a later run added at the same place stays. Only the
+coder who made a run can undo it. For a whole-item code, undo unticks the
+code on the items the run ticked it on, even if you have since unticked and
+ticked it again yourself.
+
+Auto-coding is part of QDA Mode. It codes the items in your queue; with
+`search.annotator_claim: true` it also codes matching items outside your
+queue, claiming them first as **Claim** does, under the same
+`max_annotations_per_user` and `max_annotations_per_item` caps. An item
+that cannot be coded is reported and, if the run claimed it, given back.
+
+Endpoints: `GET /api/codebook/autocode/preview` (`kind` of `search` or
+`speaker`, `q`, `code`), `POST /api/codebook/autocode` (the same, plus an
+optional `instance_ids` list), `GET /api/codebook/autocode/runs`,
+`POST /api/codebook/autocode/<run_id>/undo`, and `GET /api/codebook/speakers`
+for the speaker list.
+
+## Words
+
+`/codebook/words` (also linked from the tray and the coded-segments page)
+has two panels.
+
+- **Most frequent words** counts the words in all the text you can read, or
+  only in the passages coded with one code. Each row gives the count and the
+  number of items the word occurs in. Common English words (*the*, *and*,
+  *of*) are left out unless you untick the box, and the speaker names of
+  transcript lines are never counted.
+- **Keyword in context** lists every occurrence of a word or phrase with the
+  text on either side, one per line, with a button to open the item. Click a
+  word in the frequency list to see its lines.
+
+An admin or adjudicator reads the whole corpus. An annotator reads the
+items in their queue, or every item when `search.annotator_claim` is on.
+Endpoints: `GET /api/codebook/words` (`code`, `stopwords=0`, `min_length`,
+`limit`) and `GET /api/codebook/kwic` (`q`, `limit`).
+
 ## Co-occurrence and crosstab
 
 The admin dashboard's [Codes tab](../administration/admin_dashboard.md#7-codes-tab)
@@ -238,7 +301,9 @@ agreement per code and compares any two coders.
 - **Agreement by code.** For a span code each character is a unit, coded
   or not by each coder who saved the item; for a whole-item code each item
   is a unit. The table gives Cohen's κ for each pair of coders, averaged
-  over the pairs (Light's κ; with two coders, their Cohen's κ),
+  over the pairs (Light's κ; with two coders, their Cohen's κ; a pair whose
+  κ is undefined, because both coders applied the code everywhere or nowhere,
+  is left out of the average),
   Krippendorff's α over all coders, percent agreement, and overlap (the
   share of what either coder coded that both coded). Pick two coders to see
   that pair alone. An item counts only once two or more coders have saved

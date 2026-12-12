@@ -261,6 +261,7 @@
                 if (data.facets) {
                     facets = data.facets;
                     colors = facets.colors || {};
+                    setupAuto();
                 }
                 codeCounts = data.codes || [];
                 renderCodes();
@@ -293,6 +294,218 @@
         }).catch(function () {
             toast("Could not open that item.", true);
         });
+    }
+
+    // ---- auto-code -------------------------------------------------------
+
+    var AUTO = PREFIX + "/api/codebook/autocode";
+    var auto = { wired: false, preview: null };
+
+    function kind() {
+        var checked = document.querySelector('input[name="cbs-kind"]:checked');
+        return checked ? checked.value : "search";
+    }
+
+    function autoQuery() {
+        return kind() === "speaker" ? $("cbs-auto-speaker").value : $("cbs-auto-q").value.trim();
+    }
+
+    function setupAuto() {
+        if (!facets || !facets.autocode) { return; }
+        $("cbs-auto-toggle").hidden = false;
+        if (auto.wired) { return; }
+        auto.wired = true;
+        var select = $("cbs-auto-code");
+        (facets.codes || []).forEach(function (c) {
+            var opt = el("option", null, c.code + (c.unit === "item" ? " (whole item)" : ""));
+            opt.value = c.code;
+            select.appendChild(opt);
+        });
+        $("cbs-auto-toggle").addEventListener("click", function () {
+            var panel = $("cbs-auto");
+            panel.hidden = !panel.hidden;
+            $("cbs-auto-toggle").setAttribute("aria-expanded", String(!panel.hidden));
+            if (!panel.hidden) { loadRuns(); $("cbs-auto-q").focus(); }
+        });
+        document.querySelectorAll('input[name="cbs-kind"]').forEach(function (r) {
+            r.addEventListener("change", function () {
+                var speaker = kind() === "speaker";
+                $("cbs-auto-q-wrap").hidden = speaker;
+                $("cbs-auto-speaker-wrap").hidden = !speaker;
+                if (speaker && !$("cbs-auto-speaker").options.length) { loadSpeakers(); }
+                $("cbs-auto-result").textContent = "";
+            });
+        });
+        $("cbs-auto-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            runPreview();
+        });
+    }
+
+    function loadSpeakers() {
+        fetch(PREFIX + "/api/codebook/speakers", {credentials: "same-origin"})
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var select = $("cbs-auto-speaker");
+                select.textContent = "";
+                (d.speakers || []).forEach(function (sp) {
+                    var opt = el("option", null, sp.name + " (" + sp.turns + " turns)");
+                    opt.value = sp.name;
+                    select.appendChild(opt);
+                });
+                if (!select.options.length) {
+                    var none = el("option", null, "No \u201cName: words\u201d turns found");
+                    none.value = "";
+                    select.appendChild(none);
+                }
+            });
+    }
+
+    function jsonOrError(r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok) { throw new Error(d.error || ("HTTP " + r.status)); }
+            return d;
+        });
+    }
+
+    function runPreview() {
+        var box = $("cbs-auto-result");
+        var q = autoQuery();
+        if (!q) { box.textContent = kind() === "speaker" ? "Pick a speaker." : "Type a phrase."; return; }
+        box.textContent = "Finding matches\u2026";
+        var params = new URLSearchParams({kind: kind(), q: q, code: $("cbs-auto-code").value});
+        fetch(AUTO + "/preview?" + params.toString(), {credentials: "same-origin"})
+            .then(jsonOrError)
+            .then(renderPreview)
+            .catch(function (err) { box.textContent = err.message; });
+    }
+
+    function renderPreview(data) {
+        auto.preview = data;
+        var box = $("cbs-auto-result");
+        box.textContent = "";
+        var summary = el("p", "cbs-auto-summary");
+        if (!data.total) {
+            summary.textContent = "No matches" + (data.out_of_reach
+                ? " in your items; " + data.out_of_reach + " other item(s) match, but are not in your queue."
+                : ".");
+            box.appendChild(summary);
+            return;
+        }
+        summary.textContent = data.total + " match" + (data.total === 1 ? "" : "es") + " in "
+            + data.items + " item" + (data.items === 1 ? "" : "s") + ", " + data.new + " not yet coded with "
+            + data.code + (data.unit === "item" ? " (applied to the whole item)" : "") + "."
+            + (data.out_of_reach ? " " + data.out_of_reach + " other item(s) match but are not in your queue." : "")
+            + (data.truncated ? " Showing the first " + data.matches.length + "." : "");
+        box.appendChild(summary);
+
+        var byItem = {};
+        var order = [];
+        data.matches.forEach(function (m) {
+            if (!byItem[m.instance_id]) { byItem[m.instance_id] = []; order.push(m.instance_id); }
+            byItem[m.instance_id].push(m);
+        });
+        var list = el("ul", "cbs-auto-items");
+        order.forEach(function (iid) {
+            var li = el("li", "cbs-auto-item");
+            var label = el("label");
+            var box2 = el("input");
+            box2.type = "checkbox";
+            box2.checked = byItem[iid].some(function (m) { return !m.already; });
+            box2.value = iid;
+            box2.className = "cbs-auto-pick";
+            label.appendChild(box2);
+            label.appendChild(el("span", null, "Item " + iid));
+            if (!byItem[iid][0].in_queue) { label.appendChild(el("span", "cbs-tag", "not in your queue; will be claimed")); }
+            li.appendChild(label);
+            byItem[iid].forEach(function (m) {
+                var line = el("p", "cbs-auto-line");
+                if (m.before) { line.appendChild(el("span", "cbs-ctx", (m.before.length >= 60 ? "\u2026" : "") + m.before)); }
+                line.appendChild(el("mark", null, m.text));
+                if (m.after) { line.appendChild(el("span", "cbs-ctx", m.after + (m.after.length >= 60 ? "\u2026" : ""))); }
+                if (m.already) { line.appendChild(el("span", "cbs-tag", " already coded")); }
+                li.appendChild(line);
+            });
+            list.appendChild(li);
+        });
+        box.appendChild(list);
+
+        var actions = el("div", "cbs-auto-actions");
+        var apply = el("button", "cbd-btn cbd-btn-primary", "Apply " + data.code);
+        apply.type = "button";
+        apply.disabled = !!data.too_many;
+        apply.addEventListener("click", runApply);
+        actions.appendChild(apply);
+        if (data.too_many) {
+            actions.appendChild(el("span", "cbs-ctx",
+                "More than " + data.max + " matches; narrow the phrase or untick items."));
+        }
+        box.appendChild(actions);
+    }
+
+    function runApply() {
+        var data = auto.preview;
+        if (!data) { return; }
+        var ids = Array.from(document.querySelectorAll(".cbs-auto-pick:checked")).map(function (b) { return b.value; });
+        if (!ids.length) { toast("Tick at least one item.", true); return; }
+        fetch(AUTO, {
+            method: "POST", credentials: "same-origin",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({kind: data.kind, q: data.query, code: data.code, instance_ids: ids}),
+        }).then(jsonOrError).then(function (res) {
+            var msg = "Coded " + res.coded + " match" + (res.coded === 1 ? "" : "es") + " in " + res.items
+                + " item" + (res.items === 1 ? "" : "s") + ".";
+            if (res.already_coded) { msg += " " + res.already_coded + " were already coded."; }
+            if (res.refused && res.refused.length) { msg += " " + res.refused.length + " item(s) could not be coded: " + res.refused[0].error; }
+            toast(msg, !!(res.refused && res.refused.length));
+            $("cbs-auto-result").textContent = "";
+            auto.preview = null;
+            loadRuns();
+            state.offset = 0;
+            load(false);
+        }).catch(function (err) { toast(err.message, true); });
+    }
+
+    function loadRuns() {
+        fetch(AUTO + "/runs", {credentials: "same-origin"})
+            .then(jsonOrError)
+            .then(function (d) {
+                var box = $("cbs-auto-runs");
+                box.textContent = "";
+                var runs = (d.runs || []).slice(0, 8);
+                if (!runs.length) { return; }
+                box.appendChild(el("strong", null, "Your recent runs"));
+                var ul = el("ul");
+                runs.forEach(function (run) {
+                    var li = el("li");
+                    li.appendChild(el("span", null, run.code + " \u2190 "
+                        + (run.kind === "speaker" ? "speaker " : "") + "\u201c" + run.query + "\u201d"));
+                    li.appendChild(el("span", "cbs-ctx", run.coded + " in " + run.items + " item(s)"));
+                    if (run.undone) {
+                        li.appendChild(el("span", "cbs-tag", "undone"));
+                    } else {
+                        var b = el("button", "cbs-go", "Undo");
+                        b.type = "button";
+                        b.addEventListener("click", function () { undoRun(run.run_id); });
+                        li.appendChild(b);
+                    }
+                    ul.appendChild(li);
+                });
+                box.appendChild(ul);
+            })
+            .catch(function () { /* the panel still works without the list */ });
+    }
+
+    function undoRun(id) {
+        fetch(AUTO + "/" + encodeURIComponent(id) + "/undo", {method: "POST", credentials: "same-origin"})
+            .then(jsonOrError)
+            .then(function (res) {
+                toast("Removed " + res.removed + " coding" + (res.removed === 1 ? "" : "s") + ".");
+                loadRuns();
+                state.offset = 0;
+                load(false);
+            })
+            .catch(function (err) { toast(err.message, true); });
     }
 
     // ---- wiring ----------------------------------------------------------

@@ -5616,6 +5616,96 @@
         ]
       }
     },
+    "/api/codebook/autocode": {
+      "post": {
+        "operationId": "post_codebook_autocode_apply",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/codebook/autocode/preview": {
+      "get": {
+        "operationId": "get_codebook_autocode_preview",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username",
+          "inline:admin_access"
+        ]
+      }
+    },
+    "/api/codebook/autocode/runs": {
+      "get": {
+        "operationId": "get_codebook_autocode_runs",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/codebook/autocode/{run_id}/undo": {
+      "post": {
+        "operationId": "post_codebook_autocode_undo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/api/codebook/blocks": {
       "get": {
         "operationId": "get_codebook_get_content_blocks",
@@ -5702,6 +5792,30 @@
         },
         "tags": [
           "codebook"
+        ]
+      }
+    },
+    "/api/codebook/kwic": {
+      "get": {
+        "operationId": "get_codebook_kwic",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Keyword in context: every occurrence of ``q`` in the items the",
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username",
+          "inline:admin_access"
         ]
       }
     },
@@ -5812,6 +5926,30 @@
         ]
       }
     },
+    "/api/codebook/speakers": {
+      "get": {
+        "operationId": "get_codebook_list_speakers",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Speaker names found in transcript-shaped text (``Name: words``",
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username",
+          "inline:admin_access"
+        ]
+      }
+    },
     "/api/codebook/stale": {
       "get": {
         "operationId": "get_codebook_stale",
@@ -5837,6 +5975,30 @@
         "summary": "Lightweight revision poll. The client checks this on each",
         "tags": [
           "codebook"
+        ]
+      }
+    },
+    "/api/codebook/words": {
+      "get": {
+        "operationId": "get_codebook_words",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Word frequency over the items the caller may read, or, with",
+        "tags": [
+          "codebook"
+        ],
+        "x-potato-auth": [
+          "inline:session_username",
+          "inline:admin_access"
         ]
       }
     },
@@ -9655,6 +9817,26 @@
           }
         },
         "summary": "Every passage coded with a code, across items: the coded-segments",
+        "tags": [
+          "codebook_page"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/codebook/words": {
+      "get": {
+        "operationId": "get_codebook_page_codebook_words_page",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Word frequency and keyword in context over the items the viewer may",
         "tags": [
           "codebook_page"
         ],

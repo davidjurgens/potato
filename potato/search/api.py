@@ -132,6 +132,26 @@ def annotator_search():
     })
 
 
+def claim_problem(user_state, ism, instance_id: str):
+    """Why ``instance_id`` cannot be claimed into this queue, as
+    ``(message, status)``, or None. Shared by Claim and auto-coding.
+
+    Two caps: the annotator's own (max_annotations_per_user), and the item's
+    (max_annotations_per_item, or a per-item override), which used to be
+    ignored here, so a claim could give an item more annotators than the
+    project allows."""
+    cap = user_state.get_max_assignments()
+    if cap is not None and cap >= 0 and \
+            ism._dataset_assignment_count(user_state) >= cap:
+        return (f"Your queue already holds {cap} item(s), the most this "
+                f"project assigns to one annotator (max_annotations_per_user), "
+                f"so {instance_id} cannot be claimed.", 409)
+    if ism._item_is_saturated(str(instance_id)):
+        return (f"{instance_id} already has as many annotators as the project "
+                f"allows for one item (max_annotations_per_item).", 409)
+    return None
+
+
 @search_bp.route("/api/search/claim", methods=["POST"])
 def annotator_claim():
     """Pull a matching instance into the requesting annotator's queue."""
@@ -159,17 +179,15 @@ def annotator_claim():
         if not already:
             # max_annotations_per_user caps the queue, claimed items included.
             # Counted the way assignment top-up counts, so an injected check
-            # does not use up a claim. -1 is unlimited.
-            cap = user_state.get_max_assignments()
-            if cap is not None and cap >= 0 and \
-                    ism._dataset_assignment_count(user_state) >= cap:
-                return jsonify({
-                    "error": f"Your queue already holds {cap} item(s), the "
-                             f"most this project assigns to one annotator "
-                             f"(max_annotations_per_user), so {instance_id} "
-                             f"cannot be claimed.",
-                    "max_assignments": cap,
-                }), 409
+            # does not use up a claim. -1 is unlimited. The item's own cap
+            # applies too.
+            problem = claim_problem(user_state, ism, str(instance_id))
+            if problem is not None:
+                body = {"error": problem[0]}
+                cap = user_state.get_max_assignments()
+                if "max_annotations_per_user" in problem[0]:
+                    body["max_assignments"] = cap
+                return jsonify(body), problem[1]
         user_state.assign_instance(item)
     except Exception as e:
         logger.error(f"Claim failed for {instance_id}: {e}")

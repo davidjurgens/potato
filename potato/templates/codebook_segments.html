@@ -7,7 +7,7 @@
   {% include '_theme_head.html' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook.css') }}?v=16">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_document.css') }}?v=3">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_segments.css') }}?v=2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/codebook_segments.css') }}?v=4">
 </head>
 <body class="cbd-body">
   <header class="cbd-topbar">
@@ -17,6 +17,8 @@
       <span class="cbd-project">{{ project }}</span>
     </div>
     <div class="cbd-actions">
+      <button type="button" class="cbd-btn cbd-btn-ghost" id="cbs-auto-toggle" aria-expanded="false" aria-controls="cbs-auto" hidden>Code all matches</button>
+      <a class="cbd-btn cbd-btn-ghost" href="{{ prefix }}/codebook/words">Words</a>
       <a class="cbd-btn cbd-btn-ghost" href="{{ prefix }}/codebook">Codebook</a>
     </div>
   </header>
@@ -29,6 +31,34 @@
     </nav>
 
     <main class="cbs-main">
+      <section class="cbs-auto" id="cbs-auto" hidden aria-labelledby="cbs-auto-h">
+        <h2 class="cbs-auto-h" id="cbs-auto-h">Code all matches</h2>
+        <p class="cbs-auto-help">Apply one code to every match of a phrase, or to every turn of
+          one speaker. Preview first; nothing is written until you apply, and each run can be undone.</p>
+        <form class="cbs-filters cbs-auto-form" id="cbs-auto-form">
+          <fieldset class="cbs-field cbs-kind">
+            <legend>Match</legend>
+            <label><input type="radio" name="cbs-kind" value="search" checked> A phrase</label>
+            <label><input type="radio" name="cbs-kind" value="speaker"> A speaker's turns</label>
+          </fieldset>
+          <label class="cbs-field" id="cbs-auto-q-wrap">
+            <span>Phrase</span>
+            <input id="cbs-auto-q" class="cbs-input" autocomplete="off" placeholder="e.g. commute">
+          </label>
+          <label class="cbs-field" id="cbs-auto-speaker-wrap" hidden>
+            <span>Speaker</span>
+            <select id="cbs-auto-speaker" class="cbs-input"></select>
+          </label>
+          <label class="cbs-field">
+            <span>Code</span>
+            <select id="cbs-auto-code" class="cbs-input"></select>
+          </label>
+          <button type="submit" class="cbd-btn cbd-btn-ghost">Preview</button>
+        </form>
+        <div class="cbs-auto-result" id="cbs-auto-result" aria-live="polite"></div>
+        <div class="cbs-auto-runs" id="cbs-auto-runs"></div>
+      </section>
+
       <form class="cbs-filters" id="cbs-filters" aria-label="Filter segments">
         <label class="cbs-field" id="cbs-coder-wrap" hidden>
           <span>Coder</span>
@@ -64,6 +94,6 @@
     window.CodebookSegments.prefix = {{ prefix | tojson }};
     window.CodebookSegments.signedIn = {{ signed_in | tojson }};
   </script>
-  <script src="{{ url_for('static', filename='codebook_segments.js') }}?v=2"></script>
+  <script src="{{ url_for('static', filename='codebook_segments.js') }}?v=3"></script>
 </body>
 </html>
