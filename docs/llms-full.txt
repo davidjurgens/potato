@@ -51439,7 +51439,7 @@ Before `min_instances_for_training` annotations exist, no classifier is availabl
 
 ### Random (default)
 
-Instances are presented in their original order (or random order). No reordering is applied.
+Instances are presented in the order they were loaded. Nothing shuffles them; `random` means only that no model orders them.
 
 ```yaml
 active_learning:
@@ -75472,7 +75472,7 @@ webhooks:
 | `item.fully_annotated` | Item reaches required annotator count |
 | `task.completed` | User completes all assigned items |
 | `user.phase_completed` | User advances to next workflow phase |
-| `quality.attention_check_failed` | User fails an attention check (and is blocked) |
+| `quality.attention_check_failed` | User fails an attention check (answered wrongly or skipped) and is blocked |
 | `memo.issue_assigned` | An issue in the Notes panel gets an assignee, when raised or later. The payload carries the memo id, item id, assignee, who assigned it and the status, never the note's text |
 | `webhook.test` | Sent via admin API test endpoint |
 
@@ -75495,10 +75495,24 @@ All webhooks are sent as `POST` requests with a JSON body:
   "data": {
     "user_id": "annotator@example.com",
     "instance_id": "item_42",
-    "annotations": {"sentiment": {"Positive": 1}}
+    "annotations": {"sentiment": {"Positive": "Positive"}, "topics": {"price": "price", "service": "service"}},
+    "spans": [{"schema": "entities", "name": "PER", "start": 0, "end": 12, "id": "..."}]
   }
 }
 ```
+
+`annotations` holds the annotator's stored answers on the item after the
+save, as `{scheme: {label: value}}`. `spans` lists their spans on the item. `annotation.updated` is sent when the
+item already held an answer or a span from them, else `annotation.created`.
+
+`task.completed` is sent once when a save leaves the annotator with nothing
+left to do: their item limit reached or no item left for them, and no
+required answer missing (the rule that shows them the finish page). If new
+items reach them later, it can be sent again when they finish those.
+
+`quality.attention_check_failed` is sent when a failed attention check
+blocks the annotator, whether they answered it wrongly or moved past it
+without answering.
 
 ## HMAC Signature Verification
 

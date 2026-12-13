@@ -154,7 +154,7 @@ Before `min_instances_for_training` annotations exist, no classifier is availabl
 
 ### Random (default)
 
-Instances are presented in their original order (or random order). No reordering is applied.
+Instances are presented in the order they were loaded. Nothing shuffles them; `random` means only that no model orders them.
 
 ```yaml
 active_learning:

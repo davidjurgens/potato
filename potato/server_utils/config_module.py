@@ -10523,6 +10523,13 @@ def validate_active_learning_config(config_data: Dict[str, Any]) -> None:
         if "model_name" in llm_config and not isinstance(llm_config["model_name"], str):
             raise ConfigValidationError("active_learning.llm.model_name must be a string")
 
+        # A misspelt method fell back to verbalized without a word.
+        if "confidence_method" in llm_config and \
+                llm_config["confidence_method"] not in ("logprobs", "verbalized", "consistency"):
+            raise ConfigValidationError(
+                "active_learning.llm.confidence_method must be one of: "
+                "logprobs, verbalized, consistency")
+
     # Validate query strategy
     if "query_strategy" in al_config:
         strategy = al_config["query_strategy"]

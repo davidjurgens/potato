@@ -74,11 +74,11 @@
         },
         "cold_start_strategy": {
           "default": "random",
-          "description": "How items are ordered before the first fit: random or llm",
+          "description": "How items are ordered before the first fit: random (the order they were loaded; nothing shuffles them) or llm (an LLM ranks them)",
           "type": "string"
         },
         "confidence_method": {
-          "description": "How an LLM's confidence is read: logprobs, verbalized or consistency",
+          "description": "How an LLM's confidence is read in LLM cold start: logprobs, verbalized or consistency. active_learning.llm.confidence_method, when given, wins",
           "type": "string"
         },
         "database": {

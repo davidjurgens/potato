@@ -95,7 +95,8 @@ def _label_key(value: Any):
     if isinstance(value, bool):
         return str(value).lower()
     if isinstance(value, (int, float)):
-        return float(value)
+        import math
+        return float(value) if math.isfinite(value) else str(value)
     text = "" if value is None else str(value).strip()
     if text.startswith("[") and text.endswith("]"):
         import json
@@ -106,13 +107,21 @@ def _label_key(value: Any):
     if "," in text:
         return tuple(sorted(str(_label_key(p)) for p in text.split(",") if p.strip()))
     try:
-        return float(text)
+        number = float(text)
     except ValueError:
         return text.casefold()
+    import math
+    # "nan" and "inf" are labels here, not numbers: nan never equals itself.
+    return number if math.isfinite(number) else text.casefold()
 
 
 def same_label(llm_label: Any, human_label: Any) -> bool:
-    """Whether the person's label is the LLM's label."""
+    """Whether the person's label is the LLM's label. A missing label on
+    either side agrees with nothing."""
+    if any(v is None or (isinstance(v, str) and not v.strip())
+           or (isinstance(v, (list, tuple, set, dict)) and not v)
+           for v in (llm_label, human_label)):
+        return False
     a, b = _label_key(llm_label), _label_key(human_label)
     # One label against a one-label list is the same answer.
     if isinstance(a, tuple) != isinstance(b, tuple):

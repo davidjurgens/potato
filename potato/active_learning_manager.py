@@ -1926,6 +1926,13 @@ def parse_active_learning_config(config_data: Dict[str, Any]) -> Optional[Active
     llm_block = al_dict.get("llm")
     if isinstance(llm_block, dict):
         kwargs.setdefault("llm_enabled", bool(llm_block.get("enabled", False)))
+        llm_block = dict(llm_block)
+        # The top-level spellings are declared and validated but were read by
+        # nothing: only llm.confidence_method reached the LLM cold start. The
+        # nested value wins when both are given.
+        for key in ("confidence_method", "consistency_samples"):
+            if key in al_dict and key not in llm_block:
+                llm_block[key] = al_dict[key]
         kwargs.setdefault("llm_config", llm_block)
 
     # YAML parses sequences as lists, but sklearn's vectorizers require a tuple

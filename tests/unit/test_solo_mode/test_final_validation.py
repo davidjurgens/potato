@@ -131,3 +131,14 @@ def test_progress_counts_what_the_accuracy_counts(mgr):
     mgr.record_validation(sample[1], "positive")
     progress = mgr.get_validation_progress()
     assert progress["validated"] == 1 and progress["remaining"] == len(sample) - 1
+
+
+@pytest.mark.parametrize("llm,human", [(None, ""), ("", " "), ([], ""), ("x", "")])
+def test_an_empty_label_agrees_with_nothing(llm, human):
+    from potato.solo_mode.validation_tracker import same_label
+    assert not same_label(llm, human)
+
+
+def test_a_label_spelled_nan_agrees_with_itself():
+    from potato.solo_mode.validation_tracker import same_label
+    assert same_label("nan", "NaN") and not same_label("nan", "inf")

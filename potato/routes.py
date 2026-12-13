@@ -2776,6 +2776,41 @@ def _check_required_or_block(user_state, instance_id: str):
     return None
 
 
+def _emit_attention_block_webhook(username, instance_id, message) -> None:
+    """quality.attention_check_failed: the annotator failed an attention check
+    and is now blocked (wrong answer or skipped check)."""
+    try:
+        from potato.webhooks import get_webhook_emitter
+        from potato.webhooks.events import (
+            QUALITY_ATTENTION_CHECK_FAILED, build_attention_check_failed_payload)
+        emitter = get_webhook_emitter()
+        if emitter:
+            emitter.emit(QUALITY_ATTENTION_CHECK_FAILED,
+                         build_attention_check_failed_payload(
+                             user_id=username, instance_id=instance_id,
+                             message=message, blocked=True))
+    except Exception:  # noqa: BLE001 - a webhook must not break navigation
+        logger.exception("Could not emit quality.attention_check_failed")
+
+
+def _webhook_annotation_body(username, instance_id):
+    """What annotation.created/updated report: the annotator's stored answers
+    on the item as ``{schema: {label: value}}`` (the documented shape), and
+    their spans. It sent a flat merge of raw keys, which could not say which
+    multiselect labels were chosen, and no spans."""
+    try:
+        labels = get_annotations_for_user_on(username, instance_id) or {}
+        labels = {str(schema): dict(values) for schema, values in labels.items()
+                  if isinstance(values, dict)}
+    except Exception:  # noqa: BLE001
+        labels = {}
+    try:
+        spans = [s.to_dict() for s in get_span_annotations_for_user_on(username, instance_id)]
+    except Exception:  # noqa: BLE001
+        spans = []
+    return labels, spans
+
+
 def _grade_leaving_attention_check(username, user_state, current_id) -> None:
     """Leaving an attention check without answering it fails it.
 
@@ -2800,6 +2835,10 @@ def _grade_leaving_attention_check(username, user_state, current_id) -> None:
                 if skipped.get("blocked"):
                     _reclaim_blocked_user_assignments(username, user_state,
                                                       current_instance_id=current_id)
+                    # A block reached by skipping a check is the same event
+                    # as one reached by answering it wrongly; it sent none.
+                    _emit_attention_block_webhook(username, current_id,
+                                                  skipped.get("message"))
     except Exception:
         logger.error("Could not grade a skipped attention check", exc_info=True)
 
@@ -8965,8 +9004,10 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
     # Capture whether this instance already had annotations BEFORE we mutate
     # state, so the webhook below can correctly distinguish annotation.created
     # from annotation.updated. F-032.
+    # Spans count too: a span-only item was always reported as created.
     _had_prior_annotation = bool(
         getattr(user_state, "instance_id_to_label_to_value", {}).get(instance_id)
+        or getattr(user_state, "instance_id_to_span_to_value", {}).get(instance_id)
     )
 
     # Check if this is the frontend format (annotations, span_annotations, link_annotations, event_annotations)
@@ -9720,23 +9761,8 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     current_instance_id=instance_id,
                 )
 
-                # Emit webhook for attention check failure
-                from potato.webhooks import get_webhook_emitter
-                from potato.webhooks.events import (
-                    build_attention_check_failed_payload,
-                    QUALITY_ATTENTION_CHECK_FAILED,
-                )
-                _wh = get_webhook_emitter()
-                if _wh:
-                    _wh.emit(
-                        QUALITY_ATTENTION_CHECK_FAILED,
-                        build_attention_check_failed_payload(
-                            user_id=username,
-                            instance_id=instance_id,
-                            message=attention_result.get("message"),
-                            blocked=True,
-                        ),
-                    )
+                _emit_attention_block_webhook(username, instance_id,
+                                              attention_result.get("message"))
 
                 return jsonify({
                     "status": "blocked",
@@ -9790,13 +9816,15 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
     _wh = get_webhook_emitter()
     if _wh:
         _evt = ANNOTATION_UPDATED if _had_prior_annotation else ANNOTATION_CREATED
+        _labels, _spans = _webhook_annotation_body(username, instance_id)
         _wh.emit(
             _evt,
             build_annotation_payload(
                 event_type=_evt,
                 user_id=username,
                 instance_id=instance_id,
-                annotations=all_annotations,
+                annotations=_labels,
+                spans=_spans,
             ),
         )
 
@@ -9823,28 +9851,23 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                 ),
             )
 
-        # Emit task.completed once, when this save annotates the user's LAST
-        # remaining assigned item. The documented event had a payload builder
-        # but zero emit sites. Fire-once is guarded by _had_prior_annotation:
-        # a re-save of an already-annotated item won't re-trigger it. F-033.
+        # task.completed: once, when this save leaves the annotator with
+        # nothing left to do, by the rule the done page uses. It compared
+        # against the items assigned so far, and items are handed out a few
+        # at a time on navigation, so under most strategies it fired on
+        # every save from the third item on. A later top-up (new items)
+        # re-arms it.
         try:
-            assigned = set(user_state.get_assigned_instance_ids() or [])
-            if assigned and not _had_prior_annotation:
-                annotated = (
-                    set(getattr(user_state, "instance_id_to_label_to_value", {}).keys())
-                    | set(getattr(user_state, "instance_id_to_span_to_value", {}).keys())
-                ) & assigned
-                if assigned.issubset(annotated):
-                    from potato.webhooks.events import (
-                        TASK_COMPLETED, build_task_completed_payload,
-                    )
-                    _wh.emit(
-                        TASK_COMPLETED,
-                        build_task_completed_payload(
-                            user_id=username,
-                            total_annotations=len(annotated),
-                        ),
-                    )
+            from potato.webhooks.events import TASK_COMPLETED, build_task_completed_payload
+            finished = (not user_state.has_remaining_assignments()
+                        and _first_item_owing_required(user_state) is None)
+            if finished and not getattr(user_state, "_task_completed_sent", False):
+                _wh.emit(TASK_COMPLETED, build_task_completed_payload(
+                    user_id=username,
+                    total_annotations=len(user_state.get_annotated_instance_ids())))
+                user_state._task_completed_sent = True
+            elif not finished:
+                user_state._task_completed_sent = False
         except Exception as _e:
             logger.debug(f"task.completed webhook check skipped: {_e}")
 

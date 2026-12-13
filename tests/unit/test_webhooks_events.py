@@ -48,11 +48,13 @@ class TestAnnotationPayload:
         assert p["data"]["instance_id"] == "item_42"
         assert p["data"]["annotations"] == {"label": "pos"}
 
-    def test_schema_name_optional(self):
-        p = build_annotation_payload(
-            ANNOTATION_UPDATED, "u", "i", {}, schema_name="sentiment"
-        )
-        assert p["data"]["schema_name"] == "sentiment"
+    def test_spans_ride_along(self):
+        """It carried labels only, and a schema_name nothing ever set."""
+        span = {"schema": "ner", "name": "PER", "start": 0, "end": 3}
+        p = build_annotation_payload(ANNOTATION_UPDATED, "u", "i", {}, spans=[span])
+        assert p["data"]["spans"] == [span]
+        assert "schema_name" not in p["data"]
+        assert build_annotation_payload(ANNOTATION_UPDATED, "u", "i", {})["data"]["spans"] == []
 
 
 class TestItemFullyAnnotatedPayload:

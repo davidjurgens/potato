@@ -32,8 +32,11 @@ def _now_iso():
 
 
 def build_annotation_payload(event_type, user_id, instance_id, annotations,
-                              schema_name=None):
-    """Build payload for annotation.created / annotation.updated."""
+                              spans=None):
+    """Build payload for annotation.created / annotation.updated.
+
+    ``annotations`` is ``{schema: {label: value}}``; ``spans`` the span
+    annotations as dicts (schema, name, start, end, ...)."""
     return {
         "event": event_type,
         "timestamp": _now_iso(),
@@ -41,7 +44,7 @@ def build_annotation_payload(event_type, user_id, instance_id, annotations,
             "user_id": user_id,
             "instance_id": instance_id,
             "annotations": annotations,
-            "schema_name": schema_name,
+            "spans": list(spans or []),
         },
     }
 

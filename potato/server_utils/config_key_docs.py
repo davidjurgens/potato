@@ -1134,12 +1134,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         category=AI,
     ),
     "active_learning.cold_start_strategy": _D(
-        "How items are ordered before the first fit: random or llm",
+        "How items are ordered before the first fit: random (the order they "
+        "were loaded; nothing shuffles them) or llm (an LLM ranks them)",
         type="string", default="random", category=AI,
     ),
     "active_learning.confidence_method": _D(
-        "How an LLM\'s confidence is read: logprobs, verbalized or "
-        "consistency",
+        "How an LLM\'s confidence is read in LLM cold start: logprobs, "
+        "verbalized or consistency. active_learning.llm.confidence_method, "
+        "when given, wins",
         type="string", category=AI,
     ),
     "active_learning.classifier_params": _D(
