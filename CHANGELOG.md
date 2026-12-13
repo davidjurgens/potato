@@ -114,6 +114,21 @@ All notable changes to the Potato annotation platform are documented in this fil
   record it, and an MCP machine annotator or adjudicator sends it as
   `nothing_here`.
 
+### Changed
+
+- **Webhook annotation payloads.** `annotation.created` and
+  `annotation.updated` send the annotator's stored answers as
+  `{scheme: {label: value}}`, as the webhook docs show, plus a `spans` list.
+  They sent a flat merge of form keys, in which a multiselect could not say
+  which labels were chosen, and a `schema_name` that was always `null` (now
+  gone). A receiver that read the old flat keys needs updating.
+- The admin Configuration tab and `POST /admin/api/config` refuse keys they
+  cannot change (400) and strategies that need a restart (409); they used
+  to answer "success" and change nothing.
+- Solo Mode final validation can return a project to active annotation:
+  when the checked sample agrees with the LLM less often than
+  `end_human_annotation_agreement`.
+
 ### Fixed
 
 - Notes and the Codebook tray could both be open, one on top of the other,
@@ -184,6 +199,45 @@ All notable changes to the Potato annotation platform are documented in this fil
   widgets the browser does not check (image, span, link, event, tier), the
   annotator used to see a message naming the question and nothing marked on
   the page.
+
+- Changing the per-item cap, the per-user cap or the assignment strategy on
+  the admin dashboard changed only what the dashboard showed; assignment
+  kept the startup values until a restart. They apply at once now.
+- Video AI help (scenes, keyframes, frame classification, tracking, Auto)
+  was refused on every endpoint, and the Track and Classify buttons did
+  nothing. Track suggestions can be accepted into the tracker, and a video
+  named by filename under `media_directory` opens.
+- `pre_annotation.show_confidence`, `highlight_low_confidence` and
+  `allow_modification` were read by nothing. They show the model's
+  confidence, mark low-confidence answers, and lock pre-filled answers
+  (refused on save as well). `agreement_metrics.refresh_interval` reloads
+  the Agreement panel.
+- A training question on a span scheme could only be passed with "Nothing to
+  mark here": spans were never graded. Gold spans (offsets or the words they
+  cover) are matched by overlap, label for label, and spans no longer carry
+  over to the next question.
+- Remote data sources: `partial_loading.auto_load_threshold` loaded nothing.
+  Saves now trigger the load in the background.
+- Solo Mode final validation drew no sample, so a project finished without
+  a person checking one LLM label; the accuracy shown was a placeholder 0.
+  Settings nothing reads (`thresholds.confidence_high`,
+  `prompt_optimization.find_smallest_model`, `optimization_interval_seconds`
+  and the scoring weights) now warn at startup.
+- The `task.completed` webhook fired before the annotator had finished under
+  most assignment strategies. It is sent once, when nothing is left to do.
+  `quality.attention_check_failed` is also sent when skipping a check blocks
+  the annotator.
+- An endpoint's webhook `timeout_seconds` was ignored (10 s every time); it
+  is honoured, up to 120.
+- Scheduled auto-export gave the exporters no items: span text was blank in
+  CSV, TSV and Parquet, and `items.parquet` was not written.
+- `ngram_range: [1, 2]` under `active_learning.vectorizer.hyperparameters`
+  or `vectorizer_kwargs` stopped the model from training.
+  `active_learning.confidence_method` at the top level was not read.
+- `potato export --option name=false` switched the option on.
+- `ai_support.visual_endpoint_type`, `ai_support.visual_ai_config` and
+  `adjudication.require_fully_annotated` were reported as unrecognized keys,
+  so a documented config failed `validate --strict`.
 
 ## [2.16.1] - Region Classifier Storage, Error Messages
 

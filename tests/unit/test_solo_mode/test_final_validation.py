@@ -133,7 +133,8 @@ def test_progress_counts_what_the_accuracy_counts(mgr):
     assert progress["validated"] == 1 and progress["remaining"] == len(sample) - 1
 
 
-@pytest.mark.parametrize("llm,human", [(None, ""), ("", " "), ([], ""), ("x", "")])
+@pytest.mark.parametrize("llm,human", [(None, ""), ("", " "), ([], ""), ("x", ""),
+                                       ([""], [""]), ([" ", None], "x")])
 def test_an_empty_label_agrees_with_nothing(llm, human):
     from potato.solo_mode.validation_tracker import same_label
     assert not same_label(llm, human)

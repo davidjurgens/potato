@@ -75508,7 +75508,9 @@ item already held an answer or a span from them, else `annotation.created`.
 `task.completed` is sent once when a save leaves the annotator with nothing
 left to do: their item limit reached or no item left for them, and no
 required answer missing (the rule that shows them the finish page). If new
-items reach them later, it can be sent again when they finish those.
+items reach them later, it can be sent again when they finish those. "Once"
+holds while the server runs: after a restart, re-saving the last item sends
+it again, so a receiver should de-duplicate on `user_id`.
 
 `quality.attention_check_failed` is sent when a failed attention check
 blocks the annotator, whether they answered it wrongly or moved past it

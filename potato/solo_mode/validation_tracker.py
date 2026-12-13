@@ -118,9 +118,16 @@ def _label_key(value: Any):
 def same_label(llm_label: Any, human_label: Any) -> bool:
     """Whether the person's label is the LLM's label. A missing label on
     either side agrees with nothing."""
-    if any(v is None or (isinstance(v, str) and not v.strip())
-           or (isinstance(v, (list, tuple, set, dict)) and not v)
-           for v in (llm_label, human_label)):
+    def empty(v):
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return True
+        if isinstance(v, dict):
+            return not v
+        if isinstance(v, (list, tuple, set)):
+            return all(empty(x) for x in v)
+        return False
+
+    if empty(llm_label) or empty(human_label):
         return False
     a, b = _label_key(llm_label), _label_key(human_label)
     # One label against a one-label list is the same answer.
