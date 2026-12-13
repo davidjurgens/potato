@@ -37,6 +37,15 @@ import requests
 __all__ = ["PotatoClient", "PotatoError"]
 
 
+def _origin(url: str):
+    """(scheme, host, port) with the scheme's default port filled in."""
+    from urllib.parse import urlsplit
+    parts = urlsplit(url)
+    scheme = (parts.scheme or "").lower()
+    port = parts.port or {"http": 80, "https": 443}.get(scheme)
+    return scheme, (parts.hostname or "").lower(), port
+
+
 class PotatoError(RuntimeError):
     """A request the server refused. ``status`` is the HTTP status,
     ``body`` the parsed response when it was JSON."""
@@ -72,6 +81,22 @@ class PotatoClient:
             self.http.headers["Authorization"] = f"Bearer {token}"
         if api_key:
             self.http.headers["X-API-Key"] = api_key
+        self._guard_redirects()
+
+    def _guard_redirects(self) -> None:
+        """Keep the credentials on this server. requests drops
+        ``Authorization`` when a redirect changes host but forwards every
+        other header, the admin key included; here both go whenever a
+        redirect leaves the server's scheme, host and port."""
+        base = _origin(self.base_url)
+        rebuild = self.http.rebuild_auth
+
+        def rebuild_auth(prepared, response):
+            rebuild(prepared, response)
+            if _origin(prepared.url) != base:
+                prepared.headers.pop("Authorization", None)
+                prepared.headers.pop("X-API-Key", None)
+        self.http.rebuild_auth = rebuild_auth
 
     # ------------------------------------------------------------ plumbing
 

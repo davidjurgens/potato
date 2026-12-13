@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
@@ -91,9 +92,20 @@ def redirect_to_https():
         return None
     # The host to send the browser to: a configured one when there is one.
     # request.host comes from the Host header, which the client chooses.
-    host = s["redirect_host"] or current_app.config.get("SERVER_NAME") or request.host
+    host = s["redirect_host"] or current_app.config.get("SERVER_NAME")
+    if not host:
+        host = request.host
+        if not _PLAIN_HOST.fullmatch(host or ""):
+            # "evil.example:443@x" is a valid Host header and, pasted into
+            # a URL, a different host. Only a bare name or address passes.
+            from flask import abort
+            abort(400)
     path = request.full_path if request.query_string else request.path
     return redirect(f"https://{host}{request.script_root}{path}", code=308)
+
+
+#: A host name or IPv4 address, or a bracketed IPv6 address, and a port.
+_PLAIN_HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?")
 
 
 def install(app, config: Optional[dict] = None) -> None:

@@ -13,6 +13,7 @@ merge / split are Phase 2.
 
 from __future__ import annotations
 
+import re
 import logging
 from typing import Any, Callable, Dict, List, Optional
 
@@ -24,6 +25,35 @@ logger = logging.getLogger(__name__)
 
 class CodebookError(Exception):
     """Base for codebook mutation errors."""
+
+
+class InvalidColor(CodebookError):
+    pass
+
+
+#: A colour as CSS writes one: #rgb, #rrggbb (with alpha), rgb()/rgba()/
+#: hsl()/hsla() of numbers, or a colour name. Pages put a code's colour in
+#: style properties, where url(...) would make every viewer fetch it.
+_COLOR = re.compile(
+    r"^(?:#[0-9A-Fa-f]{3,4}|#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{8}"
+    r"|(?:rgb|rgba|hsl|hsla)\(\s*[0-9.%,\s/+-]{1,60}\)"
+    r"|[A-Za-z]{1,30})$")
+
+
+def clean_color(color: Optional[str]) -> Optional[str]:
+    """``color`` stripped, or None for none; InvalidColor when it is not a
+    plain CSS colour."""
+    if color is None:
+        return None
+    if not isinstance(color, str):
+        raise InvalidColor("color must be a string such as #4e79a7")
+    color = color.strip()
+    if not color:
+        return None
+    if not _COLOR.match(color):
+        raise InvalidColor(
+            f"{color[:40]!r} is not a colour; use #rrggbb, rgb(...) or a colour name")
+    return color
 
 
 class CodeNotFound(CodebookError):
@@ -82,6 +112,7 @@ def create_code(
     name = (name or "").strip()
     if not name:
         raise CodebookError("Code name must not be empty")
+    color = clean_color(color)
     if parent_id != store.ROOT and store.get_code(task_dir, parent_id) is None:
         raise CodeNotFound(f"Parent code {parent_id} not found")
     if store.find_code(task_dir, project, parent_id, name) is not None:
@@ -197,6 +228,7 @@ def recolor_code(
     task_dir: str, code_id: str, *, color: str, project: str,
     actor: str = "system", actor_kind: str = "human",
 ) -> Dict[str, Any]:
+    color = clean_color(color)
     code = _require(task_dir, code_id)
     updated = store.update_code(task_dir, code_id, color=color)
     from potato.codebook import revision

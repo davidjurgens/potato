@@ -65,6 +65,9 @@ def log_path(config: dict) -> Optional[str]:
 #: Longest free-text value kept; a name or a reason, not a document.
 _MAX_TEXT = 200
 
+#: Longest line written. Past it the arguments are left out.
+_MAX_LINE = 16384
+
 
 _SHAPES = None
 
@@ -83,13 +86,19 @@ def _key_shapes():
     return _SHAPES
 
 
-def _clean(value: Any) -> Any:
+def _clean(value: Any, depth: int = 0) -> Any:
     """A value fit for the log: credential-shaped strings redacted (a key
-    pasted into a name field is still a key), long text cut."""
-    if isinstance(value, list):
-        return [_clean(v) for v in value[:50]]
-    if not isinstance(value, str):
+    pasted into a name field is still a key), long text cut. Only scalars
+    and flat lists of them are kept: an object is a body, not an identifier,
+    and is written as a placeholder wherever it sits."""
+    if isinstance(value, (list, tuple)):
+        if depth:
+            return "[list]"
+        return [_clean(v, depth + 1) for v in value[:50]]
+    if value is None or isinstance(value, (bool, int, float)):
         return value
+    if not isinstance(value, str):
+        return "[object]"
     if "potato_pat_" in value:
         return "[redacted]"
     if _key_shapes().search(value):
@@ -106,11 +115,11 @@ def _args(request) -> Dict[str, Any]:
     data = request.get_json(silent=True) if request.is_json else None
     if isinstance(data, dict):
         for key in _KEEP:
-            if key in data and not isinstance(data[key], (dict,)):
+            if key in data and not isinstance(data[key], dict):
                 out[key] = _clean(data[key])
         if request.endpoint == "admin_api_config":
             # Which settings changed, not what they were set to.
-            out["keys"] = sorted(str(k) for k in data.keys())[:50]
+            out["keys"] = [_clean(str(k)) for k in sorted(data.keys(), key=str)[:50]]
     elif request.form:
         for key in _KEEP:
             if key in request.form:
@@ -124,21 +133,34 @@ def _actor(request, session) -> Dict[str, Any]:
     if token is not None:
         return {"actor": token["username"], "via": "token", "token": token["name"]}
     username = session.get("username")
-    presented = request.headers.get("X-API-Key")
-    try:
-        from potato.server_utils.admin_key import session_admin_key
-        from potato.server_utils.config_module import config
-        presented = presented or session_admin_key(session, config)
-    except Exception:  # noqa: BLE001
-        pass
-    if presented:
+    if _admin_key_valid(request, session):
         entry = {"actor": "admin_api_key", "via": "admin_key"}
         if username:
             entry["session_user"] = username
         return entry
+    # A key that does not match names nobody: the caller is whoever the
+    # session says, and a stranger with a made-up key is still unknown.
     if username:
         return {"actor": username, "via": "session"}
     return {"actor": "unknown", "via": "none"}
+
+
+def _admin_key_valid(request, session) -> bool:
+    """True when the request carries the configured admin key, by header or
+    by a session that presented it."""
+    import hmac
+    try:
+        from potato.server_utils.admin_key import get_admin_api_key, session_admin_key
+        from potato.server_utils.config_module import config
+        expected = get_admin_api_key(config)
+        if not expected:
+            return False
+        presented = request.headers.get("X-API-Key")
+        if presented and hmac.compare_digest(str(presented), str(expected)):
+            return True
+        return session_admin_key(session, config) is not None
+    except Exception:  # noqa: BLE001 - no key configured
+        return False
 
 
 def record_admin_action(response):
@@ -170,6 +192,11 @@ def record_admin_action(response):
         if args:
             entry["args"] = args
         line = json.dumps(entry, ensure_ascii=False, default=str)
+        if len(line) > _MAX_LINE:
+            # Fifty long names would still fit; anything bigger is a body.
+            entry.pop("args", None)
+            entry["args_dropped"] = True
+            line = json.dumps(entry, ensure_ascii=False, default=str)
         with _LOCK:
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
             # 0600: the log holds usernames and addresses.
@@ -186,10 +213,8 @@ def read_entries(config: dict, limit: int = 200, actor: Optional[str] = None) ->
     path = log_path(config)
     if path is None or not os.path.exists(path):
         return []
-    with open(path, encoding="utf-8") as handle:
-        lines = handle.readlines()
     out = []
-    for line in reversed(lines):
+    for line in _lines_from_end(path):
         try:
             entry = json.loads(line)
         except ValueError:
@@ -200,6 +225,27 @@ def read_entries(config: dict, limit: int = 200, actor: Optional[str] = None) ->
         if len(out) >= limit:
             break
     return out
+
+
+def _lines_from_end(path: str, block: int = 65536):
+    """The file's lines, last first, read a block at a time from the end, so
+    showing the newest entries does not load a log of any size whole."""
+    with open(path, "rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        pos = handle.tell()
+        tail = b""
+        while pos > 0:
+            step = min(block, pos)
+            pos -= step
+            handle.seek(pos)
+            chunk = handle.read(step) + tail
+            parts = chunk.split(b"\n")
+            tail = parts[0]
+            for raw in reversed(parts[1:]):
+                if raw.strip():
+                    yield raw.decode("utf-8", errors="replace")
+        if tail.strip():
+            yield tail.decode("utf-8", errors="replace")
 
 
 def install(app) -> None:

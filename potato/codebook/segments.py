@@ -135,10 +135,11 @@ class _Cases:
                 self._attrs[case_id] = {}
         return self._attrs[case_id]
 
-    def attribute(self, instance_id: str, item: dict, key: str) -> Optional[str]:
+    def attribute(self, instance_id: str, item: dict, key: str,
+                  item_fields: bool = True) -> Optional[str]:
         """An item's own metadata first, then its case's attribute -- the
-        order the crosstab uses."""
-        value = item.get(key) if isinstance(item, dict) else None
+        order the crosstab uses. ``item_fields=False`` reads the case only."""
+        value = item.get(key) if item_fields and isinstance(item, dict) else None
         if value is None or value == "":
             case = self.case(instance_id)
             if case:
@@ -222,6 +223,7 @@ def coded_segments(
     offset: int = 0,
     context_chars: int = DEFAULT_CONTEXT_CHARS,
     positions: Optional[Dict[str, int]] = None,
+    item_fields: bool = True,
 ) -> Dict[str, Any]:
     """Segments matching the filters, plus per-code counts for the code list.
 
@@ -253,7 +255,8 @@ def coded_segments(
                 return False
         if attribute:
             value = cases.attribute(row["instance_id"],
-                                    texts.item(row["instance_id"]), attribute)
+                                    texts.item(row["instance_id"]), attribute,
+                                    item_fields=item_fields)
             if attribute_value is None or attribute_value == "":
                 if value is None:
                     return False

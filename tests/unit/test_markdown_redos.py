@@ -48,9 +48,9 @@ def test_heading_matches_the_old_pattern(line):
 
 
 def test_rendering_is_unchanged_for_ordinary_text():
-    html = md.render_markdown("## Title ##\n\n[a](http://x) ![i](http://y)\n")
+    html = md.render_markdown("## Title ##\n\n[a](http://x) ![i](/y.png)\n")
     assert "<h2>Title</h2>" in html
-    assert '<a href="http://x"' in html and '<img src="http://y" alt="i">' in html
+    assert '<a href="http://x"' in html and '<img src="/y.png" alt="i">' in html
     assert str(sanitize_html("<b>ok</b> <script>x</script> <0000")) == \
         "<b>ok</b> &lt;script&gt;x&lt;/script&gt; &lt;0000"
 
@@ -67,5 +67,10 @@ def test_markdown_over_the_cap_is_shown_as_text_not_parsed():
 
 
 def test_a_long_signed_url_still_renders_as_an_image():
-    url = "https://example.org/a.png?sig=" + "x" * 2100
+    url = "/media/a.png?sig=" + "x" * 2100
     assert '<img src="' + url in md.render_markdown(f"![fig]({url})")
+
+
+def test_a_long_signed_url_on_another_site_is_a_whole_link():
+    url = "https://example.org/a.png?sig=" + "x" * 2100
+    assert '<a href="' + url + '"' in md.render_markdown(f"![fig]({url})")

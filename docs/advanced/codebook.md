@@ -86,9 +86,12 @@ starts its code off with a color and a definition:
 ```
 
 `color` becomes the code's dot in the tray and on the full codebook
-page. `description` becomes the code's **Short definition** block, which
-is what the tray shows under the name and what the distiller sends to a
-model.
+page. It is a CSS colour: `#rrggbb` (or `#rgb`), `rgb(...)`, `hsl(...)` or a
+colour name, and the `(r, g, b)` form used for span colours also works. A
+code added or recoloured through the API takes the same forms; anything else
+gets a `400`. `description` becomes the code's **Short definition** block,
+which is what the tray shows under the name and what the distiller sends to
+a model.
 `tooltip` is used when there is no `description`; it is the documented
 per-label spelling, so a config that uses it seeds a codebook too.
 
@@ -338,6 +341,12 @@ document-level section, and renders it as a **living markdown document** at
   adding a type needs no migration. Pasted markdown is parsed into blocks;
   anything unrecognized is flagged so the author assigns a type before
   saving.
+- **Images.** `![alt](/media/figure.png)` shows an image from this server
+  inline. An image from another site (`https://…`, or a path starting `//`)
+  is shown as a link instead, whether it is written in markdown or as an
+  HTML `<img>`. Video and audio from another site (a `src`, `poster` or
+  `srcset` pointing there) are not loaded at all. A reader's browser
+  fetches nothing from another site until they click a link.
 - **Two edit surfaces.** The full-page `/codebook` document (read +
   typed-block editor, paste-import, history/diff/restore) and quick inline
   "edit definition / add example" actions from the in-annotation codebook

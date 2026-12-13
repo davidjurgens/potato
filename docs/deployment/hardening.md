@@ -43,7 +43,9 @@ do the redirect themselves, which is the simpler setup.
 The redirect goes to `redirect_host` when it is set, else to Flask's
 `SERVER_NAME`, else to the host the request named in its `Host` header. A
 client chooses that header, so set `redirect_host` when the server can be
-reached under names you do not control.
+reached under names you do not control. Without either setting, a `Host`
+header that is not a plain host name or address, with an optional port, gets
+a 400 instead of a redirect.
 
 Annotation pages get no `X-Frame-Options`: crowd platforms show them in a
 frame. Admin pages refuse framing whatever the setting.

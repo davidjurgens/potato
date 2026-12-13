@@ -344,3 +344,57 @@ def test_credential_shaped_args_are_redacted_and_the_file_is_private(server):
     entry = [e for e in _audit(server) if e["endpoint"] == "admin_api_export"][-1]
     assert entry["args"]["name"] == "[redacted]"
     assert oct(os.stat(_log_path()).st_mode & 0o777) == "0o600"
+
+
+def test_a_made_up_admin_key_does_not_get_a_stranger_logged(server):
+    """A wrong X-API-Key names nobody: the refusal of a caller with no real
+    credentials stays out of the log, whatever the body holds."""
+    size = os.path.getsize(_log_path())
+    r = requests.post(f"{server.base_url}/admin/api/config",
+                      headers={"X-API-Key": "made-up"},
+                      json={"instance_ids": [{"blob": "A" * 100_000,
+                                              "secret": "potato_pat_" + "x" * 40}]})
+    assert r.status_code in (401, 403)
+    assert os.path.getsize(_log_path()) == size
+
+
+def test_objects_inside_lists_are_not_written(server):
+    """A known caller's refusal is kept, but only identifiers: an object in
+    a list is a placeholder, not its contents."""
+    worker = _session(server, "lister")
+    r = worker.post(f"{server.base_url}/admin/api/export",
+                    json={"format": "jsonl",
+                          "instance_ids": ["i1", {"secret": "potato_pat_" + "y" * 40,
+                                                  "blob": "B" * 5000}]})
+    assert r.status_code in (401, 403)
+    text = open(_log_path()).read()
+    assert "potato_pat_" + "y" * 40 not in text and "B" * 300 not in text
+    entry = [e for e in _audit(server) if e["endpoint"] == "admin_api_export"][-1]
+    assert entry["actor"] == "lister"
+    assert entry["args"]["instance_ids"] == ["i1", "[object]"]
+
+
+def test_a_role_admin_with_a_wrong_key_is_logged_by_name(server):
+    boss = _session(server, "boss")
+    r = boss.post(f"{server.base_url}/admin/api/export",
+                  headers={"X-API-Key": "wrong"}, json={"format": "jsonl"})
+    assert r.status_code == 200, r.text
+    entry = [e for e in _audit(server) if e["endpoint"] == "admin_api_export"][-1]
+    assert entry["actor"] == "boss" and entry["via"] == "session"
+
+
+def test_an_oversized_line_keeps_the_entry_but_not_the_arguments(server):
+    worker = _session(server, "bulky")
+    worker.post(f"{server.base_url}/admin/api/export",
+                json={"format": "jsonl", "instance_ids": ["n" * 199] * 50,
+                      "user_ids": ["u" * 199] * 50})
+    entry = [e for e in _audit(server) if e["endpoint"] == "admin_api_export"][-1]
+    assert entry["actor"] == "bulky" and entry.get("args_dropped") is True
+    assert "args" not in entry
+
+
+def test_a_config_key_that_is_a_token_is_redacted(server):
+    boss = _session(server, "boss")
+    secret = "potato_pat_" + "k" * 40
+    boss.post(f"{server.base_url}/admin/api/config", json={secret: 1})
+    assert secret not in open(_log_path()).read()

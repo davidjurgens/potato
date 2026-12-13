@@ -28,6 +28,7 @@ same cap as Claim.
 from __future__ import annotations
 
 import json
+import threading
 import time
 import uuid
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -118,16 +119,33 @@ def _user_state(username: str):
 
 
 def _matches(config: dict, username: str, kind: str, query: str,
-             privileged: bool = False) -> Tuple[List[dict], int]:
-    """Every match the caller may code: ``[{instance_id, start, end, text,
-    before, after, in_queue}]`` and how many were out of reach (not in the
-    queue, claiming off)."""
+             privileged: bool = False, only: Optional[Sequence[str]] = None
+             ) -> Tuple[List[dict], int, int, int]:
+    """The matches the caller may code: ``[{instance_id, start, end, text,
+    before, after, in_queue}]``, how many were out of reach (not in the
+    queue, claiming off), the total match count and the number of items
+    matched. Past ``MAX_MATCHES + 1`` matches are counted, not built: no
+    run codes that many, and a one-letter query should not cost a dict per
+    hit. ``only`` limits the search to those items."""
     from potato.item_state_management import get_item_state_manager
     state = _user_state(username)
+    if not privileged:
+        # A participant the study has sent away, or who has not reached the
+        # items, reads no item text here (the rule /api/cases follows).
+        from potato.server_utils.item_access import participant_problem
+        if state is None:
+            raise AutocodeError(
+                "No annotator record for you yet; open the annotation page first", 409)
+        problem = participant_problem(state)
+        if problem is not None:
+            raise AutocodeError(problem[0], problem[1])
     queue = {str(i) for i in state.get_assigned_instance_ids()} if state else set()
     claim = _claim_enabled(config)
     every = [str(i) for i in get_item_state_manager().get_instance_ids()]
     reachable = every if claim else [i for i in every if i in queue]
+    if only is not None:
+        wanted = {str(i) for i in only}
+        reachable = [i for i in reachable if i in wanted]
 
     if kind == "search":
         pattern = phrase_pattern(query)
@@ -145,14 +163,22 @@ def _matches(config: dict, username: str, kind: str, query: str,
 
     texts = _ItemText(config)
     out: List[dict] = []
+    total = 0
+    matched_items = 0
     for iid in items:
         text = texts.anchor(iid, None) or ""
+        hit = False
         for start, end in finder(text):
+            hit = True
+            total += 1
+            if len(out) > MAX_MATCHES:
+                continue
             out.append({"instance_id": iid, "start": start, "end": end,
                         "text": text[start:end],
                         "before": text[max(0, start - 60):start],
                         "after": text[end:end + 60],
                         "in_queue": iid in queue})
+        matched_items += hit
     out_of_reach = 0
     if privileged and not claim and kind == "search":
         # Only for an admin or adjudicator, who may read every item anyway.
@@ -160,7 +186,7 @@ def _matches(config: dict, username: str, kind: str, query: str,
         # items they may not read.
         all_items = candidate_items(config, query, every)
         out_of_reach = len([i for i in all_items if i not in queue])
-    return out, out_of_reach
+    return out, out_of_reach, total, matched_items
 
 
 def _existing_spans(state, iid: str, schema: str, name: str) -> List[Tuple[int, int]]:
@@ -198,7 +224,7 @@ def _item_labels(state, iid: str, schema: str) -> List[str]:
 def preview(config: dict, *, username: str, kind: str, query: str,
             code: str, limit: int = 500, privileged: bool = False) -> Dict[str, Any]:
     scheme, schema, name = resolve_code(config, code)
-    matches, out_of_reach = _matches(config, username, kind, query, privileged)
+    matches, out_of_reach, total, n_items = _matches(config, username, kind, query, privileged)
     state = _user_state(username)
     whole_item = scheme.get("annotation_type") == "multiselect"
     for m in matches:
@@ -207,17 +233,18 @@ def preview(config: dict, *, username: str, kind: str, query: str,
         else:
             m["already"] = (m["start"], m["end"]) in _existing_spans(
                 state, m["instance_id"], schema, name)
-    items = sorted({m["instance_id"] for m in matches})
+    too_many = total > MAX_MATCHES
     return {
         "kind": kind, "query": query, "code": code,
         "unit": "item" if whole_item else "span",
-        "total": len(matches), "items": len(items),
+        "total": total, "items": n_items,
+        # Of the matches built; past the cap a run is refused anyway.
         "new": sum(1 for m in matches if not m["already"]),
         "out_of_reach": out_of_reach,
-        "too_many": len(matches) > MAX_MATCHES,
+        "too_many": too_many,
         "max": MAX_MATCHES,
         "matches": matches[:limit],
-        "truncated": len(matches) > limit,
+        "truncated": total > limit,
     }
 
 
@@ -236,17 +263,36 @@ def dispatch_save(username: str, payload: dict) -> Tuple[int, Any]:
     return response.status_code, body
 
 
+_RUNNING: set = set()
+_RUNNING_LOCK = threading.Lock()
+
+
 def apply(config: dict, *, username: str, kind: str, query: str, code: str,
           instance_ids: Optional[Sequence[str]] = None) -> Dict[str, Any]:
-    """Code every match (in ``instance_ids`` when given) and record the run."""
+    """Code every match (in ``instance_ids`` when given) and record the run.
+
+    One run per annotator at a time: a run can save up to MAX_MATCHES
+    times, and a second request would double that work, not finish sooner."""
+    with _RUNNING_LOCK:
+        if username in _RUNNING:
+            raise AutocodeError("An auto-coding run of yours is still going; "
+                                "wait for it to finish", 429)
+        _RUNNING.add(username)
+    try:
+        return _apply(config, username=username, kind=kind, query=query,
+                      code=code, instance_ids=instance_ids)
+    finally:
+        with _RUNNING_LOCK:
+            _RUNNING.discard(username)
+
+
+def _apply(config: dict, *, username: str, kind: str, query: str, code: str,
+           instance_ids: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     scheme, schema, name = resolve_code(config, code)
-    matches, _ = _matches(config, username, kind, query)
-    if instance_ids is not None:
-        keep = {str(i) for i in instance_ids}
-        matches = [m for m in matches if m["instance_id"] in keep]
-    if len(matches) > MAX_MATCHES:
+    matches, _, total, _ = _matches(config, username, kind, query, only=instance_ids)
+    if total > MAX_MATCHES:
         raise AutocodeError(
-            f"{len(matches)} matches is more than one run codes ({MAX_MATCHES}); "
+            f"{total} matches is more than one run codes ({MAX_MATCHES}); "
             f"narrow the search or untick items", 413)
     state = _user_state(username)
     if state is None:

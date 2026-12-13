@@ -56,8 +56,16 @@ with a token are recorded under the owner's name in the
 
 A token that is unknown, expired or revoked is refused with `401`; it never
 falls back to a cookie the request also carries. A read-only token is refused
-`403` on anything but `GET`, `HEAD` and `OPTIONS`. A request made with a token
-cannot create tokens, so a leaked token cannot mint itself a successor.
+`403` on anything but `GET`, `HEAD` and `OPTIONS`. The check goes by method,
+so a `GET` that changes something still runs; opening the annotation page for
+the first time, for example, assigns items.
+
+A request made with a token cannot create tokens. That limit covers the token
+itself, not its owner's role: a token of an admin who may manage users can
+reset another account's password, sign in as that account and create tokens
+there. Revoking the leaked token does not undo that, so after a leak of an
+admin's token, check the [audit log](../administration/audit_log.md) for
+password resets made with it.
 
 ## Revoking
 

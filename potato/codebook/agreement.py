@@ -236,7 +236,11 @@ class _Data:
         self.item_codes: Dict[Tuple[str, str], set] = {}
         for r in rows:
             code = _code_name(r)
-            self.kinds.setdefault(code, r["kind"])
+            # Only the schemes' own codes: the save path stores any label
+            # name a page posts, and every invented name was a row of the
+            # table and a pass over every shared item.
+            if code not in self.kinds:
+                continue
             iid = r["instance_id"]
             if r["kind"] == "span":
                 field = r["field"] or ""

@@ -189,9 +189,12 @@ segments** in the codebook tray or on the codebook page.
 
 - Pick a code on the left. The count beside each code follows the other
   filters, so it says how many segments picking that code would show.
-- Filter by case, or by an attribute and a value. The attribute is read from
-  the item's own fields first and then from its case, as the crosstab does.
-  Leave the value empty to keep every item that has the attribute.
+- Filter by case, or by an attribute and a value. For an admin the
+  attribute is read from the item's own fields first and then from its case,
+  as the crosstab does. For an annotator it is read from the case only,
+  since an item's fields can hold what annotators are not shown, such as a
+  gold label. Leave the value empty to keep every item that has the
+  attribute.
 - Codes from a codebook-backed radio, multiselect or select scheme apply to
   the whole item. They are listed too, marked *Whole item*, with the start of
   the item's text.
@@ -202,8 +205,9 @@ segments** in the codebook tray or on the codebook page.
 - With a code picked, **Memos on this code** lists the memos about it and
   adds one. See [Memos on codes](memos.md#memos-on-codes).
 
-A signed-in annotator sees only their own segments. An admin (the admin API
-key, or an RBAC admin role) or an adjudicator sees every coder's, and gets a
+A signed-in annotator sees only their own segments, and the case list
+holds only the cases of items in their queue. An admin (the admin API key,
+or an RBAC admin role) or an adjudicator sees every coder's, and gets a
 coder filter.
 
 The page reads `GET /api/codebook/segments`:
@@ -214,7 +218,7 @@ The page reads `GET /api/codebook/segments`:
 | `schema` | one scheme only |
 | `coder` | repeatable; narrows within what the caller may see |
 | `case` | a case id (listed under `facets`) |
-| `attribute`, `value` | an item or case attribute; leave out `value` to keep any item that has one |
+| `attribute`, `value` | an item or case attribute (case only for an annotator); leave out `value` to keep any item that has one |
 | `limit`, `offset` | paging; `limit` defaults to 100, at most 500 |
 | `facets=1` | also return the cases, case-attribute keys, schemes and code colours |
 
@@ -247,7 +251,8 @@ marks those already coded, and lets you untick items. Nothing is written
 until **Apply**. Matches are found again on the server when you apply, in
 the text span offsets index, so a run lands on the words the page shows.
 A run writes through the same save as the annotation page. One run codes at
-most 2,000 matches.
+most 2,000 matches, and each coder has one run going at a time: a second
+**Apply** while the first is still saving gets a `429`.
 
 Each run is listed under **Your recent runs** with **Undo**, which removes
 what that run added and still exists; a span you deleted since stays
@@ -284,6 +289,10 @@ has two panels.
 
 An admin or adjudicator reads the whole corpus. An annotator reads the
 items in their queue, or every item when `search.annotator_claim` is on.
+A participant the study has sent away (screened out, failed training or
+blocked by attention checks) gets a `403` here, on the coded-segments page
+and in auto-coding, as on the item pages. The frequency list counts at
+most 20,000 items and sets `capped` when there were more.
 Endpoints: `GET /api/codebook/words` (`code`, `stopwords=0`, `min_length`,
 `limit`) and `GET /api/codebook/kwic` (`q`, `limit`).
 

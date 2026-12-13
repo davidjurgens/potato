@@ -164,9 +164,13 @@ you tick **Shared with the team**; it cannot be an issue or have an anchor.
 
 `GET /api/memos?code_id=<id>` lists the memos on a code that you can see, and
 `POST /api/memos` with `code_id` in place of `instance_id` adds one. A
+participant the study has sent away, or who has not reached the items yet,
+gets a `403` from both. A shared memo on a code is seen by everyone in the
+project, whatever team they are in, since the codebook is the project's. A
 [`.qdpx` export](../data-export/export_formats.md) writes them as notes on the
 code, and a `.qdpx` import brings notes on codes back as memos on them.
-Deleting a code deletes the memos about it and about the codes under it.
+Deleting a code deletes the memos about it and about the codes under it,
+everyone's private ones included.
 
 ## Exporting memos
 

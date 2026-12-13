@@ -104,14 +104,19 @@ def readable_items(config: dict, username: Optional[str], privileged: bool) -> L
     from potato.search.service import search_settings
     ism = get_item_state_manager()
     every = [str(i) for i in ism.get_instance_ids()]
-    if privileged or search_settings(config).get("annotator_claim"):
+    if privileged:
         return every
     if not username:
         return []
+    from potato.server_utils.item_access import participant_problem
     from potato.user_state_management import get_user_state_manager
     state = get_user_state_manager().get_user_state(username)
-    if state is None:
+    # Screened out, failed training, blocked, or not yet at the items: no
+    # item text, whether or not claiming would otherwise open the corpus.
+    if participant_problem(state) is not None:
         return []
+    if search_settings(config).get("annotator_claim"):
+        return every
     assigned = {str(i) for i in state.get_assigned_instance_ids()}
     return [i for i in every if i in assigned]
 

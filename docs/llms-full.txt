@@ -61117,9 +61117,12 @@ segments** in the codebook tray or on the codebook page.
 
 - Pick a code on the left. The count beside each code follows the other
   filters, so it says how many segments picking that code would show.
-- Filter by case, or by an attribute and a value. The attribute is read from
-  the item's own fields first and then from its case, as the crosstab does.
-  Leave the value empty to keep every item that has the attribute.
+- Filter by case, or by an attribute and a value. For an admin the
+  attribute is read from the item's own fields first and then from its case,
+  as the crosstab does. For an annotator it is read from the case only,
+  since an item's fields can hold what annotators are not shown, such as a
+  gold label. Leave the value empty to keep every item that has the
+  attribute.
 - Codes from a codebook-backed radio, multiselect or select scheme apply to
   the whole item. They are listed too, marked *Whole item*, with the start of
   the item's text.
@@ -61130,8 +61133,9 @@ segments** in the codebook tray or on the codebook page.
 - With a code picked, **Memos on this code** lists the memos about it and
   adds one. See [Memos on codes](memos.md#memos-on-codes).
 
-A signed-in annotator sees only their own segments. An admin (the admin API
-key, or an RBAC admin role) or an adjudicator sees every coder's, and gets a
+A signed-in annotator sees only their own segments, and the case list
+holds only the cases of items in their queue. An admin (the admin API key,
+or an RBAC admin role) or an adjudicator sees every coder's, and gets a
 coder filter.
 
 The page reads `GET /api/codebook/segments`:
@@ -61142,7 +61146,7 @@ The page reads `GET /api/codebook/segments`:
 | `schema` | one scheme only |
 | `coder` | repeatable; narrows within what the caller may see |
 | `case` | a case id (listed under `facets`) |
-| `attribute`, `value` | an item or case attribute; leave out `value` to keep any item that has one |
+| `attribute`, `value` | an item or case attribute (case only for an annotator); leave out `value` to keep any item that has one |
 | `limit`, `offset` | paging; `limit` defaults to 100, at most 500 |
 | `facets=1` | also return the cases, case-attribute keys, schemes and code colours |
 
@@ -61175,7 +61179,8 @@ marks those already coded, and lets you untick items. Nothing is written
 until **Apply**. Matches are found again on the server when you apply, in
 the text span offsets index, so a run lands on the words the page shows.
 A run writes through the same save as the annotation page. One run codes at
-most 2,000 matches.
+most 2,000 matches, and each coder has one run going at a time: a second
+**Apply** while the first is still saving gets a `429`.
 
 Each run is listed under **Your recent runs** with **Undo**, which removes
 what that run added and still exists; a span you deleted since stays
@@ -61212,6 +61217,10 @@ has two panels.
 
 An admin or adjudicator reads the whole corpus. An annotator reads the
 items in their queue, or every item when `search.annotator_claim` is on.
+A participant the study has sent away (screened out, failed training or
+blocked by attention checks) gets a `403` here, on the coded-segments page
+and in auto-coding, as on the item pages. The frequency list counts at
+most 20,000 items and sets `capped` when there were more.
 Endpoints: `GET /api/codebook/words` (`code`, `stopwords=0`, `min_length`,
 `limit`) and `GET /api/codebook/kwic` (`q`, `limit`).
 
@@ -61907,9 +61916,12 @@ starts its code off with a color and a definition:
 ```
 
 `color` becomes the code's dot in the tray and on the full codebook
-page. `description` becomes the code's **Short definition** block, which
-is what the tray shows under the name and what the distiller sends to a
-model.
+page. It is a CSS colour: `#rrggbb` (or `#rgb`), `rgb(...)`, `hsl(...)` or a
+colour name, and the `(r, g, b)` form used for span colours also works. A
+code added or recoloured through the API takes the same forms; anything else
+gets a `400`. `description` becomes the code's **Short definition** block,
+which is what the tray shows under the name and what the distiller sends to
+a model.
 `tooltip` is used when there is no `description`; it is the documented
 per-label spelling, so a config that uses it seeds a codebook too.
 
@@ -62159,6 +62171,12 @@ document-level section, and renders it as a **living markdown document** at
   adding a type needs no migration. Pasted markdown is parsed into blocks;
   anything unrecognized is flagged so the author assigns a type before
   saving.
+- **Images.** `![alt](/media/figure.png)` shows an image from this server
+  inline. An image from another site (`https://…`, or a path starting `//`)
+  is shown as a link instead, whether it is written in markdown or as an
+  HTML `<img>`. Video and audio from another site (a `src`, `poster` or
+  `srcset` pointing there) are not loaded at all. A reader's browser
+  fetches nothing from another site until they click a link.
 - **Two edit surfaces.** The full-page `/codebook` document (read +
   typed-block editor, paste-import, history/diff/restore) and quick inline
   "edit definition / add example" actions from the in-annotation codebook
@@ -62395,9 +62413,13 @@ you tick **Shared with the team**; it cannot be an issue or have an anchor.
 
 `GET /api/memos?code_id=<id>` lists the memos on a code that you can see, and
 `POST /api/memos` with `code_id` in place of `instance_id` adds one. A
+participant the study has sent away, or who has not reached the items yet,
+gets a `403` from both. A shared memo on a code is seen by everyone in the
+project, whatever team they are in, since the codebook is the project's. A
 [`.qdpx` export](../data-export/export_formats.md) writes them as notes on the
 code, and a `.qdpx` import brings notes on codes back as memos on them.
-Deleting a code deletes the memos about it and about the codes under it.
+Deleting a code deletes the memos about it and about the codes under it,
+everyone's private ones included.
 
 ## Exporting memos
 
@@ -66876,8 +66898,16 @@ with a token are recorded under the owner's name in the
 
 A token that is unknown, expired or revoked is refused with `401`; it never
 falls back to a cookie the request also carries. A read-only token is refused
-`403` on anything but `GET`, `HEAD` and `OPTIONS`. A request made with a token
-cannot create tokens, so a leaked token cannot mint itself a successor.
+`403` on anything but `GET`, `HEAD` and `OPTIONS`. The check goes by method,
+so a `GET` that changes something still runs; opening the annotation page for
+the first time, for example, assigns items.
+
+A request made with a token cannot create tokens. That limit covers the token
+itself, not its owner's role: a token of an admin who may manage users can
+reset another account's password, sign in as that account and create tokens
+there. Revoking the leaked token does not undo that, so after a leak of an
+admin's token, check the [audit log](../administration/audit_log.md) for
+password resets made with it.
 
 ## Revoking
 
@@ -69338,11 +69368,17 @@ logged.
 
 A refusal of a caller who presented no credentials at all is not written:
 anyone can send those, and a line each would let a stranger grow the file.
-A refused attempt by a signed-in user or a token is written.
+An admin key that does not match counts as no credentials. A refused attempt
+by a signed-in user or a token is written. An action counts as the shared
+key's only when the key matches, so an admin who signs in with a role and
+also sends a wrong key is recorded by name.
 
 Values in `args` that look like a credential (a provider API key, a Potato
 token) are written as `[redacted]`, and free text is cut at 200 characters.
-The file is created readable by its owner only (mode 600).
+`args` keeps plain values and flat lists of them: an object is written as
+`[object]`, and a line that would pass 16 KB is written without `args`
+(`args_dropped: true`). The file is created readable by its owner only
+(mode 600).
 
 ## Configuration
 
@@ -81596,7 +81632,9 @@ do the redirect themselves, which is the simpler setup.
 The redirect goes to `redirect_host` when it is set, else to Flask's
 `SERVER_NAME`, else to the host the request named in its `Host` header. A
 client chooses that header, so set `redirect_host` when the server can be
-reached under names you do not control.
+reached under names you do not control. Without either setting, a `Host`
+header that is not a plain host name or address, with an optional port, gets
+a 400 instead of a redirect.
 
 Annotation pages get no `X-Frame-Options`: crowd platforms show them in a
 frame. Admin pages refuse framing whatever the setting.

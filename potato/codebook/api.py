@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 from functools import wraps
+from typing import Optional
 
 from flask import Blueprint, jsonify, request, session
 
@@ -415,6 +416,10 @@ def segments():
     privileged = _admin_or_adjudicator()
     if not privileged and not username:
         return jsonify({"error": "Not authenticated"}), 401
+    if not privileged:
+        refused = _participant_refused(username)
+        if refused is not None:
+            return refused
     usernames = _all_usernames() if privileged else [username]
 
     result = coded_segments(
@@ -429,20 +434,36 @@ def segments():
         limit=_int_arg("limit", 100, 1, 500),
         offset=_int_arg("offset", 0, 0, 10**9),
         positions=user_queue_positions(username, cfg) if username else None,
+        # An item's own fields can hold what an annotator is not shown (a
+        # gold label, a condition), so only an admin filters on them; an
+        # annotator filters on case attributes, which /api/cases shows them.
+        item_fields=privileged,
     )
     result["scope"] = "all" if privileged else "own"
     if request.args.get("facets"):
-        result["facets"] = _segment_facets(cfg)
+        result["facets"] = _segment_facets(
+            cfg, None if privileged else _queue_ids(username))
     return jsonify(result)
 
 
-def _segment_facets(cfg: dict) -> dict:
-    """Cases and case-attribute keys, for the filter pickers."""
+def _queue_ids(username: str) -> set:
+    from potato.server_utils.item_access import queue_of
+    return set(queue_of(username))
+
+
+def _segment_facets(cfg: dict, visible: Optional[set] = None) -> dict:
+    """Cases and case-attribute keys, for the filter pickers. ``visible``
+    (an annotator's queue) limits the cases to those holding one of its
+    items, as /api/cases does: case names often name participants."""
     task_dir = cfg.get("task_dir", ".")
     project = cfg.get("annotation_task_name") or "default"
     try:
         from potato.cases import service as cases
         rows = cases.list_cases(task_dir, project)
+        if visible is not None:
+            from potato.cases.store import instances_for_case
+            rows = [r for r in rows if visible.intersection(
+                map(str, instances_for_case(task_dir, r["id"])))]
     except Exception:  # noqa: BLE001 - no cases: empty pickers
         rows = []
     keys = set()
@@ -504,7 +525,20 @@ def _reader():
     privileged = _admin_or_adjudicator()
     if not privileged and not username:
         return cfg, None, False, (jsonify({"error": "Not authenticated"}), 401)
+    if not privileged:
+        refused = _participant_refused(username)
+        if refused is not None:
+            return cfg, None, False, refused
     return cfg, username, privileged, None
+
+
+def _participant_refused(username: str):
+    """A response when the study has sent this participant away or they
+    have not reached the items yet, else None. Corpus reads return item
+    text, so they follow the item routes' rule."""
+    from potato.server_utils.item_access import participant_refusal
+    from potato.user_state_management import get_user_state_manager
+    return participant_refusal(get_user_state_manager().get_user_state(username))
 
 
 @codebook_bp.route("/kwic", methods=["GET"])
@@ -528,6 +562,10 @@ def kwic():
     return jsonify(result)
 
 
+#: Items one word count reads. Each request reads every item's text.
+MAX_WORD_ITEMS = 20000
+
+
 @codebook_bp.route("/words", methods=["GET"])
 def words():
     """Word frequency over the items the caller may read, or, with
@@ -538,6 +576,8 @@ def words():
     if err:
         return err
     items = readable_items(cfg, username, privileged)
+    capped = len(items) > MAX_WORD_ITEMS
+    items = items[:MAX_WORD_ITEMS]
     code = request.args.get("code") or None
     spans = None
     if code:
@@ -560,6 +600,8 @@ def words():
         spans=spans)
     result["code"] = code
     result["items"] = len(items)
+    # Counted over the first MAX_WORD_ITEMS items only.
+    result["capped"] = capped
     return jsonify(result)
 
 
@@ -765,6 +807,13 @@ def submit_proposal(ctx):
     if actor_kind != "model" and not _can_mutate(ctx, need_open=True):
         return jsonify({
             "error": "Proposing edits requires edit rights"}), 403
+    if op == "recolor":
+        # Refused now rather than when an admin confirms it.
+        from potato.codebook.service import InvalidColor, clean_color
+        try:
+            clean_color((payload or {}).get("color") if isinstance(payload, dict) else None)
+        except InvalidColor as exc:
+            return jsonify({"error": str(exc)}), 400
     from potato.codebook import changelog
     prop = changelog.record_proposal(
         task_dir=ctx["task_dir"], project=ctx["project"], op=op,

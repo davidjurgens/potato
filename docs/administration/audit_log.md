@@ -41,11 +41,17 @@ logged.
 
 A refusal of a caller who presented no credentials at all is not written:
 anyone can send those, and a line each would let a stranger grow the file.
-A refused attempt by a signed-in user or a token is written.
+An admin key that does not match counts as no credentials. A refused attempt
+by a signed-in user or a token is written. An action counts as the shared
+key's only when the key matches, so an admin who signs in with a role and
+also sends a wrong key is recorded by name.
 
 Values in `args` that look like a credential (a provider API key, a Potato
 token) are written as `[redacted]`, and free text is cut at 200 characters.
-The file is created readable by its owner only (mode 600).
+`args` keeps plain values and flat lists of them: an object is written as
+`[object]`, and a line that would pass 16 KB is written without `args`
+(`args_dropped: true`). The file is created readable by its owner only
+(mode 600).
 
 ## Configuration
 

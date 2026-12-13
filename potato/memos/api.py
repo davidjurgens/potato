@@ -152,6 +152,21 @@ def _item_refused(username, priv, instance_id):
     return refused
 
 
+def _participant_refused(username, priv):
+    """Memos about a code involve no item, but they are study material all
+    the same: a participant the study has sent away (screened out, failed
+    training, blocked) or who has not reached the items reads and writes
+    none, as with item memos."""
+    if priv:
+        return None
+    from potato.server_utils.admin_permissions import admin_override_allowed
+    if admin_override_allowed(request, session):
+        return None
+    from potato.server_utils.item_access import participant_refusal
+    from potato.user_state_management import get_user_state_manager
+    return participant_refusal(get_user_state_manager().get_user_state(username))
+
+
 @memos_bp.route("", methods=["GET"])
 @memos_required
 def list_memos(task_dir, project, username, priv):
@@ -159,6 +174,9 @@ def list_memos(task_dir, project, username, priv):
     if code_id:
         # Memos about a code. No item is involved, so no item check: the
         # memo's own visibility decides who reads it.
+        refused = _participant_refused(username, priv)
+        if refused is not None:
+            return refused
         from potato.memos.service import list_visible_for_code
         return jsonify({"memos": list_visible_for_code(
             task_dir, project=project, code_id=code_id,
@@ -215,6 +233,9 @@ def post_memo(task_dir, project, username, priv):
         return jsonify({"error": "Send a JSON object"}), 400
     code_id = data.get("code_id")
     if code_id:
+        refused = _participant_refused(username, priv)
+        if refused is not None:
+            return refused
         from potato.codebook import store as code_store
         code = code_store.get_code(task_dir, str(code_id))
         if code is None or code.get("project") not in (None, project):

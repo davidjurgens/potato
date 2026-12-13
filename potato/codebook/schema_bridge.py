@@ -38,9 +38,25 @@ def _label_name(entry: Any) -> str:
 def _label_color(entry: Any) -> str:
     """A label's configured colour, so the codebook's dot matches the
     chip the annotator sees on the form."""
-    if isinstance(entry, dict):
-        return str(entry.get("color") or "").strip() or None
-    return None
+    if not isinstance(entry, dict):
+        return None
+    raw = str(entry.get("color") or "").strip()
+    if not raw:
+        return None
+    # Span colours are often written "(r, g, b)", which the codebook
+    # stores as rgb(r, g, b); anything else that is not a colour is dropped
+    # rather than stopping the server.
+    import re
+    tuple_form = re.match(r"^\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$", raw)
+    if tuple_form:
+        raw = "rgb({}, {}, {})".format(*tuple_form.groups())
+    from potato.codebook.service import InvalidColor, clean_color
+    try:
+        return clean_color(raw)
+    except InvalidColor:
+        logger.warning("Label %r: colour %r is not a CSS colour; seeding the code without one",
+                       _label_name(entry), raw[:40])
+        return None
 
 
 def _label_gloss(entry: Any) -> str:

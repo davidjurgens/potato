@@ -148,6 +148,56 @@ def _memo_issue_counts(config) -> Dict[str, Any]:
             "resolved_issues": sum(1 for m in issues if m.get("status") == "resolved")}
 
 
+
+def _code_filter():
+    """``known(schema, name)``: whether ``name`` is one of the scheme's
+    configured labels (for a codebook scheme, the live codebook's codes).
+
+    The save path stores whatever label names a page posts, so a code no
+    scheme declares is not a code: counting it let one annotator's invented
+    names make the co-occurrence and agreement views quadratic in them. A
+    scheme with no label list is not filtered."""
+    allowed: Dict[str, set] = {}
+    for scheme in (config.get("annotation_schemes") or []):
+        if not isinstance(scheme, dict) or not scheme.get("labels"):
+            continue
+        names = set()
+        for label in scheme.get("labels") or []:
+            name = label.get("name") if isinstance(label, dict) else label
+            if name is not None:
+                names.add(str(name))
+        allowed[scheme.get("name")] = names
+
+    def known(schema, name) -> bool:
+        names = allowed.get(schema)
+        return names is None or str(name) in names
+    return known
+
+
+def _overlapping_code_pairs(marks) -> set:
+    """Pairs of different codes whose spans overlap on the same field.
+    ``marks`` is ``[(code, field, start, end)]``; overlap is half-open.
+
+    Each code's spans are merged first, so a sweep holds at most one open
+    interval per code: the cost follows spans times codes, not spans
+    squared."""
+    from potato.codebook.agreement import _merge
+    by_field: Dict[str, Dict[str, list]] = {}
+    for code, field, start, end in marks:
+        by_field.setdefault(field, {}).setdefault(code, []).append((start, end))
+    pairs: set = set()
+    for by_code in by_field.values():
+        events = sorted((start, end, code) for code, spans in by_code.items()
+                        for start, end in _merge(spans))
+        active: list = []
+        for start, end, code in events:
+            active = [(e, c) for e, c in active if e > start]
+            for _, other in active:
+                if other != code:
+                    pairs.add(tuple(sorted((code, other))))
+            active.append((end, code))
+    return pairs
+
 class AdminDashboard:
     """
     Main class for admin dashboard functionality.
@@ -2261,6 +2311,7 @@ class AdminDashboard:
             # A span that names the text field is on the same text as one
             # that names no field.
             text_key = (config.get("item_properties", {}) or {}).get("text_key", "text")
+            known = _code_filter()
 
             pairs_per_instance: Dict[str, set] = {}
             codes_per_instance: Dict[str, set] = {}
@@ -2290,19 +2341,15 @@ class AdminDashboard:
                             continue
                         if end <= start:
                             continue
+                        if not known(schema_name, name):
+                            continue
                         code = f"{schema_name}::{name}"
                         codes.add(code)
                         field = getattr(span, "target_field", None) or ""
                         if field == text_key:
                             field = ""
                         marks.append((code, field, start, end))
-                    for i in range(len(marks)):
-                        for j in range(i + 1, len(marks)):
-                            a, b = marks[i], marks[j]
-                            if a[0] == b[0] or a[1] != b[1]:
-                                continue
-                            if a[2] < b[3] and b[2] < a[3]:
-                                pairs.add(tuple(sorted((a[0], b[0]))))
+                    pairs |= _overlapping_code_pairs(marks)
                 if codes:
                     codes_per_instance[instance_id] = codes
                 if pairs:
@@ -2458,6 +2505,7 @@ class AdminDashboard:
         }
         from potato.server_utils.annotation_values import group_by_schema
 
+        known = _code_filter()
         codes: set = set()
         # In memory: {Label: value}. MySQL: {schema: {label: value}}.
         for schema_name, by_label in group_by_schema(instance_anns.get("labels") or {}).items():
@@ -2474,7 +2522,8 @@ class AdminDashboard:
                                       (winner is not None and answer == winner)):
                 continue
             for code in (answer if isinstance(answer, list) else [answer]):
-                codes.add(f"{schema_name}::{code}")
+                if known(schema_name, code):
+                    codes.add(f"{schema_name}::{code}")
         for span, value in (instance_anns.get("spans") or {}).items():
             if isinstance(span, str):
                 # MySQL: {schema: {span_name: {...}}}; legacy: {schema: [dicts]}.
@@ -2485,13 +2534,14 @@ class AdminDashboard:
                 else:
                     names = [item.get("label") or item.get("annotation")
                              for item in value or [] if isinstance(item, dict)]
-                codes.update(f"{span}::{name}" for name in names if name)
+                codes.update(f"{span}::{name}" for name in names
+                             if name and known(span, name))
                 continue
             schema_name = getattr(span, "schema", None)
             if schema_filter and schema_name != schema_filter:
                 continue
             code = getattr(span, "name", None) or (value if isinstance(value, str) else None)
-            if schema_name and code:
+            if schema_name and code and known(schema_name, code):
                 codes.add(f"{schema_name}::{code}")
         return codes
 

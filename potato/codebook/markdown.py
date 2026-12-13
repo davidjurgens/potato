@@ -167,6 +167,20 @@ _LINK = re.compile(r"\[([^\]]{1,1000})\]\(([^)\s\[]{1,8192})\)")
 _PLAIN_URL = re.compile(r"^https?://[^\s<>\"']+$")
 
 
+_URL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
+
+
+def _on_this_site(url: str) -> bool:
+    """Whether a browser would fetch ``url`` from this server: no scheme,
+    and not "//host" or "/\\host", which start like a path but which
+    browsers send to another host. Read as the browser reads it, with
+    spaces and control characters dropped."""
+    url = re.sub(r"[\x00-\x20\x7f]", "", url or "")
+    if not url:
+        return True
+    return not (_URL_SCHEME.match(url) or url[:2].replace("\\", "/") == "//")
+
+
 def _SAFE_URL(url: str) -> bool:
     """Whether a markdown target is one we are willing to emit.
 
@@ -182,19 +196,36 @@ def _render_inline(text: str) -> str:
     NOT HTML-escape here: the rendered string is passed through
     `sanitize_html`, which is the single escaping trust boundary. Escaping
     here too would double-escape legitimate content (`a & b` -> `a &amp; b`
-    -> rendered literally)."""
-    out = text
+    -> rendered literally).
 
-    def code_sub(m: "re.Match[str]") -> str:
-        return f"<code>{m.group(1)}</code>"
+    Code spans, images and links are set aside as they are made, and put
+    back after bold and italic: the italic rule otherwise paired the
+    underscores of two links' `target="_blank"` (or of `snake_case` in a
+    code span, or of a URL) and cut the tags apart."""
+    kept: List[str] = []
 
-    out = _INLINE_CODE.sub(code_sub, out)
+    def keep(html: str) -> str:
+        kept.append(html)
+        return f"\x00{len(kept) - 1}\x00"
+
+    def emphasis(s: str) -> str:
+        s = _BOLD.sub(lambda m: f"<strong>{m.group(1) or m.group(2)}</strong>", s)
+        return _ITALIC.sub(lambda m: f"<em>{m.group(1) or m.group(2)}</em>", s)
+
+    out = text.replace("\x00", "")
+    out = _INLINE_CODE.sub(lambda m: keep(f"<code>{m.group(1)}</code>"), out)
 
     def image_sub(m: "re.Match[str]") -> str:
         alt, url = m.group(1), m.group(2)
         if not _SAFE_URL(url):
             return f"{alt} ({url})"
-        return f'<img src="{url}" alt="{alt}">'
+        if _on_this_site(url):
+            return keep(f'<img src="{url}" alt="{alt}">')
+        # An image from another site would be fetched by every reader of
+        # the codebook, telling that site who read it and when. Anyone who
+        # may edit the codebook can write one, so it is a link instead:
+        # nothing loads until a reader clicks.
+        return keep(f'<a href="{url}" target="_blank">{emphasis(alt) or "image"}</a>')
 
     # BEFORE links: `![alt](url)` contains `[alt](url)`, so the link rule
     # matched the tail of it and left the `!` behind as text -- a codebook
@@ -209,20 +240,17 @@ def _render_inline(text: str) -> str:
             # Unknown/unsafe scheme: render as plain text (sanitizer would
             # also strip it, but be explicit).
             return f"{label} ({url})"
-        return f'<a href="{url}" target="_blank">{label}</a>'
+        return keep(f'<a href="{url}" target="_blank">{emphasis(label)}</a>')
 
     out = _LINK.sub(link_sub, out)
-
-    def bold_sub(m: "re.Match[str]") -> str:
-        return f"<strong>{m.group(1) or m.group(2)}</strong>"
-
-    out = _BOLD.sub(bold_sub, out)
-
-    def italic_sub(m: "re.Match[str]") -> str:
-        return f"<em>{m.group(1) or m.group(2)}</em>"
-
-    out = _ITALIC.sub(italic_sub, out)
-    return out
+    out = emphasis(out)
+    # A link's label can hold a code span, so a kept piece can hold another.
+    token = re.compile("\x00(\\d+)\x00")
+    for _ in range(4):
+        if "\x00" not in out:
+            break
+        out = token.sub(lambda m: kept[int(m.group(1))], out)
+    return out.replace("\x00", "")
 
 
 def _to_html(md: str) -> str:
@@ -338,4 +366,45 @@ def render_markdown(md: str) -> str:
     if md and len(md) > MAX_MARKDOWN_CHARS:
         import html as _html
         return f"<pre>{_html.escape(md)}</pre>"
-    return str(sanitize_html(_to_html(md)))
+    return _local_media_only(str(sanitize_html(_to_html(md))))
+
+
+# What the sanitizer emits: double-quoted, escaped attribute values.
+_MEDIA_TAG = re.compile(r"<(img|video|audio|source|track)\b([^>]*)>", re.IGNORECASE)
+_FETCH_ATTR = re.compile(r'\s(src|poster|srcset)="([^"]*)"', re.IGNORECASE)
+_ALT_ATTR = re.compile(r'\salt="([^"]*)"', re.IGNORECASE)
+
+
+def _fetches_off_site(name: str, value: str) -> bool:
+    import html as _html
+    url = _html.unescape(value)
+    if name.lower() == "srcset":
+        return not all(_on_this_site(part.strip().split(" ")[0])
+                       for part in url.split(",") if part.strip())
+    return not _on_this_site(url)
+
+
+def _local_media_only(html_out: str) -> str:
+    """Media in sanitized HTML loads from this server only.
+
+    The markdown image rule turns ``![](https://...)`` into a link, but a
+    definition may hold raw HTML too, and the sanitizer keeps ``<img src>``,
+    ``<video poster>`` and the media ``src`` attributes. Every reader's
+    browser would fetch an off-site one, telling that site who read the
+    codebook and when. An off-site image becomes a link; an off-site media
+    attribute is dropped."""
+    def fix(m: "re.Match[str]") -> str:
+        tag, attrs = m.group(1).lower(), m.group(2)
+        found = _FETCH_ATTR.findall(attrs)
+        if not any(_fetches_off_site(n, v) for n, v in found):
+            return m.group(0)
+        if tag == "img":
+            src = next((v for n, v in found if n.lower() == "src"), "")
+            alt = _ALT_ATTR.search(attrs)
+            label = (alt.group(1) if alt else "") or "image"
+            return (f'<a href="{src}" target="_blank" rel="noopener noreferrer">{label}</a>'
+                    if src else label)
+        kept = _FETCH_ATTR.sub(
+            lambda a: "" if _fetches_off_site(a.group(1), a.group(2)) else a.group(0), attrs)
+        return f"<{m.group(1)}{kept}>"
+    return _MEDIA_TAG.sub(fix, html_out)
