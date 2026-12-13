@@ -58,6 +58,8 @@
     }
     .trial-table td.trial-text { max-width: 28rem; }
     .trial-error { color: var(--destructive, #b91c1c); }
+    .ec-disagree td { background: var(--destructive-muted, #fef2f2); }
+    .ec-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
     .source-note {
         font-size: 12px;
@@ -118,6 +120,30 @@
             </table>
         </div>
     </section>
+
+    {% if phase == 'prompt_validation' or edge_cases_labeled %}
+    {# The saved prompt labels the edge cases the human labeled; the human
+       compares and can send the misses to the revision model. #}
+    <section class="trial-panel" id="edge-case-panel" aria-labelledby="ec-heading"
+             data-current-version="{{ current_version }}">
+        <h2 id="ec-heading">Your edge cases</h2>
+        <p class="form-help" style="margin: 0 0 8px;">
+            The saved prompt labels the {{ edge_cases_labeled }} edge case(s) you labeled.
+            Where its label differs from yours, you can ask the revision model to rewrite the prompt.
+        </p>
+        <p class="trial-summary" id="ec-status" role="status" aria-live="polite">Not checked yet.</p>
+        <div class="trial-table-wrap">
+            <table class="trial-table" id="ec-table" hidden>
+                <thead><tr><th scope="col">Text</th><th scope="col">Your label</th><th scope="col">Model label</th><th scope="col">Match</th></tr></thead>
+                <tbody id="ec-rows"></tbody>
+            </table>
+        </div>
+        <div class="ec-actions">
+            <button type="button" class="btn btn-secondary" id="ec-check-btn" onclick="checkEdgeCases()">Check saved prompt</button>
+            <button type="button" class="btn btn-secondary" id="ec-revise-btn" onclick="reviseWithEdgeCases()" disabled>Revise prompt with these cases</button>
+        </div>
+    </section>
+    {% endif %}
 
     <div class="solo-nav">
         <a href="{{ url_for('solo_mode.setup') }}" class="btn btn-secondary">&larr; Back to Setup</a>
@@ -293,6 +319,116 @@
         if (result.n_missing_text) summary += ` ${result.n_missing_text} gold item(s) had no text and were skipped.`;
         document.getElementById('trial-status').textContent = summary;
     }
+
+    // ── Edge-case check (PROMPT_VALIDATION) ──
+    function renderEdgeCheck(job) {
+        const panel = document.getElementById('edge-case-panel');
+        if (!panel) return;
+        const status = document.getElementById('ec-status');
+        const revise = document.getElementById('ec-revise-btn');
+        status.classList.remove('trial-error');
+        if (!job) { status.textContent = 'Not checked yet.'; revise.disabled = true; return; }
+        if (job.status === 'running') {
+            status.textContent = `Checking: ${job.done} of ${job.total} labelled…`;
+            revise.disabled = true;
+            return;
+        }
+        if (job.status === 'failed') {
+            status.classList.add('trial-error');
+            status.textContent = job.error || 'The check failed';
+            revise.disabled = true;
+            return;
+        }
+        const r = job.result || {};
+        const current = Number(panel.dataset.currentVersion);
+        let summary = r.n_compared
+            ? `Prompt v${r.prompt_version} matched your label on ${r.n_agree} of ${r.n_compared} edge case(s).`
+            : `Prompt v${r.prompt_version} could not label the edge cases.`;
+        if (r.n_errors) summary += ` ${r.n_errors} case(s) failed.`;
+        if (r.prompt_version !== current) summary += ` The saved prompt is now v${current}; check again to compare it.`;
+        status.textContent = summary;
+
+        const tbody = document.getElementById('ec-rows');
+        tbody.replaceChildren();
+        for (const row of r.rows || []) {
+            const tr = document.createElement('tr');
+            if (row.agrees === false) tr.className = 'ec-disagree';
+            const match = row.error ? 'failed' : (row.agrees ? 'yes' : 'no');
+            [row.text, String(row.human_label), row.error ? '' : String(row.llm_label), match]
+                .forEach((value, i) => {
+                    const td = document.createElement('td');
+                    td.textContent = value;
+                    if (i === 0) td.className = 'trial-text';
+                    tr.appendChild(td);
+                });
+            tbody.appendChild(tr);
+        }
+        document.getElementById('ec-table').hidden = !(r.rows || []).length;
+        revise.disabled = !(r.rows || []).some(row => row.agrees === false) || r.prompt_version !== current;
+    }
+
+    async function loadEdgeCheck() {
+        if (!document.getElementById('edge-case-panel')) return;
+        try {
+            const resp = await fetch('/solo/api/edge-cases/check');
+            if (!resp.ok) return;
+            let job = (await resp.json()).job;
+            renderEdgeCheck(job);
+            if (job && job.status === 'running') {
+                job = await pollJob(job.id, renderEdgeCheck);
+                renderEdgeCheck(job);
+            }
+        } catch (err) {
+            console.warn('Edge-case check:', err);
+        }
+    }
+
+    async function postJob(url) {
+        const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        return data.job;
+    }
+
+    async function checkEdgeCases() {
+        const btn = document.getElementById('ec-check-btn');
+        btn.disabled = true;
+        try {
+            let job = await postJob('/solo/api/edge-cases/check');
+            renderEdgeCheck(job);
+            job = await pollJob(job.id, renderEdgeCheck);
+            renderEdgeCheck(job);
+        } catch (err) {
+            const status = document.getElementById('ec-status');
+            status.classList.add('trial-error');
+            status.textContent = err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function reviseWithEdgeCases() {
+        const btn = document.getElementById('ec-revise-btn');
+        const status = document.getElementById('ec-status');
+        btn.disabled = true;
+        status.classList.remove('trial-error');
+        status.textContent = 'Asking the revision model for a new prompt…';
+        try {
+            let job = await postJob('/solo/api/edge-cases/revise');
+            job = await pollJob(job.id, () => {});
+            if (job.status === 'failed') throw new Error(job.error || 'The revision failed');
+            // The new version is saved; check it against the same cases,
+            // then reload so the editor and history show it.
+            await postJob('/solo/api/edge-cases/check');
+            window.location.reload();
+        } catch (err) {
+            status.classList.add('trial-error');
+            status.textContent = err.message;
+            btn.disabled = false;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadEdgeCheck);
 
     function loadVersion(version) {
         const revision = promptHistory.find(r => r.version === version);

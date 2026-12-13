@@ -224,6 +224,13 @@ class VisualAIAssistantManager {
                 cursor: not-allowed;
             }
 
+            /* A page-wide button reset removed the focus ring, so a keyboard
+               user could not see which AI button had focus. */
+            .ai-btn:focus-visible {
+                outline: 2px solid #0284c7;
+                outline-offset: 2px;
+            }
+
             .ai-btn-icon {
                 font-size: 0.9rem;
             }

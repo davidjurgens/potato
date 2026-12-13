@@ -516,7 +516,8 @@ def _generate_html(annotation_scheme, js_config, schema_name, labels, tools, ai_
     ai_init_script = ""
     if ai_enabled:
         ai_features = ai_support.get("features", {}) if ai_support else {}
-        ai_toolbar_html = _generate_ai_toolbar(ai_features)
+        ai_toolbar_html = _generate_ai_toolbar(
+            ai_features, visual_endpoint_capabilities_from_project_config())
     if ai_enabled or js_config.get("textPrompt"):
         ai_init_script = _generate_ai_init_script(escaped_name)
 
@@ -951,15 +952,58 @@ def _generate_html(annotation_scheme, js_config, schema_name, labels, tools, ai_
     return html
 
 
-def _generate_ai_toolbar(ai_features):
+#: Toolbar button action -> the assistant name the click is checked under.
+#: Detect, Auto, Classify and Hint send their action as `aiAssistant` to
+#: /api/get_ai_suggestion, which AICacheManager._validate_assistant_compatibility
+#: checks with has_image_input=True; Review posts to /api/critique_annotations,
+#: which checks "critique".
+IMAGE_AI_BUTTON_ASSISTANTS = {
+    "detect": "detection",
+    "pre_annotate": "pre_annotate",
+    "classification": "classification",
+    "hint": "hint",
+    "critique": "critique",
+}
+
+
+def visual_endpoint_capabilities_from_project_config():
+    """CAPABILITIES of the endpoint class that answers visual requests, or None.
+
+    Read from the project config, not the live AI cache manager: the page
+    template is generated in load_all_data, before init_ai_cache_manager runs.
+    None means "unknown" and leaves the toolbar as the features ask.
+    """
+    try:
+        from potato.server_utils.config_module import config as project_config
+        from potato.ai.ai_endpoint import visual_endpoint_capabilities
+        return visual_endpoint_capabilities(project_config)
+    except Exception as e:  # noqa: BLE001
+        logger.debug("Could not read visual endpoint capabilities: %s", e)
+        return None
+
+
+def _generate_ai_toolbar(ai_features, capabilities=None):
     """
     Generate HTML for the AI assistance toolbar.
+
+    ``capabilities`` is the ModelCapabilities of the endpoint that will answer
+    (see visual_endpoint_capabilities_from_project_config). A button whose
+    assistant that endpoint cannot run is left out, so it is not offered and
+    then refused on click. None keeps every button the features enable.
     """
+    def _supported(action):
+        if capabilities is None:
+            return True
+        return capabilities.supports_assistant(
+            IMAGE_AI_BUTTON_ASSISTANTS[action], has_image_input=True)
+
     # Determine which buttons to show based on features
-    detection_enabled = ai_features.get("detection", True)
-    pre_annotate_enabled = ai_features.get("pre_annotate", True)
-    classification_enabled = ai_features.get("classification", False)
-    hint_enabled = ai_features.get("hint", True)
+    detection_enabled = ai_features.get("detection", True) and _supported("detect")
+    pre_annotate_enabled = (ai_features.get("pre_annotate", True)
+                            and _supported("pre_annotate"))
+    classification_enabled = (ai_features.get("classification", False)
+                              and _supported("classification"))
+    hint_enabled = ai_features.get("hint", True) and _supported("hint")
 
     buttons = []
 
@@ -989,23 +1033,33 @@ def _generate_ai_toolbar(ai_features):
 
     # Critique reviews what the annotator has already drawn, rather than
     # producing more of it, so it sits after the generative buttons.
-    if ai_features.get("critique", True):
+    if ai_features.get("critique", True) and _supported("critique"):
         buttons.append(
             '<button type="button" class="ai-btn" data-action="critique" '
             'title="Ask a vision model to review the regions you have drawn">'
             '<span class="ai-btn-icon">🧐</span> Review</button>'
         )
 
-    if not buttons:
-        return ""
+    # With no buttons the toolbar shell is still rendered, without the button
+    # group. VisualAIAssistantManager adopts a server-rendered toolbar; when
+    # there is none it builds its own with Detect, Auto and Hint, which put
+    # back exactly the buttons the features or the endpoint ruled out.
+    # The empty shell starts hidden; VisualAIAssistantManager's
+    # _syncToolbarVisibility shows it while suggestions or the loading
+    # indicator are on screen.
+    button_group = ""
+    toolbar_style = ' style="display: none;"'
+    if buttons:
+        toolbar_style = ""
+        button_group = f'''<div class="ai-toolbar-group">
+                        <span class="ai-toolbar-label">AI Assist:</span>
+                        {" ".join(buttons)}
+                    </div>'''
 
     return f'''
                 <!-- AI Assistance Toolbar -->
-                <div class="ai-toolbar">
-                    <div class="ai-toolbar-group">
-                        <span class="ai-toolbar-label">AI Assist:</span>
-                        {" ".join(buttons)}
-                    </div>
+                <div class="ai-toolbar"{toolbar_style}>
+                    {button_group}
                     <div class="ai-suggestion-controls" style="display: none;">
                         <span class="suggestion-count">0 suggestions</span>
                         <button type="button" class="ai-btn ai-btn-accept" data-action="accept-all" title="Accept all suggestions">

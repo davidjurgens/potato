@@ -8,7 +8,7 @@ Inspired by the Co-DETECT framework, the edge case rule system automatically dis
 
 ### From a low-confidence label to a reviewed rule
 
-1. **Rule extraction**: When the LLM labels an instance with confidence below `confidence_threshold`, it generates a generalizable rule of the form "When \<condition\> → \<action\>".
+1. **Rule extraction**: The labeling prompt asks the LLM for a rule of the form "When \<condition\> → \<action\>" when its confidence is below `confidence_threshold`. A rule is recorded only when the confidence the model states in its reply is below that value; a rule offered with a more confident label is dropped. With an uncertainty estimator configured, the label's stored confidence comes from the estimator, but the cutoff still applies to the model's own number, the one the prompt asks about.
 2. **Clustering**: Once enough rules accumulate (`min_rules_for_clustering`), they are clustered by semantic similarity using sentence embeddings and K-Means. Each cluster is summarized into a single category by the LLM.
 3. **Human review**: Categories are presented to the annotator for approval or rejection.
 4. **Prompt injection**: Approved categories are injected into the annotation prompt, either via LLM-assisted integration or by appending an "Edge Case Guidelines" section.
@@ -32,7 +32,7 @@ solo_mode:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `enabled` | `true` | Enable/disable the edge case rule system |
-| `confidence_threshold` | `0.75` | Extract rules when LLM confidence is below this value |
+| `confidence_threshold` | `0.75` | Record a rule only for labels with confidence below this value. The prompt states the same cutoff on the 0-100 scale |
 | `min_rules_for_clustering` | `10` | Minimum unclustered rules before triggering clustering |
 | `target_cluster_size` | `15` | Target number of rules per cluster (Co-DETECT recommends 10–20) |
 | `auto_extract_on_labeling` | `true` | Automatically extract rules during LLM labeling |
@@ -121,7 +121,7 @@ solo_mode:
 | `enabled` | `true` | Enable/disable confusion analysis |
 | `min_instances_for_pattern` | `3` | Minimum disagreements for a label pair to be reported as a pattern |
 | `max_patterns` | `20` | Maximum number of confusion patterns to report |
-| `auto_suggest_guidelines` | `false` | Automatically generate LLM guideline suggestions for each pattern |
+| `auto_suggest_guidelines` | `false` | Accepted but has no effect, and a config that sets it gets a startup warning. Ask for a suggestion for one pattern with `POST /solo/api/confusion-analysis/suggest-guideline` |
 
 ### API
 
@@ -190,7 +190,7 @@ for the validated framework and the keys it reads.
 1. **Trigger**: After every `trigger_interval` human annotations, the loop checks whether a refinement cycle should run.
 2. **Analyze**: Runs confusion analysis on current disagreement patterns.
 3. **Suggest**: For each significant confusion pattern, generates a guideline suggestion.
-4. **Apply**: If `auto_apply_suggestions` is true, suggestions are applied immediately. Otherwise the cycle pauses in `awaiting_approval` status for human review.
+4. **Apply**: If `auto_apply_suggestions` is true, suggestions are applied immediately. Otherwise the cycle stops in `awaiting_approval` status and its suggestions appear under "Prompt changes awaiting review" on the status page. Approve writes them into a new prompt version; Reject discards them and marks the cycle `rejected`. No new cycle runs while a set is waiting, and a cycle that changed no prompt does not count toward `patience`.
 5. **Re-annotate**: Affected instances are re-annotated with the updated prompt.
 6. **Evaluate**: After re-annotation, the improvement in agreement rate is measured.
 
@@ -243,18 +243,35 @@ Related refinement endpoints (all require authentication):
 ```
 POST /solo/api/refinement/trigger     # Manually trigger a refinement cycle
 GET  /solo/api/refinement/log         # Full cycle history (validated framework)
-GET  /solo/api/refinement/pending     # Candidates awaiting admin approval
+GET  /solo/api/refinement/pending     # Prompt changes awaiting review (both paths)
 GET  /solo/api/refinement/strategies  # List available refinement strategies
 GET  /solo/api/reannotation-report    # Before/after accuracy on re-annotated instances
+```
+
+Approve and reject take `{"index": N, "created_at": "..."}`: the entry's
+position in the pending list and its `created_at`. If the entry at that
+position has a different `created_at`, the list has changed since you read it
+and the call returns 409. Approving a legacy suggestion set written for an
+older prompt version also returns 409; reject it and run a new cycle. The
+study's owner, signed in, can call them, and so can an admin: the `X-API-Key`
+header with no session, a role with `manage_study`, or a permission granted
+through MCP.
+
+```
+POST /solo/api/refinement/approve     # Apply a pending prompt change
+POST /solo/api/refinement/reject      # Discard a pending prompt change
 ```
 
 Admin-only (require `X-API-Key`):
 
 ```
 POST /solo/api/refinement/reset       # Reset refinement loop state
-POST /solo/api/refinement/approve     # Apply a pending refinement candidate
-POST /solo/api/refinement/reject      # Reject a pending refinement candidate
 ```
+
+Each pending entry has a `kind`: `legacy_guidelines` (a legacy cycle's
+suggestions, with `cycle_number`, `strategy` and `suggestions`) or
+`validated_candidate` (a validated-framework winner queued by
+`require_approval`, with its held-out scores).
 
 ---
 
@@ -327,11 +344,11 @@ DSPy-style automatic prompt optimization using labeled examples. The optimizer a
 
 1. **Collect examples**: Gathers labeled instances — both correctly and incorrectly predicted by the LLM.
 2. **Optimize**: Sends the current prompt along with sample correct (up to 5) and incorrect (up to 10) examples to the LLM. The LLM returns an improved prompt with a list of changes and rationale.
-3. **Validate**: Checks that the optimized prompt differs from the original and is within length limits.
+3. **Validate**: Checks that the optimized prompt differs from the original. The model is told the length limit: 2,000 characters, or the current prompt's length if that is longer. A longer answer is rejected and the current prompt is kept.
 4. **Apply**: Updates the annotation prompt.
 
-Optimization runs when you start it from the status page or the API; nothing
-runs it on a timer.
+Optimization runs only when something calls `POST /solo/api/optimize-prompt`.
+No page has a button for it and there is no timer.
 
 ### Configuration
 
@@ -359,11 +376,15 @@ naming them. `thresholds.confidence_high` is the same.
 POST /solo/api/optimize-prompt
 ```
 
-Triggers on-demand optimization. (Requires authentication.)
+Runs one optimization pass. (Requires authentication.) Returns 400 when
+`prompt_optimization.enabled` is false. When no new prompt is made, `result`
+is null and `message` gives the reason: too few labeled examples, no mistakes
+to learn from, accuracy already at `target_accuracy`, no revision model, or an
+answer that was empty or too long.
 
 Optimization history is exposed via `GET /solo/api/prompts`, which returns
 the prompt version history including who/what produced each version
-(`user_setup`, `manual_edit`, `prompt_optimizer`, etc.).
+(`user_setup`, `manual_edit`, `llm_optimization`, etc.).
 
 ---
 
@@ -375,7 +396,11 @@ Proactively generates synthetic edge case examples to test and refine annotation
 
 1. **Synthesis**: The LLM generates examples that lie on label boundaries, have ambiguous signals, require careful interpretation, and test specific guideline aspects.
 2. **Labeling**: The human annotator labels the synthesized examples.
-3. **Prompt revision**: Labeled edge cases feed into the prompt revision system, providing concrete examples of how ambiguous cases should be handled.
+3. **Prompt check and revision**: When the last edge case is labeled, the saved prompt labels every edge case in the background, and the prompt editor shows your label beside the model's. "Revise prompt with these cases" sends the cases where they differ to the revision model, which writes a new prompt version (`llm_revision`); the check then runs again on it. `POST /solo/api/edge-cases/check` and `POST /solo/api/edge-cases/revise` do the same from a script. Nothing is saved, and the editor says why, when:
+   - the reply is not a JSON object with a `prompt` field, as with prose or a refusal
+   - the new prompt is over the optimizer's length limit
+   - you saved the prompt yourself while the revision ran
+   - the check could label none of the edge cases, as with a broken labeling model
 4. **Aspect tracking**: The system tracks which guideline aspects have been tested, helping identify gaps in prompt coverage.
 
 ### Configuration
@@ -630,8 +655,8 @@ solo_mode:
 |--------|---------|-------------|
 | `likert_tolerance` | `1` | Maximum allowed difference between human and LLM Likert ratings to count as agreement (e.g., tolerance of 1 means a human rating of 3 agrees with LLM ratings of 2, 3, or 4) |
 | `multiselect_jaccard_threshold` | `0.5` | Minimum Jaccard similarity between human and LLM multiselect label sets to count as agreement |
-| `textbox_embedding_threshold` | `0.7` | Minimum cosine similarity between human and LLM text embeddings to count as agreement |
-| `span_overlap_threshold` | `0.5` | Minimum token-level overlap (IoU) between human and LLM spans to count as agreement |
+| `textbox_embedding_threshold` | `0.7` | Accepted but has no effect, and a config that sets it gets a startup warning. Text answers agree when they match exactly, ignoring case and surrounding spaces |
+| `span_overlap_threshold` | `0.5` | Minimum IoU over characters, counted per label: the characters both sides marked with the same label, divided by the characters either side marked. An LLM span that runs well past yours lowers it. A zero-length span marks nothing and is ignored, so two sides that mark no characters agree. A malformed span (missing or non-integer offsets, an end before its start) never agrees |
 
 ---
 

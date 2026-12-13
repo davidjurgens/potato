@@ -239,7 +239,8 @@ class TestAnnotationTypeUIs:
         assert mgr._check_agreement(llm, '[{"start":10,"end":30,"label":"neg"}]', 's') is False
         # no overlap -> disagree
         assert mgr._check_agreement(llm, '[{"start":40,"end":50,"label":"pos"}]', 's') is False
-        # partial overlap >= threshold (human 10-30 len20, overlap 10-25 =15 -> 0.75) -> agree
+        # partial overlap >= threshold (_check_agreement takes the LLM label
+        # first: LLM 10-30, human 10-25; IoU 15/20 = 0.75) -> agree
         assert mgr._check_agreement(llm, '[{"start":10,"end":25,"label":"pos"}]', 's') is True
         # both empty -> agree
         assert mgr._check_agreement('[]', '[]', 's') is True

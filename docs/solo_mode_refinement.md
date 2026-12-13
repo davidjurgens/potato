@@ -51,7 +51,7 @@ Pick best candidate if > baseline + min_val_improvement
   │
   └── Winner found:
         ├── dry_run=true: log but don't apply
-        ├── require_approval=true: queue for admin
+        ├── require_approval=true: queue for review on the status page
         └── auto-apply: create new prompt version OR add to ICL library; trigger re-annotation
 ```
 
@@ -89,7 +89,7 @@ solo_mode:
     prefer_consistent_disagreements: true  # prefer val instances that disagreed across ≥2 passes
     # Approval workflow (optional)
     dry_run: false                # if true, log candidates but don't apply
-    require_approval: false       # if true, queue for admin review
+    require_approval: false       # if true, queue for review on the status page
 ```
 
 ## Selecting a strategy
@@ -147,7 +147,7 @@ POST /solo/api/refinement/approve {index} # apply candidate; triggers re-annotat
 POST /solo/api/refinement/reject {index}  # discard candidate
 ```
 
-Admin workflows can embed this in a "review" page similar to the existing edge case rule review. Each pending entry shows the baseline accuracy, candidate accuracies, and the proposed change.
+The solo status page lists pending entries under "Prompt changes awaiting review", with Approve and Reject; the study's owner or an admin can use them. Each entry shows the baseline accuracy, the candidate accuracies and the proposed change, or, for the default `focused_edit` strategy with `auto_apply_suggestions: false`, the suggested guidelines.
 
 ## When refinement makes things worse
 

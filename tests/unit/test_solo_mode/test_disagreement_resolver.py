@@ -232,16 +232,16 @@ class TestDisagreementDetector:
         assert is_dis is True
 
     def test_span_partial_overlap_below_threshold(self, detector):
-        """Overlap = 2/10 = 0.2 < 0.5."""
+        """IoU = 2/15 < 0.5."""
         h = [{"start": 0, "end": 10}]
         l = [{"start": 8, "end": 15}]
         is_dis, _ = detector.detect("span", h, l)
         assert is_dis is True
 
     def test_span_partial_overlap_above_threshold(self, detector):
-        """Overlap = 5/10 = 0.5 >= 0.5."""
+        """IoU = 8/12 >= 0.5. (0-10 against 5-15 is 5/15 and now disagrees.)"""
         h = [{"start": 0, "end": 10}]
-        l = [{"start": 5, "end": 15}]
+        l = [{"start": 2, "end": 12}]
         is_dis, _ = detector.detect("span", h, l)
         assert is_dis is False
 

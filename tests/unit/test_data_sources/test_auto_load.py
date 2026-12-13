@@ -319,3 +319,24 @@ class TestOwedCheck:
         assert mgr._auto_load_timer is not None
         mgr.close()
         assert mgr._auto_load_timer is None
+
+
+class TestInvalidSourcesStopStartup:
+    """A source whose own configuration check failed was logged and skipped,
+    and the server started without its items (website item 28)."""
+
+    def test_an_invalid_source_is_refused_with_its_reason(self, task_dir):
+        from potato.server_utils.config_module import ConfigValidationError
+        config = {
+            "task_dir": task_dir, "output_annotation_dir": f"{task_dir}/output",
+            "item_properties": {"id_key": "id", "text_key": "text"},
+            "data_sources": [{"type": "file", "path": f"{task_dir}/data.xyz", "id": "bad"}],
+            "data_cache": {"enabled": False},
+        }
+        with pytest.raises(ConfigValidationError, match=r"bad: Unsupported file extension"):
+            DataSourceManager(config, FakeItemStateManager())
+
+    def test_a_valid_source_still_starts(self, task_dir):
+        mgr, ism = _make_manager(task_dir)
+        assert mgr.get_source("src") is not None
+        mgr.close()

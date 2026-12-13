@@ -6,10 +6,10 @@ Potato can pre-label image and video tasks with a vision model: YOLO for object 
 
 Visual AI support enables:
 
-- **Object Detection**: Automatically detect and locate objects in images using YOLO or VLLMs
-- **Pre-annotation**: Auto-detect all objects for human review
-- **Classification**: Classify images or regions within images
-- **Hints**: Get guidance without revealing exact locations
+- **Object Detection**: Detect and locate objects in images with YOLO. The vision-language endpoints do not declare box output, so Detect is not offered with them.
+- **Pre-annotation**: On an image, detect every object for human review (YOLO). On a video, split the clip into labelled segments (vision-language model).
+- **Classification**: Classify images or regions within images (vision-language models)
+- **Hints**: Get guidance without revealing exact locations (vision-language models)
 - **Scene Detection**: Identify temporal segments in videos
 - **Keyframe Detection**: Find significant moments in videos
 - **Object Tracking**: Track objects across video frames
@@ -107,19 +107,41 @@ annotation_schemes:
     ai_support:
       enabled: true
       features:
-        detection: true      # "Detect" button - find objects
-        pre_annotate: true   # "Auto" button - detect all
+        detection: true       # "Detect" button - find objects
+        pre_annotate: true    # "Auto" button - detect all
         classification: false # "Classify" button - classify region
-        hint: true           # "Hint" button - get guidance
+        hint: false           # "Hint" button - needs a vision-language model
+        critique: false       # "Review" button - needs a vision-language model
 
 # Global AI configuration
 ai_support:
   enabled: true
-  endpoint_type: "yolo"  # or ollama_vision, openai_vision, etc.
+  endpoint_type: "yolo"
   ai_config:
     model: "yolov8m.pt"
     confidence_threshold: 0.5
 ```
+
+With `endpoint_type: "ollama_vision"` (or `openai_vision`, `anthropic_vision`) set `hint`, `classification` and `critique` to `true` and `detection` and `pre_annotate` to `false`.
+
+### Which buttons appear
+
+A button appears when its feature is on and the endpoint that answers visual requests can run it. The feature defaults are `detection`, `pre_annotate`, `hint` and `critique` on, `classification` off.
+
+The endpoint is the one set by `visual_endpoint_type`, or `endpoint_type` when no separate visual endpoint is set and that endpoint accepts images. Potato reads that endpoint's declared capabilities when it builds the page and leaves out any button the endpoint cannot run:
+
+| Button | Feature key | YOLO | `ollama_vision`, `openai_vision`, `anthropic_vision` |
+|---|---|---|---|
+| Detect | `detection` | shown | hidden (no box output) |
+| Auto (image) | `pre_annotate` | shown | hidden (no box output) |
+| Classify (image) | `classification` | hidden (returns boxes, not a label) | shown |
+| Hint | `hint` | hidden (writes no text) | shown |
+| Review | `critique` | hidden (cannot explain a verdict) | shown |
+| Scenes, Auto, Classify, Keyframes, Track, Hint (video) | see the video example below | hidden | shown where the scheme's `mode` allows |
+
+When `endpoint_type` is a text-only endpoint and `visual_endpoint_type` is not set, Potato picks a visual endpoint on the first request, so which one answers is not known when the page is built. The toolbar then shows every button whose feature is on. The same applies to an unknown endpoint type and to a custom endpoint class with no `CAPABILITIES` declaration.
+
+The toolbar is built from the endpoint's declared capabilities before any endpoint is started. If the endpoint named by `visual_endpoint_type` then fails to start (its package is not installed, an API key is missing, a model file will not load), Potato sends visual requests to `endpoint_type` instead when that endpoint accepts images. The toolbar still shows the buttons for the endpoint that failed, and a button the fallback endpoint cannot run reports an error when clicked. The server log reports "Visual AI endpoint unavailable at startup" with the reason.
 
 ### Video Annotation with AI Support
 
@@ -157,7 +179,7 @@ ai_support:
 
 #### Which endpoint answers video requests
 
-A `video_annotation` request goes to `visual_endpoint_type` when that is set, and otherwise to `endpoint_type` if that endpoint accepts images. Every video assistant (Scenes, Auto, Classify, Keyframes, Track, Hint) sends frames and expects a JSON answer, so it needs a vision-language model: `ollama_vision`, `openai_vision` or `anthropic_vision`. Neither YOLO nor a text-only model can answer them; with YOLO as the visual endpoint the request is refused with "does not support '...' for video content".
+A `video_annotation` request goes to `visual_endpoint_type` when that is set, and otherwise to `endpoint_type` if that endpoint accepts images. Every video assistant (Scenes, Auto, Classify, Keyframes, Track, Hint) sends frames and expects a JSON answer, so it needs a vision-language model: `ollama_vision`, `openai_vision` or `anthropic_vision`. Neither YOLO nor a text-only model can answer them. With YOLO as the visual endpoint the video toolbar shows none of these buttons, and a request sent to the API anyway is refused with "does not support '...' for video content".
 
 Frames are sampled from the start of the video at `default_video_fps` frames per second (default 1), up to `max_frames` frames (default 10). Both go in the `ai_config` (or `visual_ai_config`) of the endpoint that answers. With the defaults, the model sees the first ten seconds of the video. The video can be an `http(s)` URL or a file in the project's `media_directory`, named by its filename or a `/media/` path.
 
@@ -183,7 +205,7 @@ ai_support:
 ## AI Features
 
 ### Detection
-Finds objects matching the configured labels and draws suggestion bounding boxes. Suggestions appear as dashed overlays that can be accepted or rejected.
+Finds objects matching the configured labels and draws suggestion bounding boxes. Suggestions appear as dashed overlays that can be accepted or rejected. It needs an endpoint that outputs boxes (YOLO).
 
 ### Pre-annotation (Auto)
 On an image, Auto detects every object and adds bounding-box suggestions for review. It needs an endpoint that outputs boxes (YOLO).
@@ -191,12 +213,12 @@ On an image, Auto detects every object and adds bounding-box suggestions for rev
 On a video, Auto splits the whole clip into labelled segments, the same output as Scene Detection. It needs a vision-language model; YOLO cannot write segments.
 
 ### Classification
-Classifies a selected region or the entire image. Returns a suggested label with confidence score and reasoning.
+Classifies a selected region or the entire image. Returns a suggested label with confidence score and reasoning. It needs a vision-language model; YOLO returns boxes, not a label.
 
 On a video (Classify, in `frame` or `combined` mode) the suggested label, confidence and reasoning appear under the toolbar. The model is sent the sampled frames, not only the frame on screen. Classify does not add an annotation.
 
 ### Hints
-Provides guidance without revealing exact answers. Good for training annotators or when you want human judgment with AI assistance.
+Provides guidance without revealing exact answers. Good for training annotators or when you want human judgment with AI assistance. It needs a vision-language model.
 
 ### Scene Detection (Video)
 Analyzes video frames to identify scene boundaries and suggests temporal segments with labels.
@@ -205,7 +227,7 @@ Analyzes video frames to identify scene boundaries and suggests temporal segment
 Identifies significant moments in a video that would make good annotation points.
 
 ### Object Tracking (Video)
-The Track button appears when `features.tracking: true` and the scheme uses `mode: tracking`. The model returns a box for each object on each sampled frame where it sees it, and the server converts each frame's index into a time in the video.
+The Track button appears when `features.tracking: true` and the scheme uses `mode: tracking` or `mode: combined`. The model returns a box for each object on each sampled frame where it sees it, and the server converts each frame's index into a time in the video.
 
 Suggested tracks are listed under the toolbar, each with Accept and Reject buttons, and are drawn as dashed boxes on the video near the times of their keyframes. Accept adds the suggestion as a new track with one keyframe for each sampled frame the object was seen on, marked `source: ai` with the model's name; the tracker interpolates between keyframes as it does for drawn ones. Accept All in the toolbar adds every pending track. Boxes from a vision-language model are approximate, so scrub through an accepted track and correct it.
 
@@ -217,8 +239,9 @@ whether the outlined thing matches its label and whether the outline fits. The
 result is a review queue, not canvas overlays, and nothing is applied without a
 button press.
 
-Needs a model that can both see and explain, so a pure detector such as YOLO is
-filtered out of the toolbar. See
+Needs a model that can both see and explain. With YOLO as the visual endpoint
+the Review button is not rendered, and a request to `/api/critique_annotations`
+is refused with HTTP 503 and a message naming the endpoint. See
 **[Annotation Critique](annotation_critique.md)** for the full guide.
 
 ## Using AI Suggestions

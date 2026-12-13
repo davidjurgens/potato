@@ -31,7 +31,12 @@ class RefinementCycle:
     reannotation_count: int = 0
     prompt_version_before: int = 0
     prompt_version_after: Optional[int] = None
-    status: str = "running"  # running, completed, no_improvement, failed
+    # running, completed, awaiting_approval, rejected, no_suggestions,
+    # max_cycles_reached, failed
+    status: str = "running"
+    # The guideline suggestions the cycle generated. Kept so a cycle that
+    # waits for approval can be reviewed and applied later.
+    suggestions: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -48,7 +53,13 @@ class RefinementCycle:
             'prompt_version_before': self.prompt_version_before,
             'prompt_version_after': self.prompt_version_after,
             'status': self.status,
+            'suggestions': list(self.suggestions),
         }
+
+
+#: Cycles that changed no prompt: the agreement measured after them says
+#: nothing about a refinement, so they do not count toward the plateau.
+_UNAPPLIED_STATUSES = ('awaiting_approval', 'rejected')
 
 
 class RefinementLoop:
@@ -174,6 +185,7 @@ class RefinementLoop:
                     suggestions.append(suggestion)
 
             cycle.suggestions_generated = len(suggestions)
+            cycle.suggestions = list(suggestions)
 
             if not suggestions:
                 cycle.status = "no_suggestions"
@@ -188,7 +200,8 @@ class RefinementLoop:
                 cycle.prompt_version_after = result.get('new_prompt_version')
                 cycle.status = "completed"
             else:
-                # Suggestions generated but await human approval
+                # Suggestions generated but await human approval. The
+                # manager queues them for review (approve_pending_refinement).
                 cycle.status = "awaiting_approval"
 
             self._finalize_cycle(cycle)
@@ -216,6 +229,11 @@ class RefinementLoop:
             last_cycle = self._cycles[-1]
             if last_cycle.agreement_rate_after is not None:
                 return  # Already recorded
+            if last_cycle.status in _UNAPPLIED_STATUSES:
+                # No prompt changed, so there is no "after" to measure. Counting
+                # it would stop the loop as plateaued while a suggestion set
+                # waits for review.
+                return
 
             last_cycle.agreement_rate_after = agreement_rate_after
             improvement = agreement_rate_after - last_cycle.agreement_rate_before
@@ -236,6 +254,33 @@ class RefinementLoop:
                     f"Refinement cycle {last_cycle.cycle_number}: "
                     f"improvement {improvement:+.4f}"
                 )
+
+    def get_cycle(self, cycle_number: int) -> Optional[RefinementCycle]:
+        """The cycle with this number, or None."""
+        with self._lock:
+            return next((c for c in self._cycles
+                         if c.cycle_number == cycle_number), None)
+
+    def mark_cycle_applied(self, cycle_number: int,
+                           result: Dict[str, Any]) -> None:
+        """Record that a cycle's suggestions were approved and applied."""
+        with self._lock:
+            cycle = next((c for c in self._cycles
+                          if c.cycle_number == cycle_number), None)
+            if cycle is None:
+                return
+            cycle.status = "completed"
+            cycle.rules_applied = result.get('categories_incorporated', 0)
+            cycle.reannotation_count = result.get('reannotation_count', 0)
+            cycle.prompt_version_after = result.get('new_prompt_version')
+
+    def mark_cycle_rejected(self, cycle_number: int) -> None:
+        """Record that a cycle's suggestions were rejected."""
+        with self._lock:
+            cycle = next((c for c in self._cycles
+                          if c.cycle_number == cycle_number), None)
+            if cycle is not None:
+                cycle.status = "rejected"
 
     def _finalize_cycle(self, cycle: RefinementCycle) -> None:
         """Finalize a cycle and store it."""
@@ -323,4 +368,5 @@ class RefinementLoop:
                     prompt_version_before=cd.get('prompt_version_before', 0),
                     prompt_version_after=cd.get('prompt_version_after'),
                     status=cd.get('status', 'completed'),
+                    suggestions=list(cd.get('suggestions') or []),
                 ))

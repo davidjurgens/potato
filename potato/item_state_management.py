@@ -1059,6 +1059,10 @@ class ItemStateManager:
     The state of the annotations themselves are stored in the UserState class.
     """
 
+    #: Read when an instance was made without __init__ (some tests do); every
+    #: real manager gets its own set there.
+    excluded_instance_ids: frozenset = frozenset()
+
     def __init__(self, config: dict):
         """
         Initialize the item state manager.
@@ -1150,6 +1154,11 @@ class ItemStateManager:
 
         # Queue of remaining instances to be assigned
         self.remaining_instance_ids = deque()
+        # Items an admin took out of the queue on purpose (curation's
+        # duplicate exclusion). The paths that put items back -- reclaims,
+        # a reorder, a raised cap, adaptive boost -- skip them; they used to
+        # put an excluded duplicate straight back.
+        self.excluded_instance_ids: set = set()
 
         # Runtime assignment pause switch. When True, assign_instances_to_user
         # is a no-op so admins can freeze new assignments (e.g. while curating an
@@ -2012,6 +2021,98 @@ class ItemStateManager:
         """
         cap = self._get_annotator_cap_for_item(instance_id)
         return cap >= 0 and len(self.instance_annotators[instance_id]) >= cap
+
+    def exclude_from_queue(self, instance_ids) -> List[str]:
+        """Take items out of the queue for as long as the server runs
+        (curation's duplicate exclusion): no reclaim, reorder or cap change
+        puts them back. The exclusion is not saved, so a restart queues the
+        items again. Returns the ids that were in the queue. Annotations
+        already made stay."""
+        excluded = []
+        with self._lock:
+            if not isinstance(self.excluded_instance_ids, set):
+                self.excluded_instance_ids = set()
+            for iid in (str(i) for i in instance_ids):
+                if iid not in self._store:
+                    continue
+                self.excluded_instance_ids.add(iid)
+                if iid in self.remaining_instance_ids:
+                    self.remaining_instance_ids.remove(iid)
+                    excluded.append(iid)
+        return excluded
+
+    def set_default_annotator_cap(self, value: int) -> List[str]:
+        """Change the default per-item cap on a running server.
+
+        Setting ``max_annotations_per_item`` alone did not reopen anything:
+        an item that reached the old cap had already left
+        ``remaining_instance_ids`` (``register_annotator`` retires it and
+        records it in ``completed_instance_ids``; the strategies also retire
+        complete items lazily without recording them), and every strategy
+        walks only that queue. Raising the cap from 2 to 3 therefore left the
+        items that had 2 annotations unassignable.
+
+        When the cap rises, every item that was retired for its cap and is
+        now below it goes back on the queue. Each is inserted right after the
+        last queued item that precedes it in ``instance_id_ordering`` (at the
+        front if none does). The items already queued keep their order. Under ``fixed_order`` a reopened item is therefore
+        served at its place in the study, not after everything else.
+        "Retired for its cap" means in ``completed_instance_ids`` (only
+        ``register_annotator`` adds there) or complete under the old cap
+        (the lazy retirements). An item in ``excluded_instance_ids`` (the
+        curation duplicate exclusion) stays off. Items with their own
+        ``required_annotations`` (overlap sampling, adaptive boost) keep
+        that cap and are unaffected.
+
+        Returns the ids put back on the queue.
+        """
+        with self._lock:
+            old = self.max_annotations_per_item
+            retired = []
+            queued = set(self.remaining_instance_ids)
+            if value < 0 or (old >= 0 and value > old):
+                for iid in self.instance_id_ordering:
+                    if iid in queued or iid in self.excluded_instance_ids:
+                        continue
+                    if iid in self.completed_instance_ids or self._item_is_complete(iid):
+                        retired.append(iid)
+            self.max_annotations_per_item = value
+            reopened = []
+            for iid in retired:
+                # Retirement waits for submissions; a hold only makes an item
+                # unavailable for now, and the strategies already skip it.
+                if self._item_is_complete(iid):
+                    continue
+                self.completed_instance_ids.discard(iid)
+                reopened.append(iid)
+            if reopened:
+                # Each reopened item goes right after the last queued item
+                # that precedes it in the study (at the front if none does).
+                # `reopened` is in study order, as `retired` was collected.
+                position = {iid: n for n, iid in enumerate(self.instance_id_ordering)}
+                end = len(position)
+                queue = list(self.remaining_instance_ids)
+                by_position = sorted(range(len(queue)),
+                                     key=lambda n: position.get(queue[n], end))
+                after = defaultdict(list)  # queue index -> items to put after it
+                last, k = -1, 0
+                for iid in reopened:
+                    while k < len(by_position) and \
+                            position.get(queue[by_position[k]], end) < position[iid]:
+                        last = max(last, by_position[k])
+                        k += 1
+                    after[last].append(iid)
+                merged = list(after.get(-1, []))
+                for n, iid in enumerate(queue):
+                    merged.append(iid)
+                    merged.extend(after.get(n, []))
+                # In place: the deque object itself is shared.
+                self.remaining_instance_ids.clear()
+                self.remaining_instance_ids.extend(merged)
+                self.logger.info(
+                    "Per-item cap raised from %s to %s: %d item(s) back in the queue",
+                    old, value, len(reopened))
+            return reopened
 
     def count_over_collected_items(self) -> Dict[str, int]:
         """Items carrying MORE annotations than their cap asks for.
@@ -3096,7 +3197,8 @@ class ItemStateManager:
             )
             if instance_id in self.completed_instance_ids:
                 self.completed_instance_ids.discard(instance_id)
-                if instance_id not in self.remaining_instance_ids:
+                if instance_id not in self.remaining_instance_ids \
+                        and instance_id not in self.excluded_instance_ids:
                     self.remaining_instance_ids.append(instance_id)
             return
         previous, original_cap = boosts[instance_id]
@@ -3314,7 +3416,8 @@ class ItemStateManager:
                     )
                 else:
                     self.instance_assignees[iid].discard(username)
-                    if iid not in self.completed_instance_ids and iid not in self.remaining_instance_ids:
+                    if iid not in self.completed_instance_ids and iid not in self.remaining_instance_ids \
+                            and iid not in self.excluded_instance_ids:
                         self.remaining_instance_ids.append(iid)
                     self.instance_annotators[iid].discard(username)
                     if iid in self.assignment_timestamps:
@@ -3356,7 +3459,8 @@ class ItemStateManager:
             if not self._item_is_saturated(instance_id):
                 self.completed_instance_ids.discard(instance_id)
 
-        if instance_id not in self.completed_instance_ids and instance_id not in self.remaining_instance_ids:
+        if instance_id not in self.completed_instance_ids and instance_id not in self.remaining_instance_ids \
+                and instance_id not in self.excluded_instance_ids:
             self.remaining_instance_ids.append(instance_id)
 
         self.instance_annotators[instance_id].discard(user_id)
@@ -3401,7 +3505,8 @@ class ItemStateManager:
             if not self._item_is_saturated(instance_id):
                 self.completed_instance_ids.discard(instance_id)
 
-        if instance_id not in self.completed_instance_ids and instance_id not in self.remaining_instance_ids:
+        if instance_id not in self.completed_instance_ids and instance_id not in self.remaining_instance_ids \
+                and instance_id not in self.excluded_instance_ids:
             self.remaining_instance_ids.append(instance_id)
 
         if instance_id in self.assignment_timestamps:
@@ -3824,7 +3929,8 @@ class ItemStateManager:
             self.item_annotation_counts[instance_id] -= 1
         if instance_id in self.completed_instance_ids and not self._item_is_saturated(instance_id):
             self.completed_instance_ids.discard(instance_id)
-            if instance_id not in self.remaining_instance_ids:
+            if instance_id not in self.remaining_instance_ids \
+                    and instance_id not in self.excluded_instance_ids:
                 self.remaining_instance_ids.append(instance_id)
 
     def update_annotation_count(self, instance_id: str, delta=1):
@@ -3927,7 +4033,8 @@ class ItemStateManager:
         # Update the remaining_instance_ids queue to match the new ordering
         self.remaining_instance_ids.clear()
         for instance_id in self.instance_id_ordering:
-            if instance_id not in self.completed_instance_ids:
+            if instance_id not in self.completed_instance_ids \
+                    and instance_id not in self.excluded_instance_ids:
                 self.remaining_instance_ids.append(instance_id)
 
         self.logger.info(f"Reordered {len(valid_new_order)} instances, {len(remaining_instances)} instances preserved")
@@ -3938,6 +4045,7 @@ class ItemStateManager:
         self.instance_id_ordering.clear()
         self.remaining_instance_ids.clear()
         self.completed_instance_ids.clear()
+        self.excluded_instance_ids = set()
         self.instance_annotators.clear()
         self.instance_assignees.clear()
         self.item_annotation_counts.clear()

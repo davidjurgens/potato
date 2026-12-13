@@ -78,7 +78,7 @@ The Overview tab holds project-wide counts and progress.
 
 **Agreement:** One number per schema, computed over items that have two or more annotators. The measure is Krippendorff's alpha where the schema has one. Otherwise it is the first chance-corrected coefficient in the schema's list, then a correlation, then raw overlap such as mean Jaccard. Percent agreement is never used here. Values from 0.6 to 0.8 are labelled *substantial*, above 0.8 *strong*, and below 0.2 *poor*, as in the scale legend on `/admin/iaa`. The full table is at **Full report**, which opens `/admin/iaa`.
 
-**System Information:** Task name, assignment limits ("No limit" when unset), assignment strategy and debug mode.
+**System Information:** Task name, assignment limits ("No limit" when there is none), assignment strategy and debug mode. The limits are the ones assignment uses now: the per-item cap from `num_annotators_per_item` (or the deprecated `max_annotations_per_item`) and the per-user limit from `per_annotator_quota.default` when that is set, otherwise `max_annotations_per_user`. A change saved on the Configuration tab shows here.
 
 ### 2. Annotators Tab
 
@@ -109,7 +109,11 @@ The Instances tab is a paginated list of every annotation instance and its stati
 - **Instance ID**: Unique identifier for each instance
 - **Text Preview**: First 100 characters of the instance text
 - **Annotations**: Number of annotations received
-- **Completion %**: Percentage of target annotations reached
+- **Completion %**: Annotations received as a percentage of the item's cap.
+  The cap is the running per-item cap (`num_annotators_per_item`, or a value
+  saved on the Configuration tab), or the item's own cap when overlap
+  sampling or adaptive boost set one. An item with no cap shows "No limit"
+  instead of a percentage
 - **Most Frequent Label**: The most common answer to each question, written `schema: label (count/total)`
 - **Disagreement**: The share of annotations that did not choose the modal
   label, pooled over all questions, so 0.0 is unanimity and 0.67 is three
@@ -127,7 +131,9 @@ The Instances tab is a paginated list of every annotation instance and its stati
   - Disagreement score (asc/desc)
   - Instance ID (asc/desc)
   - Average time (asc/desc)
-- **Filtering**: Show all, completed only, or incomplete only. These combine
+- **Filtering**: Show all, completed only, or incomplete only. An item is
+  completed when it has as many annotations as its cap; an item with no cap
+  is never completed, so it is listed under incomplete. These combine
   with three more filters: an annotator (the items they saved), a label (the
   items where someone chose it), and a minimum disagreement, typed as a
   number from 0 to 1
@@ -382,7 +388,12 @@ This tab is particularly useful for:
 The Configuration tab changes assignment settings on a running server.
 
 **Configurable Settings:**
-- **Max Annotations per User**: Limit annotations per user. Tick **No limit** for none
+- **Max Annotations per User**: Limit annotations per user. Tick **No limit** for none.
+  When the config sets `per_annotator_quota.default`, that value is every
+  annotator's limit and this setting is not read. The field then shows the
+  quota default, is disabled, and says why. To change one annotator's limit,
+  use the Annotators tab; to change everyone's, edit
+  `per_annotator_quota.default` in the config and restart
 - **Max Annotations per Item**: Limit annotations per item. Tick **No limit** for none
 
 The API behind the form still uses `-1` for no limit.
@@ -402,7 +413,11 @@ The API behind the form still uses `-1` for no limit.
 Saving applies the change to assignment straight away, without a restart:
 
 - The per-item cap applies to the next assignment. Items already handed
-  out stay with their annotators.
+  out stay with their annotators. Raising the cap (or ticking **No limit**)
+  puts back into assignment every item that had reached the old cap and is
+  now below the new one, at its place in the study's item order. Items with their own cap from overlap sampling or
+  adaptive boost keep it. Lowering the cap stops assignment of items that
+  already meet the new one.
 - The per-user cap changes for everyone still on the study-wide limit,
   including annotators who have already joined. A limit set for one
   person (by `per_annotator_quota` or from the dashboard) is kept.
@@ -477,6 +492,10 @@ Returns paginated instances data with sorting and filtering options.
 - `page` and `page_size` that are not whole numbers are a `400`
 - `min_disagreement`: Only items whose disagreement is at least this value,
   from 0 to 1. A value that is not a number is a `400`
+
+Each row's `completion_percentage` is measured against that item's cap, and
+is `null` for an item with no cap. `summary` counts `completed_instances`,
+`incomplete_instances` (uncapped items included) and `uncapped_instances`.
 
 Each row's `most_frequent_label` pools every schema. `label_summary_by_schema`
 lists the modal label per schema as `{schema, label, count, total}`.
@@ -694,6 +713,8 @@ Headers: X-API-Key: admin_api_key
 Returns the settings assignment is using now: `max_annotations_per_user`,
 `max_annotations_per_item` (`-1` for no limit), `assignment_strategy`,
 `switchable_strategies`, `annotation_task_name` and `debug_mode`.
+`max_annotations_per_user` is `per_annotator_quota.default` when the config
+sets it, and `max_annotations_per_user_editable` is then `false`.
 
 ```
 POST /admin/api/config
@@ -710,8 +731,10 @@ Content-Type: application/json
 Applies any of these three settings to the running server and returns the
 new values under `config`. Every key is checked before any is applied. A
 key other than these three, or a number below `-1`, gets a `400`; a
-strategy outside `switchable_strategies` gets a `409`. Needs the
-`manage_assignment` permission.
+strategy outside `switchable_strategies` gets a `409`. A
+`max_annotations_per_user` change while `per_annotator_quota.default` is set
+also gets a `409`, because that setting is not read then, and nothing in the
+request is applied. Needs the `manage_assignment` permission.
 
 ## Timing Data Analysis
 

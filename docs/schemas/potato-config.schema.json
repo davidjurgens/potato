@@ -81,6 +81,12 @@
           "description": "How an LLM's confidence is read in LLM cold start: logprobs, verbalized or consistency. active_learning.llm.confidence_method, when given, wins",
           "type": "string"
         },
+        "consistency_samples": {
+          "default": 3,
+          "description": "With confidence_method consistency: how many times the LLM is asked per item in LLM cold start. active_learning.llm.consistency_samples, when given, wins",
+          "minimum": 1,
+          "type": "integer"
+        },
         "database": {
           "description": "Ignored. Run history is recorded through the project database and needs no configuration",
           "type": "object"
@@ -8926,7 +8932,7 @@
           "type": "object"
         },
         "edge_case_rules": {
-          "description": "Rules distilled from your corrections and applied before the model",
+          "description": "Edge-case rules the model writes when its confidence on an item is below confidence_threshold; reviewed on the rule review page",
           "type": "object"
         },
         "embedding": {
@@ -9004,7 +9010,7 @@
           "type": "string"
         },
         "prompt_optimization": {
-          "description": "Automatic prompt search: enabled (true), find_smallest_model, target_accuracy (0.85), optimization_interval_seconds, and the accuracy/length/consistency weights",
+          "description": "Prompt optimization, run only through POST /solo/api/optimize-prompt: enabled (true; false makes that route refuse) and target_accuracy (0.85). find_smallest_model, optimization_interval_seconds and the accuracy/length/consistency weights are accepted but have no effect",
           "type": "object"
         },
         "refinement_loop": {
@@ -9012,7 +9018,7 @@
           "description": "The automatic refine-evaluate-keep cycle over the labeling prompt",
           "properties": {
             "auto_apply_suggestions": {
-              "description": "Adopt a winning candidate prompt without asking",
+              "description": "Apply the loop's suggestions without asking. When false, they wait on the solo status page for Approve or Reject",
               "type": "boolean"
             },
             "dry_run": {

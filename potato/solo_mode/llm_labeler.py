@@ -41,6 +41,10 @@ class LabelingResult:
     edge_case_rule: Optional[str] = None      # "When <condition> -> <action>"
     edge_case_condition: Optional[str] = None  # The <condition> part
     edge_case_action: Optional[str] = None     # The <action> part
+    # The confidence the model stated in its reply (0-1). ``confidence`` may
+    # be replaced by an uncertainty estimator's score; the edge-case cutoff
+    # the prompt states applies to this one.
+    stated_confidence: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary."""
@@ -356,6 +360,11 @@ class LLMLabelingThread(threading.Thread):
                     pass
 
             if request_edge_case:
+                # The cutoff the model is told is the one the manager gates
+                # rule recording on (edge_case_rules.confidence_threshold, a
+                # 0-1 value; the model answers on 0-100).
+                edge_case_cutoff = round(
+                    float(getattr(ecr_config, 'confidence_threshold', 0.75)) * 100)
                 full_prompt = f"""{prompt}
 
 {icl_section}Text to label:
@@ -363,7 +372,7 @@ class LLMLabelingThread(threading.Thread):
 
 Available labels: {labels}
 
-Respond with JSON. If you are uncertain about the label (confidence below 75), also identify a generalizable edge case rule that describes when this type of ambiguity occurs:
+Respond with JSON. If you are uncertain about the label (confidence below {edge_case_cutoff}), also identify a generalizable edge case rule that describes when this type of ambiguity occurs:
 {{
     "label": "<{label_hint}, or -1 if unclassifiable>",
     "confidence": <0-100>,
@@ -409,6 +418,7 @@ Respond with JSON:
 
             label = response_data.get('label', '')
             confidence = normalize_confidence(response_data.get('confidence', 50))
+            stated_confidence = confidence
             reasoning = response_data.get('reasoning', '')
 
             # Validate label
@@ -556,6 +566,7 @@ Respond with JSON:
                 edge_case_rule=edge_case_rule,
                 edge_case_condition=edge_case_condition,
                 edge_case_action=edge_case_action,
+                stated_confidence=stated_confidence,
             )
 
         except Exception as e:

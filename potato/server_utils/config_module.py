@@ -215,6 +215,8 @@ KNOWN_CONFIG_KEYS = {
         "resolution_strategy", "random_sample_percent", "schema_names",
         "database", "model_persistence", "llm", "query_strategy",
         "hybrid_weights", "cold_start_strategy", "confidence_method",
+        # Read for the LLM cold start (llm.consistency_samples wins).
+        "consistency_samples",
         "classifier_params", "vectorizer_params", "calibrate_probabilities",
         "bald_params", "use_icl_ensemble", "icl_ensemble_params",
         "annotation_routing", "routing_thresholds",
@@ -8841,6 +8843,16 @@ def validate_training_config(config_data: Dict[str, Any], project_dir: str, conf
             if not isinstance(max_attempts, int) or max_attempts < 1:
                 raise ConfigValidationError("training.passing_criteria.max_attempts must be a positive integer")
 
+        # Unchecked, a string here raised on every training page load
+        # (should_fail_due_to_mistakes compares it with a number).
+        for key in ('max_mistakes', 'max_mistakes_per_question'):
+            if key in criteria:
+                value = criteria[key]
+                if isinstance(value, bool) or not isinstance(value, int) or value < -1:
+                    raise ConfigValidationError(
+                        f"training.passing_criteria.{key} must be a whole number: "
+                        f"-1 or 0 for no limit, or 1 or more")
+
         # Validate require_all_correct
         if 'require_all_correct' in criteria:
             if not isinstance(criteria['require_all_correct'], bool):
@@ -10559,6 +10571,12 @@ def validate_active_learning_config(config_data: Dict[str, Any]) -> None:
             )
 
     # Validate confidence method (for LLM active learning)
+    if "consistency_samples" in al_config:
+        n = al_config["consistency_samples"]
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            raise ConfigValidationError(
+                "active_learning.consistency_samples must be a positive integer")
+
     if "confidence_method" in al_config:
         cm = al_config["confidence_method"]
         if cm not in ["logprobs", "verbalized", "consistency"]:

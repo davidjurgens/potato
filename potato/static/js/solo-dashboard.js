@@ -84,15 +84,16 @@ class SoloDashboard {
   // ── Overview Tab ────────────────────────────────────────
 
   async _loadOverview() {
+    // A failed status call must not keep the other cards from loading: the
+    // early return here used to skip every load below it.
     try {
       const resp = await fetch('/solo/api/status');
-      if (!resp.ok) return;
-      const data = await resp.json();
-      this._renderOverview(data);
+      if (resp.ok) this._renderOverview(await resp.json());
     } catch (e) {
       console.warn('Solo dashboard: failed to load overview', e);
     }
     this._loadRefinementStatus();
+    this._loadPendingRefinements();
     this._loadLabelingFunctionStatus();
     this._loadSpend();
     this._loadGold();
@@ -951,6 +952,112 @@ class SoloDashboard {
     } catch (e) {
       alert('Error: ' + e.message);
     }
+  }
+
+  // ── Prompt changes awaiting review ─────────────────────
+
+  async _loadPendingRefinements() {
+    try {
+      const resp = await fetch('/solo/api/refinement/pending');
+      if (!resp.ok) return;
+      this._renderPendingRefinements(await resp.json());
+    } catch (e) {
+      console.warn('Solo dashboard: failed to load pending refinements', e);
+    }
+  }
+
+  // Everything here is model output, so it goes in as text, never markup.
+  _renderPendingRefinements(data) {
+    const section = document.getElementById('pending-refinements');
+    const list = document.getElementById('pending-refinements-list');
+    if (!section || !list) return;
+    const pending = (data && data.pending) || [];
+    list.replaceChildren();
+    section.hidden = pending.length === 0;
+    pending.forEach((item, index) => {
+      const card = document.createElement('div');
+      card.className = 'pending-refinement';
+      const h = document.createElement('h4');
+      const meta = document.createElement('p');
+      meta.className = 'pending-meta';
+      card.appendChild(h);
+      card.appendChild(meta);
+
+      if (item.kind === 'legacy_guidelines') {
+        h.textContent = 'Guideline suggestions from refinement cycle ' + (item.cycle_number ?? '?');
+        meta.textContent = (item.strategy || 'focused_edit') + ' · written against prompt v' +
+          (item.prompt_version_before ?? '?');
+        const ul = document.createElement('ul');
+        (item.suggestions || []).forEach(text => {
+          const li = document.createElement('li');
+          li.textContent = String(text);
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+      } else {
+        const cand = item.applied_candidate || {};
+        h.textContent = 'Validated ' + (cand.kind || 'candidate') + ' from ' + (item.strategy || 'refinement');
+        const accs = Object.values(item.val_candidate_accuracies || {});
+        const best = accs.length ? Math.max(...accs) : null;
+        const pct = v => (v === null || v === undefined) ? '?' : Math.round(v * 100) + '%';
+        meta.textContent = 'Held-out accuracy ' + pct(item.val_baseline_accuracy) + ' → ' + pct(best) +
+          ' on ' + (item.val_sample_size ?? '?') + ' item(s)';
+        const pre = document.createElement('pre');
+        const payload = cand.payload;
+        pre.textContent = typeof payload === 'string' ? payload
+          : (payload && (payload.new_prompt_text || payload.principle || payload.text)) ||
+            JSON.stringify(payload || {}, null, 2);
+        card.appendChild(pre);
+        if (cand.rationale) {
+          const why = document.createElement('p');
+          why.className = 'pending-meta';
+          why.textContent = cand.rationale;
+          card.appendChild(why);
+        }
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'review-actions';
+      const approve = document.createElement('button');
+      approve.type = 'button';
+      approve.className = 'btn-approve';
+      approve.textContent = 'Approve';
+      approve.addEventListener('click', () => this.reviewRefinement(index, 'approve', item.created_at));
+      const reject = document.createElement('button');
+      reject.type = 'button';
+      reject.className = 'btn-reject';
+      reject.textContent = 'Reject';
+      reject.addEventListener('click', () => this.reviewRefinement(index, 'reject', item.created_at));
+      actions.appendChild(approve);
+      actions.appendChild(reject);
+      card.appendChild(actions);
+      list.appendChild(card);
+    });
+  }
+
+  // createdAt identifies the entry shown, so a list that changed since the
+  // page loaded gets a 409 instead of acting on a different entry.
+  async reviewRefinement(index, action, createdAt) {
+    const status = document.getElementById('pending-refinements-status');
+    document.querySelectorAll('#pending-refinements-list button').forEach(b => { b.disabled = true; });
+    try {
+      const resp = await fetch('/solo/api/refinement/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ index, created_at: createdAt }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) throw new Error(data.error || ('HTTP ' + resp.status));
+      if (status) {
+        status.textContent = action === 'approve'
+          ? (data.new_prompt_version ? 'Applied as prompt v' + data.new_prompt_version + '.' : 'Applied.')
+          : 'Rejected; the prompt is unchanged.';
+      }
+    } catch (e) {
+      if (status) status.textContent = 'Error: ' + e.message;
+    }
+    this._loadPendingRefinements();
+    this._loadRefinementStatus();
   }
 
   // ── Disagreement Explorer Tab ──────────────────────────

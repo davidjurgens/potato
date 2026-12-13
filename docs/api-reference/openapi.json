@@ -15694,6 +15694,66 @@
         ]
       }
     },
+    "/solo/api/edge-cases/check": {
+      "get": {
+        "operationId": "get_solo_mode_api_edge_case_check_latest",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The latest check of the saved prompt against the labeled edge cases.",
+        "tags": [
+          "solo_mode"
+        ],
+        "x-potato-auth": [
+          "api_login_required"
+        ]
+      },
+      "post": {
+        "operationId": "post_solo_mode_api_edge_case_check",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Label the labeled edge cases with the saved prompt and compare.",
+        "tags": [
+          "solo_mode"
+        ],
+        "x-potato-auth": [
+          "api_login_required",
+          "same_origin_required"
+        ]
+      }
+    },
+    "/solo/api/edge-cases/revise": {
+      "post": {
+        "operationId": "post_solo_mode_api_edge_case_revise",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Revise the prompt with the edge cases it got wrong; saves a new version.",
+        "tags": [
+          "solo_mode"
+        ],
+        "x-potato-auth": [
+          "api_login_required",
+          "same_origin_required"
+        ]
+      }
+    },
     "/solo/api/export": {
       "get": {
         "operationId": "get_solo_mode_api_export",
@@ -15891,7 +15951,7 @@
             "description": "Authentication required"
           }
         },
-        "summary": "Trigger prompt optimization.",
+        "summary": "Run one prompt optimization pass. This route is the only way to run it.",
         "tags": [
           "solo_mode"
         ],
@@ -16029,20 +16089,11 @@
         "responses": {
           "200": {
             "description": "Success"
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Admin role required"
           }
         },
-        "summary": "Apply a pending refinement candidate. Triggers re-annotation on apply.",
+        "summary": "Apply a pending refinement. Triggers re-annotation on apply.",
         "tags": [
           "solo_mode"
-        ],
-        "x-potato-auth": [
-          "admin_required"
         ]
       }
     },
@@ -16077,7 +16128,7 @@
             "description": "Authentication required"
           }
         },
-        "summary": "Get refinement candidates awaiting admin approval.",
+        "summary": "Prompt changes awaiting review, listed on the status page.",
         "tags": [
           "solo_mode"
         ],
@@ -16092,20 +16143,11 @@
         "responses": {
           "200": {
             "description": "Success"
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Admin role required"
           }
         },
-        "summary": "Reject a pending refinement candidate.",
+        "summary": "Discard a pending refinement; the prompt stays as it is.",
         "tags": [
           "solo_mode"
-        ],
-        "x-potato-auth": [
-          "admin_required"
         ]
       }
     },

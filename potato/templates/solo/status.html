@@ -671,6 +671,27 @@
         background: var(--card, white);
     }
 
+    .pending-refinement {
+        border: 1px solid var(--border, #e4e4e7);
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.75rem;
+    }
+    .pending-refinement h4 { margin: 0 0 0.25rem; font-size: 0.9rem; }
+    .pending-refinement .pending-meta {
+        font-size: 0.8rem;
+        color: var(--muted-foreground, #71717a);
+        margin: 0 0 0.5rem;
+    }
+    .pending-refinement ul { margin: 0 0 0.5rem; padding-left: 1.25rem; }
+    .pending-refinement li, .pending-refinement pre {
+        font-size: 0.85rem;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+    .pending-refinement pre { max-height: 16rem; overflow: auto; }
+    .pending-refinement .review-actions { margin-top: 0.5rem; }
+
     @media (max-width: 768px) {
         .dashboard-grid {
             grid-template-columns: 1fr;
@@ -998,6 +1019,17 @@
         </div>
         {% endif %}
     </div>
+
+    {# Prompt changes awaiting review: filled from /solo/api/refinement/pending. #}
+    <section id="pending-refinements" aria-labelledby="pending-refinements-heading" hidden>
+        <h3 id="pending-refinements-heading" style="font-size: 1rem; margin: 1.5rem 0 0.75rem;">
+            Prompt changes awaiting review
+        </h3>
+        <div id="pending-refinements-list"></div>
+    </section>
+    {# Outside the section: it hides once the last change is reviewed, and the
+       result of that review still has to be read. #}
+    <p class="card-description" id="pending-refinements-status" role="status" aria-live="polite"></p>
 
     {# Action Buttons #}
     <div class="action-bar">
@@ -1363,7 +1395,7 @@
 {% block extra_js %}
 <script src="{{ url_for('static', filename='vendor/d3-7.9.0.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/solo-viz.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/solo-dashboard.js') }}?v=20261203" defer></script>
+<script src="{{ url_for('static', filename='js/solo-dashboard.js') }}?v=20261213" defer></script>
 <script defer>
     document.addEventListener('DOMContentLoaded', function() {
         window.soloDashboard = new SoloDashboard();

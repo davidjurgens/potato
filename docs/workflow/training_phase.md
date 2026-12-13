@@ -39,8 +39,8 @@ training:
 | `passing_criteria.min_correct` | integer | No | number of questions | Minimum questions answered correctly on the first try. Checked once the last question is answered, or earlier as soon as it is reached unless `require_all_correct` is set |
 | `passing_criteria.require_all_correct` | boolean | No | false | Whether every question must be answered correctly on the first try. Every question is asked before this is decided |
 | `passing_criteria.count_retries` | boolean | No | false | Count a question answered correctly on a retry toward `min_correct` and `require_all_correct`. This was the behaviour before 2.16.0 |
-| `passing_criteria.max_mistakes` | integer | No | -1 | Training ends when the annotator's total mistakes reach this number, so `5` fails on the fifth (-1 = unlimited). Counted across retakes |
-| `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Training ends when the mistakes on one question reach this number, so `1` fails on the first wrong answer (-1 = unlimited) |
+| `passing_criteria.max_mistakes` | integer | No | -1 | Training ends when the annotator's total mistakes reach this number, so `5` fails on the fifth (-1 or 0 = unlimited). Counted across retakes |
+| `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Training ends when the mistakes on one question reach this number, so `1` fails on the first wrong answer (-1 or 0 = unlimited) |
 | `passing_criteria.max_attempts` | integer | No | unlimited | How many times the training may be taken with `failure_action: repeat_training`. After the last attempt a failing annotator's task ends |
 | `allow_retry` | boolean | No | true | Whether to allow retrying incorrect answers. `feedback.allow_retry` is read when this is not set. Without retries a wrong answer moves on to the next question, and the passing criteria decide the result |
 | `feedback.show_explanations` | boolean | No | true | Whether an incorrect answer's feedback includes the question's explanation |

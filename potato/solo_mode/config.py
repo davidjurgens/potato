@@ -99,8 +99,8 @@ class ThresholdConfig:
     # Disagreement thresholds by annotation type
     likert_tolerance: int = 1  # |human - llm| <= tolerance = agreement
     multiselect_jaccard_threshold: float = 0.5
-    textbox_embedding_threshold: float = 0.7
-    span_overlap_threshold: float = 0.5
+    textbox_embedding_threshold: float = 0.7  # unread (UNWIRED_KEYS): text compares by exact match
+    span_overlap_threshold: float = 0.5  # per-label character IoU >= this = agreement
 
 
 CURRICULUM_DIFFICULTY_SIGNALS = ('confidence', 'cartography', 'combined')
@@ -260,7 +260,7 @@ class ConfusionAnalysisConfig:
     enabled: bool = True
     min_instances_for_pattern: int = 3
     max_patterns: int = 20
-    auto_suggest_guidelines: bool = False
+    auto_suggest_guidelines: bool = False  # unread (UNWIRED_KEYS)
 
 
 @dataclass
@@ -579,28 +579,35 @@ def _parse_curriculum_config(data: Dict[str, Any]) -> CurriculumConfig:
 
 #: Settings that are read and range-checked but change nothing: nothing runs
 #: prompt optimization in the background or searches for a smaller model
-#: (optimization runs when asked for, from the solo status page), and no
-#: scoring formula uses the weights.
+#: (optimization runs only on POST /solo/api/optimize-prompt), no scoring
+#: formula uses the weights, text answers compare by case-insensitive exact
+#: match rather than embeddings, and nothing writes guideline suggestions for
+#: confusion patterns unasked.
 UNWIRED_KEYS = (
     ("thresholds", "confidence_high"),
+    ("thresholds", "textbox_embedding_threshold"),
     ("prompt_optimization", "find_smallest_model"),
     ("prompt_optimization", "optimization_interval_seconds"),
     ("prompt_optimization", "accuracy_weight"),
     ("prompt_optimization", "length_weight"),
     ("prompt_optimization", "consistency_weight"),
+    ("confusion_analysis", "auto_suggest_guidelines"),
 )
 
 
-def _warn_unwired_keys(thresh_data: Dict[str, Any], opt_data: Dict[str, Any]) -> List[str]:
+def _warn_unwired_keys(thresh_data: Dict[str, Any], opt_data: Dict[str, Any],
+                       ca_data: Optional[Dict[str, Any]] = None) -> List[str]:
     """Log the solo_mode settings a config sets that have no effect, so an
     author does not tune a number nothing reads. Returns their paths."""
-    blocks = {"thresholds": thresh_data or {}, "prompt_optimization": opt_data or {}}
+    blocks = {"thresholds": thresh_data or {}, "prompt_optimization": opt_data or {},
+              "confusion_analysis": ca_data or {}}
     found = [f"solo_mode.{block}.{key}" for block, key in UNWIRED_KEYS
              if isinstance(blocks[block], dict) and key in blocks[block]]
     if found:
         logger.warning(
             "These solo_mode settings have no effect yet and are ignored: %s. "
-            "Prompt optimization runs only when started from the status page.",
+            "Prompt optimization runs only when something calls "
+            "POST /solo/api/optimize-prompt.",
             ", ".join(found))
     return found
 
@@ -691,7 +698,7 @@ def parse_solo_mode_config(config_data: Dict[str, Any]) -> SoloModeConfig:
         consistency_weight=opt_data.get('consistency_weight', 0.1),
     )
 
-    _warn_unwired_keys(thresh_data, opt_data)
+    _warn_unwired_keys(thresh_data, opt_data, sm.get('confusion_analysis', {}))
 
     # Parse edge case rule config
     ecr_data = sm.get('edge_case_rules', {})

@@ -74,7 +74,7 @@ over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
 - [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 86 annotation types and 32 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 652 HTTP paths, with per-operation auth and config gating
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 654 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -7489,7 +7489,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
-| `active_learning` |  | object |  | Order items by model uncertainty | `annotation_routing`, `bald_params`, `calibrate_probabilities`, `classifier`, `classifier_kwargs`, `classifier_name`, `classifier_params`, `cold_start_batch_size`, `cold_start_strategy`, `confidence_method`, `database`, `enabled`, `hybrid_weights`, `icl_ensemble_params`, `llm`, `llm_config`, `llm_enabled`, `max_instances_to_reorder`, `min_annotations_per_instance`, `min_instances_for_training`, `model_persistence`, `model_persistence_enabled`, `model_retention_count`, `model_save_directory`, `query_strategy`, `random_sample_percent`, `resolution_strategy`, `routing_thresholds`, `schema_names`, `update_frequency`, `use_icl_ensemble`, `vectorizer`, `vectorizer_kwargs`, `vectorizer_name`, `vectorizer_params`, `verification_sample_rate` |
+| `active_learning` |  | object |  | Order items by model uncertainty | `annotation_routing`, `bald_params`, `calibrate_probabilities`, `classifier`, `classifier_kwargs`, `classifier_name`, `classifier_params`, `cold_start_batch_size`, `cold_start_strategy`, `confidence_method`, `consistency_samples`, `database`, `enabled`, `hybrid_weights`, `icl_ensemble_params`, `llm`, `llm_config`, `llm_enabled`, `max_instances_to_reorder`, `min_annotations_per_instance`, `min_instances_for_training`, `model_persistence`, `model_persistence_enabled`, `model_retention_count`, `model_save_directory`, `query_strategy`, `random_sample_percent`, `resolution_strategy`, `routing_thresholds`, `schema_names`, `update_frequency`, `use_icl_ensemble`, `vectorizer`, `vectorizer_kwargs`, `vectorizer_name`, `vectorizer_params`, `verification_sample_rate` |
 | `active_pairs` |  | object |  | Turn a pool of items into pairs for a pairwise scheme round by round, choosing each round's pairs by expected information under a Bradley-Terry fit. Keys: scheme, pairs_per_round (20), max_rounds (10), random_share (0.2), audit_rate (0.1), confident (0.95), seed, prior_weight (1) | `audit_rate`, `confident`, `max_rounds`, `pairs_per_round`, `prior_weight`, `random_share`, `scheme`, `seed` |
 | `ai_budget` |  | object |  | Cost estimate and spend cap for AI actions. The complaint about commercial platforms is not the price but the surprise -- credits consumed by auto-labelling and discovered at export time | `cap_usd`, `prices` |
 | `ai_support` |  | object |  | Model-backed label suggestions shown alongside each item | `ai_config`, `ai_config_file`, `cache_config`, `enabled`, `endpoint_type`, `features`, `holdout`, `image_key`, `option_highlighting`, `visual_ai_config`, `visual_endpoint_type` |
@@ -8898,6 +8898,15 @@ data_cache:
 ```
 
 ## Troubleshooting
+
+### The server will not start
+
+A source whose configuration is wrong stops the server at startup, with
+each such source and its problem in the error: an unknown `type`, a
+missing `credentials_file`, an unsupported file extension, an endpoint that
+is refused. Before, the source was logged and skipped and the study ran
+without its items. A source that is only unreachable at startup (no
+network, a dependency missing) is still registered, with a warning.
 
 ### Missing Dependencies
 
@@ -34493,8 +34502,8 @@ training:
 | `passing_criteria.min_correct` | integer | No | number of questions | Minimum questions answered correctly on the first try. Checked once the last question is answered, or earlier as soon as it is reached unless `require_all_correct` is set |
 | `passing_criteria.require_all_correct` | boolean | No | false | Whether every question must be answered correctly on the first try. Every question is asked before this is decided |
 | `passing_criteria.count_retries` | boolean | No | false | Count a question answered correctly on a retry toward `min_correct` and `require_all_correct`. This was the behaviour before 2.16.0 |
-| `passing_criteria.max_mistakes` | integer | No | -1 | Training ends when the annotator's total mistakes reach this number, so `5` fails on the fifth (-1 = unlimited). Counted across retakes |
-| `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Training ends when the mistakes on one question reach this number, so `1` fails on the first wrong answer (-1 = unlimited) |
+| `passing_criteria.max_mistakes` | integer | No | -1 | Training ends when the annotator's total mistakes reach this number, so `5` fails on the fifth (-1 or 0 = unlimited). Counted across retakes |
+| `passing_criteria.max_mistakes_per_question` | integer | No | -1 | Training ends when the mistakes on one question reach this number, so `1` fails on the first wrong answer (-1 or 0 = unlimited) |
 | `passing_criteria.max_attempts` | integer | No | unlimited | How many times the training may be taken with `failure_action: repeat_training`. After the last attempt a failing annotator's task ends |
 | `allow_retry` | boolean | No | true | Whether to allow retrying incorrect answers. `feedback.allow_retry` is read when this is not set. Without retries a wrong answer moves on to the next question, and the passing criteria decide the result |
 | `feedback.show_explanations` | boolean | No | true | Whether an incorrect answer's feedback includes the question's explanation |
@@ -45640,9 +45649,14 @@ not every path visits every phase.
 - Validates prompt clarity
 
 ### 5. Prompt Validation
-- LLM relabels edge cases with improved prompt
-- Verify prompt improvements work
-- Iterate if necessary
+- Labeling the last edge case opens the prompt editor. In the background the
+  saved prompt labels each edge case, and the editor lists your label beside
+  the model's.
+- "Revise prompt with these cases" sends the cases where the labels differ to
+  the revision model (`revision_models`). Its answer is saved as a new prompt
+  version, and the check runs again on it.
+- You can also edit the prompt yourself and press "Check saved prompt".
+- "Start Annotation" moves on to parallel annotation.
 
 ### 6. Parallel Annotation
 - Human and LLM annotate simultaneously
@@ -45650,9 +45664,12 @@ not every path visits every phase.
 - Human labels prioritized instances
 
 ### 7. Disagreement Resolution
-- Review instances where human and LLM disagree
-- Decide on correct label
-- Improve understanding of edge cases
+- When your label disagrees with the LLM's, the annotate page sends you to
+  the disagreement page to pick the label that stands. When none are left it
+  returns you to annotation.
+- That page is a step inside annotation: the run stays in its annotation
+  phase. Only `POST /solo/api/advance-phase` enters the
+  `disagreement_resolution` phase or moves from it back to prompt review.
 
 ### 8. Active Annotation
 - The main annotation phase
@@ -45667,7 +45684,9 @@ not every path visits every phase.
 ### 10. Rule Review
 - Review the edge case rules discovered from low-confidence labels
 - Approve or reject each clustered rule category
-- Send the prompt back for revision if the rules point at a larger problem
+- Applying approved categories rewrites the prompt. Only
+  `POST /solo/api/advance-phase` moves the run from here back to prompt
+  review; the prompt editor at `/solo/prompt` opens in any phase
 
 ### 11. Autonomous Labeling
 - Starts when agreement reaches `end_human_annotation_agreement` over at least
@@ -45903,7 +45922,7 @@ Inspired by the Co-DETECT framework, the edge case rule system automatically dis
 
 ### From a low-confidence label to a reviewed rule
 
-1. **Rule extraction**: When the LLM labels an instance with confidence below `confidence_threshold`, it generates a generalizable rule of the form "When \<condition\> → \<action\>".
+1. **Rule extraction**: The labeling prompt asks the LLM for a rule of the form "When \<condition\> → \<action\>" when its confidence is below `confidence_threshold`. A rule is recorded only when the confidence the model states in its reply is below that value; a rule offered with a more confident label is dropped. With an uncertainty estimator configured, the label's stored confidence comes from the estimator, but the cutoff still applies to the model's own number, the one the prompt asks about.
 2. **Clustering**: Once enough rules accumulate (`min_rules_for_clustering`), they are clustered by semantic similarity using sentence embeddings and K-Means. Each cluster is summarized into a single category by the LLM.
 3. **Human review**: Categories are presented to the annotator for approval or rejection.
 4. **Prompt injection**: Approved categories are injected into the annotation prompt, either via LLM-assisted integration or by appending an "Edge Case Guidelines" section.
@@ -45927,7 +45946,7 @@ solo_mode:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `enabled` | `true` | Enable/disable the edge case rule system |
-| `confidence_threshold` | `0.75` | Extract rules when LLM confidence is below this value |
+| `confidence_threshold` | `0.75` | Record a rule only for labels with confidence below this value. The prompt states the same cutoff on the 0-100 scale |
 | `min_rules_for_clustering` | `10` | Minimum unclustered rules before triggering clustering |
 | `target_cluster_size` | `15` | Target number of rules per cluster (Co-DETECT recommends 10–20) |
 | `auto_extract_on_labeling` | `true` | Automatically extract rules during LLM labeling |
@@ -46016,7 +46035,7 @@ solo_mode:
 | `enabled` | `true` | Enable/disable confusion analysis |
 | `min_instances_for_pattern` | `3` | Minimum disagreements for a label pair to be reported as a pattern |
 | `max_patterns` | `20` | Maximum number of confusion patterns to report |
-| `auto_suggest_guidelines` | `false` | Automatically generate LLM guideline suggestions for each pattern |
+| `auto_suggest_guidelines` | `false` | Accepted but has no effect, and a config that sets it gets a startup warning. Ask for a suggestion for one pattern with `POST /solo/api/confusion-analysis/suggest-guideline` |
 
 ### API
 
@@ -46085,7 +46104,7 @@ for the validated framework and the keys it reads.
 1. **Trigger**: After every `trigger_interval` human annotations, the loop checks whether a refinement cycle should run.
 2. **Analyze**: Runs confusion analysis on current disagreement patterns.
 3. **Suggest**: For each significant confusion pattern, generates a guideline suggestion.
-4. **Apply**: If `auto_apply_suggestions` is true, suggestions are applied immediately. Otherwise the cycle pauses in `awaiting_approval` status for human review.
+4. **Apply**: If `auto_apply_suggestions` is true, suggestions are applied immediately. Otherwise the cycle stops in `awaiting_approval` status and its suggestions appear under "Prompt changes awaiting review" on the status page. Approve writes them into a new prompt version; Reject discards them and marks the cycle `rejected`. No new cycle runs while a set is waiting, and a cycle that changed no prompt does not count toward `patience`.
 5. **Re-annotate**: Affected instances are re-annotated with the updated prompt.
 6. **Evaluate**: After re-annotation, the improvement in agreement rate is measured.
 
@@ -46138,18 +46157,35 @@ Related refinement endpoints (all require authentication):
 ```
 POST /solo/api/refinement/trigger     # Manually trigger a refinement cycle
 GET  /solo/api/refinement/log         # Full cycle history (validated framework)
-GET  /solo/api/refinement/pending     # Candidates awaiting admin approval
+GET  /solo/api/refinement/pending     # Prompt changes awaiting review (both paths)
 GET  /solo/api/refinement/strategies  # List available refinement strategies
 GET  /solo/api/reannotation-report    # Before/after accuracy on re-annotated instances
+```
+
+Approve and reject take `{"index": N, "created_at": "..."}`: the entry's
+position in the pending list and its `created_at`. If the entry at that
+position has a different `created_at`, the list has changed since you read it
+and the call returns 409. Approving a legacy suggestion set written for an
+older prompt version also returns 409; reject it and run a new cycle. The
+study's owner, signed in, can call them, and so can an admin: the `X-API-Key`
+header with no session, a role with `manage_study`, or a permission granted
+through MCP.
+
+```
+POST /solo/api/refinement/approve     # Apply a pending prompt change
+POST /solo/api/refinement/reject      # Discard a pending prompt change
 ```
 
 Admin-only (require `X-API-Key`):
 
 ```
 POST /solo/api/refinement/reset       # Reset refinement loop state
-POST /solo/api/refinement/approve     # Apply a pending refinement candidate
-POST /solo/api/refinement/reject      # Reject a pending refinement candidate
 ```
+
+Each pending entry has a `kind`: `legacy_guidelines` (a legacy cycle's
+suggestions, with `cycle_number`, `strategy` and `suggestions`) or
+`validated_candidate` (a validated-framework winner queued by
+`require_approval`, with its held-out scores).
 
 ---
 
@@ -46222,11 +46258,11 @@ DSPy-style automatic prompt optimization using labeled examples. The optimizer a
 
 1. **Collect examples**: Gathers labeled instances — both correctly and incorrectly predicted by the LLM.
 2. **Optimize**: Sends the current prompt along with sample correct (up to 5) and incorrect (up to 10) examples to the LLM. The LLM returns an improved prompt with a list of changes and rationale.
-3. **Validate**: Checks that the optimized prompt differs from the original and is within length limits.
+3. **Validate**: Checks that the optimized prompt differs from the original. The model is told the length limit: 2,000 characters, or the current prompt's length if that is longer. A longer answer is rejected and the current prompt is kept.
 4. **Apply**: Updates the annotation prompt.
 
-Optimization runs when you start it from the status page or the API; nothing
-runs it on a timer.
+Optimization runs only when something calls `POST /solo/api/optimize-prompt`.
+No page has a button for it and there is no timer.
 
 ### Configuration
 
@@ -46254,11 +46290,15 @@ naming them. `thresholds.confidence_high` is the same.
 POST /solo/api/optimize-prompt
 ```
 
-Triggers on-demand optimization. (Requires authentication.)
+Runs one optimization pass. (Requires authentication.) Returns 400 when
+`prompt_optimization.enabled` is false. When no new prompt is made, `result`
+is null and `message` gives the reason: too few labeled examples, no mistakes
+to learn from, accuracy already at `target_accuracy`, no revision model, or an
+answer that was empty or too long.
 
 Optimization history is exposed via `GET /solo/api/prompts`, which returns
 the prompt version history including who/what produced each version
-(`user_setup`, `manual_edit`, `prompt_optimizer`, etc.).
+(`user_setup`, `manual_edit`, `llm_optimization`, etc.).
 
 ---
 
@@ -46270,7 +46310,11 @@ Proactively generates synthetic edge case examples to test and refine annotation
 
 1. **Synthesis**: The LLM generates examples that lie on label boundaries, have ambiguous signals, require careful interpretation, and test specific guideline aspects.
 2. **Labeling**: The human annotator labels the synthesized examples.
-3. **Prompt revision**: Labeled edge cases feed into the prompt revision system, providing concrete examples of how ambiguous cases should be handled.
+3. **Prompt check and revision**: When the last edge case is labeled, the saved prompt labels every edge case in the background, and the prompt editor shows your label beside the model's. "Revise prompt with these cases" sends the cases where they differ to the revision model, which writes a new prompt version (`llm_revision`); the check then runs again on it. `POST /solo/api/edge-cases/check` and `POST /solo/api/edge-cases/revise` do the same from a script. Nothing is saved, and the editor says why, when:
+   - the reply is not a JSON object with a `prompt` field, as with prose or a refusal
+   - the new prompt is over the optimizer's length limit
+   - you saved the prompt yourself while the revision ran
+   - the check could label none of the edge cases, as with a broken labeling model
 4. **Aspect tracking**: The system tracks which guideline aspects have been tested, helping identify gaps in prompt coverage.
 
 ### Configuration
@@ -46525,8 +46569,8 @@ solo_mode:
 |--------|---------|-------------|
 | `likert_tolerance` | `1` | Maximum allowed difference between human and LLM Likert ratings to count as agreement (e.g., tolerance of 1 means a human rating of 3 agrees with LLM ratings of 2, 3, or 4) |
 | `multiselect_jaccard_threshold` | `0.5` | Minimum Jaccard similarity between human and LLM multiselect label sets to count as agreement |
-| `textbox_embedding_threshold` | `0.7` | Minimum cosine similarity between human and LLM text embeddings to count as agreement |
-| `span_overlap_threshold` | `0.5` | Minimum token-level overlap (IoU) between human and LLM spans to count as agreement |
+| `textbox_embedding_threshold` | `0.7` | Accepted but has no effect, and a config that sets it gets a startup warning. Text answers agree when they match exactly, ignoring case and surrounding spaces |
+| `span_overlap_threshold` | `0.5` | Minimum IoU over characters, counted per label: the characters both sides marked with the same label, divided by the characters either side marked. An LLM span that runs well past yours lowers it. A zero-length span marks nothing and is ignored, so two sides that mark no characters agree. A malformed span (missing or non-integer offsets, an end before its start) never agrees |
 
 ---
 
@@ -47415,7 +47459,7 @@ Pick best candidate if > baseline + min_val_improvement
   │
   └── Winner found:
         ├── dry_run=true: log but don't apply
-        ├── require_approval=true: queue for admin
+        ├── require_approval=true: queue for review on the status page
         └── auto-apply: create new prompt version OR add to ICL library; trigger re-annotation
 ```
 
@@ -47453,7 +47497,7 @@ solo_mode:
     prefer_consistent_disagreements: true  # prefer val instances that disagreed across ≥2 passes
     # Approval workflow (optional)
     dry_run: false                # if true, log candidates but don't apply
-    require_approval: false       # if true, queue for admin review
+    require_approval: false       # if true, queue for review on the status page
 ```
 
 ## Selecting a strategy
@@ -47511,7 +47555,7 @@ POST /solo/api/refinement/approve {index} # apply candidate; triggers re-annotat
 POST /solo/api/refinement/reject {index}  # discard candidate
 ```
 
-Admin workflows can embed this in a "review" page similar to the existing edge case rule review. Each pending entry shows the baseline accuracy, candidate accuracies, and the proposed change.
+The solo status page lists pending entries under "Prompt changes awaiting review", with Approve and Reject; the study's owner or an admin can use them. Each entry shows the baseline accuracy, the candidate accuracies and the proposed change, or, for the default `focused_edit` strategy with `auto_apply_suggestions: false`, the suggested guidelines.
 
 ## When refinement makes things worse
 
@@ -48383,10 +48427,10 @@ Potato can pre-label image and video tasks with a vision model: YOLO for object 
 
 Visual AI support enables:
 
-- **Object Detection**: Automatically detect and locate objects in images using YOLO or VLLMs
-- **Pre-annotation**: Auto-detect all objects for human review
-- **Classification**: Classify images or regions within images
-- **Hints**: Get guidance without revealing exact locations
+- **Object Detection**: Detect and locate objects in images with YOLO. The vision-language endpoints do not declare box output, so Detect is not offered with them.
+- **Pre-annotation**: On an image, detect every object for human review (YOLO). On a video, split the clip into labelled segments (vision-language model).
+- **Classification**: Classify images or regions within images (vision-language models)
+- **Hints**: Get guidance without revealing exact locations (vision-language models)
 - **Scene Detection**: Identify temporal segments in videos
 - **Keyframe Detection**: Find significant moments in videos
 - **Object Tracking**: Track objects across video frames
@@ -48484,19 +48528,41 @@ annotation_schemes:
     ai_support:
       enabled: true
       features:
-        detection: true      # "Detect" button - find objects
-        pre_annotate: true   # "Auto" button - detect all
+        detection: true       # "Detect" button - find objects
+        pre_annotate: true    # "Auto" button - detect all
         classification: false # "Classify" button - classify region
-        hint: true           # "Hint" button - get guidance
+        hint: false           # "Hint" button - needs a vision-language model
+        critique: false       # "Review" button - needs a vision-language model
 
 # Global AI configuration
 ai_support:
   enabled: true
-  endpoint_type: "yolo"  # or ollama_vision, openai_vision, etc.
+  endpoint_type: "yolo"
   ai_config:
     model: "yolov8m.pt"
     confidence_threshold: 0.5
 ```
+
+With `endpoint_type: "ollama_vision"` (or `openai_vision`, `anthropic_vision`) set `hint`, `classification` and `critique` to `true` and `detection` and `pre_annotate` to `false`.
+
+### Which buttons appear
+
+A button appears when its feature is on and the endpoint that answers visual requests can run it. The feature defaults are `detection`, `pre_annotate`, `hint` and `critique` on, `classification` off.
+
+The endpoint is the one set by `visual_endpoint_type`, or `endpoint_type` when no separate visual endpoint is set and that endpoint accepts images. Potato reads that endpoint's declared capabilities when it builds the page and leaves out any button the endpoint cannot run:
+
+| Button | Feature key | YOLO | `ollama_vision`, `openai_vision`, `anthropic_vision` |
+|---|---|---|---|
+| Detect | `detection` | shown | hidden (no box output) |
+| Auto (image) | `pre_annotate` | shown | hidden (no box output) |
+| Classify (image) | `classification` | hidden (returns boxes, not a label) | shown |
+| Hint | `hint` | hidden (writes no text) | shown |
+| Review | `critique` | hidden (cannot explain a verdict) | shown |
+| Scenes, Auto, Classify, Keyframes, Track, Hint (video) | see the video example below | hidden | shown where the scheme's `mode` allows |
+
+When `endpoint_type` is a text-only endpoint and `visual_endpoint_type` is not set, Potato picks a visual endpoint on the first request, so which one answers is not known when the page is built. The toolbar then shows every button whose feature is on. The same applies to an unknown endpoint type and to a custom endpoint class with no `CAPABILITIES` declaration.
+
+The toolbar is built from the endpoint's declared capabilities before any endpoint is started. If the endpoint named by `visual_endpoint_type` then fails to start (its package is not installed, an API key is missing, a model file will not load), Potato sends visual requests to `endpoint_type` instead when that endpoint accepts images. The toolbar still shows the buttons for the endpoint that failed, and a button the fallback endpoint cannot run reports an error when clicked. The server log reports "Visual AI endpoint unavailable at startup" with the reason.
 
 ### Video Annotation with AI Support
 
@@ -48534,7 +48600,7 @@ ai_support:
 
 #### Which endpoint answers video requests
 
-A `video_annotation` request goes to `visual_endpoint_type` when that is set, and otherwise to `endpoint_type` if that endpoint accepts images. Every video assistant (Scenes, Auto, Classify, Keyframes, Track, Hint) sends frames and expects a JSON answer, so it needs a vision-language model: `ollama_vision`, `openai_vision` or `anthropic_vision`. Neither YOLO nor a text-only model can answer them; with YOLO as the visual endpoint the request is refused with "does not support '...' for video content".
+A `video_annotation` request goes to `visual_endpoint_type` when that is set, and otherwise to `endpoint_type` if that endpoint accepts images. Every video assistant (Scenes, Auto, Classify, Keyframes, Track, Hint) sends frames and expects a JSON answer, so it needs a vision-language model: `ollama_vision`, `openai_vision` or `anthropic_vision`. Neither YOLO nor a text-only model can answer them. With YOLO as the visual endpoint the video toolbar shows none of these buttons, and a request sent to the API anyway is refused with "does not support '...' for video content".
 
 Frames are sampled from the start of the video at `default_video_fps` frames per second (default 1), up to `max_frames` frames (default 10). Both go in the `ai_config` (or `visual_ai_config`) of the endpoint that answers. With the defaults, the model sees the first ten seconds of the video. The video can be an `http(s)` URL or a file in the project's `media_directory`, named by its filename or a `/media/` path.
 
@@ -48560,7 +48626,7 @@ ai_support:
 ## AI Features
 
 ### Detection
-Finds objects matching the configured labels and draws suggestion bounding boxes. Suggestions appear as dashed overlays that can be accepted or rejected.
+Finds objects matching the configured labels and draws suggestion bounding boxes. Suggestions appear as dashed overlays that can be accepted or rejected. It needs an endpoint that outputs boxes (YOLO).
 
 ### Pre-annotation (Auto)
 On an image, Auto detects every object and adds bounding-box suggestions for review. It needs an endpoint that outputs boxes (YOLO).
@@ -48568,12 +48634,12 @@ On an image, Auto detects every object and adds bounding-box suggestions for rev
 On a video, Auto splits the whole clip into labelled segments, the same output as Scene Detection. It needs a vision-language model; YOLO cannot write segments.
 
 ### Classification
-Classifies a selected region or the entire image. Returns a suggested label with confidence score and reasoning.
+Classifies a selected region or the entire image. Returns a suggested label with confidence score and reasoning. It needs a vision-language model; YOLO returns boxes, not a label.
 
 On a video (Classify, in `frame` or `combined` mode) the suggested label, confidence and reasoning appear under the toolbar. The model is sent the sampled frames, not only the frame on screen. Classify does not add an annotation.
 
 ### Hints
-Provides guidance without revealing exact answers. Good for training annotators or when you want human judgment with AI assistance.
+Provides guidance without revealing exact answers. Good for training annotators or when you want human judgment with AI assistance. It needs a vision-language model.
 
 ### Scene Detection (Video)
 Analyzes video frames to identify scene boundaries and suggests temporal segments with labels.
@@ -48582,7 +48648,7 @@ Analyzes video frames to identify scene boundaries and suggests temporal segment
 Identifies significant moments in a video that would make good annotation points.
 
 ### Object Tracking (Video)
-The Track button appears when `features.tracking: true` and the scheme uses `mode: tracking`. The model returns a box for each object on each sampled frame where it sees it, and the server converts each frame's index into a time in the video.
+The Track button appears when `features.tracking: true` and the scheme uses `mode: tracking` or `mode: combined`. The model returns a box for each object on each sampled frame where it sees it, and the server converts each frame's index into a time in the video.
 
 Suggested tracks are listed under the toolbar, each with Accept and Reject buttons, and are drawn as dashed boxes on the video near the times of their keyframes. Accept adds the suggestion as a new track with one keyframe for each sampled frame the object was seen on, marked `source: ai` with the model's name; the tracker interpolates between keyframes as it does for drawn ones. Accept All in the toolbar adds every pending track. Boxes from a vision-language model are approximate, so scrub through an accepted track and correct it.
 
@@ -48594,8 +48660,9 @@ whether the outlined thing matches its label and whether the outline fits. The
 result is a review queue, not canvas overlays, and nothing is applied without a
 button press.
 
-Needs a model that can both see and explain, so a pure detector such as YOLO is
-filtered out of the toolbar. See
+Needs a model that can both see and explain. With YOLO as the visual endpoint
+the Review button is not rendered, and a request to `/api/critique_annotations`
+is refused with HTTP 503 and a message naming the endpoint. See
 **[Annotation Critique](annotation_critique.md)** for the full guide.
 
 ## Using AI Suggestions
@@ -67129,7 +67196,7 @@ The Overview tab holds project-wide counts and progress.
 
 **Agreement:** One number per schema, computed over items that have two or more annotators. The measure is Krippendorff's alpha where the schema has one. Otherwise it is the first chance-corrected coefficient in the schema's list, then a correlation, then raw overlap such as mean Jaccard. Percent agreement is never used here. Values from 0.6 to 0.8 are labelled *substantial*, above 0.8 *strong*, and below 0.2 *poor*, as in the scale legend on `/admin/iaa`. The full table is at **Full report**, which opens `/admin/iaa`.
 
-**System Information:** Task name, assignment limits ("No limit" when unset), assignment strategy and debug mode.
+**System Information:** Task name, assignment limits ("No limit" when there is none), assignment strategy and debug mode. The limits are the ones assignment uses now: the per-item cap from `num_annotators_per_item` (or the deprecated `max_annotations_per_item`) and the per-user limit from `per_annotator_quota.default` when that is set, otherwise `max_annotations_per_user`. A change saved on the Configuration tab shows here.
 
 ### 2. Annotators Tab
 
@@ -67160,7 +67227,11 @@ The Instances tab is a paginated list of every annotation instance and its stati
 - **Instance ID**: Unique identifier for each instance
 - **Text Preview**: First 100 characters of the instance text
 - **Annotations**: Number of annotations received
-- **Completion %**: Percentage of target annotations reached
+- **Completion %**: Annotations received as a percentage of the item's cap.
+  The cap is the running per-item cap (`num_annotators_per_item`, or a value
+  saved on the Configuration tab), or the item's own cap when overlap
+  sampling or adaptive boost set one. An item with no cap shows "No limit"
+  instead of a percentage
 - **Most Frequent Label**: The most common answer to each question, written `schema: label (count/total)`
 - **Disagreement**: The share of annotations that did not choose the modal
   label, pooled over all questions, so 0.0 is unanimity and 0.67 is three
@@ -67178,7 +67249,9 @@ The Instances tab is a paginated list of every annotation instance and its stati
   - Disagreement score (asc/desc)
   - Instance ID (asc/desc)
   - Average time (asc/desc)
-- **Filtering**: Show all, completed only, or incomplete only. These combine
+- **Filtering**: Show all, completed only, or incomplete only. An item is
+  completed when it has as many annotations as its cap; an item with no cap
+  is never completed, so it is listed under incomplete. These combine
   with three more filters: an annotator (the items they saved), a label (the
   items where someone chose it), and a minimum disagreement, typed as a
   number from 0 to 1
@@ -67433,7 +67506,12 @@ This tab is particularly useful for:
 The Configuration tab changes assignment settings on a running server.
 
 **Configurable Settings:**
-- **Max Annotations per User**: Limit annotations per user. Tick **No limit** for none
+- **Max Annotations per User**: Limit annotations per user. Tick **No limit** for none.
+  When the config sets `per_annotator_quota.default`, that value is every
+  annotator's limit and this setting is not read. The field then shows the
+  quota default, is disabled, and says why. To change one annotator's limit,
+  use the Annotators tab; to change everyone's, edit
+  `per_annotator_quota.default` in the config and restart
 - **Max Annotations per Item**: Limit annotations per item. Tick **No limit** for none
 
 The API behind the form still uses `-1` for no limit.
@@ -67453,7 +67531,11 @@ The API behind the form still uses `-1` for no limit.
 Saving applies the change to assignment straight away, without a restart:
 
 - The per-item cap applies to the next assignment. Items already handed
-  out stay with their annotators.
+  out stay with their annotators. Raising the cap (or ticking **No limit**)
+  puts back into assignment every item that had reached the old cap and is
+  now below the new one, at its place in the study's item order. Items with their own cap from overlap sampling or
+  adaptive boost keep it. Lowering the cap stops assignment of items that
+  already meet the new one.
 - The per-user cap changes for everyone still on the study-wide limit,
   including annotators who have already joined. A limit set for one
   person (by `per_annotator_quota` or from the dashboard) is kept.
@@ -67528,6 +67610,10 @@ Returns paginated instances data with sorting and filtering options.
 - `page` and `page_size` that are not whole numbers are a `400`
 - `min_disagreement`: Only items whose disagreement is at least this value,
   from 0 to 1. A value that is not a number is a `400`
+
+Each row's `completion_percentage` is measured against that item's cap, and
+is `null` for an item with no cap. `summary` counts `completed_instances`,
+`incomplete_instances` (uncapped items included) and `uncapped_instances`.
 
 Each row's `most_frequent_label` pools every schema. `label_summary_by_schema`
 lists the modal label per schema as `{schema, label, count, total}`.
@@ -67745,6 +67831,8 @@ Headers: X-API-Key: admin_api_key
 Returns the settings assignment is using now: `max_annotations_per_user`,
 `max_annotations_per_item` (`-1` for no limit), `assignment_strategy`,
 `switchable_strategies`, `annotation_task_name` and `debug_mode`.
+`max_annotations_per_user` is `per_annotator_quota.default` when the config
+sets it, and `max_annotations_per_user_editable` is then `false`.
 
 ```
 POST /admin/api/config
@@ -67761,8 +67849,10 @@ Content-Type: application/json
 Applies any of these three settings to the running server and returns the
 new values under `config`. Every key is checked before any is applied. A
 key other than these three, or a number below `-1`, gets a `400`; a
-strategy outside `switchable_strategies` gets a `409`. Needs the
-`manage_assignment` permission.
+strategy outside `switchable_strategies` gets a `409`. A
+`max_annotations_per_user` change while `per_annotator_quota.default` is set
+also gets a `409`, because that setting is not read then, and nothing in the
+request is applied. Needs the `manage_assignment` permission.
 
 ## Timing Data Analysis
 
@@ -84425,7 +84515,7 @@ display types, invalid `assignment_strategy` values, a missing
 
 ## OpenAPI 3.1 spec
 
-An index of Potato's HTTP surface: **652 paths / 711 operations**, generated by
+An index of Potato's HTTP surface: **654 paths / 714 operations**, generated by
 walking the live Flask `url_map`.
 
 Two extensions carry information a plain OpenAPI document cannot:

@@ -213,37 +213,12 @@ class DisagreementDetector:
         """
         Check span annotation disagreement.
 
-        Compares span boundaries with overlap threshold.
+        Same rule as the manager's agreement check: per-label character IoU
+        at least ``span_overlap_threshold`` (see span_agreement.py).
         """
+        from .span_agreement import spans_agree
         threshold = self.thresholds.get('span_overlap_threshold', 0.5)
-
-        # Extract span info (assuming dict format)
-        human_spans = self._normalize_spans(human_label)
-        llm_spans = self._normalize_spans(llm_label)
-
-        if not human_spans and not llm_spans:
-            return (False, DisagreementType.LOW_OVERLAP)
-
-        if not human_spans or not llm_spans:
-            return (True, DisagreementType.LOW_OVERLAP)
-
-        # Calculate overlap
-        total_overlap = 0
-        total_human_length = 0
-
-        for h_span in human_spans:
-            h_start, h_end = h_span['start'], h_span['end']
-            total_human_length += (h_end - h_start)
-
-            for l_span in llm_spans:
-                l_start, l_end = l_span['start'], l_span['end']
-                overlap_start = max(h_start, l_start)
-                overlap_end = min(h_end, l_end)
-                if overlap_end > overlap_start:
-                    total_overlap += (overlap_end - overlap_start)
-
-        overlap_ratio = total_overlap / total_human_length if total_human_length > 0 else 0
-        agrees = overlap_ratio >= threshold
+        agrees = spans_agree(human_label, llm_label, threshold)
         return (not agrees, DisagreementType.LOW_OVERLAP)
 
     def _normalize_spans(self, spans: Any) -> List[Dict[str, int]]:

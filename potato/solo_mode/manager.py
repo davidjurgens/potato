@@ -644,11 +644,22 @@ class SoloModeManager:
                 f"conf={result.confidence:.2f})"
             )
 
-        # Record edge case rule if present
+        # Record edge case rule if present. Only a label below
+        # edge_case_rules.confidence_threshold counts: a model that flags a
+        # confident answer as an edge case does not add a rule. The cutoff is
+        # compared with the confidence the model stated, the number the
+        # prompt's "confidence below N" refers to, not an uncertainty
+        # estimator's replacement score.
+        ecr_config = self.config.edge_case_rules
+        gate_confidence = getattr(result, 'stated_confidence', None)
+        if isinstance(gate_confidence, bool) or not isinstance(gate_confidence, (int, float)):
+            gate_confidence = result.confidence
         if (
             result.is_edge_case
             and result.edge_case_rule
-            and self.config.edge_case_rules.enabled
+            and ecr_config.enabled
+            and gate_confidence is not None
+            and gate_confidence < ecr_config.confidence_threshold
         ):
             self.edge_case_rule_manager.record_rule_from_labeling(
                 instance_id=result.instance_id,
@@ -959,6 +970,18 @@ class SoloModeManager:
                 'error': f'Refinement loop stopped: {loop.stop_reason}',
             }
 
+        # One suggestion set under review at a time: another cycle now would
+        # write suggestions against a prompt that may be about to change.
+        if any(p.get('kind') == 'legacy_guidelines'
+               for p in self.get_pending_refinements()):
+            return {
+                'success': True,
+                'awaiting_approval': True,
+                'message': ('A set of guideline suggestions is waiting for '
+                            'review on the status page; approve or reject it '
+                            'before the next cycle.'),
+            }
+
         # Get current state
         metrics = self.get_agreement_metrics()
         prompt_version = self.current_prompt_version
@@ -1002,71 +1025,8 @@ class SoloModeManager:
         if not patterns:
             return {'success': True, 'message': 'No confusion patterns found'}
 
-        # Define how to apply suggestions
         def apply_suggestions(suggestions: List[str]) -> Dict[str, Any]:
-            import re as re_mod
-            current_prompt = self.get_current_prompt_text()
-            rules_section = "\n".join(f"- {s}" for s in suggestions)
-
-            strategy = self.config.refinement_loop.refinement_strategy
-
-            if strategy == "append":
-                # Legacy: just append (can cause contradictions)
-                guidelines_block = (
-                    "## Refinement Guidelines\n\n"
-                    "Based on observed confusion patterns:\n"
-                )
-                if guidelines_block in current_prompt:
-                    updated = current_prompt.rstrip() + "\n" + rules_section + "\n"
-                else:
-                    updated = current_prompt + f"\n\n{guidelines_block}{rules_section}\n"
-            else:
-                # focused_edit and generator_critic: replace the entire
-                # guidelines section with the new set of rules
-                guidelines_section = (
-                    "## Annotation Guidelines\n\n"
-                    "When distinguishing between similar labels, follow these rules:\n"
-                    f"{rules_section}\n"
-                )
-                # Replace existing guidelines section or append if first time
-                if re_mod.search(
-                    r'## (?:Refinement |Annotation )?Guidelines',
-                    current_prompt
-                ):
-                    updated = re_mod.sub(
-                        r'## (?:Refinement |Annotation )?Guidelines.*',
-                        guidelines_section,
-                        current_prompt,
-                        flags=re_mod.DOTALL,
-                    )
-                else:
-                    updated = current_prompt + "\n\n" + guidelines_section
-
-            old_version = self.current_prompt_version
-            new_pv = self.create_prompt_version(
-                updated,
-                created_by='refinement_loop',
-                source_description=(
-                    f"Refinement cycle: {len(suggestions)} guideline suggestions"
-                ),
-            )
-            result = {
-                'success': True,
-                'new_prompt_version': new_pv.version,
-                'categories_incorporated': len(suggestions),
-                'reannotation_count': 0,
-            }
-            # Re-annotate low-confidence instances with the improved prompt
-            # to verify the refinement actually helps
-            reannotated = self._trigger_reannotation(old_version)
-            result['reannotation_count'] = reannotated
-            if reannotated > 0:
-                logger.info(
-                    f"[Refinement] Re-annotating {reannotated} low-confidence "
-                    f"instances with new prompt v{new_pv.version}"
-                )
-
-            return result
+            return self._apply_guideline_suggestions(suggestions)
 
         # Generate suggestions based on strategy
         analyzer = self.confusion_analyzer
@@ -1123,10 +1083,110 @@ class SoloModeManager:
             f"status={cycle.status}, suggestions={cycle.suggestions_generated}"
         )
 
-        return {
+        out = {
             'success': True,
             'cycle': cycle.to_dict(),
         }
+        if cycle.status == 'awaiting_approval':
+            # auto_apply_suggestions is off: queue the suggestions for review
+            # on the status page (approve_pending_refinement applies them).
+            entry = {
+                'kind': 'legacy_guidelines',
+                'cycle_number': cycle.cycle_number,
+                'strategy': strategy,
+                'suggestions': list(cycle.suggestions),
+                'prompt_version_before': prompt_version,
+                'agreement_rate_before': agreement_rate,
+                'patterns_found': cycle.patterns_found,
+                'created_at': datetime.now().isoformat(),
+            }
+            with self._lock:
+                self._pending_refinements.append(entry)
+                out['pending_index'] = len(self._pending_refinements) - 1
+            out['status'] = 'awaiting_approval'
+            self._save_state()
+        return out
+
+    def _apply_guideline_suggestions(self, suggestions: List[str],
+                                     strategy: Optional[str] = None) -> Dict[str, Any]:
+        """Write guideline suggestions into a new prompt version (legacy path).
+
+        ``append`` adds them under a "Refinement Guidelines" heading;
+        ``focused_edit`` and ``generator_critic`` replace the prompt's
+        guidelines section with them. Then re-annotates low-confidence items
+        with the new prompt.
+        """
+        import re as re_mod
+        current_prompt = self.get_current_prompt_text()
+        rules_section = "\n".join(f"- {s}" for s in suggestions)
+
+        if strategy is None:
+            strategy = self.config.refinement_loop.refinement_strategy
+
+        if strategy == "append":
+            # Legacy: just append (can cause contradictions)
+            guidelines_block = (
+                "## Refinement Guidelines\n\n"
+                "Based on observed confusion patterns:\n"
+            )
+            if guidelines_block in current_prompt:
+                updated = current_prompt.rstrip() + "\n" + rules_section + "\n"
+            else:
+                updated = current_prompt + f"\n\n{guidelines_block}{rules_section}\n"
+        else:
+            # focused_edit and generator_critic: replace the entire
+            # guidelines section with the new set of rules
+            guidelines_section = (
+                "## Annotation Guidelines\n\n"
+                "When distinguishing between similar labels, follow these rules:\n"
+                f"{rules_section}\n"
+            )
+            # Replace the guidelines section -- from its heading up to the
+            # next heading of the same or a higher level, so a later
+            # "## Output" section survives -- or append one the first time.
+            # A second guidelines section (an earlier "append" run) is folded
+            # into the first rather than repeated.
+            section_re = re_mod.compile(
+                r'^## (?:Refinement |Annotation )?Guidelines\b.*?(?=^#{1,2} |\Z)',
+                re_mod.DOTALL | re_mod.MULTILINE)
+            seen = []
+
+            def _replace(_m):
+                if seen:
+                    return ''
+                seen.append(True)
+                return guidelines_section + "\n"
+
+            if section_re.search(current_prompt):
+                updated = section_re.sub(_replace, current_prompt).rstrip() + "\n"
+            else:
+                updated = current_prompt + "\n\n" + guidelines_section
+
+        old_version = self.current_prompt_version
+        new_pv = self.create_prompt_version(
+            updated,
+            created_by='refinement_loop',
+            source_description=(
+                f"Refinement cycle: {len(suggestions)} guideline suggestions"
+            ),
+        )
+        result = {
+            'success': True,
+            'new_prompt_version': new_pv.version,
+            'categories_incorporated': len(suggestions),
+            'reannotation_count': 0,
+        }
+        # Re-annotate low-confidence instances with the improved prompt
+        # to verify the refinement actually helps
+        reannotated = self._trigger_reannotation(old_version)
+        result['reannotation_count'] = reannotated
+        if reannotated > 0:
+            logger.info(
+                f"[Refinement] Re-annotating {reannotated} low-confidence "
+                f"instances with new prompt v{new_pv.version}"
+            )
+
+        return result
 
     # === Validated refinement framework ===
 
@@ -1583,9 +1643,14 @@ class SoloModeManager:
 
     def _queue_refinement_for_approval(self, ref_result) -> None:
         """Store a validated refinement candidate awaiting admin approval."""
-        if not hasattr(self, '_pending_refinements'):
-            self._pending_refinements = []
-        self._pending_refinements.append(ref_result.to_dict())
+        entry = ref_result.to_dict()
+        entry['kind'] = 'validated_candidate'
+        with self._lock:
+            # A candidate prompt is a whole prompt built from this version;
+            # approving it after a newer save would silently replace that.
+            entry['prompt_version_before'] = self.current_prompt_version
+            self._pending_refinements.append(entry)
+        self._save_state()
 
     def _log_refinement_cycle(self, ref_result) -> None:
         """Append a cycle result to the persistent refinement log."""
@@ -1598,21 +1663,90 @@ class SoloModeManager:
         return getattr(self, '_refinement_log', [])
 
     def get_pending_refinements(self) -> List[Dict[str, Any]]:
-        """Return candidates awaiting admin approval."""
-        return getattr(self, '_pending_refinements', [])
+        """Prompt changes awaiting review, oldest first.
 
-    def approve_pending_refinement(self, index: int) -> Dict[str, Any]:
-        """Apply a pending refinement by index. Returns {success, message}."""
-        pending = getattr(self, '_pending_refinements', [])
-        if index < 0 or index >= len(pending):
-            return {'success': False, 'error': 'Invalid index'}
+        Two kinds: ``legacy_guidelines`` (a legacy refinement cycle's
+        guideline suggestions, queued when auto_apply_suggestions is off) and
+        ``validated_candidate`` (a validated-framework winner, queued when
+        require_approval is on). An entry saved before kinds existed is a
+        validated candidate.
+        """
+        with self._lock:
+            out = []
+            for item in self._pending_refinements:
+                entry = dict(item)
+                entry.setdefault('kind', 'validated_candidate')
+                out.append(entry)
+            return out
 
-        item = pending.pop(index)
+    @staticmethod
+    def _pending_mismatch(item: Dict[str, Any],
+                          expected_created_at: Optional[str]) -> Optional[Dict[str, Any]]:
+        """A conflict result when ``item`` is not the entry the caller saw."""
+        if expected_created_at is not None and item.get('created_at') != expected_created_at:
+            return {'success': False, 'conflict': True,
+                    'error': 'The list of pending changes moved; reload and try again'}
+        return None
+
+    def approve_pending_refinement(self, index: int,
+                                   expected_created_at: Optional[str] = None) -> Dict[str, Any]:
+        """Apply a pending refinement by index. Returns {success, ...}.
+
+        ``expected_created_at`` is the entry's ``created_at`` as the caller
+        saw it; a different entry at that index is a conflict, not applied.
+        A legacy suggestion set written against an older prompt version is a
+        conflict too.
+        """
+        with self._lock:
+            pending = self._pending_refinements
+            if not isinstance(index, int) or index < 0 or index >= len(pending):
+                return {'success': False, 'error': 'Invalid index'}
+            item = pending[index]
+            mismatch = self._pending_mismatch(item, expected_created_at)
+            if mismatch:
+                return mismatch
+            kind = item.get('kind', 'validated_candidate')
+
+            if kind == 'legacy_guidelines':
+                before = item.get('prompt_version_before')
+                if before is not None and before != self.current_prompt_version:
+                    return {'success': False, 'conflict': True,
+                            'error': (f'These suggestions were written for prompt '
+                                      f'v{before}; the prompt is now '
+                                      f'v{self.current_prompt_version}. Reject them '
+                                      f'and run a new cycle.')}
+                suggestions = [str(x) for x in (item.get('suggestions') or []) if x]
+                if not suggestions:
+                    pending.pop(index)
+                    self._save_state()
+                    return {'success': False, 'error': 'No suggestions in pending item'}
+                result = self._apply_guideline_suggestions(
+                    suggestions, item.get('strategy'))
+                pending.pop(index)
+                cycle_number = item.get('cycle_number')
+                if cycle_number is not None:
+                    self.refinement_loop.mark_cycle_applied(cycle_number, result)
+                self._save_state()
+                return {'success': True, 'kind': kind,
+                        'new_prompt_version': result.get('new_prompt_version'),
+                        'applied': suggestions}
+
+            # The same check for a validated candidate. Entries queued before
+            # the version was recorded carry none and pass.
+            before = item.get('prompt_version_before')
+            if before is not None and before != self.current_prompt_version:
+                return {'success': False, 'conflict': True,
+                        'error': (f'This candidate was built from prompt v{before}; '
+                                  f'the prompt is now v{self.current_prompt_version}. '
+                                  f'Reject it and run a new cycle.')}
+            item = pending.pop(index)
+
         # Reconstruct a candidate from the stored dict
         from .refinement.base import CandidateKind, RefinementCandidate
 
         cand_dict = item.get('applied_candidate')
         if not cand_dict:
+            self._save_state()
             return {'success': False, 'error': 'No candidate in pending item'}
 
         cand = RefinementCandidate(
@@ -1629,15 +1763,26 @@ class SoloModeManager:
         )
         self._apply_refinement_candidate(cand, gain)
         self._save_state()
-        return {'success': True, 'applied': cand_dict}
+        return {'success': True, 'kind': 'validated_candidate', 'applied': cand_dict}
 
-    def reject_pending_refinement(self, index: int) -> Dict[str, Any]:
-        """Reject a pending refinement by index."""
-        pending = getattr(self, '_pending_refinements', [])
-        if index < 0 or index >= len(pending):
-            return {'success': False, 'error': 'Invalid index'}
-        item = pending.pop(index)
-        return {'success': True, 'rejected': item.get('applied_candidate')}
+    def reject_pending_refinement(self, index: int,
+                                  expected_created_at: Optional[str] = None) -> Dict[str, Any]:
+        """Discard a pending refinement by index; the prompt is unchanged."""
+        with self._lock:
+            pending = self._pending_refinements
+            if not isinstance(index, int) or index < 0 or index >= len(pending):
+                return {'success': False, 'error': 'Invalid index'}
+            mismatch = self._pending_mismatch(pending[index], expected_created_at)
+            if mismatch:
+                return mismatch
+            item = pending.pop(index)
+            kind = item.get('kind', 'validated_candidate')
+            if kind == 'legacy_guidelines' and item.get('cycle_number') is not None:
+                self.refinement_loop.mark_cycle_rejected(item['cycle_number'])
+        self._save_state()
+        if kind == 'legacy_guidelines':
+            return {'success': True, 'kind': kind, 'rejected': item.get('suggestions')}
+        return {'success': True, 'kind': kind, 'rejected': item.get('applied_candidate')}
 
     def get_refinement_status(self) -> Dict[str, Any]:
         """Get the refinement loop status."""
@@ -1762,6 +1907,14 @@ class SoloModeManager:
                 f"{' (forced)' if force else ''}"
                 f"{f' reason: {reason}' if reason else ''}"
             )
+            if phase == SoloPhase.PROMPT_VALIDATION:
+                # Check the saved prompt against the edge cases the human
+                # just labeled; the prompt editor shows the result.
+                try:
+                    self.start_edge_case_check()
+                except Exception:
+                    logger.warning("Could not start the edge-case check",
+                                   exc_info=True)
             if phase in (SoloPhase.PARALLEL_ANNOTATION, SoloPhase.ACTIVE_ANNOTATION):
                 self.start_background_labeling()
             elif phase in (SoloPhase.EDGE_CASE_LABELING, SoloPhase.PROMPT_VALIDATION):
@@ -2173,9 +2326,9 @@ class SoloModeManager:
             return str(llm_label).strip().lower() == str(human_label).strip().lower()
 
         elif annotation_type == 'span':
-            # Character-overlap agreement for spans (same label). Labels are JSON
-            # arrays of {start, end, label}. Agree if the same-label overlap
-            # covers at least span_overlap_threshold of the human span length.
+            # Per-label character IoU (span_agreement.py). Labels are JSON
+            # arrays of {start, end, label}. Agree if the IoU is at least
+            # span_overlap_threshold.
             threshold = self.config.thresholds.span_overlap_threshold
             return self._spans_agree(human_label, llm_label, threshold)
 
@@ -2216,57 +2369,19 @@ class SoloModeManager:
     def _parse_spans(label: Any) -> List[Dict[str, Any]]:
         """Parse a span annotation (JSON array string or list) into a list of
         {start, end, label} dicts. Invalid input -> []."""
-        if isinstance(label, list):
-            raw = label
-        elif isinstance(label, str):
-            s = label.strip()
-            if not s:
-                return []
-            try:
-                raw = json.loads(s)
-            except (ValueError, TypeError):
-                return []
-        else:
-            return []
-        out = []
-        if isinstance(raw, list):
-            for item in raw:
-                if isinstance(item, dict) and 'start' in item and 'end' in item:
-                    try:
-                        out.append({
-                            'start': int(item['start']),
-                            'end': int(item['end']),
-                            'label': str(item.get('label', '')),
-                        })
-                    except (ValueError, TypeError):
-                        continue
-        return out
+        from .span_agreement import parse_spans
+        return parse_spans(label)
 
     def _spans_agree(self, human_label: Any, llm_label: Any,
                      threshold: float) -> bool:
-        """Char-overlap agreement between two span sets (matched by label)."""
-        hs = self._parse_spans(human_label)
-        ls = self._parse_spans(llm_label)
-        if not hs and not ls:
-            return True
-        if not hs or not ls:
-            return False
-        # Covered characters per label, as sets: summing span-by-span
-        # overlaps counted a character twice when two LLM spans covered it,
-        # so a human span half covered by a duplicated LLM span read as fully
-        # covered.
-        def chars(spans):
-            out: Dict[str, set] = defaultdict(set)
-            for sp in spans:
-                out[sp['label']].update(range(int(sp['start']), int(sp['end'])))
-            return out
+        """Per-label character IoU of the two span sets >= threshold.
 
-        human, llm = chars(hs), chars(ls)
-        total_human = sum(len(c) for c in human.values())
-        if total_human == 0:
-            return False
-        overlap = sum(len(c & llm.get(label, set())) for label, c in human.items())
-        return (overlap / total_human) >= threshold
+        Symmetric: an LLM span that runs well past the human's lowers the
+        IoU. (The old rule measured coverage of the human span only, so an
+        over-long LLM span agreed.)
+        """
+        from .span_agreement import spans_agree
+        return spans_agree(human_label, llm_label, threshold)
 
     def _get_annotation_type(self, schema_name: str) -> str:
         """Get the annotation type for a schema."""
@@ -3102,6 +3217,141 @@ class SoloModeManager:
 
         return self._jobs.start('sensitivity', (n_variants + 1) * len(items), work)
 
+    # === Edge-case feedback (PROMPT_VALIDATION) ===
+
+    def start_edge_case_check(self):
+        """Label the human-labeled edge cases with the saved prompt.
+
+        Runs in the background (job kind ``edge_case_check``). The result
+        lists each case with the human's label, the model's label and
+        whether they agree, plus the agreement rate. Started on entering
+        PROMPT_VALIDATION and again from the prompt editor.
+        """
+        version, prompt_text = self._prompt_text_for(None)
+        cases = self.edge_case_synthesizer.get_labeled_edge_cases()
+        if not cases:
+            raise ValueError("No labeled edge cases to check")
+        items = [{'instance_id': c.id, 'text': c.text} for c in cases if c.text]
+        human = {c.id: c.human_label for c in cases}
+        schema_name = self._primary_schema().get('name', 'default')
+
+        def work(job):
+            results = self._label_items_with_prompt(items, prompt_text, job)
+            rows, compared, agreed = [], 0, 0
+            for item in items:
+                r = results.get(item['instance_id'])
+                ok = r is not None and not r.error
+                agrees = None
+                if ok:
+                    agrees = bool(self._check_agreement(
+                        r.label, human[item['instance_id']], schema_name))
+                    compared += 1
+                    agreed += int(agrees)
+                rows.append({
+                    'case_id': item['instance_id'],
+                    'text': item['text'][:300],
+                    'human_label': human[item['instance_id']],
+                    'llm_label': r.label if ok else None,
+                    'confidence': r.confidence if ok else None,
+                    'reasoning': (r.reasoning or '')[:300] if ok else '',
+                    'agrees': agrees,
+                    'error': None if ok else (r.error if r is not None else 'no result'),
+                })
+            return {
+                'prompt_version': version,
+                'rows': rows,
+                'n_cases': len(rows),
+                'n_compared': compared,
+                'n_agree': agreed,
+                'agreement_rate': (agreed / compared) if compared else None,
+                'n_errors': sum(1 for row in rows if row['error']),
+            }
+
+        return self._jobs.start('edge_case_check', len(items), work)
+
+    def get_edge_case_check(self) -> Optional[Dict[str, Any]]:
+        """The latest edge-case check job, or None."""
+        return self.get_latest_job('edge_case_check')
+
+    def edge_cases_for_revision(self) -> List[Dict[str, Any]]:
+        """The labeled edge cases to send to the revision model.
+
+        From get_cases_for_prompt_revision(), with ``actual_label`` filled
+        from the latest finished check of the current prompt, matched by case
+        id. When that check exists, only the cases the model got wrong are
+        returned; without one, every labeled case goes, with the model's
+        label unknown.
+
+        Raises ValueError when the latest check of the current prompt could
+        label none of the cases (no labeling model, every call failed): an
+        empty list there would read as "the prompt got everything right".
+        """
+        cases = self.edge_case_synthesizer.get_cases_for_prompt_revision()
+        job = self._jobs.latest('edge_case_check')
+        result = job.result if (job is not None and job.status == 'done') else None
+        if not result or result.get('prompt_version') != self.current_prompt_version:
+            return [dict(c, actual_label='not checked') for c in cases]
+        if not result.get('n_compared'):
+            raise ValueError(
+                f"The edge cases could not be checked: the labeling model gave "
+                f"no label for any of them ({result.get('n_errors', 0)} failed). "
+                f"Fix the labeling model and check again.")
+        by_id = {row['case_id']: row for row in result.get('rows', [])}
+        out = []
+        for c in cases:
+            row = by_id.get(c.get('case_id'))
+            if row is None or row.get('agrees') is not False:
+                continue
+            out.append(dict(c, actual_label=row.get('llm_label')))
+        return out
+
+    def start_edge_case_revision(self):
+        """Revise the prompt with the edge cases in the background.
+
+        Sends edge_cases_for_revision() to the revision model (the template
+        PromptManager.revise_prompt uses) and saves the answer as a new
+        prompt version, created_by ``llm_revision``. Job kind
+        ``edge_case_revision``. The job fails, saving nothing, when the reply
+        is not a usable prompt or the prompt was saved again while it ran.
+        """
+        cases = self.edge_cases_for_revision()
+        if not cases:
+            raise ValueError("The saved prompt labeled every edge case as you "
+                             "did; there is nothing to revise")
+        if self.prompt_manager._get_revision_endpoint() is None:
+            raise ValueError("No revision model: set solo_mode.revision_models")
+        base_version, base_prompt = self._prompt_text_for(None)
+
+        def work(job):
+            proposal = self.prompt_manager.propose_revision(base_prompt, cases)
+            job.done = 1
+            explanation = proposal.get('explanation') or ''
+            with self._lock:
+                # The owner may have saved a prompt while the model worked;
+                # saving this one would quietly replace theirs.
+                if self.current_prompt_version != base_version:
+                    raise RuntimeError(
+                        f"The prompt was saved as v{self.current_prompt_version} "
+                        f"while the revision of v{base_version} ran, so the "
+                        f"revision was not saved. Check the edge cases again "
+                        f"and revise from the new prompt.")
+                pv = self.create_prompt_version(
+                    proposal['prompt'],
+                    created_by='llm_revision',
+                    source_description=(
+                        f"Revised from v{base_version} with {len(cases)} edge "
+                        f"case(s). {explanation}").strip(),
+                )
+            return {
+                'new_prompt_version': pv.version,
+                'prompt': pv.prompt_text,
+                'changes_made': proposal.get('changes_made', []),
+                'explanation': explanation,
+                'n_cases': len(cases),
+            }
+
+        return self._jobs.start('edge_case_revision', 1, work)
+
     def get_latest_job(self, kind: str) -> Optional[Dict[str, Any]]:
         """The most recent job of ``kind`` (gold, trial, sensitivity), or None."""
         job = self._jobs.latest(kind)
@@ -3550,6 +3800,11 @@ class SoloModeManager:
                     'refinement_consecutive_failures': self._refinement_consecutive_failures,
                     'pending_refinements': self._pending_refinements,
                     'refinement_log': self._refinement_log[-50:],  # Keep last 50
+                    # Cycle history and patience, so a cycle approved after
+                    # a restart is still marked applied.
+                    'refinement_loop': (self._refinement_loop.to_dict()
+                                        if self._refinement_loop is not None
+                                        else None),
                     'icl_library': self._icl_library.to_dict() if self._icl_library else None,
                 }
 
@@ -3654,8 +3909,13 @@ class SoloModeManager:
                 self._refinement_consecutive_failures = state.get(
                     'refinement_consecutive_failures', 0
                 )
-                self._pending_refinements = state.get('pending_refinements', [])
+                self._pending_refinements = [
+                    p for p in (state.get('pending_refinements') or [])
+                    if isinstance(p, dict)]
                 self._refinement_log = state.get('refinement_log', [])
+                rl_state = state.get('refinement_loop')
+                if isinstance(rl_state, dict):
+                    self.refinement_loop.load_state(rl_state)
                 icl_data = state.get('icl_library')
                 if icl_data:
                     from .refinement.icl_library import ICLLibrary

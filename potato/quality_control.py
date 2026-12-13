@@ -839,6 +839,10 @@ class QualityControlManager:
                 result.notified = True
             self._save_results()
             response_data["blocked"] = True
+            # Only the check that crosses the threshold blocks the annotator;
+            # later ones find them blocked already (one webhook per block).
+            response_data["newly_blocked"] = (
+                previous_failures < self.qc_config.attention_block_threshold)
             response_data["message"] = self.qc_config.attention_block_message
             if previous_failures < self.qc_config.attention_block_threshold:
                 self.logger.warning(f"User {user_id} blocked after {failures} attention check failures")

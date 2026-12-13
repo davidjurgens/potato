@@ -1138,6 +1138,12 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "were loaded; nothing shuffles them) or llm (an LLM ranks them)",
         type="string", default="random", category=AI,
     ),
+    "active_learning.consistency_samples": _D(
+        "With confidence_method consistency: how many times the LLM is asked "
+        "per item in LLM cold start. active_learning.llm.consistency_samples, "
+        "when given, wins",
+        type="integer", default=3, minimum=1, category=AI,
+    ),
     "active_learning.confidence_method": _D(
         "How an LLM\'s confidence is read in LLM cold start: logprobs, "
         "verbalized or consistency. active_learning.llm.confidence_method, "
@@ -3964,13 +3970,15 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="object", category=ASSIGN,
     ),
     "solo_mode.prompt_optimization": _D(
-        "Automatic prompt search: enabled (true), find_smallest_model, "
-        "target_accuracy (0.85), optimization_interval_seconds, and the "
-        "accuracy/length/consistency weights",
+        "Prompt optimization, run only through POST /solo/api/optimize-prompt: "
+        "enabled (true; false makes that route refuse) and target_accuracy "
+        "(0.85). find_smallest_model, optimization_interval_seconds and the "
+        "accuracy/length/consistency weights are accepted but have no effect",
         type="object", category=ASSIGN,
     ),
     "solo_mode.edge_case_rules": _D(
-        "Rules distilled from your corrections and applied before the model",
+        "Edge-case rules the model writes when its confidence on an item is "
+        "below confidence_threshold; reviewed on the rule review page",
         type="object", category=ASSIGN,
     ),
     "solo_mode.labeling_functions": _D(
@@ -4469,7 +4477,8 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         see_also=("solo_mode.refinement_loop.auto_apply_suggestions",),
     ),
     "solo_mode.refinement_loop.auto_apply_suggestions": _D(
-        "Adopt a winning candidate prompt without asking",
+        "Apply the loop's suggestions without asking. When false, they wait "
+        "on the solo status page for Approve or Reject",
         type="boolean", category=ASSIGN,
     ),
     "solo_mode.refinement_loop.dry_run": _D(

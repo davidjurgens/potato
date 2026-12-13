@@ -91,7 +91,9 @@ def _label_key(value: Any):
                 return _label_key(value[key])
         return tuple(sorted((str(k), str(_label_key(v))) for k, v in value.items()))
     if isinstance(value, (list, tuple, set)):
-        return tuple(sorted(str(_label_key(v)) for v in value))
+        # A blank member (an unticked box a widget still sent) is no label.
+        return tuple(sorted(str(_label_key(v)) for v in value
+                            if not (v is None or (isinstance(v, str) and not v.strip()))))
     if isinstance(value, bool):
         return str(value).lower()
     if isinstance(value, (int, float)):

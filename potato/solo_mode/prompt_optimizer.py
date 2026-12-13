@@ -18,6 +18,21 @@ from queue import Queue
 logger = logging.getLogger(__name__)
 
 
+#: Longest prompt an optimization or edge-case revision may save, unless the
+#: current prompt is already longer (see prompt_length_limit).
+MAX_PROMPT_LENGTH = 2000
+
+
+def prompt_length_limit(current_prompt: str, base: int = MAX_PROMPT_LENGTH) -> int:
+    """The longest new prompt to accept in place of ``current_prompt``.
+
+    ``base`` characters, or the current prompt's own length when that is
+    longer, so a prompt already past the base can still be revised without
+    being cut down first.
+    """
+    return max(int(base), len(current_prompt or ''))
+
+
 OPTIMIZATION_PROMPT_TEMPLATE = """You are an expert at improving annotation prompts.
 
 Given the current prompt and some examples where the LLM made mistakes,
@@ -42,7 +57,7 @@ These are examples where the LLM got the wrong answer (with corrections):
 
 ## Requirements
 - Focus on patterns in the errors
-- Don't make the prompt too long
+- Keep the improved prompt under {max_chars} characters; a longer one is discarded
 - Keep successful patterns from the current prompt
 - Be specific about edge cases
 
@@ -92,7 +107,7 @@ class OptimizationConfig:
     target_accuracy: float = 0.85
     min_examples_for_optimization: int = 10
     optimization_interval_seconds: int = 300  # 5 minutes
-    max_prompt_length: int = 2000
+    max_prompt_length: int = MAX_PROMPT_LENGTH
     accuracy_weight: float = 0.7
     length_weight: float = 0.2
     consistency_weight: float = 0.1
@@ -153,6 +168,9 @@ class PromptOptimizer:
 
         self._lock = threading.RLock()
 
+        # Why the last optimize() call made no new prompt, for the route.
+        self.last_skip_reason: Optional[str] = None
+
         # Optimization history
         self.optimization_history: List[OptimizationResult] = []
 
@@ -207,48 +225,43 @@ class PromptOptimizer:
             OptimizationResult if optimization was performed
         """
         with self._lock:
+            self.last_skip_reason = None
             # Get labeled examples
             examples = self.examples_getter()
             if not examples and not force:
-                logger.info("No labeled examples available for optimization")
-                return None
+                return self._skip("No labeled examples to learn from yet")
 
             if len(examples) < self.opt_config.min_examples_for_optimization and not force:
-                logger.info(
-                    f"Not enough examples for optimization "
-                    f"({len(examples)} < {self.opt_config.min_examples_for_optimization})"
-                )
-                return None
+                return self._skip(
+                    f"Not enough labeled examples: {len(examples)} of the "
+                    f"{self.opt_config.min_examples_for_optimization} needed")
 
             # Get current prompt
             current_prompt = self.prompt_getter()
             if not current_prompt:
-                logger.warning("No current prompt to optimize")
-                return None
+                return self._skip("There is no current prompt to optimize")
 
             # Get endpoint
             endpoint = self._get_endpoint()
             if endpoint is None:
-                logger.warning("No endpoint available for optimization")
-                return None
+                return self._skip("No revision model is available "
+                                  "(solo_mode.revision_models)")
 
             # Split examples into correct and incorrect
             correct, incorrect = self._split_examples(examples)
 
             if not incorrect:
-                logger.info("No incorrect predictions to optimize for")
-                return None
+                return self._skip("The model made no mistakes on the labeled "
+                                  "examples, so there is nothing to optimize for")
 
             # Calculate current accuracy
             accuracy_before = len(correct) / len(examples) if examples else 0.0
 
             # Check if already above target
             if accuracy_before >= self.opt_config.target_accuracy and not force:
-                logger.info(
-                    f"Accuracy ({accuracy_before:.2%}) already above target "
-                    f"({self.opt_config.target_accuracy:.2%})"
-                )
-                return None
+                return self._skip(
+                    f"Accuracy {accuracy_before:.0%} is already at or above the "
+                    f"target of {self.opt_config.target_accuracy:.0%}")
 
             # Generate optimized prompt
             result = self._generate_optimized_prompt(
@@ -272,6 +285,12 @@ class PromptOptimizer:
                     logger.info(f"Prompt optimized: {len(result.changes_made)} changes made")
 
             return result
+
+    def _skip(self, reason: str) -> None:
+        """Record why no new prompt was made, log it, and return None."""
+        self.last_skip_reason = reason
+        logger.info("Prompt optimization made no change: %s", reason)
+        return None
 
     def _split_examples(
         self,
@@ -303,10 +322,13 @@ class PromptOptimizer:
             correct_text = self._format_examples(correct_examples, show_correction=False)
             incorrect_text = self._format_examples(incorrect_examples, show_correction=True)
 
+            max_chars = prompt_length_limit(current_prompt,
+                                            self.opt_config.max_prompt_length)
             optimization_prompt = OPTIMIZATION_PROMPT_TEMPLATE.format(
                 current_prompt=current_prompt,
                 correct_examples=correct_text or "None available",
                 incorrect_examples=incorrect_text or "None available",
+                max_chars=max_chars,
             )
 
             from pydantic import BaseModel
@@ -332,15 +354,15 @@ class PromptOptimizer:
 
             # Validate improved prompt
             if not improved_prompt:
-                logger.warning("Optimization returned empty prompt")
-                return None
+                return self._skip("The model returned an empty prompt")
 
-            if len(improved_prompt) > self.opt_config.max_prompt_length:
-                logger.warning(
-                    f"Optimized prompt too long ({len(improved_prompt)} > {self.opt_config.max_prompt_length})"
-                )
-                # Truncate if necessary
-                improved_prompt = improved_prompt[:self.opt_config.max_prompt_length]
+            if len(improved_prompt) > max_chars:
+                # Rejected, not cut: a prompt cut mid-sentence (often through
+                # its label list or output format) is worse than the old one.
+                return self._skip(
+                    f"The model's prompt was {len(improved_prompt)} characters, "
+                    f"over the {max_chars}-character limit; the current prompt "
+                    f"is kept")
 
             return OptimizationResult(
                 original_prompt=current_prompt,
@@ -354,6 +376,7 @@ class PromptOptimizer:
 
         except Exception as e:
             logger.error(f"Error generating optimized prompt: {e}")
+            self.last_skip_reason = "The optimization call failed; see the server log"
             return None
 
     def _format_examples(

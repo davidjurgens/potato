@@ -202,8 +202,16 @@ class DataSourceManager:
             )
 
     def _init_sources(self) -> None:
-        """Initialize data sources from configuration."""
+        """Initialize data sources from configuration.
+
+        A source whose configuration is wrong (its own validate_config, an
+        unknown type, or a failure building it) stops startup with every
+        problem listed. It used to be logged and skipped, so the study ran
+        without that source's items. A source that is only unavailable
+        right now (is_available) is still registered: that can pass.
+        """
         data_sources = self._config.get("data_sources", [])
+        problems: List[str] = []
 
         for index, source_dict in enumerate(data_sources):
             try:
@@ -220,10 +228,10 @@ class DataSourceManager:
                 # Get the source class for this type
                 source_class = get_source_class(source_config.source_type)
                 if not source_class:
-                    logger.warning(
-                        f"No implementation for source type: {source_config.source_type.value}. "
-                        f"Available types: {get_registered_types()}"
-                    )
+                    problems.append(
+                        f"{source_config.source_id}: no implementation for source type "
+                        f"{source_config.source_type.value} (available: "
+                        f"{', '.join(map(str, get_registered_types()))})")
                     continue
 
                 # Create the source instance
@@ -232,10 +240,7 @@ class DataSourceManager:
                 # Validate configuration
                 errors = source.validate_config()
                 if errors:
-                    logger.error(
-                        f"Invalid configuration for source {source_config.source_id}: "
-                        f"{'; '.join(errors)}"
-                    )
+                    problems.append(f"{source_config.source_id}: {'; '.join(errors)}")
                     continue
 
                 # Check availability
@@ -254,7 +259,13 @@ class DataSourceManager:
                 )
 
             except Exception as e:
-                logger.error(f"Failed to initialize source at index {index}: {e}")
+                problems.append(f"data_sources[{index}]: {e}")
+
+        if problems:
+            from potato.server_utils.config_module import ConfigValidationError
+            raise ConfigValidationError(
+                "These data sources cannot be used, so the study would run without "
+                "their items: " + " | ".join(problems))
 
     def get_source(self, source_id: str) -> Optional[DataSource]:
         """

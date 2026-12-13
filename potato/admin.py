@@ -113,7 +113,9 @@ class InstanceData:
     text: str
     displayed_text: str
     annotation_count: int
-    completion_percentage: float
+    #: Annotations as a share of the item's cap; None when the item has no
+    #: cap (it can always take more, so it is never "complete").
+    completion_percentage: Optional[float]
     most_frequent_label: Optional[str]
     label_disagreement: float
     annotators: List[str]
@@ -315,10 +317,14 @@ class AdminDashboard:
                     "average_annotations_per_item": round(total_annotations / total_items, 1) if total_items > 0 else 0,
                     **_memo_issue_counts(config),
                 },
+                # The limits assignment uses now (-1 for none), as
+                # effective_config() reports them. The config keys read here
+                # before showed "No limit" for a cap set with
+                # num_annotators_per_item or per_annotator_quota.default.
                 "config": {
                     "annotation_task_name": config.get("annotation_task_name", "Unknown"),
-                    "max_annotations_per_user": config.get("max_annotations_per_user", "Unlimited"),
-                    "max_annotations_per_item": config.get("max_annotations_per_item", "Unlimited"),
+                    "max_annotations_per_user": self._effective_user_limit()[0],
+                    "max_annotations_per_item": get_item_state_manager().max_annotations_per_item,
                     "assignment_strategy": config.get("assignment_strategy", "fixed_order"),
                     "debug_mode": config.get("debug", False)
                 }
@@ -549,7 +555,6 @@ class AdminDashboard:
             # annotator per item, and the label helper would rebuild each
             # annotator's whole annotation set on every one of those walks.
             aggregates = self._build_instance_aggregates()
-            max_annotations = config.get("max_annotations_per_item", -1)
 
             # Convert items to InstanceData objects
             instances_data = []
@@ -560,11 +565,21 @@ class AdminDashboard:
                 annotators = ism.get_annotators_for_item(item_id)
                 annotation_count = len(annotators) if annotators else 0
 
-                # Calculate completion percentage
-                if max_annotations > 0:
-                    completion_percentage = min(100, (annotation_count / max_annotations) * 100)
+                # Against the cap assignment uses for this item: the running
+                # default (num_annotators_per_item, the deprecated
+                # max_annotations_per_item, or a live edit) or the item's own
+                # required_annotations. Reading config["max_annotations_per_
+                # item"] missed num_annotators_per_item, and every annotated
+                # item then showed 100% and counted as completed.
+                cap = ism._get_annotator_cap_for_item(item_id)
+                if cap > 0:
+                    completion_percentage = min(100, (annotation_count / cap) * 100)
+                elif cap == 0:
+                    completion_percentage = 100
                 else:
-                    completion_percentage = 100 if annotation_count > 0 else 0
+                    # No cap: the item is never finished collecting, so no
+                    # percentage (it used to read 100% after one annotation).
+                    completion_percentage = None
 
                 stats = aggregates.get(item_id)
                 if stats is None:
@@ -604,11 +619,11 @@ class AdminDashboard:
                                   for name in (names or [])}),
             }
 
-            # Apply filters
+            # Apply filters. An item with no cap is never complete.
             if filter_completion == "completed":
-                instances_data = [i for i in instances_data if i.completion_percentage >= 100]
+                instances_data = [i for i in instances_data if self._is_complete(i)]
             elif filter_completion == "incomplete":
-                instances_data = [i for i in instances_data if i.completion_percentage < 100]
+                instances_data = [i for i in instances_data if not self._is_complete(i)]
             if filter_annotator:
                 instances_data = [i for i in instances_data
                                   if filter_annotator in (i.annotators or [])]
@@ -632,7 +647,10 @@ class AdminDashboard:
             if sort_by == "annotation_count":
                 instances_data.sort(key=lambda x: x.annotation_count, reverse=reverse)
             elif sort_by == "completion_percentage":
-                instances_data.sort(key=lambda x: x.completion_percentage, reverse=reverse)
+                # Uncapped items (no percentage) sort below 0%.
+                instances_data.sort(
+                    key=lambda x: -1 if x.completion_percentage is None else x.completion_percentage,
+                    reverse=reverse)
             elif sort_by == "disagreement":
                 instances_data.sort(key=lambda x: x.label_disagreement, reverse=reverse)
             elif sort_by == "id":
@@ -654,7 +672,8 @@ class AdminDashboard:
                     "text": instance.text[:100] + "..." if len(instance.text) > 100 else instance.text,
                     "displayed_text": instance.displayed_text[:100] + "..." if len(instance.displayed_text) > 100 else instance.displayed_text,
                     "annotation_count": instance.annotation_count,
-                    "completion_percentage": round(instance.completion_percentage, 1),
+                    "completion_percentage": (None if instance.completion_percentage is None
+                                              else round(instance.completion_percentage, 1)),
                     "most_frequent_label": instance.most_frequent_label,
                     "label_summary_by_schema": label_summaries.get(instance.id, []),
                     "label_disagreement": round(instance.label_disagreement, 2),
@@ -675,8 +694,10 @@ class AdminDashboard:
                     "has_prev": page > 1
                 },
                 "summary": {
-                    "completed_instances": len([i for i in instances_data if i.completion_percentage >= 100]),
-                    "incomplete_instances": len([i for i in instances_data if i.completion_percentage < 100]),
+                    "completed_instances": len([i for i in instances_data if self._is_complete(i)]),
+                    "incomplete_instances": len([i for i in instances_data if not self._is_complete(i)]),
+                    "uncapped_instances": len([i for i in instances_data
+                                               if i.completion_percentage is None]),
                     "average_annotations_per_instance": round(sum(i.annotation_count for i in instances_data) / len(instances_data), 1) if instances_data else 0,
                     "average_disagreement": round(sum(i.label_disagreement for i in instances_data) / len(instances_data), 2) if instances_data else 0
                 }
@@ -685,6 +706,13 @@ class AdminDashboard:
         except Exception as e:
             self.logger.exception("Error getting instances data")
             return {"error": "Failed to get instances data; see the server log"}, 500
+
+    @staticmethod
+    def _is_complete(instance: "InstanceData") -> bool:
+        """Whether the item has every annotation its cap asks for. An item
+        with no cap (completion_percentage None) never does."""
+        return (instance.completion_percentage is not None
+                and instance.completion_percentage >= 100)
 
     #: Strategies the running server can switch to: they need nothing built
     #: at startup. Any other strategy works only as the configured one (an
@@ -715,13 +743,42 @@ class AdminDashboard:
             out.append(start)
         return out
 
+    @staticmethod
+    def _effective_user_limit() -> Tuple[Any, bool]:
+        """The study-wide per-annotator limit new annotators get, and whether
+        ``max_annotations_per_user`` is what sets it.
+
+        ``per_annotator_quota.default`` comes first in
+        ``UserStateManager._resolve_user_quota``, so when it is set
+        ``max_annotations_per_user`` is never read: editing it changed the
+        number the dashboard showed and nobody's limit.
+
+        Any default that is present locks the field, the same test
+        ``_resolve_user_quota`` makes (``is not None``). A value that is not
+        an integer is reported as given; ``_resolve_user_quota`` raises on
+        it, and treating it as absent here made the field editable while
+        the edit still reached nobody.
+        """
+        usm = get_user_state_manager()
+        quota = getattr(usm, "per_annotator_quota", None) or {}
+        default = quota.get("default") if isinstance(quota, dict) else None
+        if default is not None:
+            try:
+                return int(default), False
+            except (TypeError, ValueError):
+                return default, False
+        return usm.get_max_annotations_per_user(), True
+
     def effective_config(self) -> Dict[str, Any]:
         """The settings assignment is using now (the running managers' values,
         which is what an edit changes), not the startup config."""
         ism = get_item_state_manager()
-        usm = get_user_state_manager()
+        user_limit, user_limit_editable = self._effective_user_limit()
         return {
-            "max_annotations_per_user": usm.get_max_annotations_per_user(),
+            "max_annotations_per_user": user_limit,
+            # False under per_annotator_quota.default: the page disables the
+            # field, and an edit is refused with 409.
+            "max_annotations_per_user_editable": user_limit_editable,
             "max_annotations_per_item": ism.max_annotations_per_item,
             "assignment_strategy": ism.assignment_strategy.value,
             "switchable_strategies": self.switchable_strategies(),
@@ -760,6 +817,14 @@ class AdminDashboard:
                 value = config_updates[key]
                 if isinstance(value, bool) or not isinstance(value, int) or value < -1:
                     return {"error": f"Invalid value for {key}: must be an integer >= -1"}, 400
+
+        if "max_annotations_per_user" in config_updates \
+                and not self._effective_user_limit()[1]:
+            return {"error": (
+                "per_annotator_quota.default sets every annotator's limit, so "
+                "max_annotations_per_user is not read and changing it would change "
+                "nobody's limit. Change an annotator's limit on the Annotators tab, "
+                "or remove per_annotator_quota.default from the config and restart.")}, 409
 
         if "assignment_strategy" in config_updates:
             value = config_updates["assignment_strategy"]
@@ -802,7 +867,10 @@ class AdminDashboard:
                 config["max_annotations_per_item"] = value
             else:
                 config["min_annotators_per_instance"] = value
-            ism.max_annotations_per_item = value
+            # Also puts back items retired at the old cap that are now
+            # below the new one; setting the attribute alone left them
+            # out of the queue every strategy walks.
+            ism.set_default_annotator_cap(value)
             updated_fields.append("max_annotations_per_item")
 
         if "max_annotations_per_user" in config_updates:

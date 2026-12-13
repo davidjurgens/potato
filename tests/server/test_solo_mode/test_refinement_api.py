@@ -131,32 +131,48 @@ class TestRefinementAPI:
         data = r.json()
         assert data['count'] == 0
 
-    def test_approve_requires_index(self, api_server):
-        """Post-B4: admin-required. Without admin auth we get 403; that's
-        evidence the guard is in place. With admin auth (configured in some
-        envs) we get the original 400."""
+    def test_approve_refuses_anonymous(self, api_server):
+        """Approval is the owner's (login + same-origin; the solo owner gate
+        limits it to the owner or an admin). Anonymous gets 401."""
         r = requests.post(
             f"{api_server.base_url}/solo/api/refinement/approve",
-            json={},
+            json={'index': 0},
         )
-        assert r.status_code in (400, 403)
-        if r.status_code == 400:
-            assert 'Missing' in r.json().get('error', '')
+        assert r.status_code == 401
 
-    def test_approve_invalid_index(self, api_server):
+    def test_reject_refuses_anonymous(self, api_server):
         r = requests.post(
+            f"{api_server.base_url}/solo/api/refinement/reject",
+            json={'index': 0},
+        )
+        assert r.status_code == 401
+
+    def test_approve_requires_index(self, authed_session, api_server):
+        r = authed_session.post(
+            f"{api_server.base_url}/solo/api/refinement/approve", json={})
+        assert r.status_code == 400
+        assert 'Missing' in r.json().get('error', '')
+
+    def test_approve_invalid_index(self, authed_session, api_server):
+        r = authed_session.post(
             f"{api_server.base_url}/solo/api/refinement/approve",
             json={'index': 999},
         )
-        # 403 (admin guard) or 400 (validation past the guard)
-        assert r.status_code in (400, 403)
+        assert r.status_code == 400
 
-    def test_reject_invalid_index(self, api_server):
-        r = requests.post(
+    def test_reject_invalid_index(self, authed_session, api_server):
+        r = authed_session.post(
             f"{api_server.base_url}/solo/api/refinement/reject",
             json={'index': 999},
         )
-        assert r.status_code in (400, 403)
+        assert r.status_code == 400
+
+    def test_cross_origin_approve_is_refused(self, authed_session, api_server):
+        r = authed_session.post(
+            f"{api_server.base_url}/solo/api/refinement/approve",
+            json={'index': 0}, headers={'Origin': 'http://evil.example'},
+        )
+        assert r.status_code == 403
 
 
 if __name__ == "__main__":

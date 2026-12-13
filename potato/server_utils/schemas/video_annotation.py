@@ -452,7 +452,9 @@ def _generate_html(
     ai_init_script = ""
     if ai_enabled:
         ai_features = ai_support.get("features", {}) if ai_support else {}
-        ai_toolbar_html = _generate_video_ai_toolbar(ai_features, mode)
+        from .image_annotation import visual_endpoint_capabilities_from_project_config
+        ai_toolbar_html = _generate_video_ai_toolbar(
+            ai_features, mode, visual_endpoint_capabilities_from_project_config())
         ai_init_script = _generate_video_ai_init_script(escaped_name)
 
     # Generate playback rate control
@@ -1158,16 +1160,33 @@ def _generate_html(
     return html
 
 
-def _generate_video_ai_toolbar(ai_features: Dict[str, Any], mode: str) -> str:
+def _generate_video_ai_toolbar(ai_features: Dict[str, Any], mode: str,
+                               capabilities: Any = None) -> str:
     """
     Generate HTML for the video AI assistance toolbar.
+
+    ``capabilities`` is the ModelCapabilities of the endpoint that will answer
+    video requests (read from config; the template is built before the AI
+    cache manager exists). A button whose assistant that endpoint cannot run
+    on a video is left out. Each button's data-action is the assistant name
+    /api/get_ai_suggestion checks. None keeps every button the features enable.
     """
-    scene_detection_enabled = ai_features.get("scene_detection", True)
-    frame_classification_enabled = ai_features.get("frame_classification", False)
-    keyframe_detection_enabled = ai_features.get("keyframe_detection", False)
-    tracking_enabled = ai_features.get("tracking", False)
-    pre_annotate_enabled = ai_features.get("pre_annotate", True)
-    hint_enabled = ai_features.get("hint", True)
+    def _supported(assistant: str) -> bool:
+        if capabilities is None:
+            return True
+        return capabilities.supports_assistant(assistant, has_video_input=True)
+
+    scene_detection_enabled = (ai_features.get("scene_detection", True)
+                               and _supported("scene_detection"))
+    frame_classification_enabled = (ai_features.get("frame_classification", False)
+                                    and _supported("frame_classification"))
+    keyframe_detection_enabled = (ai_features.get("keyframe_detection", False)
+                                  and _supported("keyframe_detection"))
+    tracking_enabled = (ai_features.get("tracking", False)
+                        and _supported("tracking_suggestion"))
+    pre_annotate_enabled = (ai_features.get("pre_annotate", True)
+                            and _supported("pre_annotate"))
+    hint_enabled = ai_features.get("hint", True) and _supported("hint")
 
     buttons = []
 
@@ -1195,7 +1214,8 @@ def _generate_video_ai_toolbar(ai_features: Dict[str, Any], mode: str) -> str:
             '<span class="ai-btn-icon">📍</span> Keyframes</button>'
         )
 
-    if tracking_enabled and mode == 'tracking':
+    # The tracking UI (tracking-ui.js) runs in both tracking and combined mode.
+    if tracking_enabled and mode in ['tracking', 'combined']:
         buttons.append(
             '<button type="button" class="ai-btn" data-action="tracking_suggestion" title="Get tracking suggestions">'
             '<span class="ai-btn-icon">👁️</span> Track</button>'
@@ -1207,16 +1227,26 @@ def _generate_video_ai_toolbar(ai_features: Dict[str, Any], mode: str) -> str:
             '<span class="ai-btn-icon">💡</span> Hint</button>'
         )
 
-    if not buttons:
-        return ""
+    # With no buttons the toolbar shell is still rendered, without the button
+    # group. VisualAIAssistantManager adopts a server-rendered toolbar; when
+    # there is none it builds its own with Detect, Auto and Hint, which on a
+    # video are the wrong buttons and put back the ones ruled out here.
+    # The empty shell starts hidden; VisualAIAssistantManager's
+    # _syncToolbarVisibility shows it while suggestions or the loading
+    # indicator are on screen.
+    button_group = ""
+    toolbar_style = ' style="display: none;"'
+    if buttons:
+        toolbar_style = ""
+        button_group = f'''<div class="ai-toolbar-group">
+                        <span class="ai-toolbar-label">AI Assist:</span>
+                        {" ".join(buttons)}
+                    </div>'''
 
     return f'''
                 <!-- AI Assistance Toolbar -->
-                <div class="ai-toolbar">
-                    <div class="ai-toolbar-group">
-                        <span class="ai-toolbar-label">AI Assist:</span>
-                        {" ".join(buttons)}
-                    </div>
+                <div class="ai-toolbar"{toolbar_style}>
+                    {button_group}
                     <div class="ai-suggestion-controls" style="display: none;">
                         <span class="suggestion-count">0 suggestions</span>
                         <button type="button" class="ai-btn ai-btn-accept" data-action="accept-all" title="Accept all suggestions">

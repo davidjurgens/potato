@@ -757,6 +757,13 @@
                     No limit
                   </label>
                 </div>
+                <!-- Shown when per_annotator_quota.default sets the limit:
+                     this field is then never read, so it is disabled. -->
+                <p id="maxAnnotationsPerUserLocked" class="admin-muted" hidden>
+                  Set by <code>per_annotator_quota.default</code> in the config, which
+                  overrides this field. Change one annotator's limit on the
+                  Annotators tab, or remove the quota default and restart.
+                </p>
               </div>
 
               <div class="config-group">
@@ -1417,7 +1424,9 @@
                     <td>${escapeHtml(instance.id)}</td>
                     <td title="${escapeHtml(instance.text)}">${escapeHtml(instance.text)}</td>
                     <td>${instance.annotation_count}</td>
-                    <td>${instance.completion_percentage}%</td>
+                    <td>${instance.completion_percentage == null
+                      ? '<span class="admin-muted" title="This item has no annotator cap, so it is never complete">No limit</span>'
+                      : instance.completion_percentage + "%"}</td>
                     <td>${labels}</td>
                     <td>${linked}</td>
                     <td>${escapeHtml(instance.average_time_per_annotation || "—")}</td>
@@ -3016,9 +3025,22 @@
           max_annotations_per_user: data.max_annotations_per_user,
           max_annotations_per_item: data.max_annotations_per_item,
           assignment_strategy: data.assignment_strategy,
+          max_annotations_per_user_editable: data.max_annotations_per_user_editable,
         };
         setLimitField("maxAnnotationsPerUser", data.max_annotations_per_user);
         setLimitField("maxAnnotationsPerItem", data.max_annotations_per_item);
+        // per_annotator_quota.default sets every annotator's limit, so this
+        // field is not read and the server refuses an edit to it.
+        const userLocked = data.max_annotations_per_user_editable === false;
+        const userInput = document.getElementById("maxAnnotationsPerUser");
+        document.getElementById("maxAnnotationsPerUserUnlimited").disabled = userLocked;
+        document.getElementById("maxAnnotationsPerUserLocked").hidden = !userLocked;
+        if (userLocked) {
+          userInput.disabled = true;
+          userInput.setAttribute("aria-describedby", "maxAnnotationsPerUserLocked");
+        } else {
+          userInput.removeAttribute("aria-describedby");
+        }
         const select = document.getElementById("assignmentStrategy");
         const current = data.assignment_strategy;
         // A strategy the list does not name (category_based, batch, ...)
@@ -3053,8 +3075,13 @@
             assignment_strategy:
               document.getElementById("assignmentStrategy").value,
           };
+          // A locked per-user field (per_annotator_quota.default) is never sent.
+          if (shownConfig.max_annotations_per_user_editable === false) {
+            delete formData.max_annotations_per_user;
+          }
           for (const [key, label] of [["max_annotations_per_user", "Max annotations per user"],
                                       ["max_annotations_per_item", "Max annotations per item"]]) {
+            if (!(key in formData)) continue;
             if (!Number.isFinite(formData[key]) || (formData[key] !== -1 && formData[key] < 1)) {
               showError(`${label}: enter a number of 1 or more, or tick "No limit".`);
               return;

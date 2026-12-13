@@ -217,7 +217,7 @@ class InstanceSelector:
                     "low_confidence_weight is %.2f and the low-confidence pool "
                     "is empty: %d prediction(s) scored no lower than %.2f, and "
                     "the threshold is %.2f. That weight is being renormalised "
-                    "onto the other pools. Raise solo_mode.confidence_threshold "
+                    "onto the other pools. Raise solo_mode.thresholds.confidence_low "
                     "above %.2f, or use an uncertainty estimator whose range "
                     "reaches it -- a self-reported confidence rarely goes low.",
                     self.weights.low_confidence, len(observed_confidences),

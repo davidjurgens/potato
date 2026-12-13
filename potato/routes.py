@@ -2837,8 +2837,9 @@ def _grade_leaving_attention_check(username, user_state, current_id) -> None:
                                                       current_instance_id=current_id)
                     # A block reached by skipping a check is the same event
                     # as one reached by answering it wrongly; it sent none.
-                    _emit_attention_block_webhook(username, current_id,
-                                                  skipped.get("message"))
+                    if skipped.get("newly_blocked", True):
+                        _emit_attention_block_webhook(username, current_id,
+                                                      skipped.get("message"))
     except Exception:
         logger.error("Could not grade a skipped attention check", exc_info=True)
 
@@ -8366,6 +8367,19 @@ def critique_annotations():
         return jsonify({
             "error": "No vision-capable AI endpoint is configured. Critique "
                      "needs a model that can see the image."}), 503
+    # A detector such as YOLO takes images, so it passes the check above, but
+    # it answers with boxes and no reasons: every region came back with no
+    # objection and the review read as a pass. An endpoint that declares its
+    # capabilities and cannot critique is refused instead.
+    _caps = getattr(endpoint, "CAPABILITIES", None)
+    if _caps is not None and not _caps.supports_assistant(
+            "critique", has_image_input=True):
+        return jsonify({
+            "error": f"The configured vision endpoint "
+                     f"({type(endpoint).__name__}) cannot review annotations. "
+                     "Critique needs a model that can see the image and "
+                     "explain its verdict, such as ollama_vision, "
+                     "openai_vision or anthropic_vision."}), 503
 
     from potato.ai.critique import CritiqueError
     from potato.ai.critique_service import CritiqueService
@@ -9761,8 +9775,9 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                     current_instance_id=instance_id,
                 )
 
-                _emit_attention_block_webhook(username, instance_id,
-                                              attention_result.get("message"))
+                if attention_result.get("newly_blocked", True):
+                    _emit_attention_block_webhook(username, instance_id,
+                                                  attention_result.get("message"))
 
                 return jsonify({
                     "status": "blocked",
@@ -9859,12 +9874,16 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
         # re-arms it.
         try:
             from potato.webhooks.events import TASK_COMPLETED, build_task_completed_payload
+            from potato.quality_control import count_dataset_items
             finished = (not user_state.has_remaining_assignments()
                         and _first_item_owing_required(user_state) is None)
             if finished and not getattr(user_state, "_task_completed_sent", False):
                 _wh.emit(TASK_COMPLETED, build_task_completed_payload(
                     user_id=username,
-                    total_annotations=len(user_state.get_annotated_instance_ids())))
+                    # Dataset items, as the per-user limit counts them:
+                    # attention checks and gold items are not counted.
+                    total_annotations=count_dataset_items(
+                        user_state.get_annotated_instance_ids())))
                 user_state._task_completed_sent = True
             elif not finished:
                 user_state._task_completed_sent = False
@@ -15706,7 +15725,7 @@ def admin_api_data_sources_refresh(source_id):
         return jsonify({"error": str(e)}), 404
     except Exception as e:
         logger.exception(f"Error refreshing source {source_id}")
-        return jsonify({"error": "Error refreshing source {source_id}; see the server log"}), 500
+        return jsonify({"error": f"Error refreshing source {source_id}; see the server log"}), 500
 
 
 @app.route('/admin/api/data_sources/live', methods=['GET'])

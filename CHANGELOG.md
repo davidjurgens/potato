@@ -125,9 +125,22 @@ All notable changes to the Potato annotation platform are documented in this fil
 - The admin Configuration tab and `POST /admin/api/config` refuse keys they
   cannot change (400) and strategies that need a restart (409); they used
   to answer "success" and change nothing.
-- Solo Mode final validation can return a project to active annotation:
-  when the checked sample agrees with the LLM less often than
+- Solo Mode final validation returns a project to active annotation when
+  the checked sample agrees with the LLM less often than
   `end_human_annotation_agreement`.
+- A data source whose configuration is wrong (unknown type, missing
+  credentials file, unsupported file, refused endpoint) stops the server at
+  startup with the reason. It used to be skipped, and the study ran without
+  its items.
+- Solo Mode span agreement is IoU over characters, per label, as documented.
+  It measured how much of the person's span the LLM covered, so one long
+  LLM span counted as agreeing.
+- The image and video AI toolbars show only the buttons the configured
+  endpoint can answer (Detect and Auto need a detector such as YOLO; Hint,
+  Classify and Review need a vision LLM).
+- Solo Mode refinement suggestions that are not applied automatically wait
+  on the status page under "Prompt changes awaiting review", where the
+  study's owner can approve or reject them. They used to be dropped.
 
 ### Fixed
 
@@ -238,6 +251,33 @@ All notable changes to the Potato annotation platform are documented in this fil
 - `ai_support.visual_endpoint_type`, `ai_support.visual_ai_config` and
   `adjudication.require_fully_annotated` were reported as unrecognized keys,
   so a documented config failed `validate --strict`.
+- The admin Instances tab and Overview read the per-item cap from
+  `max_annotations_per_item` only, so with `num_annotators_per_item` every
+  annotated item showed 100% and the Overview said "No limit". Raising the
+  cap live now also reopens items retired at the old cap. With
+  `per_annotator_quota.default`, the per-user field is locked: that default
+  sets everyone's limit.
+- A duplicate excluded on the curation page came back after a reclaim, a
+  reorder or a raised cap.
+- YOLO offered Classify and returned boxes; Review with YOLO looked clean
+  and checked nothing. YOLO Detect returned no boxes when the prompt's first
+  line named objects ("TASK: Detect objects ..."). The Track button shows in
+  `combined` mode as well.
+- `training.passing_criteria.max_mistakes` or `max_mistakes_per_question`
+  given as text made every training page fail; it is refused at startup.
+- Solo Mode: `edge_case_rules.confidence_threshold` is used (the prompt
+  said 75% whatever it was set to). Labeled edge cases are relabeled with
+  the current prompt, the prompt editor shows the agreement, and **Revise
+  prompt with these cases** proposes a new version.
+  `prompt_optimization.enabled: false` makes the optimize route refuse, and
+  an over-long optimized prompt is rejected instead of cut short.
+  `textbox_embedding_threshold` and `auto_suggest_guidelines` warn at
+  startup that they have no effect.
+- The `task.completed` webhook's `total_annotations` counted attention
+  checks; an annotator blocked by attention checks could be reported more
+  than once.
+- `active_learning.consistency_samples` was read but reported as an
+  unrecognized key.
 
 ## [2.16.1] - Region Classifier Storage, Error Messages
 

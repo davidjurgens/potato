@@ -226,11 +226,9 @@ def api_exclude_duplicates():
         return jsonify({"error": "instance_ids is required"}), 400
 
     ism = get_item_state_manager()
-    excluded = []
-    for instance_id in wanted:
-        if instance_id in ism.remaining_instance_ids:
-            ism.remaining_instance_ids.remove(instance_id)
-            excluded.append(instance_id)
+    # Recorded on the item manager, so a reclaim, a reorder or a raised cap
+    # does not put the duplicate back (they used to).
+    excluded = ism.exclude_from_queue(wanted)
     return jsonify({"excluded": excluded, "n_excluded": len(excluded),
                     "n_requested": len(wanted)})
 

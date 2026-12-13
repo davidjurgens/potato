@@ -385,6 +385,7 @@ class EdgeCaseSynthesizer:
             cases = []
             for case in self.get_labeled_edge_cases():
                 cases.append({
+                    'case_id': case.id,
                     'text': case.text,
                     'expected_label': case.human_label,
                     'boundary_labels': case.boundary_labels,

@@ -66,7 +66,7 @@ Based on the feedback, revise the prompt to handle these cases correctly.
 1. Modify the prompt to handle these edge cases
 2. Do not change things that are working well
 3. Add specific guidance for the problematic patterns
-4. Keep the prompt concise and clear
+4. Keep the prompt concise and clear, and under {max_chars} characters
 
 ## Output Format
 Respond with JSON:
@@ -115,6 +115,10 @@ def _strict_json_object(text: str) -> Optional[Dict[str, Any]]:
     except json.JSONDecodeError:
         return None
     return parsed if isinstance(parsed, dict) else None
+
+
+class RevisionRejected(ValueError):
+    """A prompt revision that is not saved, with the reason to show."""
 
 
 class PromptManager:
@@ -414,13 +418,82 @@ Respond with just the label name that best fits the text.
             source_description="Manual update"
         )
 
+    def propose_revision(
+        self,
+        current_prompt: str,
+        failed_cases: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Ask the revision model to rewrite ``current_prompt`` for these cases.
+
+        Each case has ``text``, ``expected_label`` (the human's answer) and
+        ``actual_label`` (the model's), and may have ``labeler_notes``.
+        Stores nothing. Returns ``{prompt, changes_made, explanation}``.
+
+        Raises RevisionRejected, with a message for the person, when there is
+        no revision model, the reply is not a JSON object with a ``prompt``
+        string (prose or a refusal is never taken as a prompt), the prompt is
+        unchanged, or it is longer than prompt_length_limit() allows.
+        """
+        from .prompt_optimizer import prompt_length_limit
+        if not current_prompt:
+            raise RevisionRejected("There is no current prompt to revise")
+        endpoint = self._get_revision_endpoint()
+        if endpoint is None:
+            raise RevisionRejected("No revision model: set solo_mode.revision_models")
+
+        max_chars = prompt_length_limit(current_prompt)
+        revision_prompt = PROMPT_REVISION_TEMPLATE.format(
+            current_prompt=current_prompt,
+            failed_cases=self._format_failed_cases(failed_cases),
+            label_discrepancies=self._format_discrepancies(failed_cases) or "None recorded",
+            max_chars=max_chars,
+        )
+
+        from pydantic import BaseModel
+
+        class RevisionResponse(BaseModel):
+            prompt: str
+            changes_made: List[str] = []
+            explanation: str = ""
+
+        response = endpoint.query(revision_prompt, RevisionResponse)
+        if isinstance(response, str):
+            # Strict: the lenient _parse_json_response turns any text into
+            # {'prompt': text}, which saved prose and refusals as prompts.
+            response_data = _strict_json_object(response)
+        elif hasattr(response, 'model_dump'):
+            response_data = response.model_dump()
+        else:
+            response_data = response
+        if not isinstance(response_data, dict) or not isinstance(
+                response_data.get('prompt'), str):
+            raise RevisionRejected(
+                "The revision model did not answer with a JSON object holding a "
+                "\"prompt\" field, so nothing was saved")
+
+        new_prompt = response_data['prompt'].strip()
+        if not new_prompt or new_prompt == current_prompt.strip():
+            raise RevisionRejected("The revision model returned the prompt unchanged")
+        if len(new_prompt) > max_chars:
+            raise RevisionRejected(
+                f"The revised prompt is {len(new_prompt)} characters, over the "
+                f"{max_chars}-character limit, so nothing was saved")
+        changes = response_data.get('changes_made') or []
+        if not isinstance(changes, list):
+            changes = [str(changes)]
+        return {
+            'prompt': new_prompt,
+            'changes_made': [str(c) for c in changes][:50],
+            'explanation': str(response_data.get('explanation') or '')[:2000],
+        }
+
     def revise_prompt(
         self,
         failed_cases: List[Dict[str, Any]],
         trigger: str = 'edge_case'
     ) -> Optional[str]:
         """
-        Revise the prompt based on failed cases.
+        Revise this manager's own current prompt based on failed cases.
 
         Args:
             failed_cases: List of cases where the prompt produced wrong labels
@@ -434,64 +507,36 @@ Respond with just the label name that best fits the text.
             logger.warning("No current prompt to revise")
             return None
 
-        endpoint = self._get_revision_endpoint()
-        if endpoint is None:
-            logger.warning("No endpoint available for prompt revision")
-            return None
-
         try:
-            # Format failed cases
-            cases_text = self._format_failed_cases(failed_cases)
-            discrepancies = self._format_discrepancies(failed_cases)
+            try:
+                proposal = self.propose_revision(current, failed_cases)
+            except RevisionRejected as e:
+                logger.warning("Prompt revision not saved: %s", e)
+                return None
+            new_prompt = proposal['prompt']
+            changes = proposal['changes_made']
+            explanation = proposal['explanation']
 
-            revision_prompt = PROMPT_REVISION_TEMPLATE.format(
-                current_prompt=current,
-                failed_cases=cases_text,
-                label_discrepancies=discrepancies,
+            # Record revision
+            from_version = self.current_version
+            new_version = self._add_prompt_version(
+                prompt_text=new_prompt,
+                created_by='llm_revision',
+                source_description=f"Revision triggered by {trigger}. {explanation}"
             )
 
-            from pydantic import BaseModel
+            revision = PromptRevision(
+                from_version=from_version,
+                to_version=new_version,
+                changes_made=changes,
+                trigger=trigger,
+                failed_cases=failed_cases,
+            )
+            self.revisions.append(revision)
+            self._save_state()
 
-            class RevisionResponse(BaseModel):
-                prompt: str
-                changes_made: List[str] = []
-                explanation: str = ""
-
-            response = endpoint.query(revision_prompt, RevisionResponse)
-
-            # Parse response
-            if isinstance(response, str):
-                response_data = self._parse_json_response(response)
-            elif hasattr(response, 'model_dump'):
-                response_data = response.model_dump()
-            else:
-                response_data = response
-
-            new_prompt = response_data.get('prompt', '')
-            changes = response_data.get('changes_made', [])
-            explanation = response_data.get('explanation', '')
-
-            if new_prompt and new_prompt != current:
-                # Record revision
-                from_version = self.current_version
-                new_version = self._add_prompt_version(
-                    prompt_text=new_prompt,
-                    created_by='llm_revision',
-                    source_description=f"Revision triggered by {trigger}. {explanation}"
-                )
-
-                revision = PromptRevision(
-                    from_version=from_version,
-                    to_version=new_version,
-                    changes_made=changes,
-                    trigger=trigger,
-                    failed_cases=failed_cases,
-                )
-                self.revisions.append(revision)
-                self._save_state()
-
-                logger.info(f"Revised prompt: {len(changes)} changes made")
-                return new_prompt
+            logger.info(f"Revised prompt: {len(changes)} changes made")
+            return new_prompt
 
         except Exception as e:
             logger.error(f"Error revising prompt: {e}")
@@ -505,7 +550,11 @@ Respond with just the label name that best fits the text.
             text = case.get('text', '')[:200]  # Truncate long text
             expected = case.get('expected_label', 'unknown')
             actual = case.get('actual_label', 'unknown')
-            formatted.append(f"{i+1}. Text: \"{text}\"\n   Expected: {expected}, Got: {actual}")
+            entry = f"{i+1}. Text: \"{text}\"\n   Expected: {expected}, Got: {actual}"
+            notes = case.get('labeler_notes')
+            if notes:
+                entry += f"\n   Annotator's note: {str(notes)[:300]}"
+            formatted.append(entry)
         return '\n\n'.join(formatted)
 
     def _format_discrepancies(self, cases: List[Dict[str, Any]]) -> str:

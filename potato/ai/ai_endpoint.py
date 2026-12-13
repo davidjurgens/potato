@@ -921,6 +921,21 @@ class AIEndpointFactory:
         return endpoint_class
 
     @classmethod
+    def endpoint_class_for(cls, endpoint_type: Optional[str]) -> Optional[type]:
+        """The class registered as ``endpoint_type``, or None.
+
+        None for an unknown type or one whose optional dependency is missing.
+        Builds nothing, so it is safe before the AI cache manager exists.
+        """
+        if not endpoint_type or not cls.has_endpoint(endpoint_type):
+            return None
+        try:
+            return cls._resolve_endpoint_class(endpoint_type)
+        except Exception as e:  # noqa: BLE001
+            logger.debug("Cannot resolve endpoint class %r: %s", endpoint_type, e)
+            return None
+
+    @classmethod
     def create_endpoint(cls, config: Dict[str, Any]) -> Optional[BaseAIEndpoint]:
         """
         Create an AI endpoint instance based on configuration.
@@ -1008,6 +1023,40 @@ for _type, _module, _class, _hint in [
 ]:
     AIEndpointFactory.register_lazy_endpoint(_type, _module, _class, _hint)
 del _type, _module, _class, _hint
+
+
+def visual_endpoint_capabilities(config: Optional[Dict[str, Any]]) -> Optional[ModelCapabilities]:
+    """The CAPABILITIES of the endpoint class that will answer image and video
+    requests, read from ``config`` without building an endpoint.
+
+    Follows the choice ``AICacheManager._configured_visual_endpoint`` makes at
+    runtime: ``ai_support.visual_endpoint_type`` when it is set and differs
+    from ``endpoint_type``, otherwise ``endpoint_type`` if that class takes
+    images. Schema generators call this because the page template is built
+    before the AI cache manager exists.
+
+    Returns None when the answer is not known from config alone: no global
+    ``ai_support``, an unknown or uninstalled endpoint type, a class with no
+    CAPABILITIES, or a main endpoint that does not take images (the runtime
+    then probes for a visual endpoint on the first request).
+    """
+    ai_support = (config or {}).get("ai_support") or {}
+    if not isinstance(ai_support, dict) or not ai_support.get("enabled"):
+        return None
+    main_type = ai_support.get("endpoint_type")
+    visual_type = ai_support.get("visual_endpoint_type")
+
+    if visual_type and visual_type != main_type:
+        visual_class = AIEndpointFactory.endpoint_class_for(visual_type)
+        if visual_class is not None:
+            caps = getattr(visual_class, "CAPABILITIES", None)
+            return caps if isinstance(caps, ModelCapabilities) else None
+
+    main_class = AIEndpointFactory.endpoint_class_for(main_type)
+    if main_class is None or not hasattr(main_class, "query_with_image"):
+        return None
+    caps = getattr(main_class, "CAPABILITIES", None)
+    return caps if isinstance(caps, ModelCapabilities) else None
 
 
 def parse_llm_json(response_content):

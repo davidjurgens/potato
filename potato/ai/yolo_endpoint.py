@@ -45,7 +45,10 @@ class YOLOEndpoint(BaseVisualAIEndpoint):
         vision_input=True,
         bounding_box_output=True,  # YOLO's primary strength
         text_classification=False,
-        image_classification=True,  # Can classify detected objects
+        # False: query_with_image always answers with boxes ({"detections":
+        # [...]}), never one label for the image or region, so a Classify
+        # request drew boxes and gave no label.
+        image_classification=False,
         rationale_generation=False,  # Cannot explain reasoning
         keyword_extraction=False,  # Not applicable
     )
@@ -271,17 +274,36 @@ class YOLOEndpoint(BaseVisualAIEndpoint):
         # Look for explicit label specifications
         import re
 
-        # Pattern: "Labels to detect: label1, label2" or "detect: label1, label2"
-        match = re.search(r"(?:labels to detect|available labels|detect|labels)[:\s]+([^\n]+)", prompt, re.IGNORECASE)
-        if match:
-            labels_str = match.group(1)
-            # Clean up and split - handle comma-separated, possibly with "..."
+        def _split(labels_str):
+            # Comma-separated, possibly bracketed or trailing "..."
             labels_str = labels_str.replace("[", "").replace("]", "").replace("...", "")
-            # Split by comma and clean up
-            labels = [l.strip() for l in labels_str.split(",")]
-            # Filter out empty strings and common non-label words
-            stop_words = {'any', 'objects', 'in', 'this', 'image', 'that', 'match', 'the', 'specified', ''}
-            labels = [l for l in labels if l.lower() not in stop_words and l]
+            return [l.strip() for l in labels_str.split(",") if l.strip()]
+
+        # The label line of the image_annotation prompt templates first. The
+        # colon is required, and only spaces or tabs may sit around it: with
+        # \s an empty label line let the match run on into the next line.
+        # Its labels are the scheme's own, so none is dropped as a stop word;
+        # "any objects" is what the templates write when the scheme has no
+        # labels, and means no filtering.
+        match = re.search(r"^[ \t]*(?:labels to detect|available labels)[ \t]*:[ \t]*([^\n]*)",
+                          prompt, re.IGNORECASE | re.MULTILINE)
+        if match:
+            value = match.group(1).strip()
+            labels = [] if value.lower() == "any objects" else _split(value)
+            logger.debug(f"Parsed labels from prompt: {labels}")
+            return labels
+
+        # Then a bare "detect: ..." / "labels: ..." anywhere. The old pattern
+        # accepted whitespace in place of the colon, so "TASK: Detect objects
+        # in this image ..." or a description such as "Detect and label
+        # objects" was read as the label list and every detection was
+        # filtered out. This free-form match is the one that can pick up
+        # filler words, so stop words apply here only.
+        match = re.search(r"(?:detect|labels)[ \t]*:[ \t]*([^\n]*)", prompt, re.IGNORECASE)
+        if match:
+            stop_words = {'any', 'objects', 'any objects', 'in', 'this', 'image',
+                          'that', 'match', 'the', 'specified'}
+            labels = [l for l in _split(match.group(1)) if l.lower() not in stop_words]
             logger.debug(f"Parsed labels from prompt: {labels}")
             return labels
 

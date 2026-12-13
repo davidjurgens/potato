@@ -607,6 +607,15 @@ data_cache:
 
 ## Troubleshooting
 
+### The server will not start
+
+A source whose configuration is wrong stops the server at startup, with
+each such source and its problem in the error: an unknown `type`, a
+missing `credentials_file`, an unsupported file extension, an endpoint that
+is refused. Before, the source was logged and skipped and the study ran
+without its items. A source that is only unreachable at startup (no
+network, a dependency missing) is still registered, with a warning.
+
 ### Missing Dependencies
 
 If you see errors about missing packages, install the required dependencies for your source type:

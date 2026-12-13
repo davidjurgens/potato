@@ -71,6 +71,9 @@ annotation_schemes:
     ai_support:
       enabled: true
       features:
+        # Buttons show only when the endpoint can answer them: Detect and Auto
+        # need a detector (yolo); Hint and Classify need a vision LLM
+        # (ollama_vision, openai_vision, anthropic_vision).
         detection: true      # "Detect" button
         pre_annotate: true   # "Auto" button - detect all objects
         hint: true           # "Hint" button - get guidance

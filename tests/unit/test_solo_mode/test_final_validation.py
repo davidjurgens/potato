@@ -143,3 +143,8 @@ def test_an_empty_label_agrees_with_nothing(llm, human):
 def test_a_label_spelled_nan_agrees_with_itself():
     from potato.solo_mode.validation_tracker import same_label
     assert same_label("nan", "NaN") and not same_label("nan", "inf")
+
+
+def test_a_blank_member_in_a_label_list_is_ignored():
+    from potato.solo_mode.validation_tracker import same_label
+    assert same_label(["a", ""], "a") and same_label(["b", None, "a"], "a, b")

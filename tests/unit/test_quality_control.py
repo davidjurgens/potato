@@ -1431,3 +1431,21 @@ class TestMinResponseTime:
         )
 
         assert result["passed"] is True
+
+
+class TestNewlyBlocked:
+    """Every graded check after the block also returned blocked, and each
+    would send another quality.attention_check_failed (website item 37)."""
+
+    def test_only_the_crossing_check_is_a_new_block(self, tmp_path):
+        items = [{"id": f"attn_{i}", "text": "x", "expected_answer": {"s": "a"}}
+                 for i in range(1, 4)]
+        (tmp_path / "attention.json").write_text(json.dumps(items))
+        manager = QualityControlManager({"attention_checks": {
+            "enabled": True, "items_file": "attention.json", "frequency": 5,
+            "failure_handling": {"warn_threshold": 1, "block_threshold": 2}}}, str(tmp_path))
+        manager.validate_attention_response("w", "attn_1", {"s": "b"})
+        crossing = manager.validate_attention_response("w", "attn_2", {"s": "b"})
+        assert crossing["blocked"] and crossing["newly_blocked"] is True
+        after = manager.validate_attention_response("w", "attn_3", {"s": "b"})
+        assert after["blocked"] and after["newly_blocked"] is False

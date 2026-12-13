@@ -134,9 +134,14 @@ not every path visits every phase.
 - Validates prompt clarity
 
 ### 5. Prompt Validation
-- LLM relabels edge cases with improved prompt
-- Verify prompt improvements work
-- Iterate if necessary
+- Labeling the last edge case opens the prompt editor. In the background the
+  saved prompt labels each edge case, and the editor lists your label beside
+  the model's.
+- "Revise prompt with these cases" sends the cases where the labels differ to
+  the revision model (`revision_models`). Its answer is saved as a new prompt
+  version, and the check runs again on it.
+- You can also edit the prompt yourself and press "Check saved prompt".
+- "Start Annotation" moves on to parallel annotation.
 
 ### 6. Parallel Annotation
 - Human and LLM annotate simultaneously
@@ -144,9 +149,12 @@ not every path visits every phase.
 - Human labels prioritized instances
 
 ### 7. Disagreement Resolution
-- Review instances where human and LLM disagree
-- Decide on correct label
-- Improve understanding of edge cases
+- When your label disagrees with the LLM's, the annotate page sends you to
+  the disagreement page to pick the label that stands. When none are left it
+  returns you to annotation.
+- That page is a step inside annotation: the run stays in its annotation
+  phase. Only `POST /solo/api/advance-phase` enters the
+  `disagreement_resolution` phase or moves from it back to prompt review.
 
 ### 8. Active Annotation
 - The main annotation phase
@@ -161,7 +169,9 @@ not every path visits every phase.
 ### 10. Rule Review
 - Review the edge case rules discovered from low-confidence labels
 - Approve or reject each clustered rule category
-- Send the prompt back for revision if the rules point at a larger problem
+- Applying approved categories rewrites the prompt. Only
+  `POST /solo/api/advance-phase` moves the run from here back to prompt
+  review; the prompt editor at `/solo/prompt` opens in any phase
 
 ### 11. Autonomous Labeling
 - Starts when agreement reaches `end_human_annotation_agreement` over at least

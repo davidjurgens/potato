@@ -124,6 +124,26 @@ from potato.server_utils.rbac import require_permission, Permission
 admin_required = require_permission(Permission.VIEW_ADMIN_DASHBOARD)
 
 
+def owner_or_admin_write(f):
+    """A write the study owner or an admin may make.
+
+    Same-origin always (a script sends no Origin and passes). Then either an
+    admin override -- the admin API key with no session, an RBAC role, an
+    MCP-granted permission, loopback debug -- or a signed-in session, which
+    _solo_owner_gate has already limited to the owner or an admin.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        from potato.server_utils.origin_check import is_same_origin
+        from potato.server_utils.admin_permissions import admin_override_allowed
+        if not is_same_origin():
+            return jsonify({"error": "Cross-origin request rejected"}), 403
+        if admin_override_allowed(request, session) or 'username' in session:
+            return f(*args, **kwargs)
+        return jsonify({'error': 'Authentication required'}), 401
+    return decorated_function
+
+
 # =============================================================================
 # User Routes
 # =============================================================================
@@ -261,6 +281,8 @@ def prompt_editor():
         prompt_history=prompt_history,
         phase=manager.get_current_phase().name.lower(),
         gold_configured=bool(manager.config.gold.file),
+        edge_cases_labeled=len(manager.edge_case_synthesizer.get_labeled_edge_cases()),
+        current_version=manager.current_prompt_version,
     )
 
 
@@ -972,8 +994,12 @@ def api_spend():
 @same_origin_required
 @solo_mode_required
 def api_optimize_prompt():
-    """Trigger prompt optimization."""
+    """Run one prompt optimization pass. This route is the only way to run it."""
     manager = get_solo_mode_manager()
+
+    if not manager.config.prompt_optimization.enabled:
+        return jsonify({'error': 'Prompt optimization is turned off '
+                                 '(solo_mode.prompt_optimization.enabled: false)'}), 400
 
     # Access the (lazily-constructed) optimizer explicitly. Don't guard with
     # hasattr(): hasattr() swallows any exception raised while building the
@@ -989,6 +1015,16 @@ def api_optimize_prompt():
 
     try:
         result = optimizer.optimize()
+        if result is None:
+            # Nothing changed: too few examples, no mistakes to learn from,
+            # accuracy already at target, no model, or a rejected answer.
+            return jsonify({
+                'success': True,
+                'result': None,
+                'message': ('No new prompt was made: '
+                            + (getattr(optimizer, 'last_skip_reason', None)
+                               or 'see the server log')),
+            })
         return jsonify({
             'success': True,
             'result': result,
@@ -1407,52 +1443,60 @@ def api_refinement_log():
 @api_login_required
 @solo_mode_required
 def api_refinement_pending():
-    """Get refinement candidates awaiting admin approval.
+    """Prompt changes awaiting review, listed on the status page.
 
-    Only populated when refinement_loop.require_approval is True. Each entry
-    includes the proposed change, validation scores, and rationale so an
-    admin can decide whether to apply.
+    Each entry has a ``kind``: ``legacy_guidelines`` (a legacy cycle's
+    guideline suggestions, queued when auto_apply_suggestions is off) or
+    ``validated_candidate`` (a validated-framework winner, queued when
+    require_approval is on, with its validation scores and rationale).
     """
     manager = get_solo_mode_manager()
     pending = manager.get_pending_refinements() if hasattr(manager, 'get_pending_refinements') else []
     return jsonify({'pending': pending, 'count': len(pending)})
 
 
+# Approve and reject are the study owner's call, like approving a rule
+# category (the owner can rewrite the prompt outright on /solo/prompt), and
+# stay open to every admin credential admin_required used to accept.
 @solo_mode_bp.route('/api/refinement/approve', methods=['POST'])
-@admin_required
+@owner_or_admin_write
 @solo_mode_required
 def api_refinement_approve():
-    """Apply a pending refinement candidate. Triggers re-annotation on apply."""
+    """Apply a pending refinement. Triggers re-annotation on apply."""
     manager = get_solo_mode_manager()
     data = request.get_json(silent=True) or {}
     index = data.get('index')
-    if index is None or not isinstance(index, int):
+    if index is None or isinstance(index, bool) or not isinstance(index, int):
         return jsonify({'error': 'Missing integer index'}), 400
 
     if not hasattr(manager, 'approve_pending_refinement'):
         return jsonify({'error': 'Validated refinement not available'}), 400
 
-    result = manager.approve_pending_refinement(index)
-    status = 200 if result.get('success') else 400
+    expected = data.get('created_at')
+    result = manager.approve_pending_refinement(
+        index, expected if isinstance(expected, str) else None)
+    status = 200 if result.get('success') else (409 if result.get('conflict') else 400)
     return jsonify(result), status
 
 
 @solo_mode_bp.route('/api/refinement/reject', methods=['POST'])
-@admin_required
+@owner_or_admin_write
 @solo_mode_required
 def api_refinement_reject():
-    """Reject a pending refinement candidate."""
+    """Discard a pending refinement; the prompt stays as it is."""
     manager = get_solo_mode_manager()
     data = request.get_json(silent=True) or {}
     index = data.get('index')
-    if index is None or not isinstance(index, int):
+    if index is None or isinstance(index, bool) or not isinstance(index, int):
         return jsonify({'error': 'Missing integer index'}), 400
 
     if not hasattr(manager, 'reject_pending_refinement'):
         return jsonify({'error': 'Validated refinement not available'}), 400
 
-    result = manager.reject_pending_refinement(index)
-    status = 200 if result.get('success') else 400
+    expected = data.get('created_at')
+    result = manager.reject_pending_refinement(
+        index, expected if isinstance(expected, str) else None)
+    status = 200 if result.get('success') else (409 if result.get('conflict') else 400)
     return jsonify(result), status
 
 
@@ -1633,6 +1677,40 @@ def api_sensitivity():
 def api_sensitivity_latest():
     """The most recent sensitivity check, or null."""
     return jsonify({'job': get_solo_mode_manager().get_latest_job('sensitivity')})
+
+
+@solo_mode_bp.route('/api/edge-cases/check', methods=['GET'])
+@api_login_required
+@solo_mode_required
+def api_edge_case_check_latest():
+    """The latest check of the saved prompt against the labeled edge cases."""
+    return jsonify({'job': get_solo_mode_manager().get_edge_case_check()})
+
+
+@solo_mode_bp.route('/api/edge-cases/check', methods=['POST'])
+@api_login_required
+@same_origin_required
+@solo_mode_required
+def api_edge_case_check():
+    """Label the labeled edge cases with the saved prompt and compare."""
+    try:
+        job = get_solo_mode_manager().start_edge_case_check()
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'job': job.to_dict()}), 202
+
+
+@solo_mode_bp.route('/api/edge-cases/revise', methods=['POST'])
+@api_login_required
+@same_origin_required
+@solo_mode_required
+def api_edge_case_revise():
+    """Revise the prompt with the edge cases it got wrong; saves a new version."""
+    try:
+        job = get_solo_mode_manager().start_edge_case_revision()
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'job': job.to_dict()}), 202
 
 
 @solo_mode_bp.route('/api/jobs/<job_id>')
