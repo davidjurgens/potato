@@ -103,7 +103,7 @@ python -m potato.export --config config.yaml --format conll_2003 --output ./expo
 | `--config`, `-c` | Path to Potato YAML config file |
 | `--format`, `-f` | Export format (coco, yolo, pascal_voc, etc.) |
 | `--output`, `-o` | Output directory (default: ./export_output) |
-| `--option` | Format-specific option as key=value (repeatable) |
+| `--option` | Format-specific option as key=value (repeatable). `true` and `false` are read as booleans; every other value is passed as text |
 | `--list-formats` | List available formats and exit |
 | `--verbose`, `-v` | Enable verbose logging |
 

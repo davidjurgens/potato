@@ -54,6 +54,15 @@ class WebhookEmitter:
                 active=ep_dict.get("active", True),
                 timeout_seconds=ep_dict.get("timeout_seconds", 10),
             )
+            from potato.webhooks.sender import MAX_TIMEOUT
+            try:
+                too_long = float(ep.timeout_seconds) > MAX_TIMEOUT
+            except (TypeError, ValueError):
+                too_long = False
+            if too_long:
+                logger.warning("Webhook endpoint '%s': timeout_seconds %s is more than %s; "
+                               "using %s (one thread delivers to every endpoint)",
+                               ep.name, ep.timeout_seconds, MAX_TIMEOUT, MAX_TIMEOUT)
             if ep.url:
                 self.endpoints.append(ep)
             else:
@@ -102,6 +111,7 @@ class WebhookEmitter:
                 url=ep.url,
                 secret=ep.secret,
                 payload_bytes=payload_bytes,
+                timeout=ep.timeout_seconds,
             )
 
             if success:

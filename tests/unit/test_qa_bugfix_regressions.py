@@ -408,3 +408,28 @@ class TestPromptOptimizerConstructs:
     def test_none_prompt_optimization_uses_defaults(self):
         opt = self._make(None)
         assert opt.opt_config.enabled is True  # OptimizationConfig default
+
+
+class TestNgramRangeFromEverySource:
+    """ngram_range was coerced to a tuple for vectorizer_params only. Set
+    under vectorizer.hyperparameters or vectorizer_kwargs, as the guide's
+    examples do, it reached TfidfVectorizer as a list, sklearn raised
+    InvalidParameterError, and the model never trained (the error was only
+    logged)."""
+
+    @pytest.mark.parametrize("block", [
+        {"vectorizer": {"name": "tfidf", "hyperparameters": {"ngram_range": [1, 2]}}},
+        {"vectorizer_kwargs": {"ngram_range": [1, 2]}},
+        {"vectorizer_params": {"ngram_range": [1, 2]}},
+    ])
+    def test_the_vectorizer_accepts_a_yaml_list(self, block):
+        from potato.active_learning_manager import (
+            ActiveLearningManager, parse_active_learning_config)
+        cfg = {"active_learning": {"enabled": True, **block},
+               "annotation_schemes": [{"name": "s", "annotation_type": "radio"}]}
+        al = parse_active_learning_config(cfg)
+        assert al.vectorizer_kwargs["ngram_range"] == (1, 2)
+        vectorizer = ActiveLearningManager._create_vectorizer(
+            type("M", (), {"config": al, "logger": None})())
+        vectorizer.fit(["one two three", "two three four"])
+        assert any(" " in term for term in vectorizer.get_feature_names_out())

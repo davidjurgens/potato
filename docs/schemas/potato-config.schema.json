@@ -272,6 +272,11 @@
         },
         "output_subdir": {},
         "require_confidence": {},
+        "require_fully_annotated": {
+          "default": false,
+          "description": "Queue an item for adjudication only once it has as many annotators as the per-item cap asks for. Off by default: an item enters the queue as soon as min_annotations is met",
+          "type": "boolean"
+        },
         "require_notes_on_override": {},
         "show_agreement_scores": {},
         "show_all_items": {},
@@ -505,7 +510,134 @@
           "description": "Item field holding the image, when the item also carries text. Without it a vision endpoint only ever sees `item_properties.text_key`",
           "type": "string"
         },
-        "option_highlighting": {}
+        "option_highlighting": {},
+        "visual_ai_config": {
+          "additionalProperties": true,
+          "description": "Settings for the visual endpoint, with the same keys as ai_config (model, base_url, api_key, confidence_threshold, ...). Left out, the visual endpoint uses ai_config",
+          "properties": {
+            "api_base": {
+              "description": "Older spelling of base_url, accepted by the openai_vision endpoint (for the visual endpoint)",
+              "type": "string"
+            },
+            "api_key": {
+              "description": "Key for a commercial endpoint. Not needed when base_url points at a self-hosted server; openai and openai_vision also read OPENAI_API_KEY from the environment (for the visual endpoint)",
+              "type": "string"
+            },
+            "base_url": {
+              "description": "An OpenAI-compatible server to use instead of the vendor's: vLLM, SGLang, LM Studio, llama.cpp, LiteLLM. Setting it also makes api_key optional, because self-hosted servers do not have one (for the visual endpoint)",
+              "examples": [
+                "http://localhost:8000/v1"
+              ],
+              "type": "string"
+            },
+            "classes": {
+              "description": "Detection classes to keep, by name. Anything else the detector finds is dropped (yolo) (for the visual endpoint)",
+              "type": "array"
+            },
+            "confidence_threshold": {
+              "description": "Lowest detection score kept (for the visual endpoint)",
+              "type": "number"
+            },
+            "custom_classes": {
+              "description": "Open-vocabulary class names for a detector that accepts them, instead of its trained label set (for the visual endpoint)",
+              "type": "array"
+            },
+            "default_video_fps": {
+              "description": "Frame rate assumed when a video does not declare one (for the visual endpoint)",
+              "type": "number"
+            },
+            "detail": {
+              "default": "auto",
+              "description": "How much of the image the model is charged for: low, high or auto (openai_vision) (for the visual endpoint)",
+              "type": "string"
+            },
+            "device": {
+              "description": "Where a local model runs: cpu, cuda, mps (for the visual endpoint)",
+              "type": "string"
+            },
+            "enabled": {
+              "default": true,
+              "description": "Read by the visual endpoints as a per-endpoint off switch, leaving the rest of ai_support in place (for the visual endpoint)",
+              "type": "boolean"
+            },
+            "include": {
+              "additionalProperties": true,
+              "description": "Which schemes get assistants. Off by default: without it every assistant button is absent and the page renders an empty ai-help div (for the visual endpoint)",
+              "properties": {
+                "all": {
+                  "default": false,
+                  "description": "Show assistants on every scheme. This is the switch most authors want, and nothing warns when it is missing (for the visual endpoint)",
+                  "examples": [
+                    true
+                  ],
+                  "type": "boolean"
+                },
+                "special_include": {
+                  "description": "Per-page, per-scheme assistant list, keyed page number -> annotation id -> list of assistant names. Use instead of include.all to show assistants on some schemes only (for the visual endpoint)",
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "iou_threshold": {
+              "description": "Overlap above which two detections are treated as the same object (for the visual endpoint)",
+              "type": "number"
+            },
+            "json_mode": {
+              "default": true,
+              "description": "Ask the server to constrain output to JSON. Servers without constrained decoding reject it; the endpoint notices and retries without, so this rarely needs setting (openai_vision) (for the visual endpoint)",
+              "type": "boolean"
+            },
+            "max_frames": {
+              "description": "Most frames sampled from a video for one request (for the visual endpoint)",
+              "type": "integer"
+            },
+            "max_image_size": {
+              "description": "Longest edge, in pixels, an image is downscaled to before it is sent (for the visual endpoint)",
+              "type": "integer"
+            },
+            "max_tokens": {
+              "default": 800,
+              "description": "Cap on the reply. The multi-label formats (a rationale or a keyword set for every label) need several hundred; below that the reply is cut off and the assistant renders empty (for the visual endpoint)",
+              "examples": [
+                800
+              ],
+              "type": "integer"
+            },
+            "model": {
+              "description": "Model name as the backend spells it (for the visual endpoint)",
+              "examples": [
+                "gpt-4o"
+              ],
+              "type": "string"
+            },
+            "temperature": {
+              "default": 0.1,
+              "description": "Sampling temperature, 0 to 2 (for the visual endpoint)",
+              "type": "number"
+            },
+            "think": {
+              "default": false,
+              "description": "Let a reasoning model emit its thinking block. Off keeps the reply to the answer (vllm) (for the visual endpoint)",
+              "type": "boolean"
+            },
+            "timeout": {
+              "description": "Seconds to wait for the model. Left out, each endpoint applies its own: 30 for openai, anthropic, gemini, huggingface, vllm and openrouter, 60 for ollama and the openai/anthropic vision endpoints, 120 for ollama_vision. There is no single default to quote here (for the visual endpoint)",
+              "examples": [
+                120
+              ],
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "visual_endpoint_type": {
+          "description": "A second backend for image and video items, such as ollama_vision or yolo, used by the visual assistants (detection, pre-annotation, scene and keyframe help). Text items keep endpoint_type. Ignored when it names the same backend as endpoint_type",
+          "examples": [
+            "ollama_vision"
+          ],
+          "type": "string"
+        }
       },
       "type": "object"
     },
@@ -4943,7 +5075,7 @@
           "type": "string"
         },
         "qualification": {
-          "description": "How training performance becomes a per-category qualification: `source` (training, prestudy or both), `threshold` (0-1, default 0.7) and `min_questions` (default 1)",
+          "description": "How training performance becomes a per-category qualification: `threshold` (0-1, default 0.7) and `min_questions` (default 1). Scores come from the training phase only; `source` and `combine_method` are accepted for older configs, not used, and logged as such",
           "type": "object"
         }
       },

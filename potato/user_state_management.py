@@ -1303,7 +1303,11 @@ class UserStateManager:
         context = ExportContext(
             config=self.config,
             annotations=annotations,
-            items={},  # Items not needed for tabular exports
+            # The exporters read the items too: span text in csv/tsv/parquet,
+            # items.parquet, the image and document formats. An empty dict
+            # here left span text blank and items.parquet unwritten, unlike
+            # the same format exported from the CLI.
+            items=self._items_for_export(),
             schemas=schemas,
             output_dir=output_dir,
             phase_responses=phase_responses,
@@ -1325,6 +1329,27 @@ class UserStateManager:
                     self.logger.warning(f"Auto-export to {fmt} failed: {result.errors}")
             except Exception as e:
                 self.logger.error(f"Auto-export to {fmt} error: {e}")
+
+    def _items_for_export(self) -> dict:
+        """``{instance_id: item data}`` for an export, from the live item
+        store (so items loaded or ingested since start are included), or
+        from the data files when there is no store yet."""
+        try:
+            from potato.item_state_management import get_item_state_manager
+            ism = get_item_state_manager()
+            # Copies: the live dicts are the items being served, and an
+            # exporter that writes into one must not change them.
+            return {str(iid): dict(item.get_data()) for iid, item in ism.iter_items()}
+        except Exception:  # noqa: BLE001 - no item store: read the files
+            pass
+        try:
+            from potato.export.cli import load_items_from_data_files
+            config_dir = os.path.dirname(os.path.abspath(
+                self.config.get("__config_file__") or self.config.get("config_file") or "."))
+            return load_items_from_data_files(self.config, config_dir)
+        except Exception:  # noqa: BLE001
+            self.logger.debug("Auto-export: could not read the items", exc_info=True)
+            return {}
 
     def load_user_state(self, user_dir: str) -> UserState:
         '''Loads the user state for the given user ID'''

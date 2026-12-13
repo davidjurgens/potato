@@ -666,6 +666,14 @@ class ActiveLearningConfig:
         # Merge vectorizer_params into vectorizer_kwargs
         if self.vectorizer_params:
             self.vectorizer_kwargs.update(self.vectorizer_params)
+        # YAML reads `ngram_range: [1, 2]` as a list and sklearn's vectorizers
+        # accept only a tuple. Coerced here, after every source is merged:
+        # it used to be coerced for vectorizer_params alone, so the same
+        # setting under vectorizer.hyperparameters or vectorizer_kwargs raised
+        # InvalidParameterError and the model never trained.
+        if isinstance(self.vectorizer_kwargs.get("ngram_range"), list):
+            self.vectorizer_kwargs = dict(self.vectorizer_kwargs)
+            self.vectorizer_kwargs["ngram_range"] = tuple(self.vectorizer_kwargs["ngram_range"])
 
 
 @dataclass

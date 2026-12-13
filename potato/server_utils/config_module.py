@@ -50,6 +50,23 @@ _UI_LANG_KEYS = set(_UI_LANG_DEFAULTS)
 # Keys map to None (leaf), set (known sub-keys), or dict (nested schema).
 # Used by validate_unknown_keys() to warn about typos at all nesting levels.
 # ============================================================================
+#: Every key an endpoint reads under ai_support.ai_config (and the visual
+#: endpoint's visual_ai_config).
+_AI_CONFIG_KEYS = {
+    "model": None, "base_url": None, "api_base": None,
+    "api_key": None, "max_tokens": None, "temperature": None,
+    "timeout": None, "enabled": None,
+    "detail": None, "json_mode": None, "max_image_size": None,
+    "think": None,
+    "classes": None, "custom_classes": None,
+    "confidence_threshold": None, "iou_threshold": None,
+    "device": None, "max_frames": None, "default_video_fps": None,
+    # `include.all` is the switch most authors want and the one whose
+    # absence is silent, so a typo in it must not pass either.
+    "include": {"all", "special_include"},
+}
+
+
 KNOWN_CONFIG_KEYS = {
     # === Core / required ===
     "item_properties": {
@@ -167,19 +184,13 @@ KNOWN_CONFIG_KEYS = {
         # json_mode / max_image_size, vllm's think, yolo and sam's detection
         # settings). An `ai_config_file` merges its keys in here flat, so the
         # same list covers that file's contents.
-        "ai_config": {
-            "model": None, "base_url": None, "api_base": None,
-            "api_key": None, "max_tokens": None, "temperature": None,
-            "timeout": None, "enabled": None,
-            "detail": None, "json_mode": None, "max_image_size": None,
-            "think": None,
-            "classes": None, "custom_classes": None,
-            "confidence_threshold": None, "iou_threshold": None,
-            "device": None, "max_frames": None, "default_video_fps": None,
-            # `include.all` is the switch most authors want and the one whose
-            # absence is silent, so a typo in it must not pass either.
-            "include": {"all", "special_include"},
-        },
+        "ai_config": _AI_CONFIG_KEYS,
+        # A second endpoint for image and video items (ai_cache.py), with its
+        # own settings; without visual_ai_config it reuses ai_config. Both
+        # were read but not declared, so the documented setup failed
+        # `validate --strict`.
+        "visual_endpoint_type": None,
+        "visual_ai_config": _AI_CONFIG_KEYS,
     },
     "chat_support": {
         "enabled", "endpoint_type", "ai_config", "ui",
@@ -262,6 +273,9 @@ KNOWN_CONFIG_KEYS = {
         "output_subdir", "require_confidence",
         "show_all_items", "show_timing_data",
         "include_machine_annotators", "min_human_annotations",
+        # Read by the adjudication queue (adjudication.py) but undeclared, so
+        # a real setting warned "unrecognized" and failed `validate --strict`.
+        "require_fully_annotated",
     },
     "annotator_dashboard": {
         "enabled", "show_project_progress", "show_personal_progress",

@@ -37,7 +37,7 @@ webhooks:
 | `secret` | string | `""` | HMAC-SHA256 secret for signing (recommended) |
 | `events` | list | `[]` | Event types to subscribe to (`"*"` for all) |
 | `active` | bool | `true` | Set `false` to disable without removing |
-| `timeout_seconds` | int | `10` | HTTP request timeout |
+| `timeout_seconds` | int | `10` | Seconds to wait for the endpoint, at most 120. One thread delivers to every endpoint, so a longer wait would hold up the others |
 
 ## Event Types
 

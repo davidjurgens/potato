@@ -528,6 +528,21 @@ def load_phase_responses_from_output_dir(
     return responses
 
 
+def option_value(text: str):
+    """A ``--option key=value`` value: ``true`` and ``false`` (any case)
+    become booleans, everything else stays the string the exporter reads.
+    Every value used to arrive as a string, and a non-empty string is
+    true, so ``panoptic=false`` switched the option on. Numbers are left
+    alone: ``annotator=1001`` names a user, and the exporters that want a
+    number convert it themselves."""
+    lowered = text.strip().lower()
+    if lowered == "true":
+        return True
+    if lowered == "false":
+        return False
+    return text
+
+
 def load_items_from_data_files(config: dict, config_dir: str) -> dict:
     """
     Load item data from the data files specified in config.
@@ -770,7 +785,7 @@ def main():
     for opt in args.option:
         if "=" in opt:
             k, v = opt.split("=", 1)
-            options[k.strip()] = v.strip()
+            options[k.strip()] = option_value(v.strip())
 
     # Build context
     print(f"Loading config from: {args.config}")

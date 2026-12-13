@@ -167,3 +167,92 @@ class TestRetrySchedule:
 
     def test_max_retries_matches_schedule(self):
         assert MAX_RETRIES == len(RETRY_SCHEDULE) - 1
+
+
+class TestEndpointTimeout:
+    """`timeout_seconds` on an endpoint was parsed and shown by the admin
+    API, but every delivery waited 10 seconds: urlopen was called with a
+    fixed timeout. It now follows the endpoint, through retries too."""
+
+    @staticmethod
+    def _ok():
+        resp = MagicMock()
+        resp.getcode.return_value = 200
+        return resp
+
+    @patch("potato.webhooks.sender.urlopen")
+    def test_the_endpoints_timeout_is_used(self, mock_urlopen):
+        mock_urlopen.return_value = self._ok()
+        q = WebhookDeliveryQueue()
+        q.enqueue("http://example.invalid/h", "", b"{}", timeout=3)
+        q._deliver(q._queue.get_nowait())
+        assert mock_urlopen.call_args.kwargs["timeout"] == 3
+
+    @patch("potato.webhooks.sender.urlopen")
+    @pytest.mark.parametrize("given", [None, 0, -5, "soon"])
+    def test_no_or_bad_timeout_falls_back_to_the_default(self, mock_urlopen, given):
+        from potato.webhooks.sender import DEFAULT_TIMEOUT
+        mock_urlopen.return_value = self._ok()
+        q = WebhookDeliveryQueue()
+        q.enqueue("http://example.invalid/h", "", b"{}", timeout=given)
+        q._deliver(q._queue.get_nowait())
+        assert mock_urlopen.call_args.kwargs["timeout"] == DEFAULT_TIMEOUT
+
+    @patch("potato.webhooks.sender.urlopen")
+    def test_a_retry_keeps_the_timeout(self, mock_urlopen, tmp_output_dir):
+        mock_urlopen.side_effect = OSError("down")
+        q = WebhookDeliveryQueue(output_dir=tmp_output_dir)
+        q.enqueue("http://example.invalid/h", "", b"{}", timeout=4)
+        q._deliver(q._queue.get_nowait())
+        conn = sqlite3.connect(q._db_path)
+        conn.execute("UPDATE webhook_retries SET next_retry_at = 0")
+        conn.commit()
+        conn.close()
+        mock_urlopen.reset_mock()
+        mock_urlopen.side_effect = None
+        mock_urlopen.return_value = self._ok()
+        q._process_retries()
+        assert mock_urlopen.call_args.kwargs["timeout"] == 4
+
+    def test_a_retry_store_from_before_gains_the_column(self, tmp_output_dir):
+        os.makedirs(tmp_output_dir, exist_ok=True)
+        path = os.path.join(tmp_output_dir, "webhook_retries.db")
+        conn = sqlite3.connect(path)
+        conn.execute("""CREATE TABLE webhook_retries (id TEXT PRIMARY KEY, url TEXT NOT NULL,
+                        secret TEXT DEFAULT '', payload TEXT NOT NULL, attempt INTEGER DEFAULT 0,
+                        next_retry_at REAL NOT NULL, created_at REAL NOT NULL,
+                        last_error TEXT DEFAULT '')""")
+        conn.execute("INSERT INTO webhook_retries VALUES ('old', 'http://x', '', '{}', 1, 0, 0, '')")
+        conn.commit()
+        conn.close()
+        q = WebhookDeliveryQueue(output_dir=tmp_output_dir)
+        assert q._db_path == path, q._db_path
+        with patch("potato.webhooks.sender.urlopen") as mock_urlopen:
+            mock_urlopen.return_value = self._ok()
+            q._process_retries()
+        from potato.webhooks.sender import DEFAULT_TIMEOUT
+        assert mock_urlopen.call_args.kwargs["timeout"] == DEFAULT_TIMEOUT
+
+
+def test_the_emitter_passes_each_endpoints_timeout():
+    from potato.webhooks.emitter import WebhookEmitter
+    emitter = WebhookEmitter({"enabled": True, "endpoints": [
+        {"url": "http://example.invalid/a", "events": ["*"], "timeout_seconds": 2}]})
+    emitter._delivery_queue.stop()
+    seen = []
+    emitter._delivery_queue = MagicMock()
+    emitter._delivery_queue.enqueue.side_effect = lambda **kw: seen.append(kw) or True
+    emitter.emit("annotation.created", {"x": 1})
+    assert seen and seen[0]["timeout"] == 2
+
+
+@patch("potato.webhooks.sender.urlopen")
+def test_a_long_timeout_is_capped(mock_urlopen):
+    from potato.webhooks.sender import MAX_TIMEOUT
+    resp = MagicMock()
+    resp.getcode.return_value = 200
+    mock_urlopen.return_value = resp
+    q = WebhookDeliveryQueue()
+    q.enqueue("http://example.invalid/h", "", b"{}", timeout=3600)
+    q._deliver(q._queue.get_nowait())
+    assert mock_urlopen.call_args.kwargs["timeout"] == MAX_TIMEOUT

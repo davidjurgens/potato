@@ -24,6 +24,26 @@ logger = logging.getLogger(__name__)
 RETRY_SCHEDULE = [0, 5, 30, 120, 600, 3600]
 MAX_RETRIES = len(RETRY_SCHEDULE) - 1
 
+# Seconds to wait for an endpoint, when its config names no timeout_seconds.
+DEFAULT_TIMEOUT = 10
+# Longest timeout_seconds honoured. One thread delivers to every endpoint, so
+# a slow endpoint with an hour-long timeout would hold up all the others.
+MAX_TIMEOUT = 120
+
+def _timeout_of(delivery) -> float:
+    """The delivery's timeout in seconds: the endpoint's timeout_seconds,
+    else DEFAULT_TIMEOUT, and at most MAX_TIMEOUT. A value that is not a
+    positive number falls back too, so a typo cannot make every delivery
+    hang or fail at once."""
+    try:
+        value = float(delivery.get("timeout"))
+    except (TypeError, ValueError):
+        return DEFAULT_TIMEOUT
+    if value <= 0:
+        return DEFAULT_TIMEOUT
+    return min(value, MAX_TIMEOUT)
+
+
 # Queue size limit — if full, events are dropped (never block annotations)
 MAX_QUEUE_SIZE = 10000
 
@@ -71,6 +91,11 @@ class WebhookDeliveryQueue:
                         last_error TEXT DEFAULT ''
                     )
                 """)
+                # Added later: a store from before keeps its rows, which
+                # retry with the default timeout.
+                columns = {r[1] for r in conn.execute("PRAGMA table_info(webhook_retries)")}
+                if "timeout" not in columns:
+                    conn.execute("ALTER TABLE webhook_retries ADD COLUMN timeout REAL")
                 conn.commit()
             finally:
                 conn.close()
@@ -100,7 +125,7 @@ class WebhookDeliveryQueue:
             self._thread.join(timeout=5)
         logger.debug("Webhook delivery thread stopped")
 
-    def enqueue(self, url, secret, payload_bytes, webhook_id=None):
+    def enqueue(self, url, secret, payload_bytes, webhook_id=None, timeout=None):
         """Add a delivery to the queue (non-blocking).
 
         Args:
@@ -108,6 +133,8 @@ class WebhookDeliveryQueue:
             secret: HMAC secret for signing.
             payload_bytes: JSON payload as bytes.
             webhook_id: Optional delivery ID.
+            timeout: Seconds to wait for the endpoint (the endpoint's
+                timeout_seconds); DEFAULT_TIMEOUT when None.
 
         Returns:
             True if enqueued, False if queue was full (event dropped).
@@ -118,6 +145,7 @@ class WebhookDeliveryQueue:
             "secret": secret,
             "payload_bytes": payload_bytes,
             "attempt": 0,
+            "timeout": timeout,
         }
         try:
             self._queue.put_nowait(delivery)
@@ -164,7 +192,7 @@ class WebhookDeliveryQueue:
                 headers=headers,
                 method="POST",
             )
-            resp = urlopen(req, timeout=10)
+            resp = urlopen(req, timeout=_timeout_of(delivery))
             status = resp.getcode()
             resp.close()
 
@@ -219,8 +247,8 @@ class WebhookDeliveryQueue:
                 conn.execute(
                     """INSERT OR REPLACE INTO webhook_retries
                        (id, url, secret, payload, attempt, next_retry_at,
-                        created_at, last_error)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                        created_at, last_error, timeout)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (
                         delivery["id"],
                         delivery["url"],
@@ -230,6 +258,7 @@ class WebhookDeliveryQueue:
                         next_retry_at,
                         time.time(),
                         error_msg,
+                        delivery.get("timeout"),
                     ),
                 )
                 conn.commit()
@@ -261,7 +290,7 @@ class WebhookDeliveryQueue:
             try:
                 conn = sqlite3.connect(self._db_path)
                 cursor = conn.execute(
-                    """SELECT id, url, secret, payload, attempt
+                    """SELECT id, url, secret, payload, attempt, timeout
                        FROM webhook_retries
                        WHERE next_retry_at <= ?
                        LIMIT 10""",
@@ -285,6 +314,7 @@ class WebhookDeliveryQueue:
                 "secret": row[2],
                 "payload_bytes": row[3].encode("utf-8"),
                 "attempt": row[4],
+                "timeout": row[5],
             }
             self._deliver(delivery)
 

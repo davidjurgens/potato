@@ -31,6 +31,7 @@ Usage:
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, Optional, Tuple
 
@@ -829,6 +830,13 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="integer", default=0, category=QC,
         see_also=("machine_annotators", "adjudication"),
     ),
+    "adjudication.require_fully_annotated": _D(
+        "Queue an item for adjudication only once it has as many annotators "
+        "as the per-item cap asks for. Off by default: an item enters the "
+        "queue as soon as min_annotations is met",
+        type="boolean", default=False, category=QC,
+        see_also=("adjudication.min_annotations", "max_annotations_per_item"),
+    ),
     "require_fully_annotated": _D(
         "Refuse to advance until every scheme on the page that takes an answer "
         "has one. pure_display and video schemes store nothing and are skipped",
@@ -991,6 +999,20 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "ai_support.ai_config.default_video_fps": _D(
         "Frame rate assumed when a video does not declare one",
         type="number", category=AI,
+    ),
+    "ai_support.visual_endpoint_type": _D(
+        "A second backend for image and video items, such as ollama_vision "
+        "or yolo, used by the visual assistants (detection, pre-annotation, "
+        "scene and keyframe help). Text items keep endpoint_type. Ignored "
+        "when it names the same backend as endpoint_type",
+        type="string", category=AI, example="ollama_vision",
+        see_also=("ai_support.visual_ai_config",),
+    ),
+    "ai_support.visual_ai_config": _D(
+        "Settings for the visual endpoint, with the same keys as ai_config "
+        "(model, base_url, api_key, confidence_threshold, ...). Left out, "
+        "the visual endpoint uses ai_config",
+        type="object", category=AI, see_also=("ai_support.ai_config",),
     ),
     "ai_support.cache_config": _D(
         "Disk cache and prefetch for model replies, so an annotator does not "
@@ -3319,8 +3341,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     ),
     "category_assignment.qualification": _D(
         "How training performance becomes a per-category qualification: "
-        "`source` (training, prestudy or both), `threshold` (0-1, default 0.7) "
-        "and `min_questions` (default 1)",
+        "`threshold` (0-1, default 0.7) and `min_questions` (default 1). "
+        "Scores come from the training phase only; `source` and "
+        "`combine_method` are accepted for older configs, not used, and "
+        "logged as such",
         type="object", category=FEATURES, see_also=("training",),
     ),
     "category_assignment.fallback": _D(
@@ -5695,6 +5719,15 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="string", category=SERVER, see_also=("task_dir",),
     ),
 }
+
+# visual_ai_config takes the same keys as ai_config (one key set in
+# config_module), so its entries are ai_config's, for the visual endpoint.
+for _path, _doc in list(CONFIG_KEY_DOCS.items()):
+    if _path.startswith("ai_support.ai_config."):
+        _visual = "ai_support.visual_ai_config." + _path[len("ai_support.ai_config."):]
+        CONFIG_KEY_DOCS.setdefault(_visual, dataclasses.replace(
+            _doc, summary=_doc.summary + " (for the visual endpoint)"))
+del _path, _doc
 
 
 def get_key_doc(path: str) -> Optional[ConfigKeyDoc]:
