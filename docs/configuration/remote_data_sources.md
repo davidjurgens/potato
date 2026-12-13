@@ -20,7 +20,7 @@ The data sources system extends Potato's data loading capabilities with:
 Add `data_sources` to your config.yaml to use extended data loading:
 
 ```yaml
-# New: data_sources (alternative to data_files)
+# data_sources: with or instead of data_files
 data_sources:
   - type: file
     path: "data/annotations.jsonl"
@@ -555,7 +555,7 @@ The `data_files` configuration continues to work:
 data_files:
   - "data/existing.jsonl"
 
-# Can combine with data_sources
+# Can combine with data_sources: data_files load first, then the sources
 data_sources:
   - type: url
     url: "https://example.com/additional.jsonl"

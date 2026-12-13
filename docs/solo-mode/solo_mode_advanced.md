@@ -191,7 +191,7 @@ for the validated framework and the keys it reads.
 2. **Analyze**: Runs confusion analysis on current disagreement patterns.
 3. **Suggest**: For each significant confusion pattern, generates a guideline suggestion.
 4. **Apply**: If `auto_apply_suggestions` is true, suggestions are applied immediately. Otherwise the cycle stops in `awaiting_approval` status and its suggestions appear under "Prompt changes awaiting review" on the status page. Approve writes them into a new prompt version; Reject discards them and marks the cycle `rejected`. No new cycle runs while a set is waiting, and a cycle that changed no prompt does not count toward `patience`.
-5. **Re-annotate**: Affected instances are re-annotated with the updated prompt.
+5. **Re-annotate**: Once suggestions are applied (at once, or when approved), affected instances are re-annotated with the updated prompt. A cycle waiting for review re-annotates nothing.
 6. **Evaluate**: After re-annotation, the improvement in agreement rate is measured.
 
 ### Stop Conditions
@@ -251,8 +251,10 @@ GET  /solo/api/reannotation-report    # Before/after accuracy on re-annotated in
 Approve and reject take `{"index": N, "created_at": "..."}`: the entry's
 position in the pending list and its `created_at`. If the entry at that
 position has a different `created_at`, the list has changed since you read it
-and the call returns 409. Approving a legacy suggestion set written for an
-older prompt version also returns 409; reject it and run a new cycle. The
+and the call returns 409. Approving a suggestion set or a candidate prompt
+built from an older prompt version also returns 409; reject it and run a new
+cycle. (An entry queued before the prompt version was recorded has none to
+compare and is not refused.) The
 study's owner, signed in, can call them, and so can an admin: the `X-API-Key`
 header with no session, a role with `manage_study`, or a permission granted
 through MCP.
@@ -401,6 +403,7 @@ Proactively generates synthetic edge case examples to test and refine annotation
    - the new prompt is over the optimizer's length limit
    - you saved the prompt yourself while the revision ran
    - the check could label none of the edge cases, as with a broken labeling model
+   - no check of the current prompt has finished (`/edge-cases/revise` answers 400 and asks for one)
 4. **Aspect tracking**: The system tracks which guideline aspects have been tested, helping identify gaps in prompt coverage.
 
 ### Configuration

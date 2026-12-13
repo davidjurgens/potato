@@ -3278,19 +3278,24 @@ class SoloModeManager:
 
         From get_cases_for_prompt_revision(), with ``actual_label`` filled
         from the latest finished check of the current prompt, matched by case
-        id. When that check exists, only the cases the model got wrong are
-        returned; without one, every labeled case goes, with the model's
-        label unknown.
+        id. Only the cases the model got wrong are returned.
 
-        Raises ValueError when the latest check of the current prompt could
-        label none of the cases (no labeling model, every call failed): an
-        empty list there would read as "the prompt got everything right".
+        Raises ValueError when there is no finished check of the current
+        prompt (the prompt editor offers revision only after one; the API
+        used to send every case with the model's label unknown), and when
+        that check could label none of the cases (no labeling model, every
+        call failed): an empty list there would read as "the prompt got
+        everything right".
         """
         cases = self.edge_case_synthesizer.get_cases_for_prompt_revision()
         job = self._jobs.latest('edge_case_check')
         result = job.result if (job is not None and job.status == 'done') else None
         if not result or result.get('prompt_version') != self.current_prompt_version:
-            return [dict(c, actual_label='not checked') for c in cases]
+            raise ValueError(
+                f"Check the edge cases with the current prompt "
+                f"(v{self.current_prompt_version}) first: POST "
+                f"/solo/api/edge-cases/check, or the check button in the prompt "
+                f"editor. Revision uses the cases that check gets wrong.")
         if not result.get('n_compared'):
             raise ValueError(
                 f"The edge cases could not be checked: the labeling model gave "

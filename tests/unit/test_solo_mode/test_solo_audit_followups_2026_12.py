@@ -308,3 +308,12 @@ def test_an_entry_queued_before_the_version_was_recorded_is_not_a_conflict(state
     mgr._pending_refinements.append({"kind": "validated_candidate", "created_at": "t0"})
     mgr.update_prompt("Owner rewrote the prompt.", "manual_edit")
     assert mgr.approve_pending_refinement(0).get("conflict") is not True
+
+
+def test_revision_needs_a_check_of_the_current_prompt(state_dir):
+    """The API sent every labeled case marked "not checked" when no check of
+    the current prompt had finished; the editor's button was disabled then."""
+    mgr = _manager(state_dir)
+    mgr.create_prompt_version("Prompt.", "user")
+    with pytest.raises(ValueError, match="Check the edge cases"):
+        mgr.edge_cases_for_revision()

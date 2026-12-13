@@ -278,6 +278,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   than once.
 - `active_learning.consistency_samples` was read but reported as an
   unrecognized key.
+- With `data_sources` set, `data_files` was not read, although the docs
+  show the two together. The files load first, then the sources.
 
 ## [2.16.1] - Region Classifier Storage, Error Messages
 

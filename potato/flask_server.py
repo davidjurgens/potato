@@ -669,8 +669,12 @@ def load_instance_data(config: dict):
     text_key = config["item_properties"]["text_key"]
     id_key = config["item_properties"]["id_key"]
 
-    # Check if data_sources is configured (new extended data loading)
-    if config.get("data_sources"):
+    # data_sources and data_files work together, as the docs say: the files
+    # load first, then the sources. With data_sources set, data_files used
+    # to be ignored without a word.
+    has_sources = bool(config.get("data_sources"))
+    if has_sources and not (config.get("data_files")
+                            or _batch_assignment_data_file_entries(config)):
         _load_from_data_sources(config, ism, id_key, text_key)
         return
 
@@ -851,6 +855,9 @@ def load_instance_data(config: dict):
         get_user_state_manager().set_max_annotations_per_user(max_annotations_per_user)
 
         logger.debug("Loaded %d instances from %s" % (line_no, data_fname))
+
+    if has_sources:
+        _load_from_data_sources(config, ism, id_key, text_key)
 
     # If BWS config is present, generate tuples from pool items
     bws_config = config.get("bws_config")
