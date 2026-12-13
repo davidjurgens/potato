@@ -7,6 +7,7 @@ the singleton pattern for thread-safe access across the application.
 
 import logging
 import threading
+import time
 from typing import Any, Dict, Iterator, List, Optional, Type, TYPE_CHECKING
 
 from potato.data_sources.base import DataSource, SourceConfig, SourceType
@@ -23,6 +24,25 @@ logger = logging.getLogger(__name__)
 # Singleton instance with thread-safe initialization
 DATA_SOURCE_MANAGER: Optional["DataSourceManager"] = None
 _MANAGER_LOCK = threading.Lock()
+
+
+# Minimum gap between two auto-load checks started by annotation saves.
+# The check counts annotated items across the whole pool, so it is rate
+# limited rather than run on every save.
+AUTO_LOAD_MIN_INTERVAL_SECONDS = 5.0
+
+
+def count_annotated_items(item_state_manager: "ItemStateManager") -> int:
+    """Number of items with at least one registered annotator.
+
+    Reads ``ItemStateManager.instance_annotators``, the item side of every
+    annotation save. An annotator who clears every answer is unregistered and
+    leaves an empty set behind, so empty sets are not counted.
+    """
+    annotators = getattr(item_state_manager, "instance_annotators", None) or {}
+    # list() snapshots the values in one C-level call, so a save on another
+    # thread adding a key cannot break the iteration.
+    return sum(1 for who in list(annotators.values()) if who)
 
 
 # Registry of source type implementations
@@ -93,6 +113,18 @@ class DataSourceManager:
         self._item_state_manager = item_state_manager
         self._sources: Dict[str, DataSource] = {}
         self._lock = threading.RLock()
+
+        # Auto-load triggered by annotation saves. The guard is only ever
+        # taken non-blocking, so a save never waits on a running load.
+        self._auto_load_guard = threading.Lock()
+        self._auto_load_interval = AUTO_LOAD_MIN_INTERVAL_SECONDS
+        self._auto_load_last_started = float("-inf")
+        # A save inside the throttle window leaves one check owed, run when
+        # the window ends, so the save that crosses the threshold is not lost.
+        self._auto_load_timer: Optional[threading.Timer] = None
+        self._auto_load_timer_lock = threading.Lock()
+        self._auto_load_thread: Optional[threading.Thread] = None
+        self._closed = False
 
         # Initialize sub-managers
         self.credential_manager = CredentialManager.from_config(config)
@@ -442,9 +474,9 @@ class DataSourceManager:
 
         Note this method does NOT take ``self._lock``. It is called from the
         live poll thread, and ``DataSourceManager._lock`` is held by
-        ``list_sources()`` on the admin request path and by
-        ``check_auto_load()`` on the annotation path -- taking it here would
-        let a slow database stall annotation requests.
+        ``load_more()`` and the background auto-load thread
+        (``check_auto_load()``) for as long as their fetch runs. Taking it
+        here would make the poll thread wait out another source's fetch.
 
         Args:
             item: The raw item dictionary
@@ -536,28 +568,123 @@ class DataSourceManager:
 
             return source.refresh()
 
+    def auto_load_active(self) -> bool:
+        """True when partial loading and auto-loading are both switched on."""
+        reader = self.partial_reader
+        return (reader is not None and reader.config.enabled
+                and reader.config.auto_load_enabled)
+
+    def maybe_auto_load_async(self) -> bool:
+        """
+        Start a background auto-load check, if one is due.
+
+        Called after every annotation save (``finish_annotation_write``). It
+        returns at once and never takes ``self._lock``: the check itself, and
+        any fetch it triggers, run on a background thread. A check starts only
+        when partial loading with ``auto_load_enabled`` is configured, at
+        most once every ``AUTO_LOAD_MIN_INTERVAL_SECONDS``, and never while
+        an earlier check is still running.
+
+        Returns:
+            True if a background check was started
+        """
+        if self._closed or not self.auto_load_active():
+            return False
+
+        now = time.monotonic()
+        wait = self._auto_load_interval - (now - self._auto_load_last_started)
+        if wait > 0:
+            self._owe_auto_load_check(wait)
+            return False
+
+        if not self._auto_load_guard.acquire(blocking=False):
+            # A check or load is running; it may have counted before this
+            # save, so check again once the window has passed.
+            self._owe_auto_load_check(self._auto_load_interval)
+            return False
+
+        self._auto_load_last_started = now
+        try:
+            thread = threading.Thread(
+                target=self._run_auto_load,
+                name="potato-data-source-auto-load",
+                daemon=True,
+            )
+            self._auto_load_thread = thread
+            thread.start()
+        except Exception as e:  # noqa: BLE001 - must not break the save
+            self._auto_load_guard.release()
+            logger.error(f"Could not start the data source auto-load thread: {e}")
+            return False
+        return True
+
+    def _owe_auto_load_check(self, delay: float) -> None:
+        """Run one more check after ``delay`` seconds, unless one is already
+        owed. Never blocks the caller."""
+        with self._auto_load_timer_lock:
+            if self._closed or (self._auto_load_timer is not None
+                                and self._auto_load_timer.is_alive()):
+                return
+            timer = threading.Timer(max(0.0, delay) + 0.01, self._owed_check)
+            timer.daemon = True
+            self._auto_load_timer = timer
+            timer.start()
+
+    def _owed_check(self) -> None:
+        with self._auto_load_timer_lock:
+            self._auto_load_timer = None
+        try:
+            self.maybe_auto_load_async()
+        except Exception:  # noqa: BLE001 - a timer thread must not die loudly
+            logger.exception("Owed data source auto-load check failed")
+
+    def _run_auto_load(self) -> None:
+        """Body of the auto-load thread. Logs failures; never raises."""
+        try:
+            if self._closed:
+                return
+            ism = self._item_state_manager
+            total_loaded = ism.item_count()
+            annotated = count_annotated_items(ism)
+            self.check_auto_load(annotated, total_loaded)
+        except Exception:
+            logger.exception("Data source auto-load check failed")
+        finally:
+            self._auto_load_guard.release()
+
     def check_auto_load(
         self,
         annotated_count: int,
         total_loaded: int
     ) -> Dict[str, int]:
         """
-        Check if any sources should auto-load more data.
+        Load the next batch from every source that has reached the threshold.
+
+        A source loads ``batch_size`` more rows when ``annotated_count /
+        total_loaded`` is at least ``partial_loading.auto_load_threshold`` and
+        the source has rows left. Live sources are skipped: their poll worker
+        already reads new rows.
+
+        This holds ``self._lock`` while it fetches, so it must not run on a
+        request thread. Annotation saves reach it through
+        ``maybe_auto_load_async()``, which runs it on a background thread.
 
         Args:
-            annotated_count: Total number of annotated items
-            total_loaded: Total number of loaded items
+            annotated_count: Number of items with at least one annotation
+            total_loaded: Number of items in the pool
 
         Returns:
             Dictionary mapping source_id to items loaded (for sources that triggered)
         """
-        if not self.partial_reader or not self.partial_reader.config.auto_load_enabled:
+        if not self.auto_load_active():
             return {}
 
         results = {}
 
         with self._lock:
             for source_id, source in self._sources.items():
+                if self._live_ingestion.get_worker(source_id) is not None:
+                    continue
                 if self.partial_reader.should_load_more(
                     source_id, annotated_count, total_loaded
                 ):
@@ -566,7 +693,8 @@ class DataSourceManager:
                         if loaded > 0:
                             results[source_id] = loaded
                             logger.info(
-                                f"Auto-loaded {loaded} items from {source_id}"
+                                f"Auto-loaded {loaded} items from {source_id} "
+                                f"({annotated_count} of {total_loaded} items annotated)"
                             )
                     except Exception as e:
                         logger.error(f"Auto-load failed for {source_id}: {e}")
@@ -670,6 +798,14 @@ class DataSourceManager:
         # holding a lock they could want is a deadlock. Stopping first also
         # means no worker is mid-query when its engine is disposed below.
         self._live_ingestion.stop_all()
+
+        # No new auto-load starts after this; one already fetching finishes
+        # under the lock below before the sources are closed.
+        self._closed = True
+        with self._auto_load_timer_lock:
+            if self._auto_load_timer is not None:
+                self._auto_load_timer.cancel()
+                self._auto_load_timer = None
 
         with self._lock:
             for source in self._sources.values():

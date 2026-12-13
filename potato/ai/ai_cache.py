@@ -222,6 +222,68 @@ def _is_image_url(text: str) -> bool:
         return True
     return False
 
+def _sampled_frame_times(endpoint, video_metadata, count: int) -> list:
+    """Seconds into the video of each frame `extract_video_frames` returned.
+
+    A tracking answer names frames by their position in the list the model
+    was sent (`frame_index`), and the browser needs a time to put a keyframe
+    on. The list is sampled, not consecutive: BaseVisualAIEndpoint reads
+    every `int(video_fps / default_video_fps)`-th frame from frame 0 (every
+    frame when the sampling rate is at or above the video's), so index k is
+    video frame k * interval. Returns [] when the video's rate is unknown,
+    which leaves the positions without a time rather than at a wrong one.
+    """
+    try:
+        video_fps = float((video_metadata or {}).get("fps") or 0)
+        sample_fps = float(getattr(endpoint, "default_video_fps", 1) or 1)
+    except (TypeError, ValueError):
+        return []
+    if video_fps <= 0 or count <= 0:
+        return []
+    interval = max(1, int(video_fps / sample_fps)) if sample_fps < video_fps else 1
+    return [round(k * interval / video_fps, 4) for k in range(count)]
+
+
+def _add_track_position_times(result, frame_times: list) -> None:
+    """Stamp each tracking position with `time` (seconds), in place.
+
+    A position whose `frame_index` is not one of the frames sent has no time
+    and is dropped, as is a track left with no positions: there is no moment
+    in the video to put it on.
+    """
+    if not isinstance(result, dict) or not isinstance(result.get("tracks"), list):
+        return
+    kept = []
+    for track in result["tracks"]:
+        if not isinstance(track, dict):
+            continue
+        positions = []
+        for position in track.get("positions") or []:
+            if not isinstance(position, dict):
+                continue
+            index = position.get("frame_index")
+            if isinstance(index, bool) or not isinstance(index, int):
+                continue
+            if 0 <= index < len(frame_times):
+                position["time"] = frame_times[index]
+                positions.append(position)
+        if positions:
+            track["positions"] = positions
+            kept.append(track)
+    result["tracks"] = kept
+
+
+def _local_video_path(reference: str) -> Optional[str]:
+    """The file a video reference names under media_directory, or None
+    (a remote URL, or nothing local by that name)."""
+    try:
+        from potato.media.paths import resolve_media_url
+        return resolve_media_url(config, reference, context="ai video")
+    except Exception as e:  # noqa: BLE001 - fall back to the reference as given
+        logger.debug("Could not resolve %r as local media: %s", reference, e)
+        return None
+
+
 def _image_data_from_local_media(reference: str) -> Optional[ImageData]:
     """Read an image the project ships itself, or None if it does not.
 
@@ -545,16 +607,43 @@ class AiCacheManager:
             If valid, error_message is empty string.
         """
         try:
-            text = _get_instance_text(instance_id)
-            is_image = _is_image_url(text)
+            annotation_type = _get_scheme_field(
+                annotation_id, "annotation_type", default="")
+            is_video = annotation_type == Annotation_Type.VIDEO_ANNOTATION.value
+            is_image_scheme = annotation_type == Annotation_Type.IMAGE_ANNOTATION.value
 
-            # Determine which endpoint to use
-            if is_image and self.visual_endpoint:
-                endpoint = self.visual_endpoint
-            elif is_image and self.endpoint_supports_vision:
-                endpoint = self.ai_endpoint
+            if is_image_scheme:
+                # generate_image_annotation reads the item's image field
+                # (_extract_image_url) and asks the visual endpoint, whatever
+                # the item's text is. Deciding from the text sent an image
+                # item whose text is a caption to the TEXT endpoint's rules.
+                is_image = True
+                endpoint = self._configured_visual_endpoint()
+                if endpoint is None:
+                    return True, ""
+            elif is_video:
+                # A video item's text is a video URL, which is neither an
+                # image nor text to `_is_image_url`, so the branch below
+                # checked the TEXT endpoint while generate_video_annotation
+                # sent the request to the visual one. Check the endpoint the
+                # generator will use, with visual input.
+                is_image = False
+                endpoint = self._configured_visual_endpoint()
+                if endpoint is None:
+                    # Nothing configured reads images. The generator looks
+                    # for one it can build and reports if there is none.
+                    return True, ""
             else:
-                endpoint = self.ai_endpoint
+                text = _get_instance_text(instance_id)
+                is_image = _is_image_url(text)
+
+                # Determine which endpoint to use
+                if is_image and self.visual_endpoint:
+                    endpoint = self.visual_endpoint
+                elif is_image and self.endpoint_supports_vision:
+                    endpoint = self.ai_endpoint
+                else:
+                    endpoint = self.ai_endpoint
 
             # Get capabilities from endpoint
             capabilities = getattr(endpoint, 'CAPABILITIES', None)
@@ -565,8 +654,9 @@ class AiCacheManager:
                 return True, ""
 
             # Check if the assistant type is supported
-            if not capabilities.supports_assistant(ai_assistant, is_image):
-                input_type = "image" if is_image else "text"
+            if not capabilities.supports_assistant(ai_assistant, is_image,
+                                                   has_video_input=is_video):
+                input_type = "video" if is_video else ("image" if is_image else "text")
                 return False, (
                     f"Model {type(endpoint).__name__} does not support '{ai_assistant}' "
                     f"for {input_type} content"
@@ -1174,6 +1264,10 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
 
         if not video_url:
             return {"error": "No video URL found in instance data"}
+        # A project that ships its videos puts a bare filename (or a /media/
+        # path) in the item and sets media_directory; the display resolves
+        # it, and the frame reader got the bare name and could not open it.
+        video_url = _local_video_path(video_url) or video_url
 
         # Determine which endpoint to use
         endpoint = self._get_visual_endpoint()
@@ -1211,6 +1305,9 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
 
         # Query the visual endpoint
         result = endpoint.get_visual_ai(data, output_format)
+        if ai_assistant == "tracking_suggestion":
+            _add_track_position_times(
+                result, _sampled_frame_times(endpoint, video_metadata, len(frames)))
         # Name the model on the way out. An accepted detection is stored beside
         # hand-drawn shapes and is indistinguishable from one; recording that it
         # came from a model is only half the fact, because which model it came
@@ -1220,15 +1317,26 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
             result["model"] = getattr(endpoint, "model", "") or ""
         return result
 
+    def _configured_visual_endpoint(self):
+        """The configured endpoint visual tasks go to, or None.
+
+        `ai_support.visual_endpoint_type` first, then the main endpoint if it
+        takes images. Builds nothing, so the compatibility gate can call it
+        on every request.
+        """
+        visual = getattr(self, "visual_endpoint", None)
+        if visual:
+            return visual
+        main = getattr(self, "ai_endpoint", None)
+        if hasattr(main, 'query_with_image'):
+            return main
+        return None
+
     def _get_visual_endpoint(self):
         """Get the appropriate endpoint for visual tasks."""
-        # Use dedicated visual endpoint if configured
-        if self.visual_endpoint:
-            return self.visual_endpoint
-
-        # Check if main endpoint supports vision
-        if hasattr(self.ai_endpoint, 'query_with_image'):
-            return self.ai_endpoint
+        configured = self._configured_visual_endpoint()
+        if configured is not None:
+            return configured
 
         # Try to find a visual endpoint from registered types
         visual_types = ['yolo', 'ollama_vision', 'openai_vision', 'anthropic_vision']

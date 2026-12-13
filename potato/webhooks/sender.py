@@ -39,7 +39,7 @@ def _timeout_of(delivery) -> float:
         value = float(delivery.get("timeout"))
     except (TypeError, ValueError):
         return DEFAULT_TIMEOUT
-    if value <= 0:
+    if not value > 0:  # also NaN, which compares false either way
         return DEFAULT_TIMEOUT
     return min(value, MAX_TIMEOUT)
 

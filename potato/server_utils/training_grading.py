@@ -14,7 +14,7 @@ wrong regardless of what the user picked.
 """
 
 import logging
-from typing import Any, Collection, Dict, Optional
+from typing import Any, Collection, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +48,117 @@ def _has_content(value: Any, annotation_type: str = "") -> bool:
             value = sorted(value, key=str)
         value = _json.dumps(value, default=str)
     return value_has_answer(value, annotation_type or "", "_data")
+
+
+#: Scheme types whose answer is a set of text spans, graded by overlap.
+SPAN_TYPES = ("span",)
+#: Scheme types that store links or events between spans. Their marks live in
+#: stores training does not read, so only {"nothing_here": true} is gradable.
+UNGRADED_MARK_TYPES = ("span_link", "coreference", "event_annotation")
+
+
+def span_gold(answer: Any, scheme: Dict[str, Any], text: str):
+    """A span scheme's gold answer as ``[{label, start, end, field}]``, or a
+    problem string.
+
+    Each gold span names a ``label`` and either ``start``/``end`` (character
+    offsets into the question's text, end exclusive) or ``text`` (the words
+    it covers; the first occurrence is used, or the ``occurrence``-th,
+    counting from 1). ``field`` names the item field when the scheme marks
+    one other than the main text. An empty list means "no spans"."""
+    if not isinstance(answer, list):
+        return None, ("a span question's answer is a list of spans "
+                      "([{label, start, end}] or [{label, text}]), or {nothing_here: true}")
+    labels = set()
+    for entry in scheme.get("labels") or []:
+        name = entry.get("name") if isinstance(entry, dict) else entry
+        if name is not None:
+            labels.add(str(name))
+    out = []
+    for n, span in enumerate(answer, 1):
+        if not isinstance(span, dict) or "label" not in span:
+            return None, f"span {n} needs a label"
+        label = str(span["label"])
+        if labels and label not in labels:
+            return None, f"span {n}: {label!r} is not a label of this scheme"
+        field = str(span.get("field") or "")
+        if "start" in span or "end" in span:
+            try:
+                start, end = int(span["start"]), int(span["end"])
+            except (KeyError, TypeError, ValueError):
+                return None, f"span {n} needs whole-number start and end"
+            if not 0 <= start < end or (not field and end > len(text)):
+                return None, (f"span {n}: start {start} and end {end} do not fit a "
+                              f"text of {len(text)} characters")
+            words = span.get("text")
+            if isinstance(words, str) and words and not field and text[start:end] != words:
+                return None, (f"span {n}: start {start} and end {end} cover "
+                              f"{text[start:end]!r}, not {words!r}")
+        elif isinstance(span.get("text"), str) and span["text"]:
+            if field:
+                return None, f"span {n}: give start and end for a span on field {field!r}"
+            words, nth = span["text"], span.get("occurrence", 1)
+            if not isinstance(nth, int) or nth < 1:
+                return None, f"span {n}: occurrence counts from 1"
+            start = -1
+            for _ in range(nth):
+                start = text.find(words, start + 1)
+                if start < 0:
+                    return None, f"span {n}: {words!r} does not occur {nth} time(s) in the text"
+            end = start + len(words)
+        else:
+            return None, f"span {n} needs start and end, or the text it covers"
+        out.append({"label": label, "start": start, "end": end, "field": field})
+    return out, None
+
+
+def span_answer_is_correct(user_value: Any, correct_value: Any, tolerance: float) -> bool:
+    """Every gold span matched one-to-one by a trainee span with the same
+    label and field and character overlap (intersection over union) of at
+    least ``tolerance``, with no extra spans. The same rule as drawn shapes:
+    a missed span, an extra span or a wrong label is wrong."""
+    def spans(value):
+        out = []
+        for s in value or []:
+            if isinstance(s, dict):
+                try:
+                    out.append((str(s.get("label")), str(s.get("field") or ""),
+                                int(s["start"]), int(s["end"])))
+                except (KeyError, TypeError, ValueError):
+                    continue
+        return out
+
+    gold, user = spans(correct_value), spans(user_value)
+    if len(gold) != len(user):
+        return False
+    # Which trainee spans could stand for each gold span.
+    fits: List[List[int]] = []
+    for gl, gf, gs, ge in gold:
+        row = []
+        for j, (ul, uf, us, ue) in enumerate(user):
+            if gl != ul or gf != uf:
+                continue
+            inter = max(0, min(ge, ue) - max(gs, us))
+            union = max(ge, ue) - min(gs, us)
+            if union and inter / union >= tolerance:
+                row.append(j)
+        fits.append(row)
+    # A one-to-one assignment covering every gold span (augmenting paths).
+    # Pairing greedily by best overlap could take the span another gold
+    # span needed and fail an answer that has a valid pairing.
+    owner: Dict[int, int] = {}
+
+    def assign(i: int, seen: set) -> bool:
+        for j in fits[i]:
+            if j in seen:
+                continue
+            seen.add(j)
+            if j not in owner or assign(owner[j], seen):
+                owner[j] = i
+                return True
+        return False
+
+    return all(assign(i, set()) for i in range(len(gold)))
 
 
 def scheme_types(schemes: Any) -> Dict[str, str]:
@@ -148,6 +259,17 @@ def check_training_answer(user_answer: Dict[str, Any],
         if is_nothing_answer(correct_value):
             if schema_name not in ticked or _has_content(
                     user_answer.get(schema_name), (schema_types or {}).get(schema_name, "")):
+                return False
+            continue
+
+        # Spans are graded by overlap with the gold spans. An empty gold
+        # list asks for no spans, so a missing answer is right there. A
+        # "Nothing to mark here" tick beside spans contradicts them.
+        if (schema_types or {}).get(schema_name) in SPAN_TYPES:
+            if schema_name in ticked and correct_value:
+                return False
+            if not span_answer_is_correct(user_answer.get(schema_name) or [],
+                                          correct_value, geometry_tolerance):
                 return False
             continue
 

@@ -25,11 +25,12 @@ Lock                                         Protects
 
 Conspicuously absent: ``DataSourceManager._lock``. The poll thread must never
 hold it, because ``list_sources()`` takes it and is on the request path via
-``GET /admin/api/data_sources``, and ``check_auto_load()`` takes it and is
-reachable from the annotation flow. A 30-second database timeout held inside
-that lock would block annotation requests. The worker therefore captures a
-direct reference to its ``DataSource`` at registration and never asks the
-manager for it again.
+``GET /admin/api/data_sources``. A 30-second database timeout held inside that
+lock would block the admin dashboard. The lock is also held for the whole
+fetch by ``load_more()`` and by ``check_auto_load()``, which annotation saves
+start on a background thread, so taking it would make a poll wait out their
+fetch. The worker therefore captures a direct reference to its ``DataSource``
+at registration and never asks the manager for it again.
 
 Configuration (nested under a ``data_sources`` entry)::
 

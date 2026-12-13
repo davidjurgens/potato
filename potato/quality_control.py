@@ -109,7 +109,9 @@ class QualityControlConfig:
     pre_annotation_predictions_file: Optional[str] = None
     pre_annotation_allow_modification: bool = True
     pre_annotation_show_confidence: bool = False
-    pre_annotation_highlight_threshold: float = 0.7
+    #: `highlight_low_confidence`: pre-filled answers whose confidence is
+    #: below this are marked on the page. None (the key unset) marks nothing.
+    pre_annotation_highlight_threshold: Optional[float] = None
 
 
 class QualityControlManager:
@@ -512,9 +514,25 @@ class QualityControlManager:
             qc.pre_annotation_enabled = True
             qc.pre_annotation_field = pre_config.get('field', 'predictions')
             qc.pre_annotation_predictions_file = pre_config.get('predictions_file')
-            qc.pre_annotation_allow_modification = pre_config.get('allow_modification', True)
-            qc.pre_annotation_show_confidence = pre_config.get('show_confidence', False)
-            qc.pre_annotation_highlight_threshold = pre_config.get('highlight_low_confidence', 0.7)
+            qc.pre_annotation_allow_modification = pre_config.get('allow_modification', True) is not False
+            qc.pre_annotation_show_confidence = pre_config.get('show_confidence', False) is True
+            threshold = pre_config.get('highlight_low_confidence')
+            # A number turns the highlight on; unset, null or false leaves it
+            # off. (The config check refuses `true` and out-of-range values.)
+            if isinstance(threshold, (int, float)) and not isinstance(threshold, bool):
+                qc.pre_annotation_highlight_threshold = float(threshold)
+            if not qc.pre_annotation_allow_modification:
+                unlocked = sorted(
+                    f"{s.get('name')} ({s.get('annotation_type')})"
+                    for s in config.get('annotation_schemes') or []
+                    if isinstance(s, dict)
+                    and s.get('annotation_type') not in LOCKABLE_PRE_ANNOTATION_TYPES)
+                if unlocked:
+                    self.logger.warning(
+                        "pre_annotation.allow_modification: false locks pre-filled "
+                        "answers of radio, multiselect, text, likert, slider and "
+                        "number schemes only; these stay editable: %s",
+                        ", ".join(unlocked))
 
         return qc
 
@@ -1476,6 +1494,178 @@ class QualityControlManager:
             "highlight_threshold": self.qc_config.pre_annotation_highlight_threshold
         }
 
+    def _schemes_by_name(self) -> Dict[str, Dict[str, Any]]:
+        return {s.get("name"): s for s in (self.config.get("annotation_schemes") or [])
+                if isinstance(s, dict) and s.get("name")}
+
+    def decorate_pre_annotations(self, soup, pre_annotation_data: Optional[Dict[str, Any]],
+                                 stored: Any = None) -> None:
+        """Mark the model's pre-filled answers on an annotation page.
+
+        Called on the parsed page after the answers are filled in, on every
+        render of the item (not only the first), so the marks and the lock are
+        still there when the annotator comes back to it:
+
+        - ``show_confidence``: a text badge with the model's confidence beside
+          each pre-filled option (radio, multiselect, likert), or one line
+          under the question for other types.
+        - ``highlight_low_confidence``: a question whose prediction is below
+          the threshold gets the ``pre-annotation-low-confidence`` class (an
+          outline) and a line of text saying so.
+        - ``allow_modification: false``: the inputs of a question with a
+          pre-filled answer of a lockable type are disabled, with a line
+          saying why. The server refuses a save that changes the answer
+          (:meth:`pre_annotation_lock_refusal`).
+        """
+        settings = self.qc_config
+        if not settings.pre_annotation_enabled or not isinstance(pre_annotation_data, dict):
+            return
+        show = settings.pre_annotation_show_confidence
+        threshold = settings.pre_annotation_highlight_threshold
+        lock = not settings.pre_annotation_allow_modification
+        if not (show or threshold is not None or lock):
+            return
+        schemes = self._schemes_by_name()
+        item_level = "confidence" not in schemes
+        shown = seeds_in_effect(schemes, stored, pre_annotation_data)
+        for name, scheme in schemes.items():
+            if name not in shown:
+                continue
+            form = soup.find("form", attrs={"data-schema-name": name})
+            if form is None:
+                continue
+            atype = scheme.get("annotation_type")
+            overall, by_label = prediction_confidence(pre_annotation_data, name,
+                                                      item_level=item_level)
+            seeded = seeded_label_values(scheme, pre_annotation_data[name])
+            locked = lock and atype in LOCKABLE_PRE_ANNOTATION_TYPES and bool(seeded)
+            low = threshold is not None and overall is not None and overall < threshold
+            if not (locked or low or (show and overall is not None)):
+                continue
+
+            note_id = f"pre-annotation-note-{_dom_safe(name)}"
+            lines: List[str] = []
+            badges = 0
+            if show and atype in _OPTION_BADGE_TYPES:
+                for label_name in seeded:
+                    confidence = by_label.get(label_name, overall)
+                    if confidence is None:
+                        continue
+                    if _add_option_badge(soup, form, name, label_name, confidence,
+                                         threshold):
+                        badges += 1
+            if show and overall is not None and not badges:
+                lines.append(f"Model confidence: {_percent(overall)}.")
+            if low:
+                form["class"] = list(form.get("class") or []) + ["pre-annotation-low-confidence"]
+                form["data-pre-annotation-confidence"] = f"{overall:.4g}"
+                lines.append(
+                    f"Low model confidence (below {_percent(threshold)}): check this answer."
+                    if show else "Low model confidence: check this answer.")
+            if locked:
+                form["class"] = list(form.get("class") or []) + ["pre-annotation-locked"]
+                form["data-pre-annotation-locked"] = "true"
+                for element in form.find_all(["input", "select", "textarea", "button"]):
+                    if element.name == "input" and (element.get("type") or "").lower() == "hidden":
+                        continue
+                    element["disabled"] = "disabled"
+                    element["data-pre-annotation-locked"] = "true"
+                    element["aria-describedby"] = " ".join(
+                        filter(None, [element.get("aria-describedby"), note_id]))
+                lines.append("Pre-filled by a model. This study does not allow "
+                             "changes to this answer.")
+            if not lines:
+                continue
+            note = soup.new_tag("p", attrs={"class": "pre-annotation-note", "id": note_id})
+            for index, line in enumerate(lines):
+                if index:
+                    note.append(" ")
+                span = soup.new_tag("span")
+                span.string = line
+                note.append(span)
+            legend = form.find("legend")
+            if legend is not None:
+                legend.insert_after(note)
+            else:
+                form.insert(0, note)
+
+    def locked_pre_annotations(self, username: str, instance_id: str) -> Dict[str, Dict[str, str]]:
+        """``{schema: {label: value}}``: the pre-filled answers this annotator
+        may not change on this item (``allow_modification: false``).
+
+        Worked out again from the predictions on every call, by the same rule
+        that decides what the page shows (``visible_pre_annotations``), so it
+        needs nothing stored and a held-out annotator, who was shown no
+        prediction, has nothing locked.
+        """
+        if not self.qc_config.pre_annotation_enabled or self.qc_config.pre_annotation_allow_modification:
+            return {}
+        if not isinstance(instance_id, str) or not instance_id:
+            return {}
+        from potato.item_state_management import get_item_state_manager
+        ism = get_item_state_manager()
+        if ism is None or not ism.has_item(instance_id):
+            return {}
+        item = ism.get_item(instance_id)
+        from potato.flask_server import visible_pre_annotations  # noqa: cross-import
+        data, _, _ = visible_pre_annotations(username, instance_id, item)
+        if not isinstance(data, dict):
+            return {}
+        from potato.flask_server import get_annotations_for_user_on  # noqa: cross-import
+        try:
+            stored = get_annotations_for_user_on(username, instance_id)
+        except Exception:  # noqa: BLE001 - no state: the page would pre-fill
+            stored = {}
+        shown = seeds_in_effect(self._schemes_by_name(), stored, data)
+        locked = {}
+        for name, scheme in self._schemes_by_name().items():
+            if name in shown and scheme.get("annotation_type") in LOCKABLE_PRE_ANNOTATION_TYPES:
+                seeded = seeded_label_values(scheme, data[name])
+                if seeded:
+                    locked[name] = seeded
+        return locked
+
+    def pre_annotation_lock_refusal(self, username: str, instance_id: str,
+                                    per_schema: Dict[str, Dict[str, Any]],
+                                    cleared=(), complete_set: bool = True) -> Optional[str]:
+        """The refusal message for a save that changes a locked pre-filled
+        answer, or None.
+
+        ``per_schema`` is ``{schema: {label: value}}`` as the save would store
+        it. With *complete_set* the incoming labels are the question's whole
+        answer and must equal the pre-filled one; otherwise (the legacy
+        one-input format) a value that differs, or an empty value for a
+        pre-filled label, is a change. A question named in *cleared* is a
+        change.
+        """
+        if not self.qc_config.pre_annotation_enabled or self.qc_config.pre_annotation_allow_modification:
+            return None
+        cleared = {c for c in (cleared or ()) if isinstance(c, str)}
+        touched = set(per_schema or {}) | cleared
+        if not touched:
+            return None
+        locked = self.locked_pre_annotations(username, instance_id)
+        for name in sorted(touched & set(locked)):
+            expected = locked[name]
+            incoming = per_schema.get(name) if isinstance((per_schema or {}).get(name), dict) else {}
+            incoming = {str(k): v for k, v in incoming.items()}
+            if complete_set:
+                filled = {k: v for k, v in incoming.items() if v not in (None, "")}
+                changed = (set(filled) != set(expected)
+                           or any(not _same_answer(expected[k], filled[k]) for k in filled))
+            else:
+                changed = name in cleared or any(
+                    (k in expected) if v in (None, "") else
+                    (k not in expected or not _same_answer(expected[k], v))
+                    for k, v in incoming.items())
+            if changed:
+                self.logger.warning(
+                    "Refused a save by %s that changes the pre-filled answer to '%s' on %s "
+                    "(pre_annotation.allow_modification is false)", username, name, instance_id)
+                return (f"The answer to '{name}' was pre-filled by a model and this "
+                        f"study does not allow changes to it.")
+        return None
+
     # =========================================================================
     # Utility Methods
     # =========================================================================
@@ -1791,6 +1981,191 @@ def writeback_prelabel_settings(config: Dict[str, Any]) -> Optional[Dict[str, An
     if not isinstance(writeback, dict) or not writeback.get('schemas'):
         return None
     return writeback
+
+
+#: Types whose pre-filled answer ``pre_annotation.allow_modification: false``
+#: locks. Their pre-fill is a plain ``{label: value}`` answer, so the save path
+#: can compare a save against it. Other types (spans, canvases, rankings, ...)
+#: stay editable.
+LOCKABLE_PRE_ANNOTATION_TYPES = frozenset({"radio", "multiselect", "text", "likert",
+                                           "slider", "number"})
+
+#: Types whose pre-filled options each get a confidence badge.
+_OPTION_BADGE_TYPES = frozenset({"radio", "multiselect", "likert"})
+
+
+def _as_confidence(value) -> Optional[float]:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    return value if 0.0 <= value <= 1.0 else None
+
+
+def prediction_confidence(predictions: Dict[str, Any], schema_name: str,
+                          item_level: bool = True) -> Tuple[Optional[float], Dict[str, float]]:
+    """``(confidence, {label: confidence})`` of a scheme's prediction.
+
+    A prediction carries its confidence as ``{"label": ..., "confidence": c}``
+    or a list of those (one per label or span). The scheme's confidence is the
+    lowest of them. With none, a number under ``confidence`` at the top of the
+    item's predictions (``{"sentiment": "positive", "confidence": 0.92}``)
+    applies to every scheme of the item; *item_level* False skips it, for a
+    study with a scheme named ``confidence``. Values outside 0-1 are ignored.
+    """
+    value = predictions.get(schema_name) if isinstance(predictions, dict) else None
+    entries = value if isinstance(value, list) else [value] if isinstance(value, dict) else []
+    by_label: Dict[str, float] = {}
+    unnamed: List[float] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        confidence = _as_confidence(entry.get("confidence"))
+        if confidence is None:
+            continue
+        name = entry.get("label") if entry.get("label") is not None else entry.get("name")
+        if isinstance(name, (int, float)) and not isinstance(name, bool):
+            name = str(int(name)) if float(name).is_integer() else str(name)
+        if isinstance(name, str):
+            by_label[name] = min(confidence, by_label.get(name, confidence))
+        else:
+            unnamed.append(confidence)
+    found = list(by_label.values()) + unnamed
+    if found:
+        return min(found), by_label
+    if item_level and isinstance(predictions, dict):
+        return _as_confidence(predictions.get("confidence")), by_label
+    return None, by_label
+
+
+def _scheme_label_names(scheme: Dict[str, Any]) -> List[str]:
+    return [label if isinstance(label, str) else (label or {}).get("name")
+            for label in scheme.get("labels") or []
+            if isinstance(label, str) or isinstance(label, dict)]
+
+
+def seeded_label_values(scheme: Dict[str, Any], predicted_value: Any) -> Dict[str, str]:
+    """``{label: value}``: what the annotation page pre-fills for one scheme
+    of a lockable type from its prediction, or ``{}`` when nothing would be
+    pre-filled.
+
+    Mirrors the pre-fill in ``flask_server.render_page_with_annotations``,
+    which is what the page then saves. A radio group shows one choice, so of
+    several predicted names only the last is kept, as the page keeps it.
+    """
+    from potato.flask_server import _prelabel_names  # noqa: cross-import
+    atype = scheme.get("annotation_type")
+    if atype in ("radio", "multiselect") or (atype == "likert" and "labels" in scheme):
+        order = _scheme_label_names(scheme)
+        predicted = set(_prelabel_names(predicted_value))
+        # In the scheme's order: of several predicted names the page checks
+        # each radio in turn, and the browser keeps the last one checked.
+        names = [n for n in order if n in predicted]
+        if atype != "multiselect" and names:
+            names = names[-1:]
+        return {n: n for n in names}
+    if atype == "text":
+        if "labels" in scheme:
+            return {}
+        text = prelabel_text(predicted_value)
+        return {"text_box": text} if text else {}
+    if atype in ("likert", "slider", "number"):
+        if isinstance(predicted_value, (dict, list)):
+            names = _prelabel_names(predicted_value)
+            predicted_value = names[0] if names else ""
+        if predicted_value in (None, ""):
+            return {}
+        if atype == "likert":
+            point = predicted_value
+            if isinstance(point, float) and point.is_integer():
+                point = int(point)
+            point = str(point).strip()
+            return {point: point}
+        return {("number" if atype == "number" else "slider"): str(predicted_value)}
+    return {}
+
+
+def prelabel_text(predicted_value: Any) -> str:
+    """The text a text question is pre-filled with: the prediction itself,
+    or its label/name/value when it is a ``{"label": ..., "confidence": ...}``
+    record (whose Python repr was pre-filled before)."""
+    if isinstance(predicted_value, dict):
+        for key in ("label", "name", "value", "text"):
+            if predicted_value.get(key) not in (None, ""):
+                return str(predicted_value[key])
+        return ""
+    if isinstance(predicted_value, list):
+        return " ".join(prelabel_text(v) for v in predicted_value if prelabel_text(v))
+    return "" if predicted_value is None else str(predicted_value)
+
+
+def seeds_in_effect(schemes: Dict[str, Dict[str, Any]], stored: Any,
+                    pre_annotation_data: Any) -> set:
+    """The schemes whose model answer the page is showing for this
+    annotator: all of them when the annotator has stored nothing on the item
+    (the page pre-fills then), else only those whose stored answer is still
+    the pre-filled one. A question the annotator answered some other way
+    before the lock, or that was never pre-filled because they saved another
+    question first, is not locked or badged: they never saw the model's
+    answer there."""
+    if not isinstance(pre_annotation_data, dict):
+        return set()
+    names = {n for n in pre_annotation_data if n in schemes}
+    if not stored:
+        return names
+    shown = set()
+    for name in names:
+        seeded = seeded_label_values(schemes[name], pre_annotation_data[name])
+        have = stored.get(name) if isinstance(stored, dict) else None
+        if not seeded or not isinstance(have, dict):
+            continue
+        have = {str(k): v for k, v in have.items() if v not in (None, "", False)}
+        if set(have) == set(seeded) and all(_same_answer(seeded[k], have[k]) for k in have):
+            shown.add(name)
+    return shown
+
+
+def _same_answer(expected: Any, actual: Any) -> bool:
+    """Whether a saved value is the pre-filled one: the same text, or the
+    same number (a range input reports ``4`` for a pre-filled ``4.0``)."""
+    a, b = str(expected).strip(), str(actual).strip()
+    if a == b:
+        return True
+    try:
+        return float(a) == float(b)
+    except (TypeError, ValueError):
+        return False
+
+
+def _percent(value: float) -> str:
+    return f"{round(value * 100)}%"
+
+
+def _dom_safe(name: str) -> str:
+    import re
+    return re.sub(r"[^A-Za-z0-9_-]", "-", str(name))
+
+
+def _add_option_badge(soup, form, schema: str, label_name: str, confidence: float,
+                      threshold: Optional[float]) -> bool:
+    """Put a confidence badge in the label of a pre-filled option."""
+    field = form.find("input", attrs={"schema": schema, "label_name": label_name})
+    if field is None:
+        return False
+    label = form.find("label", attrs={"for": field.get("id")}) if field.get("id") else None
+    target = label if label is not None else field.parent
+    if target is None:
+        return False
+    low = threshold is not None and confidence < threshold
+    badge = soup.new_tag("span", attrs={
+        "class": "pre-annotation-badge" + (" is-low" if low else ""),
+        "data-confidence": f"{confidence:.4g}",
+        "title": f"Model suggestion, {_percent(confidence)} confidence"
+                 + (" (low)" if low else ""),
+    })
+    badge.string = f"Model {_percent(confidence)}" + (", low" if low else "")
+    target.append(" ")
+    target.append(badge)
+    return True
 
 
 def quality_control_needed(config: Dict[str, Any]) -> bool:

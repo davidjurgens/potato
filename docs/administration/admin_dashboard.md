@@ -391,17 +391,29 @@ The API behind the form still uses `-1` for no limit.
   - `fixed_order`: Sequential assignment
   - `least_annotated`: Prioritize items with fewest annotations
   - `max_diversity`: Prioritize items with highest disagreement
-  - `active_learning`: Serves the pool in active-learning order (needs `active_learning.enabled`)
-  - `llm_confidence`: Least-confident prelabel first; items with no prelabel last
 
-  The dashboard exposes this subset. See
-  [Available Strategies](../configuration/configuration.md#available-strategies)
-  for all eleven.
+  A running server can switch among these four, and back to the strategy
+  the config started it with. The others (`active_learning`,
+  `llm_confidence`, `category_based`, `diversity_clustering` and the rest
+  in [Available Strategies](../configuration/configuration.md#available-strategies))
+  set things up when the server starts, so they are shown but greyed out:
+  set `assignment_strategy` in the config and restart to use one.
 
-**Configuration Management:**
-- Real-time updates without server restart
-- Validation of configuration values
-- Immediate application of changes
+Saving applies the change to assignment straight away, without a restart:
+
+- The per-item cap applies to the next assignment. Items already handed
+  out stay with their annotators.
+- The per-user cap changes for everyone still on the study-wide limit,
+  including annotators who have already joined. A limit set for one
+  person (by `per_annotator_quota` or from the dashboard) is kept.
+- A new strategy chooses the next items an annotator is given; the items
+  already in their queue stay.
+- The value is also written back where the config set it
+  (`num_annotators_per_item` when that is how the cap was given), but not
+  to the config file, so a restart goes back to the file's values.
+
+With the mapping form of `num_annotators_per_item`, the new cap is its
+`default`; `min`, `overlap_sample` and `adaptive` are left as they are.
 
 ## API Endpoints
 
@@ -679,7 +691,9 @@ GET /admin/api/config
 Headers: X-API-Key: admin_api_key
 ```
 
-Returns current system configuration.
+Returns the settings assignment is using now: `max_annotations_per_user`,
+`max_annotations_per_item` (`-1` for no limit), `assignment_strategy`,
+`switchable_strategies`, `annotation_task_name` and `debug_mode`.
 
 ```
 POST /admin/api/config
@@ -693,7 +707,11 @@ Content-Type: application/json
 }
 ```
 
-Updates system configuration with provided values.
+Applies any of these three settings to the running server and returns the
+new values under `config`. Every key is checked before any is applied. A
+key other than these three, or a number below `-1`, gets a `400`; a
+strategy outside `switchable_strategies` gets a `409`. Needs the
+`manage_assignment` permission.
 
 ## Timing Data Analysis
 

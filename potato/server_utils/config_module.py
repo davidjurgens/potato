@@ -161,8 +161,7 @@ KNOWN_CONFIG_KEYS = {
     "gold_standards_file": None,
     "pre_annotation": {
         "enabled", "field", "highlight_low_confidence",
-        "agreement_metrics", "predictions_file",
-        "allow_modification", "show_confidence",
+        "predictions_file", "allow_modification", "show_confidence",
     },
     "agreement_metrics": {"min_overlap", "refresh_interval", "enabled"},
     "quality_control": None,
@@ -7855,10 +7854,22 @@ def validate_quality_control_config(config_data: Dict[str, Any]) -> None:
                     raise ConfigValidationError("pre_annotation.field must be a non-empty string")
 
             # Validate highlight_low_confidence threshold
-            if "highlight_low_confidence" in pre_config:
+            # A number turns the highlight on; null or false leaves it off.
+            # `true` names no threshold (and as a number it is 1, which would
+            # mark every answer), so it is refused.
+            if pre_config.get("highlight_low_confidence") not in (None, False):
                 threshold = pre_config["highlight_low_confidence"]
-                if not isinstance(threshold, (int, float)) or threshold < 0 or threshold > 1:
-                    raise ConfigValidationError("pre_annotation.highlight_low_confidence must be between 0 and 1")
+                if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) \
+                        or threshold < 0 or threshold > 1:
+                    raise ConfigValidationError(
+                        "pre_annotation.highlight_low_confidence must be between 0 and 1: "
+                        "the confidence below which a pre-filled answer is highlighted, "
+                        f"as a number; got {threshold!r}")
+
+            for key in ("allow_modification", "show_confidence"):
+                if key in pre_config and not isinstance(pre_config[key], bool):
+                    raise ConfigValidationError(
+                        f"pre_annotation.{key} must be true or false; got {pre_config[key]!r}")
 
     # Validate agreement metrics config
     if "agreement_metrics" in config_data:
@@ -7873,8 +7884,11 @@ def validate_quality_control_config(config_data: Dict[str, Any]) -> None:
 
         if "refresh_interval" in agreement_config:
             interval = agreement_config["refresh_interval"]
-            if not isinstance(interval, int) or interval < 10:
+            if isinstance(interval, bool) or not isinstance(interval, int) or interval < 10:
                 raise ConfigValidationError("agreement_metrics.refresh_interval must be an integer >= 10 seconds")
+
+        if "enabled" in agreement_config and not isinstance(agreement_config["enabled"], bool):
+            raise ConfigValidationError("agreement_metrics.enabled must be true or false")
 
 
 #: How to run a study that is all survey or all jsPsych, until Potato runs one
@@ -8936,7 +8950,8 @@ def validate_training_data_file(data_file_path: str, annotation_schemes: List[Di
         for scheme_name, answer in correct_answers.items():
             if scheme_name not in scheme_names:
                 raise ConfigValidationError(f"Training instance {i}.correct_answers contains unknown scheme: {scheme_name}")
-            problem = _nothing_gold_problem(annotation_schemes, scheme_name, answer)
+            _, problem = training_gold(annotation_schemes, scheme_name, answer,
+                                       instance.get('text'))
             if problem:
                 raise ConfigValidationError(f"Training instance {i}.correct_answers: {problem}")
 
@@ -8944,6 +8959,36 @@ def validate_training_data_file(data_file_path: str, annotation_schemes: List[Di
         if 'explanation' in instance:
             if not isinstance(instance['explanation'], str):
                 raise ConfigValidationError(f"Training instance {i}.explanation must be a string")
+
+
+def training_gold(annotation_schemes, scheme_name, answer, text):
+    """A training question's gold answer for one scheme, checked and in the
+    form grading reads: ``(answer, None)``, or ``(None, problem)`` when no
+    trainee could ever be graded right.
+
+    A span scheme's spans may be given as offsets or as the words they cover,
+    and come back as offsets. A link, coreference or event scheme can only be
+    answered ``{"nothing_here": true}``: training does not read those marks.
+    """
+    problem = _nothing_gold_problem(annotation_schemes, scheme_name, answer)
+    if problem:
+        return None, problem
+    from potato.server_utils.training_grading import (
+        SPAN_TYPES, UNGRADED_MARK_TYPES, is_nothing_answer, span_gold)
+    if is_nothing_answer(answer):
+        return answer, None
+    scheme = next((s for s in annotation_schemes or []
+                   if isinstance(s, dict) and s.get("name") == scheme_name), None)
+    kind = (scheme or {}).get("annotation_type")
+    if kind in UNGRADED_MARK_TYPES:
+        return None, (f"'{scheme_name}' is a {kind} scheme; training grades its "
+                      f"answer only as {{nothing_here: true}}")
+    if kind in SPAN_TYPES:
+        spans, why = span_gold(answer, scheme, text or "")
+        if why:
+            return None, f"'{scheme_name}': {why}"
+        return spans, None
+    return answer, None
 
 
 def _nothing_gold_problem(annotation_schemes, scheme_name, answer):

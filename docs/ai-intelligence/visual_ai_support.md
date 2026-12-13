@@ -155,6 +155,12 @@ ai_support:
     max_frames: 10  # Frames to sample for video analysis
 ```
 
+#### Which endpoint answers video requests
+
+A `video_annotation` request goes to `visual_endpoint_type` when that is set, and otherwise to `endpoint_type` if that endpoint accepts images. Every video assistant (Scenes, Auto, Classify, Keyframes, Track, Hint) sends frames and expects a JSON answer, so it needs a vision-language model: `ollama_vision`, `openai_vision` or `anthropic_vision`. Neither YOLO nor a text-only model can answer them; with YOLO as the visual endpoint the request is refused with "does not support '...' for video content".
+
+Frames are sampled from the start of the video at `default_video_fps` frames per second (default 1), up to `max_frames` frames (default 10). Both go in the `ai_config` (or `visual_ai_config`) of the endpoint that answers. With the defaults, the model sees the first ten seconds of the video. The video can be an `http(s)` URL or a file in the project's `media_directory`, named by its filename or a `/media/` path.
+
 ### Using Different Endpoints for Visual and Text Tasks
 
 You can configure a separate endpoint for visual tasks:
@@ -180,10 +186,14 @@ ai_support:
 Finds objects matching the configured labels and draws suggestion bounding boxes. Suggestions appear as dashed overlays that can be accepted or rejected.
 
 ### Pre-annotation (Auto)
-Automatically detects all objects in the image/video and creates suggestions for human review. Useful for speeding up annotation of large datasets.
+On an image, Auto detects every object and adds bounding-box suggestions for review. It needs an endpoint that outputs boxes (YOLO).
+
+On a video, Auto splits the whole clip into labelled segments, the same output as Scene Detection. It needs a vision-language model; YOLO cannot write segments.
 
 ### Classification
 Classifies a selected region or the entire image. Returns a suggested label with confidence score and reasoning.
+
+On a video (Classify, in `frame` or `combined` mode) the suggested label, confidence and reasoning appear under the toolbar. The model is sent the sampled frames, not only the frame on screen. Classify does not add an annotation.
 
 ### Hints
 Provides guidance without revealing exact answers. Good for training annotators or when you want human judgment with AI assistance.
@@ -195,7 +205,9 @@ Analyzes video frames to identify scene boundaries and suggests temporal segment
 Identifies significant moments in a video that would make good annotation points.
 
 ### Object Tracking (Video)
-Suggests object positions across frames for consistent tracking annotation.
+The Track button appears when `features.tracking: true` and the scheme uses `mode: tracking`. The model returns a box for each object on each sampled frame where it sees it, and the server converts each frame's index into a time in the video.
+
+Suggested tracks are listed under the toolbar, each with Accept and Reject buttons, and are drawn as dashed boxes on the video near the times of their keyframes. Accept adds the suggestion as a new track with one keyframe for each sampled frame the object was seen on, marked `source: ai` with the model's name; the tracker interpolates between keyframes as it does for drawn ones. Accept All in the toolbar adds every pending track. Boxes from a vision-language model are approximate, so scrub through an accepted track and correct it.
 
 ### Critique / Review
 Runs the other direction from every feature above: instead of producing
@@ -217,6 +229,8 @@ filtered out of the toolbar. See
 4. **Reject a suggestion**: Right-click the suggestion overlay
 5. **Accept all**: Click "Accept All" in the toolbar
 6. **Clear all**: Click "Clear" to remove all suggestions
+
+On a video, segment and keyframe suggestions appear on the timeline and are accepted with Accept All or removed with Clear. Suggested tracks have their own Accept and Reject buttons in the list under the toolbar.
 
 ## Requirements
 
@@ -304,6 +318,26 @@ For video segments:
       "end_time": 5.5,
       "suggested_label": "intro",
       "confidence": 0.85
+    }
+  ]
+}
+```
+
+For tracking suggestions, `frame_index` counts the sampled frames from 0 and `time` is where that frame sits in the video, in seconds. Positions whose `frame_index` is not one of the sampled frames are dropped, along with any track left with no positions:
+```json
+{
+  "tracks": [
+    {
+      "track_id": 1,
+      "label": "car",
+      "positions": [
+        {
+          "frame_index": 0,
+          "time": 0.0,
+          "bbox": {"x": 0.1, "y": 0.2, "width": 0.15, "height": 0.2},
+          "confidence": 0.9
+        }
+      ]
     }
   ]
 }

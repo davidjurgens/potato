@@ -58,7 +58,6 @@ solo_mode:
     end_human_annotation_agreement: 0.90    # Required agreement rate to stop human annotation
     minimum_validation_sample: 50           # Minimum compared items before ending (an item re-labelled under a new prompt still counts once)
     confidence_low: 0.5                     # Low confidence threshold
-    confidence_high: 0.8                    # High confidence threshold
     periodic_review_interval: 100           # Review LLM labels every N instances
 
   # Instance selection weights (normalized to sum to 1.0, with a warning, if they do not)
@@ -76,7 +75,6 @@ solo_mode:
   # Prompt optimization (optional)
   prompt_optimization:
     enabled: true
-    find_smallest_model: true
     target_accuracy: 0.85
 ```
 
@@ -177,10 +175,17 @@ not every path visits every phase.
 - A server restart in this phase resumes labelling where it stopped.
 
 ### 12. Final Validation
-- Validate sample of LLM-only labels
-- Confirm quality meets standards
-- Export final dataset
-- Failing validation returns the project to active annotation
+- On reaching this phase, Solo Mode draws a sample of labels only the LLM
+  made, up to `minimum_validation_sample`, with low-confidence labels
+  oversampled.
+- You label each one on the validation page without seeing it counted; the
+  page shows how often your label agrees with the LLM's.
+- When every sampled label is checked, the project completes if the
+  agreement is at least `end_human_annotation_agreement`. Below that it
+  returns to active annotation, and the next final validation draws a new
+  sample.
+- With no LLM-only labels (you labeled everything), the project completes
+  straight away.
 
 ## Uncertainty Estimation
 

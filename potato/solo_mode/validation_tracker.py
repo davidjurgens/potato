@@ -82,6 +82,45 @@ class ValidationSample:
         }
 
 
+def _label_key(value: Any):
+    """A label in a form both sides can be compared in: text stripped and
+    case-folded, numbers by value, several labels as a sorted tuple."""
+    if isinstance(value, dict):
+        for key in ("label", "name", "value"):
+            if key in value:
+                return _label_key(value[key])
+        return tuple(sorted((str(k), str(_label_key(v))) for k, v in value.items()))
+    if isinstance(value, (list, tuple, set)):
+        return tuple(sorted(str(_label_key(v)) for v in value))
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = "" if value is None else str(value).strip()
+    if text.startswith("[") and text.endswith("]"):
+        import json
+        try:
+            return _label_key(json.loads(text))
+        except ValueError:
+            pass
+    if "," in text:
+        return tuple(sorted(str(_label_key(p)) for p in text.split(",") if p.strip()))
+    try:
+        return float(text)
+    except ValueError:
+        return text.casefold()
+
+
+def same_label(llm_label: Any, human_label: Any) -> bool:
+    """Whether the person's label is the LLM's label."""
+    a, b = _label_key(llm_label), _label_key(human_label)
+    # One label against a one-label list is the same answer.
+    if isinstance(a, tuple) != isinstance(b, tuple):
+        a = a if isinstance(a, tuple) else (str(a),)
+        b = b if isinstance(b, tuple) else (str(b),)
+    return a == b
+
+
 class ValidationTracker:
     """
     Tracks agreement metrics and manages validation sampling.
@@ -436,7 +475,11 @@ class ValidationTracker:
             sample = self._validation_samples[instance_id]
             sample.human_label = human_label
             sample.validated_at = datetime.now()
-            sample.agrees = (sample.llm_label == human_label)
+            # The person's label arrives as form text; the LLM's may be a
+            # number, a list (multiselect) or a {"label": ...} record. Compared
+            # raw, a likert 3 never equalled "3" and final validation could
+            # never pass.
+            sample.agrees = same_label(sample.llm_label, human_label)
             sample.notes = notes
 
             logger.debug(
@@ -444,6 +487,11 @@ class ValidationTracker:
                 f"agrees={sample.agrees}"
             )
             return True
+
+    def clear_validation_samples(self) -> None:
+        """Forget the final-validation sample, after a failed round."""
+        with self._lock:
+            self._validation_samples.clear()
 
     def get_validation_progress(self) -> Dict[str, Any]:
         """Get progress on validation sample."""

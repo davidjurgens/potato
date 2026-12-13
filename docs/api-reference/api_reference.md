@@ -547,13 +547,15 @@ GET /admin/api/instances
 GET /admin/api/config
 ```
 
-**Response:**
+**Response:** the assignment settings in use now.
 ```json
 {
+  "max_annotations_per_user": 10,
+  "max_annotations_per_item": 3,
+  "assignment_strategy": "fixed_order",
+  "switchable_strategies": ["random", "fixed_order", "least_annotated", "max_diversity"],
   "annotation_task_name": "Sentiment Analysis",
-  "annotation_schemes": [...],
-  "total_items": 1000,
-  "output_format": "json"
+  "debug_mode": false
 }
 ```
 
@@ -563,10 +565,14 @@ POST /admin/api/config
 Content-Type: application/json
 ```
 
-**Request Body:**
+**Request Body:** any of the three assignment settings, applied to the
+running server. Other keys get a `400`, and a strategy outside
+`switchable_strategies` gets a `409`. See
+[the admin dashboard](../administration/admin_dashboard.md#9-configuration-tab).
 ```json
 {
-  "setting_name": "value"
+  "max_annotations_per_item": 3,
+  "assignment_strategy": "least_annotated"
 }
 ```
 

@@ -1104,8 +1104,13 @@ class TestSoloModeManagerReview:
         mgr.create_prompt_version("test", "user")
         pred = _make_prediction("i1", "sentiment", "positive")
         mgr.set_llm_prediction("i1", "sentiment", pred)
+        # Validation labels only the drawn sample (an id outside it is
+        # ignored), so draw it first, as reaching FINAL_VALIDATION does.
+        from potato.solo_mode.phase_controller import SoloPhase
+        mgr.phase_controller.state.current_phase = SoloPhase.FINAL_VALIDATION
+        assert mgr.ensure_validation_sample() == ["i1"]
 
-        mgr.record_validation("i1", "positive")
+        assert mgr.record_validation("i1", "positive") is True
         assert "i1" in mgr.human_labeled_ids
 
 

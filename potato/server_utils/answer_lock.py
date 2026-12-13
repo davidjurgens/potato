@@ -58,6 +58,18 @@ def lock_scheme(user_state, instance_id: str, schema_name: str) -> List[str]:
     return locked_schemes(user_state, instance_id)
 
 
+def _pre_annotation_refusal(user_state, instance_id, per_schema, cleared,
+                            complete_set) -> Optional[str]:
+    from potato.quality_control import get_quality_control_manager
+    qc = get_quality_control_manager()
+    if qc is None:
+        return None
+    getter = getattr(user_state, "get_user_id", None)
+    username = getter() if callable(getter) else getattr(user_state, "user_id", None)
+    return qc.pre_annotation_lock_refusal(username, instance_id, per_schema or {},
+                                          list(cleared or ()), complete_set)
+
+
 def _comparable(labels: Dict[str, Any]) -> Dict[str, str]:
     return {str(name): str(value) for name, value in (labels or {}).items()
             if value not in (None, "")}
@@ -75,6 +87,13 @@ def refusal(user_state, instance_id: str,
     so they must equal them; otherwise (the legacy one-input format) any
     incoming label that differs from the stored one is a change.
     """
+    # pre_annotation.allow_modification: false -- a model's pre-filled answer
+    # is locked the same way, against the pre-filled value rather than a
+    # stored one. Every save path that checks answer locks checks this too.
+    pre_filled = _pre_annotation_refusal(user_state, instance_id, per_schema,
+                                         cleared, complete_set)
+    if pre_filled:
+        return pre_filled
     locked: Set[str] = set(locked_schemes(user_state, instance_id))
     if not locked:
         return None

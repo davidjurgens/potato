@@ -213,8 +213,36 @@ Only a scheme that shows the checkbox can take this answer: a required
 marking scheme without `nothing_option: false` (see
 [Nothing to mark](../annotation-types/schemas_and_templates.md#nothing-to-mark)).
 A training file that gives it to any other scheme stops the server at
-startup with an error naming the question. Spans are not
-graded in training, so on a `span` scheme only the tick is checked.
+startup with an error naming the question.
+
+A `span` question's answer is the list of spans to mark. Give each one a
+`label` and either `start` and `end` (character offsets into the question's
+text, end exclusive) or `text`, the words it covers:
+
+```json
+{
+  "people": [
+    {"label": "PER", "text": "Ada Lovelace"},
+    {"label": "PER", "start": 17, "end": 32},
+    {"label": "PER", "text": "Ada", "occurrence": 2}
+  ]
+}
+```
+
+`text` finds the first place those words occur; `occurrence` picks a later
+one, counting from 1. A span on another item field than the main text names
+it with `field` and needs `start` and `end`.
+
+The trainee is right when every answer span is matched by one of their
+spans with the same label that overlaps it by at least half (the overlap
+divided by the two spans' combined extent), and they marked nothing else.
+A missed span, a wrong label or an extra span makes the answer wrong. An
+empty list asks for no spans. Spans that do not fit the text, labels the
+scheme does not have, and words that do not occur stop the server at
+startup with an error naming the question.
+
+Link, coreference and event schemes are not graded in training. Their
+questions can only be answered `{"nothing_here": true}`.
 
 ## User Experience
 

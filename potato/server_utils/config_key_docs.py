@@ -410,6 +410,21 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Seed annotations to show as a starting point for each item",
         type="object", category=ANNOT,
     ),
+    "pre_annotation.allow_modification": _D(
+        "Let annotators change a pre-filled answer. When false, pre-filled "
+        "radio, multiselect, text, likert, slider and number answers are "
+        "read-only and the server refuses a save that changes them",
+        type="boolean", default=True, category=ANNOT,
+    ),
+    "pre_annotation.show_confidence": _D(
+        "Show the model's confidence next to each pre-filled answer",
+        type="boolean", default=False, category=ANNOT,
+    ),
+    "pre_annotation.highlight_low_confidence": _D(
+        "Mark pre-filled answers whose confidence is below this number (0 to "
+        "1). Unset: nothing is marked",
+        type="number", category=ANNOT, minimum=0, maximum=1, example=0.7,
+    ),
 
     # ---------------------------------------------------------------- auth --
     "user_config": _D(
@@ -810,6 +825,15 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "agreement_metrics": _D(
         "Which inter-annotator agreement measures the admin pages compute",
         type="object", category=QC,
+    ),
+    "agreement_metrics.refresh_interval": _D(
+        "Seconds between automatic reloads of the Agreement panel on the "
+        "admin dashboard (10 or more). Unset: it loads once with the page",
+        type="integer", category=QC, minimum=10, example=60,
+    ),
+    "agreement_metrics.enabled": _D(
+        "Set to false to turn off the Agreement panel's automatic reload",
+        type="boolean", default=True, category=QC,
     ),
     "adjudication": _D(
         "Resolve disagreements through an adjudication queue",

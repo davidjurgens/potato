@@ -5110,14 +5110,14 @@ def admin_api_config():
         return jsonify({"error": "Admin authentication required"}), 403
 
     if request.method == "GET":
-        # Return current configuration
-        response_data = {
-            "max_annotations_per_user": config.get("max_annotations_per_user", -1),
-            "max_annotations_per_item": config.get("max_annotations_per_item", -1),
-            "assignment_strategy": config.get("assignment_strategy", "fixed_order"),
+        # What assignment is using now. The config dict held the startup
+        # values (and max_annotations_per_item even when the cap came from
+        # num_annotators_per_item), so it could disagree with the server.
+        response_data = admin_dashboard.effective_config()
+        response_data.update({
             "annotation_task_name": config.get("annotation_task_name", "Unknown"),
-            "debug_mode": config.get("debug", False)
-        }
+            "debug_mode": config.get("debug", False),
+        })
 
         # Add training configuration if present
         if "training" in config:
@@ -5130,7 +5130,7 @@ def admin_api_config():
         if not validate_admin_api_key(api_key, permission="manage_assignment"):
             return jsonify({"error": "The manage_assignment permission is required"}), 403
         # Update configuration
-        config_updates = request.get_json()
+        config_updates = request.get_json(silent=True)
         if not config_updates:
             return jsonify({"error": "No configuration updates provided"}), 400
 
@@ -10671,6 +10671,10 @@ def admin():
     }
     context["analysis_links"] = _admin_analysis_links()
     context["adjudication_enabled"] = bool((config.get("adjudication") or {}).get("enabled"))
+    # agreement_metrics.refresh_interval: the Overview tab's Agreement panel
+    # reloads itself this often (0: it loads once with the page).
+    from potato.admin import agreement_refresh_seconds
+    context["agreement_refresh_seconds"] = agreement_refresh_seconds(config)
     context.update(_admin_codes_tab_context())
 
     return render_template("admin.html", **context)

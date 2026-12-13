@@ -16,6 +16,7 @@ answered. Every writer calls it after putting labels on the user state.
 from __future__ import annotations
 
 import logging
+import sys
 
 logger = logging.getLogger(__name__)
 
@@ -60,3 +61,24 @@ def finish_annotation_write(user_state, instance_id: str, username: str,
     # (monai_label.loop). A row in a local queue; never raises.
     from potato.media.monai_loop import on_save as monai_on_save
     monai_on_save(instance_id)
+
+    _maybe_auto_load()
+
+
+def _maybe_auto_load() -> None:
+    """Let partial loading fetch the next batch once enough is annotated.
+
+    Returns at once: the check is rate limited and runs on a background
+    thread (``DataSourceManager.maybe_auto_load_async``). A server without
+    ``data_sources`` never imported the manager module, so this is a dict
+    lookup there.
+    """
+    module = sys.modules.get("potato.data_sources.manager")
+    if module is None:
+        return
+    try:
+        manager = module.get_data_source_manager()
+        if manager is not None:
+            manager.maybe_auto_load_async()
+    except Exception as e:  # noqa: BLE001 - the save has already succeeded
+        logger.warning("Could not start the data source auto-load check: %s", e)

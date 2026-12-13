@@ -376,15 +376,25 @@ pre_annotation:
   # to task_dir). Used for an item that has no `field` of its own.
   predictions_file: "data/predictions.json"
 
-  # Can annotators change pre-filled values?
+  # Can annotators change pre-filled answers? (default: true)
   allow_modification: true
 
-  # Show confidence scores if available
+  # Show the model's confidence next to each pre-filled answer (default: false)
   show_confidence: true
 
-  # Highlight items below this confidence threshold
+  # Mark pre-filled answers whose confidence is below this number (0 to 1).
+  # Leave it out to mark nothing.
   highlight_low_confidence: 0.7
 ```
+
+| Key | Default | Effect |
+|-----|---------|--------|
+| `allow_modification` | `true` | When `false`, a pre-filled answer to a radio, multiselect, text, likert, slider or number scheme is read-only: its inputs are disabled, a line under the question says the answer was pre-filled by a model and cannot be changed, and the server refuses (HTTP 409) any save that changes or clears it. The pre-filled answer is saved as the annotator's answer when they move on. Other scheme types (spans, image, audio and video annotation, rankings, and so on) stay editable, and the server logs a warning at startup naming them. |
+| `show_confidence` | `false` | Shows the prediction's confidence as a percentage. On a radio, multiselect or likert scheme a badge ("Model 92%") sits next to each pre-filled option; on other types one line under the question says "Model confidence: 92%." Predictions without a confidence show nothing. |
+| `highlight_low_confidence` | unset | A question whose prediction has a confidence below this number gets a dashed outline and the line "Low model confidence: check this answer." (with the threshold when `show_confidence` is on). Option badges below the threshold read "Model 42%, low". |
+
+The marks and the lock are applied each time the item is shown, so they are
+still there when an annotator comes back to an item they already saved.
 
 ### Data Format
 
@@ -400,6 +410,15 @@ Include predictions in your data items:
   }
 }
 ```
+
+A prediction's confidence is a number from 0 to 1; any other value is ignored.
+It is read from, in order:
+
+1. a `confidence` beside the label, as `{"label": "positive", "confidence": 0.92}`
+   or a list of those (a multiselect or span prediction). A list's lowest
+   confidence is the scheme's confidence, and each option badge shows its own;
+2. a number under `confidence` at the top of the item's predictions, as in the
+   example above, which applies to every scheme of that item.
 
 For span annotations:
 
@@ -443,8 +462,8 @@ consensus or one named annotator. See
 
 1. When an item is loaded, the predictions field is extracted
 2. If the annotator hasn't already annotated this item, predictions are used to pre-fill the form
-3. Annotators can modify the pre-filled values (if `allow_modification: true`)
-4. Low-confidence items can be visually highlighted
+3. Annotators can change the pre-filled values unless `allow_modification` is `false`
+4. With `show_confidence` and `highlight_low_confidence` set, the confidence and the low-confidence mark are shown on the question
 
 ### Acceptance records
 
@@ -459,8 +478,8 @@ keeps the clicked value and `decision` says what the save did with it.
 ### Best Practices
 
 - Use pre-annotation for correction workflows where you have model predictions
-- Set `allow_modification: true` to let annotators fix errors
-- Use confidence thresholds to flag items needing more attention
+- Keep `allow_modification: true` (the default) to let annotators fix errors
+- Use `highlight_low_confidence` to flag answers needing more attention
 - Track modification rates to assess model quality
 
 ---
@@ -478,10 +497,15 @@ agreement_metrics:
   # Minimum annotators per item for calculation
   min_overlap: 2
 
-  # Auto-refresh settings
-  auto_refresh: true
-  refresh_interval: 60       # Seconds between updates
+  # Reload the dashboard's Agreement panel every 60 seconds (10 or more)
+  refresh_interval: 60
 ```
+
+| Key | Default | Effect |
+|-----|---------|--------|
+| `min_overlap` | `2` | Annotators an item needs before `/admin/api/agreement` counts it |
+| `refresh_interval` | unset | Seconds between automatic reloads of the Agreement panel on the dashboard's Overview tab. Unset, the panel loads once with the page. The panel header shows when it was last updated. It does not reload while the browser tab is in the background or another dashboard tab is open. |
+| `enabled` | `true` | `false` turns off the automatic reload |
 
 ### Interpreting Krippendorff's Alpha
 
@@ -494,7 +518,11 @@ agreement_metrics:
 
 ### Admin Dashboard
 
-The Agreement tab in the admin dashboard shows:
+The Agreement panel on the dashboard's Overview tab shows, for each schema, the
+headline agreement measure, its value and band, and the number of items and
+annotators it was computed over. "Full report" opens `/admin/iaa`.
+
+`/admin/api/agreement` returns Krippendorff's alpha as JSON:
 - Overall average alpha across all schemas
 - Per-schema agreement metrics
 - Number of items evaluated

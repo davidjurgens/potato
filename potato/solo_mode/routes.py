@@ -610,10 +610,12 @@ def validation():
         if instance_id and human_label:
             manager.record_validation(instance_id, human_label, notes)
 
-            # Check if validation is complete
+            # Every sampled label checked: complete when they agree with the
+            # LLM often enough, otherwise back to active annotation. It used
+            # to complete whatever the agreement.
             progress = manager.get_validation_progress()
             if progress['remaining'] == 0:
-                manager.advance_to_phase(SoloPhase.COMPLETED)
+                manager.finish_validation()
                 return redirect(url_for('solo_mode.status'))
 
             return redirect(url_for('solo_mode.validation'))

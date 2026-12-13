@@ -330,11 +330,8 @@ DSPy-style automatic prompt optimization using labeled examples. The optimizer a
 3. **Validate**: Checks that the optimized prompt differs from the original and is within length limits.
 4. **Apply**: Updates the annotation prompt.
 
-Optimization can run on a timer in the background or be triggered on-demand.
-
-### Smallest Model Search
-
-When `find_smallest_model` is enabled, the optimizer tests available models (smallest first) against labeled examples and selects the smallest model that meets `target_accuracy`. This reduces API costs by using the cheapest sufficient model.
+Optimization runs when you start it from the status page or the API; nothing
+runs it on a timer.
 
 ### Configuration
 
@@ -342,23 +339,19 @@ When `find_smallest_model` is enabled, the optimizer tests available models (sma
 solo_mode:
   prompt_optimization:
     enabled: true
-    find_smallest_model: true
     target_accuracy: 0.85
-    optimization_interval_seconds: 300
-    accuracy_weight: 0.7
-    length_weight: 0.2
-    consistency_weight: 0.1
 ```
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `enabled` | `true` | Enable/disable prompt optimization |
-| `find_smallest_model` | `true` | Search for the cheapest model that meets accuracy targets |
 | `target_accuracy` | `0.85` | Target accuracy threshold |
-| `optimization_interval_seconds` | `300` | Seconds between background optimization runs |
-| `accuracy_weight` | `0.7` | Weight for accuracy in optimization scoring |
-| `length_weight` | `0.2` | Weight for prompt brevity |
-| `consistency_weight` | `0.1` | Weight for prediction consistency |
+
+`find_smallest_model`, `optimization_interval_seconds`, `accuracy_weight`,
+`length_weight` and `consistency_weight` are accepted but have no effect:
+no background optimization or smallest-model search runs, and no scoring
+uses the weights. A config that sets any of them gets a warning at startup
+naming them. `thresholds.confidence_high` is the same.
 
 ### API
 
@@ -624,7 +617,6 @@ solo_mode:
     end_human_annotation_agreement: 0.90
     minimum_validation_sample: 50
     confidence_low: 0.5
-    confidence_high: 0.8
     periodic_review_interval: 100
 
     # Schema-specific thresholds
@@ -748,7 +740,6 @@ solo_mode:
     end_human_annotation_agreement: 0.90
     minimum_validation_sample: 50
     confidence_low: 0.5
-    confidence_high: 0.8
     periodic_review_interval: 100
     likert_tolerance: 1
     multiselect_jaccard_threshold: 0.5
@@ -779,12 +770,7 @@ solo_mode:
   # Prompt optimization
   prompt_optimization:
     enabled: true
-    find_smallest_model: true
     target_accuracy: 0.85
-    optimization_interval_seconds: 300
-    accuracy_weight: 0.7
-    length_weight: 0.2
-    consistency_weight: 0.1
 
   # Edge case rule discovery (Co-DETECT)
   edge_case_rules:

@@ -122,6 +122,11 @@
           <section class="admin-panel" id="agreementPanel" aria-labelledby="agreementHeading">
             <div class="admin-panel-header">
               <h3 id="agreementHeading">Agreement</h3>
+              {% if agreement_refresh_seconds %}
+              <!-- agreement_metrics.refresh_interval -->
+              <span class="admin-muted" id="agreementRefreshNote" style="font-size: var(--text-xs)"
+                    data-refresh-seconds="{{ agreement_refresh_seconds }}">Updates every {{ agreement_refresh_seconds }}&nbsp;s</span>
+              {% endif %}
               <a href="{{ url_prefix }}/admin/iaa" class="admin-panel-link">Full report →</a>
             </div>
             <div id="agreementSummary">
@@ -978,7 +983,14 @@
         });
 
         if (!response.ok) {
-          throw new Error(`API request failed: ${response.status}`);
+          // Keep the server's reason: "API request failed: 409" told an
+          // admin nothing about what to change.
+          let detail = "";
+          try { detail = ((await response.json()) || {}).error || ""; } catch (e) { /* not JSON */ }
+          const err = new Error(detail || `API request failed: ${response.status}`);
+          err.status = response.status;
+          err.detail = detail;
+          throw err;
         }
 
         return response.json();
@@ -1078,9 +1090,44 @@
         mean_jaccard: "Mean Jaccard",
       };
 
+      // agreement_metrics.refresh_interval: seconds between automatic
+      // reloads of the Agreement panel (0: it loads with the page only).
+      const AGREEMENT_REFRESH_SECONDS = {{ (agreement_refresh_seconds | default(0)) | int }};
+      let agreementLoading = false;
+
+      function noteAgreementLoaded() {
+        const note = document.getElementById("agreementRefreshNote");
+        if (!note) return;
+        const time = new Date().toLocaleTimeString();
+        note.textContent = `Updated ${time} · every ${AGREEMENT_REFRESH_SECONDS}\u00a0s`;
+        note.dataset.refreshedAt = String(Date.now());
+      }
+
+      if (AGREEMENT_REFRESH_SECONDS > 0) {
+        setInterval(() => {
+          // Not while the page is in a background tab or another tab of the
+          // dashboard is open: nobody is looking, and the figures are
+          // recomputed on the server each time.
+          if (document.hidden || agreementLoading) return;
+          const overview = document.getElementById("overview");
+          if (overview && !overview.classList.contains("active")) return;
+          loadAgreementSummary();
+        }, AGREEMENT_REFRESH_SECONDS * 1000);
+      }
+
       async function loadAgreementSummary() {
         const box = document.getElementById("agreementSummary");
         if (!box) return;
+        agreementLoading = true;
+        try {
+          await renderAgreementSummary(box);
+        } finally {
+          agreementLoading = false;
+          noteAgreementLoaded();
+        }
+      }
+
+      async function renderAgreementSummary(box) {
         try {
           const data = await makeApiRequest("/admin/api/iaa_summary");
           const schemas = data.schemas || [];
@@ -2959,11 +3006,39 @@
         });
       }
 
+      // The values last shown, so a save sends only what was changed: a
+      // field the server cannot change live (a per-category per-item cap)
+      // must not block a change to another one.
+      let shownConfig = {};
+
       function displayConfig(data) {
+        shownConfig = {
+          max_annotations_per_user: data.max_annotations_per_user,
+          max_annotations_per_item: data.max_annotations_per_item,
+          assignment_strategy: data.assignment_strategy,
+        };
         setLimitField("maxAnnotationsPerUser", data.max_annotations_per_user);
         setLimitField("maxAnnotationsPerItem", data.max_annotations_per_item);
-        document.getElementById("assignmentStrategy").value =
-          data.assignment_strategy;
+        const select = document.getElementById("assignmentStrategy");
+        const current = data.assignment_strategy;
+        // A strategy the list does not name (category_based, batch, ...)
+        // left the select blank, and saving sent "" back.
+        if (current && !Array.from(select.options).some((o) => o.value === current)) {
+          const option = document.createElement("option");
+          option.value = current;
+          option.textContent = current;
+          select.appendChild(option);
+        }
+        const allowed = data.switchable_strategies;
+        if (Array.isArray(allowed)) {
+          for (const option of select.options) {
+            const ok = allowed.includes(option.value);
+            option.disabled = !ok;
+            option.title = ok ? "" : (L.admin_strat_needs_restart ||
+              "Needs a restart: set assignment_strategy in the config file");
+          }
+        }
+        select.value = current;
       }
 
       // Form submission
@@ -2986,17 +3061,27 @@
             }
           }
 
+          const changed = {};
+          for (const [key, value] of Object.entries(formData)) {
+            if (shownConfig[key] !== value) changed[key] = value;
+          }
+          if (!Object.keys(changed).length) {
+            showSuccess(L.admin_ok_config_unchanged || "Nothing to save: no setting was changed");
+            return;
+          }
+
           try {
             const result = await makeApiRequest("/admin/api/config", {
               method: "POST",
-              body: JSON.stringify(formData),
+              body: JSON.stringify(changed),
             });
 
+            if (result && result.config) displayConfig(result.config);
             showSuccess(L.admin_ok_config_saved || "Configuration updated successfully");
             loadOverview(); // Refresh overview to show updated stats
           } catch (error) {
             console.error("Error updating config:", error);
-            showError(L.admin_err_config || "Failed to update configuration");
+            showError(error.detail || L.admin_err_config || "Failed to update configuration");
           }
         });
 

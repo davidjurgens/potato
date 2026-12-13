@@ -41,6 +41,7 @@ Access Control:
 
 import json
 import logging
+import threading
 import statistics
 import datetime
 from typing import Dict, List, Optional, Tuple, Any
@@ -685,48 +686,155 @@ class AdminDashboard:
             self.logger.exception("Error getting instances data")
             return {"error": "Failed to get instances data; see the server log"}, 500
 
+    #: Strategies the running server can switch to: they need nothing built
+    #: at startup. Any other strategy works only as the configured one (an
+    #: active-learning model, LLM prelabels, embedding clusters, cohorts or
+    #: a triage scorer are set up when the server starts).
+    LIVE_STRATEGIES = ("random", "fixed_order", "least_annotated", "max_diversity")
+
+    EDITABLE_CONFIG = ("max_annotations_per_user", "max_annotations_per_item",
+                       "assignment_strategy")
+
+    #: One config change at a time: each is checked and then applied.
+    _config_lock = threading.Lock()
+
+    def startup_strategy(self) -> str:
+        strat = config.get("assignment_strategy")
+        if isinstance(strat, dict):
+            strat = strat.get("name")
+        if isinstance(strat, str) and strat:
+            return strat
+        return get_item_state_manager().assignment_strategy.value
+
+    def switchable_strategies(self) -> List[str]:
+        out = list(self.LIVE_STRATEGIES)
+        if getattr(self, "_startup_strategy", None) is None:
+            self._startup_strategy = self.startup_strategy()
+        start = self._startup_strategy
+        if start not in out:
+            out.append(start)
+        return out
+
+    def effective_config(self) -> Dict[str, Any]:
+        """The settings assignment is using now (the running managers' values,
+        which is what an edit changes), not the startup config."""
+        ism = get_item_state_manager()
+        usm = get_user_state_manager()
+        return {
+            "max_annotations_per_user": usm.get_max_annotations_per_user(),
+            "max_annotations_per_item": ism.max_annotations_per_item,
+            "assignment_strategy": ism.assignment_strategy.value,
+            "switchable_strategies": self.switchable_strategies(),
+        }
+
     def update_config(self, config_updates: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Update system configuration.
+        Change assignment settings on the running server.
+
+        The item and user managers read these settings once at startup, so
+        writing only the config dict changed what the dashboard showed and
+        nothing else. Each change is applied to the manager that uses it.
+        Every key is checked before any is applied, and an unknown key is
+        refused rather than ignored.
 
         Args:
-            config_updates: Dictionary of configuration updates
+            config_updates: Any of ``max_annotations_per_user``,
+                ``max_annotations_per_item`` (an integer, -1 for no limit) and
+                ``assignment_strategy``.
 
         Returns:
-            Dict containing update result
+            Dict containing update result, or (error dict, status)
         """
         if not self.check_admin_access():
             return {"error": "Admin access required"}, 403
+        if not isinstance(config_updates, dict):
+            return {"error": "Send a JSON object"}, 400
 
-        try:
-            # Validate and apply updates
-            updated_fields = []
+        unknown = sorted(str(k) for k in config_updates if k not in self.EDITABLE_CONFIG)
+        if unknown:
+            return {"error": f"These settings cannot be changed here: {', '.join(unknown)}. "
+                             f"Editable: {', '.join(self.EDITABLE_CONFIG)}"}, 400
 
-            for key, value in config_updates.items():
-                if key in ["max_annotations_per_user", "max_annotations_per_item"]:
-                    if isinstance(value, int) and value >= -1:
-                        config[key] = value
-                        updated_fields.append(key)
-                    else:
-                        return {"error": f"Invalid value for {key}: must be integer >= -1"}, 400
+        for key in ("max_annotations_per_user", "max_annotations_per_item"):
+            if key in config_updates:
+                value = config_updates[key]
+                if isinstance(value, bool) or not isinstance(value, int) or value < -1:
+                    return {"error": f"Invalid value for {key}: must be an integer >= -1"}, 400
 
-                elif key == "assignment_strategy":
-                    valid_strategies = ["random", "fixed_order", "least_annotated", "max_diversity", "active_learning", "llm_confidence"]
-                    if value in valid_strategies:
-                        config[key] = value
-                        updated_fields.append(key)
-                    else:
-                        return {"error": f"Invalid assignment strategy: {value}"}, 400
+        if "assignment_strategy" in config_updates:
+            value = config_updates["assignment_strategy"]
+            if value not in self.switchable_strategies():
+                return {"error": (
+                    f"Assignment strategy {value!r} cannot be switched to on a running "
+                    f"server. Switchable now: {', '.join(self.switchable_strategies())}. "
+                    "Set assignment_strategy in the config and restart for any other.")}, 409
 
-            return {
-                "status": "success",
-                "message": f"Updated configuration fields: {', '.join(updated_fields)}",
-                "updated_fields": updated_fields
-            }
+        # 0 means no limit, as it does in the config (resolve_num_annotators_per_item).
+        updates = {k: (-1 if k != "assignment_strategy" and v == 0 else v)
+                   for k, v in config_updates.items()}
+        nap = config.get("num_annotators_per_item")
 
-        except Exception as e:
-            self.logger.exception("Error updating config")
-            return {"error": "Failed to update config; see the server log"}, 500
+        with self._config_lock:
+            try:
+                return self._apply_config(updates, nap)
+            except Exception:
+                self.logger.exception("Error updating config")
+                return {"error": "Failed to update config; see the server log"}, 500
+
+    def _apply_config(self, config_updates: Dict[str, Any], nap: Any) -> Dict[str, Any]:
+        """Apply checked updates to the managers (under ``_config_lock``)."""
+        from potato.item_state_management import AssignmentStrategy
+        ism = get_item_state_manager()
+        usm = get_user_state_manager()
+        self.switchable_strategies()  # pins the startup strategy first
+        updated_fields = []
+
+        if "max_annotations_per_item" in config_updates:
+            value = config_updates["max_annotations_per_item"]
+            # Written where the cap is read from (resolve_num_annotators_
+            # per_item's order), so the config agrees with the server.
+            if isinstance(nap, int) and not isinstance(nap, bool):
+                config["num_annotators_per_item"] = value
+            elif isinstance(nap, dict):
+                nap["default"] = value
+            elif "max_annotations_per_item" in config or \
+                    "min_annotators_per_instance" not in config:
+                config["max_annotations_per_item"] = value
+            else:
+                config["min_annotators_per_instance"] = value
+            ism.max_annotations_per_item = value
+            updated_fields.append("max_annotations_per_item")
+
+        if "max_annotations_per_user" in config_updates:
+            value = config_updates["max_annotations_per_user"]
+            previous = usm.get_max_annotations_per_user()
+            config["max_annotations_per_user"] = value
+            usm.set_max_annotations_per_user(value)
+            # Each annotator's limit was copied when they joined. Move
+            # those still on the old study-wide limit; a limit set for
+            # one person (by name, role or the admin) stays.
+            for state in usm.get_all_users():
+                uid = state.get_user_id()
+                if usm._resolve_user_quota(uid) == value and \
+                        state.get_max_assignments() == previous:
+                    state.set_max_assignments(value)
+            updated_fields.append("max_annotations_per_user")
+
+        if "assignment_strategy" in config_updates:
+            value = config_updates["assignment_strategy"]
+            if not isinstance(config.get("assignment_strategy"), dict):
+                config["assignment_strategy"] = value
+            else:
+                config["assignment_strategy"]["name"] = value
+            ism.assignment_strategy = AssignmentStrategy.fromstr(value)
+            updated_fields.append("assignment_strategy")
+
+        return {
+            "status": "success",
+            "message": f"Updated configuration fields: {', '.join(updated_fields)}",
+            "updated_fields": updated_fields,
+            "config": self.effective_config(),
+        }
 
     def get_questions_data(self) -> Dict[str, Any]:
         """
@@ -1816,6 +1924,9 @@ class AdminDashboard:
 
             metrics = {
                 "enabled": agreement_config.get("enabled", True),
+                # Seconds between the dashboard's automatic reloads of its
+                # Agreement panel; 0 when it does not reload on its own.
+                "refresh_interval": agreement_refresh_seconds(config),
                 "overall": {},
                 "by_schema": {},
                 "warnings": []
@@ -3799,6 +3910,22 @@ class AdminDashboard:
 
 # Global instance
 admin_dashboard = AdminDashboard()
+
+
+def agreement_refresh_seconds(cfg) -> int:
+    """Seconds between automatic reloads of the dashboard's Agreement panel,
+    or 0 for none.
+
+    ``agreement_metrics.refresh_interval`` sets it (the config check holds it
+    to 10 or more); ``agreement_metrics.enabled: false`` turns it off.
+    """
+    block = (cfg or {}).get("agreement_metrics") or {}
+    if not isinstance(block, dict) or block.get("enabled", True) is False:
+        return 0
+    interval = block.get("refresh_interval")
+    if isinstance(interval, bool) or not isinstance(interval, int) or interval < 10:
+        return 0
+    return interval
 
 
 def _not_a_label_answer(scheme: dict, structured_types) -> "dict | None":

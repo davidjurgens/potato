@@ -22,9 +22,7 @@ adjudication.show_all_items
 adjudication.show_annotator_names
 adjudication.show_timing_data
 adjudication.similarity
-agreement_metrics.enabled
 agreement_metrics.min_overlap
-agreement_metrics.refresh_interval
 ai_support.features
 ai_support.option_highlighting
 batch_assignment.annotator_key
@@ -59,13 +57,9 @@ instance_display.resizable
 list_as_text.alternating_shading
 list_as_text.horizontal
 list_as_text.text_list_prefix_type
-pre_annotation.agreement_metrics
-pre_annotation.allow_modification
 pre_annotation.enabled
 pre_annotation.field
-pre_annotation.highlight_low_confidence
 pre_annotation.predictions_file
-pre_annotation.show_confidence
 prolific
 prolific.completion_code
 prolific.config_file_path

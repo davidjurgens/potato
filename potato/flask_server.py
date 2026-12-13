@@ -1502,13 +1502,18 @@ def load_training_data(config: dict) -> None:
                 f"configured text_key '{training_text_key}'"
             )
 
-        # Validate correct_answers correspond to annotation schemes
+        # Validate correct_answers correspond to annotation schemes. Span
+        # answers given as words are turned into offsets here, once, against
+        # the question's text.
+        question_text = instance.get(training_text_key) or instance.get('text', '')
+        graded_answers = {}
         for scheme_name, answer in instance['correct_answers'].items():
             if scheme_name not in scheme_names:
                 logger.warning(f"Training instance {instance['id']} contains unknown scheme: {scheme_name}")
-            from potato.server_utils.config_module import _nothing_gold_problem
-            problem = _nothing_gold_problem(config.get("annotation_schemes"),
-                                            scheme_name, answer)
+            from potato.server_utils.config_module import training_gold
+            graded, problem = training_gold(config.get("annotation_schemes"),
+                                            scheme_name, answer, question_text)
+            graded_answers[scheme_name] = graded if problem is None else answer
             if problem:
                 # No trainee could ever answer it right.
                 from potato.server_utils.config_module import ConfigValidationError
@@ -1549,7 +1554,7 @@ def load_training_data(config: dict) -> None:
         item_data = dict(instance)
         item_data.update({
             'id': instance['id'],
-            'correct_answers': instance['correct_answers'],
+            'correct_answers': graded_answers,
             'explanation': instance.get('explanation', ''),
             'displayed_text': get_displayed_text(question_text),
             'categories': categories  # Store normalized categories list
@@ -4873,6 +4878,9 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
     # If the user has annotated this before, walk the DOM and fill out what they
     # did
     annotations = get_annotations_for_user_on(username, instance_id)
+    # What the annotator had stored before any pre-fill, for deciding which
+    # pre-filled answers the page shows (and so badges and locks).
+    stored_before_seed = annotations
 
     # If no annotations yet, check for pre-annotations (model predictions).
     # NOTE: get_annotations_for_user_on returns an empty dict {} (not None) for a
@@ -4918,7 +4926,11 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
                         annotations[schema_name][name] = name
             elif scheme['annotation_type'] in ['text']:
                 if "labels" not in scheme:
-                    annotations[schema_name]['text_box'] = str(predicted_value)
+                    # {"label": "...", "confidence": ...} pre-filled its repr.
+                    from potato.quality_control import prelabel_text
+                    _text = prelabel_text(predicted_value)
+                    if _text:
+                        annotations[schema_name]['text_box'] = _text
             elif scheme['annotation_type'] in ['likert', 'slider', 'number']:
                 # A likert with an explicit `labels:` list renders as a RADIO
                 # group -- `generate_likert_layout` switches on exactly this
@@ -5317,6 +5329,14 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
     mark_tap_along(soup, config, item_data)
     from potato.server_utils.schemas.cursor_reveal import mark_cursor_reveal
     mark_cursor_reveal(soup, config, item_data)
+    # pre_annotation: confidence badges, the low-confidence mark and the
+    # allow_modification lock on the model's pre-filled answers. On every
+    # render of the item, so they are still there when the annotator returns.
+    if pre_annotation_data:
+        _qc_manager = get_quality_control_manager()
+        if _qc_manager is not None:
+            _qc_manager.decorate_pre_annotations(soup, pre_annotation_data,
+                                                 stored=stored_before_seed)
     mark_arrival_values(soup)
     if collab:
         # A browser restores form fields when a page is reloaded, hidden

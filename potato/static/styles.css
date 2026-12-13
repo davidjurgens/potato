@@ -8357,6 +8357,51 @@ body > .container-fluid {
   opacity: 0.75;
 }
 
+/* ============================================================
+   pre_annotation: confidence badges, low-confidence mark, lock
+   (quality_control.decorate_pre_annotations). Each state also
+   carries words, so none of it depends on colour.
+   ============================================================ */
+.pre-annotation-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.pre-annotation-badge.is-low {
+  background: var(--warning-tint);
+  color: var(--warning-text);
+  outline: 1px dashed var(--warning-text);
+}
+.pre-annotation-note {
+  margin: 0.25rem 0 0.5rem;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted-foreground);
+}
+form.pre-annotation-low-confidence {
+  outline: 2px dashed var(--warning-text);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+form.pre-annotation-low-confidence .pre-annotation-note {
+  color: var(--warning-text);
+}
+form.pre-annotation-locked [data-pre-annotation-locked] {
+  cursor: not-allowed;
+}
+form.pre-annotation-locked input[type="text"][data-pre-annotation-locked],
+form.pre-annotation-locked input[type="number"][data-pre-annotation-locked],
+form.pre-annotation-locked textarea[data-pre-annotation-locked] {
+  background: var(--muted);
+}
+
 /* Parent-shape attributes (image-annotation.js _renderShapeAttribute) */
 .attribute-shape-line {
   display: flex;

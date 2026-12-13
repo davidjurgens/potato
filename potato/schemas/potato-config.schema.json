@@ -310,9 +310,20 @@
       "additionalProperties": true,
       "description": "Which inter-annotator agreement measures the admin pages compute",
       "properties": {
-        "enabled": {},
+        "enabled": {
+          "default": true,
+          "description": "Set to false to turn off the Agreement panel's automatic reload",
+          "type": "boolean"
+        },
         "min_overlap": {},
-        "refresh_interval": {}
+        "refresh_interval": {
+          "description": "Seconds between automatic reloads of the Agreement panel on the admin dashboard (10 or more). Unset: it loads once with the page",
+          "examples": [
+            60
+          ],
+          "minimum": 10,
+          "type": "integer"
+        }
       },
       "type": "object"
     },
@@ -8301,13 +8312,28 @@
       "additionalProperties": true,
       "description": "Seed annotations to show as a starting point for each item",
       "properties": {
-        "agreement_metrics": {},
-        "allow_modification": {},
+        "allow_modification": {
+          "default": true,
+          "description": "Let annotators change a pre-filled answer. When false, pre-filled radio, multiselect, text, likert, slider and number answers are read-only and the server refuses a save that changes them",
+          "type": "boolean"
+        },
         "enabled": {},
         "field": {},
-        "highlight_low_confidence": {},
+        "highlight_low_confidence": {
+          "description": "Mark pre-filled answers whose confidence is below this number (0 to 1). Unset: nothing is marked",
+          "examples": [
+            0.7
+          ],
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
         "predictions_file": {},
-        "show_confidence": {}
+        "show_confidence": {
+          "default": false,
+          "description": "Show the model's confidence next to each pre-filled answer",
+          "type": "boolean"
+        }
       },
       "type": "object"
     },

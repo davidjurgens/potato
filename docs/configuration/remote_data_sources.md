@@ -9,7 +9,7 @@ The data sources system extends Potato's data loading capabilities with:
 - **Multiple source types**: URLs, Google Drive, Dropbox, Amazon S3, Google Cloud Storage, Azure Blob Storage, Hugging Face, Google Sheets, SQL databases
 - **Live ingestion**: poll a database table, or an object-store prefix, for new data while the study runs
 - **Partial loading**: Load data in chunks for large datasets
-- **Incremental loading**: Auto-load more data as annotation progresses
+- **Incremental loading**: Load the next batch automatically once enough of the loaded data is annotated
 - **Caching**: Cache remote files locally to avoid repeated downloads
 - **Secure credentials**: Environment variable substitution for secrets
 
@@ -408,10 +408,29 @@ For large datasets, enable partial loading to load data in chunks:
 ```yaml
 partial_loading:
   enabled: true
-  initial_count: 1000          # Load first K items initially
-  batch_size: 500              # Items to load per increment
-  auto_load_threshold: 0.8     # Auto-load when 80% annotated
+  initial_count: 1000          # Rows read from each source at startup
+  batch_size: 500              # Rows read from each source per increment
+  auto_load_threshold: 0.8     # Load more when 80% of loaded items are annotated
+  auto_load_enabled: true      # Default: true
 ```
+
+Potato checks whether to load more after an annotation is saved. It divides
+the number of items with at least one annotation by the number of items in
+the pool, which includes items from `data_files`. When the result reaches
+`auto_load_threshold`, every source that still has unread rows reads its next
+`batch_size` rows. The new items go into the same pool as the ones read at
+startup, so they are assigned like any other item. The larger pool lowers the
+fraction again, and the next batch waits until it climbs back to the
+threshold.
+
+The check runs on a background thread, so a save never waits for a remote
+fetch. It runs at most once every 5 seconds, and not while an earlier load is
+still running, so a batch can arrive a few seconds after the save that reached
+the threshold. A failed fetch is logged and does not affect the save; a later
+save tries again. Sources with `live_ingestion` enabled are skipped, because
+their poll worker already reads new rows. With `auto_load_enabled: false`,
+more rows are read only through the load-more endpoint
+(see [Load More Items](#load-more-items)).
 
 The read position counts rows read, not items added, so a row with no ID or a
 repeated ID does not make Potato re-read rows or think the source has ended.
@@ -481,7 +500,8 @@ Returns status of all configured data sources.
 POST /admin/api/data_sources/{source_id}/load_more?count=500
 ```
 
-Manually trigger loading more items from a source.
+Read the next batch from a source now, without waiting for
+`auto_load_threshold`. `count` defaults to `partial_loading.batch_size`.
 
 ### Refresh Source
 
@@ -578,7 +598,7 @@ partial_loading:
   enabled: true
   initial_count: 1000
   batch_size: 500
-  auto_load_threshold: 0.9  # Load more when 90% done
+  auto_load_threshold: 0.9  # Load more when 90% of loaded items are annotated
 
 data_cache:
   enabled: true

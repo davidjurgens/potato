@@ -2101,9 +2101,7 @@ class UserState:
         """
         from potato.server_utils.answer_collapse import collapse_answers
 
-        container = self._label_container('__phase_page__', create=False)
-        if not container:
-            return {}
+        container = self._label_container('__phase_page__', create=False) or {}
 
         by_schema: Dict[str, list] = {}
         for label, value in container.items():
@@ -2119,7 +2117,29 @@ class UserState:
         except Exception:
             pass
 
-        return collapse_answers(by_schema, schema_types=schema_types)
+        answers = collapse_answers(by_schema, schema_types=schema_types)
+        # Spans are stored apart from labels, so they were never collected and
+        # a span question could only be answered "Nothing to mark here".
+        for schema, spans in self._phase_page_spans().items():
+            answers.setdefault(schema, spans)
+        return answers
+
+    def _phase_page_spans(self) -> Dict[str, list]:
+        """The current phase page's spans as ``{schema: [{label, start, end,
+        field}]}``, for grading a training answer."""
+        phase, page = self.current_phase_and_page
+        store = (self.phase_to_page_to_span_to_value.get(phase) or {}).get(page) or {}
+        out: Dict[str, list] = {}
+        for span in store:
+            try:
+                start, end = int(span.start), int(span.end)
+            except (TypeError, ValueError, AttributeError):
+                continue
+            out.setdefault(span.get_schema(), []).append({
+                "label": span.get_name(), "start": start, "end": end,
+                "field": getattr(span, "target_field", None) or "",
+            })
+        return out
 
     def clear_phase_page_annotations(self) -> int:
         """Drop every stored answer on the current phase page.
@@ -2133,6 +2153,13 @@ class UserState:
         page = self.get_current_phase_and_page()[1]
         removed = len(self.get_nothing_schemas(f"__phase_page__:{page}"))
         self.set_nothing_schemas(f"__phase_page__:{page}", ())
+        # Spans too: the next question showed the last one's spans and graded
+        # them as its own.
+        phase = self.get_current_phase_and_page()[0]
+        spans = (self.phase_to_page_to_span_to_value.get(phase) or {}).get(page)
+        if spans:
+            removed += len(spans)
+            spans.clear()
         container = self._label_container('__phase_page__', create=False)
         if not container:
             return removed

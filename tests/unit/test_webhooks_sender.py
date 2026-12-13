@@ -189,7 +189,7 @@ class TestEndpointTimeout:
         assert mock_urlopen.call_args.kwargs["timeout"] == 3
 
     @patch("potato.webhooks.sender.urlopen")
-    @pytest.mark.parametrize("given", [None, 0, -5, "soon"])
+    @pytest.mark.parametrize("given", [None, 0, -5, "soon", float("nan"), "nan"])
     def test_no_or_bad_timeout_falls_back_to_the_default(self, mock_urlopen, given):
         from potato.webhooks.sender import DEFAULT_TIMEOUT
         mock_urlopen.return_value = self._ok()

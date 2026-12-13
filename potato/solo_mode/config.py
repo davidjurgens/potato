@@ -577,6 +577,34 @@ def _parse_curriculum_config(data: Dict[str, Any]) -> CurriculumConfig:
     )
 
 
+#: Settings that are read and range-checked but change nothing: nothing runs
+#: prompt optimization in the background or searches for a smaller model
+#: (optimization runs when asked for, from the solo status page), and no
+#: scoring formula uses the weights.
+UNWIRED_KEYS = (
+    ("thresholds", "confidence_high"),
+    ("prompt_optimization", "find_smallest_model"),
+    ("prompt_optimization", "optimization_interval_seconds"),
+    ("prompt_optimization", "accuracy_weight"),
+    ("prompt_optimization", "length_weight"),
+    ("prompt_optimization", "consistency_weight"),
+)
+
+
+def _warn_unwired_keys(thresh_data: Dict[str, Any], opt_data: Dict[str, Any]) -> List[str]:
+    """Log the solo_mode settings a config sets that have no effect, so an
+    author does not tune a number nothing reads. Returns their paths."""
+    blocks = {"thresholds": thresh_data or {}, "prompt_optimization": opt_data or {}}
+    found = [f"solo_mode.{block}.{key}" for block, key in UNWIRED_KEYS
+             if isinstance(blocks[block], dict) and key in blocks[block]]
+    if found:
+        logger.warning(
+            "These solo_mode settings have no effect yet and are ignored: %s. "
+            "Prompt optimization runs only when started from the status page.",
+            ", ".join(found))
+    return found
+
+
 def parse_solo_mode_config(config_data: Dict[str, Any]) -> SoloModeConfig:
     """
     Parse solo_mode section from application config into SoloModeConfig.
@@ -662,6 +690,8 @@ def parse_solo_mode_config(config_data: Dict[str, Any]) -> SoloModeConfig:
         length_weight=opt_data.get('length_weight', 0.2),
         consistency_weight=opt_data.get('consistency_weight', 0.1),
     )
+
+    _warn_unwired_keys(thresh_data, opt_data)
 
     # Parse edge case rule config
     ecr_data = sm.get('edge_case_rules', {})

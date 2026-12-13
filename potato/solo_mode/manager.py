@@ -3260,6 +3260,7 @@ class SoloModeManager:
                     "[Phase Transition] AUTONOMOUS_LABELING -> FINAL_VALIDATION "
                     "(autonomous labeling complete)"
                 )
+                self.ensure_validation_sample()
                 self._save_state()
         except ValueError as e:
             logger.warning(f"Could not advance to final validation: {e}")
@@ -3862,23 +3863,88 @@ class SoloModeManager:
                 'enabled': self.config.cache.enabled}
             return stats
 
+    def ensure_validation_sample(self) -> List[str]:
+        """Draw the final-validation sample once, on reaching FINAL_VALIDATION.
+
+        Nothing drew it before: ``validation_sample_ids`` stayed empty, so the
+        first visit to the validation page found nothing to check and marked
+        the project complete without a person looking at one LLM label. The
+        tracker samples LLM-only labels (low confidence oversampled), up to
+        ``thresholds.minimum_validation_sample``. Returns the sample; empty
+        when there are no LLM-only labels to check.
+        """
+        if self.phase_controller.get_current_phase() != SoloPhase.FINAL_VALIDATION:
+            return sorted(self.validation_sample_ids)
+        with self._lock:
+            if self.validation_sample_ids:
+                return sorted(self.validation_sample_ids)
+            candidates = {}
+            for instance_id in self.llm_labeled_ids - self.human_labeled_ids:
+                for _schema, pred in (self.predictions.get(instance_id) or {}).items():
+                    candidates[instance_id] = {'label': pred.predicted_label,
+                                               'confidence': pred.confidence_score}
+                    break
+        if not candidates:
+            return []
+        sample = self.validation_tracker.select_validation_sample(
+            candidates, self.config.thresholds.minimum_validation_sample)
+        with self._lock:
+            self.validation_sample_ids.update(sample)
+        self._save_state()
+        logger.info("[Final validation] %d LLM-only labels sampled for checking", len(sample))
+        return sorted(sample)
+
+    def validation_passed(self) -> bool:
+        """Whether the checked sample agrees with the LLM often enough:
+        ``thresholds.end_human_annotation_agreement`` (default 0.90). An
+        empty sample (no LLM-only labels to check) passes, as the page does."""
+        progress = self.get_validation_progress()
+        if progress['total_samples'] == 0:
+            return True
+        return progress['validation_accuracy'] >= self.config.thresholds.end_human_annotation_agreement
+
+    def finish_validation(self) -> SoloPhase:
+        """Close final validation: COMPLETED when the sample passed, else back
+        to ACTIVE_ANNOTATION with the sample cleared, so the next round of
+        autonomous labeling is checked afresh."""
+        if self.validation_passed():
+            self.advance_to_phase(SoloPhase.COMPLETED)
+            return SoloPhase.COMPLETED
+        progress = self.get_validation_progress()
+        logger.warning(
+            "[Final validation] agreement %.0f%% is below the %.0f%% needed; "
+            "returning to active annotation", progress['validation_accuracy'] * 100,
+            self.config.thresholds.end_human_annotation_agreement * 100)
+        with self._lock:
+            self.validation_sample_ids.clear()
+        self.validation_tracker.clear_validation_samples()
+        self.advance_to_phase(SoloPhase.ACTIVE_ANNOTATION)
+        return SoloPhase.ACTIVE_ANNOTATION
+
     def get_validation_progress(self) -> Dict[str, Any]:
-        """Get validation progress."""
+        """Get validation progress, with the agreement between the checked
+        LLM labels and the person's labels."""
+        tracked = self.validation_tracker.get_validation_progress()
         with self._lock:
             total = len(self.validation_sample_ids)
-            # Count validated (those that have been human-labeled from the validation set)
-            validated = len(self.validation_sample_ids & self.human_labeled_ids)
+            if tracked['total_samples']:
+                # The tracker's count, the one the accuracy comes from.
+                validated = tracked['validated']
+            else:
+                validated = len(self.validation_sample_ids & self.human_labeled_ids)
             return {
                 'total_samples': total,
                 'validated': validated,
                 'remaining': total - validated,
                 'percent_complete': (validated / total * 100) if total > 0 else 0,
-                'validation_accuracy': 0.0,  # Placeholder
-                'agreements': 0,  # Placeholder
+                'validation_accuracy': tracked['validation_accuracy'],
+                'agreements': tracked['agreements'],
+                'required_accuracy': self.config.thresholds.end_human_annotation_agreement,
             }
 
     def get_validation_samples(self) -> List[Dict[str, Any]]:
         """Get validation samples that need to be validated."""
+        self.ensure_validation_sample()
         with self._lock:
             samples = []
             for instance_id in self.validation_sample_ids:
@@ -3899,11 +3965,19 @@ class SoloModeManager:
         human_label: Any,
         notes: str = ""
     ) -> None:
-        """Record a validation result."""
+        """Record a validation result: the person's label, and whether it
+        agrees with the LLM's, for the validation accuracy."""
         # Get first schema name
         schemes = self.app_config.get('annotation_schemes', [])
         schema_name = schemes[0].get('name', 'default') if schemes else 'default'
+        if instance_id not in self.validation_sample_ids or \
+                not self.validation_tracker.record_validation_result(instance_id, human_label, notes):
+            # Not in the sample: the validation page labels nothing else.
+            logger.warning("Validation result for %s ignored: not in the validation sample",
+                           instance_id)
+            return False
         self.record_human_label(instance_id, schema_name, human_label, 'validator')
+        return True
 
     def approve_llm_label(self, instance_id: str) -> None:
         """Approve an LLM label during review."""

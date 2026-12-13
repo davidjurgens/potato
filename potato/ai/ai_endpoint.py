@@ -77,6 +77,13 @@ class AnnotationInput:
     step: Optional[int] = -1
 
 
+#: Assistant types that exist only for video_annotation schemes (see
+#: potato/ai/prompt/video_annotation.json). Each one is answered from frames
+#: sampled out of the video.
+VIDEO_ASSISTANTS = ("scene_detection", "keyframe_detection",
+                    "tracking_suggestion", "frame_classification")
+
+
 @dataclass
 class ModelCapabilities:
     """
@@ -112,18 +119,46 @@ class ModelCapabilities:
     text_prompt_segmentation: bool = False
     interactive_segmentation: bool = False
 
-    def supports_assistant(self, assistant_type: str, has_image_input: bool = False) -> bool:
+    def supports_assistant(self, assistant_type: str, has_image_input: bool = False,
+                           has_video_input: bool = False) -> bool:
         """
         Check if model supports a specific AI assistant type.
 
         Args:
             assistant_type: The type of AI assistant ('hint', 'keyword', 'rationale',
-                          'detection', 'pre_annotate', 'classification')
+                          'detection', 'pre_annotate', 'classification', or one
+                          of VIDEO_ASSISTANTS)
             has_image_input: Whether the current content is an image
+            has_video_input: Whether the request is for a video_annotation
+                scheme. The model is sent sampled frames, so this implies
+                image input.
 
         Returns:
             True if the model supports this assistant type for the given input type
         """
+        if assistant_type in VIDEO_ASSISTANTS:
+            # The video assistants send sampled frames and ask for a JSON
+            # answer (segments, keyframes, tracks, a label), so they need a
+            # model that reads images and writes text. A detector such as
+            # YOLO reads images but returns per-frame boxes, which none of
+            # these result shapes can carry. They are video-only, so the
+            # input flags do not change the answer.
+            if assistant_type == "frame_classification":
+                return (self.vision_input and self.text_generation
+                        and self.image_classification)
+            return self.vision_input and self.text_generation
+
+        if has_video_input:
+            # On a video, "Auto" asks for scene segments over the whole clip
+            # (prompt/video_annotation.json, output video_scene_detection),
+            # not boxes. Gating it on bounding_box_output, as for images,
+            # refused it on every LLM vision endpoint, which are the only
+            # endpoints that can produce segments.
+            if assistant_type == "pre_annotate":
+                return self.vision_input and self.text_generation
+            # Everything else on a video is answered from frames.
+            has_image_input = True
+
         if assistant_type == "hint":
             # Hints require text generation; for images, also need vision
             if has_image_input:
@@ -167,19 +202,25 @@ class ModelCapabilities:
         # Unknown assistant type - default to False for safety
         return False
 
-    def get_supported_assistants(self, has_image_input: bool = False) -> List[str]:
+    def get_supported_assistants(self, has_image_input: bool = False,
+                                 has_video_input: bool = False) -> List[str]:
         """
         Get list of assistant types supported for the given input type.
 
         Args:
             has_image_input: Whether the current content is an image
+            has_video_input: Whether the content is a video (adds the
+                video-only assistant types to the candidates)
 
         Returns:
             List of supported assistant type names
         """
         all_types = ["hint", "keyword", "rationale", "detection", "pre_annotate",
                      "classification", "segment", "critique"]
-        return [t for t in all_types if self.supports_assistant(t, has_image_input)]
+        if has_video_input:
+            all_types += list(VIDEO_ASSISTANTS)
+        return [t for t in all_types
+                if self.supports_assistant(t, has_image_input, has_video_input)]
 
 
 class AIEndpointError(Exception):

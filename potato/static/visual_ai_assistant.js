@@ -369,6 +369,45 @@ class VisualAIAssistantManager {
             .video-suggestion-segment:hover {
                 opacity: 0.8;
             }
+
+            /* Suggested object tracks, listed in the tooltip */
+            .track-suggestion-list {
+                list-style: none;
+                margin: 0.375rem 0 0;
+                padding: 0;
+            }
+
+            .track-suggestion {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.375rem;
+                padding: 0.25rem 0;
+            }
+
+            .track-suggestion-label {
+                font-weight: 600;
+            }
+
+            .track-suggestion-btn {
+                padding: 0.125rem 0.5rem;
+                font-size: 0.75rem;
+                border: 1px solid #0ea5e9;
+                border-radius: 0.25rem;
+                background: light-dark(white, #1a1a1a);
+                color: light-dark(#0369a1, #9bd1ef);
+                cursor: pointer;
+            }
+
+            .track-suggestion-btn[data-decision="accept"] {
+                border-color: #22c55e;
+                color: light-dark(#166534, #b5e5c7);
+            }
+
+            .track-suggestion-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
         `;
         document.head.appendChild(styles);
     }
@@ -397,6 +436,8 @@ class VisualAIAssistantManager {
                 case 'classification':
                 case 'scene_detection':
                 case 'keyframe_detection':
+                case 'frame_classification':
+                case 'tracking_suggestion':
                     this.requestSuggestion(action);
                     break;
                 case 'critique':
@@ -414,11 +455,20 @@ class VisualAIAssistantManager {
             }
         });
 
-        // Close hint tooltip
+        // Close hint tooltip; accept or reject one suggested track.
         if (this.tooltipContainer) {
             this.tooltipContainer.addEventListener('click', (e) => {
                 if (e.target.classList.contains('close-btn')) {
                     this.tooltipContainer.style.display = 'none';
+                    return;
+                }
+                const btn = e.target.closest && e.target.closest('[data-track-suggestion]');
+                if (!btn) return;
+                const id = btn.dataset.trackSuggestion;
+                if (btn.dataset.decision === 'accept') {
+                    this.acceptSuggestion(id);
+                } else {
+                    this.rejectSuggestion(id);
                 }
             });
         }
@@ -534,8 +584,200 @@ class VisualAIAssistantManager {
             this._showClassificationResult(data);
         }
 
+        // Handle object tracks (tracking_suggestion)
+        if (Array.isArray(data.tracks)) {
+            this._renderTrackSuggestions(data.tracks);
+        }
+
         // Update suggestion controls
         this._updateSuggestionControls();
+    }
+
+    /**
+     * The video's TrackingUIManager (tracking-ui.js), or null outside
+     * tracking mode. Looked up on each use: the tracker is built when the
+     * video loads, which can be after this assistant.
+     */
+    _trackingManager() {
+        const tracker = this.annotationManager && this.annotationManager.trackingManager;
+        return (tracker && typeof tracker.createTrack === 'function') ? tracker : null;
+    }
+
+    /**
+     * Hold suggested object tracks for review.
+     *
+     * Each position carries `time` (seconds): the server maps the model's
+     * `frame_index`, an index into the frames it sampled, to the moment that
+     * frame was taken from (ai_cache._sampled_frame_times). A position without
+     * one cannot be placed and is skipped. Boxes are fractions of the picture.
+     *
+     * Pending tracks are listed in the tooltip with Accept / Reject, and drawn
+     * dashed on the tracking canvas near their positions' times. Nothing is
+     * added to the annotation until a track is accepted.
+     *
+     * @param {Array} tracks - [{track_id, label, positions: [{frame_index, time, bbox, confidence}]}]
+     */
+    _renderTrackSuggestions(tracks) {
+        const stamp = Date.now();
+        const unit = (v) => Math.min(1, Math.max(0, v));
+        tracks.forEach((track, index) => {
+            if (!track || !Array.isArray(track.positions)) return;
+            const positions = track.positions
+                .filter(p => p && Number.isFinite(p.time) && p.bbox
+                        && ['x', 'y', 'width', 'height'].every(k => Number.isFinite(p.bbox[k])))
+                .map(p => {
+                    const x = unit(p.bbox.x);
+                    const y = unit(p.bbox.y);
+                    return {
+                        time: p.time,
+                        bbox: {
+                            x: x,
+                            y: y,
+                            width: Math.min(Math.max(0, p.bbox.width), 1 - x),
+                            height: Math.min(Math.max(0, p.bbox.height), 1 - y),
+                        },
+                        confidence: Number.isFinite(p.confidence) ? p.confidence : null,
+                    };
+                })
+                .filter(p => p.bbox.width > 0 && p.bbox.height > 0)
+                .sort((a, b) => a.time - b.time);
+            if (!positions.length) return;
+            this.suggestions.push({
+                id: `suggestion_track_${stamp}_${index}`,
+                type: 'track',
+                data: {
+                    label: String(track.label || 'object'),
+                    positions: positions,
+                    model: this.lastModel || '',
+                },
+            });
+        });
+        this._installTrackPreview();
+        this._showTrackSuggestionList();
+        this._redrawTracking();
+    }
+
+    /** Pending track suggestions. */
+    _pendingTracks() {
+        return this.suggestions.filter(s => s.type === 'track');
+    }
+
+    /**
+     * List pending tracks in the tooltip, each with Accept / Reject. With
+     * none left the list closes; with none suggested at all it says so.
+     */
+    _showTrackSuggestionList(emptyMessage) {
+        if (!this.tooltipContainer) return;
+        const pending = this._pendingTracks();
+        if (!pending.length) {
+            if (emptyMessage === false) {
+                this.tooltipContainer.style.display = 'none';
+                return;
+            }
+            this.tooltipContainer.innerHTML = `
+                <button class="close-btn">&times;</button>
+                <div class="hint-text">No object tracks were suggested for the sampled frames.</div>
+            `;
+            this.tooltipContainer.style.display = 'block';
+            return;
+        }
+        const tracker = this._trackingManager();
+        const rows = pending.map(s => {
+            const positions = s.data.positions;
+            const first = positions[0].time;
+            const last = positions[positions.length - 1].time;
+            const id = aiTextToSafeHtml(s.id);
+            return `
+                <li class="track-suggestion">
+                    <span class="track-suggestion-label">${aiTextToSafeHtml(s.data.label)}</span>
+                    ${positions.length} keyframe${positions.length === 1 ? '' : 's'},
+                    ${first.toFixed(1)}&ndash;${last.toFixed(1)} s
+                    <button type="button" class="track-suggestion-btn" data-track-suggestion="${id}"
+                            data-decision="accept"${tracker ? '' : ' disabled'}>Accept</button>
+                    <button type="button" class="track-suggestion-btn" data-track-suggestion="${id}"
+                            data-decision="reject">Reject</button>
+                </li>`;
+        }).join('');
+        this.tooltipContainer.innerHTML = `
+            <button class="close-btn">&times;</button>
+            <div class="hint-text">
+                <strong>Suggested tracks</strong>
+                (dashed on the video near each keyframe's time)
+                <ul class="track-suggestion-list">${rows}</ul>
+            </div>
+        `;
+        this.tooltipContainer.style.display = 'block';
+    }
+
+    /**
+     * Draw pending tracks on the tracking canvas after the tracker draws.
+     * Chained onto `afterRender`, which the point marks may already use.
+     */
+    _installTrackPreview() {
+        const tracker = this._trackingManager();
+        if (!tracker || tracker._aiTrackPreviewInstalled) return;
+        const previous = tracker.afterRender;
+        const self = this;
+        tracker.afterRender = function (ctx) {
+            if (previous) previous.call(this, ctx);
+            self._drawTrackSuggestions(ctx, tracker);
+        };
+        tracker._aiTrackPreviewInstalled = true;
+    }
+
+    _redrawTracking() {
+        const tracker = this._trackingManager();
+        if (tracker && typeof tracker.renderOverlay === 'function') {
+            try { tracker.renderOverlay(); } catch (e) { /* drawing is best effort */ }
+        }
+    }
+
+    /**
+     * The position of a suggested track to show at `time`, or null.
+     *
+     * The nearest one, within half the gap between its keyframes (at least
+     * half a second), so a track sampled once a second shows continuously
+     * while the object was seen and not across gaps where it was not.
+     */
+    static trackPositionAt(positions, time) {
+        if (!positions || !positions.length || !Number.isFinite(time)) return null;
+        let gap = Infinity;
+        for (let i = 1; i < positions.length; i++) {
+            const d = positions[i].time - positions[i - 1].time;
+            if (d > 0 && d < gap) gap = d;
+        }
+        const tolerance = Math.max(0.5, Number.isFinite(gap) ? gap / 2 : 0);
+        let best = null;
+        for (const p of positions) {
+            const d = Math.abs(p.time - time);
+            if (d <= tolerance && (!best || d < Math.abs(best.time - time))) best = p;
+        }
+        return best;
+    }
+
+    _drawTrackSuggestions(ctx, tracker) {
+        const pending = this._pendingTracks();
+        if (!ctx || !pending.length || !tracker.videoContentRect) return;
+        const content = tracker.videoContentRect();
+        if (!content) return;
+        const time = tracker.video ? tracker.video.currentTime : 0;
+        pending.forEach(s => {
+            const p = VisualAIAssistantManager.trackPositionAt(s.data.positions, time);
+            if (!p) return;
+            const color = this._getLabelColor(s.data.label);
+            const x = content.left + p.bbox.x * content.width;
+            const y = content.top + p.bbox.y * content.height;
+            ctx.save();
+            if (ctx.setLineDash) ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, p.bbox.width * content.width, p.bbox.height * content.height);
+            if (ctx.setLineDash) ctx.setLineDash([]);
+            ctx.fillStyle = color;
+            ctx.font = '12px sans-serif';
+            ctx.fillText(`${s.data.label} (suggested)`, x + 2, Math.max(12, y - 4));
+            ctx.restore();
+        });
     }
 
     /**
@@ -793,8 +1035,15 @@ class VisualAIAssistantManager {
         const suggestion = this.suggestions.find(s => s.id === suggestionId);
         if (!suggestion) return;
 
+        if (suggestion.type === 'track' && !this._trackingManager()) {
+            // Leave it pending: there is no tracker to put it in.
+            this._showError('Suggested tracks can only be accepted in tracking mode.');
+            return;
+        }
+
         this._telemetry('ai_accept', {
-            shape: suggestion.type === 'detection' ? 'bbox' : 'unknown',
+            shape: suggestion.type === 'detection' ? 'bbox'
+                : (suggestion.type === 'track' ? 'track' : 'unknown'),
             meta: { sid: suggestionId },
         });
 
@@ -804,11 +1053,21 @@ class VisualAIAssistantManager {
             this._convertSegmentToAnnotation(suggestion);
         } else if (suggestion.type === 'keyframe') {
             this._convertKeyframeToAnnotation(suggestion);
+        } else if (suggestion.type === 'track') {
+            this._convertTrackToAnnotation(suggestion);
         }
 
         this._removeSuggestionVisual(suggestionId);
         this.suggestions = this.suggestions.filter(s => s.id !== suggestionId);
+        this._afterTrackDecision(suggestion);
         this._updateSuggestionControls();
+    }
+
+    /** Refresh the track list and the canvas once a track is decided. */
+    _afterTrackDecision(suggestion) {
+        if (!suggestion || suggestion.type !== 'track') return;
+        this._showTrackSuggestionList(false);
+        this._redrawTracking();
     }
 
     /**
@@ -818,11 +1077,13 @@ class VisualAIAssistantManager {
     rejectSuggestion(suggestionId) {
         // Only report a rejection of something that was actually offered, so
         // clearSuggestions() on an empty list cannot deflate the accept rate.
-        if (this.suggestions.some(s => s.id === suggestionId)) {
+        const suggestion = this.suggestions.find(s => s.id === suggestionId);
+        if (suggestion) {
             this._telemetry('ai_reject', { meta: { sid: suggestionId } });
         }
         this._removeSuggestionVisual(suggestionId);
         this.suggestions = this.suggestions.filter(s => s.id !== suggestionId);
+        this._afterTrackDecision(suggestion);
         this._updateSuggestionControls();
     }
 
@@ -854,8 +1115,10 @@ class VisualAIAssistantManager {
      * Clear all suggestions.
      */
     clearSuggestions() {
+        const hadTracks = this._pendingTracks().length > 0;
         this.suggestions.forEach(s => this._removeSuggestionVisual(s.id));
         this.suggestions = [];
+        if (hadTracks) this._afterTrackDecision({ type: 'track' });
         this._updateSuggestionControls();
     }
 
@@ -933,6 +1196,51 @@ class VisualAIAssistantManager {
             segment.end_time,
             segment.suggested_label
         );
+    }
+
+    /**
+     * Add a suggested track to the tracker as a new track.
+     *
+     * Keyframes are written with `bboxNorm` and no `bbox`, the shape model
+     * prelabels use (potato/training/tracking.py): the tracker puts them in
+     * its own canvas pixels when it draws (_fillCanvasBoxes). Each is marked
+     * `source: 'ai'` with the model, like an accepted detection.
+     *
+     * @param {Object} suggestion - A suggestion of type 'track'
+     * @returns {string|null} the new track's id
+     */
+    _convertTrackToAnnotation(suggestion) {
+        const tracker = this._trackingManager();
+        if (!tracker) return null;
+        const data = suggestion.data;
+        const color = this._getLabelColor(data.label);
+        const trackId = tracker.createTrack(data.label, color);
+        const track = tracker.tracks[trackId];
+        if (!track) return null;
+        const rate = typeof tracker._frameRate === 'function' ? tracker._frameRate() : 30;
+        data.positions.forEach(p => {
+            const frame = Math.round(p.time * rate);
+            const keyframe = {
+                frame: frame,
+                time: frame / rate,
+                type: 'bbox',
+                bboxNorm: {
+                    x: p.bbox.x, y: p.bbox.y,
+                    width: p.bbox.width, height: p.bbox.height,
+                },
+                source: 'ai',
+                ai_model: data.model || '',
+            };
+            if (p.confidence !== null && p.confidence !== undefined) {
+                keyframe.confidence = p.confidence;
+            }
+            track.keyframes[frame] = keyframe;
+        });
+        if (typeof tracker._updateTrackRange === 'function') tracker._updateTrackRange(track);
+        if (typeof tracker._renderTrackPanel === 'function') tracker._renderTrackPanel();
+        tracker.renderOverlay();
+        if (typeof tracker._changed === 'function') tracker._changed();
+        return trackId;
     }
 
     /**
