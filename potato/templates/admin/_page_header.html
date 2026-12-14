@@ -2,7 +2,7 @@
     judge alignment, review board). Each had its own header or none at all,
     and four of the five had no way back to the dashboard. Same purple bar as
     admin.html, the annotation page and the adjudication page. -#}
-<nav class="potato-navbar admin-navbar" aria-label="Admin">
+<nav class="potato-navbar admin-navbar" aria-label="{{ ui_lang.admin_nav_aria|default('Admin') }}">
   <div class="navbar-inner">
     <div class="navbar-brand">
       <span class="task-name" title="{{ annotation_task_name }} — {{ ui_lang.admin_page_title|default('Admin Dashboard') }}">{{ annotation_task_name }} — {{ ui_lang.admin_page_title|default('Admin Dashboard') }}</span>

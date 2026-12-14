@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
 <head>
+    <script type="text/javascript">{% include '_url_prefix.js' %}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Review Board · {{ annotation_task_name }}</title>
+<title>{{ ui_lang.reviewboard_title|default('Review Board') }} · {{ annotation_task_name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
 <style>
@@ -50,13 +51,14 @@
 <body>
 {% include 'admin/_page_header.html' %}
 <main class="dashboard" role="main">
-  <h1>Review Board</h1>
+  <h1>{{ ui_lang.reviewboard_title|default('Review Board') }}</h1>
+  {# {flow}, {adjudication_link} and {routing_key} wrap markup: bold state
+      flow, the adjudication link, and the config key in <code>. #}
   <p class="rb-lede">
-    Route instances through the review workflow: <strong>pending → in review →
-    needs second → adjudication → done</strong>. Assign reviewers, bump
-    priorities, and hand disagreements to the
-    <a href="/adjudicate">adjudication UI</a>. Routing rules in
-    <code>review_workflow.routing</code> pre-sort new items.
+    {{ (ui_lang.reviewboard_lede|default('Route instances through the review workflow: {flow}. Assign reviewers, bump priorities, and hand disagreements to the {adjudication_link}. Routing rules in {routing_key} pre-sort new items.'))|e
+       |replace('{flow}', '<strong>%s</strong>'|safe|format(ui_lang.reviewboard_lede_flow|default('pending → in review → needs second → adjudication → done')))
+       |replace('{adjudication_link}', '<a href="/adjudicate">%s</a>'|safe|format(ui_lang.reviewboard_lede_adjudication_link|default('adjudication UI')))
+       |replace('{routing_key}', '<code>review_workflow.routing</code>'|safe) }}
   </p>
   <div class="rb-status" id="rb-status" role="status" aria-live="polite"></div>
   <div class="rb-board" id="rb-board"></div>
@@ -67,9 +69,42 @@
   'use strict';
   var STATES = {{ states | tojson }};
   var REVIEWERS = {{ reviewers | tojson }};
-  var LABELS = {pending: 'Pending', in_review: 'In review',
-                needs_second: 'Needs second', adjudication: 'Adjudication',
-                done: 'Done'};
+  var T = {
+    statePending: {{ (ui_lang.reviewboard_state_pending|default('Pending'))|tojson }},
+    stateInReview: {{ (ui_lang.reviewboard_state_in_review|default('In review'))|tojson }},
+    stateNeedsSecond: {{ (ui_lang.reviewboard_state_needs_second|default('Needs second'))|tojson }},
+    stateAdjudication: {{ (ui_lang.reviewboard_state_adjudication|default('Adjudication'))|tojson }},
+    stateDone: {{ (ui_lang.reviewboard_state_done|default('Done'))|tojson }},
+    reworkOpenTitle: {{ (ui_lang.reviewboard_rework_open_title|default('Open rework requests'))|tojson }},
+    reworkOpen: {{ (ui_lang.reviewboard_rework_open|default('rework open'))|tojson }},
+    reworkOpenCount: {{ (ui_lang.reviewboard_rework_open_count|default('rework open ×{count}'))|tojson }},
+    assignee: {{ (ui_lang.reviewboard_assignee|default('Assignee'))|tojson }},
+    assigneeFor: {{ (ui_lang.reviewboard_assignee_for|default('Assignee for {item}'))|tojson }},
+    unassigned: {{ (ui_lang.reviewboard_unassigned|default('unassigned'))|tojson }},
+    assignFailed: {{ (ui_lang.reviewboard_assign_failed|default('Assign failed: {error}'))|tojson }},
+    openAdjudication: {{ (ui_lang.reviewboard_open_adjudication|default('open ↗'))|tojson }},
+    moveFailed: {{ (ui_lang.reviewboard_move_failed|default('Move failed: {error}'))|tojson }},
+    sendBack: {{ (ui_lang.reviewboard_send_back|default('Send back for rework'))|tojson }},
+    sendBackWho: {{ (ui_lang.reviewboard_send_back_annotator_label|default('Annotator to send {item} back to'))|tojson }},
+    reworkPlaceholder: {{ (ui_lang.reviewboard_rework_note_placeholder|default('What needs rework?'))|tojson }},
+    reworkNoteLabel: {{ (ui_lang.reviewboard_rework_note_label|default('Note to the annotator'))|tojson }},
+    send: {{ (ui_lang.reviewboard_send|default('Send'))|tojson }},
+    sentBack: {{ (ui_lang.reviewboard_sent_back|default('Sent {item} back to {annotator}.'))|tojson }},
+    sentBackReopened: {{ (ui_lang.reviewboard_sent_back_reopened|default('Sent {item} back to {annotator} (their finished queue was reopened).'))|tojson }},
+    sendBackFailed: {{ (ui_lang.reviewboard_send_back_failed|default('Send back failed: {error}'))|tojson }},
+    columnEmpty: {{ (ui_lang.reviewboard_column_empty|default('empty'))|tojson }},
+    loadFailed: {{ (ui_lang.reviewboard_load_failed|default('Failed to load board: {error}'))|tojson }}
+  };
+  var LABELS = {pending: T.statePending, in_review: T.stateInReview,
+                needs_second: T.stateNeedsSecond, adjudication: T.stateAdjudication,
+                done: T.stateDone};
+
+  // Fill {name} slots in a catalog string (the result goes to textContent).
+  function fill(tpl, vals) {
+    return String(tpl).replace(/\{(\w+)\}/g, function (m, k) {
+      return Object.prototype.hasOwnProperty.call(vals, k) ? String(vals[k]) : m;
+    });
+  }
 
   function el(tag, attrs, text) {
     var e = document.createElement(tag);
@@ -107,11 +142,12 @@
     if (item.priority) meta.appendChild(
       el('span', {'class': 'rb-pill rb-prio'}, 'p' + item.priority));
     if (item.rework_open) meta.appendChild(
-      el('span', {'class': 'rb-pill rb-rework', title: 'Open rework requests'},
-         'rework open' + (item.rework_open > 1 ? ' \u00d7' + item.rework_open : '')));
-    var sel = el('select', {'class': 'rb-assign', title: 'Assignee',
-                            'aria-label': 'Assignee for ' + item.instance_id});
-    sel.appendChild(el('option', {value: ''}, 'unassigned'));
+      el('span', {'class': 'rb-pill rb-rework', title: T.reworkOpenTitle},
+         item.rework_open > 1 ? fill(T.reworkOpenCount, {count: item.rework_open})
+                              : T.reworkOpen));
+    var sel = el('select', {'class': 'rb-assign', title: T.assignee,
+                            'aria-label': fill(T.assigneeFor, {item: item.instance_id})});
+    sel.appendChild(el('option', {value: ''}, T.unassigned));
     var opts = REVIEWERS.slice();
     if (item.assignee && opts.indexOf(item.assignee) === -1) opts.push(item.assignee);
     opts.forEach(function (r) {
@@ -122,13 +158,13 @@
     sel.addEventListener('change', function () {
       api('/admin/api/review/assign',
           {instance_id: item.instance_id, assignee: sel.value || null})
-        .then(load).catch(function (e) { setStatus('Assign failed: ' + e, true); });
+        .then(load).catch(function (e) { setStatus(fill(T.assignFailed, {error: e}), true); });
     });
     meta.appendChild(sel);
     if (item.state === 'adjudication') {
       var a = el('a', {'class': 'rb-adj-link',
                        href: '/adjudicate?instance=' +
-                             encodeURIComponent(item.instance_id)}, 'open ↗');
+                             encodeURIComponent(item.instance_id)}, T.openAdjudication);
       meta.appendChild(a);
     }
     c.appendChild(meta);
@@ -143,24 +179,24 @@
                  (i > idx ? '→ ' : '← ') + LABELS[s]);
       b.addEventListener('click', function () {
         api('/admin/api/review/move', {instance_id: item.instance_id, state: s})
-          .then(load).catch(function (e) { setStatus('Move failed: ' + e, true); });
+          .then(load).catch(function (e) { setStatus(fill(T.moveFailed, {error: e}), true); });
       });
       actions.appendChild(b);
     });
     if ((item.annotators || []).length) {
       var send = el('button', {'class': 'rb-btn', type: 'button',
-                               'aria-expanded': 'false'}, 'Send back for rework');
+                               'aria-expanded': 'false'}, T.sendBack);
       actions.appendChild(send);
       send.addEventListener('click', function () {
         var open = c.querySelector('.rb-rework-form');
         if (open) { open.remove(); send.setAttribute('aria-expanded', 'false'); return; }
         send.setAttribute('aria-expanded', 'true');
         var form = el('form', {'class': 'rb-rework-form'});
-        var who = el('select', {'aria-label': 'Annotator to send ' + item.instance_id + ' back to'});
+        var who = el('select', {'aria-label': fill(T.sendBackWho, {item: item.instance_id})});
         item.annotators.forEach(function (a) { who.appendChild(el('option', {value: a}, a)); });
-        var note = el('textarea', {rows: '2', placeholder: 'What needs rework?',
-                                   'aria-label': 'Note to the annotator'});
-        var go = el('button', {'class': 'rb-btn', type: 'submit'}, 'Send');
+        var note = el('textarea', {rows: '2', placeholder: T.reworkPlaceholder,
+                                   'aria-label': T.reworkNoteLabel});
+        var go = el('button', {'class': 'rb-btn', type: 'submit'}, T.send);
         form.appendChild(who); form.appendChild(note); form.appendChild(go);
         form.addEventListener('submit', function (e) {
           e.preventDefault();
@@ -168,10 +204,12 @@
           api('/admin/api/review/rework',
               {instance_id: item.instance_id, annotator: who.value, note: note.value})
             .then(function (res) {
-              setStatus('Sent ' + item.instance_id + ' back to ' + who.value
-                        + (res.reopened ? ' (their finished queue was reopened)' : '') + '.');
+              // load() redraws the board and resets the status line, so it
+              // shows this message once the board is back.
+              statusAfterLoad = fill(res.reopened ? T.sentBackReopened : T.sentBack,
+                                     {item: item.instance_id, annotator: who.value});
               load();
-            }).catch(function (e) { setStatus('Send back failed: ' + e, true); });
+            }).catch(function (e) { setStatus(fill(T.sendBackFailed, {error: e}), true); });
         });
         c.appendChild(form);
         note.focus();
@@ -181,9 +219,11 @@
     return c;
   }
 
+  var statusAfterLoad = '';
   function load() {
     api('/admin/api/review/board').then(function (data) {
-      setStatus('');
+      setStatus(statusAfterLoad);
+      statusAfterLoad = '';
       var boardEl = document.getElementById('rb-board');
       boardEl.innerHTML = '';
       STATES.forEach(function (state) {
@@ -193,11 +233,14 @@
         head.appendChild(el('span', {'class': 'rb-col-title'}, LABELS[state] || state));
         head.appendChild(el('span', {'class': 'rb-count'}, String(items.length)));
         col.appendChild(head);
-        if (!items.length) col.appendChild(el('div', {'class': 'rb-empty'}, 'empty'));
+        if (!items.length) col.appendChild(el('div', {'class': 'rb-empty'}, T.columnEmpty));
         items.forEach(function (item) { col.appendChild(card(item)); });
         boardEl.appendChild(col);
       });
-    }).catch(function (e) { setStatus('Failed to load board: ' + e, true); });
+    }).catch(function (e) {
+      statusAfterLoad = '';
+      setStatus(fill(T.loadFailed, {error: e}), true);
+    });
   }
 
   load();

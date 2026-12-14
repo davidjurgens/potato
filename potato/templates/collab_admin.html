@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
 <head>
+    <script type="text/javascript">{% include '_url_prefix.js' %}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live sessions (admin) · {{ task_name }}</title>
+  <title>{{ ui_lang.collab_admin_page_title|default('Live sessions (admin)') }} · {{ task_name }}</title>
   {% include '_theme_head.html' %}
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=45">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/collab.css') }}?v=3">
@@ -37,29 +38,80 @@
 </head>
 <body>
   <header class="admin-header">
-    <h1>Live sessions</h1>
+    <h1>{{ ui_lang.collab_admin_heading|default('Live sessions') }}</h1>
     <span class="collab-muted">{{ task_name }}</span>
     <span class="spacer"></span>
     <span class="collab-muted">{{ username }}</span>
-    <a class="collab-button collab-button-quiet" href="{{ request.script_root }}/collab/">Lobby</a>
-    <a class="collab-button collab-button-quiet" href="{{ request.script_root }}/admin">Admin dashboard</a>
+    <a class="collab-button collab-button-quiet" href="{{ request.script_root }}/collab/">{{ ui_lang.collab_admin_lobby_link|default('Lobby') }}</a>
+    <a class="collab-button collab-button-quiet" href="{{ request.script_root }}/admin">{{ ui_lang.collab_admin_dashboard_link|default('Admin dashboard') }}</a>
   </header>
   <main class="admin-wrap">
+    {#- {watch} and {replay} take the bold Watch / Replay button names. -#}
+    {%- set watch_label = ui_lang.collab_admin_watch|default('Watch') %}
+    {%- set replay_label = ui_lang.collab_admin_replay|default('Replay') %}
     <p class="admin-intro">
-      Every session on this server, refreshed every few seconds. <strong>Watch</strong> joins a
-      session read-only: you see its pages and panel as members do, and members see you listed as
-      an observer. <strong>Replay</strong> steps through an item's history.
+      {{ (ui_lang.collab_admin_intro|default("Every session on this server, refreshed every few seconds. {watch} joins a session read-only: you see its pages and panel as members do, and members see you listed as an observer. {replay} steps through an item's history."))|e
+         |replace('{watch}', '<strong>%s</strong>'|safe|format(watch_label))
+         |replace('{replay}', '<strong>%s</strong>'|safe|format(replay_label)) }}
     </p>
-    <div id="sessions" aria-live="polite"><p class="collab-muted">Loading…</p></div>
+    <div id="sessions" aria-live="polite"><p class="collab-muted">{{ ui_lang.dash_loading|default('Loading…') }}</p></div>
   </main>
   <script>
   (function () {
     var base = {{ request.script_root | tojson }};
     var root = document.getElementById('sessions');
+    var T = {
+      watch: {{ (ui_lang.collab_admin_watch|default('Watch'))|tojson }},
+      replay: {{ (ui_lang.collab_admin_replay|default('Replay'))|tojson }},
+      memberLeader: {{ (ui_lang.collab_admin_member_leader|default('{user} (leader)'))|tojson }},
+      memberLeft: {{ (ui_lang.collab_admin_member_left|default('left'))|tojson }},
+      roleLeader: {{ (ui_lang.collab_admin_role_leader|default('leader'))|tojson }},
+      roleMember: {{ (ui_lang.collab_admin_role_member|default('member'))|tojson }},
+      roleObserver: {{ (ui_lang.collab_admin_role_observer|default('observer'))|tojson }},
+      presenceOnline: {{ (ui_lang.collab_admin_presence_online|default('online · item {item}'))|tojson }},
+      presenceAway: {{ (ui_lang.collab_admin_presence_away|default('away'))|tojson }},
+      statItemsAnswered: {{ (ui_lang.collab_admin_stat_items_answered|default('items answered'))|tojson }},
+      statSignedOff: {{ (ui_lang.collab_admin_stat_signed_off|default('signed off'))|tojson }},
+      statChanges: {{ (ui_lang.collab_admin_stat_changes|default('changes'))|tojson }},
+      statReplaced: {{ (ui_lang.collab_admin_stat_replaced_teammate|default('replaced a teammate'))|tojson }},
+      statBlindAgreement: {{ (ui_lang.collab_admin_stat_blind_agreement|default('agreement before discussion'))|tojson }},
+      statusOpen: {{ (ui_lang.collab_admin_status_open|default('open'))|tojson }},
+      statusClosed: {{ (ui_lang.collab_admin_status_closed|default('closed'))|tojson }},
+      modeFollow: {{ (ui_lang.collab_admin_mode_follow|default('follow'))|tojson }},
+      modeFree: {{ (ui_lang.collab_admin_mode_free|default('free'))|tojson }},
+      tagBlindFirst: {{ (ui_lang.collab_admin_tag_blind_first|default('blind first'))|tojson }},
+      tagSignoff: {{ (ui_lang.collab_admin_tag_signoff|default('sign-off'))|tojson }},
+      colMember: {{ (ui_lang.collab_admin_col_member|default('Member'))|tojson }},
+      colRole: {{ (ui_lang.collab_admin_col_role|default('Role'))|tojson }},
+      colNow: {{ (ui_lang.collab_admin_col_now|default('Now'))|tojson }},
+      colEdits: {{ (ui_lang.collab_admin_col_edits|default('Edits'))|tojson }},
+      colReplaced: {{ (ui_lang.collab_admin_col_replaced|default('Replaced / replaced by'))|tojson }},
+      colReplacedTitle: {{ (ui_lang.collab_admin_col_replaced_title|default("Times they replaced a teammate's value / had theirs replaced"))|tojson }},
+      colUndos: {{ (ui_lang.collab_admin_col_undos|default('Undos'))|tojson }},
+      colMessages: {{ (ui_lang.collab_admin_col_messages|default('Messages'))|tojson }},
+      colReadyMarks: {{ (ui_lang.collab_admin_col_ready_marks|default('Ready marks'))|tojson }},
+      colOwnKept: {{ (ui_lang.collab_admin_col_own_answer_kept|default('Own answer kept'))|tojson }},
+      colOwnKeptTitle: {{ (ui_lang.collab_admin_col_own_answer_kept_title|default('Share of their own (blind) answers the team kept'))|tojson }},
+      colTime: {{ (ui_lang.collab_admin_col_time_on_items|default('Time on items'))|tojson }},
+      empty: {{ (ui_lang.collab_admin_no_sessions|default('No sessions yet. Configured teams appear here once the server starts; lobby sessions once someone starts one.'))|tojson }},
+      loadError: {{ (ui_lang.collab_admin_load_error|default('Could not load sessions: {error}'))|tojson }}
+    };
+    // Display names for the server's role / status / mode values; the raw
+    // values stay as they are for comparisons.
+    var ROLE_LABELS = {leader: T.roleLeader, member: T.roleMember, observer: T.roleObserver};
+    var STATUS_LABELS = {open: T.statusOpen, closed: T.statusClosed};
+    var MODE_LABELS = {follow: T.modeFollow, free: T.modeFree};
+    function label(map, v) { return Object.prototype.hasOwnProperty.call(map, v) ? map[v] : v; }
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
         return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+      });
+    }
+    // Escape a catalog template, then fill {name} slots with escaped values.
+    function fmt(tpl, vals) {
+      return esc(tpl).replace(/\{(\w+)\}/g, function (m, k) {
+        return Object.prototype.hasOwnProperty.call(vals, k) ? esc(vals[k]) : m;
       });
     }
     function pct(x) { return x == null ? '—' : Math.round(x * 100) + '%'; }
@@ -72,9 +124,10 @@
       var rows = s.members.map(function (mem) {
         var r = m.members[mem.username] || {};
         var p = online[mem.username];
-        return '<tr><th scope="row">' + esc(mem.username) + (mem.username === s.leader ? ' (leader)' : '') + '</th>' +
-          '<td>' + esc(mem.active ? mem.role : 'left') + '</td>' +
-          '<td>' + (p ? 'online · item ' + esc(p.instance_id || '—') : 'away') + '</td>' +
+        return '<tr><th scope="row">' +
+          (mem.username === s.leader ? fmt(T.memberLeader, {user: mem.username}) : esc(mem.username)) + '</th>' +
+          '<td>' + esc(mem.active ? label(ROLE_LABELS, mem.role) : T.memberLeft) + '</td>' +
+          '<td>' + (p ? fmt(T.presenceOnline, {item: p.instance_id || '—'}) : esc(T.presenceAway)) + '</td>' +
           '<td class="num">' + (r.edits || 0) + '</td>' +
           '<td class="num">' + (r.overwrote || 0) + ' / ' + (r.overwritten || 0) + '</td>' +
           '<td class="num">' + (r.undid || 0) + '</td>' +
@@ -84,28 +137,32 @@
           '<td class="num">' + mins(r.seconds_on_items || 0) + '</td></tr>';
       }).join('');
       var stats = [
-        [m.answered + ' / ' + m.items, 'items answered'],
-        [s.require_signoff ? m.signed_off + ' / ' + m.items : '—', 'signed off'],
-        [m.edits, 'changes'],
-        [m.conflicts, 'replaced a teammate'],
-        [s.blind_first ? pct(m.blind_agreement) : '—', 'agreement before discussion'],
+        [m.answered + ' / ' + m.items, T.statItemsAnswered],
+        [s.require_signoff ? m.signed_off + ' / ' + m.items : '—', T.statSignedOff],
+        [m.edits, T.statChanges],
+        [m.conflicts, T.statReplaced],
+        [s.blind_first ? pct(m.blind_agreement) : '—', T.statBlindAgreement],
       ].map(function (x) { return '<li><span class="n">' + esc(x[0]) + '</span><span class="k">' + esc(x[1]) + '</span></li>'; }).join('');
       return '<section class="session-card" aria-labelledby="h-' + esc(s.session_id) + '">' +
         '<div class="session-head"><h2 id="h-' + esc(s.session_id) + '">' + esc(s.name) + '</h2>' +
-        '<span class="meta">' + esc(s.session_id) + ' · ' + esc(s.status) + ' · ' + esc(s.mode) +
-          (s.blind_first ? ' · blind first' : '') + (s.require_signoff ? ' · sign-off' : '') + '</span>' +
+        '<span class="meta">' + esc(s.session_id) + ' · ' + esc(label(STATUS_LABELS, s.status)) +
+          ' · ' + esc(label(MODE_LABELS, s.mode)) +
+          (s.blind_first ? ' · ' + esc(T.tagBlindFirst) : '') +
+          (s.require_signoff ? ' · ' + esc(T.tagSignoff) : '') + '</span>' +
         '<span class="actions">' +
-          (s.status === 'open' ? '<a class="collab-button" href="' + link + '/observe">Watch</a>' : '') +
-          '<a class="collab-button collab-button-quiet" href="' + link + '/replay">Replay</a></span></div>' +
+          (s.status === 'open' ? '<a class="collab-button" href="' + link + '/observe">' + esc(T.watch) + '</a>' : '') +
+          '<a class="collab-button collab-button-quiet" href="' + link + '/replay">' + esc(T.replay) + '</a></span></div>' +
         '<ul class="stats">' + stats + '</ul>' +
         '<div class="collab-table-wrap"><table class="collab-table"><thead><tr>' +
-          '<th scope="col">Member</th><th scope="col">Role</th><th scope="col">Now</th>' +
-          '<th scope="col" class="num">Edits</th>' +
-          '<th scope="col" class="num" title="Times they replaced a teammate\'s value / had theirs replaced">Replaced / replaced by</th>' +
-          '<th scope="col" class="num">Undos</th><th scope="col" class="num">Messages</th>' +
-          '<th scope="col" class="num">Ready marks</th>' +
-          '<th scope="col" class="num" title="Share of their own (blind) answers the team kept">Own answer kept</th>' +
-          '<th scope="col" class="num">Time on items</th>' +
+          '<th scope="col">' + esc(T.colMember) + '</th><th scope="col">' + esc(T.colRole) + '</th>' +
+          '<th scope="col">' + esc(T.colNow) + '</th>' +
+          '<th scope="col" class="num">' + esc(T.colEdits) + '</th>' +
+          '<th scope="col" class="num" title="' + esc(T.colReplacedTitle) + '">' + esc(T.colReplaced) + '</th>' +
+          '<th scope="col" class="num">' + esc(T.colUndos) + '</th>' +
+          '<th scope="col" class="num">' + esc(T.colMessages) + '</th>' +
+          '<th scope="col" class="num">' + esc(T.colReadyMarks) + '</th>' +
+          '<th scope="col" class="num" title="' + esc(T.colOwnKeptTitle) + '">' + esc(T.colOwnKept) + '</th>' +
+          '<th scope="col" class="num">' + esc(T.colTime) + '</th>' +
         '</tr></thead><tbody>' + rows + '</tbody></table></div></section>';
     }
 
@@ -115,9 +172,9 @@
         .then(function (data) {
           var sessions = data.sessions || [];
           root.innerHTML = sessions.length ? sessions.map(card).join('')
-            : '<p class="collab-muted">No sessions yet. Configured teams appear here once the server starts; lobby sessions once someone starts one.</p>';
+            : '<p class="collab-muted">' + esc(T.empty) + '</p>';
         })
-        .catch(function (e) { root.innerHTML = '<p class="collab-muted">Could not load sessions: ' + esc(e.message) + '</p>'; });
+        .catch(function (e) { root.innerHTML = '<p class="collab-muted">' + fmt(T.loadError, {error: e.message}) + '</p>'; });
     }
     load();
     setInterval(load, {{ [poll_interval_ms * 5, 5000] | max }});

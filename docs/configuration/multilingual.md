@@ -227,7 +227,7 @@ In the three key hints, `{name}` is replaced by the file name, config key or var
 
 The bundled catalogs already translate all of these. Only override them if you are supplying a fully custom inline language.
 
-The admin dashboard's tab bodies (table headers, filters, the configuration form) and the specialist admin sub-pages — IAA, judge alignment, annotation integrity, triage queue, catalog, datasets, experiment compare, arena, automation rules, eval analytics — are also fully covered by the bundled catalogs. Their keys are namespaced by page (`iaa_*`, `judge_*`, `datasets_*`, `arena_*`, `catalog_*`, `automation_*`, `evalanalytics_*`, `expcompare_*`, `dsdetail_*`, `integrity_*`, `triage_*`). Any key left untranslated falls back to English, so partial catalogs render cleanly.
+The admin dashboard's tab bodies (table headers, filters, toasts, the configuration form) and the admin sub-pages are covered by the bundled catalogs too: IAA, judge alignment, annotation integrity, triage queue, catalog, datasets, experiment compare, arena, automation rules, eval analytics, dataset publishing, the labeling engine, live-session admin and the review board. Their keys are namespaced by page (`iaa_*`, `judge_*`, `datasets_*`, `arena_*`, `catalog_*`, `automation_*`, `evalanalytics_*`, `expcompare_*`, `dsdetail_*`, `integrity_*`, `triage_*`, `publish_*`, `labeng_*`, `collab_admin_*`, `reviewboard_*`). Any key left untranslated falls back to English, so partial catalogs render cleanly.
 
 ## Language & Direction
 
@@ -346,6 +346,7 @@ The `ui_language` config localizes the **UI chrome** -- buttons, labels, heading
 | Survey flow pages (consent, instructions, training) | Write HTML/JSON files in the target language and reference them in `surveyflow` config |
 | Instance data (text to annotate) | Provide data files in the target language |
 | Schema tooltips | Write tooltip text in target language in config |
+| Messages the server writes on admin pages (metric notes, API errors, labeling-engine statements, publish warnings) | Not translated; they stay in English |
 
 ### Localizing Schema Content
 

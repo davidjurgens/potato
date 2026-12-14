@@ -303,7 +303,7 @@ def compute_agreement_over_time(item_state_manager, user_state_manager,
     overlap_ids = list(overall.get("items", {}).keys())
     if not overlap_ids:
         return _empty("No item has reached its annotator cap yet, so there is "
-                      "no agreement to track over time.")
+                      "no agreement to track over time.", "no_capped_items")
 
     user_states = _user_states_for(item_state_manager, user_state_manager,
                                    overlap_ids)
@@ -313,13 +313,13 @@ def compute_agreement_over_time(item_state_manager, user_state_manager,
         return _empty(
             "None of the overlapping items carry a timestamp, so they cannot "
             "be placed on a timeline. This is expected for annotations "
-            "imported from another tool rather than made here.")
+            "imported from another tool rather than made here.", "no_timestamps")
 
     windows = split_windows(completion, n_windows=n_windows, by=by)
     if len(windows) < 2:
         return _empty(
             "All the completed items fall in a single window, so there is "
-            "nothing to compare against.")
+            "nothing to compare against.", "single_window")
 
     for window in windows:
         if not window.instance_ids:
@@ -343,10 +343,12 @@ def compute_agreement_over_time(item_state_manager, user_state_manager,
     }
 
 
-def _empty(reason: str) -> Dict[str, Any]:
+def _empty(reason: str, reason_code: str) -> Dict[str, Any]:
+    # reason_code selects the page's translated sentence
+    # (ui_lang.iaa_drift_reason_<code>); reason is the English fallback.
     return {"windows": [], "schemas": {}, "markers": [], "triggers": [],
             "drop_threshold": DEFAULT_DROP_THRESHOLD, "n_items": 0,
-            "n_untimed_items": 0, "reason": reason}
+            "n_untimed_items": 0, "reason": reason, "reason_code": reason_code}
 
 
 def _user_states_for(item_state_manager, user_state_manager,

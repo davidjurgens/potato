@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
 <head>
+    <script type="text/javascript">{% include '_url_prefix.js' %}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ ui_lang.iaa_title|default('Inter-Annotator Agreement') }} &mdash; {{ ui_lang.iaa_title_overlap_sample|default('Overlap Sample') }}</title>
@@ -285,9 +286,9 @@
     </header>
     <main class="admin-main">
       <p class="iaa-meta">
-        {{ ui_lang.iaa_overlap_sample|default('Overlap sample') }} &mdash; {{ report.n_overlap_items }} item{{ '' if report.n_overlap_items == 1 else 's' }} {{ ui_lang.iaa_at_cap|default('at cap.') }}
+        {{ (ui_lang.iaa_meta_overlap_one|default('Overlap sample — {n} item at cap.') if report.n_overlap_items == 1 else ui_lang.iaa_meta_overlap_other|default('Overlap sample — {n} items at cap.'))|replace('{n}', report.n_overlap_items) }}
         {% if report.n_items_below_cap %}
-        {{ report.n_items_below_cap }} more {{ 'has' if report.n_items_below_cap == 1 else 'have' }} more than one annotator but are still short of the cap, so {{ 'it is' if report.n_items_below_cap == 1 else 'they are' }} not scored yet.
+        {{ (ui_lang.iaa_meta_below_cap_one|default('{n} more has more than one annotator but is still short of the cap, so it is not scored yet.') if report.n_items_below_cap == 1 else ui_lang.iaa_meta_below_cap_other|default('{n} more have more than one annotator but are still short of the cap, so they are not scored yet.'))|replace('{n}', report.n_items_below_cap) }}
         {% endif %}
         {{ ui_lang.iaa_meta_scored|default('Each schema is scored with the metrics appropriate to its annotation type.') }}
       </p>
@@ -298,10 +299,8 @@
       {% if report.annotators and report.annotators.n_machine %}
       <p class="iaa-meta iaa-machine-note">
         <strong>{{ ui_lang.iaa_machine_excluded_title|default('Human annotators only.') }}</strong>
-        {{ report.annotators.n_machine }}
-        {{ ui_lang.iaa_machine_rater|default('declared machine rater') }}{{ '' if report.annotators.n_machine == 1 else 's' }}
-        {{ ui_lang.iaa_machine_excluded|default('excluded from the figures above:') }}
-        {% for uid, label in report.annotators.machine_detail.items() %}<code>{{ label }}</code>{{ ', ' if not loop.last }}{% endfor %}.
+        {% set machine_names %}{% for uid, label in report.annotators.machine_detail.items() %}<code>{{ label }}</code>{{ ', ' if not loop.last }}{% endfor %}{% endset %}
+        {{ (ui_lang.iaa_machine_excluded_one|default('{n} declared machine rater excluded from the figures above: {names}.') if report.annotators.n_machine == 1 else ui_lang.iaa_machine_excluded_other|default('{n} declared machine raters excluded from the figures above: {names}.'))|replace('{n}', report.annotators.n_machine)|replace('{names}', machine_names) }}
         {% if report.pooling and report.pooling.note %}
         <span class="iaa-scale-note">{{ report.pooling.note }}</span>
         {% endif %}
@@ -317,7 +316,7 @@
       {% for schema_name, schema in report.schemas.items() %}
         <section class="dashboard-card iaa-schema-card">
           <div class="iaa-schema-header">
-            <h2>{{ schema_name }}<span class="iaa-kind-tag">{{ schema.kind }} &middot; {{ schema.annotation_type }}</span></h2>
+            <h2>{{ schema_name }}<span class="iaa-kind-tag">{{ ui_lang['iaa_kind_' ~ schema.kind]|default(schema.kind) }} &middot; {{ schema.annotation_type }}</span></h2>
           </div>
           {# Scales, and which metrics belong to them, are classified in
              potato/server_utils/iaa/presentation.py. Doing it here meant the
@@ -351,8 +350,8 @@
                     <td>{{ row.name }}</td>
                     <td class="iaa-metric-value
                         {% if row.band in ('strong', 'substantial') %}iaa-metric-good{% elif row.band == 'weak' %}iaa-metric-poor{% endif %}">
-                      {% if row.is_text %}<span class="iaa-metric-text">{{ row.display }}</span>{% elif row.display %}{{ row.display }}{% endif %}
-                      {% if row.band %}{% set band_label = {'strong': ui_lang.iaa_band_strong|default('strong'), 'substantial': ui_lang.iaa_band_substantial|default('substantial'), 'weak': ui_lang.iaa_band_poor|default('poor')}[row.band] %}<span class="iaa-band" aria-hidden="true">{{ band_label }}</span><span class="sr-only"> &mdash; {{ band_label }} {{ ui_lang.iaa_agreement|default('agreement') }}</span>{% endif %}
+                      {% if row.is_text %}<span class="iaa-metric-text">{{ row.display }}</span>{% elif row.display %}{{ ui_lang.iaa_na|default('n/a') if row.value is none else row.display }}{% endif %}
+                      {% if row.band %}{% set band_label = {'strong': ui_lang.iaa_band_strong|default('strong'), 'substantial': ui_lang.iaa_band_substantial|default('substantial'), 'weak': ui_lang.iaa_band_poor|default('poor')}[row.band] %}<span class="iaa-band" aria-hidden="true">{{ band_label }}</span><span class="sr-only"> &mdash; {{ (ui_lang.iaa_band_agreement|default('{band} agreement'))|replace('{band}', band_label) }}</span>{% endif %}
                       {% if row.context %}<span class="iaa-metric-context">{{ row.context }}</span>{% endif %}
                       {% if row.note %}<span class="iaa-metric-note">{{ row.note }}</span>{% endif %}
                     </td>
@@ -396,7 +395,7 @@
                   {% for cell in row.cells %}
                   <td class="iaa-metric-value
                       {% if cell.band in ('strong', 'substantial') %}iaa-metric-good{% elif cell.band == 'weak' %}iaa-metric-poor{% endif %}">
-                    {{ cell.display }}{% if cell.footnote %}<sup class="iaa-footnote-ref">{{ cell.footnote }}</sup><span class="sr-only"> &mdash; {{ cell.note }}</span>{% endif %}
+                    {{ ui_lang.iaa_na|default('n/a') if (cell.value is none and not cell.is_text and not cell.note) else cell.display }}{% if cell.footnote %}<sup class="iaa-footnote-ref">{{ cell.footnote }}</sup><span class="sr-only"> &mdash; {{ cell.note }}</span>{% endif %}
                   </td>
                   {% endfor %}
                 </tr>
@@ -444,16 +443,12 @@
         </div>
 
         {% if drift.reason %}
-          <p class="iaa-empty">{{ drift.reason }}</p>
+          <p class="iaa-empty">{{ ui_lang['iaa_drift_reason_' ~ drift.reason_code]|default(drift.reason) if drift.reason_code else drift.reason }}</p>
         {% else %}
           {% for trigger in drift.triggers %}
           <p class="iaa-drift-trigger">
             <strong>{{ ui_lang.iaa_drift_recalibrate|default('Re-calibration suggested') }}</strong>
-            &mdash; <code>{{ trigger.schema }}</code>
-            {{ '%.0f'|format(trigger.relative_drop * 100) }}%
-            {{ ui_lang.iaa_drift_below_baseline|default('below the project baseline') }}
-            ({{ trigger.metric }} {{ '%.3f'|format(trigger.latest) }}
-            vs {{ '%.3f'|format(trigger.baseline) }}).
+            &mdash; {{ (ui_lang.iaa_drift_trigger_detail|default('{schema} {drop}% below the project baseline ({metric} {latest} vs {baseline}).'))|replace('{drop}', '%.0f'|format(trigger.relative_drop * 100))|replace('{metric}', trigger.metric)|replace('{latest}', '%.3f'|format(trigger.latest))|replace('{baseline}', '%.3f'|format(trigger.baseline))|replace('{schema}', '<code>'|safe ~ trigger.schema ~ '</code>'|safe) }}
           </p>
           {% endfor %}
 
@@ -489,7 +484,7 @@
                        under the table, because repeating it in every cell
                        forced the column wide enough to make the row
                        unscannable. #}
-                    {% if point.value is none and point.note %}<span class="iaa-drift-flag">{{ point.note }}</span>{% endif %}
+                    {% if point.value is none and point.note %}<span class="iaa-drift-flag">{{ ui_lang['iaa_drift_note_' ~ point.note|replace(' ', '_')]|default(point.note) }}</span>{% endif %}
                   </td>
                   {% endfor %}
                 </tr>
@@ -499,7 +494,7 @@
               {% if series.footnotes %}
           <ul class="iaa-footnotes">
             {% for footnote in series.footnotes %}
-            <li><strong>{{ footnote.note }}</strong> &mdash; {{ footnote.explanation }}</li>
+            {% set _fn = footnote.note|replace(' ', '_') %}<li><strong>{{ ui_lang['iaa_drift_note_' ~ _fn]|default(footnote.note) }}</strong> &mdash; {{ ui_lang['iaa_drift_footnote_' ~ _fn]|default(footnote.explanation) }}</li>
             {% endfor %}
           </ul>
               {% endif %}
@@ -509,7 +504,7 @@
           {% if drift.markers %}
           <p class="iaa-scale-note">
             <strong>{{ ui_lang.iaa_drift_codebook_changes|default('Codebook revisions:') }}</strong>
-            {% for marker in drift.markers %}r{{ marker.revision }}{% if marker.inferred %} ({{ ui_lang.iaa_drift_approx|default('approximate') }}){% endif %}{% if not loop.last %} &middot; {% endif %}{% endfor %}
+            {% for marker in drift.markers %}{{ (ui_lang.iaa_drift_revision|default('r{n}'))|replace('{n}', marker.revision) }}{% if marker.inferred %} ({{ ui_lang.iaa_drift_approx|default('approximate') }}){% endif %}{% if not loop.last %} &middot; {% endif %}{% endfor %}
           </p>
           {% endif %}
 

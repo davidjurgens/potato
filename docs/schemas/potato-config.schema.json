@@ -9594,26 +9594,1341 @@
       "properties": {
         "_base": {},
         "adjudicate": {},
+        "admin_action_failed": {
+          "default": "{action} failed: {error}",
+          "description": "Error toast when a toast's action (such as Undo) fails; {action} is the action's label",
+          "type": "string"
+        },
+        "admin_agr_failed": {
+          "default": "Agreement could not be computed: {error}. The full report at /admin/iaa may say more.",
+          "description": "Message in the Overview Agreement panel when agreement could not be computed; {error} is the server's reason",
+          "type": "string"
+        },
+        "admin_agr_no_overlap": {
+          "default": "No item has two or more annotators yet, so there is nothing to compare. Agreement appears here once items are annotated by more than one person.",
+          "description": "Empty state of the Overview Agreement panel when no item has two or more annotators",
+          "type": "string"
+        },
+        "admin_agr_no_schemes": {
+          "default": "This task has no annotation schemes to compare.",
+          "description": "Empty state of the Overview Agreement panel when the task has no annotation schemes",
+          "type": "string"
+        },
+        "admin_agr_not_computable": {
+          "default": "Not computable yet",
+          "description": "Placeholder in the Overview Agreement table's Measure column when a schema has no computable measure yet",
+          "type": "string"
+        },
+        "admin_agr_th_measure": {
+          "default": "Measure",
+          "description": "Column header for the agreement measure in the Overview Agreement table",
+          "type": "string"
+        },
+        "admin_agr_th_schema": {
+          "default": "Schema",
+          "description": "Column header for the schema name in the Overview Agreement table",
+          "type": "string"
+        },
+        "admin_agreement_full_report": {
+          "default": "Full report \u2192",
+          "description": "Link from the Overview Agreement panel to the full inter-annotator agreement report",
+          "type": "string"
+        },
+        "admin_agreement_heading": {
+          "default": "Agreement",
+          "description": "Heading of the Agreement panel on the admin dashboard's Overview tab",
+          "type": "string"
+        },
+        "admin_agreement_refresh_every": {
+          "default": "Updates every {n}\u00a0s",
+          "description": "Note beside the Overview Agreement heading giving the refresh interval in seconds, before the first refresh",
+          "type": "string"
+        },
+        "admin_agreement_updated": {
+          "default": "Updated {time} \u00b7 every {n}\u00a0s",
+          "description": "Note beside the Overview Agreement heading after each refresh: the time of the last load and the refresh interval in seconds",
+          "type": "string"
+        },
+        "admin_ai_assisted": {
+          "default": "Assisted",
+          "description": "Row label for answers given with AI assistance in the AI influence table",
+          "type": "string"
+        },
+        "admin_ai_failed": {
+          "default": "Could not load the comparison: {error}",
+          "description": "Error on the AI influence and Assistance arms tabs when they fail to load",
+          "type": "string"
+        },
+        "admin_ai_heading": {
+          "default": "Did AI assistance change the answers?",
+          "description": "Heading of the admin AI influence tab's introduction card",
+          "type": "string"
+        },
+        "admin_ai_held_out": {
+          "default": "Held out",
+          "description": "Row label for held-out answers given without AI assistance in the AI influence table",
+          "type": "string"
+        },
+        "admin_ai_help": {
+          "default": "A random share of each annotator's items ({name}) showed no AI assistance. Each scheme compares those answers with the assisted ones: how often they match the model's own answer, how often they match gold where there is one, and how much annotators agree within each group. Higher model agreement with assistance, without higher gold accuracy, is the signature of anchoring.",
+          "description": "Introduction paragraph of the admin AI influence tab; {name} is the config key, shown as code",
+          "type": "string"
+        },
+        "admin_ai_matched_less": {
+          "default": "Assisted answers matched the model {d} points less often than held-out ones.",
+          "description": "Summary under an AI influence table when assisted answers matched the model less often, without an interval",
+          "type": "string"
+        },
+        "admin_ai_matched_less_ci": {
+          "default": "Assisted answers matched the model {d} points less often than held-out ones (95% interval {lo} to {hi} points).",
+          "description": "Summary under an AI influence table when assisted answers matched the model less often, with a 95% interval",
+          "type": "string"
+        },
+        "admin_ai_matched_more": {
+          "default": "Assisted answers matched the model {d} points more often than held-out ones.",
+          "description": "Summary under an AI influence table when assisted answers matched the model more often, without an interval",
+          "type": "string"
+        },
+        "admin_ai_matched_more_ci": {
+          "default": "Assisted answers matched the model {d} points more often than held-out ones (95% interval {lo} to {hi} points).",
+          "description": "Summary under an AI influence table when assisted answers matched the model more often, with a 95% interval",
+          "type": "string"
+        },
+        "admin_ai_no_schemes": {
+          "default": "No radio, multiselect, likert or select scheme to compare.",
+          "description": "Empty state of the AI influence tab when no scheme can be compared",
+          "type": "string"
+        },
+        "admin_ai_th_alpha": {
+          "default": "Alpha within group",
+          "description": "Column header for Krippendorff's alpha within each group in the AI influence table",
+          "type": "string"
+        },
+        "admin_ai_th_answers": {
+          "default": "Answers",
+          "description": "Column header for the answer count in the AI influence and Assistance arms tables",
+          "type": "string"
+        },
+        "admin_ai_th_group": {
+          "default": "Group",
+          "description": "Column header for the assisted/held-out group in the AI influence table",
+          "type": "string"
+        },
+        "admin_ai_th_match_gold": {
+          "default": "Match gold",
+          "description": "Column header for gold accuracy in the AI influence table",
+          "type": "string"
+        },
+        "admin_ai_th_match_model": {
+          "default": "Match the model",
+          "description": "Column header for the share of answers matching the model, in the AI influence and Assistance arms tables",
+          "type": "string"
+        },
+        "admin_arms_heading": {
+          "default": "Which kind of assistance helped?",
+          "description": "Heading of the admin Assistance arms tab's introduction card",
+          "type": "string"
+        },
+        "admin_arms_help": {
+          "default": "Each annotator's items are split into the arms of {name}. For each scheme the arms are compared on how often answers match the decision model, separately for items where the model agreed with the unassisted majority and items where it did not, and on accuracy against that majority. Matching the model more only where it is right is help; matching it more where it is wrong is over-reliance.",
+          "description": "Introduction paragraph of the admin Assistance arms tab; {name} is the config key, shown as code",
+          "type": "string"
+        },
+        "admin_arms_no_schemes": {
+          "default": "No radio, select, likert, slider or triage scheme to compare.",
+          "description": "Empty state of the Assistance arms tab when no scheme can be compared",
+          "type": "string"
+        },
+        "admin_arms_pts": {
+          "default": "{d} pts",
+          "description": "Difference in percentage points in the Assistance arms table's Model match vs none column",
+          "type": "string"
+        },
+        "admin_arms_reference_note": {
+          "default": "{n_ref} items have an unassisted majority to judge the model by; {n_model} have a model answer.",
+          "description": "Note under each Assistance arms table: items with an unassisted majority and items with a model answer",
+          "type": "string"
+        },
+        "admin_arms_second_look": {
+          "default": "{prompts} prompts, {placebo} placebo, {changes} changed; flip precision {precision}",
+          "description": "Second-look counts in the Assistance arms table; {precision} is the formatted flip precision",
+          "type": "string"
+        },
+        "admin_arms_th_arm": {
+          "default": "Arm",
+          "description": "Column header for the experiment arm in the Assistance arms table",
+          "type": "string"
+        },
+        "admin_arms_th_match_majority": {
+          "default": "Match unassisted majority",
+          "description": "Column header for agreement with the unassisted majority in the Assistance arms table",
+          "type": "string"
+        },
+        "admin_arms_th_second_look": {
+          "default": "Second look",
+          "description": "Column header for the second-look prompt counts in the Assistance arms table",
+          "type": "string"
+        },
+        "admin_arms_th_vs_none": {
+          "default": "Model match vs none",
+          "description": "Column header for the difference in model agreement against the no-assistance arm",
+          "type": "string"
+        },
+        "admin_arms_th_when_right": {
+          "default": "\u2026when the model was right",
+          "description": "Column header for model agreement on items where the model was right, in the Assistance arms table",
+          "type": "string"
+        },
+        "admin_arms_th_when_wrong": {
+          "default": "\u2026when it was wrong",
+          "description": "Column header for model agreement on items where the model was wrong, in the Assistance arms table",
+          "type": "string"
+        },
+        "admin_au_n_synthetic": {
+          "default": "{n} synthetic",
+          "description": "Automation cell in the Authenticity table: number of synthetic (untrusted) events",
+          "type": "string"
+        },
+        "admin_au_no_data": {
+          "default": "No authenticity data recorded yet.",
+          "description": "Empty state of the Authenticity panel",
+          "type": "string"
+        },
+        "admin_au_phase_page": {
+          "default": "survey / training page",
+          "description": "Where a flagged Authenticity record came from when it was a survey or training page rather than an instance",
+          "type": "string"
+        },
+        "admin_au_th_automation": {
+          "default": "Automation",
+          "description": "Column header for automation signals in the Authenticity table",
+          "type": "string"
+        },
+        "admin_au_th_ext_pastes": {
+          "default": "Ext. Pastes",
+          "description": "Column header for pastes from outside the page in the Authenticity table",
+          "type": "string"
+        },
+        "admin_au_th_item_copies": {
+          "default": "Item Copies",
+          "description": "Column header for copies of the item text in the Authenticity table",
+          "type": "string"
+        },
+        "admin_au_th_left_page": {
+          "default": "Left Page",
+          "description": "Column header for times the annotator left the page in the Authenticity table",
+          "type": "string"
+        },
+        "admin_au_th_no_paradata": {
+          "default": "No Paradata",
+          "description": "Column header for items without paradata in the Authenticity table",
+          "type": "string"
+        },
+        "admin_au_th_time_away": {
+          "default": "Time Away",
+          "description": "Column header for the share of time away from the page in the Authenticity table",
+          "type": "string"
+        },
+        "admin_beh_accept_rate": {
+          "default": "Accept Rate",
+          "description": "Stat label for the AI acceptance rate in the Behavioral AI Assistance Usage card",
+          "type": "string"
+        },
+        "admin_beh_accepted": {
+          "default": "Accepted",
+          "description": "Stat label for accepted AI suggestions in the Behavioral AI Assistance Usage card",
+          "type": "string"
+        },
+        "admin_beh_ai_requests": {
+          "default": "AI requests",
+          "description": "Label of the AI request count in the Behavioral tab summary",
+          "type": "string"
+        },
+        "admin_beh_ai_requests_sub": {
+          "default": "AI assistance requests",
+          "description": "Sub-line under the Behavioral AI request count",
+          "type": "string"
+        },
+        "admin_beh_avg_decision_time": {
+          "default": "Avg Decision Time",
+          "description": "Stat label for the average time to accept or reject an AI suggestion",
+          "type": "string"
+        },
+        "admin_beh_avg_time": {
+          "default": "Avg time",
+          "description": "Label of the average time per instance in the Behavioral tab summary",
+          "type": "string"
+        },
+        "admin_beh_avg_time_sub": {
+          "default": "per instance",
+          "description": "Sub-line under the Behavioral average time",
+          "type": "string"
+        },
+        "admin_beh_change_sources": {
+          "default": "Change Sources",
+          "description": "Heading of the change source list in the Behavioral Quality Indicators card",
+          "type": "string"
+        },
+        "admin_beh_changes": {
+          "default": "Annotation changes",
+          "description": "Label of the annotation change count in the Behavioral tab summary",
+          "type": "string"
+        },
+        "admin_beh_changes_sub": {
+          "default": "label modifications",
+          "description": "Sub-line under the Behavioral annotation change count",
+          "type": "string"
+        },
+        "admin_beh_fast_items": {
+          "default": "Annotators with fast items (<5s)",
+          "description": "Stat label for the share of annotators with items done in under five seconds, in the Quality Indicators card",
+          "type": "string"
+        },
+        "admin_beh_high_suspicion": {
+          "default": "High Suspicion Users",
+          "description": "Stat label for the count of high-suspicion users in the Behavioral Quality Indicators card",
+          "type": "string"
+        },
+        "admin_beh_instances_sub": {
+          "default": "tracked annotation sessions",
+          "description": "Sub-line under the Behavioral instance count",
+          "type": "string"
+        },
+        "admin_beh_interaction_types": {
+          "default": "Interaction Types",
+          "description": "Heading of the interaction type list in the Behavioral Quality Indicators card",
+          "type": "string"
+        },
+        "admin_beh_interactions_partial": {
+          "default": "clicks, focus, navigation \u00b7 over {logged} of {total} instances",
+          "description": "Sub-line under the Behavioral interaction count when only some instances have an interaction log",
+          "type": "string"
+        },
+        "admin_beh_interactions_sub": {
+          "default": "clicks, focus, navigation",
+          "description": "Sub-line under the Behavioral interaction count, listing what counts as an interaction",
+          "type": "string"
+        },
+        "admin_beh_low_interaction": {
+          "default": "Low Interaction Rate",
+          "description": "Stat label for the low-interaction rate in the Behavioral Quality Indicators card",
+          "type": "string"
+        },
+        "admin_beh_no_ai": {
+          "default": "No AI assistance usage recorded yet.",
+          "description": "Empty state of the Behavioral AI Assistance Usage card",
+          "type": "string"
+        },
+        "admin_beh_no_change": {
+          "default": "No Change Rate",
+          "description": "Stat label for the no-change rate in the Behavioral Quality Indicators card",
+          "type": "string"
+        },
+        "admin_beh_no_log_title": {
+          "default": "No interaction log for this annotator: imported or seeded annotations",
+          "description": "Tooltip of a not recorded cell in the Behavioral per-user table",
+          "type": "string"
+        },
+        "admin_beh_not_recorded": {
+          "default": "Not recorded",
+          "description": "Value of the Behavioral interaction figure when no interaction log exists",
+          "type": "string"
+        },
+        "admin_beh_not_recorded_cell": {
+          "default": "not recorded",
+          "description": "Interactions cell in the Behavioral per-user table when the annotator has no interaction log",
+          "type": "string"
+        },
+        "admin_beh_not_recorded_sub": {
+          "default": "these annotations were imported or seeded without an interaction log",
+          "description": "Sub-line explaining why interactions were not recorded, in the Behavioral summary",
+          "type": "string"
+        },
+        "admin_beh_rejected": {
+          "default": "Rejected",
+          "description": "Stat label for rejected AI suggestions in the Behavioral AI Assistance Usage card",
+          "type": "string"
+        },
+        "admin_beh_total_requests": {
+          "default": "Total Requests",
+          "description": "Stat label for total AI requests in the Behavioral AI Assistance Usage card",
+          "type": "string"
+        },
+        "admin_beh_users": {
+          "default": "Users with data",
+          "description": "Label of the user count in the Behavioral tab summary",
+          "type": "string"
+        },
+        "admin_beh_users_sub": {
+          "default": "with behavioral tracking",
+          "description": "Sub-line under the Behavioral user count",
+          "type": "string"
+        },
         "admin_btn_computing": {},
         "admin_btn_generate_scores": {},
+        "admin_btn_refresh": {
+          "default": "Refresh",
+          "description": "Refresh button on the admin Instances tab",
+          "type": "string"
+        },
+        "admin_btn_refresh_data": {
+          "default": "Refresh Data",
+          "description": "Refresh button on the Annotators, Questions, Devices, Behavioral and Crowdsourcing tabs of the admin dashboard",
+          "type": "string"
+        },
         "admin_btn_reload": {},
         "admin_btn_save_changes": {},
+        "admin_bws_annotations": {
+          "default": "BWS Annotations",
+          "description": "Card label for the number of BWS annotations on the BWS Scoring tab",
+          "type": "string"
+        },
+        "admin_bws_click_generate": {
+          "default": "Click \"Generate Scores\" to compute BWS scores",
+          "description": "Empty-state row of the BWS scores table before scores have been generated",
+          "type": "string"
+        },
+        "admin_bws_help": {
+          "default": "Compute item scores from best-worst annotations. Counting is the default method (no dependencies). Bradley-Terry and Plackett-Luce require the {name} package.",
+          "description": "Help paragraph on the admin BWS Scoring tab; {name} is the Python package name, shown as code",
+          "type": "string"
+        },
+        "admin_bws_loading": {
+          "default": "Loading BWS scoring data...",
+          "description": "Placeholder on the admin BWS Scoring tab while its summary loads",
+          "type": "string"
+        },
+        "admin_bws_pool_items": {
+          "default": "Pool Items",
+          "description": "Card label for the number of pool items on the BWS Scoring tab",
+          "type": "string"
+        },
+        "admin_bws_scoring_method": {
+          "default": "Scoring Method",
+          "description": "Card label for the scoring method on the BWS Scoring tab",
+          "type": "string"
+        },
+        "admin_bws_unavailable": {
+          "default": "BWS scoring not available.",
+          "description": "Message on the BWS Scoring tab when scoring is not available",
+          "type": "string"
+        },
+        "admin_cfg_limit_invalid": {
+          "default": "{label}: enter a number of 1 or more, or tick \"{no_limit}\".",
+          "description": "Error toast when a cap in the Configuration form is not a number of 1 or more; {no_limit} is the checkbox label",
+          "type": "string"
+        },
+        "admin_cfg_user_limit_locked": {
+          "default": "Set by {name} in the config, which overrides this field. Change one annotator's limit on the Annotators tab, or remove the quota default and restart.",
+          "description": "Note under the per-user limit field in the admin Configuration form when per_annotator_quota.default sets it; {name} is the config key, shown as code",
+          "type": "string"
+        },
+        "admin_codes_agree_failed": {
+          "default": "Could not load agreement: {error}",
+          "description": "Error in the agreement-by-code section when it fails to load",
+          "type": "string"
+        },
+        "admin_codes_agree_heading": {
+          "default": "Agreement by code",
+          "description": "Heading (and table caption) of the agreement-by-code section on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_agree_help": {
+          "default": "Each code is scored over the items two or more coders saved. A span code's units are characters; a whole-item code's units are items. \u03ba is Cohen's kappa averaged over coder pairs, \u03b1 is Krippendorff's alpha over all coders, and overlap is the share of characters (or items) either coder coded that both coded. Percent agreement counts uncoded text as agreement, so it runs high for a code that covers little of the text.",
+          "description": "Explanation under the agreement-by-code heading on the admin Codes tab of how each measure is computed",
+          "type": "string"
+        },
+        "admin_codes_agree_no_codes": {
+          "default": "No code applied on the shared items yet.",
+          "description": "Empty state of the agreement-by-code table when no code was applied on the shared items",
+          "type": "string"
+        },
+        "admin_codes_agree_none": {
+          "default": "No item has been saved by two coders yet, so there is nothing to compare.",
+          "description": "Note in the agreement-by-code section when no item has been saved by two coders",
+          "type": "string"
+        },
+        "admin_codes_agree_note_all_one": {
+          "default": "{n} item saved by two or more of the coders.",
+          "description": "Note above the agreement-by-code table across all coders when one item was compared",
+          "type": "string"
+        },
+        "admin_codes_agree_note_all_other": {
+          "default": "{n} items saved by two or more of the coders.",
+          "description": "Note above the agreement-by-code table across all coders when several items were compared",
+          "type": "string"
+        },
+        "admin_codes_agree_note_pair_one": {
+          "default": "{n} item saved by two or more of {a} and {b}.",
+          "description": "Note above the agreement-by-code table when two coders are picked and one item was compared",
+          "type": "string"
+        },
+        "admin_codes_agree_note_pair_other": {
+          "default": "{n} items saved by two or more of {a} and {b}.",
+          "description": "Note above the agreement-by-code table when two coders are picked and several items were compared",
+          "type": "string"
+        },
+        "admin_codes_all_coders": {
+          "default": "All coders",
+          "description": "Option of the admin Codes tab's coder pickers that includes every coder",
+          "type": "string"
+        },
+        "admin_codes_all_schemes": {
+          "default": "All schemes",
+          "description": "Option of the admin Codes tab's scheme picker that includes every scheme",
+          "type": "string"
+        },
+        "admin_codes_applied": {
+          "default": "applied",
+          "description": "Cell value in the whole-item code table when the coder applied the code",
+          "type": "string"
+        },
+        "admin_codes_attribute_label": {
+          "default": "Attribute",
+          "description": "Label of the attribute box in the crosstab section of the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_attribute_placeholder": {
+          "default": "e.g. site",
+          "description": "Placeholder of the attribute box in the crosstab section of the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_btn_compare": {
+          "default": "Compare",
+          "description": "Button that runs the two-coder comparison on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_btn_show": {
+          "default": "Show",
+          "description": "Button that shows the crosstab, and the per-row button that opens one item in the comparison, on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_cell_title_one": {
+          "default": "{row} and {col}: {n} item, {pct}% of {row}",
+          "description": "Tooltip of a co-occurrence matrix cell counting one item",
+          "type": "string"
+        },
+        "admin_codes_cell_title_other": {
+          "default": "{row} and {col}: {n} items, {pct}% of {row}",
+          "description": "Tooltip of a co-occurrence matrix cell counting several items",
+          "type": "string"
+        },
+        "admin_codes_coder_a": {
+          "default": "Coder A",
+          "description": "Label of the first coder picker in the agreement and comparison sections of the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_coder_b": {
+          "default": "Coder B",
+          "description": "Label of the second coder picker in the agreement and comparison sections of the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_compare_caption": {
+          "default": "Items both coders saved",
+          "description": "Screen-reader caption of the two-coder comparison table",
+          "type": "string"
+        },
+        "admin_codes_compare_counts": {
+          "default": "{both} both, {n_a} {a} only, {n_b} {b} only",
+          "description": "Per-code character counts in the one-item comparison detail: coded by both, by the first coder only, by the second only",
+          "type": "string"
+        },
+        "admin_codes_compare_failed": {
+          "default": "Could not compare: {error}",
+          "description": "Note in the compare-two-coders section when the comparison fails to load",
+          "type": "string"
+        },
+        "admin_codes_compare_heading": {
+          "default": "Compare two coders",
+          "description": "Heading of the compare-two-coders section on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_compare_hint": {
+          "default": "Pick two coders to list the items they both saved, most different first.",
+          "description": "Initial note of the compare-two-coders section on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_compare_none": {
+          "default": "{a} and {b} have not both saved any item.",
+          "description": "Note in the compare-two-coders section when the two coders share no item",
+          "type": "string"
+        },
+        "admin_codes_compare_note_one": {
+          "default": "{n} item saved by both. Characters coded by one coder only, most first.",
+          "description": "Note above the two-coder comparison table when the coders share one item",
+          "type": "string"
+        },
+        "admin_codes_compare_note_other": {
+          "default": "{n} items saved by both. Characters coded by one coder only, most first.",
+          "description": "Note above the two-coder comparison table when the coders share several items",
+          "type": "string"
+        },
+        "admin_codes_cooc_caption": {
+          "default": "Code co-occurrence",
+          "description": "Screen-reader caption of the co-occurrence matrix",
+          "type": "string"
+        },
+        "admin_codes_cooc_diagonal": {
+          "default": "The diagonal is each code's own item count.",
+          "description": "Last sentence of the co-occurrence note, explaining the diagonal",
+          "type": "string"
+        },
+        "admin_codes_cooc_failed": {
+          "default": "Could not load co-occurrence: {error}",
+          "description": "Error in the co-occurrence section when it fails to load",
+          "type": "string"
+        },
+        "admin_codes_cooc_heading": {
+          "default": "Co-occurrence",
+          "description": "Heading of the co-occurrence section on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_cooc_mode_aria": {
+          "default": "Co-occurrence mode",
+          "description": "Accessible name of the co-occurrence mode toggle on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_cooc_n_one": {
+          "default": "{n} item with codes.",
+          "description": "First sentence of the note above the co-occurrence matrix when one item has codes",
+          "type": "string"
+        },
+        "admin_codes_cooc_n_other": {
+          "default": "{n} items with codes.",
+          "description": "First sentence of the note above the co-occurrence matrix when several items have codes",
+          "type": "string"
+        },
+        "admin_codes_cooc_pct_note": {
+          "default": "A cell is the share of the row code's items that also carry the column code.",
+          "description": "Sentence added to the co-occurrence note in percentage mode, defining a cell",
+          "type": "string"
+        },
+        "admin_codes_cooc_truncated": {
+          "default": "Showing the {max} most frequent of {total} codes.",
+          "description": "Sentence added to the co-occurrence note when the matrix shows only the most frequent codes",
+          "type": "string"
+        },
+        "admin_codes_heading": {
+          "default": "Which codes go together, and where?",
+          "description": "Heading of the admin Codes tab's introduction card",
+          "type": "string"
+        },
+        "admin_codes_help": {
+          "default": "Co-occurrence counts the items on which two codes both appear. In {mode} mode it counts only items where one coder's spans of the two codes overlap. Each item counts once per pair, however many coders applied it. The crosstab counts the items carrying each code for each value of an item or case attribute.",
+          "description": "Introduction paragraph of the admin Codes tab; {mode} is the emphasised name of the overlapping-spans mode",
+          "type": "string"
+        },
+        "admin_codes_help_mode": {
+          "default": "overlapping spans",
+          "description": "Emphasised name of the overlapping-spans mode inside the admin Codes tab introduction",
+          "type": "string"
+        },
+        "admin_codes_item_failed": {
+          "default": "Could not load the item: {error}",
+          "description": "Error in the one-item comparison detail when it fails to load",
+          "type": "string"
+        },
+        "admin_codes_item_title": {
+          "default": "Item {id}",
+          "description": "Heading of the one-item comparison detail on the Codes tab; {id} is the item ID",
+          "type": "string"
+        },
+        "admin_codes_legend_both": {
+          "default": "both",
+          "description": "Legend entry for text both coders coded in the one-item comparison detail",
+          "type": "string"
+        },
+        "admin_codes_mode_item": {
+          "default": "Same item",
+          "description": "Co-occurrence mode button on the admin Codes tab that counts codes on the same item",
+          "type": "string"
+        },
+        "admin_codes_mode_overlap": {
+          "default": "Overlapping spans",
+          "description": "Co-occurrence mode button on the admin Codes tab that counts only overlapping spans",
+          "type": "string"
+        },
+        "admin_codes_neither_coded": {
+          "default": "Neither coder coded this item.",
+          "description": "Note in the one-item comparison detail when neither coder coded the item",
+          "type": "string"
+        },
+        "admin_codes_no_codes": {
+          "default": "No codes applied yet.",
+          "description": "Empty state of the co-occurrence matrix in same-item mode",
+          "type": "string"
+        },
+        "admin_codes_no_overlaps": {
+          "default": "No overlapping spans yet.",
+          "description": "Empty state of the co-occurrence matrix in overlapping-spans mode",
+          "type": "string"
+        },
+        "admin_codes_none": {
+          "default": "none",
+          "description": "Value of the Codes that differ column when the two coders agree on every code",
+          "type": "string"
+        },
+        "admin_codes_not_applied": {
+          "default": "no",
+          "description": "Cell value in the whole-item code table when the coder did not apply the code",
+          "type": "string"
+        },
+        "admin_codes_only": {
+          "default": "{name} only",
+          "description": "Column header and legend entry for what only one coder coded; {name} is the coder",
+          "type": "string"
+        },
+        "admin_codes_opt_counts": {
+          "default": "Counts",
+          "description": "Option of the admin Codes tab's display picker that shows raw counts",
+          "type": "string"
+        },
+        "admin_codes_opt_percentages": {
+          "default": "Percentages",
+          "description": "Option of the admin Codes tab's display picker that shows percentages",
+          "type": "string"
+        },
+        "admin_codes_pick_two_different": {
+          "default": "Pick two different coders.",
+          "description": "Note in the compare-two-coders section when the same coder is picked twice",
+          "type": "string"
+        },
+        "admin_codes_scheme_label": {
+          "default": "Scheme",
+          "description": "Label of the scheme picker on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_show_label": {
+          "default": "Show",
+          "description": "Label of the counts-or-percentages picker on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_stat_undefined_title": {
+          "default": "Not defined: no pair compared, or neither coder ever applied the code",
+          "description": "Tooltip of an n/a cell in the agreement-by-code table on the Codes tab",
+          "type": "string"
+        },
+        "admin_codes_th_agreement": {
+          "default": "Agreement",
+          "description": "Column header for percent agreement in the agreement-by-code table",
+          "type": "string"
+        },
+        "admin_codes_th_all": {
+          "default": "All",
+          "description": "Header of the crosstab's total column",
+          "type": "string"
+        },
+        "admin_codes_th_both": {
+          "default": "Both",
+          "description": "Column header for what both coders coded in the two-coder comparison table",
+          "type": "string"
+        },
+        "admin_codes_th_code": {
+          "default": "Code",
+          "description": "Column header for the code name in the agreement-by-code table",
+          "type": "string"
+        },
+        "admin_codes_th_differ": {
+          "default": "Codes that differ",
+          "description": "Column header for the codes the two coders applied differently",
+          "type": "string"
+        },
+        "admin_codes_th_item": {
+          "default": "Item",
+          "description": "Column header for the item ID in the two-coder comparison table",
+          "type": "string"
+        },
+        "admin_codes_th_items_coded": {
+          "default": "Items coded",
+          "description": "Column header for the count of items carrying the code in the agreement-by-code table",
+          "type": "string"
+        },
+        "admin_codes_th_overlap": {
+          "default": "Overlap",
+          "description": "Column header for the overlap share in the agreement-by-code table",
+          "type": "string"
+        },
+        "admin_codes_th_unit": {
+          "default": "Unit",
+          "description": "Column header for the unit (item or character) in the agreement-by-code table",
+          "type": "string"
+        },
+        "admin_codes_th_whole_item": {
+          "default": "Whole-item code",
+          "description": "Column header for whole-item codes in the one-item comparison detail",
+          "type": "string"
+        },
+        "admin_codes_unit_character": {
+          "default": "character",
+          "description": "Unit column value in the agreement-by-code table for span codes",
+          "type": "string"
+        },
+        "admin_codes_unit_item": {
+          "default": "item",
+          "description": "Unit column value in the agreement-by-code table for whole-item codes",
+          "type": "string"
+        },
+        "admin_codes_whole_item_caption": {
+          "default": "Whole-item codes",
+          "description": "Screen-reader caption of the whole-item code table in the one-item comparison detail",
+          "type": "string"
+        },
+        "admin_codes_xtab_caption": {
+          "default": "Codes by {attr}",
+          "description": "Screen-reader caption of the crosstab; {attr} is the attribute name",
+          "type": "string"
+        },
+        "admin_codes_xtab_failed": {
+          "default": "Could not load the crosstab: {error}",
+          "description": "Error in the crosstab section when it fails to load",
+          "type": "string"
+        },
+        "admin_codes_xtab_heading": {
+          "default": "Codes by attribute",
+          "description": "Heading of the codes-by-attribute crosstab section on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_xtab_hint": {
+          "default": "Pick an item or case attribute to tabulate codes against.",
+          "description": "Initial note of the crosstab section on the admin Codes tab",
+          "type": "string"
+        },
+        "admin_codes_xtab_n_one": {
+          "default": "{n} item has a value for \"{attr}\".",
+          "description": "Note above the crosstab when one item has the chosen attribute",
+          "type": "string"
+        },
+        "admin_codes_xtab_n_other": {
+          "default": "{n} items have a value for \"{attr}\".",
+          "description": "Note above the crosstab when several items have the chosen attribute",
+          "type": "string"
+        },
+        "admin_codes_xtab_no_codes": {
+          "default": "No codes on those items yet.",
+          "description": "Empty state of the crosstab when the matching items carry no codes",
+          "type": "string"
+        },
+        "admin_codes_xtab_no_values": {
+          "default": "No item or case has a value for \"{attr}\".",
+          "description": "Note in the crosstab section when no item or case has the chosen attribute",
+          "type": "string"
+        },
+        "admin_codes_xtab_pct_note": {
+          "default": "A cell is the share of that column's items that carry the code.",
+          "description": "Sentence added to the crosstab note in percentage mode, defining a cell",
+          "type": "string"
+        },
+        "admin_crowd_action_failed": {
+          "default": "Study {action} failed: {error}",
+          "description": "Error toast when a Prolific study action fails; {action} is the API action name (publish, pause, start or stop)",
+          "type": "string"
+        },
+        "admin_crowd_add_places": {
+          "default": "Add places\u2026",
+          "description": "Button that prompts for a new total number of places on the Prolific study",
+          "type": "string"
+        },
+        "admin_crowd_approve": {
+          "default": "Approve",
+          "description": "Button that approves one Prolific submission in the Crowdsourcing study panel",
+          "type": "string"
+        },
+        "admin_crowd_approve_all": {
+          "default": "Approve all awaiting ({n})",
+          "description": "Button that approves every submission awaiting review; {n} is how many",
+          "type": "string"
+        },
+        "admin_crowd_approve_failed": {
+          "default": "Approve failed: {error}",
+          "description": "Error toast when approving a Prolific submission fails",
+          "type": "string"
+        },
+        "admin_crowd_auto_scale": {
+          "default": "Auto-scale places",
+          "description": "Button that sizes the Prolific study's places to the remaining annotation slots",
+          "type": "string"
+        },
+        "admin_crowd_auto_scale_failed": {
+          "default": "Auto-scale failed: {error}",
+          "description": "Error toast when auto-scaling Prolific study places fails",
+          "type": "string"
+        },
+        "admin_crowd_auto_scaled": {
+          "default": "Auto-scaled to {places} places ({slots} annotation slots remaining).",
+          "description": "Alert after auto-scaling the Prolific study's places",
+          "type": "string"
+        },
+        "admin_crowd_avg_per_worker": {
+          "default": "Avg per Worker",
+          "description": "Stat label for average annotations per worker on a Crowdsourcing platform card",
+          "type": "string"
+        },
+        "admin_crowd_bulk_approve_failed": {
+          "default": "Bulk approve failed: {error}",
+          "description": "Error toast when bulk-approving Prolific submissions fails",
+          "type": "string"
+        },
+        "admin_crowd_hit_ids": {
+          "default": "HIT IDs:",
+          "description": "Bold label before the list of MTurk HIT IDs on the MTurk platform card",
+          "type": "string"
+        },
+        "admin_crowd_n_hits": {
+          "default": "{n} HIT(s)",
+          "description": "Sub-line under the MTurk worker count in the Crowdsourcing summary: number of HITs",
+          "type": "string"
+        },
+        "admin_crowd_n_studies": {
+          "default": "{n} study/studies",
+          "description": "Sub-line under the Prolific worker count in the Crowdsourcing summary: number of studies",
+          "type": "string"
+        },
+        "admin_crowd_n_workers": {
+          "default": "{n} workers",
+          "description": "Worker count shown in the header of each Crowdsourcing platform card",
+          "type": "string"
+        },
+        "admin_crowd_no_submissions": {
+          "default": "No submissions yet.",
+          "description": "Empty-state row of the Prolific submissions table",
+          "type": "string"
+        },
+        "admin_crowd_no_workers": {
+          "default": "No crowdsourcing workers detected. Workers will appear here when they access the task via Prolific or MTurk.",
+          "description": "Empty state of the Crowdsourcing tab when no platform workers have been seen",
+          "type": "string"
+        },
+        "admin_crowd_other": {
+          "default": "Other",
+          "description": "Label of the non-platform worker count in the Crowdsourcing summary, and heading of that platform card",
+          "type": "string"
+        },
+        "admin_crowd_other_sub": {
+          "default": "direct or non-platform",
+          "description": "Sub-line under the Other worker count in the Crowdsourcing summary",
+          "type": "string"
+        },
+        "admin_crowd_panel_unavailable": {
+          "default": "Prolific study panel unavailable: {error}",
+          "description": "Error in the Prolific study panel on the Crowdsourcing tab when it cannot load; {error} is the reason",
+          "type": "string"
+        },
+        "admin_crowd_pause": {
+          "default": "Pause",
+          "description": "Button that pauses the Prolific study",
+          "type": "string"
+        },
+        "admin_crowd_places": {
+          "default": "Places: {taken}/{total}",
+          "description": "Places taken out of places available, in the Prolific study panel",
+          "type": "string"
+        },
+        "admin_crowd_places_failed": {
+          "default": "Increasing places failed: {error}",
+          "description": "Error toast when increasing Prolific study places fails",
+          "type": "string"
+        },
+        "admin_crowd_places_prompt": {
+          "default": "New total_available_places (can only increase):",
+          "description": "Browser prompt asking for the new total number of Prolific study places",
+          "type": "string"
+        },
+        "admin_crowd_publish": {
+          "default": "Publish",
+          "description": "Button that publishes the Prolific study",
+          "type": "string"
+        },
+        "admin_crowd_reject": {
+          "default": "Reject",
+          "description": "Button that rejects one Prolific submission in the Crowdsourcing study panel",
+          "type": "string"
+        },
+        "admin_crowd_reject_failed": {
+          "default": "Reject failed: {error}",
+          "description": "Error toast when rejecting a Prolific submission fails",
+          "type": "string"
+        },
+        "admin_crowd_reject_prompt": {
+          "default": "Rejection message (Prolific requires at least 100 characters):",
+          "description": "Browser prompt asking for the message sent with a Prolific rejection",
+          "type": "string"
+        },
+        "admin_crowd_reward": {
+          "default": "Reward: {reward}",
+          "description": "Study reward in the Prolific study panel",
+          "type": "string"
+        },
+        "admin_crowd_start": {
+          "default": "Start",
+          "description": "Button that starts the Prolific study",
+          "type": "string"
+        },
+        "admin_crowd_status_label": {
+          "default": "Status:",
+          "description": "Label before the study status in the Prolific study panel",
+          "type": "string"
+        },
+        "admin_crowd_stop": {
+          "default": "Stop",
+          "description": "Button that stops the Prolific study",
+          "type": "string"
+        },
+        "admin_crowd_study_ids": {
+          "default": "Study IDs:",
+          "description": "Bold label before the list of Prolific study IDs on the Prolific platform card",
+          "type": "string"
+        },
+        "admin_crowd_study_title": {
+          "default": "Prolific Study: {name}",
+          "description": "Heading of the Prolific study panel on the Crowdsourcing tab; {name} is the study name or ID",
+          "type": "string"
+        },
+        "admin_crowd_th_actions": {
+          "default": "Actions",
+          "description": "Column header for the approve/reject buttons in the Prolific submissions table",
+          "type": "string"
+        },
+        "admin_crowd_th_participant": {
+          "default": "Participant",
+          "description": "Column header for the participant ID in the Prolific submissions table",
+          "type": "string"
+        },
+        "admin_crowd_th_started": {
+          "default": "Started",
+          "description": "Column header for the start time in the Prolific submissions table",
+          "type": "string"
+        },
+        "admin_crowd_workers": {
+          "default": "Workers",
+          "description": "Label of the total worker count in the Crowdsourcing tab summary",
+          "type": "string"
+        },
+        "admin_crowd_workers_sub": {
+          "default": "all platforms",
+          "description": "Sub-line under the Crowdsourcing worker count, saying it covers all platforms",
+          "type": "string"
+        },
+        "admin_dev_no_visits": {
+          "default": "No visits recorded yet.",
+          "description": "Empty-state row of the admin Devices table when no visits are recorded",
+          "type": "string"
+        },
+        "admin_dev_routing_capable": {
+          "default": "Task is Pocket-capable, but Pocket Mode is not enabled \u2014 phones get the regular page, which works by touch.",
+          "description": "Routing note on the admin Devices tab when the task could use Pocket Mode but it is off",
+          "type": "string"
+        },
+        "admin_dev_routing_not_touch": {
+          "default": "This task includes annotation types not verified for touch; phone and tablet visitors see a warning recommending a desktop browser.",
+          "description": "Routing note on the admin Devices tab when the task has annotation types not verified for touch",
+          "type": "string"
+        },
+        "admin_dev_routing_on": {
+          "default": "Touch devices are auto-routed to the mobile interface (/pocket).",
+          "description": "Routing note on the admin Devices tab when touch devices are sent to the Pocket interface",
+          "type": "string"
+        },
+        "admin_dev_routing_regular": {
+          "default": "Phones get the regular page, which works by touch for every type in this task. Pocket Mode cannot host it.",
+          "description": "Routing note on the admin Devices tab when phones use the regular page and Pocket Mode cannot host the task",
+          "type": "string"
+        },
+        "admin_dev_touch_summary": {
+          "default": "{touch} of {seen} users seen so far have visited from a phone or tablet.",
+          "description": "Summary line on the admin Devices tab; {touch} and {seen} are bold counts of touch-device users and all users seen",
+          "type": "string"
+        },
+        "admin_disabled": {
+          "default": "Disabled",
+          "description": "Value of the Debug mode row in the Overview System Information list when debug mode is off",
+          "type": "string"
+        },
+        "admin_dismiss": {
+          "default": "Dismiss",
+          "description": "Accessible name of the close button on admin dashboard toasts",
+          "type": "string"
+        },
+        "admin_emb_controls": {
+          "default": "CONTROLS",
+          "description": "Heading of the controls card on the admin Embeddings tab",
+          "type": "string"
+        },
+        "admin_emb_error_label": {
+          "default": "Error:",
+          "description": "Bold lead-in of the error shown when the Embeddings visualization fails to load",
+          "type": "string"
+        },
+        "admin_emb_failed": {
+          "default": "Failed to load visualization",
+          "description": "Error shown when the Embeddings visualization fails to load without a reason",
+          "type": "string"
+        },
+        "admin_emb_hover_hint": {
+          "default": "Hover over a point to see details",
+          "description": "Initial text of the admin Embeddings tab's preview card, before a point is hovered",
+          "type": "string"
+        },
+        "admin_emb_instance_preview": {
+          "default": "INSTANCE PREVIEW",
+          "description": "Heading of the instance preview card on the admin Embeddings tab",
+          "type": "string"
+        },
+        "admin_emb_refresh": {
+          "default": "Refresh Visualization",
+          "description": "Button on the admin Embeddings tab that recomputes the visualization",
+          "type": "string"
+        },
+        "admin_emb_select_hint": {
+          "default": "Use lasso or box selection to select points",
+          "description": "Empty-state line of the admin Embeddings tab's selection queue, explaining how to select points",
+          "type": "string"
+        },
+        "admin_emb_select_note": {
+          "default": "Selected items will be prioritized for annotation",
+          "description": "Second empty-state line of the admin Embeddings tab's selection queue, saying what selection does",
+          "type": "string"
+        },
+        "admin_emb_selection_queue": {
+          "default": "SELECTION QUEUE",
+          "description": "Heading of the selection queue card on the admin Embeddings tab",
+          "type": "string"
+        },
+        "admin_enabled": {
+          "default": "Enabled",
+          "description": "Value of the Debug mode row in the Overview System Information list when debug mode is on",
+          "type": "string"
+        },
         "admin_err_annotators": {},
+        "admin_err_api_status": {
+          "default": "API request failed: {status}",
+          "description": "Error shown when an admin API request fails without a reason from the server; {status} is the HTTP status code",
+          "type": "string"
+        },
         "admin_err_behavioral": {},
+        "admin_err_bws_generate": {
+          "default": "Failed to generate BWS scores",
+          "description": "Error toast when the request to generate BWS scores fails",
+          "type": "string"
+        },
+        "admin_err_bws_generation": {
+          "default": "BWS score generation failed",
+          "description": "Error toast when the server reports BWS score generation failed without a reason",
+          "type": "string"
+        },
+        "admin_err_bws_load": {
+          "default": "Failed to load BWS scoring data",
+          "description": "Error toast when the BWS Scoring tab fails to load",
+          "type": "string"
+        },
         "admin_err_config": {},
+        "admin_err_config_load": {
+          "default": "Failed to load configuration",
+          "description": "Error toast when the admin Configuration tab fails to load the current settings",
+          "type": "string"
+        },
         "admin_err_crowdsourcing": {},
+        "admin_err_devices": {
+          "default": "Failed to load device data",
+          "description": "Error toast when the admin Devices tab fails to load",
+          "type": "string"
+        },
         "admin_err_instances": {},
         "admin_err_mace_load": {},
         "admin_err_mace_trigger": {},
+        "admin_err_mace_trigger_failed": {
+          "default": "MACE trigger failed",
+          "description": "Error toast when the server reports the MACE run failed without a reason",
+          "type": "string"
+        },
         "admin_err_overview": {},
         "admin_err_questions": {},
         "admin_filter_all": {},
+        "admin_filter_annotator_aria": {
+          "default": "Only items this annotator annotated",
+          "description": "Accessible name of the annotator filter box on the admin Instances tab",
+          "type": "string"
+        },
+        "admin_filter_annotator_placeholder": {
+          "default": "Annotator",
+          "description": "Placeholder of the annotator filter box on the admin Instances tab",
+          "type": "string"
+        },
         "admin_filter_completed": {},
+        "admin_filter_disagreement_aria": {
+          "default": "Only items whose label disagreement is at least this (0 to 1)",
+          "description": "Accessible name of the minimum-disagreement filter box on the admin Instances tab",
+          "type": "string"
+        },
+        "admin_filter_disagreement_placeholder": {
+          "default": "Disagreement \u2265",
+          "description": "Placeholder of the minimum-disagreement filter box on the admin Instances tab",
+          "type": "string"
+        },
         "admin_filter_incomplete": {},
+        "admin_filter_label_aria": {
+          "default": "Only items where someone chose this label",
+          "description": "Accessible name of the label filter box on the admin Instances tab",
+          "type": "string"
+        },
+        "admin_filter_label_placeholder": {
+          "default": "Label (scheme::label)",
+          "description": "Placeholder of the label filter box on the admin Instances tab",
+          "type": "string"
+        },
         "admin_hint_unlimited": {},
+        "admin_inst_no_cap_title": {
+          "default": "This item has no annotator cap, so it is never complete",
+          "description": "Tooltip of the No limit value in the Instances completion column for items without an annotator cap",
+          "type": "string"
+        },
+        "admin_inst_open_adjudication": {
+          "default": "Open this item in adjudication",
+          "description": "Tooltip of the disagreement link that opens an item in adjudication on the admin Instances tab",
+          "type": "string"
+        },
+        "admin_instance_n": {
+          "default": "instance {id}",
+          "description": "Label of a flagged instance in the Writing Process and Authenticity evidence rows; {id} is the instance ID",
+          "type": "string"
+        },
         "admin_label_assignment_strategy": {},
         "admin_label_max_per_item": {},
         "admin_label_max_per_user": {},
+        "admin_link_adjudication": {
+          "default": "Adjudication",
+          "description": "Secondary-navigation link on the admin dashboard to the adjudication page, shown when adjudication is enabled",
+          "type": "string"
+        },
+        "admin_link_adjudication_title": {
+          "default": "Resolve items where annotators disagreed",
+          "description": "Tooltip of the admin dashboard's Adjudication navigation link",
+          "type": "string"
+        },
+        "admin_link_arena": {
+          "default": "Arena",
+          "description": "Admin dashboard navigation link to the model arena page",
+          "type": "string"
+        },
+        "admin_link_arena_title": {
+          "default": "Compare N models side by side on one prompt",
+          "description": "Tooltip of the admin dashboard's Arena navigation link",
+          "type": "string"
+        },
+        "admin_link_automation": {
+          "default": "Automation",
+          "description": "Admin dashboard navigation link to the automation rules page",
+          "type": "string"
+        },
+        "admin_link_automation_title": {
+          "default": "Filter\u2192sample\u2192action rules over incoming items",
+          "description": "Tooltip of the admin dashboard's Automation navigation link",
+          "type": "string"
+        },
+        "admin_link_catalog": {
+          "default": "Catalog",
+          "description": "Admin dashboard navigation link to the item catalog (curation) page",
+          "type": "string"
+        },
+        "admin_link_catalog_title": {
+          "default": "Semantic search & dynamic slices over items",
+          "description": "Tooltip of the admin dashboard's Catalog navigation link",
+          "type": "string"
+        },
+        "admin_link_datasets_title": {
+          "default": "Versioned eval datasets & experiment runs",
+          "description": "Tooltip of the admin dashboard's Datasets & Experiments navigation link",
+          "type": "string"
+        },
+        "admin_link_iaa": {
+          "default": "Agreement (IAA)",
+          "description": "Secondary-navigation link on the admin dashboard to the inter-annotator agreement report",
+          "type": "string"
+        },
+        "admin_link_iaa_title": {
+          "default": "Inter-annotator agreement per schema, over items with 2+ annotators",
+          "description": "Tooltip of the admin dashboard's Agreement (IAA) navigation link",
+          "type": "string"
+        },
+        "admin_link_integrity": {
+          "default": "Annotation integrity",
+          "description": "Secondary-navigation link on the admin dashboard to the annotation integrity page, shown for tasks with categorical schemes",
+          "type": "string"
+        },
+        "admin_link_integrity_title": {
+          "default": "Per-annotator low-effort and LLM-copying signals",
+          "description": "Tooltip of the admin dashboard's Annotation integrity navigation link",
+          "type": "string"
+        },
+        "admin_link_judge_alignment": {
+          "default": "Judge alignment",
+          "description": "Secondary-navigation link on the admin dashboard to the judge alignment page, shown when judge_alignment is enabled",
+          "type": "string"
+        },
+        "admin_link_judge_alignment_title": {
+          "default": "LLM judge versus human labels",
+          "description": "Tooltip of the admin dashboard's Judge alignment navigation link",
+          "type": "string"
+        },
+        "admin_link_judge_calibration": {
+          "default": "Judge Calibration",
+          "description": "Admin dashboard navigation link to the LLM-judge calibration page",
+          "type": "string"
+        },
+        "admin_link_judge_calibration_title": {
+          "default": "LLM-as-judge calibration",
+          "description": "Tooltip of the admin dashboard's Judge Calibration navigation link",
+          "type": "string"
+        },
+        "admin_link_labeling_engine": {
+          "default": "Labeling engine",
+          "description": "Secondary-navigation link on the admin dashboard to the labeling engine page, shown when labeling_engine is enabled",
+          "type": "string"
+        },
+        "admin_link_labeling_engine_title": {
+          "default": "Machine labels, the people who check them, and what is certified",
+          "description": "Tooltip of the admin dashboard's Labeling engine navigation link",
+          "type": "string"
+        },
+        "admin_link_publish": {
+          "default": "Publish Dataset",
+          "description": "Admin dashboard navigation link to the dataset publishing page",
+          "type": "string"
+        },
+        "admin_link_publish_title": {
+          "default": "Package & publish this dataset to HuggingFace, Zenodo, or a downloadable archive",
+          "description": "Tooltip of the admin dashboard's Publish Dataset navigation link",
+          "type": "string"
+        },
+        "admin_link_review": {
+          "default": "Review board",
+          "description": "Secondary-navigation link on the admin dashboard to the review board, shown when the review workflow is enabled",
+          "type": "string"
+        },
+        "admin_link_review_title": {
+          "default": "Second-pass review of submitted annotations",
+          "description": "Tooltip of the admin dashboard's Review board navigation link",
+          "type": "string"
+        },
+        "admin_link_triage": {
+          "default": "Triage queue",
+          "description": "Secondary-navigation link on the admin dashboard to the triage queue, shown when triage is enabled",
+          "type": "string"
+        },
+        "admin_link_triage_title": {
+          "default": "Remaining items ranked by their quality signal",
+          "description": "Tooltip of the admin dashboard's Triage queue navigation link",
+          "type": "string"
+        },
+        "admin_loading": {
+          "default": "Loading...",
+          "description": "Placeholder shown on several admin dashboard tabs and panels while their data loads",
+          "type": "string"
+        },
+        "admin_loading_ellipsis": {
+          "default": "Loading\u2026",
+          "description": "Placeholder in the Overview Agreement panel while agreement figures load",
+          "type": "string"
+        },
         "admin_login_description": {
           "default": "Enter the admin API key to open the dashboard.",
           "description": "Line under the heading of the admin login page (/admin without a key)",
@@ -9664,10 +10979,135 @@
           "description": "Admin login button label while the key is being checked",
           "type": "string"
         },
+        "admin_mace_annotators_desc": {
+          "default": "With competence scores",
+          "description": "Description under the MACE annotators card",
+          "type": "string"
+        },
+        "admin_mace_btn_run": {
+          "default": "Run MACE",
+          "description": "Button on the admin MACE tab that runs MACE now",
+          "type": "string"
+        },
+        "admin_mace_click_run": {
+          "default": "Click \"Run MACE\" to compute scores",
+          "description": "Empty-state row of the MACE competence table before MACE has run",
+          "type": "string"
+        },
+        "admin_mace_help": {
+          "default": "MACE estimates each annotator's reliability (0 = random guessing, 1 = always correct).",
+          "description": "Explanation under the Annotator Competence heading on the admin MACE tab",
+          "type": "string"
+        },
+        "admin_mace_level_high": {
+          "default": "High",
+          "description": "Reliability label for a MACE competence of 0.7 or more",
+          "type": "string"
+        },
+        "admin_mace_level_low": {
+          "default": "Low",
+          "description": "Reliability label for a MACE competence under 0.5",
+          "type": "string"
+        },
+        "admin_mace_level_moderate": {
+          "default": "Moderate",
+          "description": "Reliability label for a MACE competence from 0.5 to under 0.7",
+          "type": "string"
+        },
+        "admin_mace_loading": {
+          "default": "Loading MACE data...",
+          "description": "Placeholder on the admin MACE tab while its summary loads",
+          "type": "string"
+        },
+        "admin_mace_no_predictions": {
+          "default": "No predictions available.",
+          "description": "Empty state of the MACE predicted labels section",
+          "type": "string"
+        },
+        "admin_mace_not_enabled": {
+          "default": "MACE is not enabled in the configuration.",
+          "description": "Message on the MACE tab when MACE is not enabled",
+          "type": "string"
+        },
+        "admin_mace_not_run": {
+          "default": "Not Run Yet",
+          "description": "MACE status card value before MACE has run",
+          "type": "string"
+        },
         "admin_mace_predicted_help": {},
+        "admin_mace_results_available": {
+          "default": "Results Available",
+          "description": "MACE status card value once results exist",
+          "type": "string"
+        },
         "admin_mace_run_predictions": {},
+        "admin_mace_running": {
+          "default": "Running...",
+          "description": "Label of the Run MACE button while MACE runs",
+          "type": "string"
+        },
+        "admin_mace_schemas": {
+          "default": "Schemas",
+          "description": "Heading of the MACE schemas card",
+          "type": "string"
+        },
+        "admin_mace_schemas_desc": {
+          "default": "Schemas processed",
+          "description": "Description under the MACE schemas card",
+          "type": "string"
+        },
+        "admin_mace_status_desc": {
+          "default": "MACE estimation status",
+          "description": "Description under the MACE status card",
+          "type": "string"
+        },
+        "admin_mace_trigger_desc": {
+          "default": "Trigger every N annotations",
+          "description": "Description under the MACE configuration card, which shows how often MACE runs",
+          "type": "string"
+        },
+        "admin_machine_annotator": {
+          "default": "machine",
+          "description": "Badge text marking a declared machine annotator on the admin Annotators tab",
+          "type": "string"
+        },
+        "admin_machine_annotator_title": {
+          "default": "A declared machine annotator, kept apart from people in agreement and quality reports",
+          "description": "Tooltip of the badge marking a machine annotator on the admin Annotators tab",
+          "type": "string"
+        },
         "admin_mode_badge": {},
+        "admin_n_items": {
+          "default": "{n} items",
+          "description": "Item count under each crosstab column header, and the summary of a flagged annotator's item list on the Reference monitor tab",
+          "type": "string"
+        },
+        "admin_nav_aria": {
+          "default": "Admin",
+          "description": "Accessible name of the admin dashboard's top navigation bar",
+          "type": "string"
+        },
+        "admin_no": {
+          "default": "No",
+          "description": "No value of the Calibrated stat in the Writing Process panel",
+          "type": "string"
+        },
+        "admin_no_limit": {
+          "default": "No limit",
+          "description": "Checkbox label for an unlimited cap in the admin Configuration form, and the value shown wherever a cap is unlimited",
+          "type": "string"
+        },
+        "admin_none": {
+          "default": "None",
+          "description": "Value of the Annotators column on the admin Instances tab when nobody has annotated the item",
+          "type": "string"
+        },
         "admin_ok_config_saved": {},
+        "admin_ok_config_unchanged": {
+          "default": "Nothing to save: no setting was changed",
+          "description": "Toast when the Configuration form is saved with no setting changed",
+          "type": "string"
+        },
         "admin_opt_color_mace": {},
         "admin_opt_color_majority": {},
         "admin_opt_per_page": {},
@@ -9681,29 +11121,564 @@
         "admin_order_asc": {},
         "admin_order_desc": {},
         "admin_page_title": {},
+        "admin_pagination_info": {
+          "default": "Showing page {page} of {pages} ({total} total)",
+          "description": "Pagination line under the admin Instances table",
+          "type": "string"
+        },
+        "admin_per_hour": {
+          "default": "{n}/hr",
+          "description": "Admin dashboard: an annotation rate per hour; {n} is the rate",
+          "type": "string"
+        },
+        "admin_phase_annotation": {
+          "default": "annotation",
+          "description": "Admin dashboard: the 'annotation' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_phase_consent": {
+          "default": "consent",
+          "description": "Admin dashboard: the 'consent' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_phase_done": {
+          "default": "done",
+          "description": "Admin dashboard: the 'done' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_phase_instructions": {
+          "default": "instructions",
+          "description": "Admin dashboard: the 'instructions' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_phase_login": {
+          "default": "login",
+          "description": "Admin dashboard: the 'login' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_phase_poststudy": {
+          "default": "poststudy",
+          "description": "Admin dashboard: the 'poststudy' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_phase_prestudy": {
+          "default": "prestudy",
+          "description": "Admin dashboard: the 'prestudy' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_phase_training": {
+          "default": "training",
+          "description": "Admin dashboard: the 'training' workflow phase as shown in the Annotators and Crowdsourcing tables",
+          "type": "string"
+        },
+        "admin_q_agreement_score": {
+          "default": "Agreement score:",
+          "description": "Bold label before the agreement percentage on a Questions card",
+          "type": "string"
+        },
+        "admin_q_avg_labels": {
+          "default": "Average labels per answer:",
+          "description": "Bold label before the average number of labels per answer on a Questions card for multiselect schemes",
+          "type": "string"
+        },
+        "admin_q_avg_length": {
+          "default": "Avg Length (chars)",
+          "description": "Stat label for average response length in characters on a Questions card for free-text schemes",
+          "type": "string"
+        },
+        "admin_q_avg_spans": {
+          "default": "Avg Spans per Item",
+          "description": "Stat label for average spans per item on a Questions card for span schemes",
+          "type": "string"
+        },
+        "admin_q_avg_words": {
+          "default": "Avg Words",
+          "description": "Stat label for average word count on a Questions card for free-text schemes",
+          "type": "string"
+        },
+        "admin_q_chosen_together": {
+          "default": "Chosen together",
+          "description": "Heading of the list of label pairs chosen together on a Questions card for multiselect schemes",
+          "type": "string"
+        },
+        "admin_q_common_words": {
+          "default": "Most Common Words",
+          "description": "Heading of the most common words list on a Questions card for free-text schemes",
+          "type": "string"
+        },
+        "admin_q_empty_responses": {
+          "default": "Empty Responses",
+          "description": "Stat label for the count of empty responses on a Questions card for free-text schemes",
+          "type": "string"
+        },
+        "admin_q_items_with_spans": {
+          "default": "Items with Spans",
+          "description": "Stat label for items with at least one span on a Questions card for span schemes",
+          "type": "string"
+        },
+        "admin_q_label_frequency": {
+          "default": "Label Frequency",
+          "description": "Chart heading on a Questions card for multiselect schemes",
+          "type": "string"
+        },
+        "admin_q_length_range": {
+          "default": "Length Range",
+          "description": "Stat label for the response length range on a Questions card for free-text schemes",
+          "type": "string"
+        },
+        "admin_q_mean": {
+          "default": "Mean",
+          "description": "Stat label for the mean on a Questions card for numeric schemes",
+          "type": "string"
+        },
+        "admin_q_median": {
+          "default": "Median",
+          "description": "Stat label for the median on a Questions card for numeric schemes",
+          "type": "string"
+        },
+        "admin_q_most_common": {
+          "default": "Most common:",
+          "description": "Bold label before the most common answer on a Questions card",
+          "type": "string"
+        },
+        "admin_q_most_common_labels": {
+          "default": "Most common labels:",
+          "description": "Bold label before the list of most common labels on a Questions card for multiselect schemes",
+          "type": "string"
+        },
+        "admin_q_n_answers_one": {
+          "default": "{n} answer",
+          "description": "Count of answers for a label pair in the Chosen together list, singular form",
+          "type": "string"
+        },
+        "admin_q_n_answers_other": {
+          "default": "{n} answers",
+          "description": "Count of answers for a label pair in the Chosen together list, plural form",
+          "type": "string"
+        },
+        "admin_q_no_schemas": {
+          "default": "No annotation schemas found. Please check your configuration.",
+          "description": "Empty state of the admin Questions tab when the task has no annotation schemes",
+          "type": "string"
+        },
+        "admin_q_range": {
+          "default": "Range",
+          "description": "Stat label for the value range on a Questions card for numeric schemes",
+          "type": "string"
+        },
+        "admin_q_response_distribution": {
+          "default": "Response Distribution",
+          "description": "Chart heading on a Questions card for single-choice schemes",
+          "type": "string"
+        },
+        "admin_q_span_analysis": {
+          "default": "Span Analysis",
+          "description": "Heading on a Questions card for span schemes",
+          "type": "string"
+        },
+        "admin_q_span_range": {
+          "default": "Span Range",
+          "description": "Stat label for the range of spans per item on a Questions card for span schemes",
+          "type": "string"
+        },
+        "admin_q_std_dev": {
+          "default": "Std Dev",
+          "description": "Stat label for the standard deviation on a Questions card for numeric schemes",
+          "type": "string"
+        },
+        "admin_q_text_analysis": {
+          "default": "Text Analysis",
+          "description": "Heading on a Questions card for free-text schemes",
+          "type": "string"
+        },
+        "admin_q_times": {
+          "default": "{value} ({n} times)",
+          "description": "Most common answer and how many times it was chosen, after the Most common label on a Questions card",
+          "type": "string"
+        },
+        "admin_q_total_spans": {
+          "default": "Total Spans",
+          "description": "Stat label for the total span count on a Questions card for span schemes",
+          "type": "string"
+        },
+        "admin_q_unsupported_viz": {
+          "default": "Unsupported visualization type: {type}",
+          "description": "Message on a Questions card whose chart type the page cannot draw; {type} is the type name",
+          "type": "string"
+        },
+        "admin_q_value_distribution": {
+          "default": "Value Distribution",
+          "description": "Chart heading on a Questions card for numeric schemes",
+          "type": "string"
+        },
+        "admin_quota_aria": {
+          "default": "Max instances for {user}",
+          "description": "Accessible name of the per-annotator max-instances field on the admin Annotators tab; {user} is the annotator",
+          "type": "string"
+        },
+        "admin_quota_changed": {
+          "default": "{user}: {from} \u2192 {to}.",
+          "description": "Confirmation toast after changing an annotator's max instances on the Annotators tab; {from} and {to} are the old and new limits",
+          "type": "string"
+        },
+        "admin_quota_changed_clamped": {
+          "default": "{user}: {from} \u2192 {to} (not below the {n} already annotated).",
+          "description": "Confirmation toast after changing an annotator's max instances when the server raised it to the count already annotated",
+          "type": "string"
+        },
+        "admin_quota_desc_n": {
+          "default": "{n} instances",
+          "description": "How a max-instances value is described inside the change confirmation toasts; {n} is the limit",
+          "type": "string"
+        },
+        "admin_quota_desc_unlimited": {
+          "default": "no limit",
+          "description": "How an unlimited max-instances value is described inside the change confirmation toasts",
+          "type": "string"
+        },
+        "admin_quota_failed": {
+          "default": "Could not change max instances for {user}: {error}",
+          "description": "Error toast when changing an annotator's max instances fails; {error} is the reason",
+          "type": "string"
+        },
+        "admin_quota_invalid": {
+          "default": "Max instances for {user} must be a whole number, or empty for no limit.",
+          "description": "Error toast when a max-instances value on the Annotators tab is not a whole number; {user} is the annotator",
+          "type": "string"
+        },
+        "admin_quota_not_saved": {
+          "default": "not saved",
+          "description": "Reason used in the max-instances failure toast when the server gives none",
+          "type": "string"
+        },
+        "admin_quota_set": {
+          "default": "Set",
+          "description": "Button that saves an annotator's max-instances value on the admin Annotators tab",
+          "type": "string"
+        },
+        "admin_quota_undone": {
+          "default": "{user}: back to {value}.",
+          "description": "Toast after undoing a max-instances change; {value} is the restored limit",
+          "type": "string"
+        },
+        "admin_range_to": {
+          "default": "{lo} to {hi}",
+          "description": "An interval from {lo} to {hi}, in the Assistance arms and Reference monitor tables",
+          "type": "string"
+        },
+        "admin_read_this_first": {
+          "default": "Read this first.",
+          "description": "Bold lead-in of the caveat box at the top of the Writing Process and Authenticity panels",
+          "type": "string"
+        },
+        "admin_ref_failed": {
+          "default": "Could not load the reference monitor: {error}",
+          "description": "Error on the Reference monitor tab when it fails to load",
+          "type": "string"
+        },
+        "admin_ref_heading": {
+          "default": "Annotators against a fixed reference model",
+          "description": "Heading of the admin Reference monitor tab's introduction card",
+          "type": "string"
+        },
+        "admin_ref_help": {
+          "default": "Each row is one annotator's share of answers the study's calibrated model was confident were wrong (it gave their label almost no chance and another label a high one), counted only on answers given before any AI assistance. The interval stays valid however often you look. A flag means \"look at these items\", not a verdict: the model can be the one that is wrong.",
+          "description": "Introduction paragraph of the admin Reference monitor tab, explaining the rate, interval and flags",
+          "type": "string"
+        },
+        "admin_ref_no_answers": {
+          "default": "No counted answers yet.",
+          "description": "Empty-state row of a Reference monitor table",
+          "type": "string"
+        },
+        "admin_ref_no_schemes": {
+          "default": "No scheme the reference model can answer.",
+          "description": "Empty state of the Reference monitor tab when no scheme can be answered by the reference model",
+          "type": "string"
+        },
+        "admin_ref_off": {
+          "default": "Off.",
+          "description": "Message on the Reference monitor tab when the server reports it off without a reason",
+          "type": "string"
+        },
+        "admin_ref_team_median": {
+          "default": "Team median: {pct}",
+          "description": "Line above each Reference monitor table giving the team's median confident-disagreement rate",
+          "type": "string"
+        },
+        "admin_ref_th_by_label": {
+          "default": "By label",
+          "description": "Column header for the per-label breakdown in the Reference monitor table",
+          "type": "string"
+        },
+        "admin_ref_th_confident": {
+          "default": "Confident disagreement",
+          "description": "Column header for the confident-disagreement rate in the Reference monitor table",
+          "type": "string"
+        },
+        "admin_ref_th_counted": {
+          "default": "Answers counted",
+          "description": "Column header for the count of answers counted in the Reference monitor table",
+          "type": "string"
+        },
+        "admin_ref_th_flag": {
+          "default": "Flag",
+          "description": "Column header for flags in the Reference monitor table",
+          "type": "string"
+        },
+        "admin_ref_th_interval": {
+          "default": "Interval",
+          "description": "Column header for the rate's interval in the Reference monitor table",
+          "type": "string"
+        },
         "admin_section_ai_usage": {},
+        "admin_section_authenticity": {
+          "default": "Authenticity",
+          "description": "Heading of the Authenticity panel on the admin Behavioral tab, shown when authenticity tracking is enabled",
+          "type": "string"
+        },
         "admin_section_bws_scores": {},
         "admin_section_competence": {},
+        "admin_section_devices": {
+          "default": "Annotator Devices",
+          "description": "Heading of the device summary card on the admin Devices tab",
+          "type": "string"
+        },
         "admin_section_predicted_labels": {},
         "admin_section_quality": {},
         "admin_section_system_config": {},
         "admin_section_system_info": {},
+        "admin_section_writing_process": {
+          "default": "Writing Process",
+          "description": "Heading of the Writing Process panel on the admin Behavioral tab, shown when keystroke logging is enabled",
+          "type": "string"
+        },
         "admin_sort_annotations": {},
         "admin_sort_avg_time": {},
         "admin_sort_completion": {},
         "admin_sort_disagreement": {},
         "admin_sort_id": {},
+        "admin_stat_annotators": {
+          "default": "Annotators",
+          "description": "Label of an annotator count on the admin Overview summary, the Writing Process and Authenticity panels, and the MACE tab",
+          "type": "string"
+        },
+        "admin_stat_avg_time": {
+          "default": "Avg Time",
+          "description": "Stat label for average time per worker on a Crowdsourcing platform card",
+          "type": "string"
+        },
+        "admin_stat_completed": {
+          "default": "Completed",
+          "description": "Stat label for the count of workers who finished, on a Crowdsourcing platform card",
+          "type": "string"
+        },
+        "admin_stat_in_progress": {
+          "default": "In Progress",
+          "description": "Stat label for the count of workers still working, on a Crowdsourcing platform card",
+          "type": "string"
+        },
+        "admin_stat_instances": {
+          "default": "Instances",
+          "description": "Label of the instance count in the Behavioral tab summary",
+          "type": "string"
+        },
+        "admin_stat_interactions": {
+          "default": "Interactions",
+          "description": "Label of the interaction count in the Behavioral tab summary",
+          "type": "string"
+        },
+        "admin_stat_items": {
+          "default": "Items",
+          "description": "Label of the item count in the admin Overview summary and the Authenticity panel",
+          "type": "string"
+        },
+        "admin_stat_items_with_annotations": {
+          "default": "Items with Annotations",
+          "description": "Stat label on each card of the admin Questions tab",
+          "type": "string"
+        },
+        "admin_stat_total_annotations": {
+          "default": "Total Annotations",
+          "description": "Stat label on each Questions card and each Crowdsourcing platform card",
+          "type": "string"
+        },
+        "admin_stat_with_flag": {
+          "default": "With Any Flag",
+          "description": "Stat label for annotators with at least one flag in the Writing Process and Authenticity panels",
+          "type": "string"
+        },
+        "admin_strat_needs_restart": {
+          "default": "Needs a restart: set assignment_strategy in the config file",
+          "description": "Tooltip of an assignment strategy option that cannot be switched live in the Configuration form",
+          "type": "string"
+        },
+        "admin_subnav_analysis": {
+          "default": "Analysis",
+          "description": "Heading of the Analysis link group in the admin dashboard's secondary navigation",
+          "type": "string"
+        },
+        "admin_subnav_aria": {
+          "default": "Admin pages",
+          "description": "Accessible name of the admin dashboard's secondary navigation bar of analysis pages and tools",
+          "type": "string"
+        },
+        "admin_subnav_tools": {
+          "default": "Tools",
+          "description": "Heading of the Tools link group in the admin dashboard's secondary navigation",
+          "type": "string"
+        },
+        "admin_sum_annotations": {
+          "default": "Annotations",
+          "description": "Label of the annotation count in the admin Overview summary",
+          "type": "string"
+        },
+        "admin_sum_annotations_sub": {
+          "default": "{n} per item",
+          "description": "Sub-line under the Overview annotation count: average annotations per item",
+          "type": "string"
+        },
+        "admin_sum_annotators_sub": {
+          "default": "{active} in annotation phase \u00b7 {finished} finished",
+          "description": "Sub-line under the Overview annotator count: how many are in the annotation phase and how many have finished",
+          "type": "string"
+        },
+        "admin_sum_items_sub": {
+          "default": "{n} annotated ({pct}%)",
+          "description": "Sub-line under the Overview item count: how many items have annotations and the percentage",
+          "type": "string"
+        },
+        "admin_sum_open_issues": {
+          "default": "Open issues",
+          "description": "Label of the open-issue count in the admin Overview summary, shown when memos are enabled",
+          "type": "string"
+        },
+        "admin_sum_open_issues_sub": {
+          "default": "{n} resolved \u00b7 raised from the Notes panel",
+          "description": "Sub-line under the Overview open-issue count: how many were resolved and where issues are raised",
+          "type": "string"
+        },
+        "admin_sum_over_collected": {
+          "default": "Over-collected",
+          "description": "Label of the over-collected item count in the admin Overview summary",
+          "type": "string"
+        },
+        "admin_sum_over_collected_sub": {
+          "default": "items with more annotations than the per-item cap",
+          "description": "Sub-line under the Overview over-collected count, explaining what it counts",
+          "type": "string"
+        },
+        "admin_sum_working_time": {
+          "default": "Working time",
+          "description": "Label of the total working time in the admin Overview summary",
+          "type": "string"
+        },
+        "admin_sum_working_time_sub": {
+          "default": "summed over annotators",
+          "description": "Sub-line under the Overview working time, saying it is summed over annotators",
+          "type": "string"
+        },
+        "admin_suspicion_high": {
+          "default": "High",
+          "description": "Admin dashboard Crowdsourcing table: the 'High' suspicion level",
+          "type": "string"
+        },
+        "admin_suspicion_low": {
+          "default": "Low",
+          "description": "Admin dashboard Crowdsourcing table: the 'Low' suspicion level",
+          "type": "string"
+        },
+        "admin_suspicion_medium": {
+          "default": "Medium",
+          "description": "Admin dashboard Crowdsourcing table: the 'Medium' suspicion level",
+          "type": "string"
+        },
+        "admin_suspicion_normal": {
+          "default": "Normal",
+          "description": "Admin dashboard Crowdsourcing table: the 'Normal' suspicion level",
+          "type": "string"
+        },
+        "admin_suspicion_not_enough_data": {
+          "default": "Not enough data",
+          "description": "Admin dashboard Crowdsourcing table: the 'Not enough data' suspicion level",
+          "type": "string"
+        },
+        "admin_suspicion_very_high": {
+          "default": "Very High",
+          "description": "Admin dashboard Crowdsourcing table: the 'Very High' suspicion level",
+          "type": "string"
+        },
+        "admin_sysinfo_assignment_strategy": {
+          "default": "Assignment strategy",
+          "description": "Row label in the Overview System Information list for the assignment strategy",
+          "type": "string"
+        },
+        "admin_sysinfo_debug_mode": {
+          "default": "Debug mode",
+          "description": "Row label in the Overview System Information list for debug mode",
+          "type": "string"
+        },
+        "admin_sysinfo_max_per_item": {
+          "default": "Max annotations per item",
+          "description": "Row label in the Overview System Information list for the per-item cap; also names that field in Configuration form errors",
+          "type": "string"
+        },
+        "admin_sysinfo_max_per_user": {
+          "default": "Max annotations per user",
+          "description": "Row label in the Overview System Information list for the per-user cap; also names that field in Configuration form errors",
+          "type": "string"
+        },
+        "admin_sysinfo_task_name": {
+          "default": "Task name",
+          "description": "Row label in the Overview System Information list for the task name",
+          "type": "string"
+        },
+        "admin_tab_ai_influence": {
+          "default": "AI influence",
+          "description": "Label of the admin dashboard's AI influence tab, shown when an AI hold-out is configured",
+          "type": "string"
+        },
         "admin_tab_annotators": {},
+        "admin_tab_assist_arms": {
+          "default": "Assistance arms",
+          "description": "Label of the admin dashboard's Assistance arms tab, shown when assist_experiment is configured",
+          "type": "string"
+        },
         "admin_tab_behavioral": {},
         "admin_tab_bws": {},
+        "admin_tab_codes": {
+          "default": "Codes",
+          "description": "Label of the admin dashboard's Codes tab, shown for tasks with span, multiselect or codebook schemes",
+          "type": "string"
+        },
         "admin_tab_configuration": {},
         "admin_tab_crowdsourcing": {},
         "admin_tab_datasets": {},
+        "admin_tab_devices": {
+          "default": "Devices",
+          "description": "Label of the admin dashboard's Devices tab",
+          "type": "string"
+        },
         "admin_tab_embeddings": {},
         "admin_tab_instances": {},
         "admin_tab_mace": {},
         "admin_tab_overview": {},
         "admin_tab_questions": {},
+        "admin_tab_reference_monitor": {
+          "default": "Reference monitor",
+          "description": "Label of the admin dashboard's Reference monitor tab",
+          "type": "string"
+        },
+        "admin_tab_throughput": {
+          "default": "Throughput",
+          "description": "Label of the admin dashboard's Throughput tab",
+          "type": "string"
+        },
+        "admin_tabs_aria": {
+          "default": "Dashboard sections",
+          "description": "Accessible name of the admin dashboard's tab strip",
+          "type": "string"
+        },
         "admin_th_ai_accept_rate": {},
         "admin_th_ai_requests": {},
         "admin_th_annotations": {},
@@ -9719,26 +11694,86 @@
         "admin_th_competence": {},
         "admin_th_completion": {},
         "admin_th_completion_pct": {},
+        "admin_th_desktop_visits": {
+          "default": "Desktop Visits",
+          "description": "Column header for the count of desktop visits on the admin Devices tab",
+          "type": "string"
+        },
         "admin_th_disagreement": {},
+        "admin_th_disagreement_title": {
+          "default": "Share of annotations that did not pick the most common answer, pooled over all questions: 0 is unanimous, values near 1 mean the votes are spread out.",
+          "description": "Tooltip of the Disagreement column header on the admin Instances tab, defining the measure",
+          "type": "string"
+        },
+        "admin_th_flags": {
+          "default": "Flags",
+          "description": "Column header for flags in the Writing Process and Authenticity tables",
+          "type": "string"
+        },
         "admin_th_instance": {},
         "admin_th_instance_id": {},
         "admin_th_instances": {},
         "admin_th_interactions": {},
         "admin_th_item_id": {},
+        "admin_th_items": {
+          "default": "Items",
+          "description": "Column header for an item count in the Overview Agreement, Throughput and Authenticity tables",
+          "type": "string"
+        },
         "admin_th_last_activity": {},
+        "admin_th_last_device": {
+          "default": "Last Device",
+          "description": "Column header for each annotator's most recent device type on the admin Devices tab",
+          "type": "string"
+        },
+        "admin_th_last_seen": {
+          "default": "Last Seen",
+          "description": "Column header for each annotator's last visit time on the admin Devices tab",
+          "type": "string"
+        },
         "admin_th_max_instances": {},
+        "admin_th_median_time": {
+          "default": "Median time",
+          "description": "Column header for median time in the Assistance arms and Reference monitor tables",
+          "type": "string"
+        },
+        "admin_th_mobile_visits": {
+          "default": "Mobile Visits",
+          "description": "Column header for the count of phone visits on the admin Devices tab",
+          "type": "string"
+        },
         "admin_th_most_frequent_label": {},
+        "admin_th_most_frequent_label_title": {
+          "default": "The most common answer to each question, with how many of the annotators gave it",
+          "description": "Tooltip of the Most Frequent Label column header on the admin Instances tab",
+          "type": "string"
+        },
         "admin_th_num_ai_used": {},
         "admin_th_phase": {},
+        "admin_th_pocket_visits": {
+          "default": "Mobile UI Visits",
+          "description": "Column header for the count of visits to the mobile (Pocket) interface on the admin Devices tab",
+          "type": "string"
+        },
         "admin_th_predicted_label": {},
         "admin_th_rank": {},
         "admin_th_reliability": {},
+        "admin_th_risk": {
+          "default": "Risk",
+          "description": "Column header for the risk score in the Writing Process and Authenticity tables",
+          "type": "string"
+        },
         "admin_th_score": {},
         "admin_th_session_id": {},
         "admin_th_speed": {},
         "admin_th_speed_per_hour": {},
         "admin_th_status": {},
         "admin_th_suspicion": {},
+        "admin_th_tablet_visits": {
+          "default": "Tablet Visits",
+          "description": "Column header for the count of tablet visits on the admin Devices tab",
+          "type": "string"
+        },
         "admin_th_text": {},
         "admin_th_text_preview": {},
         "admin_th_time": {},
@@ -9747,6 +11782,266 @@
         "admin_th_worker_id": {},
         "admin_th_working_time": {},
         "admin_th_worst_count": {},
+        "admin_tp_active_time": {
+          "default": "Active time",
+          "description": "Label of the active-time figure in the Throughput summary, and its column header in the By annotator and By day tables",
+          "type": "string"
+        },
+        "admin_tp_active_time_sub": {
+          "default": "active time",
+          "description": "Sub-line under the Throughput median-time figure, saying it is active time",
+          "type": "string"
+        },
+        "admin_tp_all_annotators": {
+          "default": "all annotators",
+          "description": "Who the Throughput time-per-item histogram covers, inserted into its accessible description",
+          "type": "string"
+        },
+        "admin_tp_by_annotator": {
+          "default": "By annotator",
+          "description": "Heading of the Throughput By annotator card",
+          "type": "string"
+        },
+        "admin_tp_by_day": {
+          "default": "By day (UTC)",
+          "description": "Heading of the Throughput By day card",
+          "type": "string"
+        },
+        "admin_tp_check_items": {
+          "default": "Check items",
+          "description": "Label of the attention/gold check item count in the Throughput summary",
+          "type": "string"
+        },
+        "admin_tp_check_items_sub": {
+          "default": "attention and gold, not counted above",
+          "description": "Sub-line under the Throughput check item count, saying they are excluded from the other figures",
+          "type": "string"
+        },
+        "admin_tp_failed": {
+          "default": "Could not load throughput: {error}",
+          "description": "Error on the Throughput tab when it fails to load",
+          "type": "string"
+        },
+        "admin_tp_heading": {
+          "default": "How fast is the work going?",
+          "description": "Heading of the admin Throughput tab's introduction card",
+          "type": "string"
+        },
+        "admin_tp_help": {
+          "default": "Active time is measured from each annotator's own interaction events, with gaps longer than five minutes capped so an idle tab does not count as work. Only saved items count. When the review workflow is on, first-pass approval is the share of an annotator's reviewed items that were finished without being sent back, and rework is the share sent back at least once.",
+          "description": "Introduction paragraph of the admin Throughput tab, defining active time, first-pass approval and rework",
+          "type": "string"
+        },
+        "admin_tp_hist_aria": {
+          "default": "Histogram of active time per item for {who}: median {p50}s, 90% under {p90}s, {n} items",
+          "description": "Accessible description of the time-per-item histogram on the Throughput tab",
+          "type": "string"
+        },
+        "admin_tp_hist_caption": {
+          "default": "Half the items took under {p50} of active time; the middle half between {p25} and {p75}; 90% under {p90} ({n} timed items).",
+          "description": "Caption under the time-per-item histogram on the Throughput tab; durations are already formatted",
+          "type": "string"
+        },
+        "admin_tp_items_per_day": {
+          "default": "Items saved per day",
+          "description": "Caption of the items-saved-per-day chart on the Throughput tab",
+          "type": "string"
+        },
+        "admin_tp_items_per_day_aria": {
+          "default": "Items saved per day: {values}",
+          "description": "Accessible description of the items-saved-per-day chart; {values} lists day and count",
+          "type": "string"
+        },
+        "admin_tp_items_per_hour": {
+          "default": "Items per active hour",
+          "description": "Label of the items-per-active-hour figure in the Throughput summary, and caption of the pace-by-day chart",
+          "type": "string"
+        },
+        "admin_tp_items_per_hour_aria": {
+          "default": "Items per active hour by day: {values}",
+          "description": "Accessible description of the items-per-active-hour-by-day chart; {values} lists day and rate",
+          "type": "string"
+        },
+        "admin_tp_median_time": {
+          "default": "Median time per item",
+          "description": "Label of the median-time figure in the Throughput summary, and its column header in the By annotator table",
+          "type": "string"
+        },
+        "admin_tp_n_annotators": {
+          "default": "{n} annotators",
+          "description": "Sub-line under the Throughput active-time figure: number of annotators",
+          "type": "string"
+        },
+        "admin_tp_n_annotators_one": {
+          "default": "{n} annotator",
+          "description": "Throughput tab: caption under Active time when exactly one annotator is counted",
+          "type": "string"
+        },
+        "admin_tp_n_timed_items": {
+          "default": "{n} timed items",
+          "description": "Sub-line under the Throughput items-per-hour figure: how many items were timed",
+          "type": "string"
+        },
+        "admin_tp_no_items": {
+          "default": "No annotator has saved an item yet.",
+          "description": "Empty state of the Throughput tab when no annotator has saved an item",
+          "type": "string"
+        },
+        "admin_tp_no_timed_items": {
+          "default": "No timed items yet.",
+          "description": "Empty state of the Throughput time-per-item card",
+          "type": "string"
+        },
+        "admin_tp_one_day": {
+          "default": "one day",
+          "description": "Placeholder in the Throughput pace column when an annotator worked on only one day",
+          "type": "string"
+        },
+        "admin_tp_pace_aria": {
+          "default": "Items per active hour by day for {who}: {values}",
+          "description": "Accessible description of an annotator's pace sparkline in the Throughput table; {values} lists day and rate",
+          "type": "string"
+        },
+        "admin_tp_spread_aria": {
+          "default": "Time per item for {who}: median {p50}s, 10% under {p10}s, 90% under {p90}s",
+          "description": "Accessible description of an annotator's time-per-item mini histogram in the Throughput table",
+          "type": "string"
+        },
+        "admin_tp_th_day": {
+          "default": "Day",
+          "description": "Column header for the date in the Throughput By day table",
+          "type": "string"
+        },
+        "admin_tp_th_first_pass": {
+          "default": "First-pass approval",
+          "description": "Column header for first-pass approval in the Throughput By annotator table, shown when the review workflow is on",
+          "type": "string"
+        },
+        "admin_tp_th_items_per_hour": {
+          "default": "Items / active hour",
+          "description": "Column header for items per active hour in the Throughput By annotator and By day tables",
+          "type": "string"
+        },
+        "admin_tp_th_pace": {
+          "default": "Pace by day",
+          "description": "Column header for the per-day pace sparkline in the Throughput By annotator table",
+          "type": "string"
+        },
+        "admin_tp_th_reviewed": {
+          "default": "Reviewed",
+          "description": "Column header for reviewed items in the Throughput By annotator table, shown when the review workflow is on",
+          "type": "string"
+        },
+        "admin_tp_th_rework": {
+          "default": "Rework",
+          "description": "Column header for the rework rate in the Throughput By annotator table, shown when the review workflow is on",
+          "type": "string"
+        },
+        "admin_tp_time_per_item": {
+          "default": "Time per item",
+          "description": "Heading of the Throughput time-per-item card, and the column header of each annotator's time spread",
+          "type": "string"
+        },
+        "admin_tp_too_few_days": {
+          "default": "Fewer than two days with timed items.",
+          "description": "Placeholder for the items-per-active-hour chart when fewer than two days have timed items",
+          "type": "string"
+        },
+        "admin_tp_trend_pending": {
+          "default": "The trend charts appear once work has been saved on two or more days.",
+          "description": "Placeholder for the Throughput trend charts before work has been saved on two days",
+          "type": "string"
+        },
+        "admin_undo": {
+          "default": "Undo",
+          "description": "Undo button in the confirmation toast after changing an annotator's max instances",
+          "type": "string"
+        },
+        "admin_value_na": {
+          "default": "n/a",
+          "description": "Placeholder (n/a) in admin tables and stats where a value cannot be computed",
+          "type": "string"
+        },
+        "admin_value_na_upper": {
+          "default": "N/A",
+          "description": "Placeholder (N/A) in admin tables where a time, rate or ID is not available",
+          "type": "string"
+        },
+        "admin_wp_calibrated": {
+          "default": "Calibrated",
+          "description": "Stat label saying whether typing detection is calibrated, in the Writing Process panel",
+          "type": "string"
+        },
+        "admin_wp_failed": {
+          "default": "Could not read typing sessions: {error}",
+          "description": "Error in the Writing Process panel when typing sessions cannot be read",
+          "type": "string"
+        },
+        "admin_wp_fidelity": {
+          "default": "Fidelity",
+          "description": "Stat label for capture fidelity in the Writing Process panel",
+          "type": "string"
+        },
+        "admin_wp_mobile": {
+          "default": "(mobile)",
+          "description": "Marker beside an annotator in the Writing Process table when some sessions used a mobile keyboard",
+          "type": "string"
+        },
+        "admin_wp_mobile_title": {
+          "default": "Some sessions used a mobile keyboard, where keystroke-count rules do not apply",
+          "description": "Tooltip of the (mobile) marker beside an annotator in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_no_sessions": {
+          "default": "No typing sessions recorded yet.",
+          "description": "Empty state of the Writing Process panel when the server gives no reason",
+          "type": "string"
+        },
+        "admin_wp_th_chars": {
+          "default": "Chars",
+          "description": "Column header for characters typed in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_th_median_iki": {
+          "default": "Median IKI",
+          "description": "Column header for median inter-key interval in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_th_pasted": {
+          "default": "Pasted",
+          "description": "Column header for the pasted share of text in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_th_pauses": {
+          "default": "Pauses \u22652s /100ch",
+          "description": "Column header for pauses of two seconds or more per 100 characters in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_th_rhythm_cv": {
+          "default": "Rhythm CV",
+          "description": "Column header for typing rhythm variability in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_th_sessions": {
+          "default": "Sessions",
+          "description": "Column header for typing sessions in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_th_silent_insert": {
+          "default": "Silent Insert",
+          "description": "Column header for the silent-insert ratio in the Writing Process table",
+          "type": "string"
+        },
+        "admin_wp_typing_sessions": {
+          "default": "Typing Sessions",
+          "description": "Stat label for the number of typing sessions in the Writing Process panel",
+          "type": "string"
+        },
+        "admin_yes": {
+          "default": "Yes",
+          "description": "Yes value of the Calibrated stat in the Writing Process panel",
+          "type": "string"
+        },
         "all_items_annotated": {
           "default": "All items have been annotated!",
           "description": "Message when the jump buttons find no item without an answer",
@@ -9916,6 +12211,201 @@
         "choose_username_placeholder": {},
         "cite_us": {},
         "codebook": {},
+        "collab_admin_col_edits": {
+          "default": "Edits",
+          "description": "Member-table column header (edit count) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_member": {
+          "default": "Member",
+          "description": "Member-table column header (username) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_messages": {
+          "default": "Messages",
+          "description": "Member-table column header (chat and discussion messages) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_now": {
+          "default": "Now",
+          "description": "Member-table column header (current presence) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_own_answer_kept": {
+          "default": "Own answer kept",
+          "description": "Member-table column header (share of blind answers kept) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_own_answer_kept_title": {
+          "default": "Share of their own (blind) answers the team kept",
+          "description": "Tooltip on the Own answer kept column header of the live-sessions admin member table",
+          "type": "string"
+        },
+        "collab_admin_col_ready_marks": {
+          "default": "Ready marks",
+          "description": "Member-table column header (sign-off count) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_replaced": {
+          "default": "Replaced / replaced by",
+          "description": "Member-table column header (overwrote / overwritten counts) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_replaced_title": {
+          "default": "Times they replaced a teammate's value / had theirs replaced",
+          "description": "Tooltip on the Replaced / replaced by column header of the live-sessions admin member table",
+          "type": "string"
+        },
+        "collab_admin_col_role": {
+          "default": "Role",
+          "description": "Member-table column header (session role) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_time_on_items": {
+          "default": "Time on items",
+          "description": "Member-table column header (time spent on items) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_col_undos": {
+          "default": "Undos",
+          "description": "Member-table column header (undo count) on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_dashboard_link": {
+          "default": "Admin dashboard",
+          "description": "Header link from the live-sessions admin page to the admin dashboard",
+          "type": "string"
+        },
+        "collab_admin_heading": {
+          "default": "Live sessions",
+          "description": "Main heading of the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_intro": {
+          "default": "Every session on this server, refreshed every few seconds. {watch} joins a session read-only: you see its pages and panel as members do, and members see you listed as an observer. {replay} steps through an item's history.",
+          "description": "Introductory paragraph on the live-sessions admin page; {watch} and {replay} are replaced with the bold Watch and Replay button names",
+          "type": "string"
+        },
+        "collab_admin_load_error": {
+          "default": "Could not load sessions: {error}",
+          "description": "Error shown on the live-sessions admin page when the overview request fails; {error} is the error message",
+          "type": "string"
+        },
+        "collab_admin_lobby_link": {
+          "default": "Lobby",
+          "description": "Header link from the live-sessions admin page back to the live-session lobby",
+          "type": "string"
+        },
+        "collab_admin_member_leader": {
+          "default": "{user} (leader)",
+          "description": "Member-table row name on the live-sessions admin page for the session leader; {user} is the username",
+          "type": "string"
+        },
+        "collab_admin_member_left": {
+          "default": "left",
+          "description": "Role cell in the live-sessions admin member table for a member who has left the session",
+          "type": "string"
+        },
+        "collab_admin_mode_follow": {
+          "default": "follow",
+          "description": "Display name of the follow navigation mode in the session meta line on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_mode_free": {
+          "default": "free",
+          "description": "Display name of the free navigation mode in the session meta line on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_no_sessions": {
+          "default": "No sessions yet. Configured teams appear here once the server starts; lobby sessions once someone starts one.",
+          "description": "Empty state on the live-sessions admin page when no sessions exist",
+          "type": "string"
+        },
+        "collab_admin_page_title": {
+          "default": "Live sessions (admin)",
+          "description": "Browser tab title of the live-sessions admin page, followed by the task name",
+          "type": "string"
+        },
+        "collab_admin_presence_away": {
+          "default": "away",
+          "description": "Now cell in the live-sessions admin member table for a member who is not online",
+          "type": "string"
+        },
+        "collab_admin_presence_online": {
+          "default": "online \u00b7 item {item}",
+          "description": "Now cell in the live-sessions admin member table for an online member; {item} is the item they have open",
+          "type": "string"
+        },
+        "collab_admin_replay": {
+          "default": "Replay",
+          "description": "Button on a session card of the live-sessions admin page that opens the item-history replay (also bolded in the intro)",
+          "type": "string"
+        },
+        "collab_admin_role_leader": {
+          "default": "leader",
+          "description": "Display name of the leader role in the live-sessions admin member table",
+          "type": "string"
+        },
+        "collab_admin_role_member": {
+          "default": "member",
+          "description": "Display name of the member role in the live-sessions admin member table",
+          "type": "string"
+        },
+        "collab_admin_role_observer": {
+          "default": "observer",
+          "description": "Display name of the observer role in the live-sessions admin member table",
+          "type": "string"
+        },
+        "collab_admin_stat_blind_agreement": {
+          "default": "agreement before discussion",
+          "description": "Caption under the blind-first agreement percentage on a live-sessions admin session card",
+          "type": "string"
+        },
+        "collab_admin_stat_changes": {
+          "default": "changes",
+          "description": "Caption under the edit count on a live-sessions admin session card",
+          "type": "string"
+        },
+        "collab_admin_stat_items_answered": {
+          "default": "items answered",
+          "description": "Caption under the answered/total count on a live-sessions admin session card",
+          "type": "string"
+        },
+        "collab_admin_stat_replaced_teammate": {
+          "default": "replaced a teammate",
+          "description": "Caption under the conflict count (answers that overwrote a teammate's) on a live-sessions admin session card",
+          "type": "string"
+        },
+        "collab_admin_stat_signed_off": {
+          "default": "signed off",
+          "description": "Caption under the signed-off/total count on a live-sessions admin session card",
+          "type": "string"
+        },
+        "collab_admin_status_closed": {
+          "default": "closed",
+          "description": "Display name of the closed session status in the session meta line on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_status_open": {
+          "default": "open",
+          "description": "Display name of the open session status in the session meta line on the live-sessions admin page",
+          "type": "string"
+        },
+        "collab_admin_tag_blind_first": {
+          "default": "blind first",
+          "description": "Tag in the session meta line on the live-sessions admin page when the session collects blind answers first",
+          "type": "string"
+        },
+        "collab_admin_tag_signoff": {
+          "default": "sign-off",
+          "description": "Tag in the session meta line on the live-sessions admin page when the session requires sign-off",
+          "type": "string"
+        },
+        "collab_admin_watch": {
+          "default": "Watch",
+          "description": "Button on a session card of the live-sessions admin page that joins an open session read-only (also bolded in the intro)",
+          "type": "string"
+        },
         "continue_button": {},
         "create_password_placeholder": {},
         "dark_mode": {
@@ -10272,6 +12762,11 @@
         "iaa_agreement": {},
         "iaa_annotators": {},
         "iaa_at_cap": {},
+        "iaa_band_agreement": {
+          "default": "{band} agreement",
+          "description": "Screen-reader text after a banded IAA metric value; {band} is the band word such as strong or poor",
+          "type": "string"
+        },
         "iaa_band_fair": {},
         "iaa_band_moderate": {},
         "iaa_band_poor": {},
@@ -10293,12 +12788,72 @@
           "description": "Label preceding the list of codebook revisions on the timeline",
           "type": "string"
         },
+        "iaa_drift_footnote_no_items": {
+          "default": "no items fell in this window.",
+          "description": "Footnote under the agreement-over-time table explaining the 'no items' cell note",
+          "type": "string"
+        },
+        "iaa_drift_footnote_no_overlap": {
+          "default": "fewer than two annotators overlapped on these items, so agreement cannot be computed.",
+          "description": "Footnote under the agreement-over-time table explaining the 'no overlap' cell note",
+          "type": "string"
+        },
+        "iaa_drift_footnote_total_agreement": {
+          "default": "every annotator chose the same label on every item in this window, so a chance-corrected coefficient has no disagreement to correct for and is undefined. This is the best case, not missing data.",
+          "description": "Footnote under the agreement-over-time table explaining the 'total agreement' cell note",
+          "type": "string"
+        },
+        "iaa_drift_footnote_undefined": {
+          "default": "the metric is undefined for this window's data, most often because one label accounts for every judgement in it.",
+          "description": "Footnote under the agreement-over-time table explaining the 'undefined' cell note",
+          "type": "string"
+        },
         "iaa_drift_note": {
           "description": "Sentence explaining what a window is and how it is scored",
           "type": "string"
         },
+        "iaa_drift_note_no_items": {
+          "default": "no items",
+          "description": "Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (no items)",
+          "type": "string"
+        },
+        "iaa_drift_note_no_overlap": {
+          "default": "no overlap",
+          "description": "Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (no overlap)",
+          "type": "string"
+        },
+        "iaa_drift_note_total_agreement": {
+          "default": "total agreement",
+          "description": "Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (total agreement)",
+          "type": "string"
+        },
+        "iaa_drift_note_undefined": {
+          "default": "undefined",
+          "description": "Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (undefined)",
+          "type": "string"
+        },
+        "iaa_drift_reason_no_capped_items": {
+          "default": "No item has reached its annotator cap yet, so there is no agreement to track over time.",
+          "description": "Agreement-over-time panel on /admin/iaa when it has nothing to chart (no capped items)",
+          "type": "string"
+        },
+        "iaa_drift_reason_no_timestamps": {
+          "default": "None of the overlapping items carry a timestamp, so they cannot be placed on a timeline. This is expected for annotations imported from another tool rather than made here.",
+          "description": "Agreement-over-time panel on /admin/iaa when it has nothing to chart (no timestamps)",
+          "type": "string"
+        },
+        "iaa_drift_reason_single_window": {
+          "default": "All the completed items fall in a single window, so there is nothing to compare against.",
+          "description": "Agreement-over-time panel on /admin/iaa when it has nothing to chart (single window)",
+          "type": "string"
+        },
         "iaa_drift_recalibrate": {
           "description": "Label on the prompt raised when agreement falls below baseline",
+          "type": "string"
+        },
+        "iaa_drift_revision": {
+          "default": "r{n}",
+          "description": "A codebook revision marker on the IAA agreement-over-time card; {n} is the revision number",
           "type": "string"
         },
         "iaa_drift_sparse": {
@@ -10313,6 +12868,11 @@
           "description": "Heading of the agreement-over-time section on /admin/iaa",
           "type": "string"
         },
+        "iaa_drift_trigger_detail": {
+          "default": "{schema} {drop}% below the project baseline ({metric} {latest} vs {baseline}).",
+          "description": "Detail after Re-calibration suggested on the IAA page; {schema} is the schema, {drop} the percent drop, {metric} the metric, {latest} and {baseline} its values",
+          "type": "string"
+        },
         "iaa_drift_untimed": {
           "description": "Note about items with no timestamp, which cannot be placed on the timeline",
           "type": "string"
@@ -10320,6 +12880,156 @@
         "iaa_empty_state": {},
         "iaa_fully_aligned_items": {},
         "iaa_items": {},
+        "iaa_kind_caption": {
+          "default": "caption",
+          "description": "Schema kind tag on /admin/iaa for the 'caption' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_continuous": {
+          "default": "continuous",
+          "description": "Schema kind tag on /admin/iaa for the 'continuous' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_coreference": {
+          "default": "coreference",
+          "description": "Schema kind tag on /admin/iaa for the 'coreference' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_episode": {
+          "default": "episode",
+          "description": "Schema kind tag on /admin/iaa for the 'episode' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_event": {
+          "default": "event",
+          "description": "Schema kind tag on /admin/iaa for the 'event' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_geometry": {
+          "default": "geometry",
+          "description": "Schema kind tag on /admin/iaa for the 'geometry' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_gloss": {
+          "default": "gloss",
+          "description": "Schema kind tag on /admin/iaa for the 'gloss' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_grounding": {
+          "default": "grounding",
+          "description": "Schema kind tag on /admin/iaa for the 'grounding' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_matrix": {
+          "default": "matrix",
+          "description": "Schema kind tag on /admin/iaa for the 'matrix' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_multilabel": {
+          "default": "multilabel",
+          "description": "Schema kind tag on /admin/iaa for the 'multilabel' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_nominal": {
+          "default": "nominal",
+          "description": "Schema kind tag on /admin/iaa for the 'nominal' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_ordinal": {
+          "default": "ordinal",
+          "description": "Schema kind tag on /admin/iaa for the 'ordinal' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_ranking": {
+          "default": "ranking",
+          "description": "Schema kind tag on /admin/iaa for the 'ranking' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_relation": {
+          "default": "relation",
+          "description": "Schema kind tag on /admin/iaa for the 'relation' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_rollout": {
+          "default": "rollout",
+          "description": "Schema kind tag on /admin/iaa for the 'rollout' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_segments": {
+          "default": "segments",
+          "description": "Schema kind tag on /admin/iaa for the 'segments' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_span": {
+          "default": "span",
+          "description": "Schema kind tag on /admin/iaa for the 'span' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_spatial": {
+          "default": "spatial",
+          "description": "Schema kind tag on /admin/iaa for the 'spatial' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_temporal": {
+          "default": "temporal",
+          "description": "Schema kind tag on /admin/iaa for the 'temporal' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_text": {
+          "default": "text",
+          "description": "Schema kind tag on /admin/iaa for the 'text' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_trace": {
+          "default": "trace",
+          "description": "Schema kind tag on /admin/iaa for the 'trace' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_unsupported": {
+          "default": "unsupported",
+          "description": "Schema kind tag on /admin/iaa for the 'unsupported' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_kind_volume": {
+          "default": "volume",
+          "description": "Schema kind tag on /admin/iaa for the 'volume' measurement kind (shown next to the annotation type)",
+          "type": "string"
+        },
+        "iaa_machine_excluded_one": {
+          "default": "{n} declared machine rater excluded from the figures above: {names}.",
+          "description": "IAA page note when one declared machine rater is excluded; {n} is the count and {names} the rater names",
+          "type": "string"
+        },
+        "iaa_machine_excluded_other": {
+          "default": "{n} declared machine raters excluded from the figures above: {names}.",
+          "description": "IAA page note when several declared machine raters are excluded; {n} is the count and {names} the rater names",
+          "type": "string"
+        },
+        "iaa_machine_excluded_title": {
+          "default": "Human annotators only.",
+          "description": "Bold lead-in of the IAA page note about declared machine raters being left out of the figures",
+          "type": "string"
+        },
+        "iaa_meta_below_cap_one": {
+          "default": "{n} more has more than one annotator but is still short of the cap, so it is not scored yet.",
+          "description": "Sentence on the IAA page when one item has several annotators but is short of the cap; {n} is the count",
+          "type": "string"
+        },
+        "iaa_meta_below_cap_other": {
+          "default": "{n} more have more than one annotator but are still short of the cap, so they are not scored yet.",
+          "description": "Sentence on the IAA page when several items have several annotators but are short of the cap; {n} is the count",
+          "type": "string"
+        },
+        "iaa_meta_overlap_one": {
+          "default": "Overlap sample \u2014 {n} item at cap.",
+          "description": "Opening line of the IAA page when exactly one overlap-sample item is at its annotator cap; {n} is the count",
+          "type": "string"
+        },
+        "iaa_meta_overlap_other": {
+          "default": "Overlap sample \u2014 {n} items at cap.",
+          "description": "Opening line of the IAA page when zero or several overlap-sample items are at their annotator cap; {n} is the count",
+          "type": "string"
+        },
         "iaa_meta_scored": {},
         "iaa_na": {},
         "iaa_overlap_sample": {},
@@ -10428,6 +13138,556 @@
           "type": "string"
         },
         "labeled_badge": {},
+        "labeng_about_n": {
+          "default": "about {n}",
+          "description": "Contracts table cell on the labeling engine page estimating the extra labels needed; {n} is the estimate",
+          "type": "string"
+        },
+        "labeng_action_certify": {
+          "default": "Certification",
+          "description": "Name of the certification action in labeling engine status messages, filled into {action}",
+          "type": "string"
+        },
+        "labeng_action_done": {
+          "default": "{action}: done.",
+          "description": "Status line on the labeling engine page when an action finishes; {action} is the action name",
+          "type": "string"
+        },
+        "labeng_action_failed": {
+          "default": "{action} failed: {error}",
+          "description": "Error line on the labeling engine page when an action fails; {action} is the action name and {error} the server's message",
+          "type": "string"
+        },
+        "labeng_action_plan": {
+          "default": "Planner pass",
+          "description": "Name of the planner action in labeling engine status messages, filled into {action}",
+          "type": "string"
+        },
+        "labeng_action_running": {
+          "default": "{action}\u2026",
+          "description": "Status line on the labeling engine page while an action runs; {action} is the action name",
+          "type": "string"
+        },
+        "labeng_alert_all_errors": {
+          "default": "Source {source}: all {n} answers were errors",
+          "description": "Alert on a labeling engine scheme card when every answer from a source was an error; {source} is the source id and {n} the count",
+          "type": "string"
+        },
+        "labeng_alert_run_failed": {
+          "default": "Source {source}: its last run failed",
+          "description": "Alert on a labeling engine scheme card when a source's last run failed; {source} is the source id (the server's message may follow)",
+          "type": "string"
+        },
+        "labeng_axis_accepted": {
+          "default": "Share of items accepted (cert labels)",
+          "description": "X-axis label of the error-against-coverage chart on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_axis_error_accepted": {
+          "default": "Error among accepted",
+          "description": "Y-axis label of the error-against-coverage chart on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_axis_share_correct": {
+          "default": "Share correct",
+          "description": "Y-axis label of the calibration chart on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_axis_stated_confidence": {
+          "default": "Stated confidence",
+          "description": "X-axis label of the calibration chart on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_btn_certify": {
+          "default": "Certify now",
+          "description": "Button on the labeling engine page that runs certification immediately",
+          "type": "string"
+        },
+        "labeng_btn_open_certificate": {
+          "default": "Open certificate",
+          "description": "Link button on the labeling engine page that opens the certificate in a new tab",
+          "type": "string"
+        },
+        "labeng_btn_plan": {
+          "default": "Run a planner pass now",
+          "description": "Button on the labeling engine page that runs a planner pass immediately",
+          "type": "string"
+        },
+        "labeng_cache_hit": {
+          "default": "hit",
+          "description": "Cache cell in the labeling engine model calls table when the cache answered the call",
+          "type": "string"
+        },
+        "labeng_calibration_title": {
+          "default": "Calibration",
+          "description": "Heading of the calibration charts on a labeling engine scheme card",
+          "type": "string"
+        },
+        "labeng_calls_empty": {
+          "default": "No model calls yet.",
+          "description": "Empty state of the model calls table on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_calls_intro": {
+          "default": "Every request the engine sent to a model, newest first. Prompts and replies are stored as hashes only.",
+          "description": "Explanation under the Model calls heading on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_calls_newer": {
+          "default": "Newer",
+          "description": "Pager button on the labeling engine page that shows newer model calls",
+          "type": "string"
+        },
+        "labeng_calls_older": {
+          "default": "Older",
+          "description": "Pager button on the labeling engine page that shows older model calls",
+          "type": "string"
+        },
+        "labeng_calls_position": {
+          "default": "Calls {from}\u2013{to} of {total}",
+          "description": "Pager position under the labeling engine model calls table; {from} and {to} bound the page and {total} is the count",
+          "type": "string"
+        },
+        "labeng_calls_title": {
+          "default": "Model calls",
+          "description": "Heading of the Model calls card on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_cascade": {
+          "default": "Cascade: {tiers}.",
+          "description": "Line on a labeling engine scheme card listing the cascade tiers; {tiers} is the arrow-separated list",
+          "type": "string"
+        },
+        "labeng_cascade_none": {
+          "default": "none",
+          "description": "Stands in for the tier list on a labeling engine scheme card when the cascade is empty",
+          "type": "string"
+        },
+        "labeng_certify_note": {
+          "default": "Certifying with new labels spends part of each contract's error budget (each new look is tested at a stricter level), so it happens on its own as labels arrive.",
+          "description": "Note beside the labeling engine action buttons explaining why certification normally runs on its own",
+          "type": "string"
+        },
+        "labeng_chart_target": {
+          "default": "target {value}",
+          "description": "Label on the target line of the error-against-coverage chart; {value} is the target percentage",
+          "type": "string"
+        },
+        "labeng_chip_audits_breached": {
+          "default": "{status} \u00b7 audits breached",
+          "description": "Contract status chip on the labeling engine page for a met contract whose audits were breached; {status} is the status word",
+          "type": "string"
+        },
+        "labeng_contracts_title": {
+          "default": "Contracts",
+          "description": "Heading of the contracts table on a labeling engine scheme card",
+          "type": "string"
+        },
+        "labeng_cost_unpriced": {
+          "default": "unpriced",
+          "description": "Cost cell in the labeling engine model calls table when the model has no price",
+          "type": "string"
+        },
+        "labeng_drift_title": {
+          "default": "Audits of accepted labels",
+          "description": "Heading of the audits list on a labeling engine scheme card",
+          "type": "string"
+        },
+        "labeng_drift_too_few": {
+          "default": "too few audits",
+          "description": "Chip in the audits list on a labeling engine scheme card when there are too few audits to judge",
+          "type": "string"
+        },
+        "labeng_drift_within": {
+          "default": "within target",
+          "description": "Chip in the audits list on a labeling engine scheme card when audited error is within target",
+          "type": "string"
+        },
+        "labeng_estimates_title": {
+          "default": "Estimates ({contract})",
+          "description": "Heading of a ppi contract's estimates table on the labeling engine page; {contract} is the contract id",
+          "type": "string"
+        },
+        "labeng_infeasible_note": {
+          "default": "{contracts} cannot be met with these sources: loosen or remove it, or change the cascade. Until then the remaining items go to people.",
+          "description": "Follow-on note on a labeling engine scheme card naming contracts that cannot be met; {contracts} lists them",
+          "type": "string"
+        },
+        "labeng_intro": {
+          "default": "Machines label the corpus; the people's labels on a random, blind sample decide which machine labels can be accepted, and with what guarantee. Everything below is computed from those labels: nothing here is a machine grading itself.",
+          "description": "Introductory paragraph at the top of the labeling engine page",
+          "type": "string"
+        },
+        "labeng_labels_none": {
+          "default": "none resolved yet",
+          "description": "Stands in for the label counts on a labeling engine scheme card when nothing is resolved yet",
+          "type": "string"
+        },
+        "labeng_labels_resolved": {
+          "default": "Labels: {labels}.",
+          "description": "Line on a labeling engine scheme card counting resolved labels; {labels} is the list of counts",
+          "type": "string"
+        },
+        "labeng_legend_observed_error": {
+          "default": "Observed error",
+          "description": "Legend entry of the error-against-coverage chart for the observed error line",
+          "type": "string"
+        },
+        "labeng_legend_perfect_calibration": {
+          "default": "Perfect calibration",
+          "description": "Legend entry of the calibration chart for the diagonal reference line",
+          "type": "string"
+        },
+        "labeng_legend_target": {
+          "default": "Target",
+          "description": "Legend entry of the error-against-coverage chart for the target line",
+          "type": "string"
+        },
+        "labeng_legend_upper_bound": {
+          "default": "Upper bound at the contract's confidence",
+          "description": "Legend entry of the error-against-coverage chart for the upper-bound line",
+          "type": "string"
+        },
+        "labeng_no_auto_accept": {
+          "default": "No machine label is accepted on this scheme until every selective-risk contract is met. Not met: {contracts}.",
+          "description": "Note on a labeling engine scheme card when machine labels are held back; {contracts} lists the unmet contracts",
+          "type": "string"
+        },
+        "labeng_not_reachable": {
+          "default": "not reachable",
+          "description": "Contracts table cell on the labeling engine page when no number of extra labels can meet the contract",
+          "type": "string"
+        },
+        "labeng_off_body": {
+          "default": "This study does not use the labeling engine. To turn it on, add a {block} block with {enabled}, at least one source and a contract to the config, and restart the server. See the labeling engine documentation.",
+          "description": "Explanation under that heading of how to enable the labeling engine; {block} and {enabled} become the config snippets labeling_engine and enabled: true",
+          "type": "string"
+        },
+        "labeng_off_title": {
+          "default": "The labeling engine is off",
+          "description": "Heading on the labeling engine page when the study has no labeling engine enabled",
+          "type": "string"
+        },
+        "labeng_overview_title": {
+          "default": "Overview",
+          "description": "Heading of the Overview card on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_redacted": {
+          "default": "redacted {categories}",
+          "description": "Note cell in the labeling engine model calls table when the prompt was redacted; {categories} lists what was redacted",
+          "type": "string"
+        },
+        "labeng_rel_aria": {
+          "default": "Reliability of {tier}",
+          "description": "Screen-reader label of a calibration chart on the labeling engine page; {tier} is the cascade tier",
+          "type": "string"
+        },
+        "labeng_rel_empty": {
+          "default": "{tier}: no calibration labels yet.",
+          "description": "Empty state of a calibration chart on the labeling engine page; {tier} is the cascade tier",
+          "type": "string"
+        },
+        "labeng_rel_legend": {
+          "default": "{tier}: ECE {ece}, Brier {brier}, {n} labels; paler bars hold fewer than 20",
+          "description": "Legend under a calibration chart; {tier} is the tier, {ece} and {brier} the scores, {n} the label count",
+          "type": "string"
+        },
+        "labeng_req_assigned": {
+          "default": "assigned",
+          "description": "Column header in the labeling engine human requests table: assigned requests",
+          "type": "string"
+        },
+        "labeng_req_cancelled": {
+          "default": "cancelled",
+          "description": "Column header in the labeling engine human requests table: cancelled requests",
+          "type": "string"
+        },
+        "labeng_req_done": {
+          "default": "done",
+          "description": "Column header in the labeling engine human requests table: completed requests",
+          "type": "string"
+        },
+        "labeng_req_expired": {
+          "default": "expired",
+          "description": "Column header in the labeling engine human requests table: expired requests",
+          "type": "string"
+        },
+        "labeng_req_open": {
+          "default": "open",
+          "description": "Column header in the labeling engine human requests table: open requests",
+          "type": "string"
+        },
+        "labeng_requested": {
+          "default": "{n} requested",
+          "description": "Note under the human labels figure on the labeling engine page; {n} is how many labels were requested",
+          "type": "string"
+        },
+        "labeng_requests_empty": {
+          "default": "No requests yet. The planner opens the first calibration sample once the machines have labeled the items.",
+          "description": "Empty state of the human requests table on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_requests_intro": {
+          "default": "What people have been asked to label, and why. Calibration, certification and audit requests are random and blind; only those estimate accuracy.",
+          "description": "Explanation under the Human requests heading on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_requests_title": {
+          "default": "Human requests",
+          "description": "Heading of the Human requests card on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_risk_aria": {
+          "default": "Error against coverage for {tier}",
+          "description": "Screen-reader label of the error-against-coverage chart; {tier} is the cascade tier",
+          "type": "string"
+        },
+        "labeng_risk_empty": {
+          "default": "No held-out (cert) labels yet, so there is nothing to plot.",
+          "description": "Empty state of the error-against-coverage chart on the labeling engine page",
+          "type": "string"
+        },
+        "labeng_risk_title": {
+          "default": "Error against coverage",
+          "description": "Heading of the error-against-coverage chart on a labeling engine scheme card",
+          "type": "string"
+        },
+        "labeng_scheme_unsupported": {
+          "default": "No source in the cascade can label this scheme, so its contracts never run.",
+          "description": "Alert on a labeling engine scheme card when no source in the cascade can label the scheme",
+          "type": "string"
+        },
+        "labeng_show_table": {
+          "default": "Show as a table",
+          "description": "Toggle under each labeling engine chart that reveals its data as a table",
+          "type": "string"
+        },
+        "labeng_stat_calls": {
+          "default": "Model calls",
+          "description": "Overview figure label on the labeling engine page: number of model calls",
+          "type": "string"
+        },
+        "labeng_stat_human_labels": {
+          "default": "Human labels returned",
+          "description": "Overview figure label on the labeling engine page: human labels returned so far",
+          "type": "string"
+        },
+        "labeng_stat_items": {
+          "default": "Items",
+          "description": "Overview figure label on the labeling engine page: number of items",
+          "type": "string"
+        },
+        "labeng_stat_predictions": {
+          "default": "Machine predictions",
+          "description": "Overview figure label on the labeling engine page: number of machine predictions",
+          "type": "string"
+        },
+        "labeng_stat_spend": {
+          "default": "Model spend",
+          "description": "Overview figure label on the labeling engine page: money spent on model calls",
+          "type": "string"
+        },
+        "labeng_status_infeasible": {
+          "default": "infeasible",
+          "description": "Contract status chip on the labeling engine page: the contract cannot be met with the configured sources",
+          "type": "string"
+        },
+        "labeng_status_insufficient": {
+          "default": "insufficient",
+          "description": "Contract status chip on the labeling engine page: not enough labels yet to decide",
+          "type": "string"
+        },
+        "labeng_status_met": {
+          "default": "met",
+          "description": "Contract status chip on the labeling engine page: the contract's guarantee holds",
+          "type": "string"
+        },
+        "labeng_status_stale": {
+          "default": "stale",
+          "description": "Contract status chip on the labeling engine page: the result predates the current cascade or labels",
+          "type": "string"
+        },
+        "labeng_status_violated": {
+          "default": "violated",
+          "description": "Contract status chip on the labeling engine page (also the audit-breach chip): the guarantee does not hold",
+          "type": "string"
+        },
+        "labeng_th_accepted": {
+          "default": "Accepted",
+          "description": "Column header in the error-against-coverage data table: share of items accepted",
+          "type": "string"
+        },
+        "labeng_th_cache": {
+          "default": "Cache",
+          "description": "Column header in the labeling engine model calls table: whether the cache answered",
+          "type": "string"
+        },
+        "labeng_th_confidence": {
+          "default": "Confidence",
+          "description": "Column header in the calibration data table: confidence bin",
+          "type": "string"
+        },
+        "labeng_th_contract": {
+          "default": "Contract",
+          "description": "Column header in the labeling engine contracts table: contract id",
+          "type": "string"
+        },
+        "labeng_th_cost": {
+          "default": "Cost",
+          "description": "Column header in the labeling engine model calls table: cost of the call",
+          "type": "string"
+        },
+        "labeng_th_coverage": {
+          "default": "Coverage",
+          "description": "Column header in the labeling engine contracts table: share of items covered",
+          "type": "string"
+        },
+        "labeng_th_error": {
+          "default": "Error",
+          "description": "Column header in the error-against-coverage data table: observed error",
+          "type": "string"
+        },
+        "labeng_th_estimate": {
+          "default": "Estimate",
+          "description": "Column header in the labeling engine estimates table: the point estimate",
+          "type": "string"
+        },
+        "labeng_th_group": {
+          "default": "Group",
+          "description": "Column header in the labeling engine estimates table: the group an estimate is for",
+          "type": "string"
+        },
+        "labeng_th_human_labels": {
+          "default": "Human labels",
+          "description": "Column header in the labeling engine estimates table: number of human labels",
+          "type": "string"
+        },
+        "labeng_th_interval": {
+          "default": "Interval",
+          "description": "Column header in the labeling engine estimates table: the confidence interval",
+          "type": "string"
+        },
+        "labeng_th_kind": {
+          "default": "Kind",
+          "description": "Column header in the labeling engine contracts table: contract kind",
+          "type": "string"
+        },
+        "labeng_th_label": {
+          "default": "Label",
+          "description": "Column header in the labeling engine estimates table: the label an estimate is for",
+          "type": "string"
+        },
+        "labeng_th_labels": {
+          "default": "Labels",
+          "description": "Column header in the calibration data table: number of labels in the bin",
+          "type": "string"
+        },
+        "labeng_th_latency": {
+          "default": "Latency",
+          "description": "Column header in the labeling engine model calls table: response time",
+          "type": "string"
+        },
+        "labeng_th_look": {
+          "default": "Look",
+          "description": "Column header in the labeling engine contracts table: how many times the contract has been tested",
+          "type": "string"
+        },
+        "labeng_th_mean_confidence": {
+          "default": "Mean confidence",
+          "description": "Column header in the calibration data table: mean stated confidence in the bin",
+          "type": "string"
+        },
+        "labeng_th_model": {
+          "default": "Model",
+          "description": "Column header in the labeling engine model calls table: model name",
+          "type": "string"
+        },
+        "labeng_th_more_labels": {
+          "default": "More labels needed",
+          "description": "Column header in the labeling engine contracts table: estimated extra labels needed",
+          "type": "string"
+        },
+        "labeng_th_note": {
+          "default": "Note",
+          "description": "Column header in the labeling engine model calls table: errors and redactions",
+          "type": "string"
+        },
+        "labeng_th_people_only": {
+          "default": "People only",
+          "description": "Column header in the labeling engine estimates table: the interval from human labels alone",
+          "type": "string"
+        },
+        "labeng_th_purpose": {
+          "default": "Purpose",
+          "description": "Column header in the labeling engine human requests table: why the labels were requested",
+          "type": "string"
+        },
+        "labeng_th_share_correct": {
+          "default": "Share correct",
+          "description": "Column header in the calibration data table: share of labels in the bin that were correct",
+          "type": "string"
+        },
+        "labeng_th_threshold": {
+          "default": "Threshold",
+          "description": "Column header in the error-against-coverage data table: confidence threshold",
+          "type": "string"
+        },
+        "labeng_th_tokens": {
+          "default": "Tokens in / out",
+          "description": "Column header in the labeling engine model calls table: input and output token counts",
+          "type": "string"
+        },
+        "labeng_th_upper_bound": {
+          "default": "Upper bound",
+          "description": "Column header in the error-against-coverage data table: upper bound on the error",
+          "type": "string"
+        },
+        "labeng_tip_accepts": {
+          "default": "accepts {coverage}",
+          "description": "Second line of the error-against-coverage chart tooltip; {coverage} is the share accepted",
+          "type": "string"
+        },
+        "labeng_tip_confidence_at_least": {
+          "default": "confidence \u2265 {threshold}",
+          "description": "First line of the error-against-coverage chart tooltip; {threshold} is the confidence threshold",
+          "type": "string"
+        },
+        "labeng_tip_confidence_range": {
+          "default": "confidence {lo}\u2013{hi}",
+          "description": "First line of the calibration chart tooltip; {lo} and {hi} bound the confidence bin",
+          "type": "string"
+        },
+        "labeng_tip_error_bound": {
+          "default": "error {error}, bound {bound}",
+          "description": "Third line of the error-against-coverage chart tooltip; {error} is the observed error and {bound} its upper bound",
+          "type": "string"
+        },
+        "labeng_tip_labels_correct": {
+          "default": "{n} labels, {share} correct",
+          "description": "Second line of the calibration chart tooltip; {n} is the label count and {share} the share correct",
+          "type": "string"
+        },
+        "labeng_title": {
+          "default": "Labeling engine",
+          "description": "Page title and main heading of the admin labeling engine page (the browser tab adds the task name)",
+          "type": "string"
+        },
+        "labeng_tokens_estimated": {
+          "default": "(est.)",
+          "description": "Marker after token counts in the labeling engine model calls table when the counts are estimated",
+          "type": "string"
+        },
+        "labeng_unpriced_note": {
+          "default": "{n} calls have no price, so this is a lower bound",
+          "description": "Note under the model spend figure on the labeling engine page when some calls have no price; {n} is the count",
+          "type": "string"
+        },
+        "labeng_value_of_cap": {
+          "default": "{value} of {cap}",
+          "description": "Overview figure on the labeling engine page with its budget cap, such as \"$0.12 of $5\"; {value} is the amount and {cap} the limit",
+          "type": "string"
+        },
         "loading": {},
         "login_subtitle_password": {},
         "login_subtitle_username": {},
@@ -10450,6 +13710,491 @@
         "powered_by": {},
         "previous_button": {},
         "progress_label": {},
+        "publish_aggregation_label": {
+          "default": "Aggregation",
+          "description": "Label of the aggregation method dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_aggregation_majority": {
+          "default": "Majority vote",
+          "description": "Majority vote option in the aggregation dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_aggregation_mean": {
+          "default": "Mean (numeric)",
+          "description": "Mean option (numeric labels) in the aggregation dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_aggregation_none": {
+          "default": "None",
+          "description": "No-aggregation option in the aggregation dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_back_to_admin": {
+          "default": "Back to admin",
+          "description": "Link in the Publish Dataset page header that returns to the admin dashboard (shown after a left arrow)",
+          "type": "string"
+        },
+        "publish_btn_preview": {
+          "default": "Preview README",
+          "description": "Button on the Publish Dataset page that renders the dataset card preview",
+          "type": "string"
+        },
+        "publish_btn_publish": {
+          "default": "Publish",
+          "description": "Button on the Publish Dataset page that starts publishing to the chosen target",
+          "type": "string"
+        },
+        "publish_btn_snapshot": {
+          "default": "Create snapshot",
+          "description": "Button on the Publish Dataset page that freezes a new snapshot",
+          "type": "string"
+        },
+        "publish_col_annotators": {
+          "default": "Annotators",
+          "description": "Annotator count column header in the snapshots table on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_col_answers": {
+          "default": "Answers",
+          "description": "Annotation count column header in the snapshots table on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_col_created": {
+          "default": "Created",
+          "description": "Creation time column header in the snapshots table on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_col_items": {
+          "default": "Items",
+          "description": "Item count column header in the snapshots table on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_col_note": {
+          "default": "Note",
+          "description": "Note column header in the snapshots table on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_col_snapshot": {
+          "default": "Snapshot",
+          "description": "Snapshot id column header in the snapshots table on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_err_could_not_start": {
+          "default": "Could not start",
+          "description": "Status-line error on the Publish Dataset page when a publish run fails to start and the server gives no message",
+          "type": "string"
+        },
+        "publish_err_preview_failed": {
+          "default": "Preview failed",
+          "description": "Status-line error on the Publish Dataset page when building the preview fails and the server gives no message",
+          "type": "string"
+        },
+        "publish_format_label": {
+          "default": "Data format",
+          "description": "Label of the data file format dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_heading": {
+          "default": "Publish Dataset",
+          "description": "Main heading at the top of the admin Publish Dataset page",
+          "type": "string"
+        },
+        "publish_hf_repo_label": {
+          "default": "Repository ID",
+          "description": "Label of the HuggingFace repository ID field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_hf_repo_placeholder": {
+          "default": "your-org/dataset-name",
+          "description": "Placeholder example in the HuggingFace repository ID field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_hf_token_hint": {
+          "default": "The token is used only for this upload and never stored.",
+          "description": "Hint under the HuggingFace credential fields on the Publish Dataset page saying the token is not stored",
+          "type": "string"
+        },
+        "publish_hf_token_label": {
+          "default": "Access token",
+          "description": "Label of the HuggingFace access token field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_hf_token_placeholder": {
+          "default": "hf_\u2026 (or HF_TOKEN env)",
+          "description": "Placeholder in the HuggingFace access token field, noting the HF_TOKEN environment variable alternative",
+          "type": "string"
+        },
+        "publish_hf_visibility_label": {
+          "default": "Visibility",
+          "description": "Label of the HuggingFace repository visibility dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_hf_visibility_private": {
+          "default": "Private",
+          "description": "Private option in the HuggingFace visibility dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_hf_visibility_public": {
+          "default": "Public",
+          "description": "Public option in the HuggingFace visibility dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_lede": {
+          "default": "Package this project's annotations into a well-documented, reusable dataset and publish it to the HuggingFace Hub, deposit it on Zenodo for a citable DOI, or download a self-contained archive. A rich README (dataset card) with label distributions and inter-annotator agreement is generated automatically \u2014 the same numbers you get from Paper Mode.",
+          "description": "Introductory paragraph under the Publish Dataset heading explaining what publishing does",
+          "type": "string"
+        },
+        "publish_md_authors_label": {
+          "default": "Authors (one per line: Name; Affiliation; ORCID)",
+          "description": "Label of the authors field on the Publish Dataset page, describing the one-per-line Name; Affiliation; ORCID format",
+          "type": "string"
+        },
+        "publish_md_citation_label": {
+          "default": "Citation (BibTeX)",
+          "description": "Label of the BibTeX citation field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_md_description_label": {
+          "default": "Description",
+          "description": "Label of the dataset description field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_md_keywords_label": {
+          "default": "Keywords (comma-separated)",
+          "description": "Label of the keywords field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_md_license_label": {
+          "default": "License",
+          "description": "Label of the dataset license dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_md_license_none": {
+          "default": "\u2014 none \u2014",
+          "description": "Empty choice in the license dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_md_title_label": {
+          "default": "Title",
+          "description": "Label of the dataset title field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_md_version_label": {
+          "default": "Version",
+          "description": "Label of the dataset version field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_min_annotators_label": {
+          "default": "Min annotators / item",
+          "description": "Label of the minimum annotators per item field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_opt_annotations": {
+          "default": "Include raw per-annotator split",
+          "description": "Checkbox label on the Publish Dataset page for including the raw per-annotator split",
+          "type": "string"
+        },
+        "publish_opt_anonymize": {
+          "default": "Anonymize annotators (A1, A2 \u2026) & strip internal fields",
+          "description": "Checkbox label on the Publish Dataset page for anonymizing annotator ids and stripping internal fields",
+          "type": "string"
+        },
+        "publish_opt_gold": {
+          "default": "Include aggregated gold split",
+          "description": "Checkbox label on the Publish Dataset page for including the aggregated gold split",
+          "type": "string"
+        },
+        "publish_opt_items": {
+          "default": "Include source items split",
+          "description": "Checkbox label on the Publish Dataset page for including the source items split",
+          "type": "string"
+        },
+        "publish_opt_media": {
+          "default": "Bundle referenced media files",
+          "description": "Checkbox label on the Publish Dataset page for bundling referenced media files",
+          "type": "string"
+        },
+        "publish_opt_phase": {
+          "default": "Include survey / phase responses (may contain PII)",
+          "description": "Checkbox label on the Publish Dataset page for including survey and phase responses, with a PII warning",
+          "type": "string"
+        },
+        "publish_opt_scrub": {
+          "default": "Scrub emails / phone numbers from item text",
+          "description": "Checkbox label on the Publish Dataset page for scrubbing emails and phone numbers from item text",
+          "type": "string"
+        },
+        "publish_opt_spans": {
+          "default": "Include spans split",
+          "description": "Checkbox label on the Publish Dataset page for including the spans split",
+          "type": "string"
+        },
+        "publish_page_title": {
+          "default": "Publish Dataset",
+          "description": "Browser tab title of the admin Publish Dataset page",
+          "type": "string"
+        },
+        "publish_preview_empty": {
+          "default": "Click \u201cPreview README\u201d to render the dataset card and split counts.",
+          "description": "Placeholder in the preview card on the Publish Dataset page before a preview has been built",
+          "type": "string"
+        },
+        "publish_preview_heading": {
+          "default": "Preview",
+          "description": "Heading of the preview card on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_result_archive_ready": {
+          "default": "Archive ready: {name}",
+          "description": "Result-card message on the Publish Dataset page when the local archive is ready; {name} is the archive file name",
+          "type": "string"
+        },
+        "publish_result_download_archive": {
+          "default": "Download archive",
+          "description": "Result-card button on the Publish Dataset page that downloads the finished archive",
+          "type": "string"
+        },
+        "publish_result_draft_created": {
+          "default": "Draft deposition {id} created on Zenodo.",
+          "description": "Result-card message on the Publish Dataset page after a Zenodo draft is created; {id} is the deposition number",
+          "type": "string"
+        },
+        "publish_result_heading": {
+          "default": "Result",
+          "description": "Heading of the result card shown after a publish run on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_result_open_dataset": {
+          "default": "Open dataset",
+          "description": "Result-card button on the Publish Dataset page that opens the dataset on the HuggingFace Hub",
+          "type": "string"
+        },
+        "publish_result_open_zenodo": {
+          "default": "Open on Zenodo",
+          "description": "Result-card button on the Publish Dataset page that opens the published Zenodo record",
+          "type": "string"
+        },
+        "publish_result_pushed_hub": {
+          "default": "Pushed to the Hub.",
+          "description": "Result-card message on the Publish Dataset page after the dataset is pushed to the HuggingFace Hub",
+          "type": "string"
+        },
+        "publish_result_review_draft": {
+          "default": "Review draft",
+          "description": "Result-card button on the Publish Dataset page that opens the Zenodo draft for review",
+          "type": "string"
+        },
+        "publish_result_zenodo_doi": {
+          "default": "Deposited on Zenodo. DOI: {doi}",
+          "description": "Result-card message on the Publish Dataset page after a Zenodo deposit is published; {doi} is the minted DOI",
+          "type": "string"
+        },
+        "publish_snap_content_hash_title": {
+          "default": "content hash {hash}",
+          "description": "Tooltip on a snapshot id in the snapshots table on the Publish Dataset page; {hash} is the snapshot's content hash",
+          "type": "string"
+        },
+        "publish_snap_freezing": {
+          "default": "Freezing\u2026",
+          "description": "Status next to the Create snapshot button on the Publish Dataset page while a snapshot is being written",
+          "type": "string"
+        },
+        "publish_snap_note_label": {
+          "default": "Note",
+          "description": "Label of the snapshot note field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_snap_note_placeholder": {
+          "default": "pilot round finished",
+          "description": "Placeholder example in the snapshot note field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_snap_tag_label": {
+          "default": "Tag (optional)",
+          "description": "Label of the optional snapshot tag field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_snap_tag_placeholder": {
+          "default": "paper-v1",
+          "description": "Placeholder example in the snapshot tag field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_snap_unchanged": {
+          "default": "Nothing has changed since {id}.",
+          "description": "Status next to the Create snapshot button on the Publish Dataset page when nothing changed since the last snapshot; {id} is that snapshot's id",
+          "type": "string"
+        },
+        "publish_snap_warning": {
+          "default": "Warning: {warnings}",
+          "description": "Appended to the snapshot status on the Publish Dataset page when the snapshot has warnings; {warnings} is the warning text",
+          "type": "string"
+        },
+        "publish_snap_written": {
+          "default": "Snapshot {id} written.",
+          "description": "Status next to the Create snapshot button on the Publish Dataset page after a snapshot is written; {id} is the new snapshot's id",
+          "type": "string"
+        },
+        "publish_snapshots_empty": {
+          "default": "No snapshots yet.",
+          "description": "Empty-state row in the snapshots table on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_snapshots_heading": {
+          "default": "Snapshots",
+          "description": "Heading of the snapshots card on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_snapshots_hint": {
+          "default": "A snapshot freezes this project's config, data and annotations under an id a paper can cite, with a content hash a reader can check. Publishing freezes one and names it in the dataset card.",
+          "description": "Explanation under the Snapshots heading on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_snapshots_load_error": {
+          "default": "Could not load snapshots: {error}",
+          "description": "Error row in the snapshots table on the Publish Dataset page when the list fails to load; {error} is the error message",
+          "type": "string"
+        },
+        "publish_splits_90_10": {
+          "default": "90 / 10 (train/test)",
+          "description": "Option in the split dropdown on the Publish Dataset page for a 90/10 train/test split",
+          "type": "string"
+        },
+        "publish_splits_label": {
+          "default": "Train/val/test split",
+          "description": "Label of the train/validation/test split dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_splits_none": {
+          "default": "No \u2014 one combined split",
+          "description": "Option in the split dropdown on the Publish Dataset page that keeps one combined split",
+          "type": "string"
+        },
+        "publish_status_building_preview": {
+          "default": "Building preview\u2026",
+          "description": "Status line on the Publish Dataset page while the README preview is being built",
+          "type": "string"
+        },
+        "publish_status_done": {
+          "default": "Done",
+          "description": "Status line on the Publish Dataset page when a publish run succeeds",
+          "type": "string"
+        },
+        "publish_status_done_warnings": {
+          "default": "Done \u00b7 {warnings}",
+          "description": "Status line on the Publish Dataset page when a publish run succeeds with warnings; {warnings} is the server's warning text",
+          "type": "string"
+        },
+        "publish_status_failed": {
+          "default": "Failed",
+          "description": "Status line and result-card message on the Publish Dataset page when a publish run fails",
+          "type": "string"
+        },
+        "publish_status_preview_ready": {
+          "default": "Preview ready",
+          "description": "Status line on the Publish Dataset page once the preview has been built",
+          "type": "string"
+        },
+        "publish_status_preview_ready_warnings": {
+          "default": "Preview ready \u00b7 {warnings}",
+          "description": "Status line on the Publish Dataset page once the preview has been built with warnings; {warnings} is the server's warning text",
+          "type": "string"
+        },
+        "publish_status_starting": {
+          "default": "Starting\u2026",
+          "description": "Status line on the Publish Dataset page while a publish run is being started",
+          "type": "string"
+        },
+        "publish_status_working": {
+          "default": "Working: {step}",
+          "description": "Status line on the Publish Dataset page while a publish run is in progress; {step} is the current step",
+          "type": "string"
+        },
+        "publish_step_metadata": {
+          "default": "3 \u00b7 Metadata",
+          "description": "Heading of the third card on the Publish Dataset page, holding the dataset metadata fields",
+          "type": "string"
+        },
+        "publish_step_preprocessing": {
+          "default": "2 \u00b7 Preprocessing",
+          "description": "Heading of the second card on the Publish Dataset page, holding the preprocessing options",
+          "type": "string"
+        },
+        "publish_step_target": {
+          "default": "1 \u00b7 Target",
+          "description": "Heading of the first card on the Publish Dataset page, where the publishing target is chosen",
+          "type": "string"
+        },
+        "publish_target_archive_desc": {
+          "default": "Download a .zip \u2014 no account needed",
+          "description": "Description under the Local archive target button on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_target_archive_name": {
+          "default": "Local archive",
+          "description": "Name on the target button that downloads a local .zip archive on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_target_huggingface_desc": {
+          "default": "Push as a loadable Dataset",
+          "description": "Description under the HuggingFace target button on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_target_zenodo_desc": {
+          "default": "Deposit & mint a DOI",
+          "description": "Description under the Zenodo target button on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_targets_aria": {
+          "default": "Publishing target",
+          "description": "Screen-reader label for the group of publishing target buttons on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_zenodo_action_draft": {
+          "default": "Draft only",
+          "description": "Draft-only option in the Zenodo action dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_zenodo_action_label": {
+          "default": "Action",
+          "description": "Label of the Zenodo action dropdown (draft or publish) on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_zenodo_action_publish": {
+          "default": "Publish (mint DOI)",
+          "description": "Option in the Zenodo action dropdown on the Publish Dataset page that publishes the deposit and mints a DOI",
+          "type": "string"
+        },
+        "publish_zenodo_env_label": {
+          "default": "Environment",
+          "description": "Label of the Zenodo environment dropdown (sandbox or production) on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_zenodo_env_production": {
+          "default": "Production",
+          "description": "Production option in the Zenodo environment dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_zenodo_env_sandbox": {
+          "default": "Sandbox (test)",
+          "description": "Sandbox option in the Zenodo environment dropdown on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_zenodo_hint": {
+          "default": "Draft deposits can be reviewed on Zenodo before publishing.",
+          "description": "Hint under the Zenodo credential fields on the Publish Dataset page about reviewing draft deposits",
+          "type": "string"
+        },
+        "publish_zenodo_token_label": {
+          "default": "Zenodo token",
+          "description": "Label of the Zenodo token field on the Publish Dataset page",
+          "type": "string"
+        },
+        "publish_zenodo_token_placeholder": {
+          "default": "\u2026 (or ZENODO_TOKEN env)",
+          "description": "Placeholder in the Zenodo token field, noting the ZENODO_TOKEN environment variable alternative",
+          "type": "string"
+        },
         "redteam_back": {
           "default": "All red-team runs",
           "description": "Link from a red-team report back to the run list",
@@ -10883,6 +14628,146 @@
           "type": "string"
         },
         "retry_button": {},
+        "reviewboard_assign_failed": {
+          "default": "Assign failed: {error}",
+          "description": "Review board status line when assigning a reviewer fails; {error} is the error",
+          "type": "string"
+        },
+        "reviewboard_assignee": {
+          "default": "Assignee",
+          "description": "Tooltip on the assignee dropdown of a review board card",
+          "type": "string"
+        },
+        "reviewboard_assignee_for": {
+          "default": "Assignee for {item}",
+          "description": "Accessible label of the assignee dropdown on a review board card; {item} is the instance id",
+          "type": "string"
+        },
+        "reviewboard_column_empty": {
+          "default": "empty",
+          "description": "Placeholder in a review board column with no items",
+          "type": "string"
+        },
+        "reviewboard_lede": {
+          "default": "Route instances through the review workflow: {flow}. Assign reviewers, bump priorities, and hand disagreements to the {adjudication_link}. Routing rules in {routing_key} pre-sort new items.",
+          "description": "Introductory paragraph on the review board; {flow} becomes the bold state flow, {adjudication_link} the link to the adjudication page, and {routing_key} the review_workflow.routing config key in code font",
+          "type": "string"
+        },
+        "reviewboard_lede_adjudication_link": {
+          "default": "adjudication UI",
+          "description": "Text of the adjudication-page link inserted at {adjudication_link} in the review board introduction",
+          "type": "string"
+        },
+        "reviewboard_lede_flow": {
+          "default": "pending \u2192 in review \u2192 needs second \u2192 adjudication \u2192 done",
+          "description": "Bold state flow inserted at {flow} in the review board introduction",
+          "type": "string"
+        },
+        "reviewboard_load_failed": {
+          "default": "Failed to load board: {error}",
+          "description": "Review board status line when the board request fails; {error} is the error",
+          "type": "string"
+        },
+        "reviewboard_move_failed": {
+          "default": "Move failed: {error}",
+          "description": "Review board status line when moving a card to another state fails; {error} is the error",
+          "type": "string"
+        },
+        "reviewboard_open_adjudication": {
+          "default": "open \u2197",
+          "description": "Link on a review board card in the adjudication column that opens the item in the adjudication page",
+          "type": "string"
+        },
+        "reviewboard_rework_note_label": {
+          "default": "Note to the annotator",
+          "description": "Accessible label of the note field in the review board rework form",
+          "type": "string"
+        },
+        "reviewboard_rework_note_placeholder": {
+          "default": "What needs rework?",
+          "description": "Placeholder of the note field in the review board rework form",
+          "type": "string"
+        },
+        "reviewboard_rework_open": {
+          "default": "rework open",
+          "description": "Pill on a review board card with one open rework request",
+          "type": "string"
+        },
+        "reviewboard_rework_open_count": {
+          "default": "rework open \u00d7{count}",
+          "description": "Pill on a review board card with several open rework requests; {count} is the number",
+          "type": "string"
+        },
+        "reviewboard_rework_open_title": {
+          "default": "Open rework requests",
+          "description": "Tooltip on the rework pill of a review board card",
+          "type": "string"
+        },
+        "reviewboard_send": {
+          "default": "Send",
+          "description": "Submit button of the review board rework form",
+          "type": "string"
+        },
+        "reviewboard_send_back": {
+          "default": "Send back for rework",
+          "description": "Button on a review board card that opens the send-back-for-rework form",
+          "type": "string"
+        },
+        "reviewboard_send_back_annotator_label": {
+          "default": "Annotator to send {item} back to",
+          "description": "Accessible label of the annotator dropdown in the review board rework form; {item} is the instance id",
+          "type": "string"
+        },
+        "reviewboard_send_back_failed": {
+          "default": "Send back failed: {error}",
+          "description": "Review board status line when sending an item back for rework fails; {error} is the error",
+          "type": "string"
+        },
+        "reviewboard_sent_back": {
+          "default": "Sent {item} back to {annotator}.",
+          "description": "Review board status line after an item is sent back for rework; {item} is the instance id, {annotator} the annotator",
+          "type": "string"
+        },
+        "reviewboard_sent_back_reopened": {
+          "default": "Sent {item} back to {annotator} (their finished queue was reopened).",
+          "description": "Review board status line after an item is sent back for rework to an annotator whose finished queue was reopened; {item} is the instance id, {annotator} the annotator",
+          "type": "string"
+        },
+        "reviewboard_state_adjudication": {
+          "default": "Adjudication",
+          "description": "Review board column title and move-button label for the adjudication state",
+          "type": "string"
+        },
+        "reviewboard_state_done": {
+          "default": "Done",
+          "description": "Review board column title and move-button label for the done state",
+          "type": "string"
+        },
+        "reviewboard_state_in_review": {
+          "default": "In review",
+          "description": "Review board column title and move-button label for the in-review state",
+          "type": "string"
+        },
+        "reviewboard_state_needs_second": {
+          "default": "Needs second",
+          "description": "Review board column title and move-button label for the needs-second-review state",
+          "type": "string"
+        },
+        "reviewboard_state_pending": {
+          "default": "Pending",
+          "description": "Review board column title and move-button label for the pending state",
+          "type": "string"
+        },
+        "reviewboard_title": {
+          "default": "Review Board",
+          "description": "Heading of the review board admin page, also used in its browser tab title before the task name",
+          "type": "string"
+        },
+        "reviewboard_unassigned": {
+          "default": "unassigned",
+          "description": "Empty choice in the assignee dropdown of a review board card",
+          "type": "string"
+        },
         "save_failed": {
           "default": "Failed to save annotations. Please try again.",
           "description": "Message when the page cannot save the annotations before navigation",

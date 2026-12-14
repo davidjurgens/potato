@@ -18,7 +18,7 @@
     <div class="admin-container">
       <!-- Header: the same purple bar as the annotation and adjudication
            pages, so the three surfaces read as one tool. -->
-      <nav class="potato-navbar admin-navbar" role="navigation" aria-label="Admin">
+      <nav class="potato-navbar admin-navbar" role="navigation" aria-label="{{ ui_lang.admin_nav_aria|default('Admin') }}">
         <div class="navbar-inner">
           <div class="navbar-brand">
             <span class="task-name" title="{{ annotation_task_name }} — {{ ui_lang.admin_page_title|default('Admin Dashboard') }}">{{ annotation_task_name }} — {{ ui_lang.admin_page_title|default('Admin Dashboard') }}</span>
@@ -34,41 +34,53 @@
 
       <!-- Secondary navigation. The analysis pages existed but nothing
            linked to them; each link is rendered only when its route works. -->
-      <nav class="admin-subnav" aria-label="Admin pages">
+      <nav class="admin-subnav" aria-label="{{ ui_lang.admin_subnav_aria|default('Admin pages') }}">
         <div class="admin-subnav-inner">
           {% if analysis_links %}
           <div class="admin-subnav-group" data-group="analysis">
-            <span class="admin-subnav-heading">Analysis</span>
+            <span class="admin-subnav-heading">{{ ui_lang.admin_subnav_analysis|default('Analysis') }}</span>
+            {#- The link list comes from routes._admin_analysis_links() in
+                English; each known page is relabelled from the catalog. -#}
+            {% set _link_keys = {
+              '/admin/iaa': 'admin_link_iaa',
+              '/adjudicate': 'admin_link_adjudication',
+              '/admin/review': 'admin_link_review',
+              '/admin/triage-queue': 'admin_link_triage',
+              '/admin/judge-alignment': 'admin_link_judge_alignment',
+              '/admin/labeling-engine': 'admin_link_labeling_engine',
+              '/admin/annotation-integrity': 'admin_link_integrity',
+            } %}
             {% for link in analysis_links %}
-            <a href="{{ url_prefix }}{{ link.href }}" class="admin-subnav-link" title="{{ link.title }}">{{ link.label }}</a>
+            {% set _lk = _link_keys.get(link.href, 'admin_link_unlisted') %}
+            <a href="{{ url_prefix }}{{ link.href }}" class="admin-subnav-link" title="{{ ui_lang[_lk ~ '_title']|default(link.title) }}">{{ ui_lang[_lk]|default(link.label) }}</a>
             {% endfor %}
           </div>
           {% endif %}
           <div class="admin-subnav-group" data-group="tools">
-            <span class="admin-subnav-heading">Tools</span>
+            <span class="admin-subnav-heading">{{ ui_lang.admin_subnav_tools|default('Tools') }}</span>
             {% if datasets_enabled %}
             <a href="{{ url_for('datasets.admin') }}" class="admin-subnav-link"
-               title="Versioned eval datasets &amp; experiment runs">{{ ui_lang.admin_tab_datasets|default('Datasets &amp; Experiments') }}</a>
+               title="{{ ui_lang.admin_link_datasets_title|default('Versioned eval datasets & experiment runs') }}">{{ ui_lang.admin_tab_datasets|default('Datasets & Experiments') }}</a>
             {% endif %}
             {% if judge_calibration_enabled %}
             <a href="{{ url_for('judge_calibration.admin') }}" class="admin-subnav-link"
-               title="LLM-as-judge calibration">Judge Calibration</a>
+               title="{{ ui_lang.admin_link_judge_calibration_title|default('LLM-as-judge calibration') }}">{{ ui_lang.admin_link_judge_calibration|default('Judge Calibration') }}</a>
             {% endif %}
             {% if automation_enabled %}
             <a href="{{ url_for('automation.admin_page') }}" class="admin-subnav-link"
-               title="Filter→sample→action rules over incoming items">Automation</a>
+               title="{{ ui_lang.admin_link_automation_title|default('Filter→sample→action rules over incoming items') }}">{{ ui_lang.admin_link_automation|default('Automation') }}</a>
             {% endif %}
             {% if curation_enabled %}
             <a href="{{ url_for('curation.catalog_page') }}" class="admin-subnav-link"
-               title="Semantic search &amp; dynamic slices over items">Catalog</a>
+               title="{{ ui_lang.admin_link_catalog_title|default('Semantic search & dynamic slices over items') }}">{{ ui_lang.admin_link_catalog|default('Catalog') }}</a>
             {% endif %}
             {% if arena_enabled %}
             <a href="{{ url_for('arena.arena_page') }}" class="admin-subnav-link"
-               title="Compare N models side by side on one prompt">Arena</a>
+               title="{{ ui_lang.admin_link_arena_title|default('Compare N models side by side on one prompt') }}">{{ ui_lang.admin_link_arena|default('Arena') }}</a>
             {% endif %}
             {% if publish_enabled %}
             <a href="{{ url_for('publish.publish_page') }}" class="admin-subnav-link"
-               title="Package &amp; publish this dataset to HuggingFace, Zenodo, or a downloadable archive">Publish Dataset</a>
+               title="{{ ui_lang.admin_link_publish_title|default('Package & publish this dataset to HuggingFace, Zenodo, or a downloadable archive') }}">{{ ui_lang.admin_link_publish|default('Publish Dataset') }}</a>
             {% endif %}
           </div>
         </div>
@@ -77,24 +89,24 @@
       <!-- Main Content -->
       <main class="admin-main">
         <!-- Tab Navigation -->
-        <div class="admin-tabs" role="tablist" aria-label="Dashboard sections">
+        <div class="admin-tabs" role="tablist" aria-label="{{ ui_lang.admin_tabs_aria|default('Dashboard sections') }}">
           <button type="button" role="tab" class="admin-tab active" data-tab="overview" aria-controls="overview" aria-selected="true">{{ ui_lang.admin_tab_overview|default('Overview') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="annotators" aria-controls="annotators" aria-selected="false">{{ ui_lang.admin_tab_annotators|default('Annotators') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="instances" aria-controls="instances" aria-selected="false">{{ ui_lang.admin_tab_instances|default('Instances') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="questions" aria-controls="questions" aria-selected="false">{{ ui_lang.admin_tab_questions|default('Questions') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="behavioral" aria-controls="behavioral" aria-selected="false">{{ ui_lang.admin_tab_behavioral|default('Behavioral') }}</button>
-          <button type="button" role="tab" class="admin-tab" data-tab="throughput" aria-controls="throughput" aria-selected="false">Throughput</button>
+          <button type="button" role="tab" class="admin-tab" data-tab="throughput" aria-controls="throughput" aria-selected="false">{{ ui_lang.admin_tab_throughput|default('Throughput') }}</button>
           {% if codes_tab_enabled | default(false) %}
-          <button type="button" role="tab" class="admin-tab" data-tab="codes" aria-controls="codes" aria-selected="false">Codes</button>
+          <button type="button" role="tab" class="admin-tab" data-tab="codes" aria-controls="codes" aria-selected="false">{{ ui_lang.admin_tab_codes|default('Codes') }}</button>
           {% endif %}
           {% if ai_influence_enabled %}
-          <button type="button" role="tab" class="admin-tab" data-tab="ai-influence" aria-controls="ai-influence" aria-selected="false">AI influence</button>
+          <button type="button" role="tab" class="admin-tab" data-tab="ai-influence" aria-controls="ai-influence" aria-selected="false">{{ ui_lang.admin_tab_ai_influence|default('AI influence') }}</button>
           {% endif %}
           {% if assist_arms_enabled | default(false) %}
-          <button type="button" role="tab" class="admin-tab" data-tab="assist-arms" aria-controls="assist-arms" aria-selected="false">Assistance arms</button>
+          <button type="button" role="tab" class="admin-tab" data-tab="assist-arms" aria-controls="assist-arms" aria-selected="false">{{ ui_lang.admin_tab_assist_arms|default('Assistance arms') }}</button>
           {% endif %}
           {% if reference_monitor_enabled | default(false) %}
-          <button type="button" role="tab" class="admin-tab" data-tab="reference-monitor" aria-controls="reference-monitor" aria-selected="false">Reference monitor</button>
+          <button type="button" role="tab" class="admin-tab" data-tab="reference-monitor" aria-controls="reference-monitor" aria-selected="false">{{ ui_lang.admin_tab_reference_monitor|default('Reference monitor') }}</button>
           {% endif %}
           <button type="button" role="tab" class="admin-tab" data-tab="devices" aria-controls="devices" aria-selected="false">{{ ui_lang.admin_tab_devices|default('Devices') }}</button>
           <button type="button" role="tab" class="admin-tab" data-tab="crowdsourcing" aria-controls="crowdsourcing" aria-selected="false">{{ ui_lang.admin_tab_crowdsourcing|default('Crowdsourcing') }}</button>
@@ -121,16 +133,16 @@
 
           <section class="admin-panel" id="agreementPanel" aria-labelledby="agreementHeading">
             <div class="admin-panel-header">
-              <h3 id="agreementHeading">Agreement</h3>
+              <h3 id="agreementHeading">{{ ui_lang.admin_agreement_heading|default('Agreement') }}</h3>
               {% if agreement_refresh_seconds %}
               <!-- agreement_metrics.refresh_interval -->
               <span class="admin-muted" id="agreementRefreshNote" style="font-size: var(--text-xs)"
-                    data-refresh-seconds="{{ agreement_refresh_seconds }}">Updates every {{ agreement_refresh_seconds }}&nbsp;s</span>
+                    data-refresh-seconds="{{ agreement_refresh_seconds }}">{{ (ui_lang.admin_agreement_refresh_every|default('Updates every {n} s'))|replace('{n}', agreement_refresh_seconds|string) }}</span>
               {% endif %}
-              <a href="{{ url_prefix }}/admin/iaa" class="admin-panel-link">Full report →</a>
+              <a href="{{ url_prefix }}/admin/iaa" class="admin-panel-link">{{ ui_lang.admin_agreement_full_report|default('Full report →') }}</a>
             </div>
             <div id="agreementSummary">
-              <p class="admin-muted">Loading…</p>
+              <p class="admin-muted">{{ ui_lang.admin_loading_ellipsis|default('Loading…') }}</p>
             </div>
           </section>
 
@@ -149,7 +161,7 @@
               onclick="refreshAnnotators()"
               class="shadcn-button shadcn-button-outline"
             >
-              Refresh Data
+              {{ ui_lang.admin_btn_refresh_data|default('Refresh Data') }}
             </button>
           </div>
 
@@ -206,23 +218,23 @@
             </select>
 
             <input id="filterAnnotator" class="instances-filter" list="filterAnnotatorList"
-                   placeholder="Annotator" aria-label="Only items this annotator annotated"
+                   placeholder="{{ ui_lang.admin_filter_annotator_placeholder|default('Annotator') }}" aria-label="{{ ui_lang.admin_filter_annotator_aria|default('Only items this annotator annotated') }}"
                    onchange="currentPage = 1; loadInstances()" autocomplete="off">
             <datalist id="filterAnnotatorList"></datalist>
             <input id="filterLabel" class="instances-filter" list="filterLabelList"
-                   placeholder="Label (scheme::label)" aria-label="Only items where someone chose this label"
+                   placeholder="{{ ui_lang.admin_filter_label_placeholder|default('Label (scheme::label)') }}" aria-label="{{ ui_lang.admin_filter_label_aria|default('Only items where someone chose this label') }}"
                    onchange="currentPage = 1; loadInstances()" autocomplete="off">
             <datalist id="filterLabelList"></datalist>
             <input id="filterDisagreement" class="instances-filter instances-filter-num" type="number"
-                   min="0" max="1" step="0.1" placeholder="Disagreement ≥"
-                   aria-label="Only items whose label disagreement is at least this (0 to 1)"
+                   min="0" max="1" step="0.1" placeholder="{{ ui_lang.admin_filter_disagreement_placeholder|default('Disagreement ≥') }}"
+                   aria-label="{{ ui_lang.admin_filter_disagreement_aria|default('Only items whose label disagreement is at least this (0 to 1)') }}"
                    onchange="currentPage = 1; loadInstances()">
 
             <button
               onclick="refreshInstances()"
               class="shadcn-button shadcn-button-outline"
             >
-              Refresh
+              {{ ui_lang.admin_btn_refresh|default('Refresh') }}
             </button>
           </div>
 
@@ -234,8 +246,8 @@
                   <th>{{ ui_lang.admin_th_text_preview|default('Text Preview') }}</th>
                   <th>{{ ui_lang.admin_th_annotations|default('Annotations') }}</th>
                   <th>{{ ui_lang.admin_th_completion_pct|default('Completion %') }}</th>
-                  <th title="The most common answer to each question, with how many of the annotators gave it">{{ ui_lang.admin_th_most_frequent_label|default('Most Frequent Label') }}</th>
-                  <th title="Share of annotations that did not pick the most common answer, pooled over all questions: 0 is unanimous, values near 1 mean the votes are spread out.">
+                  <th title="{{ ui_lang.admin_th_most_frequent_label_title|default('The most common answer to each question, with how many of the annotators gave it') }}">{{ ui_lang.admin_th_most_frequent_label|default('Most Frequent Label') }}</th>
+                  <th title="{{ ui_lang.admin_th_disagreement_title|default('Share of annotations that did not pick the most common answer, pooled over all questions: 0 is unanimous, values near 1 mean the votes are spread out.') }}">
                     <span class="admin-th-defined">{{ ui_lang.admin_th_disagreement|default('Disagreement') }}</span>
                   </th>
                   <th>{{ ui_lang.admin_th_avg_time|default('Avg Time') }}</th>
@@ -261,7 +273,7 @@
               onclick="refreshQuestions()"
               class="shadcn-button shadcn-button-outline"
             >
-              Refresh Data
+              {{ ui_lang.admin_btn_refresh_data|default('Refresh Data') }}
             </button>
           </div>
 
@@ -278,7 +290,7 @@
               onclick="loadDevices()"
               class="shadcn-button shadcn-button-outline"
             >
-              Refresh Data
+              {{ ui_lang.admin_btn_refresh_data|default('Refresh Data') }}
             </button>
           </div>
 
@@ -317,7 +329,7 @@
               onclick="refreshBehavioral()"
               class="shadcn-button shadcn-button-outline"
             >
-              Refresh Data
+              {{ ui_lang.admin_btn_refresh_data|default('Refresh Data') }}
             </button>
           </div>
 
@@ -399,7 +411,7 @@
               onclick="refreshCrowdsourcing()"
               class="shadcn-button shadcn-button-outline"
             >
-              Refresh Data
+              {{ ui_lang.admin_btn_refresh_data|default('Refresh Data') }}
             </button>
           </div>
 
@@ -426,7 +438,7 @@
           <!-- Stats Bar -->
           <div class="dashboard-grid" id="embedding-viz-stats" style="margin-bottom: 1rem;">
             <div class="dashboard-card">
-              <h3>Loading...</h3>
+              <h3>{{ ui_lang.admin_loading|default('Loading...') }}</h3>
             </div>
           </div>
 
@@ -447,29 +459,29 @@
             <div style="flex: 1; min-width: 300px;">
               <!-- Preview Panel -->
               <div class="dashboard-card" style="margin-bottom: 1rem;">
-                <h3 style="margin: 0 0 0.5rem 0; font-size: 0.875rem; color: var(--muted-foreground);">INSTANCE PREVIEW</h3>
+                <h3 style="margin: 0 0 0.5rem 0; font-size: 0.875rem; color: var(--muted-foreground);">{{ ui_lang.admin_emb_instance_preview|default('INSTANCE PREVIEW') }}</h3>
                 <div id="embedding-viz-preview">
-                  <p style="color: var(--muted-foreground);">Hover over a point to see details</p>
+                  <p style="color: var(--muted-foreground);">{{ ui_lang.admin_emb_hover_hint|default('Hover over a point to see details') }}</p>
                 </div>
               </div>
 
               <!-- Selection Panel -->
               <div class="dashboard-card">
-                <h3 style="margin: 0 0 0.5rem 0; font-size: 0.875rem; color: var(--muted-foreground);">SELECTION QUEUE</h3>
+                <h3 style="margin: 0 0 0.5rem 0; font-size: 0.875rem; color: var(--muted-foreground);">{{ ui_lang.admin_emb_selection_queue|default('SELECTION QUEUE') }}</h3>
                 <div id="embedding-viz-selection-panel">
                   <div class="selection-empty">
-                    <p style="color: var(--muted-foreground);">Use lasso or box selection to select points</p>
-                    <p style="font-size: 0.75rem; color: var(--muted-foreground);">Selected items will be prioritized for annotation</p>
+                    <p style="color: var(--muted-foreground);">{{ ui_lang.admin_emb_select_hint|default('Use lasso or box selection to select points') }}</p>
+                    <p style="font-size: 0.75rem; color: var(--muted-foreground);">{{ ui_lang.admin_emb_select_note|default('Selected items will be prioritized for annotation') }}</p>
                   </div>
                 </div>
               </div>
 
               <!-- Controls -->
               <div class="dashboard-card" style="margin-top: 1rem;">
-                <h3 style="margin: 0 0 0.5rem 0; font-size: 0.875rem; color: var(--muted-foreground);">CONTROLS</h3>
+                <h3 style="margin: 0 0 0.5rem 0; font-size: 0.875rem; color: var(--muted-foreground);">{{ ui_lang.admin_emb_controls|default('CONTROLS') }}</h3>
                 <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                   <button class="shadcn-button shadcn-button-outline" onclick="embeddingViz && embeddingViz.refresh(true)" style="width: 100%;">
-                    Refresh Visualization
+                    {{ ui_lang.admin_emb_refresh|default('Refresh Visualization') }}
                   </button>
                   <select id="embedding-viz-label-source" onchange="changeEmbeddingVizLabelSource()" style="padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius);">
                     <option value="mace">{{ ui_lang.admin_opt_color_mace|default('Color by MACE Labels') }}</option>
@@ -485,7 +497,7 @@
         {% if bws_enabled %}
         <div class="admin-tab-content" id="bws-scoring">
           <div class="dashboard-grid" id="bwsScoringGrid">
-            <p style="color: var(--muted-foreground);">Loading BWS scoring data...</p>
+            <p style="color: var(--muted-foreground);">{{ ui_lang.admin_bws_loading|default('Loading BWS scoring data...') }}</p>
           </div>
 
           <div class="dashboard-card" style="margin-bottom: 1.5rem;">
@@ -503,8 +515,8 @@
               </div>
             </div>
             <p style="color: var(--muted-foreground); margin-bottom: 1rem;">
-              Compute item scores from best-worst annotations. Counting is the default method (no dependencies).
-              Bradley-Terry and Plackett-Luce require the <code>choix</code> package.
+              {% set _code_name = 'choix' %}
+              {{ (ui_lang.admin_bws_help|default('Compute item scores from best-worst annotations. Counting is the default method (no dependencies). Bradley-Terry and Plackett-Luce require the {name} package.'))|replace('{name}', '<code>'|safe ~ _code_name ~ '</code>'|safe) }}
             </p>
             <div class="admin-table-container">
               <table class="admin-table">
@@ -520,7 +532,7 @@
                   </tr>
                 </thead>
                 <tbody id="bwsScoresBody">
-                  <tr><td colspan="7" style="color: var(--muted-foreground);">Click "Generate Scores" to compute BWS scores</td></tr>
+                  <tr><td colspan="7" style="color: var(--muted-foreground);">{{ ui_lang.admin_bws_click_generate|default('Click "Generate Scores" to compute BWS scores') }}</td></tr>
                 </tbody>
               </table>
             </div>
@@ -530,42 +542,32 @@
 
         <div class="admin-tab-content" id="throughput">
           <div class="dashboard-card" style="margin-bottom: 1.5rem;">
-            <h3 style="margin-top: 0;">How fast is the work going?</h3>
+            <h3 style="margin-top: 0;">{{ ui_lang.admin_tp_heading|default('How fast is the work going?') }}</h3>
             <p style="color: var(--muted-foreground);">
-              Active time is measured from each annotator's own interaction
-              events, with gaps longer than five minutes capped so an idle tab
-              does not count as work. Only saved items count. When the review
-              workflow is on, first-pass approval is the share of an
-              annotator's reviewed items that were finished without being sent
-              back, and rework is the share sent back at least once.
+              {{ ui_lang.admin_tp_help|default('Active time is measured from each annotator\'s own interaction events, with gaps longer than five minutes capped so an idle tab does not count as work. Only saved items count. When the review workflow is on, first-pass approval is the share of an annotator\'s reviewed items that were finished without being sent back, and rework is the share sent back at least once.') }}
             </p>
           </div>
-          <div id="throughputBody"><p style="color: var(--muted-foreground);">Loading...</p></div>
+          <div id="throughputBody"><p style="color: var(--muted-foreground);">{{ ui_lang.admin_loading|default('Loading...') }}</p></div>
         </div>
 
         {% if codes_tab_enabled | default(false) %}
         <div class="admin-tab-content" id="codes">
           <div class="dashboard-card codes-intro">
-            <h3 style="margin-top: 0;">Which codes go together, and where?</h3>
+            <h3 style="margin-top: 0;">{{ ui_lang.admin_codes_heading|default('Which codes go together, and where?') }}</h3>
             <p style="color: var(--muted-foreground);">
-              Co-occurrence counts the items on which two codes both appear.
-              In <em>overlapping spans</em> mode it counts only items where one
-              coder's spans of the two codes overlap. Each item counts once per
-              pair, however many coders applied it. The crosstab counts the
-              items carrying each code for each value of an item or case
-              attribute.
+              {{ (ui_lang.admin_codes_help|default('Co-occurrence counts the items on which two codes both appear. In {mode} mode it counts only items where one coder\'s spans of the two codes overlap. Each item counts once per pair, however many coders applied it. The crosstab counts the items carrying each code for each value of an item or case attribute.'))|replace('{mode}', '<em>'|safe ~ ui_lang.admin_codes_help_mode|default('overlapping spans') ~ '</em>'|safe) }}
             </p>
             <form class="codes-controls" id="codesControls">
-              <label>Scheme
+              <label>{{ ui_lang.admin_codes_scheme_label|default('Scheme') }}
                 <select id="codesScheme">
-                  <option value="">All schemes</option>
+                  <option value="">{{ ui_lang.admin_codes_all_schemes|default('All schemes') }}</option>
                   {% for name in code_schemes %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
                 </select>
               </label>
-              <label>Show
+              <label>{{ ui_lang.admin_codes_show_label|default('Show') }}
                 <select id="codesUnit">
-                  <option value="count">Counts</option>
-                  <option value="pct">Percentages</option>
+                  <option value="count">{{ ui_lang.admin_codes_opt_counts|default('Counts') }}</option>
+                  <option value="pct">{{ ui_lang.admin_codes_opt_percentages|default('Percentages') }}</option>
                 </select>
               </label>
             </form>
@@ -573,69 +575,63 @@
 
           <section class="dashboard-card codes-section" aria-labelledby="coocHeading">
             <div class="codes-section-head">
-              <h3 id="coocHeading">Co-occurrence</h3>
-              <div class="codes-toggle" role="group" aria-label="Co-occurrence mode">
-                <button type="button" class="codes-mode" data-mode="item" aria-pressed="true">Same item</button>
-                <button type="button" class="codes-mode" data-mode="overlap" aria-pressed="false">Overlapping spans</button>
+              <h3 id="coocHeading">{{ ui_lang.admin_codes_cooc_heading|default('Co-occurrence') }}</h3>
+              <div class="codes-toggle" role="group" aria-label="{{ ui_lang.admin_codes_cooc_mode_aria|default('Co-occurrence mode') }}">
+                <button type="button" class="codes-mode" data-mode="item" aria-pressed="true">{{ ui_lang.admin_codes_mode_item|default('Same item') }}</button>
+                <button type="button" class="codes-mode" data-mode="overlap" aria-pressed="false">{{ ui_lang.admin_codes_mode_overlap|default('Overlapping spans') }}</button>
               </div>
             </div>
             <p class="codes-note" id="coocNote"></p>
-            <div class="admin-table-container codes-matrix-wrap" id="coocBody"><p class="codes-note">Loading...</p></div>
+            <div class="admin-table-container codes-matrix-wrap" id="coocBody"><p class="codes-note">{{ ui_lang.admin_loading|default('Loading...') }}</p></div>
           </section>
 
           <section class="dashboard-card codes-section" aria-labelledby="agreeHeading">
             <div class="codes-section-head">
-              <h3 id="agreeHeading">Agreement by code</h3>
+              <h3 id="agreeHeading">{{ ui_lang.admin_codes_agree_heading|default('Agreement by code') }}</h3>
               <form class="codes-controls" id="agreeForm">
-                <label>Coder A
-                  <select id="agreeCoderA"><option value="">All coders</option></select>
+                <label>{{ ui_lang.admin_codes_coder_a|default('Coder A') }}
+                  <select id="agreeCoderA"><option value="">{{ ui_lang.admin_codes_all_coders|default('All coders') }}</option></select>
                 </label>
-                <label>Coder B
-                  <select id="agreeCoderB"><option value="">All coders</option></select>
+                <label>{{ ui_lang.admin_codes_coder_b|default('Coder B') }}
+                  <select id="agreeCoderB"><option value="">{{ ui_lang.admin_codes_all_coders|default('All coders') }}</option></select>
                 </label>
               </form>
             </div>
             <p class="codes-note">
-              Each code is scored over the items two or more coders saved. A span
-              code's units are characters; a whole-item code's units are items.
-              &kappa; is Cohen's kappa averaged over coder pairs, &alpha; is
-              Krippendorff's alpha over all coders, and overlap is the share of
-              characters (or items) either coder coded that both coded.
-              Percent agreement counts uncoded text as agreement, so it runs high
-              for a code that covers little of the text.
+              {{ ui_lang.admin_codes_agree_help|default('Each code is scored over the items two or more coders saved. A span code\'s units are characters; a whole-item code\'s units are items. κ is Cohen\'s kappa averaged over coder pairs, α is Krippendorff\'s alpha over all coders, and overlap is the share of characters (or items) either coder coded that both coded. Percent agreement counts uncoded text as agreement, so it runs high for a code that covers little of the text.') }}
             </p>
             <p class="codes-note" id="agreeNote"></p>
-            <div class="admin-table-container codes-matrix-wrap" id="agreeBody"><p class="codes-note">Loading...</p></div>
+            <div class="admin-table-container codes-matrix-wrap" id="agreeBody"><p class="codes-note">{{ ui_lang.admin_loading|default('Loading...') }}</p></div>
           </section>
 
           <section class="dashboard-card codes-section" aria-labelledby="compareHeading">
             <div class="codes-section-head">
-              <h3 id="compareHeading">Compare two coders</h3>
+              <h3 id="compareHeading">{{ ui_lang.admin_codes_compare_heading|default('Compare two coders') }}</h3>
               <form class="codes-controls" id="compareForm">
-                <label>Coder A <select id="compareA"></select></label>
-                <label>Coder B <select id="compareB"></select></label>
-                <button type="submit" class="shadcn-button shadcn-button-outline">Compare</button>
+                <label>{{ ui_lang.admin_codes_coder_a|default('Coder A') }} <select id="compareA"></select></label>
+                <label>{{ ui_lang.admin_codes_coder_b|default('Coder B') }} <select id="compareB"></select></label>
+                <button type="submit" class="shadcn-button shadcn-button-outline">{{ ui_lang.admin_codes_btn_compare|default('Compare') }}</button>
               </form>
             </div>
-            <p class="codes-note" id="compareNote">Pick two coders to list the items they both saved, most different first.</p>
+            <p class="codes-note" id="compareNote">{{ ui_lang.admin_codes_compare_hint|default('Pick two coders to list the items they both saved, most different first.') }}</p>
             <div class="admin-table-container codes-matrix-wrap" id="compareItems" hidden></div>
             <div class="codes-compare-detail" id="compareDetail" hidden></div>
           </section>
 
           <section class="dashboard-card codes-section" aria-labelledby="crosstabHeading">
             <div class="codes-section-head">
-              <h3 id="crosstabHeading">Codes by attribute</h3>
+              <h3 id="crosstabHeading">{{ ui_lang.admin_codes_xtab_heading|default('Codes by attribute') }}</h3>
               <form class="codes-controls" id="crosstabForm">
-                <label>Attribute
-                  <input id="crosstabAttr" list="crosstabAttrKeys" placeholder="e.g. site" autocomplete="off">
+                <label>{{ ui_lang.admin_codes_attribute_label|default('Attribute') }}
+                  <input id="crosstabAttr" list="crosstabAttrKeys" placeholder="{{ ui_lang.admin_codes_attribute_placeholder|default('e.g. site') }}" autocomplete="off">
                   <datalist id="crosstabAttrKeys">
                     {% for key in crosstab_attribute_keys %}<option value="{{ key }}">{% endfor %}
                   </datalist>
                 </label>
-                <button type="submit" class="shadcn-button shadcn-button-outline">Show</button>
+                <button type="submit" class="shadcn-button shadcn-button-outline">{{ ui_lang.admin_codes_btn_show|default('Show') }}</button>
               </form>
             </div>
-            <p class="codes-note" id="crosstabNote">Pick an item or case attribute to tabulate codes against.</p>
+            <p class="codes-note" id="crosstabNote">{{ ui_lang.admin_codes_xtab_hint|default('Pick an item or case attribute to tabulate codes against.') }}</p>
             <div class="admin-table-container codes-matrix-wrap" id="crosstabBody"></div>
           </section>
         </div>
@@ -644,50 +640,38 @@
         {% if ai_influence_enabled %}
         <div class="admin-tab-content" id="ai-influence">
           <div class="dashboard-card" style="margin-bottom: 1.5rem;">
-            <h3 style="margin-top: 0;">Did AI assistance change the answers?</h3>
+            <h3 style="margin-top: 0;">{{ ui_lang.admin_ai_heading|default('Did AI assistance change the answers?') }}</h3>
             <p style="color: var(--muted-foreground);">
-              A random share of each annotator's items (<code>ai_support.holdout</code>)
-              showed no AI assistance. Each scheme compares those answers with the
-              assisted ones: how often they match the model's own answer, how often
-              they match gold where there is one, and how much annotators agree
-              within each group. Higher model agreement with assistance, without
-              higher gold accuracy, is the signature of anchoring.
+              {% set _code_name = 'ai_support.holdout' %}
+              {{ (ui_lang.admin_ai_help|default('A random share of each annotator\'s items ({name}) showed no AI assistance. Each scheme compares those answers with the assisted ones: how often they match the model\'s own answer, how often they match gold where there is one, and how much annotators agree within each group. Higher model agreement with assistance, without higher gold accuracy, is the signature of anchoring.'))|replace('{name}', '<code>'|safe ~ _code_name ~ '</code>'|safe) }}
             </p>
           </div>
-          <div id="aiInfluenceBody"><p style="color: var(--muted-foreground);">Loading...</p></div>
+          <div id="aiInfluenceBody"><p style="color: var(--muted-foreground);">{{ ui_lang.admin_loading|default('Loading...') }}</p></div>
         </div>
         {% endif %}
 
         {% if assist_arms_enabled | default(false) %}
         <div class="admin-tab-content" id="assist-arms">
           <div class="dashboard-card" style="margin-bottom: 1.5rem;">
-            <h3 style="margin-top: 0;">Which kind of assistance helped?</h3>
+            <h3 style="margin-top: 0;">{{ ui_lang.admin_arms_heading|default('Which kind of assistance helped?') }}</h3>
             <p style="color: var(--muted-foreground);">
-              Each annotator's items are split into the arms of
-              <code>assist_experiment</code>. For each scheme the arms are compared on how
-              often answers match the decision model, separately for items where the model
-              agreed with the unassisted majority and items where it did not, and on
-              accuracy against that majority. Matching the model more only where it is
-              right is help; matching it more where it is wrong is over-reliance.
+              {% set _code_name = 'assist_experiment' %}
+              {{ (ui_lang.admin_arms_help|default('Each annotator\'s items are split into the arms of {name}. For each scheme the arms are compared on how often answers match the decision model, separately for items where the model agreed with the unassisted majority and items where it did not, and on accuracy against that majority. Matching the model more only where it is right is help; matching it more where it is wrong is over-reliance.'))|replace('{name}', '<code>'|safe ~ _code_name ~ '</code>'|safe) }}
             </p>
           </div>
-          <div id="assistArmsBody"><p style="color: var(--muted-foreground);">Loading...</p></div>
+          <div id="assistArmsBody"><p style="color: var(--muted-foreground);">{{ ui_lang.admin_loading|default('Loading...') }}</p></div>
         </div>
         {% endif %}
 
         {% if reference_monitor_enabled | default(false) %}
         <div class="admin-tab-content" id="reference-monitor">
           <div class="dashboard-card" style="margin-bottom: 1.5rem;">
-            <h3 style="margin-top: 0;">Annotators against a fixed reference model</h3>
+            <h3 style="margin-top: 0;">{{ ui_lang.admin_ref_heading|default('Annotators against a fixed reference model') }}</h3>
             <p style="color: var(--muted-foreground);">
-              Each row is one annotator's share of answers the study's calibrated model
-              was confident were wrong (it gave their label almost no chance and another
-              label a high one), counted only on answers given before any AI assistance.
-              The interval stays valid however often you look. A flag means "look at these
-              items", not a verdict: the model can be the one that is wrong.
+              {{ ui_lang.admin_ref_help|default('Each row is one annotator\'s share of answers the study\'s calibrated model was confident were wrong (it gave their label almost no chance and another label a high one), counted only on answers given before any AI assistance. The interval stays valid however often you look. A flag means "look at these items", not a verdict: the model can be the one that is wrong.') }}
             </p>
           </div>
-          <div id="referenceMonitorBody"><p style="color: var(--muted-foreground);">Loading...</p></div>
+          <div id="referenceMonitorBody"><p style="color: var(--muted-foreground);">{{ ui_lang.admin_loading|default('Loading...') }}</p></div>
         </div>
         {% endif %}
 
@@ -695,18 +679,18 @@
         {% if mace_enabled %}
         <div class="admin-tab-content" id="mace">
           <div class="dashboard-grid" id="maceGrid">
-            <p style="color: var(--muted-foreground);">Loading MACE data...</p>
+            <p style="color: var(--muted-foreground);">{{ ui_lang.admin_mace_loading|default('Loading MACE data...') }}</p>
           </div>
 
           <div class="dashboard-card" style="margin-bottom: 1.5rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
               <h3 style="margin: 0;">{{ ui_lang.admin_section_competence|default('Annotator Competence') }}</h3>
               <button class="shadcn-button shadcn-button-primary" onclick="triggerMace()">
-                Run MACE
+                {{ ui_lang.admin_mace_btn_run|default('Run MACE') }}
               </button>
             </div>
             <p style="color: var(--muted-foreground); margin-bottom: 1rem;">
-              MACE estimates each annotator's reliability (0 = random guessing, 1 = always correct).
+              {{ ui_lang.admin_mace_help|default('MACE estimates each annotator\'s reliability (0 = random guessing, 1 = always correct).') }}
             </p>
             <div class="admin-table-container">
               <table class="admin-table">
@@ -718,7 +702,7 @@
                   </tr>
                 </thead>
                 <tbody id="maceCompetenceBody">
-                  <tr><td colspan="3" style="color: var(--muted-foreground);">Click "Run MACE" to compute scores</td></tr>
+                  <tr><td colspan="3" style="color: var(--muted-foreground);">{{ ui_lang.admin_mace_click_run|default('Click "Run MACE" to compute scores') }}</td></tr>
                 </tbody>
               </table>
             </div>
@@ -754,15 +738,14 @@
                   <label class="admin-check">
                     <input type="checkbox" id="maxAnnotationsPerUserUnlimited"
                            data-limit-for="maxAnnotationsPerUser" />
-                    No limit
+                    {{ ui_lang.admin_no_limit|default('No limit') }}
                   </label>
                 </div>
                 <!-- Shown when per_annotator_quota.default sets the limit:
                      this field is then never read, so it is disabled. -->
                 <p id="maxAnnotationsPerUserLocked" class="admin-muted" hidden>
-                  Set by <code>per_annotator_quota.default</code> in the config, which
-                  overrides this field. Change one annotator's limit on the
-                  Annotators tab, or remove the quota default and restart.
+                  {% set _code_name = 'per_annotator_quota.default' %}
+                  {{ (ui_lang.admin_cfg_user_limit_locked|default('Set by {name} in the config, which overrides this field. Change one annotator\'s limit on the Annotators tab, or remove the quota default and restart.'))|replace('{name}', '<code>'|safe ~ _code_name ~ '</code>'|safe) }}
                 </p>
               </div>
 
@@ -776,7 +759,7 @@
                   <label class="admin-check">
                     <input type="checkbox" id="maxAnnotationsPerItemUnlimited"
                            data-limit-for="maxAnnotationsPerItem" />
-                    No limit
+                    {{ ui_lang.admin_no_limit|default('No limit') }}
                   </label>
                 </div>
               </div>
@@ -822,6 +805,42 @@
     <script>
       // Localized UI strings (falls back to the English literal if a key is absent)
       var L = window.UI_LANG || {};
+      // Replace {token} placeholders in a translated string with values.
+      // For innerHTML, escape the template first and pass values that are
+      // already safe HTML: fmt(escapeHtml(text), {n: escapeHtml(v)}).
+      function fmt(template, params) {
+        return String(template).replace(/\{(\w+)\}/g, function (m, key) {
+          return (params && key in params) ? params[key] : m;
+        });
+      }
+      // Display labels for values the server sends as fixed English words:
+      // UserPhase values and annotation_history's suspicion levels. The raw
+      // value still drives styling and comparisons; an unknown one shows as is.
+      const PHASE_LABELS = {
+        login: L.admin_phase_login || "login",
+        consent: L.admin_phase_consent || "consent",
+        prestudy: L.admin_phase_prestudy || "prestudy",
+        instructions: L.admin_phase_instructions || "instructions",
+        training: L.admin_phase_training || "training",
+        annotation: L.admin_phase_annotation || "annotation",
+        poststudy: L.admin_phase_poststudy || "poststudy",
+        done: L.admin_phase_done || "done",
+      };
+      function phaseLabel(phase) {
+        const raw = String(phase || "").replace("Phase.", "");
+        return PHASE_LABELS[raw.toLowerCase()] || raw;
+      }
+      const SUSPICION_LABELS = {
+        "Not enough data": L.admin_suspicion_not_enough_data || "Not enough data",
+        "Normal": L.admin_suspicion_normal || "Normal",
+        "Low": L.admin_suspicion_low || "Low",
+        "Medium": L.admin_suspicion_medium || "Medium",
+        "High": L.admin_suspicion_high || "High",
+        "Very High": L.admin_suspicion_very_high || "Very High",
+      };
+      function perHour(value) {
+        return fmt(L.admin_per_hour || "{n}/hr", { n: value });
+      }
       // Global state
       let currentTab = "overview";
       let currentPage = 1;
@@ -994,7 +1013,7 @@
           // admin nothing about what to change.
           let detail = "";
           try { detail = ((await response.json()) || {}).error || ""; } catch (e) { /* not JSON */ }
-          const err = new Error(detail || `API request failed: ${response.status}`);
+          const err = new Error(detail || fmt(L.admin_err_api_status || "API request failed: {status}", { status: response.status }));
           err.status = response.status;
           err.detail = detail;
           throw err;
@@ -1034,7 +1053,7 @@
       function limitText(value) {
         const n = Number(value);
         return value === null || value === undefined || value === "Unlimited" || n < 0
-          ? "No limit" : String(value);
+          ? (L.admin_no_limit || "No limit") : String(value);
       }
 
       function displayOverview(data) {
@@ -1043,37 +1062,37 @@
         const o = data.overview;
 
         const parts = [
-          summaryItem("Items", o.total_items,
-            `${o.items_with_annotations} annotated (${o.completion_percentage}%)`),
-          summaryItem("Annotations", o.total_annotations,
-            `${o.average_annotations_per_item} per item`),
+          summaryItem(L.admin_stat_items || "Items", o.total_items,
+            fmt(L.admin_sum_items_sub || "{n} annotated ({pct}%)", { n: o.items_with_annotations, pct: o.completion_percentage })),
+          summaryItem(L.admin_sum_annotations || "Annotations", o.total_annotations,
+            fmt(L.admin_sum_annotations_sub || "{n} per item", { n: o.average_annotations_per_item })),
           // "Active users / currently annotating" counted everyone in the
           // annotation phase, including people who stopped hours ago. Say
           // what is actually counted.
-          summaryItem("Annotators", o.total_users,
-            `${o.active_users} in annotation phase · ${o.completed_users} finished`),
-          summaryItem("Working time",
+          summaryItem(L.admin_stat_annotators || "Annotators", o.total_users,
+            fmt(L.admin_sum_annotators_sub || "{active} in annotation phase · {finished} finished", { active: o.active_users, finished: o.completed_users })),
+          summaryItem(L.admin_sum_working_time || "Working time",
             o.total_working_seconds !== undefined ? formatDuration(o.total_working_seconds) : o.total_working_time,
-            "summed over annotators"),
+            L.admin_sum_working_time_sub || "summed over annotators"),
         ];
         if (o.open_issues !== undefined) {
-          parts.push(summaryItem("Open issues", o.open_issues,
-            `${o.resolved_issues} resolved · raised from the Notes panel`,
+          parts.push(summaryItem(L.admin_sum_open_issues || "Open issues", o.open_issues,
+            fmt(L.admin_sum_open_issues_sub || "{n} resolved · raised from the Notes panel", { n: o.resolved_issues }),
             o.open_issues > 0 ? "is-warning" : ""));
         }
         if (o.over_collected_items > 0) {
-          parts.push(summaryItem("Over-collected", o.over_collected_items,
-            "items with more annotations than the per-item cap", "is-warning"));
+          parts.push(summaryItem(L.admin_sum_over_collected || "Over-collected", o.over_collected_items,
+            L.admin_sum_over_collected_sub || "items with more annotations than the per-item cap", "is-warning"));
         }
         overviewGrid.innerHTML = parts.join("");
 
         const c = data.config;
         const rows = [
-          ["Task name", c.annotation_task_name],
-          ["Max annotations per user", limitText(c.max_annotations_per_user)],
-          ["Max annotations per item", limitText(c.max_annotations_per_item)],
-          ["Assignment strategy", c.assignment_strategy],
-          ["Debug mode", c.debug_mode ? "Enabled" : "Disabled"],
+          [L.admin_sysinfo_task_name || "Task name", c.annotation_task_name],
+          [L.admin_sysinfo_max_per_user || "Max annotations per user", limitText(c.max_annotations_per_user)],
+          [L.admin_sysinfo_max_per_item || "Max annotations per item", limitText(c.max_annotations_per_item)],
+          [L.admin_sysinfo_assignment_strategy || "Assignment strategy", c.assignment_strategy],
+          [L.admin_sysinfo_debug_mode || "Debug mode", c.debug_mode ? (L.admin_enabled || "Enabled") : (L.admin_disabled || "Disabled")],
         ];
         systemInfo.innerHTML = rows
           .map(([k, v]) => `<div class="admin-dl-row"><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`)
@@ -1106,7 +1125,7 @@
         const note = document.getElementById("agreementRefreshNote");
         if (!note) return;
         const time = new Date().toLocaleTimeString();
-        note.textContent = `Updated ${time} · every ${AGREEMENT_REFRESH_SECONDS}\u00a0s`;
+        note.textContent = fmt(L.admin_agreement_updated || "Updated {time} · every {n}\u00a0s", { time: time, n: AGREEMENT_REFRESH_SECONDS });
         note.dataset.refreshedAt = String(Date.now());
       }
 
@@ -1139,11 +1158,11 @@
           const data = await makeApiRequest("/admin/api/iaa_summary");
           const schemas = data.schemas || [];
           if (!schemas.length) {
-            box.innerHTML = `<p class="admin-muted">This task has no annotation schemes to compare.</p>`;
+            box.innerHTML = `<p class="admin-muted">${escapeHtml(L.admin_agr_no_schemes || "This task has no annotation schemes to compare.")}</p>`;
             return;
           }
           if (!data.n_overlap_items) {
-            box.innerHTML = `<p class="admin-muted">No item has two or more annotators yet, so there is nothing to compare. Agreement appears here once items are annotated by more than one person.</p>`;
+            box.innerHTML = `<p class="admin-muted">${escapeHtml(L.admin_agr_no_overlap || "No item has two or more annotators yet, so there is nothing to compare. Agreement appears here once items are annotated by more than one person.")}</p>`;
             return;
           }
           // The words of the /admin/iaa scale legend, in the interface language.
@@ -1156,15 +1175,15 @@
             <div class="admin-table-container admin-table-flat">
               <table class="admin-table">
                 <thead><tr>
-                  <th>Schema</th><th>Measure</th><th class="num">Value</th>
-                  <th class="num">Items</th><th class="num">Annotators</th>
+                  <th>${escapeHtml(L.admin_agr_th_schema || "Schema")}</th><th>${escapeHtml(L.admin_agr_th_measure || "Measure")}</th><th class="num">${escapeHtml(L.iaa_th_value || "Value")}</th>
+                  <th class="num">${escapeHtml(L.admin_th_items || "Items")}</th><th class="num">${escapeHtml(L.admin_th_annotators || "Annotators")}</th>
                 </tr></thead>
                 <tbody>${schemas.map((r) => `
                   <tr>
                     <td><strong>${escapeHtml(r.schema)}</strong> <span class="admin-muted">${escapeHtml(r.annotation_type || "")}</span></td>
-                    <td>${r.metric ? escapeHtml(METRIC_NAMES[r.metric] || r.metric) : `<span class="admin-muted">${escapeHtml(r.note || "Not computable yet")}</span>`}</td>
+                    <td>${r.metric ? escapeHtml(METRIC_NAMES[r.metric] || r.metric) : `<span class="admin-muted">${escapeHtml(r.note || L.admin_agr_not_computable || "Not computable yet")}</span>`}</td>
                     <td class="num">${r.metric ? `<span class="agreement-value band-${r.band || "none"}">${escapeHtml(r.display)}</span>${
-                      bandText[r.band] ? ` <span class="agreement-band band-${r.band}">${bandText[r.band]}</span>` : ""}` : "—"}</td>
+                      bandText[r.band] ? ` <span class="agreement-band band-${escapeHtml(r.band)}">${escapeHtml(bandText[r.band])}</span>` : ""}` : "—"}</td>
                     <td class="num">${r.n_items ?? "—"}</td>
                     <td class="num">${r.n_annotators ?? "—"}</td>
                   </tr>`).join("")}
@@ -1173,7 +1192,7 @@
             </div>`;
         } catch (error) {
           console.error("Error loading agreement summary:", error);
-          box.innerHTML = `<p class="admin-muted">Agreement could not be computed: ${escapeHtml(error.message)}. The full report at /admin/iaa may say more.</p>`;
+          box.innerHTML = `<p class="admin-muted">${fmt(escapeHtml(L.admin_agr_failed || "Agreement could not be computed: {error}. The full report at /admin/iaa may say more."), { error: escapeHtml(error.message) })}</p>`;
         }
       }
 
@@ -1184,7 +1203,7 @@
           displayDevices(data);
         } catch (error) {
           console.error("Error loading device data:", error);
-          showError("Failed to load device data");
+          showError(L.admin_err_devices || "Failed to load device data");
         }
       }
 
@@ -1195,21 +1214,21 @@
         // Matches device-routing.js: the warning shows only when a type is
         // outside TOUCH_USABLE_TYPES, not whenever Pocket cannot host the task.
         const routingLine = routing.available
-          ? "Touch devices are auto-routed to the mobile interface (/pocket)."
+          ? (L.admin_dev_routing_on || "Touch devices are auto-routed to the mobile interface (/pocket).")
           : routing.capable
-            ? "Task is Pocket-capable, but Pocket Mode is not enabled — phones get the regular page, which works by touch."
+            ? (L.admin_dev_routing_capable || "Task is Pocket-capable, but Pocket Mode is not enabled — phones get the regular page, which works by touch.")
             : routing.touch_usable === false
-              ? "This task includes annotation types not verified for touch; phone and tablet visitors see a warning recommending a desktop browser."
-              : "Phones get the regular page, which works by touch for every type in this task. Pocket Mode cannot host it.";
+              ? (L.admin_dev_routing_not_touch || "This task includes annotation types not verified for touch; phone and tablet visitors see a warning recommending a desktop browser.")
+              : (L.admin_dev_routing_regular || "Phones get the regular page, which works by touch for every type in this task. Pocket Mode cannot host it.");
         summary.innerHTML = `
-          <p><strong>${s.n_touch_users || 0}</strong> of <strong>${s.n_users_seen || 0}</strong>
-          users seen so far have visited from a phone or tablet.</p>
-          <p class="admin-muted">${routingLine}</p>`;
+          <p>${fmt(escapeHtml(L.admin_dev_touch_summary || "{touch} of {seen} users seen so far have visited from a phone or tablet."),
+            { touch: `<strong>${s.n_touch_users || 0}</strong>`, seen: `<strong>${s.n_users_seen || 0}</strong>` })}</p>
+          <p class="admin-muted">${escapeHtml(routingLine)}</p>`;
 
         const tbody = document.getElementById("devicesTableBody");
         const rows = data.users || [];
         if (!rows.length) {
-          tbody.innerHTML = `<tr><td colspan="7" class="admin-muted">No visits recorded yet.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="admin-muted">${escapeHtml(L.admin_dev_no_visits || "No visits recorded yet.")}</td></tr>`;
           return;
         }
         tbody.innerHTML = rows
@@ -1249,8 +1268,8 @@
                         ? ` <span class="annotator-kind-badge" title="${escapeHtml(L.admin_machine_annotator_title || "A declared machine annotator, kept apart from people in agreement and quality reports")}">${escapeHtml(L.admin_machine_annotator || "machine")} · ${escapeHtml(annotator.origin_kind)}</span>`
                         : ""
                     }</td>
-                    <td><span class="status-badge status-${annotator.phase.toLowerCase()}">${
-              annotator.phase
+                    <td><span class="status-badge status-${escapeHtml(annotator.phase.toLowerCase())}">${
+              escapeHtml(phaseLabel(annotator.phase))
             }</span></td>
                     <td>${annotator.total_annotations}</td>
                     <!-- /admin/api/annotators returns total_seconds and
@@ -1261,14 +1280,14 @@
                     <td>${
                       annotator.total_seconds
                         ? formatTime(Math.round(annotator.total_seconds))
-                        : "N/A"
+                        : escapeHtml(L.admin_value_na_upper || "N/A")
                     }</td>
                     <td>${
                       annotator.average_seconds_per_annotation
                         ? formatTime(Math.round(annotator.average_seconds_per_annotation))
-                        : "N/A"
+                        : escapeHtml(L.admin_value_na_upper || "N/A")
                     }</td>
-                    <td>${Math.round(annotator.annotations_per_hour)}/hr</td>
+                    <td>${escapeHtml(perHour(Math.round(annotator.annotations_per_hour)))}</td>
                     <td>${annotator.completion_percentage.toFixed(1)}%</td>
                     <td>
                       <!-- A typed number and an explicit Set, replacing
@@ -1277,17 +1296,17 @@
                       <form class="admin-quota" data-user="${escapeHtml(annotator.user_id)}"
                             onsubmit="setUserInstances(this); return false;">
                         <input type="number" min="0" step="1" inputmode="numeric"
-                               aria-label="Max instances for ${escapeHtml(annotator.user_id)}"
-                               placeholder="No limit"
+                               aria-label="${escapeHtml(fmt(L.admin_quota_aria || "Max instances for {user}", { user: annotator.user_id }))}"
+                               placeholder="${escapeHtml(L.admin_no_limit || "No limit")}"
                                value="${annotator.max_assignments < 0 ? "" : annotator.max_assignments}"
                                data-current="${annotator.max_assignments}">
-                        <button type="submit" class="shadcn-button shadcn-button-outline admin-quota-set">Set</button>
+                        <button type="submit" class="shadcn-button shadcn-button-outline admin-quota-set">${escapeHtml(L.admin_quota_set || "Set")}</button>
                       </form>
                     </td>
                     <td>${
                       annotator.last_activity
                         ? new Date(annotator.last_activity).toLocaleString()
-                        : "N/A"
+                        : escapeHtml(L.admin_value_na_upper || "N/A")
                     }</td>
                 </tr>
             `
@@ -1309,30 +1328,35 @@
         const raw = input.value.trim();
         const next = raw === "" ? -1 : parseInt(raw, 10);
         if (raw !== "" && (!Number.isFinite(next) || next < 0)) {
-          showError(`Max instances for ${userId} must be a whole number, or empty for no limit.`);
+          showError(fmt(L.admin_quota_invalid || "Max instances for {user} must be a whole number, or empty for no limit.", { user: userId }));
           return;
         }
         if (next === previous) return;
         try {
           const result = await postUserInstances(userId, next);
-          if (!result.success) throw new Error(result.error || "not saved");
+          if (!result.success) throw new Error(result.error || L.admin_quota_not_saved || "not saved");
           input.dataset.current = result.max_instances;
           input.value = result.max_instances < 0 ? "" : result.max_instances;
-          const describe = (v) => (v < 0 ? "no limit" : `${v} instances`);
-          const clamped = next >= 0 && result.max_instances > next
-            ? ` (not below the ${result.current_annotations} already annotated)` : "";
-          showSuccess(`${userId}: ${describe(previous)} → ${describe(result.max_instances)}${clamped}.`, {
-            label: "Undo",
+          const describe = (v) => (v < 0 ? (L.admin_quota_desc_unlimited || "no limit")
+            : fmt(L.admin_quota_desc_n || "{n} instances", { n: v }));
+          const clamped = next >= 0 && result.max_instances > next;
+          const changedMsg = clamped
+            ? fmt(L.admin_quota_changed_clamped || "{user}: {from} → {to} (not below the {n} already annotated).",
+                { user: userId, from: describe(previous), to: describe(result.max_instances), n: result.current_annotations })
+            : fmt(L.admin_quota_changed || "{user}: {from} → {to}.",
+                { user: userId, from: describe(previous), to: describe(result.max_instances) });
+          showSuccess(changedMsg, {
+            label: L.admin_undo || "Undo",
             run: async () => {
               const undone = await postUserInstances(userId, previous);
               input.dataset.current = undone.max_instances;
               input.value = undone.max_instances < 0 ? "" : undone.max_instances;
-              showSuccess(`${userId}: back to ${describe(undone.max_instances)}.`);
+              showSuccess(fmt(L.admin_quota_undone || "{user}: back to {value}.", { user: userId, value: describe(undone.max_instances) }));
             },
           });
         } catch (err) {
           console.error("Failed to set instances:", err);
-          showError(`Could not change max instances for ${userId}: ${err.message}`);
+          showError(fmt(L.admin_quota_failed || "Could not change max instances for {user}: {error}", { user: userId, error: err.message }));
         }
       }
 
@@ -1417,7 +1441,7 @@
               instance.annotation_count < 2 ? "—" : d.toFixed(2)}</span>`;
             const linked = ADJUDICATION_ENABLED && instance.annotation_count >= 2
               ? `<a class="admin-row-link" href="${window.potatoUrl ? window.potatoUrl("/adjudicate") : "/adjudicate"}?instance=${encodeURIComponent(instance.id)}"
-                    title="Open this item in adjudication">${disagreement}</a>`
+                    title="${escapeHtml(L.admin_inst_open_adjudication || "Open this item in adjudication")}">${disagreement}</a>`
               : disagreement;
             return `
                 <tr>
@@ -1425,12 +1449,12 @@
                     <td title="${escapeHtml(instance.text)}">${escapeHtml(instance.text)}</td>
                     <td>${instance.annotation_count}</td>
                     <td>${instance.completion_percentage == null
-                      ? '<span class="admin-muted" title="This item has no annotator cap, so it is never complete">No limit</span>'
+                      ? `<span class="admin-muted" title="${escapeHtml(L.admin_inst_no_cap_title || "This item has no annotator cap, so it is never complete")}">${escapeHtml(L.admin_no_limit || "No limit")}</span>`
                       : instance.completion_percentage + "%"}</td>
                     <td>${labels}</td>
                     <td>${linked}</td>
                     <td>${escapeHtml(instance.average_time_per_annotation || "—")}</td>
-                    <td>${escapeHtml(instance.annotators.join(", ")) || "None"}</td>
+                    <td>${escapeHtml(instance.annotators.join(", ")) || escapeHtml(L.admin_none || "None")}</td>
                     <td>${instance.num_ai_instance}</td>
                 </tr>`;
           })
@@ -1445,9 +1469,9 @@
 
         let paginationHtml = `
                 <div class="pagination-info">
-                    Showing page ${page} of ${total_pages} (${
-          pagination.total_instances || pagination.total_annotators
-        } total)
+                    ${escapeHtml(fmt(L.admin_pagination_info || "Showing page {page} of {pages} ({total} total)", {
+                      page: page, pages: total_pages,
+                      total: pagination.total_instances || pagination.total_annotators }))}
                 </div>
                 <div class="pagination-controls">
             `;
@@ -1457,7 +1481,7 @@
                 <button class="pagination-button" ${!has_prev ? "disabled" : ""}
                         onclick="changePage(${
                           page - 1
-                        }, '${type}')">Previous</button>
+                        }, '${type}')">${escapeHtml(L.previous_button || "Previous")}</button>
             `;
 
         // Page numbers
@@ -1478,7 +1502,7 @@
                 <button class="pagination-button" ${!has_next ? "disabled" : ""}
                         onclick="changePage(${
                           page + 1
-                        }, '${type}')">Next</button>
+                        }, '${type}')">${escapeHtml(L.next_button || "Next")}</button>
             `;
 
         paginationHtml += "</div>";
@@ -1515,7 +1539,7 @@
           container.innerHTML = `
                     <div class="question-card">
                         <div class="error-message">
-                            No annotation schemas found. Please check your configuration.
+                            ${escapeHtml(L.admin_q_no_schemas || "No annotation schemas found. Please check your configuration.")}
                         </div>
                     </div>
                 `;
@@ -1538,13 +1562,13 @@
                             <span class="value">${
                               question.total_annotations
                             }</span>
-                            <span class="label">Total Annotations</span>
+                            <span class="label">${escapeHtml(L.admin_stat_total_annotations || "Total Annotations")}</span>
                         </div>
                         <div class="question-stat">
                             <span class="value">${
                               question.items_with_annotations
                             }</span>
-                            <span class="label">Items with Annotations</span>
+                            <span class="label">${escapeHtml(L.admin_stat_items_with_annotations || "Items with Annotations")}</span>
                         </div>
                     </div>
 
@@ -1576,7 +1600,7 @@
           case "multiselect_analysis":
             return generateMultiselectAnalysis(analysis);
           default:
-            return `<div class="error-message">Unsupported visualization type: ${analysis.visualization_type}</div>`;
+            return `<div class="error-message">${fmt(escapeHtml(L.admin_q_unsupported_viz || "Unsupported visualization type: {type}"), { type: escapeHtml(analysis.visualization_type) })}</div>`;
         }
       }
 
@@ -1598,15 +1622,15 @@
       function generateHistogram(analysis) {
         const { labels, counts, percentages } = analysis.data;
 
-        let html = "<h4>Response Distribution</h4>";
+        let html = `<h4>${escapeHtml(L.admin_q_response_distribution || "Response Distribution")}</h4>`;
         html += generateBars(labels, counts, percentages);
 
         if (analysis.most_common) {
-          html += `<p><strong>Most common:</strong> ${escapeHtml(analysis.most_common[0])} (${analysis.most_common[1]} times)</p>`;
+          html += `<p><strong>${escapeHtml(L.admin_q_most_common || "Most common:")}</strong> ${fmt(escapeHtml(L.admin_q_times || "{value} ({n} times)"), { value: escapeHtml(analysis.most_common[0]), n: escapeHtml(analysis.most_common[1]) })}</p>`;
         }
 
         if (analysis.agreement_score !== undefined) {
-          html += `<p><strong>Agreement score:</strong> ${analysis.agreement_score}%</p>`;
+          html += `<p><strong>${escapeHtml(L.admin_q_agreement_score || "Agreement score:")}</strong> ${analysis.agreement_score}%</p>`;
         }
 
         return html;
@@ -1615,7 +1639,7 @@
       function generateDistribution(analysis) {
         const { statistics, bins } = analysis.data;
 
-        let html = "<h4>Value Distribution</h4>";
+        let html = `<h4>${escapeHtml(L.admin_q_value_distribution || "Value Distribution")}</h4>`;
         html += '<div class="distribution-chart">';
 
         const maxCount = Math.max(...bins.counts);
@@ -1637,19 +1661,19 @@
                 <div class="text-analysis">
                     <div class="text-stat">
                         <span class="value">${statistics.mean}</span>
-                        <span class="label">Mean</span>
+                        <span class="label">${escapeHtml(L.admin_q_mean || "Mean")}</span>
                     </div>
                     <div class="text-stat">
                         <span class="value">${statistics.median}</span>
-                        <span class="label">Median</span>
+                        <span class="label">${escapeHtml(L.admin_q_median || "Median")}</span>
                     </div>
                     <div class="text-stat">
                         <span class="value">${statistics.min} - ${statistics.max}</span>
-                        <span class="label">Range</span>
+                        <span class="label">${escapeHtml(L.admin_q_range || "Range")}</span>
                     </div>
                     <div class="text-stat">
                         <span class="value">${statistics.std}</span>
-                        <span class="label">Std Dev</span>
+                        <span class="label">${escapeHtml(L.admin_q_std_dev || "Std Dev")}</span>
                     </div>
                 </div>
             `;
@@ -1660,31 +1684,31 @@
       function generateTextAnalysis(analysis) {
         const { statistics, common_words } = analysis.data;
 
-        let html = "<h4>Text Analysis</h4>";
+        let html = `<h4>${escapeHtml(L.admin_q_text_analysis || "Text Analysis")}</h4>`;
 
         html += `
                 <div class="text-analysis">
                     <div class="text-stat">
                         <span class="value">${statistics.avg_length}</span>
-                        <span class="label">Avg Length (chars)</span>
+                        <span class="label">${escapeHtml(L.admin_q_avg_length || "Avg Length (chars)")}</span>
                     </div>
                     <div class="text-stat">
                         <span class="value">${statistics.avg_words}</span>
-                        <span class="label">Avg Words</span>
+                        <span class="label">${escapeHtml(L.admin_q_avg_words || "Avg Words")}</span>
                     </div>
                     <div class="text-stat">
                         <span class="value">${statistics.min_length} - ${statistics.max_length}</span>
-                        <span class="label">Length Range</span>
+                        <span class="label">${escapeHtml(L.admin_q_length_range || "Length Range")}</span>
                     </div>
                     <div class="text-stat">
                         <span class="value">${statistics.empty_responses}</span>
-                        <span class="label">Empty Responses</span>
+                        <span class="label">${escapeHtml(L.admin_q_empty_responses || "Empty Responses")}</span>
                     </div>
                 </div>
             `;
 
         if (common_words && common_words.length > 0) {
-          html += "<h5>Most Common Words</h5>";
+          html += `<h5>${escapeHtml(L.admin_q_common_words || "Most Common Words")}</h5>`;
           html += '<div class="common-words">';
           common_words.forEach(([word, count]) => {
             html += `<span class="word-tag">${escapeHtml(word)}<span class="count">(${escapeHtml(count)})</span></span>`;
@@ -1698,25 +1722,25 @@
       function generateSpanAnalysis(analysis) {
         const { statistics, total_spans } = analysis.data;
 
-        let html = "<h4>Span Analysis</h4>";
+        let html = `<h4>${escapeHtml(L.admin_q_span_analysis || "Span Analysis")}</h4>`;
 
         html += `
                 <div class="span-analysis">
                     <div class="span-stat">
                         <span class="value">${statistics.avg_spans_per_item}</span>
-                        <span class="label">Avg Spans per Item</span>
+                        <span class="label">${escapeHtml(L.admin_q_avg_spans || "Avg Spans per Item")}</span>
                     </div>
                     <div class="span-stat">
                         <span class="value">${statistics.items_with_spans}</span>
-                        <span class="label">Items with Spans</span>
+                        <span class="label">${escapeHtml(L.admin_q_items_with_spans || "Items with Spans")}</span>
                     </div>
                     <div class="span-stat">
                         <span class="value">${statistics.min_spans} - ${statistics.max_spans}</span>
-                        <span class="label">Span Range</span>
+                        <span class="label">${escapeHtml(L.admin_q_span_range || "Span Range")}</span>
                     </div>
                     <div class="span-stat">
                         <span class="value">${total_spans}</span>
-                        <span class="label">Total Spans</span>
+                        <span class="label">${escapeHtml(L.admin_q_total_spans || "Total Spans")}</span>
                     </div>
                 </div>
             `;
@@ -1729,13 +1753,13 @@
         // Sent beside `data`, not inside it; reading it from `data` showed
         // "undefined".
         const average_labels_per_item = analysis.average_labels_per_item;
-        let html = "<h4>Label Frequency</h4>";
+        let html = `<h4>${escapeHtml(L.admin_q_label_frequency || "Label Frequency")}</h4>`;
         html += generateBars(labels, counts, percentages);
 
-        html += `<p><strong>Average labels per answer:</strong> ${average_labels_per_item}</p>`;
+        html += `<p><strong>${escapeHtml(L.admin_q_avg_labels || "Average labels per answer:")}</strong> ${average_labels_per_item}</p>`;
 
         if (analysis.most_common && analysis.most_common.length > 0) {
-          html += "<p><strong>Most common labels:</strong> ";
+          html += `<p><strong>${escapeHtml(L.admin_q_most_common_labels || "Most common labels:")}</strong> `;
           html += analysis.most_common
             .map(([label, count]) => `${escapeHtml(label)} (${escapeHtml(count)})`)
             .join(", ");
@@ -1746,10 +1770,10 @@
         const pairs = Object.entries(analysis.data.co_occurrence || {})
           .sort((a, b) => b[1] - a[1]).slice(0, 10);
         if (pairs.length) {
-          html += "<h4>Chosen together</h4><ul class=\"codes-pairs\">";
+          html += `<h4>${escapeHtml(L.admin_q_chosen_together || "Chosen together")}</h4><ul class="codes-pairs">`;
           html += pairs.map(([key, count]) => {
             const [a, b] = key.split("|");
-            return `<li>${escapeHtml(a)} + ${escapeHtml(b)}: ${escapeHtml(count)} answer${count === 1 ? "" : "s"}</li>`;
+            return `<li>${escapeHtml(a)} + ${escapeHtml(b)}: ${escapeHtml(fmt(count === 1 ? (L.admin_q_n_answers_one || "{n} answer") : (L.admin_q_n_answers_other || "{n} answers"), { n: count }))}</li>`;
           }).join("");
           html += "</ul>";
         }
@@ -1798,7 +1822,7 @@
         } catch (error) {
           console.error("Error loading crowd study panel:", error);
           panel.innerHTML = `<div class="question-card"><div class="error-message">
-            Prolific study panel unavailable: ${error.message}</div></div>`;
+            ${fmt(escapeHtml(L.admin_crowd_panel_unavailable || "Prolific study panel unavailable: {error}"), { error: escapeHtml(error.message) })}</div></div>`;
         }
       }
 
@@ -1812,35 +1836,35 @@
             <td>${s.started_at ? s.started_at.substring(0, 16) : ""}</td>
             <td>
               ${s.status === "AWAITING REVIEW" ? `
-                <button class="shadcn-button" onclick="crowdApprove(${escapeHtml(JSON.stringify(String(s.id)))})">Approve</button>
-                <button class="shadcn-button" onclick="crowdReject(${escapeHtml(JSON.stringify(String(s.id)))})">Reject</button>
+                <button class="shadcn-button" onclick="crowdApprove(${escapeHtml(JSON.stringify(String(s.id)))})">${escapeHtml(L.admin_crowd_approve || "Approve")}</button>
+                <button class="shadcn-button" onclick="crowdReject(${escapeHtml(JSON.stringify(String(s.id)))})">${escapeHtml(L.admin_crowd_reject || "Reject")}</button>
               ` : ""}
             </td>
           </tr>`).join("");
 
         panel.innerHTML = `
           <div class="question-card">
-            <h3>Prolific Study: ${escapeHtml(study.name || studyId)}</h3>
+            <h3>${fmt(escapeHtml(L.admin_crowd_study_title || "Prolific Study: {name}"), { name: escapeHtml(study.name || studyId) })}</h3>
             <p>
-              Status: <strong>${escapeHtml(study.status)}</strong> ·
-              Places: ${study.places_taken || 0}/${study.total_available_places || 0} ·
-              Reward: ${study.reward != null ? study.reward : "?"}
+              ${escapeHtml(L.admin_crowd_status_label || "Status:")} <strong>${escapeHtml(study.status)}</strong> ·
+              ${escapeHtml(fmt(L.admin_crowd_places || "Places: {taken}/{total}", { taken: study.places_taken || 0, total: study.total_available_places || 0 }))} ·
+              ${escapeHtml(fmt(L.admin_crowd_reward || "Reward: {reward}", { reward: study.reward != null ? study.reward : "?" }))}
             </p>
             <div class="table-controls">
-              <button class="shadcn-button shadcn-button-primary" onclick="crowdStudyAction('publish')">Publish</button>
-              <button class="shadcn-button" onclick="crowdStudyAction('pause')">Pause</button>
-              <button class="shadcn-button" onclick="crowdStudyAction('start')">Start</button>
-              <button class="shadcn-button" onclick="crowdStudyAction('stop')">Stop</button>
-              <button class="shadcn-button" onclick="crowdAddPlaces()">Add places…</button>
-              <button class="shadcn-button" onclick="crowdAutoScale()">Auto-scale places</button>
+              <button class="shadcn-button shadcn-button-primary" onclick="crowdStudyAction('publish')">${escapeHtml(L.admin_crowd_publish || "Publish")}</button>
+              <button class="shadcn-button" onclick="crowdStudyAction('pause')">${escapeHtml(L.admin_crowd_pause || "Pause")}</button>
+              <button class="shadcn-button" onclick="crowdStudyAction('start')">${escapeHtml(L.admin_crowd_start || "Start")}</button>
+              <button class="shadcn-button" onclick="crowdStudyAction('stop')">${escapeHtml(L.admin_crowd_stop || "Stop")}</button>
+              <button class="shadcn-button" onclick="crowdAddPlaces()">${escapeHtml(L.admin_crowd_add_places || "Add places…")}</button>
+              <button class="shadcn-button" onclick="crowdAutoScale()">${escapeHtml(L.admin_crowd_auto_scale || "Auto-scale places")}</button>
               ${awaiting.length ? `<button class="shadcn-button shadcn-button-primary"
                  onclick="crowdBulkApprove(${JSON.stringify(awaiting.map((s) => s.id)).replace(/"/g, "&quot;")})">
-                 Approve all awaiting (${awaiting.length})</button>` : ""}
+                 ${escapeHtml(fmt(L.admin_crowd_approve_all || "Approve all awaiting ({n})", { n: awaiting.length }))}</button>` : ""}
             </div>
             <table class="shadcn-table">
-              <thead><tr><th>Participant</th><th>Status</th><th>Started</th><th>Actions</th></tr></thead>
+              <thead><tr><th>${escapeHtml(L.admin_crowd_th_participant || "Participant")}</th><th>${escapeHtml(L.admin_th_status || "Status")}</th><th>${escapeHtml(L.admin_crowd_th_started || "Started")}</th><th>${escapeHtml(L.admin_crowd_th_actions || "Actions")}</th></tr></thead>
               <tbody>${submissionRows ||
-                '<tr><td colspan="4">No submissions yet.</td></tr>'}</tbody>
+                `<tr><td colspan="4">${escapeHtml(L.admin_crowd_no_submissions || "No submissions yet.")}</td></tr>`}</tbody>
             </table>
           </div>`;
         panel.dataset.studyId = studyId;
@@ -1852,20 +1876,20 @@
           await crowdApiPost(`/admin/api/crowd/study/${encodeURIComponent(studyId)}/${action}`);
           loadCrowdStudyPanel();
         } catch (error) {
-          showError(`Study ${action} failed: ${error.message}`);
+          showError(fmt(L.admin_crowd_action_failed || "Study {action} failed: {error}", { action: action, error: error.message }));
         }
       }
 
       async function crowdAddPlaces() {
         const studyId = document.getElementById("crowdStudyPanel").dataset.studyId;
-        const places = parseInt(prompt("New total_available_places (can only increase):"), 10);
+        const places = parseInt(prompt(L.admin_crowd_places_prompt || "New total_available_places (can only increase):"), 10);
         if (!places) return;
         try {
           await crowdApiPost(`/admin/api/crowd/study/${encodeURIComponent(studyId)}/places`,
                              { total_available_places: places });
           loadCrowdStudyPanel();
         } catch (error) {
-          showError(`Increasing places failed: ${error.message}`);
+          showError(fmt(L.admin_crowd_places_failed || "Increasing places failed: {error}", { error: error.message }));
         }
       }
 
@@ -1874,11 +1898,11 @@
         try {
           const result = await crowdApiPost(
             `/admin/api/crowd/study/${encodeURIComponent(studyId)}/auto_scale`, {});
-          alert(`Auto-scaled to ${result.target_places} places ` +
-                `(${result.remaining_annotation_slots} annotation slots remaining).`);
+          alert(fmt(L.admin_crowd_auto_scaled || "Auto-scaled to {places} places ({slots} annotation slots remaining).",
+                { places: result.target_places, slots: result.remaining_annotation_slots }));
           loadCrowdStudyPanel();
         } catch (error) {
-          showError(`Auto-scale failed: ${error.message}`);
+          showError(fmt(L.admin_crowd_auto_scale_failed || "Auto-scale failed: {error}", { error: error.message }));
         }
       }
 
@@ -1887,20 +1911,20 @@
           await crowdApiPost(`/admin/api/crowd/submissions/${encodeURIComponent(submissionId)}/approve`);
           loadCrowdStudyPanel();
         } catch (error) {
-          showError(`Approve failed: ${error.message}`);
+          showError(fmt(L.admin_crowd_approve_failed || "Approve failed: {error}", { error: error.message }));
         }
       }
 
       async function crowdReject(submissionId) {
         const message = prompt(
-          "Rejection message (Prolific requires at least 100 characters):");
+          L.admin_crowd_reject_prompt || "Rejection message (Prolific requires at least 100 characters):");
         if (!message) return;
         try {
           await crowdApiPost(`/admin/api/crowd/submissions/${encodeURIComponent(submissionId)}/reject`,
                              { message: message, rejection_category: "OTHER" });
           loadCrowdStudyPanel();
         } catch (error) {
-          showError(`Reject failed: ${error.message}`);
+          showError(fmt(L.admin_crowd_reject_failed || "Reject failed: {error}", { error: error.message }));
         }
       }
 
@@ -1911,7 +1935,7 @@
                              { submission_ids: submissionIds });
           loadCrowdStudyPanel();
         } catch (error) {
-          showError(`Bulk approve failed: ${error.message}`);
+          showError(fmt(L.admin_crowd_bulk_approve_failed || "Bulk approve failed: {error}", { error: error.message }));
         }
       }
 
@@ -1921,10 +1945,10 @@
 
         // Display summary cards
         grid.innerHTML = [
-          summaryItem("Workers", data.summary.total_workers, "all platforms"),
-          summaryItem("Prolific", data.summary.prolific_workers, `${data.summary.prolific_studies} study/studies`),
-          summaryItem("MTurk", data.summary.mturk_workers, `${data.summary.mturk_hits} HIT(s)`),
-          summaryItem("Other", data.summary.other_workers, "direct or non-platform"),
+          summaryItem(L.admin_crowd_workers || "Workers", data.summary.total_workers, L.admin_crowd_workers_sub || "all platforms"),
+          summaryItem("Prolific", data.summary.prolific_workers, fmt(L.admin_crowd_n_studies || "{n} study/studies", { n: data.summary.prolific_studies })),
+          summaryItem("MTurk", data.summary.mturk_workers, fmt(L.admin_crowd_n_hits || "{n} HIT(s)", { n: data.summary.mturk_hits })),
+          summaryItem(L.admin_crowd_other || "Other", data.summary.other_workers, L.admin_crowd_other_sub || "direct or non-platform"),
         ].join("");
 
         // Display platform details
@@ -1942,14 +1966,14 @@
 
         // Other workers section
         if (data.other.workers.length > 0) {
-          detailsHtml += generatePlatformSection("Other", data.other, "other");
+          detailsHtml += generatePlatformSection(escapeHtml(L.admin_crowd_other || "Other"), data.other, "other");
         }
 
         if (!detailsHtml) {
           detailsHtml = `
             <div class="question-card">
               <div class="error-message">
-                No crowdsourcing workers detected. Workers will appear here when they access the task via Prolific or MTurk.
+                ${escapeHtml(L.admin_crowd_no_workers || "No crowdsourcing workers detected. Workers will appear here when they access the task via Prolific or MTurk.")}
               </div>
             </div>
           `;
@@ -1966,39 +1990,39 @@
           <div class="question-card">
             <div class="question-header">
               <h3 class="question-title">${platformName}</h3>
-              <span class="question-type">${stats.count} workers</span>
+              <span class="question-type">${escapeHtml(fmt(L.admin_crowd_n_workers || "{n} workers", { n: stats.count }))}</span>
             </div>
 
             <div class="question-stats">
               <div class="question-stat">
                 <span class="value">${stats.total_annotations}</span>
-                <span class="label">Total Annotations</span>
+                <span class="label">${escapeHtml(L.admin_stat_total_annotations || "Total Annotations")}</span>
               </div>
               <div class="question-stat">
                 <span class="value">${stats.avg_annotations_per_worker}</span>
-                <span class="label">Avg per Worker</span>
+                <span class="label">${escapeHtml(L.admin_crowd_avg_per_worker || "Avg per Worker")}</span>
               </div>
               <div class="question-stat">
                 <span class="value">${stats.avg_time_per_worker_minutes}m</span>
-                <span class="label">Avg Time</span>
+                <span class="label">${escapeHtml(L.admin_stat_avg_time || "Avg Time")}</span>
               </div>
               <div class="question-stat">
                 <span class="value">${stats.completed_count}</span>
-                <span class="label">Completed</span>
+                <span class="label">${escapeHtml(L.admin_stat_completed || "Completed")}</span>
               </div>
               <div class="question-stat">
                 <span class="value">${stats.in_progress_count}</span>
-                <span class="label">In Progress</span>
+                <span class="label">${escapeHtml(L.admin_stat_in_progress || "In Progress")}</span>
               </div>
             </div>
         `;
 
         // Show study IDs or HIT IDs
         if (platformKey === "prolific" && platformData.study_ids && platformData.study_ids.length > 0) {
-          html += `<p><strong>Study IDs:</strong> ${escapeHtml(platformData.study_ids.join(", "))}</p>`;
+          html += `<p><strong>${escapeHtml(L.admin_crowd_study_ids || "Study IDs:")}</strong> ${escapeHtml(platformData.study_ids.join(", "))}</p>`;
         }
         if (platformKey === "mturk" && platformData.hit_ids && platformData.hit_ids.length > 0) {
-          html += `<p><strong>HIT IDs:</strong> ${escapeHtml(platformData.hit_ids.join(", "))}</p>`;
+          html += `<p><strong>${escapeHtml(L.admin_crowd_hit_ids || "HIT IDs:")}</strong> ${escapeHtml(platformData.hit_ids.join(", "))}</p>`;
         }
 
         // Workers table
@@ -2007,19 +2031,19 @@
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th>{{ ui_lang.admin_th_worker_id|default('Worker ID') }}</th>
-                    <th>{{ ui_lang.admin_th_phase|default('Phase') }}</th>
-                    <th>{{ ui_lang.admin_th_annotations|default('Annotations') }}</th>
-                    <th>{{ ui_lang.admin_th_time|default('Time') }}</th>
-                    <th>{{ ui_lang.admin_th_speed|default('Speed') }}</th>
-                    <th>{{ ui_lang.admin_th_completion|default('Completion') }}</th>
-                    <th>{{ ui_lang.admin_th_status|default('Status') }}</th>
+                    <th>${escapeHtml(L.admin_th_worker_id || "Worker ID")}</th>
+                    <th>${escapeHtml(L.admin_th_phase || "Phase")}</th>
+                    <th>${escapeHtml(L.admin_th_annotations || "Annotations")}</th>
+                    <th>${escapeHtml(L.admin_th_time || "Time")}</th>
+                    <th>${escapeHtml(L.admin_th_speed || "Speed")}</th>
+                    <th>${escapeHtml(L.admin_th_completion || "Completion")}</th>
+                    <th>${escapeHtml(L.admin_th_status || "Status")}</th>
         `;
 
         if (platformKey === "prolific") {
-          html += `<th>{{ ui_lang.admin_th_session_id|default('Session ID') }}</th>`;
+          html += `<th>${escapeHtml(L.admin_th_session_id || "Session ID")}</th>`;
         } else if (platformKey === "mturk") {
-          html += `<th>{{ ui_lang.admin_th_assignment_id|default('Assignment ID') }}</th>`;
+          html += `<th>${escapeHtml(L.admin_th_assignment_id || "Assignment ID")}</th>`;
         }
 
         html += `
@@ -2039,18 +2063,18 @@
           html += `
                   <tr>
                     <td>${escapeHtml(worker.worker_id)}</td>
-                    <td><span class="status-badge ${phaseClass}">${worker.phase.replace("Phase.", "")}</span></td>
+                    <td><span class="status-badge ${phaseClass}">${escapeHtml(phaseLabel(worker.phase))}</span></td>
                     <td>${worker.total_annotations}</td>
                     <td>${formatTime(Math.round(worker.total_seconds || 0))}</td>
-                    <td>${worker.annotations_per_hour.toFixed(1)}/hr</td>
+                    <td>${escapeHtml(perHour(worker.annotations_per_hour.toFixed(1)))}</td>
                     <td>${worker.completion_percentage.toFixed(1)}%</td>
-                    <td style="${suspiciousClass}">${worker.suspicious_level}</td>
+                    <td style="${suspiciousClass}">${escapeHtml(SUSPICION_LABELS[worker.suspicious_level] || worker.suspicious_level)}</td>
           `;
 
           if (platformKey === "prolific") {
-            html += `<td>${escapeHtml(worker.session_id || "N/A")}</td>`;
+            html += `<td>${escapeHtml(worker.session_id || L.admin_value_na_upper || "N/A")}</td>`;
           } else if (platformKey === "mturk") {
-            html += `<td>${escapeHtml(worker.assignment_id || "N/A")}</td>`;
+            html += `<td>${escapeHtml(worker.assignment_id || L.admin_value_na_upper || "N/A")}</td>`;
           }
 
           html += `</tr>`;
@@ -2134,11 +2158,11 @@
         const labels = d.bins.map(binLabel);
         return `<figure class="tp-figure">
           ${throughputBars(d.bins.map(b => b.count), labels, {width: 420, height: 140, axis: true, cls: "tp-hist",
-            label: `Histogram of active time per item for ${who}: median ${d.p50}s, 90% under ${d.p90}s, ${d.n} items`})}
-          <figcaption>Half the items took under ${escapeHtml(formatDuration(Math.round(d.p50)))} of active
-            time; the middle half between ${escapeHtml(formatDuration(Math.round(d.p25)))} and
-            ${escapeHtml(formatDuration(Math.round(d.p75)))}; 90% under ${escapeHtml(formatDuration(Math.round(d.p90)))}
-            (${d.n} timed items).</figcaption></figure>`;
+            label: fmt(L.admin_tp_hist_aria || "Histogram of active time per item for {who}: median {p50}s, 90% under {p90}s, {n} items",
+              { who: who, p50: d.p50, p90: d.p90, n: d.n })})}
+          <figcaption>${escapeHtml(fmt(L.admin_tp_hist_caption || "Half the items took under {p50} of active time; the middle half between {p25} and {p75}; 90% under {p90} ({n} timed items).", {
+            p50: formatDuration(Math.round(d.p50)), p25: formatDuration(Math.round(d.p25)),
+            p75: formatDuration(Math.round(d.p75)), p90: formatDuration(Math.round(d.p90)), n: d.n }))}</figcaption></figure>`;
       }
 
       // ---- Codes tab: co-occurrence and crosstab -------------------------
@@ -2194,7 +2218,7 @@
       }
 
       function fmtStat(v, pct) {
-        if (v === null || v === undefined) return '<span class="codes-zero" title="Not defined: no pair compared, or neither coder ever applied the code">n/a</span>';
+        if (v === null || v === undefined) return `<span class="codes-zero" title="${escapeHtml(L.admin_codes_stat_undefined_title || "Not defined: no pair compared, or neither coder ever applied the code")}">${escapeHtml(L.admin_value_na || "n/a")}</span>`;
         return pct ? `${Math.round(v * 100)}%` : v.toFixed(2);
       }
 
@@ -2214,34 +2238,41 @@
         const q = new URLSearchParams();
         if (schema) q.set("schema", schema);
         if (a && b && a !== b) { q.append("coder", a); q.append("coder", b); }
-        body.innerHTML = '<p class="codes-note">Loading...</p>';
+        body.innerHTML = `<p class="codes-note">${escapeHtml(L.admin_loading || "Loading...")}</p>`;
         try {
           const data = await makeApiRequest(`/admin/api/code_agreement?${q.toString()}`);
           if (!codesState.coders) {
             codesState.coders = data.coders || [];
-            fillCoderSelect(document.getElementById("agreeCoderA"), codesState.coders, "All coders");
-            fillCoderSelect(document.getElementById("agreeCoderB"), codesState.coders, "All coders");
+            fillCoderSelect(document.getElementById("agreeCoderA"), codesState.coders, L.admin_codes_all_coders || "All coders");
+            fillCoderSelect(document.getElementById("agreeCoderB"), codesState.coders, L.admin_codes_all_coders || "All coders");
             fillCoderSelect(document.getElementById("compareA"), codesState.coders);
             fillCoderSelect(document.getElementById("compareB"), codesState.coders);
             if (codesState.coders.length > 1) document.getElementById("compareB").value = codesState.coders[1];
           }
-          note.textContent = data.n_items_compared
-            ? `${data.n_items_compared} item${data.n_items_compared === 1 ? "" : "s"} saved by two or more of ${(a && b && a !== b) ? `${a} and ${b}` : "the coders"}.`
-            : "No item has been saved by two coders yet, so there is nothing to compare.";
+          const nCompared = data.n_items_compared;
+          const pairPicked = a && b && a !== b;
+          note.textContent = nCompared
+            ? fmt(pairPicked
+                ? (nCompared === 1 ? (L.admin_codes_agree_note_pair_one || "{n} item saved by two or more of {a} and {b}.")
+                                   : (L.admin_codes_agree_note_pair_other || "{n} items saved by two or more of {a} and {b}."))
+                : (nCompared === 1 ? (L.admin_codes_agree_note_all_one || "{n} item saved by two or more of the coders.")
+                                   : (L.admin_codes_agree_note_all_other || "{n} items saved by two or more of the coders.")),
+                { n: nCompared, a: a, b: b })
+            : (L.admin_codes_agree_none || "No item has been saved by two coders yet, so there is nothing to compare.");
           const rows = (data.codes || []).filter(c => c.items_coded || c.kappa !== null).map(c => `<tr>
               <th scope="row">${escapeHtml(codeLabel(c.code, !!schema))}</th>
-              <td>${c.unit === "item" ? "item" : "character"}</td>
+              <td>${escapeHtml(c.unit === "item" ? (L.admin_codes_unit_item || "item") : (L.admin_codes_unit_character || "character"))}</td>
               <td class="num">${fmtStat(c.kappa)}</td><td class="num">${fmtStat(c.alpha)}</td>
               <td class="num">${fmtStat(c.percent_agreement, true)}</td><td class="num">${fmtStat(c.overlap, true)}</td>
               <td class="num">${c.items_coded}</td></tr>`).join("");
-          body.innerHTML = rows ? `<table class="admin-table codes-matrix"><caption class="sr-only">Agreement by code</caption>
-            <thead><tr><th scope="col">Code</th><th scope="col">Unit</th><th scope="col" class="num">&kappa;</th>
-            <th scope="col" class="num">&alpha;</th><th scope="col" class="num">Agreement</th>
-            <th scope="col" class="num">Overlap</th><th scope="col" class="num">Items coded</th></tr></thead>
-            <tbody>${rows}</tbody></table>` : (data.n_items_compared ? '<p class="codes-note">No code applied on the shared items yet.</p>' : "");
+          body.innerHTML = rows ? `<table class="admin-table codes-matrix"><caption class="sr-only">${escapeHtml(L.admin_codes_agree_heading || "Agreement by code")}</caption>
+            <thead><tr><th scope="col">${escapeHtml(L.admin_codes_th_code || "Code")}</th><th scope="col">${escapeHtml(L.admin_codes_th_unit || "Unit")}</th><th scope="col" class="num">&kappa;</th>
+            <th scope="col" class="num">&alpha;</th><th scope="col" class="num">${escapeHtml(L.admin_codes_th_agreement || "Agreement")}</th>
+            <th scope="col" class="num">${escapeHtml(L.admin_codes_th_overlap || "Overlap")}</th><th scope="col" class="num">${escapeHtml(L.admin_codes_th_items_coded || "Items coded")}</th></tr></thead>
+            <tbody>${rows}</tbody></table>` : (data.n_items_compared ? `<p class="codes-note">${escapeHtml(L.admin_codes_agree_no_codes || "No code applied on the shared items yet.")}</p>` : "");
         } catch (err) {
           note.textContent = "";
-          body.innerHTML = `<p class="codes-note">Could not load agreement: ${escapeHtml(err.message || err)}</p>`;
+          body.innerHTML = `<p class="codes-note">${fmt(escapeHtml(L.admin_codes_agree_failed || "Could not load agreement: {error}"), { error: escapeHtml(err.message || err) })}</p>`;
         }
       }
 
@@ -2252,7 +2283,7 @@
         const list = document.getElementById("compareItems");
         document.getElementById("compareDetail").hidden = true;
         if (!a || !b || a === b) {
-          note.textContent = "Pick two different coders.";
+          note.textContent = L.admin_codes_pick_two_different || "Pick two different coders.";
           list.hidden = true;
           return;
         }
@@ -2263,21 +2294,25 @@
           const data = await makeApiRequest(`/admin/api/code_comparison?${q.toString()}`);
           const items = data.items || [];
           note.textContent = items.length
-            ? `${items.length} item${items.length === 1 ? "" : "s"} saved by both. Characters coded by one coder only, most first.`
-            : `${a} and ${b} have not both saved any item.`;
+            ? fmt(items.length === 1
+                ? (L.admin_codes_compare_note_one || "{n} item saved by both. Characters coded by one coder only, most first.")
+                : (L.admin_codes_compare_note_other || "{n} items saved by both. Characters coded by one coder only, most first."),
+                { n: items.length })
+            : fmt(L.admin_codes_compare_none || "{a} and {b} have not both saved any item.", { a: a, b: b });
           list.hidden = !items.length;
-          list.innerHTML = `<table class="admin-table codes-matrix"><caption class="sr-only">Items both coders saved</caption>
-            <thead><tr><th scope="col">Item</th><th scope="col" class="num">${escapeHtml(a)} only</th>
-            <th scope="col" class="num">${escapeHtml(b)} only</th><th scope="col" class="num">Both</th>
-            <th scope="col">Codes that differ</th><th scope="col"></th></tr></thead><tbody>${items.map(it => `<tr>
+          const onlyLabel = (who) => escapeHtml(fmt(L.admin_codes_only || "{name} only", { name: who }));
+          list.innerHTML = `<table class="admin-table codes-matrix"><caption class="sr-only">${escapeHtml(L.admin_codes_compare_caption || "Items both coders saved")}</caption>
+            <thead><tr><th scope="col">${escapeHtml(L.admin_codes_th_item || "Item")}</th><th scope="col" class="num">${onlyLabel(a)}</th>
+            <th scope="col" class="num">${onlyLabel(b)}</th><th scope="col" class="num">${escapeHtml(L.admin_codes_th_both || "Both")}</th>
+            <th scope="col">${escapeHtml(L.admin_codes_th_differ || "Codes that differ")}</th><th scope="col"></th></tr></thead><tbody>${items.map(it => `<tr>
               <th scope="row">${escapeHtml(it.instance_id)}</th><td class="num">${it.a_only}</td>
               <td class="num">${it.b_only}</td><td class="num">${it.both}</td>
-              <td>${it.codes_differing.length ? it.codes_differing.map(c => escapeHtml(codeLabel(c, !!schema))).join(", ") : '<span class="codes-zero">none</span>'}</td>
-              <td><button type="button" class="shadcn-button shadcn-button-outline codes-open" data-item="${escapeHtml(it.instance_id)}">Show</button></td></tr>`).join("")}</tbody></table>`;
+              <td>${it.codes_differing.length ? it.codes_differing.map(c => escapeHtml(codeLabel(c, !!schema))).join(", ") : `<span class="codes-zero">${escapeHtml(L.admin_codes_none || "none")}</span>`}</td>
+              <td><button type="button" class="shadcn-button shadcn-button-outline codes-open" data-item="${escapeHtml(it.instance_id)}">${escapeHtml(L.admin_codes_btn_show || "Show")}</button></td></tr>`).join("")}</tbody></table>`;
           list.querySelectorAll(".codes-open").forEach(btn =>
             btn.addEventListener("click", () => loadComparisonItem(a, b, btn.dataset.item)));
         } catch (err) {
-          note.textContent = `Could not compare: ${err.message || err}`;
+          note.textContent = fmt(L.admin_codes_compare_failed || "Could not compare: {error}", { error: err.message || err });
           list.hidden = true;
         }
       }
@@ -2303,16 +2338,17 @@
         const q = new URLSearchParams({ coder_a: a, coder_b: b, instance_id: item });
         if (schema) q.set("schema", schema);
         box.hidden = false;
-        box.textContent = "Loading...";
+        box.textContent = L.admin_loading || "Loading...";
         try {
           const data = await makeApiRequest(`/admin/api/code_comparison?${q.toString()}`);
           box.textContent = "";
           const head = document.createElement("h4");
-          head.textContent = `Item ${item}`;
+          head.textContent = fmt(L.admin_codes_item_title || "Item {id}", { id: item });
           box.appendChild(head);
           const legend = document.createElement("p");
           legend.className = "codes-legend";
-          legend.innerHTML = `<mark class="cmp-both">both</mark> <mark class="cmp-a">${escapeHtml(a)} only</mark> <mark class="cmp-b">${escapeHtml(b)} only</mark>`;
+          const onlyLabel = (who) => escapeHtml(fmt(L.admin_codes_only || "{name} only", { name: who }));
+          legend.innerHTML = `<mark class="cmp-both">${escapeHtml(L.admin_codes_legend_both || "both")}</mark> <mark class="cmp-a">${onlyLabel(a)}</mark> <mark class="cmp-b">${onlyLabel(b)}</mark>`;
           box.appendChild(legend);
           (data.fields || []).forEach(field => {
             if (!field.codes.length) return;
@@ -2323,7 +2359,8 @@
               const title = document.createElement("div");
               title.className = "codes-compare-title";
               title.textContent = `${codeLabel(code.code, !!schema)}${field.field ? ` (${field.field})` : ""}: `
-                + `${code.both} both, ${code.a} ${a} only, ${code.b} ${b} only`;
+                + fmt(L.admin_codes_compare_counts || "{both} both, {n_a} {a} only, {n_b} {b} only",
+                  { both: code.both, n_a: code.a, a: a, n_b: code.b, b: b });
               const text = document.createElement("p");
               text.className = "codes-compare-text";
               text.appendChild(markedText(field.text, code.ranges));
@@ -2334,17 +2371,17 @@
           if (data.item_codes && data.item_codes.length) {
             const t = document.createElement("table");
             t.className = "admin-table codes-matrix";
-            t.innerHTML = `<caption class="sr-only">Whole-item codes</caption><thead><tr><th scope="col">Whole-item code</th>
+            t.innerHTML = `<caption class="sr-only">${escapeHtml(L.admin_codes_whole_item_caption || "Whole-item codes")}</caption><thead><tr><th scope="col">${escapeHtml(L.admin_codes_th_whole_item || "Whole-item code")}</th>
               <th scope="col">${escapeHtml(a)}</th><th scope="col">${escapeHtml(b)}</th></tr></thead><tbody>${data.item_codes.map(c => `<tr>
-              <th scope="row">${escapeHtml(codeLabel(c.code, !!schema))}</th><td>${c.a ? "applied" : "no"}</td><td>${c.b ? "applied" : "no"}</td></tr>`).join("")}</tbody>`;
+              <th scope="row">${escapeHtml(codeLabel(c.code, !!schema))}</th><td>${escapeHtml(c.a ? (L.admin_codes_applied || "applied") : (L.admin_codes_not_applied || "no"))}</td><td>${escapeHtml(c.b ? (L.admin_codes_applied || "applied") : (L.admin_codes_not_applied || "no"))}</td></tr>`).join("")}</tbody>`;
             box.appendChild(t);
           }
           if (!box.querySelector(".codes-compare-block, table")) {
-            box.appendChild(Object.assign(document.createElement("p"), { className: "codes-note", textContent: "Neither coder coded this item." }));
+            box.appendChild(Object.assign(document.createElement("p"), { className: "codes-note", textContent: L.admin_codes_neither_coded || "Neither coder coded this item." }));
           }
           box.scrollIntoView({ block: "nearest" });
         } catch (err) {
-          box.textContent = `Could not load the item: ${err.message || err}`;
+          box.textContent = fmt(L.admin_codes_item_failed || "Could not load the item: {error}", { error: err.message || err });
         }
       }
 
@@ -2355,7 +2392,7 @@
         const asPct = document.getElementById("codesUnit").value === "pct";
         const q = new URLSearchParams({ mode: codesState.mode });
         if (schema) q.set("schema", schema);
-        body.innerHTML = '<p class="codes-note">Loading...</p>';
+        body.innerHTML = `<p class="codes-note">${escapeHtml(L.admin_loading || "Loading...")}</p>`;
         try {
           const data = await makeApiRequest(`/admin/api/code_cooccurrence?${q.toString()}`);
           const counts = data.code_counts || {};
@@ -2364,8 +2401,8 @@
           if (truncated) codes = codes.slice(0, CODES_MAX);
           if (!codes.length) {
             note.textContent = "";
-            body.innerHTML = `<p class="codes-note">${codesState.mode === "overlap"
-              ? "No overlapping spans yet." : "No codes applied yet."}</p>`;
+            body.innerHTML = `<p class="codes-note">${escapeHtml(codesState.mode === "overlap"
+              ? (L.admin_codes_no_overlaps || "No overlapping spans yet.") : (L.admin_codes_no_codes || "No codes applied yet."))}</p>`;
             return;
           }
           const pair = {};
@@ -2375,10 +2412,14 @@
             pair[`${p.code_b}\u0000${p.code_a}`] = p.count;
             maxPair = Math.max(maxPair, p.count);
           });
-          note.textContent = `${data.n_instances} item${data.n_instances === 1 ? "" : "s"} with codes`
-            + (asPct ? ". A cell is the share of the row code's items that also carry the column code." : ".")
-            + (truncated ? ` Showing the ${CODES_MAX} most frequent of ${data.codes.length} codes.` : "")
-            + " The diagonal is each code's own item count.";
+          note.textContent = [
+            fmt(data.n_instances === 1 ? (L.admin_codes_cooc_n_one || "{n} item with codes.")
+              : (L.admin_codes_cooc_n_other || "{n} items with codes."), { n: data.n_instances }),
+            asPct ? (L.admin_codes_cooc_pct_note || "A cell is the share of the row code's items that also carry the column code.") : "",
+            truncated ? fmt(L.admin_codes_cooc_truncated || "Showing the {max} most frequent of {total} codes.",
+              { max: CODES_MAX, total: data.codes.length }) : "",
+            L.admin_codes_cooc_diagonal || "The diagonal is each code's own item count.",
+          ].filter(Boolean).join(" ");
           const head = codes.map(c => `<th scope="col" class="codes-colhead"><span>${escapeHtml(codeLabel(c, !!schema))}</span></th>`).join("");
           const rows = codes.map(row => {
             const cells = codes.map(col => {
@@ -2387,18 +2428,21 @@
               if (!n) return `<td class="num codes-zero">${asPct ? "0%" : "0"}</td>`;
               const share = counts[row] ? n / counts[row] : 0;
               const shown = asPct ? `${Math.round(share * 100)}%` : String(n);
-              const title = `${codeLabel(row, !!schema)} and ${codeLabel(col, !!schema)}: ${n} item${n === 1 ? "" : "s"}, ${Math.round(share * 100)}% of ${codeLabel(row, !!schema)}`;
+              const title = fmt(n === 1
+                ? (L.admin_codes_cell_title_one || "{row} and {col}: {n} item, {pct}% of {row}")
+                : (L.admin_codes_cell_title_other || "{row} and {col}: {n} items, {pct}% of {row}"),
+                { row: codeLabel(row, !!schema), col: codeLabel(col, !!schema), n: n, pct: Math.round(share * 100) });
               return `<td class="num" style="${heat(asPct ? share : n / maxPair)}" title="${escapeHtml(title)}">${shown}</td>`;
             }).join("");
             const link = segmentsLink(row);
             const label = escapeHtml(codeLabel(row, !!schema));
             return `<tr><th scope="row">${link ? `<a href="${escapeHtml(link)}">${label}</a>` : label}</th>${cells}</tr>`;
           }).join("");
-          body.innerHTML = `<table class="admin-table codes-matrix"><caption class="sr-only">Code co-occurrence</caption>
+          body.innerHTML = `<table class="admin-table codes-matrix"><caption class="sr-only">${escapeHtml(L.admin_codes_cooc_caption || "Code co-occurrence")}</caption>
             <thead><tr><td></td>${head}</tr></thead><tbody>${rows}</tbody></table>`;
         } catch (err) {
           note.textContent = "";
-          body.innerHTML = `<p class="codes-note">Could not load co-occurrence: ${escapeHtml(err.message || err)}</p>`;
+          body.innerHTML = `<p class="codes-note">${fmt(escapeHtml(L.admin_codes_cooc_failed || "Could not load co-occurrence: {error}"), { error: escapeHtml(err.message || err) })}</p>`;
         }
       }
 
@@ -2411,7 +2455,7 @@
         const asPct = document.getElementById("codesUnit").value === "pct";
         const q = new URLSearchParams({ attribute: attr });
         if (schema) q.set("schema", schema);
-        body.innerHTML = '<p class="codes-note">Loading...</p>';
+        body.innerHTML = `<p class="codes-note">${escapeHtml(L.admin_loading || "Loading...")}</p>`;
         try {
           const data = await makeApiRequest(`/admin/api/code_crosstab?${q.toString()}`);
           const values = data.values || [];
@@ -2419,16 +2463,18 @@
           const valueTotals = data.value_totals || {};
           const codes = (data.codes || []).slice().sort((a, b) => (codeTotals[b] || 0) - (codeTotals[a] || 0) || a.localeCompare(b));
           if (!values.length) {
-            note.textContent = `No item or case has a value for "${attr}".`;
+            note.textContent = fmt(L.admin_codes_xtab_no_values || 'No item or case has a value for "{attr}".', { attr: attr });
             body.innerHTML = "";
             return;
           }
           const cell = {};
           let max = 0;
           (data.cells || []).forEach(c => { cell[`${c.code}\u0000${c.value}`] = c.count; max = Math.max(max, c.count); });
-          note.textContent = `${data.n_instances} item${data.n_instances === 1 ? "" : "s"} have a value for "${attr}"`
-            + (asPct ? ". A cell is the share of that column's items that carry the code." : ".");
-          const head = values.map(v => `<th scope="col" class="num">${escapeHtml(v)}<br><small>${valueTotals[v] || 0} items</small></th>`).join("");
+          note.textContent = fmt(data.n_instances === 1
+              ? (L.admin_codes_xtab_n_one || '{n} item has a value for "{attr}".')
+              : (L.admin_codes_xtab_n_other || '{n} items have a value for "{attr}".'), { n: data.n_instances, attr: attr })
+            + (asPct ? " " + (L.admin_codes_xtab_pct_note || "A cell is the share of that column's items that carry the code.") : "");
+          const head = values.map(v => `<th scope="col" class="num">${escapeHtml(v)}<br><small>${escapeHtml(fmt(L.admin_n_items || "{n} items", { n: valueTotals[v] || 0 }))}</small></th>`).join("");
           const rows = codes.map(code => {
             const cells = values.map(v => {
               const n = cell[`${code}\u0000${v}`] || 0;
@@ -2440,20 +2486,22 @@
             }).join("");
             return `<tr><th scope="row">${escapeHtml(codeLabel(code, !!schema))}</th>${cells}<td class="num codes-diag">${codeTotals[code] || 0}</td></tr>`;
           }).join("");
-          body.innerHTML = codes.length ? `<table class="admin-table codes-matrix"><caption class="sr-only">Codes by ${escapeHtml(attr)}</caption>
-            <thead><tr><td></td>${head}<th scope="col" class="num">All</th></tr></thead><tbody>${rows}</tbody></table>`
-            : '<p class="codes-note">No codes on those items yet.</p>';
+          body.innerHTML = codes.length ? `<table class="admin-table codes-matrix"><caption class="sr-only">${fmt(escapeHtml(L.admin_codes_xtab_caption || "Codes by {attr}"), { attr: escapeHtml(attr) })}</caption>
+            <thead><tr><td></td>${head}<th scope="col" class="num">${escapeHtml(L.admin_codes_th_all || "All")}</th></tr></thead><tbody>${rows}</tbody></table>`
+            : `<p class="codes-note">${escapeHtml(L.admin_codes_xtab_no_codes || "No codes on those items yet.")}</p>`;
         } catch (err) {
           note.textContent = "";
-          body.innerHTML = `<p class="codes-note">Could not load the crosstab: ${escapeHtml(err.message || err)}</p>`;
+          body.innerHTML = `<p class="codes-note">${fmt(escapeHtml(L.admin_codes_xtab_failed || "Could not load the crosstab: {error}"), { error: escapeHtml(err.message || err) })}</p>`;
         }
       }
 
       async function loadThroughput() {
         const body = document.getElementById("throughputBody");
         if (!body) return;
-        const na = v => (v === null || v === undefined) ? "n/a" : String(v);
-        const pct = v => (v === null || v === undefined) ? "n/a" : (100 * v).toFixed(0) + "%";
+        const NA_TEXT = L.admin_value_na || "n/a";
+        const NA = escapeHtml(NA_TEXT);
+        const na = v => (v === null || v === undefined) ? NA_TEXT : String(v);
+        const pct = v => (v === null || v === undefined) ? NA_TEXT : (100 * v).toFixed(0) + "%";
         // Seconds, not the rounded hours: 1.7 s of work rounded to 0.000 h read as 0s.
         const dur = s => (s > 0 && s < 1) ? "<1s" : formatDuration(s || 0);
         try {
@@ -2461,57 +2509,62 @@
           const p = data.project;
           const review = data.review_enabled;
           const summary = `<dl class="admin-summary">${[
-            summaryItem("Items per active hour", na(p.items_per_active_hour), `${p.items_timed} timed items`),
-            summaryItem("Median time per item", p.median_active_seconds === null ? "n/a" : `${p.median_active_seconds}s`, "active time"),
-            summaryItem("Active time", dur(p.active_seconds), `${p.annotators} annotators`),
-            ...(p.qc_items ? [summaryItem("Check items", p.qc_items, "attention and gold, not counted above")] : []),
+            summaryItem(L.admin_tp_items_per_hour || "Items per active hour",
+              na(p.items_per_active_hour),
+              fmt(L.admin_tp_n_timed_items || "{n} timed items", { n: p.items_timed })),
+            summaryItem(L.admin_tp_median_time || "Median time per item", p.median_active_seconds === null ? (L.admin_value_na || "n/a") : `${p.median_active_seconds}s`, L.admin_tp_active_time_sub || "active time"),
+            summaryItem(L.admin_tp_active_time || "Active time", dur(p.active_seconds), fmt(p.annotators === 1 ? (L.admin_tp_n_annotators_one || "{n} annotator") : (L.admin_tp_n_annotators || "{n} annotators"), { n: p.annotators })),
+            ...(p.qc_items ? [summaryItem(L.admin_tp_check_items || "Check items", p.qc_items, L.admin_tp_check_items_sub || "attention and gold, not counted above")] : []),
           ].join("")}</dl>`;
           const note = data.note ? `<p style="color: var(--muted-foreground);">${escapeHtml(data.note)}</p>` : "";
-          const head = `<tr><th scope="col">Annotator</th><th scope="col">Items</th><th scope="col">Items / active hour</th>
-            <th scope="col">Pace by day</th><th scope="col">Median time per item</th>
-            <th scope="col">Time per item</th><th scope="col">Active time</th>${review
-              ? '<th scope="col">Reviewed</th><th scope="col">First-pass approval</th><th scope="col">Rework</th>' : ""}</tr>`;
+          const th = (k, en) => `<th scope="col">${escapeHtml(L[k] || en)}</th>`;
+          const head = `<tr>${th("admin_th_annotator", "Annotator")}${th("admin_th_items", "Items")}${th("admin_tp_th_items_per_hour", "Items / active hour")}
+            ${th("admin_tp_th_pace", "Pace by day")}${th("admin_tp_median_time", "Median time per item")}
+            ${th("admin_tp_time_per_item", "Time per item")}${th("admin_tp_active_time", "Active time")}${review
+              ? th("admin_tp_th_reviewed", "Reviewed") + th("admin_tp_th_first_pass", "First-pass approval") + th("admin_tp_th_rework", "Rework") : ""}</tr>`;
           const dated = days => days.filter(d => d.day !== "no events");
           const rows = data.annotators.map(a => {
             const ad = dated(a.by_day);
             const pace = throughputLine(ad.map(d => d.items_per_active_hour), {width: 84, height: 22,
-              label: `Items per active hour by day for ${a.annotator}: ${ad.map(d => `${d.day} ${na(d.items_per_active_hour)}`).join(", ")}`});
+              label: fmt(L.admin_tp_pace_aria || "Items per active hour by day for {who}: {values}",
+                { who: a.annotator, values: ad.map(d => `${d.day} ${na(d.items_per_active_hour)}`).join(", ") })});
             const td = a.time_distribution;
             const spread = td ? throughputBars(td.bins.map(b => b.count), td.bins.map(binLabel), {width: 84, height: 22,
-              cls: "tp-mini", label: `Time per item for ${a.annotator}: median ${td.p50}s, 10% under ${td.p10}s, 90% under ${td.p90}s`})
-              + `<small class="tp-range">${td.p10}–${td.p90}s</small>` : "n/a";
+              cls: "tp-mini", label: fmt(L.admin_tp_spread_aria || "Time per item for {who}: median {p50}s, 10% under {p10}s, 90% under {p90}s",
+                { who: a.annotator, p50: td.p50, p10: td.p10, p90: td.p90 })})
+              + `<small class="tp-range">${td.p10}–${td.p90}s</small>` : NA;
             return `<tr><th scope="row">${escapeHtml(a.annotator)}</th>
-            <td>${a.items}</td><td>${na(a.items_per_active_hour)}</td>
-            <td>${pace || '<small class="tp-range">one day</small>'}</td>
-            <td>${a.median_active_seconds === null ? "n/a" : a.median_active_seconds + "s"}</td>
+            <td>${a.items}</td><td>${escapeHtml(na(a.items_per_active_hour))}</td>
+            <td>${pace || `<small class="tp-range">${escapeHtml(L.admin_tp_one_day || "one day")}</small>`}</td>
+            <td>${a.median_active_seconds === null ? NA : a.median_active_seconds + "s"}</td>
             <td class="tp-cell">${spread}</td>
             <td>${dur(a.active_seconds)}</td>${review
-              ? `<td>${a.reviewed_items}</td><td>${pct(a.first_pass_approval)}</td><td>${pct(a.rework_rate)}</td>` : ""}</tr>`;
+              ? `<td>${a.reviewed_items}</td><td>${escapeHtml(pct(a.first_pass_approval))}</td><td>${escapeHtml(pct(a.rework_rate))}</td>` : ""}</tr>`;
           }).join("");
           const pd = dated(p.by_day);
           const trend = pd.length >= 2 ? `<div class="tp-trend">
-              <figure class="tp-figure"><figcaption>Items saved per day</figcaption>
+              <figure class="tp-figure"><figcaption>${escapeHtml(L.admin_tp_items_per_day || "Items saved per day")}</figcaption>
                 ${throughputBars(pd.map(d => d.items), pd.map(d => d.day.slice(5)), {width: 420, height: 120, axis: true,
-                  label: `Items saved per day: ${pd.map(d => `${d.day} ${d.items}`).join(", ")}`})}</figure>
-              <figure class="tp-figure"><figcaption>Items per active hour</figcaption>
+                  label: fmt(L.admin_tp_items_per_day_aria || "Items saved per day: {values}", { values: pd.map(d => `${d.day} ${d.items}`).join(", ") })})}</figure>
+              <figure class="tp-figure"><figcaption>${escapeHtml(L.admin_tp_items_per_hour || "Items per active hour")}</figcaption>
                 ${throughputLine(pd.map(d => d.items_per_active_hour), {width: 420, height: 120, ticks: pd.map(d => d.day.slice(5)),
-                  label: `Items per active hour by day: ${pd.map(d => `${d.day} ${na(d.items_per_active_hour)}`).join(", ")}`})
-                  || '<p class="tp-range">Fewer than two days with timed items.</p>'}</figure></div>`
-            : '<p class="tp-range">The trend charts appear once work has been saved on two or more days.</p>';
+                  label: fmt(L.admin_tp_items_per_hour_aria || "Items per active hour by day: {values}", { values: pd.map(d => `${d.day} ${na(d.items_per_active_hour)}`).join(", ") })})
+                  || `<p class="tp-range">${escapeHtml(L.admin_tp_too_few_days || "Fewer than two days with timed items.")}</p>`}</figure></div>`
+            : `<p class="tp-range">${escapeHtml(L.admin_tp_trend_pending || "The trend charts appear once work has been saved on two or more days.")}</p>`;
           const days = p.by_day.map(d => `<tr><th scope="row">${escapeHtml(d.day)}</th><td>${d.items}</td>
-            <td>${na(d.items_per_active_hour)}</td><td>${d.day === "no events" ? "n/a" : dur(d.active_seconds)}</td></tr>`).join("");
+            <td>${escapeHtml(na(d.items_per_active_hour))}</td><td>${d.day === "no events" ? NA : dur(d.active_seconds)}</td></tr>`).join("");
           body.innerHTML = data.annotators.length ? `
             <div class="dashboard-card" style="margin-bottom: 1rem;">${summary}${note}</div>
-            <div class="dashboard-card" style="margin-bottom: 1rem;"><h4 style="margin-top: 0;">Time per item</h4>
-              ${throughputDistribution(p.time_distribution, "all annotators") || '<p class="tp-range">No timed items yet.</p>'}</div>
-            <div class="dashboard-card" style="margin-bottom: 1rem;"><h4 style="margin-top: 0;">By annotator</h4>
+            <div class="dashboard-card" style="margin-bottom: 1rem;"><h4 style="margin-top: 0;">${escapeHtml(L.admin_tp_time_per_item || "Time per item")}</h4>
+              ${throughputDistribution(p.time_distribution, L.admin_tp_all_annotators || "all annotators") || `<p class="tp-range">${escapeHtml(L.admin_tp_no_timed_items || "No timed items yet.")}</p>`}</div>
+            <div class="dashboard-card" style="margin-bottom: 1rem;"><h4 style="margin-top: 0;">${escapeHtml(L.admin_tp_by_annotator || "By annotator")}</h4>
               <div class="admin-table-container"><table class="admin-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div></div>
-            <div class="dashboard-card"><h4 style="margin-top: 0;">By day (UTC)</h4>${trend}
-              <div class="admin-table-container"><table class="admin-table"><thead><tr><th scope="col">Day</th><th scope="col">Items</th>
-                <th scope="col">Items / active hour</th><th scope="col">Active time</th></tr></thead><tbody>${days}</tbody></table></div></div>`
-            : "<p>No annotator has saved an item yet.</p>";
+            <div class="dashboard-card"><h4 style="margin-top: 0;">${escapeHtml(L.admin_tp_by_day || "By day (UTC)")}</h4>${trend}
+              <div class="admin-table-container"><table class="admin-table"><thead><tr>${th("admin_tp_th_day", "Day")}${th("admin_th_items", "Items")}
+                ${th("admin_tp_th_items_per_hour", "Items / active hour")}${th("admin_tp_active_time", "Active time")}</tr></thead><tbody>${days}</tbody></table></div></div>`
+            : `<p>${escapeHtml(L.admin_tp_no_items || "No annotator has saved an item yet.")}</p>`;
         } catch (error) {
-          body.innerHTML = `<p>Could not load throughput: ${escapeHtml(String(error))}</p>`;
+          body.innerHTML = `<p>${fmt(escapeHtml(L.admin_tp_failed || "Could not load throughput: {error}"), { error: escapeHtml(String(error)) })}</p>`;
         }
       }
 
@@ -2519,8 +2572,9 @@
       async function loadAiInfluence() {
         const body = document.getElementById("aiInfluenceBody");
         if (!body) return;
-        const pct = v => (v === null || v === undefined) ? "n/a" : (100 * v).toFixed(1) + "%";
-        const num = v => (v === null || v === undefined) ? "n/a" : v.toFixed(3);
+        const NA = escapeHtml(L.admin_value_na || "n/a");
+        const pct = v => (v === null || v === undefined) ? NA : (100 * v).toFixed(1) + "%";
+        const num = v => (v === null || v === undefined) ? NA : v.toFixed(3);
         try {
           const data = await makeApiRequest("/admin/api/ai_influence");
           if (data.note) {
@@ -2529,41 +2583,47 @@
           }
           const schemas = Object.entries(data.schemas || {});
           if (!schemas.length) {
-            body.innerHTML = "<p>No radio, multiselect, likert or select scheme to compare.</p>";
+            body.innerHTML = `<p>${escapeHtml(L.admin_ai_no_schemes || "No radio, multiselect, likert or select scheme to compare.")}</p>`;
             return;
           }
           body.innerHTML = schemas.map(([name, s]) => {
             const row = (label, g) => `<tr><th scope="row">${label}</th>
               <td>${g.n_pairs}</td><td>${pct(g.model_agreement)} <small>(${g.n_with_model_answer})</small></td>
               <td>${pct(g.gold_accuracy)} <small>(${g.n_with_gold})</small></td>
-              <td>${g.alpha_note ? `<span title="${escapeHtml(g.alpha_note)}">n/a</span> <small>${escapeHtml(g.alpha_note)}</small>` : num(g.alpha)}</td></tr>`;
+              <td>${g.alpha_note ? `<span title="${escapeHtml(g.alpha_note)}">${NA}</span> <small>${escapeHtml(g.alpha_note)}</small>` : num(g.alpha)}</td></tr>`;
             let summary = "";
             if (s.model_agreement_difference !== undefined) {
-              const ci = s.difference_ci95
-                ? ` (95% interval ${(100 * s.difference_ci95[0]).toFixed(1)} to ${(100 * s.difference_ci95[1]).toFixed(1)} points)`
-                : "";
-              summary = `<p>Assisted answers matched the model ${(100 * s.model_agreement_difference).toFixed(1)}
-                points ${s.model_agreement_difference >= 0 ? "more" : "less"} often than held-out ones${ci}.</p>`;
+              const more = s.model_agreement_difference >= 0;
+              const sentence = s.difference_ci95
+                ? (more ? (L.admin_ai_matched_more_ci || "Assisted answers matched the model {d} points more often than held-out ones (95% interval {lo} to {hi} points).")
+                        : (L.admin_ai_matched_less_ci || "Assisted answers matched the model {d} points less often than held-out ones (95% interval {lo} to {hi} points)."))
+                : (more ? (L.admin_ai_matched_more || "Assisted answers matched the model {d} points more often than held-out ones.")
+                        : (L.admin_ai_matched_less || "Assisted answers matched the model {d} points less often than held-out ones."));
+              summary = `<p>${escapeHtml(fmt(sentence, {
+                d: (100 * s.model_agreement_difference).toFixed(1),
+                lo: s.difference_ci95 ? (100 * s.difference_ci95[0]).toFixed(1) : "",
+                hi: s.difference_ci95 ? (100 * s.difference_ci95[1]).toFixed(1) : "" }))}</p>`;
             } else if (s.note) {
               summary = `<p style="color: var(--muted-foreground);">${escapeHtml(s.note)}</p>`;
             }
             return `<div class="dashboard-card" style="margin-bottom: 1rem;">
               <h4 style="margin-top: 0;">${escapeHtml(name)}</h4>
               <div class="admin-table-container"><table class="admin-table">
-                <thead><tr><th scope="col">Group</th><th scope="col">Answers</th><th scope="col">Match the model</th>
-                  <th scope="col">Match gold</th><th scope="col">Alpha within group</th></tr></thead>
-                <tbody>${row("Assisted", s.assisted)}${row("Held out", s.held_out)}</tbody>
+                <thead><tr><th scope="col">${escapeHtml(L.admin_ai_th_group || "Group")}</th><th scope="col">${escapeHtml(L.admin_ai_th_answers || "Answers")}</th><th scope="col">${escapeHtml(L.admin_ai_th_match_model || "Match the model")}</th>
+                  <th scope="col">${escapeHtml(L.admin_ai_th_match_gold || "Match gold")}</th><th scope="col">${escapeHtml(L.admin_ai_th_alpha || "Alpha within group")}</th></tr></thead>
+                <tbody>${row(escapeHtml(L.admin_ai_assisted || "Assisted"), s.assisted)}${row(escapeHtml(L.admin_ai_held_out || "Held out"), s.held_out)}</tbody>
               </table></div>${summary}</div>`;
           }).join("");
         } catch (error) {
-          body.innerHTML = `<p>Could not load the comparison: ${escapeHtml(String(error))}</p>`;
+          body.innerHTML = `<p>${fmt(escapeHtml(L.admin_ai_failed || "Could not load the comparison: {error}"), { error: escapeHtml(String(error)) })}</p>`;
         }
       }
 
       async function loadAssistArms() {
         const body = document.getElementById("assistArmsBody");
         if (!body) return;
-        const pct = (v, n) => (v === null || v === undefined) ? "n/a"
+        const NA = escapeHtml(L.admin_value_na || "n/a");
+        const pct = (v, n) => (v === null || v === undefined) ? NA
           : (100 * v).toFixed(1) + "%" + (n !== undefined ? ` <small>(${n})</small>` : "");
         try {
           const data = await makeApiRequest("/admin/api/assist_arms");
@@ -2574,7 +2634,7 @@
           const lead = data.note ? `<p style="color: var(--muted-foreground);">${escapeHtml(data.note)}</p>` : "";
           const schemas = Object.entries(data.schemas || {});
           if (!schemas.length) {
-            body.innerHTML = lead + "<p>No radio, select, likert, slider or triage scheme to compare.</p>";
+            body.innerHTML = lead + `<p>${escapeHtml(L.admin_arms_no_schemes || "No radio, select, likert, slider or triage scheme to compare.")}</p>`;
             return;
           }
           body.innerHTML = lead + schemas.map(([name, s]) => {
@@ -2584,45 +2644,48 @@
             }
             const rows = Object.entries(s.arms).map(([arm, a]) => {
               const diff = a.match_model_difference === undefined ? "" :
-                `${(100 * a.match_model_difference).toFixed(1)} pts` +
-                (a.difference_ci95 ? ` <small>(${(100 * a.difference_ci95[0]).toFixed(1)} to ${(100 * a.difference_ci95[1]).toFixed(1)})</small>` : "");
-              const look = a.second_look ? `${a.second_look.prompts} prompts, ${a.second_look.placebo} placebo,
-                ${a.second_look.changes} changed; flip precision ${pct(a.second_look.flip_precision, a.second_look.n_changes_with_reference)}` : "";
+                escapeHtml(fmt(L.admin_arms_pts || "{d} pts", { d: (100 * a.match_model_difference).toFixed(1) })) +
+                (a.difference_ci95 ? ` <small>(${escapeHtml(fmt(L.admin_range_to || "{lo} to {hi}", {
+                  lo: (100 * a.difference_ci95[0]).toFixed(1), hi: (100 * a.difference_ci95[1]).toFixed(1) }))})</small>` : "");
+              const look = a.second_look ? fmt(escapeHtml(L.admin_arms_second_look || "{prompts} prompts, {placebo} placebo, {changes} changed; flip precision {precision}"), {
+                prompts: a.second_look.prompts, placebo: a.second_look.placebo, changes: a.second_look.changes,
+                precision: pct(a.second_look.flip_precision, a.second_look.n_changes_with_reference) }) : "";
               return `<tr><th scope="row">${escapeHtml(arm)}</th><td>${a.answers}</td>
                 <td>${pct(a.match_model)}</td><td>${pct(a.match_model_when_right, a.n_model_right)}</td>
                 <td>${pct(a.match_model_when_wrong, a.n_model_wrong)}</td><td>${pct(a.match_reference)}</td>
-                <td>${a.median_seconds === null ? "n/a" : a.median_seconds + " s"}</td><td>${diff}</td><td>${look}</td></tr>`;
+                <td>${a.median_seconds === null ? NA : a.median_seconds + " s"}</td><td>${diff}</td><td>${look}</td></tr>`;
             }).join("");
             const note = s.note ? `<p style="color: var(--muted-foreground);">${escapeHtml(s.note)}</p>` : "";
             return `<div class="dashboard-card" style="margin-bottom: 1rem;">
               <h4 style="margin-top: 0;">${escapeHtml(name)}</h4>
               <div class="admin-table-container"><table class="admin-table">
-                <thead><tr><th scope="col">Arm</th><th scope="col">Answers</th><th scope="col">Match the model</th>
-                  <th scope="col">…when the model was right</th><th scope="col">…when it was wrong</th>
-                  <th scope="col">Match unassisted majority</th><th scope="col">Median time</th>
-                  <th scope="col">Model match vs none</th><th scope="col">Second look</th></tr></thead>
+                <thead><tr><th scope="col">${escapeHtml(L.admin_arms_th_arm || "Arm")}</th><th scope="col">${escapeHtml(L.admin_ai_th_answers || "Answers")}</th><th scope="col">${escapeHtml(L.admin_ai_th_match_model || "Match the model")}</th>
+                  <th scope="col">${escapeHtml(L.admin_arms_th_when_right || "…when the model was right")}</th><th scope="col">${escapeHtml(L.admin_arms_th_when_wrong || "…when it was wrong")}</th>
+                  <th scope="col">${escapeHtml(L.admin_arms_th_match_majority || "Match unassisted majority")}</th><th scope="col">${escapeHtml(L.admin_th_median_time || "Median time")}</th>
+                  <th scope="col">${escapeHtml(L.admin_arms_th_vs_none || "Model match vs none")}</th><th scope="col">${escapeHtml(L.admin_arms_th_second_look || "Second look")}</th></tr></thead>
                 <tbody>${rows}</tbody></table></div>
-              <p style="color: var(--muted-foreground);"><small>${s.n_items_with_reference} items have an unassisted
-                majority to judge the model by; ${s.n_items_with_model_answer} have a model answer.</small></p>${note}</div>`;
+              <p style="color: var(--muted-foreground);"><small>${escapeHtml(fmt(L.admin_arms_reference_note || "{n_ref} items have an unassisted majority to judge the model by; {n_model} have a model answer.",
+                { n_ref: s.n_items_with_reference, n_model: s.n_items_with_model_answer }))}</small></p>${note}</div>`;
           }).join("");
         } catch (error) {
-          body.innerHTML = `<p>Could not load the comparison: ${escapeHtml(String(error))}</p>`;
+          body.innerHTML = `<p>${fmt(escapeHtml(L.admin_ai_failed || "Could not load the comparison: {error}"), { error: escapeHtml(String(error)) })}</p>`;
         }
       }
 
       async function loadReferenceMonitor() {
         const body = document.getElementById("referenceMonitorBody");
         if (!body) return;
-        const pct = v => (v === null || v === undefined) ? "n/a" : (100 * v).toFixed(1) + "%";
+        const NA = escapeHtml(L.admin_value_na || "n/a");
+        const pct = v => (v === null || v === undefined) ? NA : (100 * v).toFixed(1) + "%";
         try {
           const data = await makeApiRequest("/admin/api/reference_monitor");
           if (!data.enabled) {
-            body.innerHTML = `<p>${escapeHtml(data.note || "Off.")}</p>`;
+            body.innerHTML = `<p>${escapeHtml(data.note || L.admin_ref_off || "Off.")}</p>`;
             return;
           }
           const schemas = Object.entries(data.schemas || {});
           if (!schemas.length) {
-            body.innerHTML = "<p>No scheme the reference model can answer.</p>";
+            body.innerHTML = `<p>${escapeHtml(L.admin_ref_no_schemes || "No scheme the reference model can answer.")}</p>`;
             return;
           }
           body.innerHTML = schemas.map(([name, s]) => {
@@ -2630,21 +2693,21 @@
             const rows = Object.entries(s.annotators || {}).sort((a, b) => b[1].rate - a[1].rate).map(([user, a]) => {
               const labels = Object.entries(a.by_label).map(([k, v]) => `${escapeHtml(k)} ${pct(v.rate)} <small>(${v.n})</small>`).join(", ");
               const flags = a.flags.length ? `<strong>${escapeHtml(a.flags.join(", "))}</strong>` : "";
-              const items = a.flags.length && a.items.length ? `<details><summary>${a.items.length} items</summary>${a.items.map(escapeHtml).join(", ")}</details>` : "";
+              const items = a.flags.length && a.items.length ? `<details><summary>${escapeHtml(fmt(L.admin_n_items || "{n} items", { n: a.items.length }))}</summary>${a.items.map(escapeHtml).join(", ")}</details>` : "";
               return `<tr><th scope="row">${escapeHtml(user)}</th><td>${a.n}</td><td>${pct(a.rate)}</td>
-                <td>${pct(a.interval[0])} to ${pct(a.interval[1])}</td><td>${labels}</td>
-                <td>${a.median_seconds === null ? "n/a" : a.median_seconds.toFixed(1) + " s"}</td><td>${flags}${items}</td></tr>`;
+                <td>${fmt(escapeHtml(L.admin_range_to || "{lo} to {hi}"), { lo: pct(a.interval[0]), hi: pct(a.interval[1]) })}</td><td>${labels}</td>
+                <td>${a.median_seconds === null ? NA : a.median_seconds.toFixed(1) + " s"}</td><td>${flags}${items}</td></tr>`;
             }).join("");
             return `<div class="dashboard-card" style="margin-bottom: 1rem;">
               <h4 style="margin-top: 0;">${escapeHtml(name)}</h4>
-              <p style="color: var(--muted-foreground);">Team median: ${pct(s.team_median_rate)}</p>
+              <p style="color: var(--muted-foreground);">${fmt(escapeHtml(L.admin_ref_team_median || "Team median: {pct}"), { pct: pct(s.team_median_rate) })}</p>
               <div class="admin-table-container"><table class="admin-table">
-                <thead><tr><th scope="col">Annotator</th><th scope="col">Answers counted</th><th scope="col">Confident disagreement</th>
-                  <th scope="col">Interval</th><th scope="col">By label</th><th scope="col">Median time</th><th scope="col">Flag</th></tr></thead>
-                <tbody>${rows || '<tr><td colspan="7">No counted answers yet.</td></tr>'}</tbody></table></div></div>`;
+                <thead><tr><th scope="col">${escapeHtml(L.admin_th_annotator || "Annotator")}</th><th scope="col">${escapeHtml(L.admin_ref_th_counted || "Answers counted")}</th><th scope="col">${escapeHtml(L.admin_ref_th_confident || "Confident disagreement")}</th>
+                  <th scope="col">${escapeHtml(L.admin_ref_th_interval || "Interval")}</th><th scope="col">${escapeHtml(L.admin_ref_th_by_label || "By label")}</th><th scope="col">${escapeHtml(L.admin_th_median_time || "Median time")}</th><th scope="col">${escapeHtml(L.admin_ref_th_flag || "Flag")}</th></tr></thead>
+                <tbody>${rows || `<tr><td colspan="7">${escapeHtml(L.admin_ref_no_answers || "No counted answers yet.")}</td></tr>`}</tbody></table></div></div>`;
           }).join("");
         } catch (error) {
-          body.innerHTML = `<p>Could not load the reference monitor: ${escapeHtml(String(error))}</p>`;
+          body.innerHTML = `<p>${fmt(escapeHtml(L.admin_ref_failed || "Could not load the reference monitor: {error}"), { error: escapeHtml(String(error)) })}</p>`;
         }
       }
 
@@ -2654,7 +2717,7 @@
           displayBehavioral(data);
         } catch (error) {
           console.error("Error loading behavioral data:", error);
-          showError(L.admin_err_behavioral || "Failed to load behavioral analytics data");
+          showError(L.admin_err_behavioral || "Failed to load behavioral data");
         }
       }
 
@@ -2672,11 +2735,11 @@
         section.style.display = "";
 
         if (wp.error) {
-          content.innerHTML = `<p style="color: var(--destructive-text);">Could not read typing sessions: ${escapeHtml(wp.error)}</p>`;
+          content.innerHTML = `<p style="color: var(--destructive-text);">${fmt(escapeHtml(L.admin_wp_failed || "Could not read typing sessions: {error}"), { error: escapeHtml(wp.error) })}</p>`;
           return;
         }
         if (!wp.users || wp.users.length === 0) {
-          content.innerHTML = `<p style="color: var(--muted-foreground);">${escapeHtml(wp.reason || "No typing sessions recorded yet.")}</p>`;
+          content.innerHTML = `<p style="color: var(--muted-foreground);">${escapeHtml(wp.reason || L.admin_wp_no_sessions || "No typing sessions recorded yet.")}</p>`;
           return;
         }
 
@@ -2688,15 +2751,15 @@
         // easy to over-read, and the panel should say so before the numbers do.
         let html = `
           <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-left: 3px solid var(--primary, #6d5ce7); background: var(--muted, #f4f4f6); border-radius: 4px;">
-            <strong>Read this first.</strong>
+            <strong>${escapeHtml(L.admin_read_this_first || "Read this first.")}</strong>
             <div style="margin-top: 0.25rem; color: var(--muted-foreground);">${escapeHtml(wp.caveat || "")}</div>
           </div>
           <div class="question-stats" style="margin-bottom: 1rem;">
-            <div class="question-stat"><span class="value">${s.total_sessions || 0}</span><span class="label">Typing Sessions</span></div>
-            <div class="question-stat"><span class="value">${s.total_users || 0}</span><span class="label">Annotators</span></div>
-            <div class="question-stat"><span class="value">${s.users_with_flags || 0}</span><span class="label">With Any Flag</span></div>
-            <div class="question-stat"><span class="value">${escapeHtml(wp.fidelity || "")}</span><span class="label">Fidelity</span></div>
-            <div class="question-stat"><span class="value">${wp.calibrated ? "Yes" : "No"}</span><span class="label">Calibrated</span></div>
+            <div class="question-stat"><span class="value">${s.total_sessions || 0}</span><span class="label">${escapeHtml(L.admin_wp_typing_sessions || "Typing Sessions")}</span></div>
+            <div class="question-stat"><span class="value">${s.total_users || 0}</span><span class="label">${escapeHtml(L.admin_stat_annotators || "Annotators")}</span></div>
+            <div class="question-stat"><span class="value">${s.users_with_flags || 0}</span><span class="label">${escapeHtml(L.admin_stat_with_flag || "With Any Flag")}</span></div>
+            <div class="question-stat"><span class="value">${escapeHtml(wp.fidelity || "")}</span><span class="label">${escapeHtml(L.admin_wp_fidelity || "Fidelity")}</span></div>
+            <div class="question-stat"><span class="value">${escapeHtml(wp.calibrated ? (L.admin_yes || "Yes") : (L.admin_no || "No"))}</span><span class="label">${escapeHtml(L.admin_wp_calibrated || "Calibrated")}</span></div>
           </div>`;
 
         if (flagTotals.length) {
@@ -2710,9 +2773,9 @@
           <div class="admin-table-container">
             <table class="admin-table">
               <thead><tr>
-                <th>User ID</th><th>Sessions</th><th>Chars</th>
-                <th>Median IKI</th><th>Rhythm CV</th><th>Pauses &ge;2s /100ch</th>
-                <th>Pasted</th><th>Silent Insert</th><th>Flags</th><th>Risk</th>
+                <th>${escapeHtml(L.admin_th_user_id || "User ID")}</th><th>${escapeHtml(L.admin_wp_th_sessions || "Sessions")}</th><th>${escapeHtml(L.admin_wp_th_chars || "Chars")}</th>
+                <th>${escapeHtml(L.admin_wp_th_median_iki || "Median IKI")}</th><th>${escapeHtml(L.admin_wp_th_rhythm_cv || "Rhythm CV")}</th><th>${escapeHtml(L.admin_wp_th_pauses || "Pauses ≥2s /100ch")}</th>
+                <th>${escapeHtml(L.admin_wp_th_pasted || "Pasted")}</th><th>${escapeHtml(L.admin_wp_th_silent_insert || "Silent Insert")}</th><th>${escapeHtml(L.admin_th_flags || "Flags")}</th><th>${escapeHtml(L.admin_th_risk || "Risk")}</th>
               </tr></thead>
               <tbody>`;
 
@@ -2724,7 +2787,7 @@
           const risk = u.writing_process_risk || 0;
           const colour = risk >= 0.3 ? "var(--destructive-text)" : (risk > 0 ? "var(--warning-text)" : "inherit");
           const mobile = u.any_virtual_keyboard
-            ? ` <span title="Some sessions used a mobile keyboard, where keystroke-count rules do not apply" style="font-size:0.8em; color: var(--muted-foreground);">(mobile)</span>`
+            ? ` <span title="${escapeHtml(L.admin_wp_mobile_title || "Some sessions used a mobile keyboard, where keystroke-count rules do not apply")}" style="font-size:0.8em; color: var(--muted-foreground);">${escapeHtml(L.admin_wp_mobile || "(mobile)")}</span>`
             : "";
           html += `<tr>
             <td>${escapeHtml(u.user_id)}${mobile}</td>
@@ -2744,7 +2807,7 @@
           for (const fs of (u.flagged_sessions || [])) {
             html += `<tr style="background: var(--muted, #fafafa);">
               <td colspan="10" style="font-size: 0.85em; padding-left: 2rem; color: var(--muted-foreground);">
-                <strong>instance ${escapeHtml(fs.instance_id)}</strong> &middot;
+                <strong>${escapeHtml(fmt(L.admin_instance_n || "instance {id}", { id: fs.instance_id }))}</strong> &middot;
                 ${escapeHtml(fs.schema)}.${escapeHtml(fs.label)} &middot;
                 <em>${escapeHtml(fs.level)}</em><br>
                 ${(fs.explanations || []).map(e => escapeHtml(e)).join("<br>")}
@@ -2775,7 +2838,7 @@
           return;
         }
         if (!au.users || au.users.length === 0) {
-          content.innerHTML = `<p style="color: var(--muted-foreground);">No authenticity data recorded yet.</p>`;
+          content.innerHTML = `<p style="color: var(--muted-foreground);">${escapeHtml(L.admin_au_no_data || "No authenticity data recorded yet.")}</p>`;
           return;
         }
 
@@ -2785,13 +2848,13 @@
 
         let html = `
           <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-left: 3px solid var(--primary, #6d5ce7); background: var(--muted, #f4f4f6); border-radius: 4px;">
-            <strong>Read this first.</strong>
+            <strong>${escapeHtml(L.admin_read_this_first || "Read this first.")}</strong>
             <div style="margin-top: 0.25rem; color: var(--muted-foreground);">${escapeHtml(au.caveat || "")}</div>
           </div>
           <div class="question-stats" style="margin-bottom: 1rem;">
-            <div class="question-stat"><span class="value">${s.total_items || 0}</span><span class="label">Items</span></div>
-            <div class="question-stat"><span class="value">${s.total_users || 0}</span><span class="label">Annotators</span></div>
-            <div class="question-stat"><span class="value">${s.users_with_flags || 0}</span><span class="label">With Any Flag</span></div>
+            <div class="question-stat"><span class="value">${s.total_items || 0}</span><span class="label">${escapeHtml(L.admin_stat_items || "Items")}</span></div>
+            <div class="question-stat"><span class="value">${s.total_users || 0}</span><span class="label">${escapeHtml(L.admin_stat_annotators || "Annotators")}</span></div>
+            <div class="question-stat"><span class="value">${s.users_with_flags || 0}</span><span class="label">${escapeHtml(L.admin_stat_with_flag || "With Any Flag")}</span></div>
           </div>`;
 
         if (flagTotals.length) {
@@ -2805,9 +2868,9 @@
           <div class="admin-table-container">
             <table class="admin-table">
               <thead><tr>
-                <th>User ID</th><th>Items</th><th>No Paradata</th>
-                <th>Left Page</th><th>Time Away</th><th>Item Copies</th>
-                <th>Ext. Pastes</th><th>Automation</th><th>Flags</th><th>Risk</th>
+                <th>${escapeHtml(L.admin_th_user_id || "User ID")}</th><th>${escapeHtml(L.admin_th_items || "Items")}</th><th>${escapeHtml(L.admin_au_th_no_paradata || "No Paradata")}</th>
+                <th>${escapeHtml(L.admin_au_th_left_page || "Left Page")}</th><th>${escapeHtml(L.admin_au_th_time_away || "Time Away")}</th><th>${escapeHtml(L.admin_au_th_item_copies || "Item Copies")}</th>
+                <th>${escapeHtml(L.admin_au_th_ext_pastes || "Ext. Pastes")}</th><th>${escapeHtml(L.admin_au_th_automation || "Automation")}</th><th>${escapeHtml(L.admin_th_flags || "Flags")}</th><th>${escapeHtml(L.admin_th_risk || "Risk")}</th>
               </tr></thead>
               <tbody>`;
 
@@ -2817,7 +2880,7 @@
           const risk = u.authenticity_risk || 0;
           const colour = risk >= 0.3 ? "var(--destructive-text)" : (risk > 0 ? "var(--warning-text)" : "inherit");
           const automation = u.webdriver ? "webdriver"
-            : (u.untrusted_events ? `${u.untrusted_events} synthetic` : "—");
+            : (u.untrusted_events ? fmt(L.admin_au_n_synthetic || "{n} synthetic", { n: u.untrusted_events }) : "—");
           html += `<tr>
             <td>${escapeHtml(u.user_id)}</td>
             <td>${u.items}</td>
@@ -2832,7 +2895,8 @@
           </tr>`;
 
           for (const fi of (u.flagged_items || [])) {
-            const where = fi.phase_page ? "survey / training page" : `instance ${fi.instance_id}`;
+            const where = fi.phase_page ? (L.admin_au_phase_page || "survey / training page")
+              : fmt(L.admin_instance_n || "instance {id}", { id: fi.instance_id });
             html += `<tr style="background: var(--muted, #fafafa);">
               <td colspan="10" style="font-size: 0.85em; padding-left: 2rem; color: var(--muted-foreground);">
                 <strong>${escapeHtml(where)}</strong> &middot;
@@ -2864,18 +2928,19 @@
         const logged = stats.instances_with_interaction_log;
         const interactionsRecorded = logged === undefined || logged > 0;
         grid.innerHTML = [
-          summaryItem("Users with data", stats.total_users, "with behavioral tracking"),
-          summaryItem("Instances", stats.total_instances, "tracked annotation sessions"),
-          summaryItem("Avg time", `${stats.avg_time_per_instance_sec.toFixed(1)}s`, "per instance"),
+          summaryItem(L.admin_beh_users || "Users with data", stats.total_users, L.admin_beh_users_sub || "with behavioral tracking"),
+          summaryItem(L.admin_stat_instances || "Instances", stats.total_instances, L.admin_beh_instances_sub || "tracked annotation sessions"),
+          summaryItem(L.admin_beh_avg_time || "Avg time", `${stats.avg_time_per_instance_sec.toFixed(1)}s`, L.admin_beh_avg_time_sub || "per instance"),
           interactionsRecorded
-            ? summaryItem("Interactions", stats.total_interactions,
+            ? summaryItem(L.admin_stat_interactions || "Interactions", stats.total_interactions,
                 logged !== undefined && logged < stats.total_instances
-                  ? `clicks, focus, navigation · over ${logged} of ${stats.total_instances} instances`
-                  : "clicks, focus, navigation")
-            : summaryItem("Interactions", "Not recorded",
-                "these annotations were imported or seeded without an interaction log"),
-          summaryItem("Annotation changes", stats.total_changes, "label modifications"),
-          summaryItem("AI requests", stats.total_ai_requests, "AI assistance requests"),
+                  ? fmt(L.admin_beh_interactions_partial || "clicks, focus, navigation · over {logged} of {total} instances",
+                      { logged: logged, total: stats.total_instances })
+                  : (L.admin_beh_interactions_sub || "clicks, focus, navigation"))
+            : summaryItem(L.admin_stat_interactions || "Interactions", L.admin_beh_not_recorded || "Not recorded",
+                L.admin_beh_not_recorded_sub || "these annotations were imported or seeded without an interaction log"),
+          summaryItem(L.admin_beh_changes || "Annotation changes", stats.total_changes, L.admin_beh_changes_sub || "label modifications"),
+          summaryItem(L.admin_beh_ai_requests || "AI requests", stats.total_ai_requests, L.admin_beh_ai_requests_sub || "AI assistance requests"),
         ].join("");
 
         // Display AI usage section
@@ -2885,28 +2950,28 @@
             <div class="question-stats">
               <div class="question-stat">
                 <span class="value">${ai.total_requests}</span>
-                <span class="label">Total Requests</span>
+                <span class="label">${escapeHtml(L.admin_beh_total_requests || "Total Requests")}</span>
               </div>
               <div class="question-stat">
                 <span class="value">${ai.total_accepts}</span>
-                <span class="label">Accepted</span>
+                <span class="label">${escapeHtml(L.admin_beh_accepted || "Accepted")}</span>
               </div>
               <div class="question-stat">
                 <span class="value">${ai.total_rejects}</span>
-                <span class="label">Rejected</span>
+                <span class="label">${escapeHtml(L.admin_beh_rejected || "Rejected")}</span>
               </div>
               <div class="question-stat">
-                <span class="value">${ai.accept_rate == null ? 'n/a' : (ai.accept_rate * 100).toFixed(1) + '%'}</span>
-                <span class="label">Accept Rate</span>
+                <span class="value">${ai.accept_rate == null ? escapeHtml(L.admin_value_na || 'n/a') : (ai.accept_rate * 100).toFixed(1) + '%'}</span>
+                <span class="label">${escapeHtml(L.admin_beh_accept_rate || "Accept Rate")}</span>
               </div>
               <div class="question-stat">
                 <span class="value">${(ai.avg_decision_time_ms / 1000).toFixed(1)}s</span>
-                <span class="label">Avg Decision Time</span>
+                <span class="label">${escapeHtml(L.admin_beh_avg_decision_time || "Avg Decision Time")}</span>
               </div>
             </div>
           `;
         } else {
-          aiContent.innerHTML = `<p style="color: var(--muted-foreground);">No AI assistance usage recorded yet.</p>`;
+          aiContent.innerHTML = `<p style="color: var(--muted-foreground);">${escapeHtml(L.admin_beh_no_ai || "No AI assistance usage recorded yet.")}</p>`;
         }
 
         // Display quality indicators
@@ -2916,23 +2981,23 @@
           <div class="question-stats">
             <div class="question-stat">
               <span class="value" style="color: ${suspicionColor}">${quality.high_suspicion_users}</span>
-              <span class="label">High Suspicion Users</span>
+              <span class="label">${escapeHtml(L.admin_beh_high_suspicion || "High Suspicion Users")}</span>
             </div>
             <div class="question-stat">
               <span class="value">${(quality.fast_annotation_rate * 100).toFixed(1)}%</span>
-              <span class="label">Annotators with fast items (&lt;5s)</span>
+              <span class="label">${escapeHtml(L.admin_beh_fast_items || "Annotators with fast items (<5s)")}</span>
             </div>
             <div class="question-stat">
               <span class="value">${(quality.low_interaction_rate * 100).toFixed(1)}%</span>
-              <span class="label">Low Interaction Rate</span>
+              <span class="label">${escapeHtml(L.admin_beh_low_interaction || "Low Interaction Rate")}</span>
             </div>
             <div class="question-stat">
               <span class="value">${(quality.no_change_rate * 100).toFixed(1)}%</span>
-              <span class="label">No Change Rate</span>
+              <span class="label">${escapeHtml(L.admin_beh_no_change || "No Change Rate")}</span>
             </div>
           </div>
           <div style="margin-top: 1rem;">
-            <h4>Interaction Types</h4>
+            <h4>${escapeHtml(L.admin_beh_interaction_types || "Interaction Types")}</h4>
             <div class="common-words">
               ${Object.entries(data.interaction_types).map(([type, count]) =>
                 `<span class="word-tag">${escapeHtml(type)}<span class="count">(${escapeHtml(count)})</span></span>`
@@ -2940,7 +3005,7 @@
             </div>
           </div>
           <div style="margin-top: 1rem;">
-            <h4>Change Sources</h4>
+            <h4>${escapeHtml(L.admin_beh_change_sources || "Change Sources")}</h4>
             <div class="common-words">
               ${Object.entries(data.change_sources).map(([source, count]) =>
                 `<span class="word-tag">${escapeHtml(source)}<span class="count">(${escapeHtml(count)})</span></span>`
@@ -2957,13 +3022,13 @@
             <tr>
               <td>${escapeHtml(user.user_id)}</td>
               <td>${user.total_instances}</td>
-              <td>${user.avg_time_sec == null ? 'n/a' : user.avg_time_sec.toFixed(1)}</td>
+              <td>${user.avg_time_sec == null ? escapeHtml(L.admin_value_na || 'n/a') : user.avg_time_sec.toFixed(1)}</td>
               <td>${user.instances_with_interaction_log === 0
-                    ? '<span class="admin-muted" title="No interaction log for this annotator: imported or seeded annotations">not recorded</span>'
+                    ? `<span class="admin-muted" title="${escapeHtml(L.admin_beh_no_log_title || "No interaction log for this annotator: imported or seeded annotations")}">${escapeHtml(L.admin_beh_not_recorded_cell || "not recorded")}</span>`
                     : user.total_interactions}</td>
               <td>${user.total_changes}</td>
               <td>${user.ai_requests}</td>
-              <td>${user.ai_accept_rate == null ? 'N/A' : (user.ai_accept_rate * 100).toFixed(0) + '%'}</td>
+              <td>${user.ai_accept_rate == null ? escapeHtml(L.admin_value_na_upper || 'N/A') : (user.ai_accept_rate * 100).toFixed(0) + '%'}</td>
               <td style="${suspicionClass}">${(user.suspicion_score * 100).toFixed(0)}%</td>
             </tr>
           `;
@@ -2981,7 +3046,7 @@
           displayConfig(data);
         } catch (error) {
           console.error("Error loading config:", error);
-          showError(L.admin_err_config || "Failed to load configuration");
+          showError(L.admin_err_config_load || "Failed to load configuration");
         }
       }
 
@@ -3079,11 +3144,12 @@
           if (shownConfig.max_annotations_per_user_editable === false) {
             delete formData.max_annotations_per_user;
           }
-          for (const [key, label] of [["max_annotations_per_user", "Max annotations per user"],
-                                      ["max_annotations_per_item", "Max annotations per item"]]) {
+          for (const [key, label] of [["max_annotations_per_user", L.admin_sysinfo_max_per_user || "Max annotations per user"],
+                                      ["max_annotations_per_item", L.admin_sysinfo_max_per_item || "Max annotations per item"]]) {
             if (!(key in formData)) continue;
             if (!Number.isFinite(formData[key]) || (formData[key] !== -1 && formData[key] < 1)) {
-              showError(`${label}: enter a number of 1 or more, or tick "No limit".`);
+              showError(fmt(L.admin_cfg_limit_invalid || '{label}: enter a number of 1 or more, or tick "{no_limit}".',
+                { label: label, no_limit: L.admin_no_limit || "No limit" }));
               return;
             }
           }
@@ -3119,7 +3185,7 @@
           displayBwsScoring(data);
         } catch (error) {
           console.error("Error loading BWS scoring data:", error);
-          showError("Failed to load BWS scoring data");
+          showError(L.admin_err_bws_load || "Failed to load BWS scoring data");
         }
       }
 
@@ -3132,12 +3198,12 @@
           if (result.status === "success") {
             displayBwsScoring(result);
           } else {
-            showError(result.error || "BWS score generation failed");
+            showError(result.error || L.admin_err_bws_generation || "BWS score generation failed");
           }
           if (btn) { btn.textContent = L.admin_btn_generate_scores || 'Generate Scores'; btn.disabled = false; }
         } catch (error) {
           console.error("Error generating BWS scores:", error);
-          showError("Failed to generate BWS scores");
+          showError(L.admin_err_bws_generate || "Failed to generate BWS scores");
           const btn = document.querySelector('#bws-scoring .shadcn-button-primary');
           if (btn) { btn.textContent = L.admin_btn_generate_scores || 'Generate Scores'; btn.disabled = false; }
         }
@@ -3148,7 +3214,7 @@
         const tbody = document.getElementById("bwsScoresBody");
 
         if (!data || data.error) {
-          grid.innerHTML = '<p style="color: var(--muted-foreground);">BWS scoring not available.</p>';
+          grid.innerHTML = `<p style="color: var(--muted-foreground);">${escapeHtml(L.admin_bws_unavailable || "BWS scoring not available.")}</p>`;
           return;
         }
 
@@ -3156,22 +3222,22 @@
         grid.innerHTML = `
           <div class="dashboard-card">
             <div class="stat-number">${data.total_items || 0}</div>
-            <div class="description">Pool Items</div>
+            <div class="description">${escapeHtml(L.admin_bws_pool_items || "Pool Items")}</div>
           </div>
           <div class="dashboard-card">
             <div class="stat-number">${data.total_annotations || 0}</div>
-            <div class="description">BWS Annotations</div>
+            <div class="description">${escapeHtml(L.admin_bws_annotations || "BWS Annotations")}</div>
           </div>
           <div class="dashboard-card">
             <div class="stat-number">${data.method || 'counting'}</div>
-            <div class="description">Scoring Method</div>
+            <div class="description">${escapeHtml(L.admin_bws_scoring_method || "Scoring Method")}</div>
           </div>
         `;
 
         // Scores table
         const scores = data.scores || [];
         if (scores.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" style="color: var(--muted-foreground);">Click "Generate Scores" to compute BWS scores</td></tr>';
+          tbody.innerHTML = `<tr><td colspan="7" style="color: var(--muted-foreground);">${escapeHtml(L.admin_bws_click_generate || 'Click "Generate Scores" to compute BWS scores')}</td></tr>`;
           return;
         }
 
@@ -3202,19 +3268,19 @@
       async function triggerMace() {
         try {
           const btn = document.querySelector('#mace .shadcn-button-primary');
-          if (btn) { btn.textContent = 'Running...'; btn.disabled = true; }
+          if (btn) { btn.textContent = L.admin_mace_running || 'Running...'; btn.disabled = true; }
           const result = await makeApiRequest("/admin/api/mace/trigger", { method: "POST" });
           if (result.status === "success") {
             loadMace();
           } else {
-            showError(result.error || "MACE trigger failed");
+            showError(result.error || L.admin_err_mace_trigger_failed || "MACE trigger failed");
           }
-          if (btn) { btn.textContent = 'Run MACE'; btn.disabled = false; }
+          if (btn) { btn.textContent = L.admin_mace_btn_run || 'Run MACE'; btn.disabled = false; }
         } catch (error) {
           console.error("Error triggering MACE:", error);
           showError(L.admin_err_mace_trigger || "Failed to trigger MACE");
           const btn = document.querySelector('#mace .shadcn-button-primary');
-          if (btn) { btn.textContent = 'Run MACE'; btn.disabled = false; }
+          if (btn) { btn.textContent = L.admin_mace_btn_run || 'Run MACE'; btn.disabled = false; }
         }
       }
 
@@ -3224,7 +3290,7 @@
         const predsContainer = document.getElementById("macePredictionsContainer");
 
         if (!data.enabled) {
-          grid.innerHTML = '<p style="color: var(--muted-foreground);">MACE is not enabled in the configuration.</p>';
+          grid.innerHTML = `<p style="color: var(--muted-foreground);">${escapeHtml(L.admin_mace_not_enabled || "MACE is not enabled in the configuration.")}</p>`;
           return;
         }
 
@@ -3235,26 +3301,26 @@
 
         grid.innerHTML = `
           <div class="dashboard-card">
-            <h3>Status</h3>
+            <h3>${escapeHtml(L.admin_th_status || "Status")}</h3>
             <div class="value" style="color: ${hasResults ? 'var(--success-color)' : 'var(--muted-foreground)'}">
-              ${hasResults ? 'Results Available' : 'Not Run Yet'}
+              ${escapeHtml(hasResults ? (L.admin_mace_results_available || 'Results Available') : (L.admin_mace_not_run || 'Not Run Yet'))}
             </div>
-            <div class="description">MACE estimation status</div>
+            <div class="description">${escapeHtml(L.admin_mace_status_desc || "MACE estimation status")}</div>
           </div>
           <div class="dashboard-card">
-            <h3>Schemas</h3>
+            <h3>${escapeHtml(L.admin_mace_schemas || "Schemas")}</h3>
             <div class="value">${numSchemas}</div>
-            <div class="description">Schemas processed</div>
+            <div class="description">${escapeHtml(L.admin_mace_schemas_desc || "Schemas processed")}</div>
           </div>
           <div class="dashboard-card">
-            <h3>Annotators</h3>
+            <h3>${escapeHtml(L.admin_stat_annotators || "Annotators")}</h3>
             <div class="value">${numAnnotators}</div>
-            <div class="description">With competence scores</div>
+            <div class="description">${escapeHtml(L.admin_mace_annotators_desc || "With competence scores")}</div>
           </div>
           <div class="dashboard-card">
-            <h3>Configuration</h3>
+            <h3>${escapeHtml(L.admin_tab_configuration || "Configuration")}</h3>
             <div class="value">${data.config ? data.config.trigger_every_n : '?'}</div>
-            <div class="description">Trigger every N annotations</div>
+            <div class="description">${escapeHtml(L.admin_mace_trigger_desc || "Trigger every N annotations")}</div>
           </div>
         `;
 
@@ -3267,9 +3333,9 @@
             const score = info.average;
             const pct = (score * 100).toFixed(1);
             let color = 'var(--success-color)';
-            let label = 'High';
-            if (score < 0.5) { color = 'var(--error-color)'; label = 'Low'; }
-            else if (score < 0.7) { color = 'var(--warning-text)'; label = 'Moderate'; }
+            let label = L.admin_mace_level_high || 'High';
+            if (score < 0.5) { color = 'var(--error-color)'; label = L.admin_mace_level_low || 'Low'; }
+            else if (score < 0.7) { color = 'var(--warning-text)'; label = L.admin_mace_level_moderate || 'Moderate'; }
 
             return `
               <tr>
@@ -3282,19 +3348,19 @@
                     <span style="font-weight: 600; min-width: 50px;">${pct}%</span>
                   </div>
                 </td>
-                <td><span style="color: ${color}; font-weight: 500;">${label}</span></td>
+                <td><span style="color: ${color}; font-weight: 500;">${escapeHtml(label)}</span></td>
               </tr>
             `;
           }).join('');
         } else {
-          tbody.innerHTML = '<tr><td colspan="3" style="color: var(--muted-foreground);">Click "Run MACE" to compute scores</td></tr>';
+          tbody.innerHTML = `<tr><td colspan="3" style="color: var(--muted-foreground);">${escapeHtml(L.admin_mace_click_run || 'Click "Run MACE" to compute scores')}</td></tr>`;
         }
 
         // Predictions - load for each schema
         if (hasResults && data.schemas && data.schemas.length > 0) {
           loadMacePredictions(data.schemas);
         } else {
-          predsContainer.innerHTML = '<p style="color: var(--muted-foreground);">Run MACE to see predictions.</p>';
+          predsContainer.innerHTML = `<p style="color: var(--muted-foreground);">${escapeHtml(L.admin_mace_run_predictions || "Run MACE to see predictions.")}</p>`;
         }
       }
 
@@ -3317,9 +3383,9 @@
                 <table class="admin-table">
                   <thead>
                     <tr>
-                      <th>{{ ui_lang.admin_th_instance|default('Instance') }}</th>
-                      <th>{{ ui_lang.admin_th_predicted_label|default('Predicted Label') }}</th>
-                      <th>{{ ui_lang.admin_th_uncertainty|default('Uncertainty') }}</th>
+                      <th>${escapeHtml(L.admin_th_instance || "Instance")}</th>
+                      <th>${escapeHtml(L.admin_th_predicted_label || "Predicted Label")}</th>
+                      <th>${escapeHtml(L.admin_th_uncertainty || "Uncertainty")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3354,7 +3420,7 @@
           }
         }
 
-        container.innerHTML = html || '<p style="color: var(--muted-foreground);">No predictions available.</p>';
+        container.innerHTML = html || `<p style="color: var(--muted-foreground);">${escapeHtml(L.admin_mace_no_predictions || "No predictions available.")}</p>`;
       }
 
       // Utility functions
@@ -3375,14 +3441,14 @@
           btn.textContent = action.label;
           btn.addEventListener("click", () => {
             toast.hidden = true;
-            action.run().catch((e) => showError(`${action.label} failed: ${e.message}`));
+            action.run().catch((e) => showError(fmt(L.admin_action_failed || "{action} failed: {error}", { action: action.label, error: e.message })));
           });
           toast.appendChild(btn);
         }
         const close = document.createElement("button");
         close.type = "button";
         close.className = "admin-toast-close";
-        close.setAttribute("aria-label", "Dismiss");
+        close.setAttribute("aria-label", L.admin_dismiss || "Dismiss");
         close.textContent = "×";
         close.addEventListener("click", () => { toast.hidden = true; });
         toast.appendChild(close);
@@ -3459,7 +3525,7 @@
           console.error('Failed to initialize embedding visualization:', error);
           document.getElementById('embedding-viz-error').innerHTML = `
             <div class="error-message">
-              <strong>Error:</strong> ${error.message || 'Failed to load visualization'}
+              <strong>${escapeHtml(L.admin_emb_error_label || "Error:")}</strong> ${escapeHtml(error.message || L.admin_emb_failed || 'Failed to load visualization')}
             </div>
           `;
           document.getElementById('embedding-viz-error').style.display = 'block';

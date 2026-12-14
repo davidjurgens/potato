@@ -146,6 +146,26 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- Six admin pages showed English whatever `ui_language` was set to: the
+  admin dashboard (tab bodies, toasts and dialogs), dataset publishing, the
+  labeling engine, the agreement page, live-session admin and the review
+  board. 777 new keys (`admin_*`, `publish_*`, `labeng_*`, `iaa_*`,
+  `collab_admin_*`, `reviewboard_*`) are translated in all 11 bundled
+  catalogs. A sentence with a value in it is one key with a `{placeholder}`,
+  and counts have `_one`/`_other` forms. Messages the server writes (metric
+  notes, API errors, labeling-engine statements, publish warnings) are still
+  in English.
+- On the agreement page, the schema-kind tag and the agreement-over-time notes
+  are translated. The "nothing to chart" messages carry a `reason_code` that
+  the page looks up.
+- The agreement page's legend labels for the κ family and raw agreement lacked
+  σ and F1 in the English defaults and the language catalogs, so they did not
+  match the page.
+- Admin sub-pages did not load `_url_prefix.js`, so behind a path prefix their
+  fetch calls and links went to the server root, for example the review
+  board's adjudication links and the publish page's API calls.
+- On the review board, the "Sent back" message was cleared as soon as the
+  board reloaded.
 - The admin login page showed English whatever `ui_language` was set to:
   the line under the heading, the hint that says where the key is, the page
   title and the key form's error messages. These now come from the language

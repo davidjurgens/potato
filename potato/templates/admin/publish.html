@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
 <head>
+    <script type="text/javascript">{% include '_url_prefix.js' %}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Publish Dataset</title>
+<title>{{ ui_lang.publish_page_title|default('Publish Dataset') }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
 <style>
@@ -102,131 +103,133 @@
     .pub-target, .pub-form input, .pub-form select, .pub-form textarea {
       transition: none; }
   }
+/* Card titles sit under the page's h1, so they are h2 for the outline;
+   this keeps the shared .dashboard-card h3 label style. */
+.dashboard-card .pub-card-title {
+  font-size: 0.875rem; font-weight: 500; color: var(--muted-foreground);
+  margin: 0 0 0.5rem 0; text-transform: uppercase; letter-spacing: 0.05em;
+}
 </style>
 </head>
 <body>
 <div class="dashboard">
   <header class="dashboard-header">
-    <h1>Publish Dataset</h1>
-    <a href="{{ url_for('admin') }}" class="shadcn-button shadcn-button-outline">&larr; Back to admin</a>
+    <h1>{{ ui_lang.publish_heading|default('Publish Dataset') }}</h1>
+    <a href="{{ url_for('admin') }}" class="shadcn-button shadcn-button-outline">&larr; {{ ui_lang.publish_back_to_admin|default('Back to admin') }}</a>
   </header>
 
   <p class="pub-lede">
-    Package this project's annotations into a well-documented, reusable dataset and
-    publish it to the HuggingFace Hub, deposit it on Zenodo for a citable DOI, or
-    download a self-contained archive. A rich README (dataset card) with label
-    distributions and inter-annotator agreement is generated automatically — the same
-    numbers you get from Paper Mode.
+    {{ ui_lang.publish_lede|default("Package this project's annotations into a well-documented, reusable dataset and publish it to the HuggingFace Hub, deposit it on Zenodo for a citable DOI, or download a self-contained archive. A rich README (dataset card) with label distributions and inter-annotator agreement is generated automatically — the same numbers you get from Paper Mode.") }}
   </p>
 
   <div class="pub-grid">
     <!-- ---------------- configuration ---------------- -->
     <div>
       <div class="dashboard-card">
-        <h3>1 · Target</h3>
-        <div class="pub-targets" id="targets" role="radiogroup" aria-label="Publishing target">
+        <h2 class="pub-card-title">{{ ui_lang.publish_step_target|default('1 · Target') }}</h2>
+        <div class="pub-targets" id="targets" role="radiogroup" aria-label="{{ ui_lang.publish_targets_aria|default('Publishing target') }}">
           <button type="button" class="pub-target" data-target="archive"
                   role="radio" aria-checked="true">
-            <span class="t-name">Local archive</span>
-            <span class="t-desc">Download a .zip — no account needed</span>
+            <span class="t-name">{{ ui_lang.publish_target_archive_name|default('Local archive') }}</span>
+            <span class="t-desc">{{ ui_lang.publish_target_archive_desc|default('Download a .zip — no account needed') }}</span>
           </button>
           <button type="button" class="pub-target" data-target="huggingface"
                   role="radio" aria-checked="false">
             <span class="t-name">HuggingFace</span>
-            <span class="t-desc">Push as a loadable Dataset</span>
+            <span class="t-desc">{{ ui_lang.publish_target_huggingface_desc|default('Push as a loadable Dataset') }}</span>
           </button>
           <button type="button" class="pub-target" data-target="zenodo"
                   role="radio" aria-checked="false">
             <span class="t-name">Zenodo</span>
-            <span class="t-desc">Deposit &amp; mint a DOI</span>
+            <span class="t-desc">{{ ui_lang.publish_target_zenodo_desc|default('Deposit & mint a DOI') }}</span>
           </button>
         </div>
 
         <div class="pub-form" id="cred-huggingface" hidden>
           <div>
-            <label>Repository ID</label>
-            <input type="text" id="hf-repo" placeholder="your-org/dataset-name">
+            <label>{{ ui_lang.publish_hf_repo_label|default('Repository ID') }}</label>
+            <input type="text" id="hf-repo" placeholder="{{ ui_lang.publish_hf_repo_placeholder|default('your-org/dataset-name') }}">
           </div>
           <div class="pub-row">
             <div>
-              <label>Access token</label>
-              <input type="text" id="hf-token" placeholder="hf_… (or HF_TOKEN env)">
+              <label>{{ ui_lang.publish_hf_token_label|default('Access token') }}</label>
+              <input type="text" id="hf-token" placeholder="{{ ui_lang.publish_hf_token_placeholder|default('hf_… (or HF_TOKEN env)') }}">
             </div>
             <div>
-              <label>Visibility</label>
-              <select id="hf-private"><option value="false">Public</option>
-                <option value="true">Private</option></select>
+              <label>{{ ui_lang.publish_hf_visibility_label|default('Visibility') }}</label>
+              <select id="hf-private"><option value="false">{{ ui_lang.publish_hf_visibility_public|default('Public') }}</option>
+                <option value="true">{{ ui_lang.publish_hf_visibility_private|default('Private') }}</option></select>
             </div>
           </div>
-          <p class="pub-hint">The token is used only for this upload and never stored.</p>
+          <p class="pub-hint">{{ ui_lang.publish_hf_token_hint|default('The token is used only for this upload and never stored.') }}</p>
         </div>
 
         <div class="pub-form" id="cred-zenodo" hidden>
           <div>
-            <label>Zenodo token</label>
-            <input type="text" id="zen-token" placeholder="… (or ZENODO_TOKEN env)">
+            <label>{{ ui_lang.publish_zenodo_token_label|default('Zenodo token') }}</label>
+            <input type="text" id="zen-token" placeholder="{{ ui_lang.publish_zenodo_token_placeholder|default('… (or ZENODO_TOKEN env)') }}">
           </div>
           <div class="pub-row">
             <div>
-              <label>Environment</label>
-              <select id="zen-sandbox"><option value="true">Sandbox (test)</option>
-                <option value="false">Production</option></select>
+              <label>{{ ui_lang.publish_zenodo_env_label|default('Environment') }}</label>
+              <select id="zen-sandbox"><option value="true">{{ ui_lang.publish_zenodo_env_sandbox|default('Sandbox (test)') }}</option>
+                <option value="false">{{ ui_lang.publish_zenodo_env_production|default('Production') }}</option></select>
             </div>
             <div>
-              <label>Action</label>
-              <select id="zen-publish"><option value="false">Draft only</option>
-                <option value="true">Publish (mint DOI)</option></select>
+              <label>{{ ui_lang.publish_zenodo_action_label|default('Action') }}</label>
+              <select id="zen-publish"><option value="false">{{ ui_lang.publish_zenodo_action_draft|default('Draft only') }}</option>
+                <option value="true">{{ ui_lang.publish_zenodo_action_publish|default('Publish (mint DOI)') }}</option></select>
             </div>
           </div>
-          <p class="pub-hint">Draft deposits can be reviewed on Zenodo before publishing.</p>
+          <p class="pub-hint">{{ ui_lang.publish_zenodo_hint|default('Draft deposits can be reviewed on Zenodo before publishing.') }}</p>
         </div>
       </div>
 
       <div class="dashboard-card">
-        <h3>2 · Preprocessing</h3>
+        <h2 class="pub-card-title">{{ ui_lang.publish_step_preprocessing|default('2 · Preprocessing') }}</h2>
         <div class="pub-form">
           <label class="pub-check"><input type="checkbox" id="opt-anonymize" checked>
-            Anonymize annotators (A1, A2 …) &amp; strip internal fields</label>
+            {{ ui_lang.publish_opt_anonymize|default('Anonymize annotators (A1, A2 …) & strip internal fields') }}</label>
           <label class="pub-check"><input type="checkbox" id="opt-annotations" checked>
-            Include raw per-annotator split</label>
+            {{ ui_lang.publish_opt_annotations|default('Include raw per-annotator split') }}</label>
           <label class="pub-check"><input type="checkbox" id="opt-gold" checked>
-            Include aggregated gold split</label>
+            {{ ui_lang.publish_opt_gold|default('Include aggregated gold split') }}</label>
           <div class="pub-row">
             <div>
-              <label>Aggregation</label>
+              <label>{{ ui_lang.publish_aggregation_label|default('Aggregation') }}</label>
               <select id="opt-aggregation">
-                <option value="majority">Majority vote</option>
-                <option value="mean">Mean (numeric)</option>
-                <option value="none">None</option>
+                <option value="majority">{{ ui_lang.publish_aggregation_majority|default('Majority vote') }}</option>
+                <option value="mean">{{ ui_lang.publish_aggregation_mean|default('Mean (numeric)') }}</option>
+                <option value="none">{{ ui_lang.publish_aggregation_none|default('None') }}</option>
               </select>
             </div>
             <div>
-              <label>Min annotators / item</label>
+              <label>{{ ui_lang.publish_min_annotators_label|default('Min annotators / item') }}</label>
               <input type="number" id="opt-minann" value="1" min="1">
             </div>
           </div>
           <label class="pub-check"><input type="checkbox" id="opt-spans" checked>
-            Include spans split</label>
+            {{ ui_lang.publish_opt_spans|default('Include spans split') }}</label>
           <label class="pub-check"><input type="checkbox" id="opt-items" checked>
-            Include source items split</label>
+            {{ ui_lang.publish_opt_items|default('Include source items split') }}</label>
           <label class="pub-check"><input type="checkbox" id="opt-phase">
-            Include survey / phase responses (may contain PII)</label>
+            {{ ui_lang.publish_opt_phase|default('Include survey / phase responses (may contain PII)') }}</label>
           <label class="pub-check"><input type="checkbox" id="opt-scrub">
-            Scrub emails / phone numbers from item text</label>
+            {{ ui_lang.publish_opt_scrub|default('Scrub emails / phone numbers from item text') }}</label>
           <label class="pub-check"><input type="checkbox" id="opt-media">
-            Bundle referenced media files</label>
+            {{ ui_lang.publish_opt_media|default('Bundle referenced media files') }}</label>
           <div class="pub-row">
             <div>
-              <label>Train/val/test split</label>
+              <label>{{ ui_lang.publish_splits_label|default('Train/val/test split') }}</label>
               <select id="opt-splits">
-                <option value="">No — one combined split</option>
+                <option value="">{{ ui_lang.publish_splits_none|default('No — one combined split') }}</option>
                 <option value="80/10/10">80 / 10 / 10</option>
                 <option value="70/15/15">70 / 15 / 15</option>
-                <option value="90/10">90 / 10 (train/test)</option>
+                <option value="90/10">{{ ui_lang.publish_splits_90_10|default('90 / 10 (train/test)') }}</option>
               </select>
             </div>
             <div>
-              <label>Data format</label>
+              <label>{{ ui_lang.publish_format_label|default('Data format') }}</label>
               <select id="opt-format">
                 <option value="jsonl">JSONL</option>
                 <option value="csv">CSV</option>
@@ -238,15 +241,15 @@
       </div>
 
       <div class="dashboard-card">
-        <h3>3 · Metadata</h3>
+        <h2 class="pub-card-title">{{ ui_lang.publish_step_metadata|default('3 · Metadata') }}</h2>
         <div class="pub-form">
-          <div><label>Title</label><input type="text" id="md-title"></div>
-          <div><label>Description</label><textarea id="md-desc" rows="2"></textarea></div>
+          <div><label>{{ ui_lang.publish_md_title_label|default('Title') }}</label><input type="text" id="md-title"></div>
+          <div><label>{{ ui_lang.publish_md_description_label|default('Description') }}</label><textarea id="md-desc" rows="2"></textarea></div>
           <div class="pub-row">
             <div>
-              <label>License</label>
+              <label>{{ ui_lang.publish_md_license_label|default('License') }}</label>
               <select id="md-license">
-                <option value="">— none —</option>
+                <option value="">{{ ui_lang.publish_md_license_none|default('— none —') }}</option>
                 <option value="cc-by-4.0">CC-BY-4.0</option>
                 <option value="cc-by-sa-4.0">CC-BY-SA-4.0</option>
                 <option value="cc0-1.0">CC0-1.0</option>
@@ -255,18 +258,18 @@
                 <option value="odc-by">ODC-BY</option>
               </select>
             </div>
-            <div><label>Version</label><input type="text" id="md-version" value="1.0.0"></div>
+            <div><label>{{ ui_lang.publish_md_version_label|default('Version') }}</label><input type="text" id="md-version" value="1.0.0"></div>
           </div>
-          <div><label>Authors (one per line: Name; Affiliation; ORCID)</label>
+          <div><label>{{ ui_lang.publish_md_authors_label|default('Authors (one per line: Name; Affiliation; ORCID)') }}</label>
             <textarea id="md-authors" rows="2"></textarea></div>
-          <div><label>Keywords (comma-separated)</label><input type="text" id="md-keywords"></div>
-          <div><label>Citation (BibTeX)</label><textarea id="md-citation" rows="3"></textarea></div>
+          <div><label>{{ ui_lang.publish_md_keywords_label|default('Keywords (comma-separated)') }}</label><input type="text" id="md-keywords"></div>
+          <div><label>{{ ui_lang.publish_md_citation_label|default('Citation (BibTeX)') }}</label><textarea id="md-citation" rows="3"></textarea></div>
         </div>
       </div>
 
       <div class="pub-actions">
-        <button type="button" class="shadcn-button shadcn-button-outline" id="btn-preview">Preview README</button>
-        <button type="button" class="shadcn-button shadcn-button-primary" id="btn-publish">Publish</button>
+        <button type="button" class="shadcn-button shadcn-button-outline" id="btn-preview">{{ ui_lang.publish_btn_preview|default('Preview README') }}</button>
+        <button type="button" class="shadcn-button shadcn-button-primary" id="btn-publish">{{ ui_lang.publish_btn_publish|default('Publish') }}</button>
         <span class="pub-status" id="status" role="status" aria-live="polite"></span>
       </div>
     </div>
@@ -274,37 +277,35 @@
     <!-- ---------------- preview / result ---------------- -->
     <div>
       <div class="dashboard-card">
-        <h3>Preview</h3>
+        <h2 class="pub-card-title">{{ ui_lang.publish_preview_heading|default('Preview') }}</h2>
         <div class="pub-splits" id="splits"></div>
-        <div class="pub-preview empty" id="preview">Click “Preview README” to render the dataset card and split counts.</div>
+        <div class="pub-preview empty" id="preview">{{ ui_lang.publish_preview_empty|default('Click “Preview README” to render the dataset card and split counts.') }}</div>
       </div>
       <div class="dashboard-card hidden" id="result-card">
-        <h3>Result</h3>
+        <h2 class="pub-card-title">{{ ui_lang.publish_result_heading|default('Result') }}</h2>
         <div id="result" aria-live="polite"></div>
       </div>
       <div class="dashboard-card" id="snapshots-card">
-        <h3>Snapshots</h3>
-        <p class="pub-hint">A snapshot freezes this project's config, data and
-          annotations under an id a paper can cite, with a content hash a reader
-          can check. Publishing freezes one and names it in the dataset card.</p>
+        <h2 class="pub-card-title">{{ ui_lang.publish_snapshots_heading|default('Snapshots') }}</h2>
+        <p class="pub-hint">{{ ui_lang.publish_snapshots_hint|default("A snapshot freezes this project's config, data and annotations under an id a paper can cite, with a content hash a reader can check. Publishing freezes one and names it in the dataset card.") }}</p>
         <div class="pub-form" style="margin-top: 0.75rem;">
           <div class="pub-row">
-            <div><label for="snap-note">Note</label>
-              <input type="text" id="snap-note" placeholder="pilot round finished"></div>
-            <div><label for="snap-tag">Tag (optional)</label>
-              <input type="text" id="snap-tag" placeholder="paper-v1"></div>
+            <div><label for="snap-note">{{ ui_lang.publish_snap_note_label|default('Note') }}</label>
+              <input type="text" id="snap-note" placeholder="{{ ui_lang.publish_snap_note_placeholder|default('pilot round finished') }}"></div>
+            <div><label for="snap-tag">{{ ui_lang.publish_snap_tag_label|default('Tag (optional)') }}</label>
+              <input type="text" id="snap-tag" placeholder="{{ ui_lang.publish_snap_tag_placeholder|default('paper-v1') }}"></div>
           </div>
         </div>
         <div class="pub-actions">
-          <button type="button" class="shadcn-button shadcn-button-outline" id="btn-snapshot">Create snapshot</button>
+          <button type="button" class="shadcn-button shadcn-button-outline" id="btn-snapshot">{{ ui_lang.publish_btn_snapshot|default('Create snapshot') }}</button>
           <span class="pub-status" id="snap-status" role="status" aria-live="polite"></span>
         </div>
         <div class="pub-snaps">
           <table>
-            <thead><tr><th scope="col">Snapshot</th><th scope="col">Created</th>
-              <th scope="col">Items</th><th scope="col">Annotators</th>
-              <th scope="col">Answers</th><th scope="col">Note</th></tr></thead>
-            <tbody id="snap-rows"><tr><td colspan="6" class="pub-hint">Loading…</td></tr></tbody>
+            <thead><tr><th scope="col">{{ ui_lang.publish_col_snapshot|default('Snapshot') }}</th><th scope="col">{{ ui_lang.publish_col_created|default('Created') }}</th>
+              <th scope="col">{{ ui_lang.publish_col_items|default('Items') }}</th><th scope="col">{{ ui_lang.publish_col_annotators|default('Annotators') }}</th>
+              <th scope="col">{{ ui_lang.publish_col_answers|default('Answers') }}</th><th scope="col">{{ ui_lang.publish_col_note|default('Note') }}</th></tr></thead>
+            <tbody id="snap-rows"><tr><td colspan="6" class="pub-hint">{{ ui_lang.dash_loading|default('Loading…') }}</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -314,6 +315,51 @@
 
 <script>
 const DEFAULTS = {{ defaults|tojson }};
+const T = {
+  buildingPreview: {{ (ui_lang.publish_status_building_preview|default('Building preview…'))|tojson }},
+  previewFailed: {{ (ui_lang.publish_err_preview_failed|default('Preview failed'))|tojson }},
+  previewReady: {{ (ui_lang.publish_status_preview_ready|default('Preview ready'))|tojson }},
+  previewReadyWarnings: {{ (ui_lang.publish_status_preview_ready_warnings|default('Preview ready · {warnings}'))|tojson }},
+  starting: {{ (ui_lang.publish_status_starting|default('Starting…'))|tojson }},
+  couldNotStart: {{ (ui_lang.publish_err_could_not_start|default('Could not start'))|tojson }},
+  failed: {{ (ui_lang.publish_status_failed|default('Failed'))|tojson }},
+  archiveReady: {{ (ui_lang.publish_result_archive_ready|default('Archive ready: {name}'))|tojson }},
+  downloadArchive: {{ (ui_lang.publish_result_download_archive|default('Download archive'))|tojson }},
+  zenodoDoi: {{ (ui_lang.publish_result_zenodo_doi|default('Deposited on Zenodo. DOI: {doi}'))|tojson }},
+  openZenodo: {{ (ui_lang.publish_result_open_zenodo|default('Open on Zenodo'))|tojson }},
+  draftCreated: {{ (ui_lang.publish_result_draft_created|default('Draft deposition {id} created on Zenodo.'))|tojson }},
+  reviewDraft: {{ (ui_lang.publish_result_review_draft|default('Review draft'))|tojson }},
+  pushedHub: {{ (ui_lang.publish_result_pushed_hub|default('Pushed to the Hub.'))|tojson }},
+  openDataset: {{ (ui_lang.publish_result_open_dataset|default('Open dataset'))|tojson }},
+  working: {{ (ui_lang.publish_status_working|default('Working: {step}'))|tojson }},
+  done: {{ (ui_lang.publish_status_done|default('Done'))|tojson }},
+  doneWarnings: {{ (ui_lang.publish_status_done_warnings|default('Done · {warnings}'))|tojson }},
+  contentHash: {{ (ui_lang.publish_snap_content_hash_title|default('content hash {hash}'))|tojson }},
+  noSnapshots: {{ (ui_lang.publish_snapshots_empty|default('No snapshots yet.'))|tojson }},
+  loadSnapshotsError: {{ (ui_lang.publish_snapshots_load_error|default('Could not load snapshots: {error}'))|tojson }},
+  freezing: {{ (ui_lang.publish_snap_freezing|default('Freezing…'))|tojson }},
+  snapUnchanged: {{ (ui_lang.publish_snap_unchanged|default('Nothing has changed since {id}.'))|tojson }},
+  snapWritten: {{ (ui_lang.publish_snap_written|default('Snapshot {id} written.'))|tojson }},
+  snapWarning: {{ (ui_lang.publish_snap_warning|default('Warning: {warnings}'))|tojson }},
+};
+// Fill {token} placeholders; a function replacement keeps "$" in values literal.
+function fmt(s, vals) {
+  return s.replace(/\{(\w+)\}/g, (m, k) =>
+    Object.prototype.hasOwnProperty.call(vals, k) ? String(vals[k]) : m);
+}
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+// A link the server returned (archive download, Zenodo, the Hub): http(s) or
+// same-origin only, escaped for the attribute. Anything else becomes "#".
+// Backslashes and control characters are refused first: the URL parser drops
+// tab/newline and reads "\" as "/", so "/\evil.com" would leave the site.
+function safeHref(u) {
+  const v = String(u || "");
+  if (/[\\\u0000-\u001f\u007f]/.test(v)) return "#";
+  return escapeHtml(/^(https?:\/\/|\/(?![\/\\]))/i.test(v) ? v : "#");
+}
 let currentTarget = DEFAULTS.default_target || "archive";
 let pollTimer = null;
 
@@ -413,13 +459,13 @@ function payload() {
 async function preview() {
   const btn = document.getElementById("btn-preview");
   btn.disabled = true;
-  setStatus("Building preview…", "run");
+  setStatus(T.buildingPreview, "run");
   try {
     const r = await fetch("/admin/publish/api/preview", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload())});
     const data = await r.json();
-    if (!r.ok) throw new Error(data.error || "Preview failed");
+    if (!r.ok) throw new Error(data.error || T.previewFailed);
     const pre = document.getElementById("preview");
     pre.textContent = data.card_markdown;
     pre.classList.remove("empty");
@@ -428,11 +474,11 @@ async function preview() {
     for (const [name, n] of Object.entries(data.splits || {})) {
       const d = document.createElement("div");
       d.className = "pub-split";
-      d.innerHTML = `${name}: <b>${n.toLocaleString()}</b>`;
+      d.innerHTML = `${escapeHtml(name)}: <b>${escapeHtml(n.toLocaleString())}</b>`;
       splits.appendChild(d);
     }
     setStatus((data.warnings || []).length
-      ? "Preview ready · " + data.warnings.join(" ") : "Preview ready", "ok");
+      ? fmt(T.previewReadyWarnings, {warnings: data.warnings.join(" ")}) : T.previewReady, "ok");
   } catch (e) {
     setStatus(e.message, "err");
   } finally {
@@ -441,14 +487,14 @@ async function preview() {
 }
 
 async function publish() {
-  setStatus("Starting…", "run");
+  setStatus(T.starting, "run");
   document.getElementById("btn-publish").disabled = true;
   try {
     const r = await fetch("/admin/publish/api/start", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload())});
     const data = await r.json();
-    if (!data.started) throw new Error(data.error || "Could not start");
+    if (!data.started) throw new Error(data.error || T.couldNotStart);
     poll();
   } catch (e) {
     setStatus(e.message, "err");
@@ -464,21 +510,21 @@ function renderResult(status) {
   card.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "nearest"});
   const res = status.result || {};
   if (status.state === "error") {
-    box.innerHTML = `<p class="pub-status err">${(status.errors || []).join(" ") || "Failed"}</p>`;
+    box.innerHTML = `<p class="pub-status err">${escapeHtml((status.errors || []).join(" ") || T.failed)}</p>`;
     return;
   }
   if (res.download_url) {
-    box.innerHTML = `<p>Archive ready: <b>${res.archive_name}</b></p>
-      <a class="shadcn-button shadcn-button-primary" href="${res.download_url}">Download archive</a>`;
+    box.innerHTML = `<p>${fmt(escapeHtml(T.archiveReady), {name: `<b>${escapeHtml(res.archive_name)}</b>`})}</p>
+      <a class="shadcn-button shadcn-button-primary" href="${safeHref(res.download_url)}">${escapeHtml(T.downloadArchive)}</a>`;
   } else if (res.url && res.doi) {
-    box.innerHTML = `<p>Deposited on Zenodo. DOI: <b>${res.doi}</b></p>
-      <a class="shadcn-button shadcn-button-primary" href="${res.url}" target="_blank" rel="noopener">Open on Zenodo</a>`;
+    box.innerHTML = `<p>${fmt(escapeHtml(T.zenodoDoi), {doi: `<b>${escapeHtml(res.doi)}</b>`})}</p>
+      <a class="shadcn-button shadcn-button-primary" href="${safeHref(res.url)}" target="_blank" rel="noopener">${escapeHtml(T.openZenodo)}</a>`;
   } else if (res.deposition_id) {
-    box.innerHTML = `<p>Draft deposition <b>#${res.deposition_id}</b> created on Zenodo.</p>
-      <a class="shadcn-button shadcn-button-primary" href="${res.draft_url}" target="_blank" rel="noopener">Review draft</a>`;
+    box.innerHTML = `<p>${fmt(escapeHtml(T.draftCreated), {id: `<b>#${escapeHtml(res.deposition_id)}</b>`})}</p>
+      <a class="shadcn-button shadcn-button-primary" href="${safeHref(res.draft_url)}" target="_blank" rel="noopener">${escapeHtml(T.reviewDraft)}</a>`;
   } else if (res.url) {
-    box.innerHTML = `<p>Pushed to the Hub.</p>
-      <a class="shadcn-button shadcn-button-primary" href="${res.url}" target="_blank" rel="noopener">Open dataset</a>`;
+    box.innerHTML = `<p>${escapeHtml(T.pushedHub)}</p>
+      <a class="shadcn-button shadcn-button-primary" href="${safeHref(res.url)}" target="_blank" rel="noopener">${escapeHtml(T.openDataset)}</a>`;
   } else {
     box.textContent = JSON.stringify(res, null, 2);
   }
@@ -488,17 +534,17 @@ async function poll() {
   const r = await fetch("/admin/publish/api/status");
   const status = await r.json();
   if (status.state === "running") {
-    setStatus("Working: " + (status.step || "…"), "run");
+    setStatus(fmt(T.working, {step: status.step || "…"}), "run");
     pollTimer = setTimeout(poll, 1200);
     return;
   }
   document.getElementById("btn-publish").disabled = false;
   if (status.state === "success") {
     loadSnapshots();
-    setStatus("Done" + ((status.warnings || []).length
-      ? " · " + status.warnings.join(" ") : ""), "ok");
+    setStatus((status.warnings || []).length
+      ? fmt(T.doneWarnings, {warnings: status.warnings.join(" ")}) : T.done, "ok");
   } else {
-    setStatus("Failed", "err");
+    setStatus(T.failed, "err");
   }
   renderResult(status);
 }
@@ -508,7 +554,7 @@ function snapshotRow(s) {
   const idCell = document.createElement("td");
   const code = document.createElement("code");
   code.textContent = s.id;
-  code.title = "content hash " + (s.content_hash || "");
+  code.title = fmt(T.contentHash, {hash: s.content_hash || ""});
   idCell.appendChild(code);
   (s.tags || []).forEach(t => {
     const tag = document.createElement("span");
@@ -542,7 +588,7 @@ async function loadSnapshots() {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 6; td.className = "pub-hint";
-      td.textContent = "No snapshots yet.";
+      td.textContent = T.noSnapshots;
       tr.appendChild(td); body.appendChild(tr);
       return;
     }
@@ -552,7 +598,7 @@ async function loadSnapshots() {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 6; td.className = "pub-status err";
-    td.textContent = "Could not load snapshots: " + e.message;
+    td.textContent = fmt(T.loadSnapshotsError, {error: e.message});
     tr.appendChild(td); body.appendChild(tr);
   }
 }
@@ -562,7 +608,7 @@ async function createSnapshot() {
   const button = document.getElementById("btn-snapshot");
   button.disabled = true;
   status.className = "pub-status run";
-  status.textContent = "Freezing…";
+  status.textContent = T.freezing;
   try {
     const r = await fetch("/admin/api/snapshots", {
       method: "POST", headers: {"Content-Type": "application/json"},
@@ -573,10 +619,9 @@ async function createSnapshot() {
     status.className = "pub-status ok";
     const warnings = data.unchanged ? [] : (data.snapshot.warnings || []);
     status.className = warnings.length ? "pub-status err" : "pub-status ok";
-    status.textContent = (data.unchanged
-      ? "Nothing has changed since " + data.snapshot.id + "."
-      : "Snapshot " + data.snapshot.id + " written.")
-      + (warnings.length ? " Warning: " + warnings.join(" ") : "");
+    status.textContent = fmt(data.unchanged ? T.snapUnchanged : T.snapWritten,
+                             {id: data.snapshot.id})
+      + (warnings.length ? " " + fmt(T.snapWarning, {warnings: warnings.join(" ")}) : "");
     if (!data.unchanged) document.getElementById("snap-note").value = "";
     loadSnapshots();
   } catch (e) {

@@ -1409,6 +1409,3115 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Admin login error when the request does not reach the server',
         type="string", default="Couldn't reach the server. Check your connection and try again.", category=UI,
     ),
+    # Admin pages localized 2026-12-14 (see plans/admin-pages-localization.md).
+    "ui_language.admin_nav_aria": _D(
+        "Accessible name of the admin dashboard's top navigation bar",
+        type="string", default='Admin', category=UI,
+    ),
+    "ui_language.admin_subnav_aria": _D(
+        "Accessible name of the admin dashboard's secondary navigation bar of analysis pages and tools",
+        type="string", default='Admin pages', category=UI,
+    ),
+    "ui_language.admin_subnav_analysis": _D(
+        "Heading of the Analysis link group in the admin dashboard's secondary navigation",
+        type="string", default='Analysis', category=UI,
+    ),
+    "ui_language.admin_link_iaa": _D(
+        'Secondary-navigation link on the admin dashboard to the inter-annotator agreement report',
+        type="string", default='Agreement (IAA)', category=UI,
+    ),
+    "ui_language.admin_link_iaa_title": _D(
+        "Tooltip of the admin dashboard's Agreement (IAA) navigation link",
+        type="string", default='Inter-annotator agreement per schema, over items with 2+ annotators', category=UI,
+    ),
+    "ui_language.admin_link_adjudication": _D(
+        'Secondary-navigation link on the admin dashboard to the adjudication page, shown when adjudication is enabled',
+        type="string", default='Adjudication', category=UI,
+    ),
+    "ui_language.admin_link_adjudication_title": _D(
+        "Tooltip of the admin dashboard's Adjudication navigation link",
+        type="string", default='Resolve items where annotators disagreed', category=UI,
+    ),
+    "ui_language.admin_link_review": _D(
+        'Secondary-navigation link on the admin dashboard to the review board, shown when the review workflow is enabled',
+        type="string", default='Review board', category=UI,
+    ),
+    "ui_language.admin_link_review_title": _D(
+        "Tooltip of the admin dashboard's Review board navigation link",
+        type="string", default='Second-pass review of submitted annotations', category=UI,
+    ),
+    "ui_language.admin_link_triage": _D(
+        'Secondary-navigation link on the admin dashboard to the triage queue, shown when triage is enabled',
+        type="string", default='Triage queue', category=UI,
+    ),
+    "ui_language.admin_link_triage_title": _D(
+        "Tooltip of the admin dashboard's Triage queue navigation link",
+        type="string", default='Remaining items ranked by their quality signal', category=UI,
+    ),
+    "ui_language.admin_link_judge_alignment": _D(
+        'Secondary-navigation link on the admin dashboard to the judge alignment page, shown when judge_alignment is enabled',
+        type="string", default='Judge alignment', category=UI,
+    ),
+    "ui_language.admin_link_judge_alignment_title": _D(
+        "Tooltip of the admin dashboard's Judge alignment navigation link",
+        type="string", default='LLM judge versus human labels', category=UI,
+    ),
+    "ui_language.admin_link_labeling_engine": _D(
+        'Secondary-navigation link on the admin dashboard to the labeling engine page, shown when labeling_engine is enabled',
+        type="string", default='Labeling engine', category=UI,
+    ),
+    "ui_language.admin_link_labeling_engine_title": _D(
+        "Tooltip of the admin dashboard's Labeling engine navigation link",
+        type="string", default='Machine labels, the people who check them, and what is certified', category=UI,
+    ),
+    "ui_language.admin_link_integrity": _D(
+        'Secondary-navigation link on the admin dashboard to the annotation integrity page, shown for tasks with categorical schemes',
+        type="string", default='Annotation integrity', category=UI,
+    ),
+    "ui_language.admin_link_integrity_title": _D(
+        "Tooltip of the admin dashboard's Annotation integrity navigation link",
+        type="string", default='Per-annotator low-effort and LLM-copying signals', category=UI,
+    ),
+    "ui_language.admin_subnav_tools": _D(
+        "Heading of the Tools link group in the admin dashboard's secondary navigation",
+        type="string", default='Tools', category=UI,
+    ),
+    "ui_language.admin_link_datasets_title": _D(
+        "Tooltip of the admin dashboard's Datasets & Experiments navigation link",
+        type="string", default='Versioned eval datasets & experiment runs', category=UI,
+    ),
+    "ui_language.admin_link_judge_calibration_title": _D(
+        "Tooltip of the admin dashboard's Judge Calibration navigation link",
+        type="string", default='LLM-as-judge calibration', category=UI,
+    ),
+    "ui_language.admin_link_judge_calibration": _D(
+        'Admin dashboard navigation link to the LLM-judge calibration page',
+        type="string", default='Judge Calibration', category=UI,
+    ),
+    "ui_language.admin_link_automation_title": _D(
+        "Tooltip of the admin dashboard's Automation navigation link",
+        type="string", default='Filter→sample→action rules over incoming items', category=UI,
+    ),
+    "ui_language.admin_link_automation": _D(
+        'Admin dashboard navigation link to the automation rules page',
+        type="string", default='Automation', category=UI,
+    ),
+    "ui_language.admin_link_catalog_title": _D(
+        "Tooltip of the admin dashboard's Catalog navigation link",
+        type="string", default='Semantic search & dynamic slices over items', category=UI,
+    ),
+    "ui_language.admin_link_catalog": _D(
+        'Admin dashboard navigation link to the item catalog (curation) page',
+        type="string", default='Catalog', category=UI,
+    ),
+    "ui_language.admin_link_arena_title": _D(
+        "Tooltip of the admin dashboard's Arena navigation link",
+        type="string", default='Compare N models side by side on one prompt', category=UI,
+    ),
+    "ui_language.admin_link_arena": _D(
+        'Admin dashboard navigation link to the model arena page',
+        type="string", default='Arena', category=UI,
+    ),
+    "ui_language.admin_link_publish_title": _D(
+        "Tooltip of the admin dashboard's Publish Dataset navigation link",
+        type="string", default='Package & publish this dataset to HuggingFace, Zenodo, or a downloadable archive', category=UI,
+    ),
+    "ui_language.admin_link_publish": _D(
+        'Admin dashboard navigation link to the dataset publishing page',
+        type="string", default='Publish Dataset', category=UI,
+    ),
+    "ui_language.admin_tabs_aria": _D(
+        "Accessible name of the admin dashboard's tab strip",
+        type="string", default='Dashboard sections', category=UI,
+    ),
+    "ui_language.admin_tab_throughput": _D(
+        "Label of the admin dashboard's Throughput tab",
+        type="string", default='Throughput', category=UI,
+    ),
+    "ui_language.admin_tab_codes": _D(
+        "Label of the admin dashboard's Codes tab, shown for tasks with span, multiselect or codebook schemes",
+        type="string", default='Codes', category=UI,
+    ),
+    "ui_language.admin_tab_ai_influence": _D(
+        "Label of the admin dashboard's AI influence tab, shown when an AI hold-out is configured",
+        type="string", default='AI influence', category=UI,
+    ),
+    "ui_language.admin_tab_assist_arms": _D(
+        "Label of the admin dashboard's Assistance arms tab, shown when assist_experiment is configured",
+        type="string", default='Assistance arms', category=UI,
+    ),
+    "ui_language.admin_tab_reference_monitor": _D(
+        "Label of the admin dashboard's Reference monitor tab",
+        type="string", default='Reference monitor', category=UI,
+    ),
+    "ui_language.admin_tab_devices": _D(
+        "Label of the admin dashboard's Devices tab",
+        type="string", default='Devices', category=UI,
+    ),
+    "ui_language.admin_agreement_heading": _D(
+        "Heading of the Agreement panel on the admin dashboard's Overview tab",
+        type="string", default='Agreement', category=UI,
+    ),
+    "ui_language.admin_agreement_refresh_every": _D(
+        'Note beside the Overview Agreement heading giving the refresh interval in seconds, before the first refresh',
+        type="string", default='Updates every {n}\xa0s', category=UI,
+    ),
+    "ui_language.admin_agreement_full_report": _D(
+        'Link from the Overview Agreement panel to the full inter-annotator agreement report',
+        type="string", default='Full report →', category=UI,
+    ),
+    "ui_language.admin_loading_ellipsis": _D(
+        'Placeholder in the Overview Agreement panel while agreement figures load',
+        type="string", default='Loading…', category=UI,
+    ),
+    "ui_language.admin_btn_refresh_data": _D(
+        'Refresh button on the Annotators, Questions, Devices, Behavioral and Crowdsourcing tabs of the admin dashboard',
+        type="string", default='Refresh Data', category=UI,
+    ),
+    "ui_language.admin_filter_annotator_placeholder": _D(
+        'Placeholder of the annotator filter box on the admin Instances tab',
+        type="string", default='Annotator', category=UI,
+    ),
+    "ui_language.admin_filter_annotator_aria": _D(
+        'Accessible name of the annotator filter box on the admin Instances tab',
+        type="string", default='Only items this annotator annotated', category=UI,
+    ),
+    "ui_language.admin_filter_label_placeholder": _D(
+        'Placeholder of the label filter box on the admin Instances tab',
+        type="string", default='Label (scheme::label)', category=UI,
+    ),
+    "ui_language.admin_filter_label_aria": _D(
+        'Accessible name of the label filter box on the admin Instances tab',
+        type="string", default='Only items where someone chose this label', category=UI,
+    ),
+    "ui_language.admin_filter_disagreement_placeholder": _D(
+        'Placeholder of the minimum-disagreement filter box on the admin Instances tab',
+        type="string", default='Disagreement ≥', category=UI,
+    ),
+    "ui_language.admin_filter_disagreement_aria": _D(
+        'Accessible name of the minimum-disagreement filter box on the admin Instances tab',
+        type="string", default='Only items whose label disagreement is at least this (0 to 1)', category=UI,
+    ),
+    "ui_language.admin_btn_refresh": _D(
+        'Refresh button on the admin Instances tab',
+        type="string", default='Refresh', category=UI,
+    ),
+    "ui_language.admin_th_most_frequent_label_title": _D(
+        'Tooltip of the Most Frequent Label column header on the admin Instances tab',
+        type="string", default='The most common answer to each question, with how many of the annotators gave it', category=UI,
+    ),
+    "ui_language.admin_th_disagreement_title": _D(
+        'Tooltip of the Disagreement column header on the admin Instances tab, defining the measure',
+        type="string", default='Share of annotations that did not pick the most common answer, pooled over all questions: 0 is unanimous, values near 1 mean the votes are spread out.', category=UI,
+    ),
+    "ui_language.admin_section_devices": _D(
+        'Heading of the device summary card on the admin Devices tab',
+        type="string", default='Annotator Devices', category=UI,
+    ),
+    "ui_language.admin_th_last_device": _D(
+        "Column header for each annotator's most recent device type on the admin Devices tab",
+        type="string", default='Last Device', category=UI,
+    ),
+    "ui_language.admin_th_mobile_visits": _D(
+        'Column header for the count of phone visits on the admin Devices tab',
+        type="string", default='Mobile Visits', category=UI,
+    ),
+    "ui_language.admin_th_tablet_visits": _D(
+        'Column header for the count of tablet visits on the admin Devices tab',
+        type="string", default='Tablet Visits', category=UI,
+    ),
+    "ui_language.admin_th_desktop_visits": _D(
+        'Column header for the count of desktop visits on the admin Devices tab',
+        type="string", default='Desktop Visits', category=UI,
+    ),
+    "ui_language.admin_th_pocket_visits": _D(
+        'Column header for the count of visits to the mobile (Pocket) interface on the admin Devices tab',
+        type="string", default='Mobile UI Visits', category=UI,
+    ),
+    "ui_language.admin_th_last_seen": _D(
+        "Column header for each annotator's last visit time on the admin Devices tab",
+        type="string", default='Last Seen', category=UI,
+    ),
+    "ui_language.admin_section_writing_process": _D(
+        'Heading of the Writing Process panel on the admin Behavioral tab, shown when keystroke logging is enabled',
+        type="string", default='Writing Process', category=UI,
+    ),
+    "ui_language.admin_section_authenticity": _D(
+        'Heading of the Authenticity panel on the admin Behavioral tab, shown when authenticity tracking is enabled',
+        type="string", default='Authenticity', category=UI,
+    ),
+    "ui_language.admin_loading": _D(
+        'Placeholder shown on several admin dashboard tabs and panels while their data loads',
+        type="string", default='Loading...', category=UI,
+    ),
+    "ui_language.admin_emb_instance_preview": _D(
+        'Heading of the instance preview card on the admin Embeddings tab',
+        type="string", default='INSTANCE PREVIEW', category=UI,
+    ),
+    "ui_language.admin_emb_hover_hint": _D(
+        "Initial text of the admin Embeddings tab's preview card, before a point is hovered",
+        type="string", default='Hover over a point to see details', category=UI,
+    ),
+    "ui_language.admin_emb_selection_queue": _D(
+        'Heading of the selection queue card on the admin Embeddings tab',
+        type="string", default='SELECTION QUEUE', category=UI,
+    ),
+    "ui_language.admin_emb_select_hint": _D(
+        "Empty-state line of the admin Embeddings tab's selection queue, explaining how to select points",
+        type="string", default='Use lasso or box selection to select points', category=UI,
+    ),
+    "ui_language.admin_emb_select_note": _D(
+        "Second empty-state line of the admin Embeddings tab's selection queue, saying what selection does",
+        type="string", default='Selected items will be prioritized for annotation', category=UI,
+    ),
+    "ui_language.admin_emb_controls": _D(
+        'Heading of the controls card on the admin Embeddings tab',
+        type="string", default='CONTROLS', category=UI,
+    ),
+    "ui_language.admin_emb_refresh": _D(
+        'Button on the admin Embeddings tab that recomputes the visualization',
+        type="string", default='Refresh Visualization', category=UI,
+    ),
+    "ui_language.admin_bws_loading": _D(
+        'Placeholder on the admin BWS Scoring tab while its summary loads',
+        type="string", default='Loading BWS scoring data...', category=UI,
+    ),
+    "ui_language.admin_bws_help": _D(
+        'Help paragraph on the admin BWS Scoring tab; {name} is the Python package name, shown as code',
+        type="string", default='Compute item scores from best-worst annotations. Counting is the default method (no dependencies). Bradley-Terry and Plackett-Luce require the {name} package.', category=UI,
+    ),
+    "ui_language.admin_bws_click_generate": _D(
+        'Empty-state row of the BWS scores table before scores have been generated',
+        type="string", default='Click "Generate Scores" to compute BWS scores', category=UI,
+    ),
+    "ui_language.admin_tp_heading": _D(
+        "Heading of the admin Throughput tab's introduction card",
+        type="string", default='How fast is the work going?', category=UI,
+    ),
+    "ui_language.admin_tp_help": _D(
+        'Introduction paragraph of the admin Throughput tab, defining active time, first-pass approval and rework',
+        type="string", default="Active time is measured from each annotator's own interaction events, with gaps longer than five minutes capped so an idle tab does not count as work. Only saved items count. When the review workflow is on, first-pass approval is the share of an annotator's reviewed items that were finished without being sent back, and rework is the share sent back at least once.", category=UI,
+    ),
+    "ui_language.admin_codes_heading": _D(
+        "Heading of the admin Codes tab's introduction card",
+        type="string", default='Which codes go together, and where?', category=UI,
+    ),
+    "ui_language.admin_codes_help": _D(
+        'Introduction paragraph of the admin Codes tab; {mode} is the emphasised name of the overlapping-spans mode',
+        type="string", default="Co-occurrence counts the items on which two codes both appear. In {mode} mode it counts only items where one coder's spans of the two codes overlap. Each item counts once per pair, however many coders applied it. The crosstab counts the items carrying each code for each value of an item or case attribute.", category=UI,
+    ),
+    "ui_language.admin_codes_help_mode": _D(
+        'Emphasised name of the overlapping-spans mode inside the admin Codes tab introduction',
+        type="string", default='overlapping spans', category=UI,
+    ),
+    "ui_language.admin_codes_scheme_label": _D(
+        'Label of the scheme picker on the admin Codes tab',
+        type="string", default='Scheme', category=UI,
+    ),
+    "ui_language.admin_codes_all_schemes": _D(
+        "Option of the admin Codes tab's scheme picker that includes every scheme",
+        type="string", default='All schemes', category=UI,
+    ),
+    "ui_language.admin_codes_show_label": _D(
+        'Label of the counts-or-percentages picker on the admin Codes tab',
+        type="string", default='Show', category=UI,
+    ),
+    "ui_language.admin_codes_opt_counts": _D(
+        "Option of the admin Codes tab's display picker that shows raw counts",
+        type="string", default='Counts', category=UI,
+    ),
+    "ui_language.admin_codes_opt_percentages": _D(
+        "Option of the admin Codes tab's display picker that shows percentages",
+        type="string", default='Percentages', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_heading": _D(
+        'Heading of the co-occurrence section on the admin Codes tab',
+        type="string", default='Co-occurrence', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_mode_aria": _D(
+        'Accessible name of the co-occurrence mode toggle on the admin Codes tab',
+        type="string", default='Co-occurrence mode', category=UI,
+    ),
+    "ui_language.admin_codes_mode_item": _D(
+        'Co-occurrence mode button on the admin Codes tab that counts codes on the same item',
+        type="string", default='Same item', category=UI,
+    ),
+    "ui_language.admin_codes_mode_overlap": _D(
+        'Co-occurrence mode button on the admin Codes tab that counts only overlapping spans',
+        type="string", default='Overlapping spans', category=UI,
+    ),
+    "ui_language.admin_codes_agree_heading": _D(
+        'Heading (and table caption) of the agreement-by-code section on the admin Codes tab',
+        type="string", default='Agreement by code', category=UI,
+    ),
+    "ui_language.admin_codes_coder_a": _D(
+        'Label of the first coder picker in the agreement and comparison sections of the admin Codes tab',
+        type="string", default='Coder A', category=UI,
+    ),
+    "ui_language.admin_codes_all_coders": _D(
+        "Option of the admin Codes tab's coder pickers that includes every coder",
+        type="string", default='All coders', category=UI,
+    ),
+    "ui_language.admin_codes_coder_b": _D(
+        'Label of the second coder picker in the agreement and comparison sections of the admin Codes tab',
+        type="string", default='Coder B', category=UI,
+    ),
+    "ui_language.admin_codes_agree_help": _D(
+        'Explanation under the agreement-by-code heading on the admin Codes tab of how each measure is computed',
+        type="string", default="Each code is scored over the items two or more coders saved. A span code's units are characters; a whole-item code's units are items. κ is Cohen's kappa averaged over coder pairs, α is Krippendorff's alpha over all coders, and overlap is the share of characters (or items) either coder coded that both coded. Percent agreement counts uncoded text as agreement, so it runs high for a code that covers little of the text.", category=UI,
+    ),
+    "ui_language.admin_codes_compare_heading": _D(
+        'Heading of the compare-two-coders section on the admin Codes tab',
+        type="string", default='Compare two coders', category=UI,
+    ),
+    "ui_language.admin_codes_btn_compare": _D(
+        'Button that runs the two-coder comparison on the admin Codes tab',
+        type="string", default='Compare', category=UI,
+    ),
+    "ui_language.admin_codes_compare_hint": _D(
+        'Initial note of the compare-two-coders section on the admin Codes tab',
+        type="string", default='Pick two coders to list the items they both saved, most different first.', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_heading": _D(
+        'Heading of the codes-by-attribute crosstab section on the admin Codes tab',
+        type="string", default='Codes by attribute', category=UI,
+    ),
+    "ui_language.admin_codes_attribute_label": _D(
+        'Label of the attribute box in the crosstab section of the admin Codes tab',
+        type="string", default='Attribute', category=UI,
+    ),
+    "ui_language.admin_codes_attribute_placeholder": _D(
+        'Placeholder of the attribute box in the crosstab section of the admin Codes tab',
+        type="string", default='e.g. site', category=UI,
+    ),
+    "ui_language.admin_codes_btn_show": _D(
+        'Button that shows the crosstab, and the per-row button that opens one item in the comparison, on the admin Codes tab',
+        type="string", default='Show', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_hint": _D(
+        'Initial note of the crosstab section on the admin Codes tab',
+        type="string", default='Pick an item or case attribute to tabulate codes against.', category=UI,
+    ),
+    "ui_language.admin_ai_heading": _D(
+        "Heading of the admin AI influence tab's introduction card",
+        type="string", default='Did AI assistance change the answers?', category=UI,
+    ),
+    "ui_language.admin_ai_help": _D(
+        'Introduction paragraph of the admin AI influence tab; {name} is the config key, shown as code',
+        type="string", default="A random share of each annotator's items ({name}) showed no AI assistance. Each scheme compares those answers with the assisted ones: how often they match the model's own answer, how often they match gold where there is one, and how much annotators agree within each group. Higher model agreement with assistance, without higher gold accuracy, is the signature of anchoring.", category=UI,
+    ),
+    "ui_language.admin_arms_heading": _D(
+        "Heading of the admin Assistance arms tab's introduction card",
+        type="string", default='Which kind of assistance helped?', category=UI,
+    ),
+    "ui_language.admin_arms_help": _D(
+        'Introduction paragraph of the admin Assistance arms tab; {name} is the config key, shown as code',
+        type="string", default="Each annotator's items are split into the arms of {name}. For each scheme the arms are compared on how often answers match the decision model, separately for items where the model agreed with the unassisted majority and items where it did not, and on accuracy against that majority. Matching the model more only where it is right is help; matching it more where it is wrong is over-reliance.", category=UI,
+    ),
+    "ui_language.admin_ref_heading": _D(
+        "Heading of the admin Reference monitor tab's introduction card",
+        type="string", default='Annotators against a fixed reference model', category=UI,
+    ),
+    "ui_language.admin_ref_help": _D(
+        'Introduction paragraph of the admin Reference monitor tab, explaining the rate, interval and flags',
+        type="string", default='Each row is one annotator\'s share of answers the study\'s calibrated model was confident were wrong (it gave their label almost no chance and another label a high one), counted only on answers given before any AI assistance. The interval stays valid however often you look. A flag means "look at these items", not a verdict: the model can be the one that is wrong.', category=UI,
+    ),
+    "ui_language.admin_mace_loading": _D(
+        'Placeholder on the admin MACE tab while its summary loads',
+        type="string", default='Loading MACE data...', category=UI,
+    ),
+    "ui_language.admin_mace_btn_run": _D(
+        'Button on the admin MACE tab that runs MACE now',
+        type="string", default='Run MACE', category=UI,
+    ),
+    "ui_language.admin_mace_help": _D(
+        'Explanation under the Annotator Competence heading on the admin MACE tab',
+        type="string", default="MACE estimates each annotator's reliability (0 = random guessing, 1 = always correct).", category=UI,
+    ),
+    "ui_language.admin_mace_click_run": _D(
+        'Empty-state row of the MACE competence table before MACE has run',
+        type="string", default='Click "Run MACE" to compute scores', category=UI,
+    ),
+    "ui_language.admin_no_limit": _D(
+        'Checkbox label for an unlimited cap in the admin Configuration form, and the value shown wherever a cap is unlimited',
+        type="string", default='No limit', category=UI,
+    ),
+    "ui_language.admin_cfg_user_limit_locked": _D(
+        'Note under the per-user limit field in the admin Configuration form when per_annotator_quota.default sets it; {name} is the config key, shown as code',
+        type="string", default="Set by {name} in the config, which overrides this field. Change one annotator's limit on the Annotators tab, or remove the quota default and restart.", category=UI,
+    ),
+    "ui_language.admin_err_api_status": _D(
+        'Error shown when an admin API request fails without a reason from the server; {status} is the HTTP status code',
+        type="string", default='API request failed: {status}', category=UI,
+    ),
+    "ui_language.admin_stat_items": _D(
+        'Label of the item count in the admin Overview summary and the Authenticity panel',
+        type="string", default='Items', category=UI,
+    ),
+    "ui_language.admin_sum_items_sub": _D(
+        'Sub-line under the Overview item count: how many items have annotations and the percentage',
+        type="string", default='{n} annotated ({pct}%)', category=UI,
+    ),
+    "ui_language.admin_sum_annotations": _D(
+        'Label of the annotation count in the admin Overview summary',
+        type="string", default='Annotations', category=UI,
+    ),
+    "ui_language.admin_sum_annotations_sub": _D(
+        'Sub-line under the Overview annotation count: average annotations per item',
+        type="string", default='{n} per item', category=UI,
+    ),
+    "ui_language.admin_stat_annotators": _D(
+        'Label of an annotator count on the admin Overview summary, the Writing Process and Authenticity panels, and the MACE tab',
+        type="string", default='Annotators', category=UI,
+    ),
+    "ui_language.admin_sum_annotators_sub": _D(
+        'Sub-line under the Overview annotator count: how many are in the annotation phase and how many have finished',
+        type="string", default='{active} in annotation phase · {finished} finished', category=UI,
+    ),
+    "ui_language.admin_sum_working_time": _D(
+        'Label of the total working time in the admin Overview summary',
+        type="string", default='Working time', category=UI,
+    ),
+    "ui_language.admin_sum_working_time_sub": _D(
+        'Sub-line under the Overview working time, saying it is summed over annotators',
+        type="string", default='summed over annotators', category=UI,
+    ),
+    "ui_language.admin_sum_open_issues": _D(
+        'Label of the open-issue count in the admin Overview summary, shown when memos are enabled',
+        type="string", default='Open issues', category=UI,
+    ),
+    "ui_language.admin_sum_open_issues_sub": _D(
+        'Sub-line under the Overview open-issue count: how many were resolved and where issues are raised',
+        type="string", default='{n} resolved · raised from the Notes panel', category=UI,
+    ),
+    "ui_language.admin_sum_over_collected": _D(
+        'Label of the over-collected item count in the admin Overview summary',
+        type="string", default='Over-collected', category=UI,
+    ),
+    "ui_language.admin_sum_over_collected_sub": _D(
+        'Sub-line under the Overview over-collected count, explaining what it counts',
+        type="string", default='items with more annotations than the per-item cap', category=UI,
+    ),
+    "ui_language.admin_sysinfo_task_name": _D(
+        'Row label in the Overview System Information list for the task name',
+        type="string", default='Task name', category=UI,
+    ),
+    "ui_language.admin_sysinfo_max_per_user": _D(
+        'Row label in the Overview System Information list for the per-user cap; also names that field in Configuration form errors',
+        type="string", default='Max annotations per user', category=UI,
+    ),
+    "ui_language.admin_sysinfo_max_per_item": _D(
+        'Row label in the Overview System Information list for the per-item cap; also names that field in Configuration form errors',
+        type="string", default='Max annotations per item', category=UI,
+    ),
+    "ui_language.admin_sysinfo_assignment_strategy": _D(
+        'Row label in the Overview System Information list for the assignment strategy',
+        type="string", default='Assignment strategy', category=UI,
+    ),
+    "ui_language.admin_sysinfo_debug_mode": _D(
+        'Row label in the Overview System Information list for debug mode',
+        type="string", default='Debug mode', category=UI,
+    ),
+    "ui_language.admin_enabled": _D(
+        'Value of the Debug mode row in the Overview System Information list when debug mode is on',
+        type="string", default='Enabled', category=UI,
+    ),
+    "ui_language.admin_disabled": _D(
+        'Value of the Debug mode row in the Overview System Information list when debug mode is off',
+        type="string", default='Disabled', category=UI,
+    ),
+    "ui_language.admin_agreement_updated": _D(
+        'Note beside the Overview Agreement heading after each refresh: the time of the last load and the refresh interval in seconds',
+        type="string", default='Updated {time} · every {n}\xa0s', category=UI,
+    ),
+    "ui_language.admin_agr_no_schemes": _D(
+        'Empty state of the Overview Agreement panel when the task has no annotation schemes',
+        type="string", default='This task has no annotation schemes to compare.', category=UI,
+    ),
+    "ui_language.admin_agr_no_overlap": _D(
+        'Empty state of the Overview Agreement panel when no item has two or more annotators',
+        type="string", default='No item has two or more annotators yet, so there is nothing to compare. Agreement appears here once items are annotated by more than one person.', category=UI,
+    ),
+    "ui_language.admin_agr_th_schema": _D(
+        'Column header for the schema name in the Overview Agreement table',
+        type="string", default='Schema', category=UI,
+    ),
+    "ui_language.admin_agr_th_measure": _D(
+        'Column header for the agreement measure in the Overview Agreement table',
+        type="string", default='Measure', category=UI,
+    ),
+    "ui_language.admin_th_items": _D(
+        'Column header for an item count in the Overview Agreement, Throughput and Authenticity tables',
+        type="string", default='Items', category=UI,
+    ),
+    "ui_language.admin_agr_not_computable": _D(
+        "Placeholder in the Overview Agreement table's Measure column when a schema has no computable measure yet",
+        type="string", default='Not computable yet', category=UI,
+    ),
+    "ui_language.admin_agr_failed": _D(
+        "Message in the Overview Agreement panel when agreement could not be computed; {error} is the server's reason",
+        type="string", default='Agreement could not be computed: {error}. The full report at /admin/iaa may say more.', category=UI,
+    ),
+    "ui_language.admin_err_devices": _D(
+        'Error toast when the admin Devices tab fails to load',
+        type="string", default='Failed to load device data', category=UI,
+    ),
+    "ui_language.admin_dev_routing_on": _D(
+        'Routing note on the admin Devices tab when touch devices are sent to the Pocket interface',
+        type="string", default='Touch devices are auto-routed to the mobile interface (/pocket).', category=UI,
+    ),
+    "ui_language.admin_dev_routing_capable": _D(
+        'Routing note on the admin Devices tab when the task could use Pocket Mode but it is off',
+        type="string", default='Task is Pocket-capable, but Pocket Mode is not enabled — phones get the regular page, which works by touch.', category=UI,
+    ),
+    "ui_language.admin_dev_routing_not_touch": _D(
+        'Routing note on the admin Devices tab when the task has annotation types not verified for touch',
+        type="string", default='This task includes annotation types not verified for touch; phone and tablet visitors see a warning recommending a desktop browser.', category=UI,
+    ),
+    "ui_language.admin_dev_routing_regular": _D(
+        'Routing note on the admin Devices tab when phones use the regular page and Pocket Mode cannot host the task',
+        type="string", default='Phones get the regular page, which works by touch for every type in this task. Pocket Mode cannot host it.', category=UI,
+    ),
+    "ui_language.admin_dev_touch_summary": _D(
+        'Summary line on the admin Devices tab; {touch} and {seen} are bold counts of touch-device users and all users seen',
+        type="string", default='{touch} of {seen} users seen so far have visited from a phone or tablet.', category=UI,
+    ),
+    "ui_language.admin_dev_no_visits": _D(
+        'Empty-state row of the admin Devices table when no visits are recorded',
+        type="string", default='No visits recorded yet.', category=UI,
+    ),
+    "ui_language.admin_machine_annotator_title": _D(
+        'Tooltip of the badge marking a machine annotator on the admin Annotators tab',
+        type="string", default='A declared machine annotator, kept apart from people in agreement and quality reports', category=UI,
+    ),
+    "ui_language.admin_machine_annotator": _D(
+        'Badge text marking a declared machine annotator on the admin Annotators tab',
+        type="string", default='machine', category=UI,
+    ),
+    "ui_language.admin_value_na_upper": _D(
+        'Placeholder (N/A) in admin tables where a time, rate or ID is not available',
+        type="string", default='N/A', category=UI,
+    ),
+    "ui_language.admin_quota_aria": _D(
+        'Accessible name of the per-annotator max-instances field on the admin Annotators tab; {user} is the annotator',
+        type="string", default='Max instances for {user}', category=UI,
+    ),
+    "ui_language.admin_quota_set": _D(
+        "Button that saves an annotator's max-instances value on the admin Annotators tab",
+        type="string", default='Set', category=UI,
+    ),
+    "ui_language.admin_quota_invalid": _D(
+        'Error toast when a max-instances value on the Annotators tab is not a whole number; {user} is the annotator',
+        type="string", default='Max instances for {user} must be a whole number, or empty for no limit.', category=UI,
+    ),
+    "ui_language.admin_quota_not_saved": _D(
+        'Reason used in the max-instances failure toast when the server gives none',
+        type="string", default='not saved', category=UI,
+    ),
+    "ui_language.admin_quota_desc_unlimited": _D(
+        'How an unlimited max-instances value is described inside the change confirmation toasts',
+        type="string", default='no limit', category=UI,
+    ),
+    "ui_language.admin_quota_desc_n": _D(
+        'How a max-instances value is described inside the change confirmation toasts; {n} is the limit',
+        type="string", default='{n} instances', category=UI,
+    ),
+    "ui_language.admin_quota_changed_clamped": _D(
+        "Confirmation toast after changing an annotator's max instances when the server raised it to the count already annotated",
+        type="string", default='{user}: {from} → {to} (not below the {n} already annotated).', category=UI,
+    ),
+    "ui_language.admin_quota_changed": _D(
+        "Confirmation toast after changing an annotator's max instances on the Annotators tab; {from} and {to} are the old and new limits",
+        type="string", default='{user}: {from} → {to}.', category=UI,
+    ),
+    "ui_language.admin_undo": _D(
+        "Undo button in the confirmation toast after changing an annotator's max instances",
+        type="string", default='Undo', category=UI,
+    ),
+    "ui_language.admin_quota_undone": _D(
+        'Toast after undoing a max-instances change; {value} is the restored limit',
+        type="string", default='{user}: back to {value}.', category=UI,
+    ),
+    "ui_language.admin_quota_failed": _D(
+        "Error toast when changing an annotator's max instances fails; {error} is the reason",
+        type="string", default='Could not change max instances for {user}: {error}', category=UI,
+    ),
+    "ui_language.admin_inst_open_adjudication": _D(
+        'Tooltip of the disagreement link that opens an item in adjudication on the admin Instances tab',
+        type="string", default='Open this item in adjudication', category=UI,
+    ),
+    "ui_language.admin_inst_no_cap_title": _D(
+        'Tooltip of the No limit value in the Instances completion column for items without an annotator cap',
+        type="string", default='This item has no annotator cap, so it is never complete', category=UI,
+    ),
+    "ui_language.admin_none": _D(
+        'Value of the Annotators column on the admin Instances tab when nobody has annotated the item',
+        type="string", default='None', category=UI,
+    ),
+    "ui_language.admin_pagination_info": _D(
+        'Pagination line under the admin Instances table',
+        type="string", default='Showing page {page} of {pages} ({total} total)', category=UI,
+    ),
+    "ui_language.admin_q_no_schemas": _D(
+        'Empty state of the admin Questions tab when the task has no annotation schemes',
+        type="string", default='No annotation schemas found. Please check your configuration.', category=UI,
+    ),
+    "ui_language.admin_stat_total_annotations": _D(
+        'Stat label on each Questions card and each Crowdsourcing platform card',
+        type="string", default='Total Annotations', category=UI,
+    ),
+    "ui_language.admin_stat_items_with_annotations": _D(
+        'Stat label on each card of the admin Questions tab',
+        type="string", default='Items with Annotations', category=UI,
+    ),
+    "ui_language.admin_q_unsupported_viz": _D(
+        'Message on a Questions card whose chart type the page cannot draw; {type} is the type name',
+        type="string", default='Unsupported visualization type: {type}', category=UI,
+    ),
+    "ui_language.admin_q_response_distribution": _D(
+        'Chart heading on a Questions card for single-choice schemes',
+        type="string", default='Response Distribution', category=UI,
+    ),
+    "ui_language.admin_q_most_common": _D(
+        'Bold label before the most common answer on a Questions card',
+        type="string", default='Most common:', category=UI,
+    ),
+    "ui_language.admin_q_times": _D(
+        'Most common answer and how many times it was chosen, after the Most common label on a Questions card',
+        type="string", default='{value} ({n} times)', category=UI,
+    ),
+    "ui_language.admin_q_agreement_score": _D(
+        'Bold label before the agreement percentage on a Questions card',
+        type="string", default='Agreement score:', category=UI,
+    ),
+    "ui_language.admin_q_value_distribution": _D(
+        'Chart heading on a Questions card for numeric schemes',
+        type="string", default='Value Distribution', category=UI,
+    ),
+    "ui_language.admin_q_mean": _D(
+        'Stat label for the mean on a Questions card for numeric schemes',
+        type="string", default='Mean', category=UI,
+    ),
+    "ui_language.admin_q_median": _D(
+        'Stat label for the median on a Questions card for numeric schemes',
+        type="string", default='Median', category=UI,
+    ),
+    "ui_language.admin_q_range": _D(
+        'Stat label for the value range on a Questions card for numeric schemes',
+        type="string", default='Range', category=UI,
+    ),
+    "ui_language.admin_q_std_dev": _D(
+        'Stat label for the standard deviation on a Questions card for numeric schemes',
+        type="string", default='Std Dev', category=UI,
+    ),
+    "ui_language.admin_q_text_analysis": _D(
+        'Heading on a Questions card for free-text schemes',
+        type="string", default='Text Analysis', category=UI,
+    ),
+    "ui_language.admin_q_avg_length": _D(
+        'Stat label for average response length in characters on a Questions card for free-text schemes',
+        type="string", default='Avg Length (chars)', category=UI,
+    ),
+    "ui_language.admin_q_avg_words": _D(
+        'Stat label for average word count on a Questions card for free-text schemes',
+        type="string", default='Avg Words', category=UI,
+    ),
+    "ui_language.admin_q_length_range": _D(
+        'Stat label for the response length range on a Questions card for free-text schemes',
+        type="string", default='Length Range', category=UI,
+    ),
+    "ui_language.admin_q_empty_responses": _D(
+        'Stat label for the count of empty responses on a Questions card for free-text schemes',
+        type="string", default='Empty Responses', category=UI,
+    ),
+    "ui_language.admin_q_common_words": _D(
+        'Heading of the most common words list on a Questions card for free-text schemes',
+        type="string", default='Most Common Words', category=UI,
+    ),
+    "ui_language.admin_q_span_analysis": _D(
+        'Heading on a Questions card for span schemes',
+        type="string", default='Span Analysis', category=UI,
+    ),
+    "ui_language.admin_q_avg_spans": _D(
+        'Stat label for average spans per item on a Questions card for span schemes',
+        type="string", default='Avg Spans per Item', category=UI,
+    ),
+    "ui_language.admin_q_items_with_spans": _D(
+        'Stat label for items with at least one span on a Questions card for span schemes',
+        type="string", default='Items with Spans', category=UI,
+    ),
+    "ui_language.admin_q_span_range": _D(
+        'Stat label for the range of spans per item on a Questions card for span schemes',
+        type="string", default='Span Range', category=UI,
+    ),
+    "ui_language.admin_q_total_spans": _D(
+        'Stat label for the total span count on a Questions card for span schemes',
+        type="string", default='Total Spans', category=UI,
+    ),
+    "ui_language.admin_q_label_frequency": _D(
+        'Chart heading on a Questions card for multiselect schemes',
+        type="string", default='Label Frequency', category=UI,
+    ),
+    "ui_language.admin_q_avg_labels": _D(
+        'Bold label before the average number of labels per answer on a Questions card for multiselect schemes',
+        type="string", default='Average labels per answer:', category=UI,
+    ),
+    "ui_language.admin_q_most_common_labels": _D(
+        'Bold label before the list of most common labels on a Questions card for multiselect schemes',
+        type="string", default='Most common labels:', category=UI,
+    ),
+    "ui_language.admin_q_chosen_together": _D(
+        'Heading of the list of label pairs chosen together on a Questions card for multiselect schemes',
+        type="string", default='Chosen together', category=UI,
+    ),
+    "ui_language.admin_q_n_answers_one": _D(
+        'Count of answers for a label pair in the Chosen together list, singular form',
+        type="string", default='{n} answer', category=UI,
+    ),
+    "ui_language.admin_q_n_answers_other": _D(
+        'Count of answers for a label pair in the Chosen together list, plural form',
+        type="string", default='{n} answers', category=UI,
+    ),
+    "ui_language.admin_crowd_panel_unavailable": _D(
+        'Error in the Prolific study panel on the Crowdsourcing tab when it cannot load; {error} is the reason',
+        type="string", default='Prolific study panel unavailable: {error}', category=UI,
+    ),
+    "ui_language.admin_crowd_approve": _D(
+        'Button that approves one Prolific submission in the Crowdsourcing study panel',
+        type="string", default='Approve', category=UI,
+    ),
+    "ui_language.admin_crowd_reject": _D(
+        'Button that rejects one Prolific submission in the Crowdsourcing study panel',
+        type="string", default='Reject', category=UI,
+    ),
+    "ui_language.admin_crowd_study_title": _D(
+        'Heading of the Prolific study panel on the Crowdsourcing tab; {name} is the study name or ID',
+        type="string", default='Prolific Study: {name}', category=UI,
+    ),
+    "ui_language.admin_crowd_status_label": _D(
+        'Label before the study status in the Prolific study panel',
+        type="string", default='Status:', category=UI,
+    ),
+    "ui_language.admin_crowd_places": _D(
+        'Places taken out of places available, in the Prolific study panel',
+        type="string", default='Places: {taken}/{total}', category=UI,
+    ),
+    "ui_language.admin_crowd_reward": _D(
+        'Study reward in the Prolific study panel',
+        type="string", default='Reward: {reward}', category=UI,
+    ),
+    "ui_language.admin_crowd_publish": _D(
+        'Button that publishes the Prolific study',
+        type="string", default='Publish', category=UI,
+    ),
+    "ui_language.admin_crowd_pause": _D(
+        'Button that pauses the Prolific study',
+        type="string", default='Pause', category=UI,
+    ),
+    "ui_language.admin_crowd_start": _D(
+        'Button that starts the Prolific study',
+        type="string", default='Start', category=UI,
+    ),
+    "ui_language.admin_crowd_stop": _D(
+        'Button that stops the Prolific study',
+        type="string", default='Stop', category=UI,
+    ),
+    "ui_language.admin_crowd_add_places": _D(
+        'Button that prompts for a new total number of places on the Prolific study',
+        type="string", default='Add places…', category=UI,
+    ),
+    "ui_language.admin_crowd_auto_scale": _D(
+        "Button that sizes the Prolific study's places to the remaining annotation slots",
+        type="string", default='Auto-scale places', category=UI,
+    ),
+    "ui_language.admin_crowd_approve_all": _D(
+        'Button that approves every submission awaiting review; {n} is how many',
+        type="string", default='Approve all awaiting ({n})', category=UI,
+    ),
+    "ui_language.admin_crowd_th_participant": _D(
+        'Column header for the participant ID in the Prolific submissions table',
+        type="string", default='Participant', category=UI,
+    ),
+    "ui_language.admin_crowd_th_started": _D(
+        'Column header for the start time in the Prolific submissions table',
+        type="string", default='Started', category=UI,
+    ),
+    "ui_language.admin_crowd_th_actions": _D(
+        'Column header for the approve/reject buttons in the Prolific submissions table',
+        type="string", default='Actions', category=UI,
+    ),
+    "ui_language.admin_crowd_no_submissions": _D(
+        'Empty-state row of the Prolific submissions table',
+        type="string", default='No submissions yet.', category=UI,
+    ),
+    "ui_language.admin_crowd_action_failed": _D(
+        'Error toast when a Prolific study action fails; {action} is the API action name (publish, pause, start or stop)',
+        type="string", default='Study {action} failed: {error}', category=UI,
+    ),
+    "ui_language.admin_crowd_places_prompt": _D(
+        'Browser prompt asking for the new total number of Prolific study places',
+        type="string", default='New total_available_places (can only increase):', category=UI,
+    ),
+    "ui_language.admin_crowd_places_failed": _D(
+        'Error toast when increasing Prolific study places fails',
+        type="string", default='Increasing places failed: {error}', category=UI,
+    ),
+    "ui_language.admin_crowd_auto_scaled": _D(
+        "Alert after auto-scaling the Prolific study's places",
+        type="string", default='Auto-scaled to {places} places ({slots} annotation slots remaining).', category=UI,
+    ),
+    "ui_language.admin_crowd_auto_scale_failed": _D(
+        'Error toast when auto-scaling Prolific study places fails',
+        type="string", default='Auto-scale failed: {error}', category=UI,
+    ),
+    "ui_language.admin_crowd_approve_failed": _D(
+        'Error toast when approving a Prolific submission fails',
+        type="string", default='Approve failed: {error}', category=UI,
+    ),
+    "ui_language.admin_crowd_reject_prompt": _D(
+        'Browser prompt asking for the message sent with a Prolific rejection',
+        type="string", default='Rejection message (Prolific requires at least 100 characters):', category=UI,
+    ),
+    "ui_language.admin_crowd_reject_failed": _D(
+        'Error toast when rejecting a Prolific submission fails',
+        type="string", default='Reject failed: {error}', category=UI,
+    ),
+    "ui_language.admin_crowd_bulk_approve_failed": _D(
+        'Error toast when bulk-approving Prolific submissions fails',
+        type="string", default='Bulk approve failed: {error}', category=UI,
+    ),
+    "ui_language.admin_crowd_workers": _D(
+        'Label of the total worker count in the Crowdsourcing tab summary',
+        type="string", default='Workers', category=UI,
+    ),
+    "ui_language.admin_crowd_workers_sub": _D(
+        'Sub-line under the Crowdsourcing worker count, saying it covers all platforms',
+        type="string", default='all platforms', category=UI,
+    ),
+    "ui_language.admin_crowd_n_studies": _D(
+        'Sub-line under the Prolific worker count in the Crowdsourcing summary: number of studies',
+        type="string", default='{n} study/studies', category=UI,
+    ),
+    "ui_language.admin_crowd_n_hits": _D(
+        'Sub-line under the MTurk worker count in the Crowdsourcing summary: number of HITs',
+        type="string", default='{n} HIT(s)', category=UI,
+    ),
+    "ui_language.admin_crowd_other": _D(
+        'Label of the non-platform worker count in the Crowdsourcing summary, and heading of that platform card',
+        type="string", default='Other', category=UI,
+    ),
+    "ui_language.admin_crowd_other_sub": _D(
+        'Sub-line under the Other worker count in the Crowdsourcing summary',
+        type="string", default='direct or non-platform', category=UI,
+    ),
+    "ui_language.admin_crowd_no_workers": _D(
+        'Empty state of the Crowdsourcing tab when no platform workers have been seen',
+        type="string", default='No crowdsourcing workers detected. Workers will appear here when they access the task via Prolific or MTurk.', category=UI,
+    ),
+    "ui_language.admin_crowd_n_workers": _D(
+        'Worker count shown in the header of each Crowdsourcing platform card',
+        type="string", default='{n} workers', category=UI,
+    ),
+    "ui_language.admin_crowd_avg_per_worker": _D(
+        'Stat label for average annotations per worker on a Crowdsourcing platform card',
+        type="string", default='Avg per Worker', category=UI,
+    ),
+    "ui_language.admin_stat_avg_time": _D(
+        'Stat label for average time per worker on a Crowdsourcing platform card',
+        type="string", default='Avg Time', category=UI,
+    ),
+    "ui_language.admin_stat_completed": _D(
+        'Stat label for the count of workers who finished, on a Crowdsourcing platform card',
+        type="string", default='Completed', category=UI,
+    ),
+    "ui_language.admin_stat_in_progress": _D(
+        'Stat label for the count of workers still working, on a Crowdsourcing platform card',
+        type="string", default='In Progress', category=UI,
+    ),
+    "ui_language.admin_crowd_study_ids": _D(
+        'Bold label before the list of Prolific study IDs on the Prolific platform card',
+        type="string", default='Study IDs:', category=UI,
+    ),
+    "ui_language.admin_crowd_hit_ids": _D(
+        'Bold label before the list of MTurk HIT IDs on the MTurk platform card',
+        type="string", default='HIT IDs:', category=UI,
+    ),
+    "ui_language.admin_tp_hist_aria": _D(
+        'Accessible description of the time-per-item histogram on the Throughput tab',
+        type="string", default='Histogram of active time per item for {who}: median {p50}s, 90% under {p90}s, {n} items', category=UI,
+    ),
+    "ui_language.admin_tp_hist_caption": _D(
+        'Caption under the time-per-item histogram on the Throughput tab; durations are already formatted',
+        type="string", default='Half the items took under {p50} of active time; the middle half between {p25} and {p75}; 90% under {p90} ({n} timed items).', category=UI,
+    ),
+    "ui_language.admin_codes_stat_undefined_title": _D(
+        'Tooltip of an n/a cell in the agreement-by-code table on the Codes tab',
+        type="string", default='Not defined: no pair compared, or neither coder ever applied the code', category=UI,
+    ),
+    "ui_language.admin_value_na": _D(
+        'Placeholder (n/a) in admin tables and stats where a value cannot be computed',
+        type="string", default='n/a', category=UI,
+    ),
+    "ui_language.admin_codes_agree_note_pair_one": _D(
+        'Note above the agreement-by-code table when two coders are picked and one item was compared',
+        type="string", default='{n} item saved by two or more of {a} and {b}.', category=UI,
+    ),
+    "ui_language.admin_codes_agree_note_pair_other": _D(
+        'Note above the agreement-by-code table when two coders are picked and several items were compared',
+        type="string", default='{n} items saved by two or more of {a} and {b}.', category=UI,
+    ),
+    "ui_language.admin_codes_agree_note_all_one": _D(
+        'Note above the agreement-by-code table across all coders when one item was compared',
+        type="string", default='{n} item saved by two or more of the coders.', category=UI,
+    ),
+    "ui_language.admin_codes_agree_note_all_other": _D(
+        'Note above the agreement-by-code table across all coders when several items were compared',
+        type="string", default='{n} items saved by two or more of the coders.', category=UI,
+    ),
+    "ui_language.admin_codes_agree_none": _D(
+        'Note in the agreement-by-code section when no item has been saved by two coders',
+        type="string", default='No item has been saved by two coders yet, so there is nothing to compare.', category=UI,
+    ),
+    "ui_language.admin_codes_unit_item": _D(
+        'Unit column value in the agreement-by-code table for whole-item codes',
+        type="string", default='item', category=UI,
+    ),
+    "ui_language.admin_codes_unit_character": _D(
+        'Unit column value in the agreement-by-code table for span codes',
+        type="string", default='character', category=UI,
+    ),
+    "ui_language.admin_codes_th_code": _D(
+        'Column header for the code name in the agreement-by-code table',
+        type="string", default='Code', category=UI,
+    ),
+    "ui_language.admin_codes_th_unit": _D(
+        'Column header for the unit (item or character) in the agreement-by-code table',
+        type="string", default='Unit', category=UI,
+    ),
+    "ui_language.admin_codes_th_agreement": _D(
+        'Column header for percent agreement in the agreement-by-code table',
+        type="string", default='Agreement', category=UI,
+    ),
+    "ui_language.admin_codes_th_overlap": _D(
+        'Column header for the overlap share in the agreement-by-code table',
+        type="string", default='Overlap', category=UI,
+    ),
+    "ui_language.admin_codes_th_items_coded": _D(
+        'Column header for the count of items carrying the code in the agreement-by-code table',
+        type="string", default='Items coded', category=UI,
+    ),
+    "ui_language.admin_codes_agree_no_codes": _D(
+        'Empty state of the agreement-by-code table when no code was applied on the shared items',
+        type="string", default='No code applied on the shared items yet.', category=UI,
+    ),
+    "ui_language.admin_codes_agree_failed": _D(
+        'Error in the agreement-by-code section when it fails to load',
+        type="string", default='Could not load agreement: {error}', category=UI,
+    ),
+    "ui_language.admin_codes_pick_two_different": _D(
+        'Note in the compare-two-coders section when the same coder is picked twice',
+        type="string", default='Pick two different coders.', category=UI,
+    ),
+    "ui_language.admin_codes_compare_note_one": _D(
+        'Note above the two-coder comparison table when the coders share one item',
+        type="string", default='{n} item saved by both. Characters coded by one coder only, most first.', category=UI,
+    ),
+    "ui_language.admin_codes_compare_note_other": _D(
+        'Note above the two-coder comparison table when the coders share several items',
+        type="string", default='{n} items saved by both. Characters coded by one coder only, most first.', category=UI,
+    ),
+    "ui_language.admin_codes_compare_none": _D(
+        'Note in the compare-two-coders section when the two coders share no item',
+        type="string", default='{a} and {b} have not both saved any item.', category=UI,
+    ),
+    "ui_language.admin_codes_only": _D(
+        'Column header and legend entry for what only one coder coded; {name} is the coder',
+        type="string", default='{name} only', category=UI,
+    ),
+    "ui_language.admin_codes_compare_caption": _D(
+        'Screen-reader caption of the two-coder comparison table',
+        type="string", default='Items both coders saved', category=UI,
+    ),
+    "ui_language.admin_codes_th_item": _D(
+        'Column header for the item ID in the two-coder comparison table',
+        type="string", default='Item', category=UI,
+    ),
+    "ui_language.admin_codes_th_both": _D(
+        'Column header for what both coders coded in the two-coder comparison table',
+        type="string", default='Both', category=UI,
+    ),
+    "ui_language.admin_codes_th_differ": _D(
+        'Column header for the codes the two coders applied differently',
+        type="string", default='Codes that differ', category=UI,
+    ),
+    "ui_language.admin_codes_none": _D(
+        'Value of the Codes that differ column when the two coders agree on every code',
+        type="string", default='none', category=UI,
+    ),
+    "ui_language.admin_codes_compare_failed": _D(
+        'Note in the compare-two-coders section when the comparison fails to load',
+        type="string", default='Could not compare: {error}', category=UI,
+    ),
+    "ui_language.admin_codes_item_title": _D(
+        'Heading of the one-item comparison detail on the Codes tab; {id} is the item ID',
+        type="string", default='Item {id}', category=UI,
+    ),
+    "ui_language.admin_codes_legend_both": _D(
+        'Legend entry for text both coders coded in the one-item comparison detail',
+        type="string", default='both', category=UI,
+    ),
+    "ui_language.admin_codes_compare_counts": _D(
+        'Per-code character counts in the one-item comparison detail: coded by both, by the first coder only, by the second only',
+        type="string", default='{both} both, {n_a} {a} only, {n_b} {b} only', category=UI,
+    ),
+    "ui_language.admin_codes_whole_item_caption": _D(
+        'Screen-reader caption of the whole-item code table in the one-item comparison detail',
+        type="string", default='Whole-item codes', category=UI,
+    ),
+    "ui_language.admin_codes_th_whole_item": _D(
+        'Column header for whole-item codes in the one-item comparison detail',
+        type="string", default='Whole-item code', category=UI,
+    ),
+    "ui_language.admin_codes_applied": _D(
+        'Cell value in the whole-item code table when the coder applied the code',
+        type="string", default='applied', category=UI,
+    ),
+    "ui_language.admin_codes_not_applied": _D(
+        'Cell value in the whole-item code table when the coder did not apply the code',
+        type="string", default='no', category=UI,
+    ),
+    "ui_language.admin_codes_neither_coded": _D(
+        'Note in the one-item comparison detail when neither coder coded the item',
+        type="string", default='Neither coder coded this item.', category=UI,
+    ),
+    "ui_language.admin_codes_item_failed": _D(
+        'Error in the one-item comparison detail when it fails to load',
+        type="string", default='Could not load the item: {error}', category=UI,
+    ),
+    "ui_language.admin_codes_no_overlaps": _D(
+        'Empty state of the co-occurrence matrix in overlapping-spans mode',
+        type="string", default='No overlapping spans yet.', category=UI,
+    ),
+    "ui_language.admin_codes_no_codes": _D(
+        'Empty state of the co-occurrence matrix in same-item mode',
+        type="string", default='No codes applied yet.', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_n_one": _D(
+        'First sentence of the note above the co-occurrence matrix when one item has codes',
+        type="string", default='{n} item with codes.', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_n_other": _D(
+        'First sentence of the note above the co-occurrence matrix when several items have codes',
+        type="string", default='{n} items with codes.', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_pct_note": _D(
+        'Sentence added to the co-occurrence note in percentage mode, defining a cell',
+        type="string", default="A cell is the share of the row code's items that also carry the column code.", category=UI,
+    ),
+    "ui_language.admin_codes_cooc_truncated": _D(
+        'Sentence added to the co-occurrence note when the matrix shows only the most frequent codes',
+        type="string", default='Showing the {max} most frequent of {total} codes.', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_diagonal": _D(
+        'Last sentence of the co-occurrence note, explaining the diagonal',
+        type="string", default="The diagonal is each code's own item count.", category=UI,
+    ),
+    "ui_language.admin_codes_cell_title_one": _D(
+        'Tooltip of a co-occurrence matrix cell counting one item',
+        type="string", default='{row} and {col}: {n} item, {pct}% of {row}', category=UI,
+    ),
+    "ui_language.admin_codes_cell_title_other": _D(
+        'Tooltip of a co-occurrence matrix cell counting several items',
+        type="string", default='{row} and {col}: {n} items, {pct}% of {row}', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_caption": _D(
+        'Screen-reader caption of the co-occurrence matrix',
+        type="string", default='Code co-occurrence', category=UI,
+    ),
+    "ui_language.admin_codes_cooc_failed": _D(
+        'Error in the co-occurrence section when it fails to load',
+        type="string", default='Could not load co-occurrence: {error}', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_no_values": _D(
+        'Note in the crosstab section when no item or case has the chosen attribute',
+        type="string", default='No item or case has a value for "{attr}".', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_n_one": _D(
+        'Note above the crosstab when one item has the chosen attribute',
+        type="string", default='{n} item has a value for "{attr}".', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_n_other": _D(
+        'Note above the crosstab when several items have the chosen attribute',
+        type="string", default='{n} items have a value for "{attr}".', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_pct_note": _D(
+        'Sentence added to the crosstab note in percentage mode, defining a cell',
+        type="string", default="A cell is the share of that column's items that carry the code.", category=UI,
+    ),
+    "ui_language.admin_n_items": _D(
+        "Item count under each crosstab column header, and the summary of a flagged annotator's item list on the Reference monitor tab",
+        type="string", default='{n} items', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_caption": _D(
+        'Screen-reader caption of the crosstab; {attr} is the attribute name',
+        type="string", default='Codes by {attr}', category=UI,
+    ),
+    "ui_language.admin_codes_th_all": _D(
+        "Header of the crosstab's total column",
+        type="string", default='All', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_no_codes": _D(
+        'Empty state of the crosstab when the matching items carry no codes',
+        type="string", default='No codes on those items yet.', category=UI,
+    ),
+    "ui_language.admin_codes_xtab_failed": _D(
+        'Error in the crosstab section when it fails to load',
+        type="string", default='Could not load the crosstab: {error}', category=UI,
+    ),
+    "ui_language.admin_tp_items_per_hour": _D(
+        'Label of the items-per-active-hour figure in the Throughput summary, and caption of the pace-by-day chart',
+        type="string", default='Items per active hour', category=UI,
+    ),
+    "ui_language.admin_tp_n_timed_items": _D(
+        'Sub-line under the Throughput items-per-hour figure: how many items were timed',
+        type="string", default='{n} timed items', category=UI,
+    ),
+    "ui_language.admin_tp_median_time": _D(
+        'Label of the median-time figure in the Throughput summary, and its column header in the By annotator table',
+        type="string", default='Median time per item', category=UI,
+    ),
+    "ui_language.admin_tp_active_time_sub": _D(
+        'Sub-line under the Throughput median-time figure, saying it is active time',
+        type="string", default='active time', category=UI,
+    ),
+    "ui_language.admin_tp_active_time": _D(
+        'Label of the active-time figure in the Throughput summary, and its column header in the By annotator and By day tables',
+        type="string", default='Active time', category=UI,
+    ),
+    "ui_language.admin_tp_n_annotators": _D(
+        'Sub-line under the Throughput active-time figure: number of annotators',
+        type="string", default='{n} annotators', category=UI,
+    ),
+    "ui_language.admin_tp_check_items": _D(
+        'Label of the attention/gold check item count in the Throughput summary',
+        type="string", default='Check items', category=UI,
+    ),
+    "ui_language.admin_tp_check_items_sub": _D(
+        'Sub-line under the Throughput check item count, saying they are excluded from the other figures',
+        type="string", default='attention and gold, not counted above', category=UI,
+    ),
+    "ui_language.admin_tp_th_items_per_hour": _D(
+        'Column header for items per active hour in the Throughput By annotator and By day tables',
+        type="string", default='Items / active hour', category=UI,
+    ),
+    "ui_language.admin_tp_th_pace": _D(
+        'Column header for the per-day pace sparkline in the Throughput By annotator table',
+        type="string", default='Pace by day', category=UI,
+    ),
+    "ui_language.admin_tp_time_per_item": _D(
+        "Heading of the Throughput time-per-item card, and the column header of each annotator's time spread",
+        type="string", default='Time per item', category=UI,
+    ),
+    "ui_language.admin_tp_th_reviewed": _D(
+        'Column header for reviewed items in the Throughput By annotator table, shown when the review workflow is on',
+        type="string", default='Reviewed', category=UI,
+    ),
+    "ui_language.admin_tp_th_first_pass": _D(
+        'Column header for first-pass approval in the Throughput By annotator table, shown when the review workflow is on',
+        type="string", default='First-pass approval', category=UI,
+    ),
+    "ui_language.admin_tp_th_rework": _D(
+        'Column header for the rework rate in the Throughput By annotator table, shown when the review workflow is on',
+        type="string", default='Rework', category=UI,
+    ),
+    "ui_language.admin_tp_pace_aria": _D(
+        "Accessible description of an annotator's pace sparkline in the Throughput table; {values} lists day and rate",
+        type="string", default='Items per active hour by day for {who}: {values}', category=UI,
+    ),
+    "ui_language.admin_tp_spread_aria": _D(
+        "Accessible description of an annotator's time-per-item mini histogram in the Throughput table",
+        type="string", default='Time per item for {who}: median {p50}s, 10% under {p10}s, 90% under {p90}s', category=UI,
+    ),
+    "ui_language.admin_tp_one_day": _D(
+        'Placeholder in the Throughput pace column when an annotator worked on only one day',
+        type="string", default='one day', category=UI,
+    ),
+    "ui_language.admin_tp_items_per_day": _D(
+        'Caption of the items-saved-per-day chart on the Throughput tab',
+        type="string", default='Items saved per day', category=UI,
+    ),
+    "ui_language.admin_tp_items_per_day_aria": _D(
+        'Accessible description of the items-saved-per-day chart; {values} lists day and count',
+        type="string", default='Items saved per day: {values}', category=UI,
+    ),
+    "ui_language.admin_tp_items_per_hour_aria": _D(
+        'Accessible description of the items-per-active-hour-by-day chart; {values} lists day and rate',
+        type="string", default='Items per active hour by day: {values}', category=UI,
+    ),
+    "ui_language.admin_tp_too_few_days": _D(
+        'Placeholder for the items-per-active-hour chart when fewer than two days have timed items',
+        type="string", default='Fewer than two days with timed items.', category=UI,
+    ),
+    "ui_language.admin_tp_trend_pending": _D(
+        'Placeholder for the Throughput trend charts before work has been saved on two days',
+        type="string", default='The trend charts appear once work has been saved on two or more days.', category=UI,
+    ),
+    "ui_language.admin_tp_all_annotators": _D(
+        'Who the Throughput time-per-item histogram covers, inserted into its accessible description',
+        type="string", default='all annotators', category=UI,
+    ),
+    "ui_language.admin_tp_no_timed_items": _D(
+        'Empty state of the Throughput time-per-item card',
+        type="string", default='No timed items yet.', category=UI,
+    ),
+    "ui_language.admin_tp_by_annotator": _D(
+        'Heading of the Throughput By annotator card',
+        type="string", default='By annotator', category=UI,
+    ),
+    "ui_language.admin_tp_by_day": _D(
+        'Heading of the Throughput By day card',
+        type="string", default='By day (UTC)', category=UI,
+    ),
+    "ui_language.admin_tp_th_day": _D(
+        'Column header for the date in the Throughput By day table',
+        type="string", default='Day', category=UI,
+    ),
+    "ui_language.admin_tp_no_items": _D(
+        'Empty state of the Throughput tab when no annotator has saved an item',
+        type="string", default='No annotator has saved an item yet.', category=UI,
+    ),
+    "ui_language.admin_tp_failed": _D(
+        'Error on the Throughput tab when it fails to load',
+        type="string", default='Could not load throughput: {error}', category=UI,
+    ),
+    "ui_language.admin_ai_no_schemes": _D(
+        'Empty state of the AI influence tab when no scheme can be compared',
+        type="string", default='No radio, multiselect, likert or select scheme to compare.', category=UI,
+    ),
+    "ui_language.admin_ai_matched_more_ci": _D(
+        'Summary under an AI influence table when assisted answers matched the model more often, with a 95% interval',
+        type="string", default='Assisted answers matched the model {d} points more often than held-out ones (95% interval {lo} to {hi} points).', category=UI,
+    ),
+    "ui_language.admin_ai_matched_less_ci": _D(
+        'Summary under an AI influence table when assisted answers matched the model less often, with a 95% interval',
+        type="string", default='Assisted answers matched the model {d} points less often than held-out ones (95% interval {lo} to {hi} points).', category=UI,
+    ),
+    "ui_language.admin_ai_matched_more": _D(
+        'Summary under an AI influence table when assisted answers matched the model more often, without an interval',
+        type="string", default='Assisted answers matched the model {d} points more often than held-out ones.', category=UI,
+    ),
+    "ui_language.admin_ai_matched_less": _D(
+        'Summary under an AI influence table when assisted answers matched the model less often, without an interval',
+        type="string", default='Assisted answers matched the model {d} points less often than held-out ones.', category=UI,
+    ),
+    "ui_language.admin_ai_th_group": _D(
+        'Column header for the assisted/held-out group in the AI influence table',
+        type="string", default='Group', category=UI,
+    ),
+    "ui_language.admin_ai_th_answers": _D(
+        'Column header for the answer count in the AI influence and Assistance arms tables',
+        type="string", default='Answers', category=UI,
+    ),
+    "ui_language.admin_ai_th_match_model": _D(
+        'Column header for the share of answers matching the model, in the AI influence and Assistance arms tables',
+        type="string", default='Match the model', category=UI,
+    ),
+    "ui_language.admin_ai_th_match_gold": _D(
+        'Column header for gold accuracy in the AI influence table',
+        type="string", default='Match gold', category=UI,
+    ),
+    "ui_language.admin_ai_th_alpha": _D(
+        "Column header for Krippendorff's alpha within each group in the AI influence table",
+        type="string", default='Alpha within group', category=UI,
+    ),
+    "ui_language.admin_ai_assisted": _D(
+        'Row label for answers given with AI assistance in the AI influence table',
+        type="string", default='Assisted', category=UI,
+    ),
+    "ui_language.admin_ai_held_out": _D(
+        'Row label for held-out answers given without AI assistance in the AI influence table',
+        type="string", default='Held out', category=UI,
+    ),
+    "ui_language.admin_ai_failed": _D(
+        'Error on the AI influence and Assistance arms tabs when they fail to load',
+        type="string", default='Could not load the comparison: {error}', category=UI,
+    ),
+    "ui_language.admin_arms_no_schemes": _D(
+        'Empty state of the Assistance arms tab when no scheme can be compared',
+        type="string", default='No radio, select, likert, slider or triage scheme to compare.', category=UI,
+    ),
+    "ui_language.admin_arms_pts": _D(
+        "Difference in percentage points in the Assistance arms table's Model match vs none column",
+        type="string", default='{d} pts', category=UI,
+    ),
+    "ui_language.admin_range_to": _D(
+        'An interval from {lo} to {hi}, in the Assistance arms and Reference monitor tables',
+        type="string", default='{lo} to {hi}', category=UI,
+    ),
+    "ui_language.admin_arms_second_look": _D(
+        'Second-look counts in the Assistance arms table; {precision} is the formatted flip precision',
+        type="string", default='{prompts} prompts, {placebo} placebo, {changes} changed; flip precision {precision}', category=UI,
+    ),
+    "ui_language.admin_arms_th_arm": _D(
+        'Column header for the experiment arm in the Assistance arms table',
+        type="string", default='Arm', category=UI,
+    ),
+    "ui_language.admin_arms_th_when_right": _D(
+        'Column header for model agreement on items where the model was right, in the Assistance arms table',
+        type="string", default='…when the model was right', category=UI,
+    ),
+    "ui_language.admin_arms_th_when_wrong": _D(
+        'Column header for model agreement on items where the model was wrong, in the Assistance arms table',
+        type="string", default='…when it was wrong', category=UI,
+    ),
+    "ui_language.admin_arms_th_match_majority": _D(
+        'Column header for agreement with the unassisted majority in the Assistance arms table',
+        type="string", default='Match unassisted majority', category=UI,
+    ),
+    "ui_language.admin_th_median_time": _D(
+        'Column header for median time in the Assistance arms and Reference monitor tables',
+        type="string", default='Median time', category=UI,
+    ),
+    "ui_language.admin_arms_th_vs_none": _D(
+        'Column header for the difference in model agreement against the no-assistance arm',
+        type="string", default='Model match vs none', category=UI,
+    ),
+    "ui_language.admin_arms_th_second_look": _D(
+        'Column header for the second-look prompt counts in the Assistance arms table',
+        type="string", default='Second look', category=UI,
+    ),
+    "ui_language.admin_arms_reference_note": _D(
+        'Note under each Assistance arms table: items with an unassisted majority and items with a model answer',
+        type="string", default='{n_ref} items have an unassisted majority to judge the model by; {n_model} have a model answer.', category=UI,
+    ),
+    "ui_language.admin_ref_off": _D(
+        'Message on the Reference monitor tab when the server reports it off without a reason',
+        type="string", default='Off.', category=UI,
+    ),
+    "ui_language.admin_ref_no_schemes": _D(
+        'Empty state of the Reference monitor tab when no scheme can be answered by the reference model',
+        type="string", default='No scheme the reference model can answer.', category=UI,
+    ),
+    "ui_language.admin_ref_team_median": _D(
+        "Line above each Reference monitor table giving the team's median confident-disagreement rate",
+        type="string", default='Team median: {pct}', category=UI,
+    ),
+    "ui_language.admin_ref_th_counted": _D(
+        'Column header for the count of answers counted in the Reference monitor table',
+        type="string", default='Answers counted', category=UI,
+    ),
+    "ui_language.admin_ref_th_confident": _D(
+        'Column header for the confident-disagreement rate in the Reference monitor table',
+        type="string", default='Confident disagreement', category=UI,
+    ),
+    "ui_language.admin_ref_th_interval": _D(
+        "Column header for the rate's interval in the Reference monitor table",
+        type="string", default='Interval', category=UI,
+    ),
+    "ui_language.admin_ref_th_by_label": _D(
+        'Column header for the per-label breakdown in the Reference monitor table',
+        type="string", default='By label', category=UI,
+    ),
+    "ui_language.admin_ref_th_flag": _D(
+        'Column header for flags in the Reference monitor table',
+        type="string", default='Flag', category=UI,
+    ),
+    "ui_language.admin_ref_no_answers": _D(
+        'Empty-state row of a Reference monitor table',
+        type="string", default='No counted answers yet.', category=UI,
+    ),
+    "ui_language.admin_ref_failed": _D(
+        'Error on the Reference monitor tab when it fails to load',
+        type="string", default='Could not load the reference monitor: {error}', category=UI,
+    ),
+    "ui_language.admin_wp_failed": _D(
+        'Error in the Writing Process panel when typing sessions cannot be read',
+        type="string", default='Could not read typing sessions: {error}', category=UI,
+    ),
+    "ui_language.admin_wp_no_sessions": _D(
+        'Empty state of the Writing Process panel when the server gives no reason',
+        type="string", default='No typing sessions recorded yet.', category=UI,
+    ),
+    "ui_language.admin_read_this_first": _D(
+        'Bold lead-in of the caveat box at the top of the Writing Process and Authenticity panels',
+        type="string", default='Read this first.', category=UI,
+    ),
+    "ui_language.admin_wp_typing_sessions": _D(
+        'Stat label for the number of typing sessions in the Writing Process panel',
+        type="string", default='Typing Sessions', category=UI,
+    ),
+    "ui_language.admin_stat_with_flag": _D(
+        'Stat label for annotators with at least one flag in the Writing Process and Authenticity panels',
+        type="string", default='With Any Flag', category=UI,
+    ),
+    "ui_language.admin_wp_fidelity": _D(
+        'Stat label for capture fidelity in the Writing Process panel',
+        type="string", default='Fidelity', category=UI,
+    ),
+    "ui_language.admin_yes": _D(
+        'Yes value of the Calibrated stat in the Writing Process panel',
+        type="string", default='Yes', category=UI,
+    ),
+    "ui_language.admin_no": _D(
+        'No value of the Calibrated stat in the Writing Process panel',
+        type="string", default='No', category=UI,
+    ),
+    "ui_language.admin_wp_calibrated": _D(
+        'Stat label saying whether typing detection is calibrated, in the Writing Process panel',
+        type="string", default='Calibrated', category=UI,
+    ),
+    "ui_language.admin_wp_th_sessions": _D(
+        'Column header for typing sessions in the Writing Process table',
+        type="string", default='Sessions', category=UI,
+    ),
+    "ui_language.admin_wp_th_chars": _D(
+        'Column header for characters typed in the Writing Process table',
+        type="string", default='Chars', category=UI,
+    ),
+    "ui_language.admin_wp_th_median_iki": _D(
+        'Column header for median inter-key interval in the Writing Process table',
+        type="string", default='Median IKI', category=UI,
+    ),
+    "ui_language.admin_wp_th_rhythm_cv": _D(
+        'Column header for typing rhythm variability in the Writing Process table',
+        type="string", default='Rhythm CV', category=UI,
+    ),
+    "ui_language.admin_wp_th_pauses": _D(
+        'Column header for pauses of two seconds or more per 100 characters in the Writing Process table',
+        type="string", default='Pauses ≥2s /100ch', category=UI,
+    ),
+    "ui_language.admin_wp_th_pasted": _D(
+        'Column header for the pasted share of text in the Writing Process table',
+        type="string", default='Pasted', category=UI,
+    ),
+    "ui_language.admin_wp_th_silent_insert": _D(
+        'Column header for the silent-insert ratio in the Writing Process table',
+        type="string", default='Silent Insert', category=UI,
+    ),
+    "ui_language.admin_th_flags": _D(
+        'Column header for flags in the Writing Process and Authenticity tables',
+        type="string", default='Flags', category=UI,
+    ),
+    "ui_language.admin_th_risk": _D(
+        'Column header for the risk score in the Writing Process and Authenticity tables',
+        type="string", default='Risk', category=UI,
+    ),
+    "ui_language.admin_wp_mobile_title": _D(
+        'Tooltip of the (mobile) marker beside an annotator in the Writing Process table',
+        type="string", default='Some sessions used a mobile keyboard, where keystroke-count rules do not apply', category=UI,
+    ),
+    "ui_language.admin_wp_mobile": _D(
+        'Marker beside an annotator in the Writing Process table when some sessions used a mobile keyboard',
+        type="string", default='(mobile)', category=UI,
+    ),
+    "ui_language.admin_instance_n": _D(
+        'Label of a flagged instance in the Writing Process and Authenticity evidence rows; {id} is the instance ID',
+        type="string", default='instance {id}', category=UI,
+    ),
+    "ui_language.admin_au_no_data": _D(
+        'Empty state of the Authenticity panel',
+        type="string", default='No authenticity data recorded yet.', category=UI,
+    ),
+    "ui_language.admin_au_th_no_paradata": _D(
+        'Column header for items without paradata in the Authenticity table',
+        type="string", default='No Paradata', category=UI,
+    ),
+    "ui_language.admin_au_th_left_page": _D(
+        'Column header for times the annotator left the page in the Authenticity table',
+        type="string", default='Left Page', category=UI,
+    ),
+    "ui_language.admin_au_th_time_away": _D(
+        'Column header for the share of time away from the page in the Authenticity table',
+        type="string", default='Time Away', category=UI,
+    ),
+    "ui_language.admin_au_th_item_copies": _D(
+        'Column header for copies of the item text in the Authenticity table',
+        type="string", default='Item Copies', category=UI,
+    ),
+    "ui_language.admin_au_th_ext_pastes": _D(
+        'Column header for pastes from outside the page in the Authenticity table',
+        type="string", default='Ext. Pastes', category=UI,
+    ),
+    "ui_language.admin_au_th_automation": _D(
+        'Column header for automation signals in the Authenticity table',
+        type="string", default='Automation', category=UI,
+    ),
+    "ui_language.admin_au_n_synthetic": _D(
+        'Automation cell in the Authenticity table: number of synthetic (untrusted) events',
+        type="string", default='{n} synthetic', category=UI,
+    ),
+    "ui_language.admin_au_phase_page": _D(
+        'Where a flagged Authenticity record came from when it was a survey or training page rather than an instance',
+        type="string", default='survey / training page', category=UI,
+    ),
+    "ui_language.admin_beh_users": _D(
+        'Label of the user count in the Behavioral tab summary',
+        type="string", default='Users with data', category=UI,
+    ),
+    "ui_language.admin_beh_users_sub": _D(
+        'Sub-line under the Behavioral user count',
+        type="string", default='with behavioral tracking', category=UI,
+    ),
+    "ui_language.admin_stat_instances": _D(
+        'Label of the instance count in the Behavioral tab summary',
+        type="string", default='Instances', category=UI,
+    ),
+    "ui_language.admin_beh_instances_sub": _D(
+        'Sub-line under the Behavioral instance count',
+        type="string", default='tracked annotation sessions', category=UI,
+    ),
+    "ui_language.admin_beh_avg_time": _D(
+        'Label of the average time per instance in the Behavioral tab summary',
+        type="string", default='Avg time', category=UI,
+    ),
+    "ui_language.admin_beh_avg_time_sub": _D(
+        'Sub-line under the Behavioral average time',
+        type="string", default='per instance', category=UI,
+    ),
+    "ui_language.admin_stat_interactions": _D(
+        'Label of the interaction count in the Behavioral tab summary',
+        type="string", default='Interactions', category=UI,
+    ),
+    "ui_language.admin_beh_interactions_partial": _D(
+        'Sub-line under the Behavioral interaction count when only some instances have an interaction log',
+        type="string", default='clicks, focus, navigation · over {logged} of {total} instances', category=UI,
+    ),
+    "ui_language.admin_beh_interactions_sub": _D(
+        'Sub-line under the Behavioral interaction count, listing what counts as an interaction',
+        type="string", default='clicks, focus, navigation', category=UI,
+    ),
+    "ui_language.admin_beh_not_recorded": _D(
+        'Value of the Behavioral interaction figure when no interaction log exists',
+        type="string", default='Not recorded', category=UI,
+    ),
+    "ui_language.admin_beh_not_recorded_sub": _D(
+        'Sub-line explaining why interactions were not recorded, in the Behavioral summary',
+        type="string", default='these annotations were imported or seeded without an interaction log', category=UI,
+    ),
+    "ui_language.admin_beh_changes": _D(
+        'Label of the annotation change count in the Behavioral tab summary',
+        type="string", default='Annotation changes', category=UI,
+    ),
+    "ui_language.admin_beh_changes_sub": _D(
+        'Sub-line under the Behavioral annotation change count',
+        type="string", default='label modifications', category=UI,
+    ),
+    "ui_language.admin_beh_ai_requests": _D(
+        'Label of the AI request count in the Behavioral tab summary',
+        type="string", default='AI requests', category=UI,
+    ),
+    "ui_language.admin_beh_ai_requests_sub": _D(
+        'Sub-line under the Behavioral AI request count',
+        type="string", default='AI assistance requests', category=UI,
+    ),
+    "ui_language.admin_beh_total_requests": _D(
+        'Stat label for total AI requests in the Behavioral AI Assistance Usage card',
+        type="string", default='Total Requests', category=UI,
+    ),
+    "ui_language.admin_beh_accepted": _D(
+        'Stat label for accepted AI suggestions in the Behavioral AI Assistance Usage card',
+        type="string", default='Accepted', category=UI,
+    ),
+    "ui_language.admin_beh_rejected": _D(
+        'Stat label for rejected AI suggestions in the Behavioral AI Assistance Usage card',
+        type="string", default='Rejected', category=UI,
+    ),
+    "ui_language.admin_beh_accept_rate": _D(
+        'Stat label for the AI acceptance rate in the Behavioral AI Assistance Usage card',
+        type="string", default='Accept Rate', category=UI,
+    ),
+    "ui_language.admin_beh_avg_decision_time": _D(
+        'Stat label for the average time to accept or reject an AI suggestion',
+        type="string", default='Avg Decision Time', category=UI,
+    ),
+    "ui_language.admin_beh_no_ai": _D(
+        'Empty state of the Behavioral AI Assistance Usage card',
+        type="string", default='No AI assistance usage recorded yet.', category=UI,
+    ),
+    "ui_language.admin_beh_high_suspicion": _D(
+        'Stat label for the count of high-suspicion users in the Behavioral Quality Indicators card',
+        type="string", default='High Suspicion Users', category=UI,
+    ),
+    "ui_language.admin_beh_fast_items": _D(
+        'Stat label for the share of annotators with items done in under five seconds, in the Quality Indicators card',
+        type="string", default='Annotators with fast items (<5s)', category=UI,
+    ),
+    "ui_language.admin_beh_low_interaction": _D(
+        'Stat label for the low-interaction rate in the Behavioral Quality Indicators card',
+        type="string", default='Low Interaction Rate', category=UI,
+    ),
+    "ui_language.admin_beh_no_change": _D(
+        'Stat label for the no-change rate in the Behavioral Quality Indicators card',
+        type="string", default='No Change Rate', category=UI,
+    ),
+    "ui_language.admin_beh_interaction_types": _D(
+        'Heading of the interaction type list in the Behavioral Quality Indicators card',
+        type="string", default='Interaction Types', category=UI,
+    ),
+    "ui_language.admin_beh_change_sources": _D(
+        'Heading of the change source list in the Behavioral Quality Indicators card',
+        type="string", default='Change Sources', category=UI,
+    ),
+    "ui_language.admin_beh_no_log_title": _D(
+        'Tooltip of a not recorded cell in the Behavioral per-user table',
+        type="string", default='No interaction log for this annotator: imported or seeded annotations', category=UI,
+    ),
+    "ui_language.admin_beh_not_recorded_cell": _D(
+        'Interactions cell in the Behavioral per-user table when the annotator has no interaction log',
+        type="string", default='not recorded', category=UI,
+    ),
+    "ui_language.admin_err_config_load": _D(
+        'Error toast when the admin Configuration tab fails to load the current settings',
+        type="string", default='Failed to load configuration', category=UI,
+    ),
+    "ui_language.admin_strat_needs_restart": _D(
+        'Tooltip of an assignment strategy option that cannot be switched live in the Configuration form',
+        type="string", default='Needs a restart: set assignment_strategy in the config file', category=UI,
+    ),
+    "ui_language.admin_cfg_limit_invalid": _D(
+        'Error toast when a cap in the Configuration form is not a number of 1 or more; {no_limit} is the checkbox label',
+        type="string", default='{label}: enter a number of 1 or more, or tick "{no_limit}".', category=UI,
+    ),
+    "ui_language.admin_ok_config_unchanged": _D(
+        'Toast when the Configuration form is saved with no setting changed',
+        type="string", default='Nothing to save: no setting was changed', category=UI,
+    ),
+    "ui_language.admin_err_bws_load": _D(
+        'Error toast when the BWS Scoring tab fails to load',
+        type="string", default='Failed to load BWS scoring data', category=UI,
+    ),
+    "ui_language.admin_err_bws_generation": _D(
+        'Error toast when the server reports BWS score generation failed without a reason',
+        type="string", default='BWS score generation failed', category=UI,
+    ),
+    "ui_language.admin_err_bws_generate": _D(
+        'Error toast when the request to generate BWS scores fails',
+        type="string", default='Failed to generate BWS scores', category=UI,
+    ),
+    "ui_language.admin_bws_unavailable": _D(
+        'Message on the BWS Scoring tab when scoring is not available',
+        type="string", default='BWS scoring not available.', category=UI,
+    ),
+    "ui_language.admin_bws_pool_items": _D(
+        'Card label for the number of pool items on the BWS Scoring tab',
+        type="string", default='Pool Items', category=UI,
+    ),
+    "ui_language.admin_bws_annotations": _D(
+        'Card label for the number of BWS annotations on the BWS Scoring tab',
+        type="string", default='BWS Annotations', category=UI,
+    ),
+    "ui_language.admin_bws_scoring_method": _D(
+        'Card label for the scoring method on the BWS Scoring tab',
+        type="string", default='Scoring Method', category=UI,
+    ),
+    "ui_language.admin_mace_running": _D(
+        'Label of the Run MACE button while MACE runs',
+        type="string", default='Running...', category=UI,
+    ),
+    "ui_language.admin_err_mace_trigger_failed": _D(
+        'Error toast when the server reports the MACE run failed without a reason',
+        type="string", default='MACE trigger failed', category=UI,
+    ),
+    "ui_language.admin_mace_not_enabled": _D(
+        'Message on the MACE tab when MACE is not enabled',
+        type="string", default='MACE is not enabled in the configuration.', category=UI,
+    ),
+    "ui_language.admin_mace_results_available": _D(
+        'MACE status card value once results exist',
+        type="string", default='Results Available', category=UI,
+    ),
+    "ui_language.admin_mace_not_run": _D(
+        'MACE status card value before MACE has run',
+        type="string", default='Not Run Yet', category=UI,
+    ),
+    "ui_language.admin_mace_status_desc": _D(
+        'Description under the MACE status card',
+        type="string", default='MACE estimation status', category=UI,
+    ),
+    "ui_language.admin_mace_schemas": _D(
+        'Heading of the MACE schemas card',
+        type="string", default='Schemas', category=UI,
+    ),
+    "ui_language.admin_mace_schemas_desc": _D(
+        'Description under the MACE schemas card',
+        type="string", default='Schemas processed', category=UI,
+    ),
+    "ui_language.admin_mace_annotators_desc": _D(
+        'Description under the MACE annotators card',
+        type="string", default='With competence scores', category=UI,
+    ),
+    "ui_language.admin_mace_trigger_desc": _D(
+        'Description under the MACE configuration card, which shows how often MACE runs',
+        type="string", default='Trigger every N annotations', category=UI,
+    ),
+    "ui_language.admin_mace_level_high": _D(
+        'Reliability label for a MACE competence of 0.7 or more',
+        type="string", default='High', category=UI,
+    ),
+    "ui_language.admin_mace_level_low": _D(
+        'Reliability label for a MACE competence under 0.5',
+        type="string", default='Low', category=UI,
+    ),
+    "ui_language.admin_mace_level_moderate": _D(
+        'Reliability label for a MACE competence from 0.5 to under 0.7',
+        type="string", default='Moderate', category=UI,
+    ),
+    "ui_language.admin_mace_no_predictions": _D(
+        'Empty state of the MACE predicted labels section',
+        type="string", default='No predictions available.', category=UI,
+    ),
+    "ui_language.admin_action_failed": _D(
+        "Error toast when a toast's action (such as Undo) fails; {action} is the action's label",
+        type="string", default='{action} failed: {error}', category=UI,
+    ),
+    "ui_language.admin_dismiss": _D(
+        'Accessible name of the close button on admin dashboard toasts',
+        type="string", default='Dismiss', category=UI,
+    ),
+    "ui_language.admin_emb_error_label": _D(
+        'Bold lead-in of the error shown when the Embeddings visualization fails to load',
+        type="string", default='Error:', category=UI,
+    ),
+    "ui_language.admin_emb_failed": _D(
+        'Error shown when the Embeddings visualization fails to load without a reason',
+        type="string", default='Failed to load visualization', category=UI,
+    ),
+    "ui_language.publish_page_title": _D(
+        'Browser tab title of the admin Publish Dataset page',
+        type="string", default='Publish Dataset', category=UI,
+    ),
+    "ui_language.publish_heading": _D(
+        'Main heading at the top of the admin Publish Dataset page',
+        type="string", default='Publish Dataset', category=UI,
+    ),
+    "ui_language.publish_back_to_admin": _D(
+        'Link in the Publish Dataset page header that returns to the admin dashboard (shown after a left arrow)',
+        type="string", default='Back to admin', category=UI,
+    ),
+    "ui_language.publish_lede": _D(
+        'Introductory paragraph under the Publish Dataset heading explaining what publishing does',
+        type="string", default="Package this project's annotations into a well-documented, reusable dataset and publish it to the HuggingFace Hub, deposit it on Zenodo for a citable DOI, or download a self-contained archive. A rich README (dataset card) with label distributions and inter-annotator agreement is generated automatically — the same numbers you get from Paper Mode.", category=UI,
+    ),
+    "ui_language.publish_step_target": _D(
+        'Heading of the first card on the Publish Dataset page, where the publishing target is chosen',
+        type="string", default='1 · Target', category=UI,
+    ),
+    "ui_language.publish_targets_aria": _D(
+        'Screen-reader label for the group of publishing target buttons on the Publish Dataset page',
+        type="string", default='Publishing target', category=UI,
+    ),
+    "ui_language.publish_target_archive_name": _D(
+        'Name on the target button that downloads a local .zip archive on the Publish Dataset page',
+        type="string", default='Local archive', category=UI,
+    ),
+    "ui_language.publish_target_archive_desc": _D(
+        'Description under the Local archive target button on the Publish Dataset page',
+        type="string", default='Download a .zip — no account needed', category=UI,
+    ),
+    "ui_language.publish_target_huggingface_desc": _D(
+        'Description under the HuggingFace target button on the Publish Dataset page',
+        type="string", default='Push as a loadable Dataset', category=UI,
+    ),
+    "ui_language.publish_target_zenodo_desc": _D(
+        'Description under the Zenodo target button on the Publish Dataset page',
+        type="string", default='Deposit & mint a DOI', category=UI,
+    ),
+    "ui_language.publish_hf_repo_label": _D(
+        'Label of the HuggingFace repository ID field on the Publish Dataset page',
+        type="string", default='Repository ID', category=UI,
+    ),
+    "ui_language.publish_hf_repo_placeholder": _D(
+        'Placeholder example in the HuggingFace repository ID field on the Publish Dataset page',
+        type="string", default='your-org/dataset-name', category=UI,
+    ),
+    "ui_language.publish_hf_token_label": _D(
+        'Label of the HuggingFace access token field on the Publish Dataset page',
+        type="string", default='Access token', category=UI,
+    ),
+    "ui_language.publish_hf_token_placeholder": _D(
+        'Placeholder in the HuggingFace access token field, noting the HF_TOKEN environment variable alternative',
+        type="string", default='hf_… (or HF_TOKEN env)', category=UI,
+    ),
+    "ui_language.publish_hf_visibility_label": _D(
+        'Label of the HuggingFace repository visibility dropdown on the Publish Dataset page',
+        type="string", default='Visibility', category=UI,
+    ),
+    "ui_language.publish_hf_visibility_public": _D(
+        'Public option in the HuggingFace visibility dropdown on the Publish Dataset page',
+        type="string", default='Public', category=UI,
+    ),
+    "ui_language.publish_hf_visibility_private": _D(
+        'Private option in the HuggingFace visibility dropdown on the Publish Dataset page',
+        type="string", default='Private', category=UI,
+    ),
+    "ui_language.publish_hf_token_hint": _D(
+        'Hint under the HuggingFace credential fields on the Publish Dataset page saying the token is not stored',
+        type="string", default='The token is used only for this upload and never stored.', category=UI,
+    ),
+    "ui_language.publish_zenodo_token_label": _D(
+        'Label of the Zenodo token field on the Publish Dataset page',
+        type="string", default='Zenodo token', category=UI,
+    ),
+    "ui_language.publish_zenodo_token_placeholder": _D(
+        'Placeholder in the Zenodo token field, noting the ZENODO_TOKEN environment variable alternative',
+        type="string", default='… (or ZENODO_TOKEN env)', category=UI,
+    ),
+    "ui_language.publish_zenodo_env_label": _D(
+        'Label of the Zenodo environment dropdown (sandbox or production) on the Publish Dataset page',
+        type="string", default='Environment', category=UI,
+    ),
+    "ui_language.publish_zenodo_env_sandbox": _D(
+        'Sandbox option in the Zenodo environment dropdown on the Publish Dataset page',
+        type="string", default='Sandbox (test)', category=UI,
+    ),
+    "ui_language.publish_zenodo_env_production": _D(
+        'Production option in the Zenodo environment dropdown on the Publish Dataset page',
+        type="string", default='Production', category=UI,
+    ),
+    "ui_language.publish_zenodo_action_label": _D(
+        'Label of the Zenodo action dropdown (draft or publish) on the Publish Dataset page',
+        type="string", default='Action', category=UI,
+    ),
+    "ui_language.publish_zenodo_action_draft": _D(
+        'Draft-only option in the Zenodo action dropdown on the Publish Dataset page',
+        type="string", default='Draft only', category=UI,
+    ),
+    "ui_language.publish_zenodo_action_publish": _D(
+        'Option in the Zenodo action dropdown on the Publish Dataset page that publishes the deposit and mints a DOI',
+        type="string", default='Publish (mint DOI)', category=UI,
+    ),
+    "ui_language.publish_zenodo_hint": _D(
+        'Hint under the Zenodo credential fields on the Publish Dataset page about reviewing draft deposits',
+        type="string", default='Draft deposits can be reviewed on Zenodo before publishing.', category=UI,
+    ),
+    "ui_language.publish_step_preprocessing": _D(
+        'Heading of the second card on the Publish Dataset page, holding the preprocessing options',
+        type="string", default='2 · Preprocessing', category=UI,
+    ),
+    "ui_language.publish_opt_anonymize": _D(
+        'Checkbox label on the Publish Dataset page for anonymizing annotator ids and stripping internal fields',
+        type="string", default='Anonymize annotators (A1, A2 …) & strip internal fields', category=UI,
+    ),
+    "ui_language.publish_opt_annotations": _D(
+        'Checkbox label on the Publish Dataset page for including the raw per-annotator split',
+        type="string", default='Include raw per-annotator split', category=UI,
+    ),
+    "ui_language.publish_opt_gold": _D(
+        'Checkbox label on the Publish Dataset page for including the aggregated gold split',
+        type="string", default='Include aggregated gold split', category=UI,
+    ),
+    "ui_language.publish_aggregation_label": _D(
+        'Label of the aggregation method dropdown on the Publish Dataset page',
+        type="string", default='Aggregation', category=UI,
+    ),
+    "ui_language.publish_aggregation_majority": _D(
+        'Majority vote option in the aggregation dropdown on the Publish Dataset page',
+        type="string", default='Majority vote', category=UI,
+    ),
+    "ui_language.publish_aggregation_mean": _D(
+        'Mean option (numeric labels) in the aggregation dropdown on the Publish Dataset page',
+        type="string", default='Mean (numeric)', category=UI,
+    ),
+    "ui_language.publish_aggregation_none": _D(
+        'No-aggregation option in the aggregation dropdown on the Publish Dataset page',
+        type="string", default='None', category=UI,
+    ),
+    "ui_language.publish_min_annotators_label": _D(
+        'Label of the minimum annotators per item field on the Publish Dataset page',
+        type="string", default='Min annotators / item', category=UI,
+    ),
+    "ui_language.publish_opt_spans": _D(
+        'Checkbox label on the Publish Dataset page for including the spans split',
+        type="string", default='Include spans split', category=UI,
+    ),
+    "ui_language.publish_opt_items": _D(
+        'Checkbox label on the Publish Dataset page for including the source items split',
+        type="string", default='Include source items split', category=UI,
+    ),
+    "ui_language.publish_opt_phase": _D(
+        'Checkbox label on the Publish Dataset page for including survey and phase responses, with a PII warning',
+        type="string", default='Include survey / phase responses (may contain PII)', category=UI,
+    ),
+    "ui_language.publish_opt_scrub": _D(
+        'Checkbox label on the Publish Dataset page for scrubbing emails and phone numbers from item text',
+        type="string", default='Scrub emails / phone numbers from item text', category=UI,
+    ),
+    "ui_language.publish_opt_media": _D(
+        'Checkbox label on the Publish Dataset page for bundling referenced media files',
+        type="string", default='Bundle referenced media files', category=UI,
+    ),
+    "ui_language.publish_splits_label": _D(
+        'Label of the train/validation/test split dropdown on the Publish Dataset page',
+        type="string", default='Train/val/test split', category=UI,
+    ),
+    "ui_language.publish_splits_none": _D(
+        'Option in the split dropdown on the Publish Dataset page that keeps one combined split',
+        type="string", default='No — one combined split', category=UI,
+    ),
+    "ui_language.publish_splits_90_10": _D(
+        'Option in the split dropdown on the Publish Dataset page for a 90/10 train/test split',
+        type="string", default='90 / 10 (train/test)', category=UI,
+    ),
+    "ui_language.publish_format_label": _D(
+        'Label of the data file format dropdown on the Publish Dataset page',
+        type="string", default='Data format', category=UI,
+    ),
+    "ui_language.publish_step_metadata": _D(
+        'Heading of the third card on the Publish Dataset page, holding the dataset metadata fields',
+        type="string", default='3 · Metadata', category=UI,
+    ),
+    "ui_language.publish_md_title_label": _D(
+        'Label of the dataset title field on the Publish Dataset page',
+        type="string", default='Title', category=UI,
+    ),
+    "ui_language.publish_md_description_label": _D(
+        'Label of the dataset description field on the Publish Dataset page',
+        type="string", default='Description', category=UI,
+    ),
+    "ui_language.publish_md_license_label": _D(
+        'Label of the dataset license dropdown on the Publish Dataset page',
+        type="string", default='License', category=UI,
+    ),
+    "ui_language.publish_md_license_none": _D(
+        'Empty choice in the license dropdown on the Publish Dataset page',
+        type="string", default='— none —', category=UI,
+    ),
+    "ui_language.publish_md_version_label": _D(
+        'Label of the dataset version field on the Publish Dataset page',
+        type="string", default='Version', category=UI,
+    ),
+    "ui_language.publish_md_authors_label": _D(
+        'Label of the authors field on the Publish Dataset page, describing the one-per-line Name; Affiliation; ORCID format',
+        type="string", default='Authors (one per line: Name; Affiliation; ORCID)', category=UI,
+    ),
+    "ui_language.publish_md_keywords_label": _D(
+        'Label of the keywords field on the Publish Dataset page',
+        type="string", default='Keywords (comma-separated)', category=UI,
+    ),
+    "ui_language.publish_md_citation_label": _D(
+        'Label of the BibTeX citation field on the Publish Dataset page',
+        type="string", default='Citation (BibTeX)', category=UI,
+    ),
+    "ui_language.publish_btn_preview": _D(
+        'Button on the Publish Dataset page that renders the dataset card preview',
+        type="string", default='Preview README', category=UI,
+    ),
+    "ui_language.publish_btn_publish": _D(
+        'Button on the Publish Dataset page that starts publishing to the chosen target',
+        type="string", default='Publish', category=UI,
+    ),
+    "ui_language.publish_preview_heading": _D(
+        'Heading of the preview card on the Publish Dataset page',
+        type="string", default='Preview', category=UI,
+    ),
+    "ui_language.publish_preview_empty": _D(
+        'Placeholder in the preview card on the Publish Dataset page before a preview has been built',
+        type="string", default='Click “Preview README” to render the dataset card and split counts.', category=UI,
+    ),
+    "ui_language.publish_result_heading": _D(
+        'Heading of the result card shown after a publish run on the Publish Dataset page',
+        type="string", default='Result', category=UI,
+    ),
+    "ui_language.publish_snapshots_heading": _D(
+        'Heading of the snapshots card on the Publish Dataset page',
+        type="string", default='Snapshots', category=UI,
+    ),
+    "ui_language.publish_snapshots_hint": _D(
+        'Explanation under the Snapshots heading on the Publish Dataset page',
+        type="string", default="A snapshot freezes this project's config, data and annotations under an id a paper can cite, with a content hash a reader can check. Publishing freezes one and names it in the dataset card.", category=UI,
+    ),
+    "ui_language.publish_snap_note_label": _D(
+        'Label of the snapshot note field on the Publish Dataset page',
+        type="string", default='Note', category=UI,
+    ),
+    "ui_language.publish_snap_note_placeholder": _D(
+        'Placeholder example in the snapshot note field on the Publish Dataset page',
+        type="string", default='pilot round finished', category=UI,
+    ),
+    "ui_language.publish_snap_tag_label": _D(
+        'Label of the optional snapshot tag field on the Publish Dataset page',
+        type="string", default='Tag (optional)', category=UI,
+    ),
+    "ui_language.publish_snap_tag_placeholder": _D(
+        'Placeholder example in the snapshot tag field on the Publish Dataset page',
+        type="string", default='paper-v1', category=UI,
+    ),
+    "ui_language.publish_btn_snapshot": _D(
+        'Button on the Publish Dataset page that freezes a new snapshot',
+        type="string", default='Create snapshot', category=UI,
+    ),
+    "ui_language.publish_col_snapshot": _D(
+        'Snapshot id column header in the snapshots table on the Publish Dataset page',
+        type="string", default='Snapshot', category=UI,
+    ),
+    "ui_language.publish_col_created": _D(
+        'Creation time column header in the snapshots table on the Publish Dataset page',
+        type="string", default='Created', category=UI,
+    ),
+    "ui_language.publish_col_items": _D(
+        'Item count column header in the snapshots table on the Publish Dataset page',
+        type="string", default='Items', category=UI,
+    ),
+    "ui_language.publish_col_annotators": _D(
+        'Annotator count column header in the snapshots table on the Publish Dataset page',
+        type="string", default='Annotators', category=UI,
+    ),
+    "ui_language.publish_col_answers": _D(
+        'Annotation count column header in the snapshots table on the Publish Dataset page',
+        type="string", default='Answers', category=UI,
+    ),
+    "ui_language.publish_col_note": _D(
+        'Note column header in the snapshots table on the Publish Dataset page',
+        type="string", default='Note', category=UI,
+    ),
+    "ui_language.publish_status_building_preview": _D(
+        'Status line on the Publish Dataset page while the README preview is being built',
+        type="string", default='Building preview…', category=UI,
+    ),
+    "ui_language.publish_err_preview_failed": _D(
+        'Status-line error on the Publish Dataset page when building the preview fails and the server gives no message',
+        type="string", default='Preview failed', category=UI,
+    ),
+    "ui_language.publish_status_preview_ready": _D(
+        'Status line on the Publish Dataset page once the preview has been built',
+        type="string", default='Preview ready', category=UI,
+    ),
+    "ui_language.publish_status_preview_ready_warnings": _D(
+        "Status line on the Publish Dataset page once the preview has been built with warnings; {warnings} is the server's warning text",
+        type="string", default='Preview ready · {warnings}', category=UI,
+    ),
+    "ui_language.publish_status_starting": _D(
+        'Status line on the Publish Dataset page while a publish run is being started',
+        type="string", default='Starting…', category=UI,
+    ),
+    "ui_language.publish_err_could_not_start": _D(
+        'Status-line error on the Publish Dataset page when a publish run fails to start and the server gives no message',
+        type="string", default='Could not start', category=UI,
+    ),
+    "ui_language.publish_status_failed": _D(
+        'Status line and result-card message on the Publish Dataset page when a publish run fails',
+        type="string", default='Failed', category=UI,
+    ),
+    "ui_language.publish_result_archive_ready": _D(
+        'Result-card message on the Publish Dataset page when the local archive is ready; {name} is the archive file name',
+        type="string", default='Archive ready: {name}', category=UI,
+    ),
+    "ui_language.publish_result_download_archive": _D(
+        'Result-card button on the Publish Dataset page that downloads the finished archive',
+        type="string", default='Download archive', category=UI,
+    ),
+    "ui_language.publish_result_zenodo_doi": _D(
+        'Result-card message on the Publish Dataset page after a Zenodo deposit is published; {doi} is the minted DOI',
+        type="string", default='Deposited on Zenodo. DOI: {doi}', category=UI,
+    ),
+    "ui_language.publish_result_open_zenodo": _D(
+        'Result-card button on the Publish Dataset page that opens the published Zenodo record',
+        type="string", default='Open on Zenodo', category=UI,
+    ),
+    "ui_language.publish_result_draft_created": _D(
+        'Result-card message on the Publish Dataset page after a Zenodo draft is created; {id} is the deposition number',
+        type="string", default='Draft deposition {id} created on Zenodo.', category=UI,
+    ),
+    "ui_language.publish_result_review_draft": _D(
+        'Result-card button on the Publish Dataset page that opens the Zenodo draft for review',
+        type="string", default='Review draft', category=UI,
+    ),
+    "ui_language.publish_result_pushed_hub": _D(
+        'Result-card message on the Publish Dataset page after the dataset is pushed to the HuggingFace Hub',
+        type="string", default='Pushed to the Hub.', category=UI,
+    ),
+    "ui_language.publish_result_open_dataset": _D(
+        'Result-card button on the Publish Dataset page that opens the dataset on the HuggingFace Hub',
+        type="string", default='Open dataset', category=UI,
+    ),
+    "ui_language.publish_status_working": _D(
+        'Status line on the Publish Dataset page while a publish run is in progress; {step} is the current step',
+        type="string", default='Working: {step}', category=UI,
+    ),
+    "ui_language.publish_status_done": _D(
+        'Status line on the Publish Dataset page when a publish run succeeds',
+        type="string", default='Done', category=UI,
+    ),
+    "ui_language.publish_status_done_warnings": _D(
+        "Status line on the Publish Dataset page when a publish run succeeds with warnings; {warnings} is the server's warning text",
+        type="string", default='Done · {warnings}', category=UI,
+    ),
+    "ui_language.publish_snap_content_hash_title": _D(
+        "Tooltip on a snapshot id in the snapshots table on the Publish Dataset page; {hash} is the snapshot's content hash",
+        type="string", default='content hash {hash}', category=UI,
+    ),
+    "ui_language.publish_snapshots_empty": _D(
+        'Empty-state row in the snapshots table on the Publish Dataset page',
+        type="string", default='No snapshots yet.', category=UI,
+    ),
+    "ui_language.publish_snapshots_load_error": _D(
+        'Error row in the snapshots table on the Publish Dataset page when the list fails to load; {error} is the error message',
+        type="string", default='Could not load snapshots: {error}', category=UI,
+    ),
+    "ui_language.publish_snap_freezing": _D(
+        'Status next to the Create snapshot button on the Publish Dataset page while a snapshot is being written',
+        type="string", default='Freezing…', category=UI,
+    ),
+    "ui_language.publish_snap_unchanged": _D(
+        "Status next to the Create snapshot button on the Publish Dataset page when nothing changed since the last snapshot; {id} is that snapshot's id",
+        type="string", default='Nothing has changed since {id}.', category=UI,
+    ),
+    "ui_language.publish_snap_written": _D(
+        "Status next to the Create snapshot button on the Publish Dataset page after a snapshot is written; {id} is the new snapshot's id",
+        type="string", default='Snapshot {id} written.', category=UI,
+    ),
+    "ui_language.publish_snap_warning": _D(
+        'Appended to the snapshot status on the Publish Dataset page when the snapshot has warnings; {warnings} is the warning text',
+        type="string", default='Warning: {warnings}', category=UI,
+    ),
+    "ui_language.labeng_title": _D(
+        'Page title and main heading of the admin labeling engine page (the browser tab adds the task name)',
+        type="string", default='Labeling engine', category=UI,
+    ),
+    "ui_language.labeng_off_title": _D(
+        'Heading on the labeling engine page when the study has no labeling engine enabled',
+        type="string", default='The labeling engine is off', category=UI,
+    ),
+    "ui_language.labeng_off_body": _D(
+        'Explanation under that heading of how to enable the labeling engine; {block} and {enabled} become the config snippets labeling_engine and enabled: true',
+        type="string", default='This study does not use the labeling engine. To turn it on, add a {block} block with {enabled}, at least one source and a contract to the config, and restart the server. See the labeling engine documentation.', category=UI,
+    ),
+    "ui_language.labeng_intro": _D(
+        'Introductory paragraph at the top of the labeling engine page',
+        type="string", default="Machines label the corpus; the people's labels on a random, blind sample decide which machine labels can be accepted, and with what guarantee. Everything below is computed from those labels: nothing here is a machine grading itself.", category=UI,
+    ),
+    "ui_language.labeng_overview_title": _D(
+        'Heading of the Overview card on the labeling engine page',
+        type="string", default='Overview', category=UI,
+    ),
+    "ui_language.labeng_btn_plan": _D(
+        'Button on the labeling engine page that runs a planner pass immediately',
+        type="string", default='Run a planner pass now', category=UI,
+    ),
+    "ui_language.labeng_btn_certify": _D(
+        'Button on the labeling engine page that runs certification immediately',
+        type="string", default='Certify now', category=UI,
+    ),
+    "ui_language.labeng_btn_open_certificate": _D(
+        'Link button on the labeling engine page that opens the certificate in a new tab',
+        type="string", default='Open certificate', category=UI,
+    ),
+    "ui_language.labeng_certify_note": _D(
+        'Note beside the labeling engine action buttons explaining why certification normally runs on its own',
+        type="string", default="Certifying with new labels spends part of each contract's error budget (each new look is tested at a stricter level), so it happens on its own as labels arrive.", category=UI,
+    ),
+    "ui_language.labeng_requests_title": _D(
+        'Heading of the Human requests card on the labeling engine page',
+        type="string", default='Human requests', category=UI,
+    ),
+    "ui_language.labeng_requests_intro": _D(
+        'Explanation under the Human requests heading on the labeling engine page',
+        type="string", default='What people have been asked to label, and why. Calibration, certification and audit requests are random and blind; only those estimate accuracy.', category=UI,
+    ),
+    "ui_language.labeng_calls_title": _D(
+        'Heading of the Model calls card on the labeling engine page',
+        type="string", default='Model calls', category=UI,
+    ),
+    "ui_language.labeng_calls_intro": _D(
+        'Explanation under the Model calls heading on the labeling engine page',
+        type="string", default='Every request the engine sent to a model, newest first. Prompts and replies are stored as hashes only.', category=UI,
+    ),
+    "ui_language.labeng_calls_newer": _D(
+        'Pager button on the labeling engine page that shows newer model calls',
+        type="string", default='Newer', category=UI,
+    ),
+    "ui_language.labeng_calls_older": _D(
+        'Pager button on the labeling engine page that shows older model calls',
+        type="string", default='Older', category=UI,
+    ),
+    "ui_language.labeng_status_met": _D(
+        "Contract status chip on the labeling engine page: the contract's guarantee holds",
+        type="string", default='met', category=UI,
+    ),
+    "ui_language.labeng_status_insufficient": _D(
+        'Contract status chip on the labeling engine page: not enough labels yet to decide',
+        type="string", default='insufficient', category=UI,
+    ),
+    "ui_language.labeng_status_violated": _D(
+        'Contract status chip on the labeling engine page (also the audit-breach chip): the guarantee does not hold',
+        type="string", default='violated', category=UI,
+    ),
+    "ui_language.labeng_status_stale": _D(
+        'Contract status chip on the labeling engine page: the result predates the current cascade or labels',
+        type="string", default='stale', category=UI,
+    ),
+    "ui_language.labeng_status_infeasible": _D(
+        'Contract status chip on the labeling engine page: the contract cannot be met with the configured sources',
+        type="string", default='infeasible', category=UI,
+    ),
+    "ui_language.labeng_chip_audits_breached": _D(
+        'Contract status chip on the labeling engine page for a met contract whose audits were breached; {status} is the status word',
+        type="string", default='{status} · audits breached', category=UI,
+    ),
+    "ui_language.labeng_stat_items": _D(
+        'Overview figure label on the labeling engine page: number of items',
+        type="string", default='Items', category=UI,
+    ),
+    "ui_language.labeng_stat_predictions": _D(
+        'Overview figure label on the labeling engine page: number of machine predictions',
+        type="string", default='Machine predictions', category=UI,
+    ),
+    "ui_language.labeng_stat_calls": _D(
+        'Overview figure label on the labeling engine page: number of model calls',
+        type="string", default='Model calls', category=UI,
+    ),
+    "ui_language.labeng_stat_spend": _D(
+        'Overview figure label on the labeling engine page: money spent on model calls',
+        type="string", default='Model spend', category=UI,
+    ),
+    "ui_language.labeng_stat_human_labels": _D(
+        'Overview figure label on the labeling engine page: human labels returned so far',
+        type="string", default='Human labels returned', category=UI,
+    ),
+    "ui_language.labeng_value_of_cap": _D(
+        'Overview figure on the labeling engine page with its budget cap, such as "$0.12 of $5"; {value} is the amount and {cap} the limit',
+        type="string", default='{value} of {cap}', category=UI,
+    ),
+    "ui_language.labeng_unpriced_note": _D(
+        'Note under the model spend figure on the labeling engine page when some calls have no price; {n} is the count',
+        type="string", default='{n} calls have no price, so this is a lower bound', category=UI,
+    ),
+    "ui_language.labeng_requested": _D(
+        'Note under the human labels figure on the labeling engine page; {n} is how many labels were requested',
+        type="string", default='{n} requested', category=UI,
+    ),
+    "ui_language.labeng_not_reachable": _D(
+        'Contracts table cell on the labeling engine page when no number of extra labels can meet the contract',
+        type="string", default='not reachable', category=UI,
+    ),
+    "ui_language.labeng_about_n": _D(
+        'Contracts table cell on the labeling engine page estimating the extra labels needed; {n} is the estimate',
+        type="string", default='about {n}', category=UI,
+    ),
+    "ui_language.labeng_estimates_title": _D(
+        "Heading of a ppi contract's estimates table on the labeling engine page; {contract} is the contract id",
+        type="string", default='Estimates ({contract})', category=UI,
+    ),
+    "ui_language.labeng_th_group": _D(
+        'Column header in the labeling engine estimates table: the group an estimate is for',
+        type="string", default='Group', category=UI,
+    ),
+    "ui_language.labeng_th_label": _D(
+        'Column header in the labeling engine estimates table: the label an estimate is for',
+        type="string", default='Label', category=UI,
+    ),
+    "ui_language.labeng_th_estimate": _D(
+        'Column header in the labeling engine estimates table: the point estimate',
+        type="string", default='Estimate', category=UI,
+    ),
+    "ui_language.labeng_th_interval": _D(
+        'Column header in the labeling engine estimates table: the confidence interval',
+        type="string", default='Interval', category=UI,
+    ),
+    "ui_language.labeng_th_people_only": _D(
+        'Column header in the labeling engine estimates table: the interval from human labels alone',
+        type="string", default='People only', category=UI,
+    ),
+    "ui_language.labeng_th_human_labels": _D(
+        'Column header in the labeling engine estimates table: number of human labels',
+        type="string", default='Human labels', category=UI,
+    ),
+    "ui_language.labeng_alert_run_failed": _D(
+        "Alert on a labeling engine scheme card when a source's last run failed; {source} is the source id (the server's message may follow)",
+        type="string", default='Source {source}: its last run failed', category=UI,
+    ),
+    "ui_language.labeng_alert_all_errors": _D(
+        'Alert on a labeling engine scheme card when every answer from a source was an error; {source} is the source id and {n} the count',
+        type="string", default='Source {source}: all {n} answers were errors', category=UI,
+    ),
+    "ui_language.labeng_risk_empty": _D(
+        'Empty state of the error-against-coverage chart on the labeling engine page',
+        type="string", default='No held-out (cert) labels yet, so there is nothing to plot.', category=UI,
+    ),
+    "ui_language.labeng_chart_target": _D(
+        'Label on the target line of the error-against-coverage chart; {value} is the target percentage',
+        type="string", default='target {value}', category=UI,
+    ),
+    "ui_language.labeng_risk_aria": _D(
+        'Screen-reader label of the error-against-coverage chart; {tier} is the cascade tier',
+        type="string", default='Error against coverage for {tier}', category=UI,
+    ),
+    "ui_language.labeng_axis_accepted": _D(
+        'X-axis label of the error-against-coverage chart on the labeling engine page',
+        type="string", default='Share of items accepted (cert labels)', category=UI,
+    ),
+    "ui_language.labeng_axis_error_accepted": _D(
+        'Y-axis label of the error-against-coverage chart on the labeling engine page',
+        type="string", default='Error among accepted', category=UI,
+    ),
+    "ui_language.labeng_legend_observed_error": _D(
+        'Legend entry of the error-against-coverage chart for the observed error line',
+        type="string", default='Observed error', category=UI,
+    ),
+    "ui_language.labeng_legend_upper_bound": _D(
+        'Legend entry of the error-against-coverage chart for the upper-bound line',
+        type="string", default="Upper bound at the contract's confidence", category=UI,
+    ),
+    "ui_language.labeng_legend_target": _D(
+        'Legend entry of the error-against-coverage chart for the target line',
+        type="string", default='Target', category=UI,
+    ),
+    "ui_language.labeng_show_table": _D(
+        'Toggle under each labeling engine chart that reveals its data as a table',
+        type="string", default='Show as a table', category=UI,
+    ),
+    "ui_language.labeng_th_threshold": _D(
+        'Column header in the error-against-coverage data table: confidence threshold',
+        type="string", default='Threshold', category=UI,
+    ),
+    "ui_language.labeng_th_accepted": _D(
+        'Column header in the error-against-coverage data table: share of items accepted',
+        type="string", default='Accepted', category=UI,
+    ),
+    "ui_language.labeng_th_error": _D(
+        'Column header in the error-against-coverage data table: observed error',
+        type="string", default='Error', category=UI,
+    ),
+    "ui_language.labeng_th_upper_bound": _D(
+        'Column header in the error-against-coverage data table: upper bound on the error',
+        type="string", default='Upper bound', category=UI,
+    ),
+    "ui_language.labeng_tip_confidence_at_least": _D(
+        'First line of the error-against-coverage chart tooltip; {threshold} is the confidence threshold',
+        type="string", default='confidence ≥ {threshold}', category=UI,
+    ),
+    "ui_language.labeng_tip_accepts": _D(
+        'Second line of the error-against-coverage chart tooltip; {coverage} is the share accepted',
+        type="string", default='accepts {coverage}', category=UI,
+    ),
+    "ui_language.labeng_tip_error_bound": _D(
+        'Third line of the error-against-coverage chart tooltip; {error} is the observed error and {bound} its upper bound',
+        type="string", default='error {error}, bound {bound}', category=UI,
+    ),
+    "ui_language.labeng_rel_empty": _D(
+        'Empty state of a calibration chart on the labeling engine page; {tier} is the cascade tier',
+        type="string", default='{tier}: no calibration labels yet.', category=UI,
+    ),
+    "ui_language.labeng_rel_aria": _D(
+        'Screen-reader label of a calibration chart on the labeling engine page; {tier} is the cascade tier',
+        type="string", default='Reliability of {tier}', category=UI,
+    ),
+    "ui_language.labeng_axis_stated_confidence": _D(
+        'X-axis label of the calibration chart on the labeling engine page',
+        type="string", default='Stated confidence', category=UI,
+    ),
+    "ui_language.labeng_axis_share_correct": _D(
+        'Y-axis label of the calibration chart on the labeling engine page',
+        type="string", default='Share correct', category=UI,
+    ),
+    "ui_language.labeng_rel_legend": _D(
+        'Legend under a calibration chart; {tier} is the tier, {ece} and {brier} the scores, {n} the label count',
+        type="string", default='{tier}: ECE {ece}, Brier {brier}, {n} labels; paler bars hold fewer than 20', category=UI,
+    ),
+    "ui_language.labeng_legend_perfect_calibration": _D(
+        'Legend entry of the calibration chart for the diagonal reference line',
+        type="string", default='Perfect calibration', category=UI,
+    ),
+    "ui_language.labeng_th_confidence": _D(
+        'Column header in the calibration data table: confidence bin',
+        type="string", default='Confidence', category=UI,
+    ),
+    "ui_language.labeng_th_labels": _D(
+        'Column header in the calibration data table: number of labels in the bin',
+        type="string", default='Labels', category=UI,
+    ),
+    "ui_language.labeng_th_mean_confidence": _D(
+        'Column header in the calibration data table: mean stated confidence in the bin',
+        type="string", default='Mean confidence', category=UI,
+    ),
+    "ui_language.labeng_th_share_correct": _D(
+        'Column header in the calibration data table: share of labels in the bin that were correct',
+        type="string", default='Share correct', category=UI,
+    ),
+    "ui_language.labeng_tip_confidence_range": _D(
+        'First line of the calibration chart tooltip; {lo} and {hi} bound the confidence bin',
+        type="string", default='confidence {lo}–{hi}', category=UI,
+    ),
+    "ui_language.labeng_tip_labels_correct": _D(
+        'Second line of the calibration chart tooltip; {n} is the label count and {share} the share correct',
+        type="string", default='{n} labels, {share} correct', category=UI,
+    ),
+    "ui_language.labeng_scheme_unsupported": _D(
+        'Alert on a labeling engine scheme card when no source in the cascade can label the scheme',
+        type="string", default='No source in the cascade can label this scheme, so its contracts never run.', category=UI,
+    ),
+    "ui_language.labeng_no_auto_accept": _D(
+        'Note on a labeling engine scheme card when machine labels are held back; {contracts} lists the unmet contracts',
+        type="string", default='No machine label is accepted on this scheme until every selective-risk contract is met. Not met: {contracts}.', category=UI,
+    ),
+    "ui_language.labeng_infeasible_note": _D(
+        'Follow-on note on a labeling engine scheme card naming contracts that cannot be met; {contracts} lists them',
+        type="string", default='{contracts} cannot be met with these sources: loosen or remove it, or change the cascade. Until then the remaining items go to people.', category=UI,
+    ),
+    "ui_language.labeng_cascade": _D(
+        'Line on a labeling engine scheme card listing the cascade tiers; {tiers} is the arrow-separated list',
+        type="string", default='Cascade: {tiers}.', category=UI,
+    ),
+    "ui_language.labeng_cascade_none": _D(
+        'Stands in for the tier list on a labeling engine scheme card when the cascade is empty',
+        type="string", default='none', category=UI,
+    ),
+    "ui_language.labeng_labels_resolved": _D(
+        'Line on a labeling engine scheme card counting resolved labels; {labels} is the list of counts',
+        type="string", default='Labels: {labels}.', category=UI,
+    ),
+    "ui_language.labeng_labels_none": _D(
+        'Stands in for the label counts on a labeling engine scheme card when nothing is resolved yet',
+        type="string", default='none resolved yet', category=UI,
+    ),
+    "ui_language.labeng_contracts_title": _D(
+        'Heading of the contracts table on a labeling engine scheme card',
+        type="string", default='Contracts', category=UI,
+    ),
+    "ui_language.labeng_th_contract": _D(
+        'Column header in the labeling engine contracts table: contract id',
+        type="string", default='Contract', category=UI,
+    ),
+    "ui_language.labeng_th_kind": _D(
+        'Column header in the labeling engine contracts table: contract kind',
+        type="string", default='Kind', category=UI,
+    ),
+    "ui_language.labeng_th_coverage": _D(
+        'Column header in the labeling engine contracts table: share of items covered',
+        type="string", default='Coverage', category=UI,
+    ),
+    "ui_language.labeng_th_look": _D(
+        'Column header in the labeling engine contracts table: how many times the contract has been tested',
+        type="string", default='Look', category=UI,
+    ),
+    "ui_language.labeng_th_more_labels": _D(
+        'Column header in the labeling engine contracts table: estimated extra labels needed',
+        type="string", default='More labels needed', category=UI,
+    ),
+    "ui_language.labeng_risk_title": _D(
+        'Heading of the error-against-coverage chart on a labeling engine scheme card',
+        type="string", default='Error against coverage', category=UI,
+    ),
+    "ui_language.labeng_calibration_title": _D(
+        'Heading of the calibration charts on a labeling engine scheme card',
+        type="string", default='Calibration', category=UI,
+    ),
+    "ui_language.labeng_drift_within": _D(
+        'Chip in the audits list on a labeling engine scheme card when audited error is within target',
+        type="string", default='within target', category=UI,
+    ),
+    "ui_language.labeng_drift_too_few": _D(
+        'Chip in the audits list on a labeling engine scheme card when there are too few audits to judge',
+        type="string", default='too few audits', category=UI,
+    ),
+    "ui_language.labeng_drift_title": _D(
+        'Heading of the audits list on a labeling engine scheme card',
+        type="string", default='Audits of accepted labels', category=UI,
+    ),
+    "ui_language.labeng_th_purpose": _D(
+        'Column header in the labeling engine human requests table: why the labels were requested',
+        type="string", default='Purpose', category=UI,
+    ),
+    "ui_language.labeng_req_open": _D(
+        'Column header in the labeling engine human requests table: open requests',
+        type="string", default='open', category=UI,
+    ),
+    "ui_language.labeng_req_assigned": _D(
+        'Column header in the labeling engine human requests table: assigned requests',
+        type="string", default='assigned', category=UI,
+    ),
+    "ui_language.labeng_req_done": _D(
+        'Column header in the labeling engine human requests table: completed requests',
+        type="string", default='done', category=UI,
+    ),
+    "ui_language.labeng_req_expired": _D(
+        'Column header in the labeling engine human requests table: expired requests',
+        type="string", default='expired', category=UI,
+    ),
+    "ui_language.labeng_req_cancelled": _D(
+        'Column header in the labeling engine human requests table: cancelled requests',
+        type="string", default='cancelled', category=UI,
+    ),
+    "ui_language.labeng_requests_empty": _D(
+        'Empty state of the human requests table on the labeling engine page',
+        type="string", default='No requests yet. The planner opens the first calibration sample once the machines have labeled the items.', category=UI,
+    ),
+    "ui_language.labeng_th_model": _D(
+        'Column header in the labeling engine model calls table: model name',
+        type="string", default='Model', category=UI,
+    ),
+    "ui_language.labeng_th_latency": _D(
+        'Column header in the labeling engine model calls table: response time',
+        type="string", default='Latency', category=UI,
+    ),
+    "ui_language.labeng_th_tokens": _D(
+        'Column header in the labeling engine model calls table: input and output token counts',
+        type="string", default='Tokens in / out', category=UI,
+    ),
+    "ui_language.labeng_th_cost": _D(
+        'Column header in the labeling engine model calls table: cost of the call',
+        type="string", default='Cost', category=UI,
+    ),
+    "ui_language.labeng_th_cache": _D(
+        'Column header in the labeling engine model calls table: whether the cache answered',
+        type="string", default='Cache', category=UI,
+    ),
+    "ui_language.labeng_th_note": _D(
+        'Column header in the labeling engine model calls table: errors and redactions',
+        type="string", default='Note', category=UI,
+    ),
+    "ui_language.labeng_tokens_estimated": _D(
+        'Marker after token counts in the labeling engine model calls table when the counts are estimated',
+        type="string", default='(est.)', category=UI,
+    ),
+    "ui_language.labeng_cost_unpriced": _D(
+        'Cost cell in the labeling engine model calls table when the model has no price',
+        type="string", default='unpriced', category=UI,
+    ),
+    "ui_language.labeng_cache_hit": _D(
+        'Cache cell in the labeling engine model calls table when the cache answered the call',
+        type="string", default='hit', category=UI,
+    ),
+    "ui_language.labeng_redacted": _D(
+        'Note cell in the labeling engine model calls table when the prompt was redacted; {categories} lists what was redacted',
+        type="string", default='redacted {categories}', category=UI,
+    ),
+    "ui_language.labeng_calls_empty": _D(
+        'Empty state of the model calls table on the labeling engine page',
+        type="string", default='No model calls yet.', category=UI,
+    ),
+    "ui_language.labeng_calls_position": _D(
+        'Pager position under the labeling engine model calls table; {from} and {to} bound the page and {total} is the count',
+        type="string", default='Calls {from}–{to} of {total}', category=UI,
+    ),
+    "ui_language.labeng_action_plan": _D(
+        'Name of the planner action in labeling engine status messages, filled into {action}',
+        type="string", default='Planner pass', category=UI,
+    ),
+    "ui_language.labeng_action_certify": _D(
+        'Name of the certification action in labeling engine status messages, filled into {action}',
+        type="string", default='Certification', category=UI,
+    ),
+    "ui_language.labeng_action_running": _D(
+        'Status line on the labeling engine page while an action runs; {action} is the action name',
+        type="string", default='{action}…', category=UI,
+    ),
+    "ui_language.labeng_action_done": _D(
+        'Status line on the labeling engine page when an action finishes; {action} is the action name',
+        type="string", default='{action}: done.', category=UI,
+    ),
+    "ui_language.labeng_action_failed": _D(
+        "Error line on the labeling engine page when an action fails; {action} is the action name and {error} the server's message",
+        type="string", default='{action} failed: {error}', category=UI,
+    ),
+    "ui_language.iaa_meta_overlap_one": _D(
+        'Opening line of the IAA page when exactly one overlap-sample item is at its annotator cap; {n} is the count',
+        type="string", default='Overlap sample — {n} item at cap.', category=UI,
+    ),
+    "ui_language.iaa_meta_overlap_other": _D(
+        'Opening line of the IAA page when zero or several overlap-sample items are at their annotator cap; {n} is the count',
+        type="string", default='Overlap sample — {n} items at cap.', category=UI,
+    ),
+    "ui_language.iaa_meta_below_cap_one": _D(
+        'Sentence on the IAA page when one item has several annotators but is short of the cap; {n} is the count',
+        type="string", default='{n} more has more than one annotator but is still short of the cap, so it is not scored yet.', category=UI,
+    ),
+    "ui_language.iaa_meta_below_cap_other": _D(
+        'Sentence on the IAA page when several items have several annotators but are short of the cap; {n} is the count',
+        type="string", default='{n} more have more than one annotator but are still short of the cap, so they are not scored yet.', category=UI,
+    ),
+    "ui_language.iaa_machine_excluded_title": _D(
+        'Bold lead-in of the IAA page note about declared machine raters being left out of the figures',
+        type="string", default='Human annotators only.', category=UI,
+    ),
+    "ui_language.iaa_machine_excluded_one": _D(
+        'IAA page note when one declared machine rater is excluded; {n} is the count and {names} the rater names',
+        type="string", default='{n} declared machine rater excluded from the figures above: {names}.', category=UI,
+    ),
+    "ui_language.iaa_machine_excluded_other": _D(
+        'IAA page note when several declared machine raters are excluded; {n} is the count and {names} the rater names',
+        type="string", default='{n} declared machine raters excluded from the figures above: {names}.', category=UI,
+    ),
+    "ui_language.iaa_band_agreement": _D(
+        'Screen-reader text after a banded IAA metric value; {band} is the band word such as strong or poor',
+        type="string", default='{band} agreement', category=UI,
+    ),
+    "ui_language.iaa_drift_trigger_detail": _D(
+        'Detail after Re-calibration suggested on the IAA page; {schema} is the schema, {drop} the percent drop, {metric} the metric, {latest} and {baseline} its values',
+        type="string", default='{schema} {drop}% below the project baseline ({metric} {latest} vs {baseline}).', category=UI,
+    ),
+    "ui_language.iaa_drift_revision": _D(
+        'A codebook revision marker on the IAA agreement-over-time card; {n} is the revision number',
+        type="string", default='r{n}', category=UI,
+    ),
+    "ui_language.collab_admin_page_title": _D(
+        'Browser tab title of the live-sessions admin page, followed by the task name',
+        type="string", default='Live sessions (admin)', category=UI,
+    ),
+    "ui_language.collab_admin_heading": _D(
+        'Main heading of the live-sessions admin page',
+        type="string", default='Live sessions', category=UI,
+    ),
+    "ui_language.collab_admin_lobby_link": _D(
+        'Header link from the live-sessions admin page back to the live-session lobby',
+        type="string", default='Lobby', category=UI,
+    ),
+    "ui_language.collab_admin_dashboard_link": _D(
+        'Header link from the live-sessions admin page to the admin dashboard',
+        type="string", default='Admin dashboard', category=UI,
+    ),
+    "ui_language.collab_admin_intro": _D(
+        'Introductory paragraph on the live-sessions admin page; {watch} and {replay} are replaced with the bold Watch and Replay button names',
+        type="string", default="Every session on this server, refreshed every few seconds. {watch} joins a session read-only: you see its pages and panel as members do, and members see you listed as an observer. {replay} steps through an item's history.", category=UI,
+    ),
+    "ui_language.collab_admin_watch": _D(
+        'Button on a session card of the live-sessions admin page that joins an open session read-only (also bolded in the intro)',
+        type="string", default='Watch', category=UI,
+    ),
+    "ui_language.collab_admin_replay": _D(
+        'Button on a session card of the live-sessions admin page that opens the item-history replay (also bolded in the intro)',
+        type="string", default='Replay', category=UI,
+    ),
+    "ui_language.collab_admin_member_leader": _D(
+        'Member-table row name on the live-sessions admin page for the session leader; {user} is the username',
+        type="string", default='{user} (leader)', category=UI,
+    ),
+    "ui_language.collab_admin_member_left": _D(
+        'Role cell in the live-sessions admin member table for a member who has left the session',
+        type="string", default='left', category=UI,
+    ),
+    "ui_language.collab_admin_role_leader": _D(
+        'Display name of the leader role in the live-sessions admin member table',
+        type="string", default='leader', category=UI,
+    ),
+    "ui_language.collab_admin_role_member": _D(
+        'Display name of the member role in the live-sessions admin member table',
+        type="string", default='member', category=UI,
+    ),
+    "ui_language.collab_admin_role_observer": _D(
+        'Display name of the observer role in the live-sessions admin member table',
+        type="string", default='observer', category=UI,
+    ),
+    "ui_language.collab_admin_presence_online": _D(
+        'Now cell in the live-sessions admin member table for an online member; {item} is the item they have open',
+        type="string", default='online · item {item}', category=UI,
+    ),
+    "ui_language.collab_admin_presence_away": _D(
+        'Now cell in the live-sessions admin member table for a member who is not online',
+        type="string", default='away', category=UI,
+    ),
+    "ui_language.collab_admin_stat_items_answered": _D(
+        'Caption under the answered/total count on a live-sessions admin session card',
+        type="string", default='items answered', category=UI,
+    ),
+    "ui_language.collab_admin_stat_signed_off": _D(
+        'Caption under the signed-off/total count on a live-sessions admin session card',
+        type="string", default='signed off', category=UI,
+    ),
+    "ui_language.collab_admin_stat_changes": _D(
+        'Caption under the edit count on a live-sessions admin session card',
+        type="string", default='changes', category=UI,
+    ),
+    "ui_language.collab_admin_stat_replaced_teammate": _D(
+        "Caption under the conflict count (answers that overwrote a teammate's) on a live-sessions admin session card",
+        type="string", default='replaced a teammate', category=UI,
+    ),
+    "ui_language.collab_admin_stat_blind_agreement": _D(
+        'Caption under the blind-first agreement percentage on a live-sessions admin session card',
+        type="string", default='agreement before discussion', category=UI,
+    ),
+    "ui_language.collab_admin_status_open": _D(
+        'Display name of the open session status in the session meta line on the live-sessions admin page',
+        type="string", default='open', category=UI,
+    ),
+    "ui_language.collab_admin_status_closed": _D(
+        'Display name of the closed session status in the session meta line on the live-sessions admin page',
+        type="string", default='closed', category=UI,
+    ),
+    "ui_language.collab_admin_mode_follow": _D(
+        'Display name of the follow navigation mode in the session meta line on the live-sessions admin page',
+        type="string", default='follow', category=UI,
+    ),
+    "ui_language.collab_admin_mode_free": _D(
+        'Display name of the free navigation mode in the session meta line on the live-sessions admin page',
+        type="string", default='free', category=UI,
+    ),
+    "ui_language.collab_admin_tag_blind_first": _D(
+        'Tag in the session meta line on the live-sessions admin page when the session collects blind answers first',
+        type="string", default='blind first', category=UI,
+    ),
+    "ui_language.collab_admin_tag_signoff": _D(
+        'Tag in the session meta line on the live-sessions admin page when the session requires sign-off',
+        type="string", default='sign-off', category=UI,
+    ),
+    "ui_language.collab_admin_col_member": _D(
+        'Member-table column header (username) on the live-sessions admin page',
+        type="string", default='Member', category=UI,
+    ),
+    "ui_language.collab_admin_col_role": _D(
+        'Member-table column header (session role) on the live-sessions admin page',
+        type="string", default='Role', category=UI,
+    ),
+    "ui_language.collab_admin_col_now": _D(
+        'Member-table column header (current presence) on the live-sessions admin page',
+        type="string", default='Now', category=UI,
+    ),
+    "ui_language.collab_admin_col_edits": _D(
+        'Member-table column header (edit count) on the live-sessions admin page',
+        type="string", default='Edits', category=UI,
+    ),
+    "ui_language.collab_admin_col_replaced": _D(
+        'Member-table column header (overwrote / overwritten counts) on the live-sessions admin page',
+        type="string", default='Replaced / replaced by', category=UI,
+    ),
+    "ui_language.collab_admin_col_replaced_title": _D(
+        'Tooltip on the Replaced / replaced by column header of the live-sessions admin member table',
+        type="string", default="Times they replaced a teammate's value / had theirs replaced", category=UI,
+    ),
+    "ui_language.collab_admin_col_undos": _D(
+        'Member-table column header (undo count) on the live-sessions admin page',
+        type="string", default='Undos', category=UI,
+    ),
+    "ui_language.collab_admin_col_messages": _D(
+        'Member-table column header (chat and discussion messages) on the live-sessions admin page',
+        type="string", default='Messages', category=UI,
+    ),
+    "ui_language.collab_admin_col_ready_marks": _D(
+        'Member-table column header (sign-off count) on the live-sessions admin page',
+        type="string", default='Ready marks', category=UI,
+    ),
+    "ui_language.collab_admin_col_own_answer_kept": _D(
+        'Member-table column header (share of blind answers kept) on the live-sessions admin page',
+        type="string", default='Own answer kept', category=UI,
+    ),
+    "ui_language.collab_admin_col_own_answer_kept_title": _D(
+        'Tooltip on the Own answer kept column header of the live-sessions admin member table',
+        type="string", default='Share of their own (blind) answers the team kept', category=UI,
+    ),
+    "ui_language.collab_admin_col_time_on_items": _D(
+        'Member-table column header (time spent on items) on the live-sessions admin page',
+        type="string", default='Time on items', category=UI,
+    ),
+    "ui_language.collab_admin_no_sessions": _D(
+        'Empty state on the live-sessions admin page when no sessions exist',
+        type="string", default='No sessions yet. Configured teams appear here once the server starts; lobby sessions once someone starts one.', category=UI,
+    ),
+    "ui_language.collab_admin_load_error": _D(
+        'Error shown on the live-sessions admin page when the overview request fails; {error} is the error message',
+        type="string", default='Could not load sessions: {error}', category=UI,
+    ),
+    "ui_language.reviewboard_title": _D(
+        'Heading of the review board admin page, also used in its browser tab title before the task name',
+        type="string", default='Review Board', category=UI,
+    ),
+    "ui_language.reviewboard_lede": _D(
+        'Introductory paragraph on the review board; {flow} becomes the bold state flow, {adjudication_link} the link to the adjudication page, and {routing_key} the review_workflow.routing config key in code font',
+        type="string", default='Route instances through the review workflow: {flow}. Assign reviewers, bump priorities, and hand disagreements to the {adjudication_link}. Routing rules in {routing_key} pre-sort new items.', category=UI,
+    ),
+    "ui_language.reviewboard_lede_flow": _D(
+        'Bold state flow inserted at {flow} in the review board introduction',
+        type="string", default='pending → in review → needs second → adjudication → done', category=UI,
+    ),
+    "ui_language.reviewboard_lede_adjudication_link": _D(
+        'Text of the adjudication-page link inserted at {adjudication_link} in the review board introduction',
+        type="string", default='adjudication UI', category=UI,
+    ),
+    "ui_language.reviewboard_state_pending": _D(
+        'Review board column title and move-button label for the pending state',
+        type="string", default='Pending', category=UI,
+    ),
+    "ui_language.reviewboard_state_in_review": _D(
+        'Review board column title and move-button label for the in-review state',
+        type="string", default='In review', category=UI,
+    ),
+    "ui_language.reviewboard_state_needs_second": _D(
+        'Review board column title and move-button label for the needs-second-review state',
+        type="string", default='Needs second', category=UI,
+    ),
+    "ui_language.reviewboard_state_adjudication": _D(
+        'Review board column title and move-button label for the adjudication state',
+        type="string", default='Adjudication', category=UI,
+    ),
+    "ui_language.reviewboard_state_done": _D(
+        'Review board column title and move-button label for the done state',
+        type="string", default='Done', category=UI,
+    ),
+    "ui_language.reviewboard_rework_open_title": _D(
+        'Tooltip on the rework pill of a review board card',
+        type="string", default='Open rework requests', category=UI,
+    ),
+    "ui_language.reviewboard_rework_open": _D(
+        'Pill on a review board card with one open rework request',
+        type="string", default='rework open', category=UI,
+    ),
+    "ui_language.reviewboard_rework_open_count": _D(
+        'Pill on a review board card with several open rework requests; {count} is the number',
+        type="string", default='rework open ×{count}', category=UI,
+    ),
+    "ui_language.reviewboard_assignee": _D(
+        'Tooltip on the assignee dropdown of a review board card',
+        type="string", default='Assignee', category=UI,
+    ),
+    "ui_language.reviewboard_assignee_for": _D(
+        'Accessible label of the assignee dropdown on a review board card; {item} is the instance id',
+        type="string", default='Assignee for {item}', category=UI,
+    ),
+    "ui_language.reviewboard_unassigned": _D(
+        'Empty choice in the assignee dropdown of a review board card',
+        type="string", default='unassigned', category=UI,
+    ),
+    "ui_language.reviewboard_assign_failed": _D(
+        'Review board status line when assigning a reviewer fails; {error} is the error',
+        type="string", default='Assign failed: {error}', category=UI,
+    ),
+    "ui_language.reviewboard_open_adjudication": _D(
+        'Link on a review board card in the adjudication column that opens the item in the adjudication page',
+        type="string", default='open ↗', category=UI,
+    ),
+    "ui_language.reviewboard_move_failed": _D(
+        'Review board status line when moving a card to another state fails; {error} is the error',
+        type="string", default='Move failed: {error}', category=UI,
+    ),
+    "ui_language.reviewboard_send_back": _D(
+        'Button on a review board card that opens the send-back-for-rework form',
+        type="string", default='Send back for rework', category=UI,
+    ),
+    "ui_language.reviewboard_send_back_annotator_label": _D(
+        'Accessible label of the annotator dropdown in the review board rework form; {item} is the instance id',
+        type="string", default='Annotator to send {item} back to', category=UI,
+    ),
+    "ui_language.reviewboard_rework_note_placeholder": _D(
+        'Placeholder of the note field in the review board rework form',
+        type="string", default='What needs rework?', category=UI,
+    ),
+    "ui_language.reviewboard_rework_note_label": _D(
+        'Accessible label of the note field in the review board rework form',
+        type="string", default='Note to the annotator', category=UI,
+    ),
+    "ui_language.reviewboard_send": _D(
+        'Submit button of the review board rework form',
+        type="string", default='Send', category=UI,
+    ),
+    "ui_language.reviewboard_sent_back": _D(
+        'Review board status line after an item is sent back for rework; {item} is the instance id, {annotator} the annotator',
+        type="string", default='Sent {item} back to {annotator}.', category=UI,
+    ),
+    "ui_language.reviewboard_sent_back_reopened": _D(
+        'Review board status line after an item is sent back for rework to an annotator whose finished queue was reopened; {item} is the instance id, {annotator} the annotator',
+        type="string", default='Sent {item} back to {annotator} (their finished queue was reopened).', category=UI,
+    ),
+    "ui_language.reviewboard_send_back_failed": _D(
+        'Review board status line when sending an item back for rework fails; {error} is the error',
+        type="string", default='Send back failed: {error}', category=UI,
+    ),
+    "ui_language.reviewboard_column_empty": _D(
+        'Placeholder in a review board column with no items',
+        type="string", default='empty', category=UI,
+    ),
+    "ui_language.reviewboard_load_failed": _D(
+        'Review board status line when the board request fails; {error} is the error',
+        type="string", default='Failed to load board: {error}', category=UI,
+    ),
+    "ui_language.iaa_kind_nominal": _D(
+        "Schema kind tag on /admin/iaa for the 'nominal' measurement kind (shown next to the annotation type)",
+        type="string", default='nominal', category=UI,
+    ),
+    "ui_language.iaa_kind_ordinal": _D(
+        "Schema kind tag on /admin/iaa for the 'ordinal' measurement kind (shown next to the annotation type)",
+        type="string", default='ordinal', category=UI,
+    ),
+    "ui_language.iaa_kind_continuous": _D(
+        "Schema kind tag on /admin/iaa for the 'continuous' measurement kind (shown next to the annotation type)",
+        type="string", default='continuous', category=UI,
+    ),
+    "ui_language.iaa_kind_multilabel": _D(
+        "Schema kind tag on /admin/iaa for the 'multilabel' measurement kind (shown next to the annotation type)",
+        type="string", default='multilabel', category=UI,
+    ),
+    "ui_language.iaa_kind_matrix": _D(
+        "Schema kind tag on /admin/iaa for the 'matrix' measurement kind (shown next to the annotation type)",
+        type="string", default='matrix', category=UI,
+    ),
+    "ui_language.iaa_kind_ranking": _D(
+        "Schema kind tag on /admin/iaa for the 'ranking' measurement kind (shown next to the annotation type)",
+        type="string", default='ranking', category=UI,
+    ),
+    "ui_language.iaa_kind_span": _D(
+        "Schema kind tag on /admin/iaa for the 'span' measurement kind (shown next to the annotation type)",
+        type="string", default='span', category=UI,
+    ),
+    "ui_language.iaa_kind_geometry": _D(
+        "Schema kind tag on /admin/iaa for the 'geometry' measurement kind (shown next to the annotation type)",
+        type="string", default='geometry', category=UI,
+    ),
+    "ui_language.iaa_kind_temporal": _D(
+        "Schema kind tag on /admin/iaa for the 'temporal' measurement kind (shown next to the annotation type)",
+        type="string", default='temporal', category=UI,
+    ),
+    "ui_language.iaa_kind_episode": _D(
+        "Schema kind tag on /admin/iaa for the 'episode' measurement kind (shown next to the annotation type)",
+        type="string", default='episode', category=UI,
+    ),
+    "ui_language.iaa_kind_rollout": _D(
+        "Schema kind tag on /admin/iaa for the 'rollout' measurement kind (shown next to the annotation type)",
+        type="string", default='rollout', category=UI,
+    ),
+    "ui_language.iaa_kind_caption": _D(
+        "Schema kind tag on /admin/iaa for the 'caption' measurement kind (shown next to the annotation type)",
+        type="string", default='caption', category=UI,
+    ),
+    "ui_language.iaa_kind_grounding": _D(
+        "Schema kind tag on /admin/iaa for the 'grounding' measurement kind (shown next to the annotation type)",
+        type="string", default='grounding', category=UI,
+    ),
+    "ui_language.iaa_kind_spatial": _D(
+        "Schema kind tag on /admin/iaa for the 'spatial' measurement kind (shown next to the annotation type)",
+        type="string", default='spatial', category=UI,
+    ),
+    "ui_language.iaa_kind_volume": _D(
+        "Schema kind tag on /admin/iaa for the 'volume' measurement kind (shown next to the annotation type)",
+        type="string", default='volume', category=UI,
+    ),
+    "ui_language.iaa_kind_segments": _D(
+        "Schema kind tag on /admin/iaa for the 'segments' measurement kind (shown next to the annotation type)",
+        type="string", default='segments', category=UI,
+    ),
+    "ui_language.iaa_kind_trace": _D(
+        "Schema kind tag on /admin/iaa for the 'trace' measurement kind (shown next to the annotation type)",
+        type="string", default='trace', category=UI,
+    ),
+    "ui_language.iaa_kind_gloss": _D(
+        "Schema kind tag on /admin/iaa for the 'gloss' measurement kind (shown next to the annotation type)",
+        type="string", default='gloss', category=UI,
+    ),
+    "ui_language.iaa_kind_relation": _D(
+        "Schema kind tag on /admin/iaa for the 'relation' measurement kind (shown next to the annotation type)",
+        type="string", default='relation', category=UI,
+    ),
+    "ui_language.iaa_kind_coreference": _D(
+        "Schema kind tag on /admin/iaa for the 'coreference' measurement kind (shown next to the annotation type)",
+        type="string", default='coreference', category=UI,
+    ),
+    "ui_language.iaa_kind_event": _D(
+        "Schema kind tag on /admin/iaa for the 'event' measurement kind (shown next to the annotation type)",
+        type="string", default='event', category=UI,
+    ),
+    "ui_language.iaa_kind_text": _D(
+        "Schema kind tag on /admin/iaa for the 'text' measurement kind (shown next to the annotation type)",
+        type="string", default='text', category=UI,
+    ),
+    "ui_language.iaa_kind_unsupported": _D(
+        "Schema kind tag on /admin/iaa for the 'unsupported' measurement kind (shown next to the annotation type)",
+        type="string", default='unsupported', category=UI,
+    ),
+    "ui_language.iaa_drift_reason_no_capped_items": _D(
+        'Agreement-over-time panel on /admin/iaa when it has nothing to chart (no capped items)',
+        type="string", default='No item has reached its annotator cap yet, so there is no agreement to track over time.', category=UI,
+    ),
+    "ui_language.iaa_drift_reason_no_timestamps": _D(
+        'Agreement-over-time panel on /admin/iaa when it has nothing to chart (no timestamps)',
+        type="string", default='None of the overlapping items carry a timestamp, so they cannot be placed on a timeline. This is expected for annotations imported from another tool rather than made here.', category=UI,
+    ),
+    "ui_language.iaa_drift_reason_single_window": _D(
+        'Agreement-over-time panel on /admin/iaa when it has nothing to chart (single window)',
+        type="string", default='All the completed items fall in a single window, so there is nothing to compare against.', category=UI,
+    ),
+    "ui_language.iaa_drift_note_total_agreement": _D(
+        'Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (total agreement)',
+        type="string", default='total agreement', category=UI,
+    ),
+    "ui_language.iaa_drift_footnote_total_agreement": _D(
+        "Footnote under the agreement-over-time table explaining the 'total agreement' cell note",
+        type="string", default='every annotator chose the same label on every item in this window, so a chance-corrected coefficient has no disagreement to correct for and is undefined. This is the best case, not missing data.', category=UI,
+    ),
+    "ui_language.iaa_drift_note_no_overlap": _D(
+        'Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (no overlap)',
+        type="string", default='no overlap', category=UI,
+    ),
+    "ui_language.iaa_drift_footnote_no_overlap": _D(
+        "Footnote under the agreement-over-time table explaining the 'no overlap' cell note",
+        type="string", default='fewer than two annotators overlapped on these items, so agreement cannot be computed.', category=UI,
+    ),
+    "ui_language.iaa_drift_note_no_items": _D(
+        'Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (no items)',
+        type="string", default='no items', category=UI,
+    ),
+    "ui_language.iaa_drift_footnote_no_items": _D(
+        "Footnote under the agreement-over-time table explaining the 'no items' cell note",
+        type="string", default='no items fell in this window.', category=UI,
+    ),
+    "ui_language.iaa_drift_note_undefined": _D(
+        'Short note in an agreement-over-time cell on /admin/iaa whose value is undefined (undefined)',
+        type="string", default='undefined', category=UI,
+    ),
+    "ui_language.iaa_drift_footnote_undefined": _D(
+        "Footnote under the agreement-over-time table explaining the 'undefined' cell note",
+        type="string", default="the metric is undefined for this window's data, most often because one label accounts for every judgement in it.", category=UI,
+    ),
+    "ui_language.admin_phase_login": _D(
+        "Admin dashboard: the 'login' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='login', category=UI,
+    ),
+    "ui_language.admin_phase_consent": _D(
+        "Admin dashboard: the 'consent' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='consent', category=UI,
+    ),
+    "ui_language.admin_phase_prestudy": _D(
+        "Admin dashboard: the 'prestudy' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='prestudy', category=UI,
+    ),
+    "ui_language.admin_phase_instructions": _D(
+        "Admin dashboard: the 'instructions' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='instructions', category=UI,
+    ),
+    "ui_language.admin_phase_training": _D(
+        "Admin dashboard: the 'training' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='training', category=UI,
+    ),
+    "ui_language.admin_phase_annotation": _D(
+        "Admin dashboard: the 'annotation' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='annotation', category=UI,
+    ),
+    "ui_language.admin_phase_poststudy": _D(
+        "Admin dashboard: the 'poststudy' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='poststudy', category=UI,
+    ),
+    "ui_language.admin_phase_done": _D(
+        "Admin dashboard: the 'done' workflow phase as shown in the Annotators and Crowdsourcing tables",
+        type="string", default='done', category=UI,
+    ),
+    "ui_language.admin_suspicion_not_enough_data": _D(
+        "Admin dashboard Crowdsourcing table: the 'Not enough data' suspicion level",
+        type="string", default='Not enough data', category=UI,
+    ),
+    "ui_language.admin_suspicion_normal": _D(
+        "Admin dashboard Crowdsourcing table: the 'Normal' suspicion level",
+        type="string", default='Normal', category=UI,
+    ),
+    "ui_language.admin_suspicion_low": _D(
+        "Admin dashboard Crowdsourcing table: the 'Low' suspicion level",
+        type="string", default='Low', category=UI,
+    ),
+    "ui_language.admin_suspicion_medium": _D(
+        "Admin dashboard Crowdsourcing table: the 'Medium' suspicion level",
+        type="string", default='Medium', category=UI,
+    ),
+    "ui_language.admin_suspicion_high": _D(
+        "Admin dashboard Crowdsourcing table: the 'High' suspicion level",
+        type="string", default='High', category=UI,
+    ),
+    "ui_language.admin_suspicion_very_high": _D(
+        "Admin dashboard Crowdsourcing table: the 'Very High' suspicion level",
+        type="string", default='Very High', category=UI,
+    ),
+    "ui_language.admin_per_hour": _D(
+        'Admin dashboard: an annotation rate per hour; {n} is the rate',
+        type="string", default='{n}/hr', category=UI,
+    ),
+    "ui_language.admin_tp_n_annotators_one": _D(
+        'Throughput tab: caption under Active time when exactly one annotator is counted',
+        type="string", default='{n} annotator', category=UI,
+    ),
     "ui_language.retrel_none": _D(
         'Shown by a retrieval_relevance scheme when the item has no retrieval sets',
         type="string", default='This item has no retrieved documents.', category=UI,

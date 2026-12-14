@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
 <head>
+    <script type="text/javascript">{% include '_url_prefix.js' %}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Labeling engine — {{ annotation_task_name }}</title>
+<title>{{ ui_lang.labeng_title|default('Labeling engine') }} — {{ annotation_task_name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
 <style>
@@ -85,31 +86,26 @@
 <body>
 {% include "admin/_page_header.html" %}
 <main class="le-page" id="le-root">
-  <h1 class="potato-page-title">Labeling engine</h1>
+  <h1 class="potato-page-title">{{ ui_lang.labeng_title|default('Labeling engine') }}</h1>
   {% if engine_off %}
   <section class="dashboard-card le-card">
-    <h2>The labeling engine is off</h2>
-    <p class="le-sub">This study does not use the labeling engine. To turn it on, add a
-      <code>labeling_engine</code> block with <code>enabled: true</code>, at least one source and a
-      contract to the config, and restart the server. See the labeling engine documentation.</p>
+    <h2>{{ ui_lang.labeng_off_title|default('The labeling engine is off') }}</h2>
+    <p class="le-sub">{{ (ui_lang.labeng_off_body|default('This study does not use the labeling engine. To turn it on, add a {block} block with {enabled}, at least one source and a contract to the config, and restart the server. See the labeling engine documentation.'))|replace('{block}', '<code>labeling_engine</code>'|safe)|replace('{enabled}', '<code>enabled: true</code>'|safe) }}</p>
   </section>
 </main>
 </body>
 </html>
   {% else %}
-  <p class="le-intro">Machines label the corpus; the people's labels on a random, blind sample decide
-    which machine labels can be accepted, and with what guarantee. Everything below is computed from
-    those labels: nothing here is a machine grading itself.</p>
+  <p class="le-intro">{{ ui_lang.labeng_intro|default("Machines label the corpus; the people's labels on a random, blind sample decide which machine labels can be accepted, and with what guarantee. Everything below is computed from those labels: nothing here is a machine grading itself.") }}</p>
 
   <section class="dashboard-card le-card" aria-labelledby="le-overview">
-    <h2 id="le-overview">Overview</h2>
-    <div class="le-summary" id="le-summary"><span class="le-empty">Loading…</span></div>
+    <h2 id="le-overview">{{ ui_lang.labeng_overview_title|default('Overview') }}</h2>
+    <div class="le-summary" id="le-summary"><span class="le-empty">{{ ui_lang.dash_loading|default('Loading…') }}</span></div>
     <div class="le-actions">
-      <button type="button" class="shadcn-button shadcn-button-outline" id="le-plan">Run a planner pass now</button>
-      <button type="button" class="shadcn-button shadcn-button-outline" id="le-certify">Certify now</button>
-      <a class="shadcn-button shadcn-button-outline" id="le-cert-md" href="{{ url_prefix|default('') }}/api/engine/v1/certificate?format=html" target="_blank" rel="noopener">Open certificate</a>
-      <span class="note">Certifying with new labels spends part of each contract's error budget
-        (each new look is tested at a stricter level), so it happens on its own as labels arrive.</span>
+      <button type="button" class="shadcn-button shadcn-button-outline" id="le-plan">{{ ui_lang.labeng_btn_plan|default('Run a planner pass now') }}</button>
+      <button type="button" class="shadcn-button shadcn-button-outline" id="le-certify">{{ ui_lang.labeng_btn_certify|default('Certify now') }}</button>
+      <a class="shadcn-button shadcn-button-outline" id="le-cert-md" href="{{ url_prefix|default('') }}/api/engine/v1/certificate?format=html" target="_blank" rel="noopener">{{ ui_lang.labeng_btn_open_certificate|default('Open certificate') }}</a>
+      <span class="note">{{ ui_lang.labeng_certify_note|default("Certifying with new labels spends part of each contract's error budget (each new look is tested at a stricter level), so it happens on its own as labels arrive.") }}</span>
       <span id="le-action-status" role="status" aria-live="polite"></span>
     </div>
   </section>
@@ -117,20 +113,18 @@
   <div id="le-schemes"></div>
 
   <section class="dashboard-card le-card" aria-labelledby="le-req-h">
-    <h2 id="le-req-h">Human requests</h2>
-    <p class="le-sub">What people have been asked to label, and why. Calibration, certification and audit
-      requests are random and blind; only those estimate accuracy.</p>
+    <h2 id="le-req-h">{{ ui_lang.labeng_requests_title|default('Human requests') }}</h2>
+    <p class="le-sub">{{ ui_lang.labeng_requests_intro|default('What people have been asked to label, and why. Calibration, certification and audit requests are random and blind; only those estimate accuracy.') }}</p>
     <div class="le-table-wrap" id="le-requests"></div>
   </section>
 
   <section class="dashboard-card le-card" aria-labelledby="le-calls-h">
-    <h2 id="le-calls-h">Model calls</h2>
-    <p class="le-sub">Every request the engine sent to a model, newest first. Prompts and replies are
-      stored as hashes only.</p>
+    <h2 id="le-calls-h">{{ ui_lang.labeng_calls_title|default('Model calls') }}</h2>
+    <p class="le-sub">{{ ui_lang.labeng_calls_intro|default('Every request the engine sent to a model, newest first. Prompts and replies are stored as hashes only.') }}</p>
     <div class="le-table-wrap" id="le-calls"></div>
     <div class="le-pager">
-      <button type="button" class="shadcn-button shadcn-button-outline" id="le-calls-prev">Newer</button>
-      <button type="button" class="shadcn-button shadcn-button-outline" id="le-calls-next">Older</button>
+      <button type="button" class="shadcn-button shadcn-button-outline" id="le-calls-prev">{{ ui_lang.labeng_calls_newer|default('Newer') }}</button>
+      <button type="button" class="shadcn-button shadcn-button-outline" id="le-calls-next">{{ ui_lang.labeng_calls_older|default('Older') }}</button>
       <span id="le-calls-pos"></span>
     </div>
   </section>
@@ -141,6 +135,116 @@
   const API = "{{ url_prefix|default('') }}/api/engine/v1";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
     {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+  // Every string this script puts on screen, from the page's language catalog.
+  const T = {
+    statusMet: {{ (ui_lang.labeng_status_met|default('met'))|tojson }},
+    statusInsufficient: {{ (ui_lang.labeng_status_insufficient|default('insufficient'))|tojson }},
+    statusViolated: {{ (ui_lang.labeng_status_violated|default('violated'))|tojson }},
+    statusStale: {{ (ui_lang.labeng_status_stale|default('stale'))|tojson }},
+    statusInfeasible: {{ (ui_lang.labeng_status_infeasible|default('infeasible'))|tojson }},
+    chipAuditsBreached: {{ (ui_lang.labeng_chip_audits_breached|default('{status} · audits breached'))|tojson }},
+    statItems: {{ (ui_lang.labeng_stat_items|default('Items'))|tojson }},
+    statPredictions: {{ (ui_lang.labeng_stat_predictions|default('Machine predictions'))|tojson }},
+    statCalls: {{ (ui_lang.labeng_stat_calls|default('Model calls'))|tojson }},
+    statSpend: {{ (ui_lang.labeng_stat_spend|default('Model spend'))|tojson }},
+    statHumanLabels: {{ (ui_lang.labeng_stat_human_labels|default('Human labels returned'))|tojson }},
+    valueOfCap: {{ (ui_lang.labeng_value_of_cap|default('{value} of {cap}'))|tojson }},
+    unpricedNote: {{ (ui_lang.labeng_unpriced_note|default('{n} calls have no price, so this is a lower bound'))|tojson }},
+    requested: {{ (ui_lang.labeng_requested|default('{n} requested'))|tojson }},
+    notReachable: {{ (ui_lang.labeng_not_reachable|default('not reachable'))|tojson }},
+    aboutN: {{ (ui_lang.labeng_about_n|default('about {n}'))|tojson }},
+    estimatesTitle: {{ (ui_lang.labeng_estimates_title|default('Estimates ({contract})'))|tojson }},
+    thGroup: {{ (ui_lang.labeng_th_group|default('Group'))|tojson }},
+    thLabel: {{ (ui_lang.labeng_th_label|default('Label'))|tojson }},
+    thEstimate: {{ (ui_lang.labeng_th_estimate|default('Estimate'))|tojson }},
+    thInterval: {{ (ui_lang.labeng_th_interval|default('Interval'))|tojson }},
+    thPeopleOnly: {{ (ui_lang.labeng_th_people_only|default('People only'))|tojson }},
+    thHumanLabels: {{ (ui_lang.labeng_th_human_labels|default('Human labels'))|tojson }},
+    alertRunFailed: {{ (ui_lang.labeng_alert_run_failed|default('Source {source}: its last run failed'))|tojson }},
+    alertAllErrors: {{ (ui_lang.labeng_alert_all_errors|default('Source {source}: all {n} answers were errors'))|tojson }},
+    riskEmpty: {{ (ui_lang.labeng_risk_empty|default('No held-out (cert) labels yet, so there is nothing to plot.'))|tojson }},
+    chartTarget: {{ (ui_lang.labeng_chart_target|default('target {value}'))|tojson }},
+    riskAria: {{ (ui_lang.labeng_risk_aria|default('Error against coverage for {tier}'))|tojson }},
+    axisAccepted: {{ (ui_lang.labeng_axis_accepted|default('Share of items accepted (cert labels)'))|tojson }},
+    axisErrorAccepted: {{ (ui_lang.labeng_axis_error_accepted|default('Error among accepted'))|tojson }},
+    legendObserved: {{ (ui_lang.labeng_legend_observed_error|default('Observed error'))|tojson }},
+    legendUpperBound: {{ (ui_lang.labeng_legend_upper_bound|default("Upper bound at the contract's confidence"))|tojson }},
+    legendTarget: {{ (ui_lang.labeng_legend_target|default('Target'))|tojson }},
+    showTable: {{ (ui_lang.labeng_show_table|default('Show as a table'))|tojson }},
+    thThreshold: {{ (ui_lang.labeng_th_threshold|default('Threshold'))|tojson }},
+    thAccepted: {{ (ui_lang.labeng_th_accepted|default('Accepted'))|tojson }},
+    thError: {{ (ui_lang.labeng_th_error|default('Error'))|tojson }},
+    thUpperBound: {{ (ui_lang.labeng_th_upper_bound|default('Upper bound'))|tojson }},
+    tipConfidenceAtLeast: {{ (ui_lang.labeng_tip_confidence_at_least|default('confidence ≥ {threshold}'))|tojson }},
+    tipAccepts: {{ (ui_lang.labeng_tip_accepts|default('accepts {coverage}'))|tojson }},
+    tipErrorBound: {{ (ui_lang.labeng_tip_error_bound|default('error {error}, bound {bound}'))|tojson }},
+    relEmpty: {{ (ui_lang.labeng_rel_empty|default('{tier}: no calibration labels yet.'))|tojson }},
+    relAria: {{ (ui_lang.labeng_rel_aria|default('Reliability of {tier}'))|tojson }},
+    axisStatedConfidence: {{ (ui_lang.labeng_axis_stated_confidence|default('Stated confidence'))|tojson }},
+    axisShareCorrect: {{ (ui_lang.labeng_axis_share_correct|default('Share correct'))|tojson }},
+    relLegend: {{ (ui_lang.labeng_rel_legend|default('{tier}: ECE {ece}, Brier {brier}, {n} labels; paler bars hold fewer than 20'))|tojson }},
+    legendPerfect: {{ (ui_lang.labeng_legend_perfect_calibration|default('Perfect calibration'))|tojson }},
+    thConfidence: {{ (ui_lang.labeng_th_confidence|default('Confidence'))|tojson }},
+    thLabels: {{ (ui_lang.labeng_th_labels|default('Labels'))|tojson }},
+    thMeanConfidence: {{ (ui_lang.labeng_th_mean_confidence|default('Mean confidence'))|tojson }},
+    thShareCorrect: {{ (ui_lang.labeng_th_share_correct|default('Share correct'))|tojson }},
+    tipConfidenceRange: {{ (ui_lang.labeng_tip_confidence_range|default('confidence {lo}–{hi}'))|tojson }},
+    tipLabelsCorrect: {{ (ui_lang.labeng_tip_labels_correct|default('{n} labels, {share} correct'))|tojson }},
+    unsupported: {{ (ui_lang.labeng_scheme_unsupported|default('No source in the cascade can label this scheme, so its contracts never run.'))|tojson }},
+    noAuto: {{ (ui_lang.labeng_no_auto_accept|default('No machine label is accepted on this scheme until every selective-risk contract is met. Not met: {contracts}.'))|tojson }},
+    infeasible: {{ (ui_lang.labeng_infeasible_note|default('{contracts} cannot be met with these sources: loosen or remove it, or change the cascade. Until then the remaining items go to people.'))|tojson }},
+    cascade: {{ (ui_lang.labeng_cascade|default('Cascade: {tiers}.'))|tojson }},
+    cascadeNone: {{ (ui_lang.labeng_cascade_none|default('none'))|tojson }},
+    labelsResolved: {{ (ui_lang.labeng_labels_resolved|default('Labels: {labels}.'))|tojson }},
+    labelsNone: {{ (ui_lang.labeng_labels_none|default('none resolved yet'))|tojson }},
+    contractsTitle: {{ (ui_lang.labeng_contracts_title|default('Contracts'))|tojson }},
+    thContract: {{ (ui_lang.labeng_th_contract|default('Contract'))|tojson }},
+    thStatus: {{ (ui_lang.admin_th_status|default('Status'))|tojson }},
+    thKind: {{ (ui_lang.labeng_th_kind|default('Kind'))|tojson }},
+    thCoverage: {{ (ui_lang.labeng_th_coverage|default('Coverage'))|tojson }},
+    thLook: {{ (ui_lang.labeng_th_look|default('Look'))|tojson }},
+    thMoreLabels: {{ (ui_lang.labeng_th_more_labels|default('More labels needed'))|tojson }},
+    riskTitle: {{ (ui_lang.labeng_risk_title|default('Error against coverage'))|tojson }},
+    calibrationTitle: {{ (ui_lang.labeng_calibration_title|default('Calibration'))|tojson }},
+    driftWithin: {{ (ui_lang.labeng_drift_within|default('within target'))|tojson }},
+    driftTooFew: {{ (ui_lang.labeng_drift_too_few|default('too few audits'))|tojson }},
+    driftTitle: {{ (ui_lang.labeng_drift_title|default('Audits of accepted labels'))|tojson }},
+    thPurpose: {{ (ui_lang.labeng_th_purpose|default('Purpose'))|tojson }},
+    reqOpen: {{ (ui_lang.labeng_req_open|default('open'))|tojson }},
+    reqAssigned: {{ (ui_lang.labeng_req_assigned|default('assigned'))|tojson }},
+    reqDone: {{ (ui_lang.labeng_req_done|default('done'))|tojson }},
+    reqExpired: {{ (ui_lang.labeng_req_expired|default('expired'))|tojson }},
+    reqCancelled: {{ (ui_lang.labeng_req_cancelled|default('cancelled'))|tojson }},
+    requestsEmpty: {{ (ui_lang.labeng_requests_empty|default('No requests yet. The planner opens the first calibration sample once the machines have labeled the items.'))|tojson }},
+    thModel: {{ (ui_lang.labeng_th_model|default('Model'))|tojson }},
+    thTime: {{ (ui_lang.admin_th_time|default('Time'))|tojson }},
+    thLatency: {{ (ui_lang.labeng_th_latency|default('Latency'))|tojson }},
+    thTokens: {{ (ui_lang.labeng_th_tokens|default('Tokens in / out'))|tojson }},
+    thCost: {{ (ui_lang.labeng_th_cost|default('Cost'))|tojson }},
+    thCache: {{ (ui_lang.labeng_th_cache|default('Cache'))|tojson }},
+    thNote: {{ (ui_lang.labeng_th_note|default('Note'))|tojson }},
+    tokensEstimated: {{ (ui_lang.labeng_tokens_estimated|default('(est.)'))|tojson }},
+    unpriced: {{ (ui_lang.labeng_cost_unpriced|default('unpriced'))|tojson }},
+    cacheHit: {{ (ui_lang.labeng_cache_hit|default('hit'))|tojson }},
+    redacted: {{ (ui_lang.labeng_redacted|default('redacted {categories}'))|tojson }},
+    callsEmpty: {{ (ui_lang.labeng_calls_empty|default('No model calls yet.'))|tojson }},
+    callsPos: {{ (ui_lang.labeng_calls_position|default('Calls {from}–{to} of {total}'))|tojson }},
+    actionPlan: {{ (ui_lang.labeng_action_plan|default('Planner pass'))|tojson }},
+    actionCertify: {{ (ui_lang.labeng_action_certify|default('Certification'))|tojson }},
+    actionRunning: {{ (ui_lang.labeng_action_running|default('{action}…'))|tojson }},
+    actionDone: {{ (ui_lang.labeng_action_done|default('{action}: done.'))|tojson }},
+    actionFailed: {{ (ui_lang.labeng_action_failed|default('{action} failed: {error}'))|tojson }},
+  };
+  // {name} tokens are filled in one pass, so a value that happens to contain
+  // a token is never filled again. fmt() returns text; fmtHtml() escapes the
+  // catalog string and inserts values the caller has already made safe.
+  const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) =>
+    Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k] == null ? "" : vars[k]) : m);
+  const fmt = (s, vars) => fill(String(s), vars);
+  const fmtHtml = (s, vars) => fill(esc(s), vars);
+  const pick = (map, k, fallback) => Object.prototype.hasOwnProperty.call(map, k) ? map[k] : fallback;
+  const STATUS = {met: T.statusMet, insufficient: T.statusInsufficient, violated: T.statusViolated,
+                  stale: T.statusStale, infeasible: T.statusInfeasible};
   const pct = (v, d = 1) => v == null ? "—" : (100 * v).toFixed(d) + "%";
   const num = (v) => v == null ? "—" : Number(v).toLocaleString();
   async function get(path) {
@@ -156,9 +260,11 @@
   }
 
   function chip(status, breached) {
-    const s = esc(status || "insufficient");
-    const extra = breached && s === "met" ? " · audits breached" : "";
-    return `<span class="le-chip s-${breached && s === "met" ? "stale" : s}">${s.replace("_", " ")}${extra}</span>`;
+    const raw = status || "insufficient";
+    const s = esc(raw);
+    const word = esc(pick(STATUS, raw, raw.replace("_", " ")));
+    const text = breached && s === "met" ? fmtHtml(T.chipAuditsBreached, {status: word}) : word;
+    return `<span class="le-chip s-${breached && s === "met" ? "stale" : s}">${text}</span>`;
   }
 
   function renderSummary(st) {
@@ -178,15 +284,16 @@
     });
     if (b.human_labels && b.human_labels.spent != null) total = b.human_labels.spent;
     const spend = calls.cost_usd == null ? "—" : "$" + Number(calls.cost_usd).toFixed(4);
-    const cap = (k) => b[k] && b[k].limit != null ? ` of ${k.includes("usd") ? "$" : ""}${num(b[k].limit)}` : "";
+    const capped = (v, k) => b[k] && b[k].limit != null
+      ? fmt(T.valueOfCap, {value: v, cap: (k.includes("usd") ? "$" : "") + num(b[k].limit)}) : v;
     const unpriced = (calls.by_source || []).reduce((n, r) => n + (r.unpriced || 0), 0);
     document.getElementById("le-summary").innerHTML = [
-      ["Items", num(st.items), ""], ["Machine predictions", num(st.predictions), ""],
-      ["Model calls", num(calls.n_calls), ""],
-      ["Model spend", spend + cap("model_usd"),
-       unpriced ? `${num(unpriced)} calls have no price, so this is a lower bound` : ""],
-      ["Human labels returned", num(done), `${num(total)} requested` + cap("human_labels")],
-    ].map(([k, v, n]) => `<div><span class="k">${k}</span><span class="v">${esc(v)}</span>
+      [T.statItems, num(st.items), ""], [T.statPredictions, num(st.predictions), ""],
+      [T.statCalls, num(calls.n_calls), ""],
+      [T.statSpend, capped(spend, "model_usd"),
+       unpriced ? fmt(T.unpricedNote, {n: num(unpriced)}) : ""],
+      [T.statHumanLabels, num(done), capped(fmt(T.requested, {n: num(total)}), "human_labels")],
+    ].map(([k, v, n]) => `<div><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>
       ${n ? `<span class="k">${esc(n)}</span>` : ""}</div>`).join("");
   }
 
@@ -198,7 +305,7 @@
         <td class="num">${m.coverage == null ? "—" : pct(m.coverage)}</td>
         <td class="num">${c.look == null ? "—" : c.look}</td>
         <td class="num">${c.status !== "met" && proj ? ((c.projection || {}).reachable === false
-          ? "not reachable" : "about " + num(proj)) : "—"}</td></tr>`;
+          ? esc(T.notReachable) : esc(fmt(T.aboutN, {n: num(proj)}))) : "—"}</td></tr>`;
     }).join("");
   }
 
@@ -227,8 +334,9 @@
             <td class="num">${num(e.n)}</td></tr>`);
         });
       });
-      return rows.length ? `<h3>Estimates (${esc(id)})</h3><div class="le-table-wrap"><table class="le-table">
-        <thead><tr><th>Group</th><th>Label</th><th>Estimate</th><th>Interval</th><th>People only</th><th>Human labels</th></tr></thead>
+      return rows.length ? `<h3>${fmtHtml(T.estimatesTitle, {contract: esc(id)})}</h3><div class="le-table-wrap"><table class="le-table">
+        <thead><tr>${[T.thGroup, T.thLabel, T.thEstimate, T.thInterval, T.thPeopleOnly, T.thHumanLabels]
+          .map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
         <tbody>${rows.join("")}</tbody></table></div>` : "";
     }).join("");
   }
@@ -241,8 +349,10 @@
       const allFailed = h.error && !h.ok && !h.abstain;
       if (!allFailed && run.status !== "failed") return "";
       const why = run.status === "failed" ? run.message : h.last_error;
-      return `<p class="le-alert" role="alert">Source <strong>${esc(sid)}</strong>: ${
-        run.status === "failed" ? "its last run failed" : `all ${num(h.error)} answers were errors`}${
+      const source = `<strong>${esc(sid)}</strong>`;
+      return `<p class="le-alert" role="alert">${run.status === "failed"
+        ? fmtHtml(T.alertRunFailed, {source})
+        : fmtHtml(T.alertAllErrors, {source, n: esc(num(h.error))})}${
         why ? `. ${esc(why)}` : ""}</p>`;
     }).join("");
   }
@@ -291,30 +401,31 @@
 
   function riskChart(box, data, target) {
     const pts = data.points || [];
-    if (!pts.length) { box.innerHTML = `<p class="le-empty">No held-out (cert) labels yet, so there is nothing to plot.</p>`; return; }
+    if (!pts.length) { box.innerHTML = `<p class="le-empty">${esc(T.riskEmpty)}</p>`; return; }
     const ymax = Math.max(0.25, Math.min(1, Math.max(...pts.map((p) => p.upper_bound), target || 0) * 1.15));
     const line = (key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.coverage).toFixed(1)},${y(p[key], ymax).toFixed(1)}`).join("");
     const t = target != null ? `<line class="ref" x1="${M.l}" x2="${W - M.r}" y1="${y(target, ymax)}" y2="${y(target, ymax)}"/>
-      <text class="tick" x="${M.l + 6}" y="${y(target, ymax) + 13}" text-anchor="start">target ${pct(target, 0)}</text>` : "";
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Error against coverage for ${esc(data.tier)}">
-      ${axes(ymax, "Share of items accepted (cert labels)", "Error among accepted")}
+      <text class="tick" x="${M.l + 6}" y="${y(target, ymax) + 13}" text-anchor="start">${esc(fmt(T.chartTarget, {value: pct(target, 0)}))}</text>` : "";
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(fmt(T.riskAria, {tier: data.tier}))}">
+      ${axes(ymax, T.axisAccepted, T.axisErrorAccepted)}
       ${t}<path class="s2" d="${line("upper_bound")}"/><path class="s1" d="${line("error")}"/>
       <line class="cursor" y1="${M.t}" y2="${H - M.b}" style="display:none"/></svg>
       <div class="le-tip" role="tooltip"></div>
-      <div class="le-legend"><span><i style="background:var(--chart-series-1)"></i>Observed error</span>
-        <span><i style="background:var(--chart-series-2)"></i>Upper bound at the contract's confidence</span>
-        <span><i style="border-top:2px dashed var(--muted-foreground);height:0"></i>Target</span></div>
-      <details class="le-tableview"><summary>Show as a table</summary><div class="le-table-wrap">
-        <table class="le-table"><thead><tr><th>Threshold</th><th>Accepted</th><th>Error</th><th>Upper bound</th></tr></thead>
+      <div class="le-legend"><span><i style="background:var(--chart-series-1)"></i>${esc(T.legendObserved)}</span>
+        <span><i style="background:var(--chart-series-2)"></i>${esc(T.legendUpperBound)}</span>
+        <span><i style="border-top:2px dashed var(--muted-foreground);height:0"></i>${esc(T.legendTarget)}</span></div>
+      <details class="le-tableview"><summary>${esc(T.showTable)}</summary><div class="le-table-wrap">
+        <table class="le-table"><thead><tr><th>${esc(T.thThreshold)}</th><th>${esc(T.thAccepted)}</th><th>${esc(T.thError)}</th><th>${esc(T.thUpperBound)}</th></tr></thead>
         <tbody>${pts.map((p) => `<tr><td class="num">${thr(p.threshold)}</td><td class="num">${pct(p.coverage)}</td>
           <td class="num">${pct(p.error)}</td><td class="num">${pct(p.upper_bound)}</td></tr>`).join("")}</tbody></table></div></details>`;
     hover(box, box.querySelector("svg"), pts.map((p) => ({...p, x: p.coverage})),
-      (p) => `confidence ≥ ${thr(p.threshold)}<br>accepts ${pct(p.coverage)}<br>error ${pct(p.error)}, bound ${pct(p.upper_bound)}`);
+      (p) => [fmt(T.tipConfidenceAtLeast, {threshold: thr(p.threshold)}), fmt(T.tipAccepts, {coverage: pct(p.coverage)}),
+              fmt(T.tipErrorBound, {error: pct(p.error), bound: pct(p.upper_bound)})].map(esc).join("<br>"));
   }
 
   function reliabilityChart(box, tier, rel) {
     const bins = rel.bins || [];
-    if (!bins.length) { box.innerHTML = `<p class="le-empty">${esc(tier)}: no calibration labels yet.</p>`; return; }
+    if (!bins.length) { box.innerHTML = `<p class="le-empty">${esc(fmt(T.relEmpty, {tier}))}</p>`; return; }
     const bw = (W - M.l - M.r) / 10;
     const bars = bins.map((b) => {
       const h = H - M.b - y(b.accuracy, 1);
@@ -323,28 +434,29 @@
       return `<rect class="bar" x="${(x(b.lo) + 1).toFixed(1)}" y="${y(b.accuracy, 1).toFixed(1)}"
         width="${(bw - 2).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="2" fill-opacity="${op}"/>`;
     }).join("");
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Reliability of ${esc(tier)}">
-      ${axes(1, "Stated confidence", "Share correct")}
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(fmt(T.relAria, {tier}))}">
+      ${axes(1, T.axisStatedConfidence, T.axisShareCorrect)}
       ${bars}<line class="ref" x1="${x(0)}" y1="${y(0, 1)}" x2="${x(1)}" y2="${y(1, 1)}"/>
       <line class="cursor" y1="${M.t}" y2="${H - M.b}" style="display:none"/></svg>
       <div class="le-tip" role="tooltip"></div>
-      <div class="le-legend"><span><strong>${esc(tier)}</strong>: ECE ${rel.ece == null ? "—" : rel.ece.toFixed(3)},
-        Brier ${rel.brier == null ? "—" : rel.brier.toFixed(3)}, ${num(rel.n)} labels; paler bars hold fewer than 20</span>
-        <span><i style="border-top:2px dashed var(--muted-foreground);height:0"></i>Perfect calibration</span></div>
-      <details class="le-tableview"><summary>Show as a table</summary><div class="le-table-wrap">
-        <table class="le-table"><thead><tr><th>Confidence</th><th>Labels</th><th>Mean confidence</th><th>Share correct</th></tr></thead>
+      <div class="le-legend"><span>${fmtHtml(T.relLegend, {tier: `<strong>${esc(tier)}</strong>`,
+        ece: rel.ece == null ? "—" : rel.ece.toFixed(3), brier: rel.brier == null ? "—" : rel.brier.toFixed(3),
+        n: esc(num(rel.n))})}</span>
+        <span><i style="border-top:2px dashed var(--muted-foreground);height:0"></i>${esc(T.legendPerfect)}</span></div>
+      <details class="le-tableview"><summary>${esc(T.showTable)}</summary><div class="le-table-wrap">
+        <table class="le-table"><thead><tr><th>${esc(T.thConfidence)}</th><th>${esc(T.thLabels)}</th><th>${esc(T.thMeanConfidence)}</th><th>${esc(T.thShareCorrect)}</th></tr></thead>
         <tbody>${bins.map((b) => `<tr><td>${pct(b.lo, 0)}–${pct(b.hi, 0)}</td><td class="num">${b.n}</td>
           <td class="num">${pct(b.confidence)}</td><td class="num">${pct(b.accuracy)}</td></tr>`).join("")}</tbody></table></div></details>`;
     hover(box, box.querySelector("svg"), bins.map((b) => ({...b, x: (b.lo + b.hi) / 2})),
-      (b) => `confidence ${pct(b.lo, 0)}–${pct(b.hi, 0)}<br>${b.n} labels, ${pct(b.accuracy)} correct`);
+      (b) => [fmt(T.tipConfidenceRange, {lo: pct(b.lo, 0), hi: pct(b.hi, 0)}),
+              fmt(T.tipLabelsCorrect, {n: b.n, share: pct(b.accuracy)})].map(esc).join("<br>"));
   }
 
   async function renderScheme(name, s, cfgTargets) {
     const card = document.createElement("section");
     card.className = "dashboard-card le-card";
     if (s.status === "unsupported") {
-      card.innerHTML = `<h2>${esc(name)}</h2><p class="le-alert" role="alert">No source in the cascade can
-        label this scheme, so its contracts never run.</p><ul class="le-sub">${(s.reasons || []).map((r) =>
+      card.innerHTML = `<h2>${esc(name)}</h2><p class="le-alert" role="alert">${esc(T.unsupported)}</p><ul class="le-sub">${(s.reasons || []).map((r) =>
         `<li>${esc(r)}</li>`).join("")}</ul>`;
       document.getElementById("le-schemes").appendChild(card);
       return;
@@ -352,21 +464,19 @@
     // Acceptance needs every selective-risk contract on the scheme met.
     const srUnmet = Object.entries(s.contracts || {}).filter(([, c]) => c.kind === "selective_risk" && c.status !== "met");
     const infeasible = srUnmet.filter(([, c]) => c.status === "infeasible").map(([id]) => esc(id));
-    const noAuto = srUnmet.length ? `<p class="le-sub">No machine label is accepted on this scheme until
-      every selective-risk contract is met. Not met: ${srUnmet.map(([id]) => esc(id)).join(", ")}.${
-      infeasible.length ? ` ${infeasible.join(", ")} cannot be met with these sources: loosen or remove
-      it, or change the cascade. Until then the remaining items go to people.` : ""}</p>` : "";
+    const noAuto = srUnmet.length ? `<p class="le-sub">${fmtHtml(T.noAuto, {contracts: srUnmet.map(([id]) => esc(id)).join(", ")})}${
+      infeasible.length ? ` ${fmtHtml(T.infeasible, {contracts: infeasible.join(", ")})}` : ""}</p>` : "";
     card.innerHTML = `<h2>${esc(name)}</h2>${sourceAlerts(s.sources)}
-      <p class="le-sub">Cascade: ${(s.tiers || []).map(esc).join(" → ") || "none"}.
-        Labels: ${Object.entries(s.resolved || {}).map(([k, v]) => `${esc(k.replace(":", " ").replace(/_/g, " "))} ${num(v)}`).join(", ") || "none resolved yet"}.</p>
+      <p class="le-sub">${fmtHtml(T.cascade, {tiers: (s.tiers || []).map(esc).join(" → ") || esc(T.cascadeNone)})}
+        ${fmtHtml(T.labelsResolved, {labels: Object.entries(s.resolved || {}).map(([k, v]) => `${esc(k.replace(":", " ").replace(/_/g, " "))} ${num(v)}`).join(", ") || esc(T.labelsNone)})}</p>
       ${noAuto}
-      <h3>Contracts</h3><div class="le-table-wrap"><table class="le-table"><thead><tr><th>Contract</th><th>Status</th>
-        <th>Kind</th><th>Coverage</th><th>Look</th><th>More labels needed</th></tr></thead>
+      <h3>${esc(T.contractsTitle)}</h3><div class="le-table-wrap"><table class="le-table"><thead><tr>${[T.thContract, T.thStatus,
+        T.thKind, T.thCoverage, T.thLook, T.thMoreLabels].map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
         <tbody>${contractRows(s.contracts || {})}</tbody></table></div>
       <dl class="le-statements">${contractStatements(s.contracts || {})}</dl>
       ${estimateTables(s.contracts || {})}
-      <div class="le-charts"><div><h3>Error against coverage</h3><div class="le-chart" data-k="risk"></div></div>
-        <div><h3>Calibration</h3><div data-k="rel"></div></div></div>
+      <div class="le-charts"><div><h3>${esc(T.riskTitle)}</h3><div class="le-chart" data-k="risk"></div></div>
+        <div><h3>${esc(T.calibrationTitle)}</h3><div data-k="rel"></div></div></div>
       <div data-k="drift"></div>`;
     document.getElementById("le-schemes").appendChild(card);
     const target = cfgTargets[name];
@@ -384,8 +494,8 @@
       const d = await get(`/schemes/${encodeURIComponent(name)}/drift`);
       const lines = Object.entries(d).filter(([, v]) => v && v.n).map(([id, v]) =>
         `<li>${esc(id)}: ${v.verdict === "breach" ? chip("violated") : v.verdict === "within"
-          ? `<span class="le-chip s-met">within target</span>` : `<span class="le-chip">too few audits</span>`} ${esc(v.statement)}</li>`);
-      if (lines.length) card.querySelector('[data-k="drift"]').innerHTML = `<h3>Audits of accepted labels</h3><ul>${lines.join("")}</ul>`;
+          ? `<span class="le-chip s-met">${esc(T.driftWithin)}</span>` : `<span class="le-chip">${esc(T.driftTooFew)}</span>`} ${esc(v.statement)}</li>`);
+      if (lines.length) card.querySelector('[data-k="drift"]').innerHTML = `<h3>${esc(T.driftTitle)}</h3><ul>${lines.join("")}</ul>`;
     } catch (e) { /* drift is optional */ }
   }
 
@@ -393,10 +503,12 @@
     const data = await get("/requests?limit=1");
     const rows = Object.entries(data.counts || {}).sort();
     const states = ["open", "assigned", "done", "expired", "cancelled"];
-    document.getElementById("le-requests").innerHTML = rows.length ? `<table class="le-table"><thead><tr><th>Purpose</th>
-      ${states.map((s) => `<th>${s}</th>`).join("")}</tr></thead><tbody>${rows.map(([p, c]) => `<tr><td>${esc(p)}</td>
+    const stateWords = {open: T.reqOpen, assigned: T.reqAssigned, done: T.reqDone, expired: T.reqExpired,
+                        cancelled: T.reqCancelled};
+    document.getElementById("le-requests").innerHTML = rows.length ? `<table class="le-table"><thead><tr><th>${esc(T.thPurpose)}</th>
+      ${states.map((s) => `<th>${esc(stateWords[s])}</th>`).join("")}</tr></thead><tbody>${rows.map(([p, c]) => `<tr><td>${esc(p)}</td>
       ${states.map((s) => `<td class="num">${num(c[s] || 0)}</td>`).join("")}</tr>`).join("")}</tbody></table>`
-      : `<p class="le-empty">No requests yet. The planner opens the first calibration sample once the machines have labeled the items.</p>`;
+      : `<p class="le-empty">${esc(T.requestsEmpty)}</p>`;
   }
 
   let callsOffset = 0;
@@ -404,18 +516,18 @@
   async function renderCalls() {
     const data = await get(`/calls?limit=${PAGE}&offset=${callsOffset}`);
     const calls = data.calls || [];
-    document.getElementById("le-calls").innerHTML = calls.length ? `<table class="le-table"><thead><tr><th>#</th><th>Model</th>
-      <th>Time</th><th>Latency</th><th>Tokens in / out</th><th>Cost</th><th>Cache</th><th>Note</th></tr></thead><tbody>
+    document.getElementById("le-calls").innerHTML = calls.length ? `<table class="le-table"><thead><tr><th>#</th>${[T.thModel,
+      T.thTime, T.thLatency, T.thTokens, T.thCost, T.thCache, T.thNote].map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>
       ${calls.map((c) => `<tr><td class="num">${c.id}</td><td class="nowrap">${esc(c.model)}</td>
         <td class="num">${new Date(c.started_at * 1000).toLocaleString()}</td>
         <td class="num">${c.latency_ms == null ? "—" : Math.round(c.latency_ms) + " ms"}</td>
-        <td class="num">${num(c.input_tokens)} / ${num(c.output_tokens)}${c.estimated ? " (est.)" : ""}</td>
-        <td class="num">${c.cost_usd == null ? "unpriced" : "$" + Number(c.cost_usd).toFixed(6)}</td>
-        <td>${c.cache_hit ? "hit" : ""}</td>
-        <td>${c.error ? `<span class="le-error">${esc(c.error)}</span>` : (c.redaction ? "redacted " + esc(Object.keys(c.redaction.categories || {}).join(", ")) : "")}</td></tr>`).join("")}
-      </tbody></table>` : `<p class="le-empty">No model calls yet.</p>`;
+        <td class="num">${num(c.input_tokens)} / ${num(c.output_tokens)}${c.estimated ? " " + esc(T.tokensEstimated) : ""}</td>
+        <td class="num">${c.cost_usd == null ? esc(T.unpriced) : "$" + Number(c.cost_usd).toFixed(6)}</td>
+        <td>${c.cache_hit ? esc(T.cacheHit) : ""}</td>
+        <td>${c.error ? `<span class="le-error">${esc(c.error)}</span>` : (c.redaction ? esc(fmt(T.redacted, {categories: Object.keys(c.redaction.categories || {}).join(", ")})) : "")}</td></tr>`).join("")}
+      </tbody></table>` : `<p class="le-empty">${esc(T.callsEmpty)}</p>`;
     document.getElementById("le-calls-pos").textContent = calls.length
-      ? `Calls ${callsOffset + 1}–${callsOffset + calls.length} of ${num((data.totals || {}).n_calls)}` : "";
+      ? fmt(T.callsPos, {from: callsOffset + 1, to: callsOffset + calls.length, total: num((data.totals || {}).n_calls)}) : "";
     document.getElementById("le-calls-prev").disabled = callsOffset === 0;
     document.getElementById("le-calls-next").disabled = calls.length < PAGE;
   }
@@ -436,14 +548,14 @@
     const btn = document.getElementById(id);
     const out = document.getElementById("le-action-status");
     btn.addEventListener("click", async () => {
-      btn.disabled = true; out.textContent = label + "…";
-      try { await post(path); out.textContent = label + ": done."; await load(); }
-      catch (e) { out.innerHTML = `<span class="le-error">${esc(label)} failed: ${esc(e.message)}</span>`; }
+      btn.disabled = true; out.textContent = fmt(T.actionRunning, {action: label});
+      try { await post(path); out.textContent = fmt(T.actionDone, {action: label}); await load(); }
+      catch (e) { out.innerHTML = `<span class="le-error">${esc(fmt(T.actionFailed, {action: label, error: e.message}))}</span>`; }
       finally { btn.disabled = false; }
     });
   }
-  action("le-plan", "/plan", "Planner pass");
-  action("le-certify", "/certify", "Certification");
+  action("le-plan", "/plan", T.actionPlan);
+  action("le-certify", "/certify", T.actionCertify);
   load().catch((e) => { document.getElementById("le-summary").innerHTML = `<p class="le-error">${esc(e.message)}</p>`; });
 })();
 </script>
