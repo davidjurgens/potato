@@ -4,6 +4,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.16.2] - QDA Coding Tools, Required Questions, API Tokens
+
 ### Added
 
 - **Italian UI catalog.** `ui_language: it` renders the annotator, admin and
@@ -186,8 +188,6 @@ All notable changes to the Potato annotation platform are documented in this fil
   memos.
 - `/admin/api/instances` answered `page=x` with a 500; it is a 400 now.
 
-- `reset-password` on the command line left the user's existing sessions
-  signed in; it now ends them, as the web resets do.
 - **Claim** ignored `max_annotations_per_item`, so an annotator could claim
   an item that already had all the annotators the project allows.
 - A codebook seeded from labels with `parent:` put every code at the top

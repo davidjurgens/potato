@@ -340,6 +340,7 @@ nav:
         - Python Client: api-reference/python_client.md
         - Machine-Readable Specs: api-reference/machine_readable.md
     - Release Notes:
+        - v2.16.2: releasenotes/v2.16.2.md
         - v2.16.1: releasenotes/v2.16.1.md
         - v2.16.0: releasenotes/v2.16.0.md
         - v2.15.0: releasenotes/v2.15.0.md
