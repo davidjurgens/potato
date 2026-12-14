@@ -165,7 +165,10 @@ jobs:
 
           # /health only proves the process is up. Ask for the login page too,
           # so a missing template or static asset fails here.
-          curl -fsS http://127.0.0.1:8000/ | grep -qi potato
+          # Read the whole page before grep: `grep -q` exits at the first match,
+          # and under pipefail the curl it cut off fails the step (exit 23).
+          login_page=$(curl -fsS http://127.0.0.1:8000/)
+          grep -qi potato <<<"$login_page"
 
           # Both checks below expect the container to refuse and exit non-zero,
           # so their output is captured rather than piped into grep: under

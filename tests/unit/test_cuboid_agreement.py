@@ -359,14 +359,29 @@ def test_identity_metrics_at_kitti_scale_are_quick():
                                  "size": [4.0, 1.8, 1.5], "rotation": [0, 0, 0, 1]}}
                 for t in range(40) for f in (0, 99)]
 
+    def reference_work():
+        """A fixed pure-Python loop, timed on the same machine as the report."""
+        x = 0
+        for i in range(3_000_000):
+            x += i * i % 7
+        return x
+
     # CPU time, not wall time: under xdist the other workers share the
     # runner's cores, and this pure-Python report runs on one thread.
+    # A fixed threshold in seconds failed twice on slow GitHub runners
+    # (2.52 s, then 4.60 s), so the report is measured against the reference
+    # loop instead. The current code takes about 5x the loop locally. The
+    # regression this guards against was about 10x slower than the current
+    # code (6.1 s to 0.6 s, df2ee1c5), so about 46x the loop, which fails.
+    spatial_report({"s": {"a": json.dumps(annotator(0.0)[:2]),
+                          "b": json.dumps(annotator(0.2)[:2])}})  # warm up
+    started = time.process_time()
+    reference_work()
+    reference = time.process_time() - started
     started = time.process_time()
     report = spatial_report({"s": {"a": json.dumps(annotator(0.0)),
                                    "b": json.dumps(annotator(0.2))}})
     elapsed = time.process_time() - started
     assert report["identity"]["n_object_frames"] == 8000
     assert report["identity"]["mota"] == 1.0
-    # 2.5 s left no headroom on GitHub's runners (2.52 s CPU seen); the
-    # regression this guards against was well above 4 s.
-    assert elapsed < 3.5, f"{elapsed:.2f} s"
+    assert elapsed < 20 * reference, f"{elapsed:.2f} s vs {reference:.2f} s reference"
