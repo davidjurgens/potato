@@ -136,8 +136,12 @@ class TestDashboardLinksAndLogout:
         assert requests.get(f"{server.base_url}/admin").status_code == 200
 
     def test_login_page_names_the_inline_config_key(self, server):
+        from bs4 import BeautifulSoup
+
         page = requests.get(f"{server.base_url}/admin").text
-        assert "<code>admin_api_key</code> value in this project's config file" in page
+        hint = BeautifulSoup(page, "html.parser").select_one("#apiKeyHint")
+        assert hint.code.get_text() == "admin_api_key"
+        assert "value in this project's config file" in hint.get_text()
         assert "admin_api_key.txt" not in page
 
 
