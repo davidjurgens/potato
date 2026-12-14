@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <script type="text/javascript">{% include '_url_prefix.js' %}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ title }} - Admin Access</title>
+    <title>{{ title }} - {{ ui_lang.admin_login_title|default('Admin Access') }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <style>
         .admin-login-container {
@@ -88,7 +88,7 @@
             padding: 0.75rem;
             margin-top: 1rem;
             display: none;
-            text-align: left;
+            text-align: start;
             font-size: 0.875rem;
         }
 
@@ -99,7 +99,7 @@
         .admin-login-hint {
             color: var(--muted-foreground);
             font-size: var(--text-sm);
-            text-align: left;
+            text-align: start;
             margin: -0.5rem 0 0 0;
         }
 
@@ -126,7 +126,7 @@
         <div class="admin-login-card">
             <h1 class="admin-login-title">{{ ui_lang.admin_login_title|default('Admin Access') }}</h1>
             <p class="admin-login-description">
-                Enter the admin API key to open the dashboard.
+                {{ ui_lang.admin_login_description|default('Enter the admin API key to open the dashboard.') }}
             </p>
 
             <form class="admin-login-form" id="adminLoginForm">
@@ -143,15 +143,22 @@
                 >
                 {# Says where THIS server's key comes from. It used to name
                    admin_api_key.txt unconditionally, twice, including when
-                   the config set the key inline and no file existed. #}
+                   the config set the key inline and no file existed.
+                   The catalog text is escaped by |replace (a Markup argument
+                   escapes a plain-str subject) and {name} becomes the <code>
+                   element, so no catalog or inline override carries HTML. #}
+                {% if key_source == 'config' %}
+                  {% set _hint = ui_lang.admin_login_help_config|default("It is the {name} value in this project's config file.") %}
+                  {% set _hint_name = 'admin_api_key' %}
+                {% elif key_source == 'env' %}
+                  {% set _hint = ui_lang.admin_login_help_env|default('It is the value of the {name} environment variable the server was started with.') %}
+                  {% set _hint_name = 'POTATO_ADMIN_API_KEY' %}
+                {% else %}
+                  {% set _hint = ui_lang.admin_login_help|default('It is in {name} in the task directory, written the first time an admin page is opened.') %}
+                  {% set _hint_name = 'admin_api_key.txt' %}
+                {% endif %}
                 <p id="apiKeyHint" class="admin-login-hint">
-                    {% if key_source == 'config' %}
-                    It is the <code>admin_api_key</code> value in this project's config file.
-                    {% elif key_source == 'env' %}
-                    It is the value of the <code>POTATO_ADMIN_API_KEY</code> environment variable the server was started with.
-                    {% else %}
-                    It is in <code>admin_api_key.txt</code> in the task directory, written the first time an admin page is opened.
-                    {% endif %}
+                    {{ _hint|replace('{name}', '<code dir="ltr">'|safe ~ _hint_name ~ '</code>'|safe) }}
                 </p>
                 <button type="submit" class="admin-login-button" id="adminLoginSubmit">
                     {{ ui_lang.admin_login_submit|default('Access Dashboard') }}
@@ -164,6 +171,14 @@
 
     <script>
         (function () {
+            const MSG = {
+                verifying: {{ (ui_lang.admin_login_verifying|default('Verifying key…'))|tojson }},
+                wrongKey: {{ (ui_lang.admin_login_err_wrong_key|default("That API key wasn't recognized. Check it against the source named below the field."))|tojson }},
+                throttled: {{ (ui_lang.admin_login_err_throttled|default('Too many sign-in attempts. Wait a moment and try again.'))|tojson }},
+                server: {{ (ui_lang.admin_login_err_server|default('Something went wrong on the server. Try again in a moment.'))|tojson }},
+                http: {{ (ui_lang.admin_login_err_http|default('Sign-in failed (HTTP {status}). Try again.'))|tojson }},
+                network: {{ (ui_lang.admin_login_err_network|default("Couldn't reach the server. Check your connection and try again."))|tojson }}
+            };
             const form = document.getElementById('adminLoginForm');
             const submitBtn = document.getElementById('adminLoginSubmit');
             const errorBox = document.getElementById('errorMessage');
@@ -186,7 +201,7 @@
                 submitBtn.setAttribute('aria-busy', 'true');
                 submitBtn.disabled = true;
                 const originalLabel = submitBtn.textContent;
-                submitBtn.textContent = 'Verifying key…';
+                submitBtn.textContent = MSG.verifying;
 
                 fetch('/admin', {
                     method: 'GET',
@@ -198,17 +213,17 @@
                         return;
                     }
                     if (response.status === 401 || response.status === 403) {
-                        showError("That API key wasn't recognized. Check it against the source named below the field.");
+                        showError(MSG.wrongKey);
                     } else if (response.status === 429) {
-                        showError("Too many sign-in attempts. Wait a moment and try again.");
+                        showError(MSG.throttled);
                     } else if (response.status >= 500) {
-                        showError("Something went wrong on the server. Try again in a moment.");
+                        showError(MSG.server);
                     } else {
-                        showError("Sign-in failed (HTTP " + response.status + "). Try again.");
+                        showError(MSG.http.replace('{status}', String(response.status)));
                     }
                 })
                 .catch(function () {
-                    showError("Couldn't reach the server. Check your connection and try again.");
+                    showError(MSG.network);
                 })
                 .finally(function () {
                     submitBtn.removeAttribute('aria-busy');

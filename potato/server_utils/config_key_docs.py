@@ -1371,6 +1371,44 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
                 "compare them with care:",
         category=UI,
     ),
+    # Admin login page (admin_login.html): the description, the two non-file
+    # key-source hints and the key form's script messages.
+    "ui_language.admin_login_description": _D(
+        'Line under the heading of the admin login page (/admin without a key)',
+        type="string", default='Enter the admin API key to open the dashboard.', category=UI,
+    ),
+    "ui_language.admin_login_help_config": _D(
+        'Hint under the admin key field when the key is set by admin_api_key in the config; {name} becomes the config key in a <code> element',
+        type="string", default="It is the {name} value in this project's config file.", category=UI,
+    ),
+    "ui_language.admin_login_help_env": _D(
+        'Hint under the admin key field when the key comes from the POTATO_ADMIN_API_KEY environment variable; {name} becomes the variable name in a <code> element',
+        type="string", default='It is the value of the {name} environment variable the server was started with.', category=UI,
+    ),
+    "ui_language.admin_login_verifying": _D(
+        'Admin login button label while the key is being checked',
+        type="string", default='Verifying key…', category=UI,
+    ),
+    "ui_language.admin_login_err_wrong_key": _D(
+        'Admin login error when the server refuses the key (401/403)',
+        type="string", default="That API key wasn't recognized. Check it against the source named below the field.", category=UI,
+    ),
+    "ui_language.admin_login_err_throttled": _D(
+        'Admin login error after too many wrong keys (429)',
+        type="string", default='Too many sign-in attempts. Wait a moment and try again.', category=UI,
+    ),
+    "ui_language.admin_login_err_server": _D(
+        'Admin login error when the server fails (5xx)',
+        type="string", default='Something went wrong on the server. Try again in a moment.', category=UI,
+    ),
+    "ui_language.admin_login_err_http": _D(
+        'Admin login error for any other HTTP status; {status} is the status code',
+        type="string", default='Sign-in failed (HTTP {status}). Try again.', category=UI,
+    ),
+    "ui_language.admin_login_err_network": _D(
+        'Admin login error when the request does not reach the server',
+        type="string", default="Couldn't reach the server. Check your connection and try again.", category=UI,
+    ),
     "ui_language.retrel_none": _D(
         'Shown by a retrieval_relevance scheme when the item has no retrieval sets',
         type="string", default='This item has no retrieved documents.', category=UI,

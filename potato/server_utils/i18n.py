@@ -147,7 +147,20 @@ UI_LANG_DEFAULTS = {
     'admin_login_key_label': 'Admin API key',
     'admin_login_key_placeholder': 'Admin API key',
     'admin_login_submit': 'Access Dashboard',
-    'admin_login_help': 'The admin API key is stored in admin_api_key.txt in your task directory.',
+    'admin_login_description': 'Enter the admin API key to open the dashboard.',
+    # The three key-source hints under the key field. {name} becomes a
+    # <code> element (the file, config key or environment variable), so a
+    # translation can put it wherever its grammar needs it.
+    'admin_login_help': 'It is in {name} in the task directory, written the first time an admin page is opened.',
+    'admin_login_help_config': "It is the {name} value in this project's config file.",
+    'admin_login_help_env': 'It is the value of the {name} environment variable the server was started with.',
+    # The key form's script: busy label and the refusal messages.
+    'admin_login_verifying': 'Verifying key…',
+    'admin_login_err_wrong_key': "That API key wasn't recognized. Check it against the source named below the field.",
+    'admin_login_err_throttled': 'Too many sign-in attempts. Wait a moment and try again.',
+    'admin_login_err_server': 'Something went wrong on the server. Try again in a moment.',
+    'admin_login_err_http': 'Sign-in failed (HTTP {status}). Try again.',
+    'admin_login_err_network': "Couldn't reach the server. Check your connection and try again.",
     # Admin dashboard — table headers, filters, and config (admin.html body)
     'admin_th_user_id': 'User ID',
     'admin_th_phase': 'Phase',

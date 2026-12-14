@@ -146,6 +146,15 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- The admin login page showed English whatever `ui_language` was set to:
+  the line under the heading, the hint that says where the key is, the page
+  title and the key form's error messages. These now come from the language
+  catalog. The new keys (`admin_login_description`, `admin_login_help_config`,
+  `admin_login_help_env`, `admin_login_verifying`, `admin_login_err_*`) are
+  translated in all 11 bundled catalogs. In the three key hints, `{name}`
+  stands for the file, config key or environment variable, so a translation
+  can put it anywhere in the sentence. `admin_login_help` is in use again,
+  for the `admin_api_key.txt` case.
 - Notes and the Codebook tray could both be open, one on top of the other,
   and closing either gave the page back its width under the one still open.
   With Notes open, the Codebook tab sat under the panel and could not be

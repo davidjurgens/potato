@@ -9614,11 +9614,56 @@
         "admin_label_assignment_strategy": {},
         "admin_label_max_per_item": {},
         "admin_label_max_per_user": {},
+        "admin_login_description": {
+          "default": "Enter the admin API key to open the dashboard.",
+          "description": "Line under the heading of the admin login page (/admin without a key)",
+          "type": "string"
+        },
+        "admin_login_err_http": {
+          "default": "Sign-in failed (HTTP {status}). Try again.",
+          "description": "Admin login error for any other HTTP status; {status} is the status code",
+          "type": "string"
+        },
+        "admin_login_err_network": {
+          "default": "Couldn't reach the server. Check your connection and try again.",
+          "description": "Admin login error when the request does not reach the server",
+          "type": "string"
+        },
+        "admin_login_err_server": {
+          "default": "Something went wrong on the server. Try again in a moment.",
+          "description": "Admin login error when the server fails (5xx)",
+          "type": "string"
+        },
+        "admin_login_err_throttled": {
+          "default": "Too many sign-in attempts. Wait a moment and try again.",
+          "description": "Admin login error after too many wrong keys (429)",
+          "type": "string"
+        },
+        "admin_login_err_wrong_key": {
+          "default": "That API key wasn't recognized. Check it against the source named below the field.",
+          "description": "Admin login error when the server refuses the key (401/403)",
+          "type": "string"
+        },
         "admin_login_help": {},
+        "admin_login_help_config": {
+          "default": "It is the {name} value in this project's config file.",
+          "description": "Hint under the admin key field when the key is set by admin_api_key in the config; {name} becomes the config key in a <code> element",
+          "type": "string"
+        },
+        "admin_login_help_env": {
+          "default": "It is the value of the {name} environment variable the server was started with.",
+          "description": "Hint under the admin key field when the key comes from the POTATO_ADMIN_API_KEY environment variable; {name} becomes the variable name in a <code> element",
+          "type": "string"
+        },
         "admin_login_key_label": {},
         "admin_login_key_placeholder": {},
         "admin_login_submit": {},
         "admin_login_title": {},
+        "admin_login_verifying": {
+          "default": "Verifying key\u2026",
+          "description": "Admin login button label while the key is being checked",
+          "type": "string"
+        },
         "admin_mace_predicted_help": {},
         "admin_mace_run_predictions": {},
         "admin_mode_badge": {},

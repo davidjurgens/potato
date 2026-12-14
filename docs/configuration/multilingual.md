@@ -216,7 +216,14 @@ The admin dashboard (`/admin`) and its API-key gate (`admin_login.html`).
 | `admin_login_key_label` | Admin API key | Login field label |
 | `admin_login_key_placeholder` | Admin API key | Login field placeholder |
 | `admin_login_submit` | Access Dashboard | Login submit button |
-| `admin_login_help` | The admin API key is stored in admin_api_key.txt… | Login help text |
+| `admin_login_description` | Enter the admin API key to open the dashboard. | Line under the login heading |
+| `admin_login_help` | It is in {name} in the task directory, written… | Key hint when the key is in `admin_api_key.txt` |
+| `admin_login_help_config` | It is the {name} value in this project's config file. | Key hint when the config sets `admin_api_key` |
+| `admin_login_help_env` | It is the value of the {name} environment variable… | Key hint when `POTATO_ADMIN_API_KEY` is set |
+| `admin_login_verifying` | Verifying key… | Login button while the key is checked |
+| `admin_login_err_wrong_key` … `admin_login_err_network` | That API key wasn't recognized… | Login error messages (`admin_login_err_http` takes `{status}`) |
+
+In the three key hints, `{name}` is replaced by the file name, config key or variable name, shown as code. Keep it in a translation; it can go anywhere in the sentence.
 
 The bundled catalogs already translate all of these. Only override them if you are supplying a fully custom inline language.
 

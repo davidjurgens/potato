@@ -40,6 +40,10 @@ PLACEHOLDER_KEYS = {
     "save_refused": {"detail"},
     "done_submit_hit": {"platform"},
     "done_return_to": {"platform"},
+    "admin_login_help": {"name"},
+    "admin_login_help_config": {"name"},
+    "admin_login_help_env": {"name"},
+    "admin_login_err_http": {"status"},
 }
 
 
