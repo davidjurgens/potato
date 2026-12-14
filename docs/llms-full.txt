@@ -10947,7 +10947,7 @@ Set `ui_language` to a single language **code** (a string):
 ui_language: es      # Spanish UI, out of the box
 ```
 
-Bundled catalogs ship for 10 languages:
+Bundled catalogs ship for 11 languages:
 
 | Code | Language | Code | Language |
 |------|----------|------|----------|
@@ -10956,6 +10956,7 @@ Bundled catalogs ship for 10 languages:
 | `fr` | French | `ja` | Japanese |
 | `de` | German | `ru` | Russian |
 | `ar` | Arabic (RTL) | `ko` | Korean |
+| `it` | Italian | | |
 
 Codes are case-insensitive and may use an underscore, so `ES`, `pt-BR` and
 `zh_CN` all work. A regional code with no catalog of its own uses its language's

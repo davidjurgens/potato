@@ -6,6 +6,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Italian UI catalog.** `ui_language: it` renders the annotator, admin and
+  completion pages in Italian (`potato/i18n/it.yaml`).
 - **Personal API tokens.** With `api_tokens.enabled: true`, a user creates
   tokens at `/account/tokens` and a script sends one as
   `Authorization: Bearer <token>` to act as that user, with their role, for
