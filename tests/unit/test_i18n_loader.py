@@ -124,7 +124,7 @@ class TestResolveUiLanguage:
 class TestAvailableCodes:
     def test_ships_expected_languages(self):
         codes = available_language_codes()
-        for expected in ["es", "ar", "fr", "de", "pt", "zh", "hi", "ja", "ru", "ko"]:
+        for expected in ["es", "ar", "fr", "de", "pt", "zh", "hi", "ja", "ru", "ko", "it"]:
             assert expected in codes, f"missing bundled catalog: {expected}"
 
     def test_english_is_renderable_without_a_catalog(self):
