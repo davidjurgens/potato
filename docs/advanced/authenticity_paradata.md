@@ -97,6 +97,9 @@ copy:
 
 The browser keeps at most 20 entries for each view.
 
+[Field reference](#field-reference) defines each field: its unit, how the browser counts
+it, and how the server merges the views.
+
 ### What the browser does not send
 
 | Data | What happens to it |
@@ -278,6 +281,139 @@ Sample text (change it to fit your study):
 | Device access | The script reads browser properties (`navigator.webdriver`, screen and window width). Ask your data protection officer if the ePrivacy rules for access to terminal equipment apply. |
 | Security | Same as for the annotations: file-system permissions on the output folder, and admin access to the dashboard. |
 
+## Field reference
+
+This section defines each field. The definitions come from
+`potato/static/authenticity_tracker.js` (browser) and `potato/authenticity.py`
+(server).
+
+### General rules
+
+- The browser counts all fields for one **view**. A new view starts when the page
+  loads or when the annotator moves to a different item.
+- The **summary** of an item merges all its views:
+    - The server adds the counts and durations (`*_events`, `*_ms`, `*_chars`,
+      `*_words` and the pointer counts).
+    - `max_*` fields keep the largest value.
+    - `min_window_ratio` keeps the smallest value.
+    - True/false fields are true if they are true in one view or more.
+- Durations are in milliseconds and come from the browser clock. Only
+  `server_span_ms` comes from the server clock.
+- Before the browser compares text, it normalizes the text:
+    1. It changes all letters to lower case.
+    2. It changes each run of white space to one space.
+    3. It deletes the white space at the start and at the end.
+
+    Character counts (`*_chars`) count this normalized text.
+- The **item area** is the element `.instance-area`, or `#instance-text` if the
+  page has no `.instance-area`.
+- The server changes a negative value to 0 and limits each count to 1,000,000,000.
+
+### Leaving the page
+
+An absence counts only if it lasts at least `min_away_ms` (default 1000 ms). The
+browser counts an absence when the annotator **comes back**. An absence that is
+still open when the page closes is therefore not in the data.
+
+| Field | Meaning |
+|---|---|
+| `hidden_events` | Number of absences in which the page was hidden. Examples are another tab or a minimized window. The browser reports these through `visibilitychange`. A tab change also makes the window lose focus, but the browser counts the absence only one time, here. |
+| `hidden_ms` | Total length of the `hidden_events` absences. Each length starts when the page becomes hidden. |
+| `blur_events` | Number of absences in which the page stayed visible, but a different window had the focus. Focus that moves into an embedded frame on the page (for example a video player) does not count. |
+| `blur_ms` | Total length of the `blur_events` absences. |
+| `max_away_ms` | Length of the longest single absence of the two types above. |
+| `linked_away_events` | Number of absences that started less than 3 s after a click on a link to a new tab or window. An example is the codebook link. These absences are not in `hidden_*`, `blur_*`, `max_away_ms` or the flags. |
+| `linked_away_ms` | Total length of the `linked_away_events` absences. |
+
+### Copy and selection
+
+| Field | Meaning |
+|---|---|
+| `item_copy_events` | Number of copies or cuts of item text. A copy is item text if the selection starts in the item area. It is also item text if it has 12 characters or more and occurs in the item text. |
+| `item_copy_chars` | Total characters of item text in the `item_copy_events`. |
+| `other_copy_events` | Number of copies that are not item text, including copies with an empty selection. Cuts are not in this field. |
+| `cut_events` | Number of cuts, from the item or from other places. A cut of item text is also in `item_copy_events`. |
+| `item_select_events` | Number of selections of 20 characters or more in the item area. The browser waits until the selection stays the same for 400 ms. It does not count the same selected text two times in a row. |
+| `item_context_menu_events` | Number of right-clicks (context menus) in the item area. |
+
+### Paste
+
+The browser sorts each paste into one of these groups, in this sequence:
+
+1. **Item paste:** the pasted text has 12 characters or more and occurs in the item text.
+2. **Own copy:** the pasted text is the same as the last copy on this page. The browser counts it only in `paste_events`.
+3. **Text from the page:** the pasted text already occurs in a text field of the page. The browser counts it only in `paste_events`.
+4. **External paste:** all other pastes.
+
+| Field | Meaning |
+|---|---|
+| `paste_events` | Number of all pastes, including empty pastes. |
+| `item_paste_events` | Number of item pastes. |
+| `external_paste_events` | Number of external pastes. |
+| `external_paste_words` | Total words in the external pastes. A word is a group of characters between spaces. |
+| `max_external_paste_words` | Words in the largest external paste. |
+
+### Copy, then away or paste
+
+These fields connect an item copy to what happened after it, in the same view.
+
+| Field | Meaning |
+|---|---|
+| `max_paste_words_after_item_copy` | Words in the largest external paste after the first item copy of the view. |
+| `max_away_after_item_copy_ms` | Length of the longest absence after the first item copy of the view. |
+| `copy_away_pairs` | One entry for each absence after an item copy. Each entry holds three numbers. The first is the time from the most recent item copy to the start of the absence (ms). The second is the length of the absence (ms). The third is the number of characters in that copy. The browser keeps 20 entries for each view. When the list is full, a longer absence replaces the shortest one. The summary keeps the 200 longest absences. This field is not in the export. |
+
+### Window and device
+
+| Field | Meaning |
+|---|---|
+| `min_window_ratio` | The smallest value of browser window width ÷ available screen width (`window.outerWidth / screen.availWidth`), with 3 decimals. The browser measures it when the view starts and after each resize. 1.0 means that the window is as wide as the screen. |
+| `large_screen` | True if the available screen width was 1200 px or more when the view started. |
+| `resize_events` | Number of window resizes. The browser waits 250 ms after the last resize event, so one drag counts as one resize. A zoom change is not in this field. |
+| `zoom_changes` | Number of resizes in which `devicePixelRatio` changed. Browser zoom causes this. A move of the window to a screen with a different scale can also cause it. |
+| `touch_input` | True if the annotator touched the page with a finger or a pen. |
+
+### Mouse
+
+The browser uses only mouse events that the browser marks as real input
+(`isTrusted = true`). With `track_pointer: false`, `pointer_moves`,
+`pointer_distance_px` and `teleport_clicks` stay at 0.
+
+| Field | Meaning |
+|---|---|
+| `pointer_moves` | Number of mouse movements, counted at most one time each 50 ms. Thus a mouse with a high report rate does not give larger values. |
+| `pointer_distance_px` | Total distance of the mouse movements, in CSS pixels. The browser adds the straight-line distance between each two positions. |
+| `mouse_clicks` | Number of mouse button presses (`pointerdown`), all buttons. |
+| `teleport_clicks` | Number of mouse button presses more than 5 px from the previous press, with no mouse movement between the two. After an absence, the next press does not count, because the mouse can be in a different position. |
+
+### Automation
+
+| Field | Meaning |
+|---|---|
+| `webdriver` | True if `navigator.webdriver` was true when the view started. Browsers set this value when automation software controls them. |
+| `untrusted_events` | Number of `pointerdown`, `mousedown` and `keydown` events that a script generated (`isTrusted = false`). Potato's own scripts do not generate these event types. |
+
+### Time
+
+| Field | Meaning |
+|---|---|
+| `elapsed_ms` | Time from the start of the view to the last snapshot, on the browser clock. It includes the time away. |
+| `server_span_ms` | Server value. For each view, the time from the first to the last snapshot that the server received, added for all views. The browser cannot make it longer. |
+
+### Fields that only the server calculates
+
+| Field | Meaning |
+|---|---|
+| `views` | Number of views of the item. |
+| `away_events` | `hidden_events` + `blur_events`. |
+| `away_ms` | `hidden_ms` + `blur_ms`. |
+| `schema_version` | Version of the field definitions. It is 1 now. A new version means that a field changed its meaning. |
+| `verdict.level` | `ok`, `review` or `suspect`. The export column is `verdict_level`. |
+| `verdict.flags` | The flags that fired. Each flag holds its name, severity, an explanation and the numbers behind it (`evidence`). |
+| `verdict.flag_names` | The names of the flags that fired. The export column `flags` holds them, separated by `\|`. |
+| `verdict.notes` | Notes for the reviewer, for example that the item had touch input. |
+| `verdict.suppressed` | This module does not use it. It is always empty. |
+
 ## Flags
 
 The server merges all views of an item. Then it applies these rules. The thresholds
@@ -305,8 +441,8 @@ Time in a page that the task opened (the codebook link) does not count for
 `away_from_task`.
 
 If an item has at least one `suspect` flag, its `verdict_level` is `suspect`. If it
-has only `review` flags, the level is `review`. On touch devices the verdict gets a
-note, because the pointer rules may not apply.
+has only `review` flags, the level is `review`. With no flags, the level is `ok`. On
+touch devices the verdict gets a note, because the pointer rules may not apply.
 
 The admin rollup adds **`paradata_missing`**. It counts the annotated items that have
 no authenticity record. Blocked or changed scripts cause this. Items annotated
@@ -371,16 +507,16 @@ export_include_authenticity: true
 
 Threshold keys:
 
-- `copy_then_paste.min_words`
-- `copy_then_away.min_away_ms`, `copy_then_away.min_copy_chars`,
-  `copy_then_away.max_gap_ms`
-- `external_paste.min_words`
-- `item_copied.min_chars`
-- `away_from_task.min_events`, `away_from_task.min_ms`,
-  `away_from_task.min_fraction`
-- `split_screen.max_window_ratio`
-- `pointer_teleport.min_clicks`
-- `synthetic_input.min_events`
+- `copy_then_paste.min_words` (default 10)
+- `copy_then_away.min_away_ms` (10000), `copy_then_away.min_copy_chars` (40),
+  `copy_then_away.max_gap_ms` (60000)
+- `external_paste.min_words` (10)
+- `item_copied.min_chars` (40)
+- `away_from_task.min_events` (3), `away_from_task.min_ms` (60000),
+  `away_from_task.min_fraction` (0.5)
+- `split_screen.max_window_ratio` (0.6)
+- `pointer_teleport.min_clicks` (3)
+- `synthetic_input.min_events` (3)
 
 An unknown key stops the server at startup.
 
