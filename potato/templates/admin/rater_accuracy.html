@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
+<head>
+    <script type="text/javascript">{% include '_url_prefix.js' %}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rater accuracy</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+<style>
+  /* Rater accuracy report. Inherits the admin design system (.dashboard-card,
+     design tokens); only the table typography is local. */
+  .ra-title { font-size: 1.75rem; font-weight: 700; line-height: 1.2;
+              margin: 0 0 0.75rem 0; color: var(--heading-color); }
+  .ra-meta { color: var(--muted-foreground); font-size: 0.875rem;
+             margin: 0 0 1.5rem 0; max-width: 72ch; line-height: 1.6; }
+  .ra-card { margin-bottom: 1.5rem; }
+  .ra-card h2 { margin: 0 0 1rem 0; font-size: 1.125rem; font-weight: 600;
+                color: var(--heading-color); }
+  .ra-metrics { display: flex; gap: 2rem; flex-wrap: wrap; }
+  .ra-metric { display: flex; flex-direction: column; }
+  .ra-metric .label { font-size: 0.75rem; color: var(--muted-foreground);
+                      text-transform: uppercase; letter-spacing: 0.03em; }
+  .ra-metric .value { font-size: 1.5rem; font-weight: 700; color: var(--heading-color); }
+  .ra-table-wrap { overflow-x: auto; }
+  table.ra-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+  .ra-table th, .ra-table td { text-align: left; padding: 0.5rem 0.75rem;
+                               border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .ra-table th { font-weight: 600; color: var(--muted-foreground); font-size: 0.75rem;
+                 text-transform: uppercase; letter-spacing: 0.03em; }
+  /* Row headers name a rater: its id and model, which are case-sensitive. */
+  .ra-table th[scope="row"] { text-transform: none; letter-spacing: normal;
+                              font-size: 0.875rem; color: var(--foreground); }
+  .ra-table td.num, .ra-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ra-kind { display: inline-block; padding: 0 0.5rem; border-radius: 999px;
+             font-size: 0.75rem; font-weight: 600; background: var(--muted);
+             color: var(--muted-foreground); text-transform: uppercase; }
+  .ra-origin { color: var(--muted-foreground); }
+  .ra-confusion { margin-top: 1rem; }
+  .ra-confusion summary { cursor: pointer; font-weight: 600; }
+  .ra-confusion h3 { font-size: 0.875rem; margin: 1rem 0 0.25rem 0; }
+  .ra-empty { color: var(--muted-foreground); }
+</style>
+</head>
+<body>
+{% include 'admin/_page_header.html' %}
+<main class="dashboard" role="main">
+  <h1 class="ra-title">Rater accuracy</h1>
+  <p class="ra-meta">
+    Each annotator's answers scored against the adjudicated label, over the
+    {{ report.n_decisions }} item(s) an adjudicator decided. Items settled by
+    agreement are left out, because there the raters made the label. An
+    answer is right when it selects the same labels the decision does.
+  </p>
+
+  {% if report.audit.n_items %}
+  <section class="dashboard-card ra-card" aria-labelledby="ra-audit">
+    <h2 id="ra-audit">Audit of agreement</h2>
+    <div class="ra-metrics">
+      <div class="ra-metric"><span class="label">Audited items</span>
+        <span class="value">{{ report.audit.n_items }}</span></div>
+      <div class="ra-metric"><span class="label">Agreement overturned</span>
+        <span class="value">{{ report.audit.overturned }}</span></div>
+      <div class="ra-metric"><span class="label">Overturn rate</span>
+        <span class="value">{{ '%.0f%%'|format(report.audit.overturn_rate * 100) }}</span></div>
+    </div>
+    <p class="ra-meta" style="margin: 1rem 0 0 0;">
+      The share of audited items where the adjudicator chose a label other
+      than the one the annotators agreed on: an estimate of how often the
+      items that skipped adjudication are wrong.
+    </p>
+  </section>
+  {% endif %}
+
+  <section class="dashboard-card ra-card" aria-labelledby="ra-raters">
+    <h2 id="ra-raters">Raters</h2>
+    {% if not report.raters %}
+    <p class="ra-empty">No adjudicated items yet. Scores appear once an
+      adjudicator decides an item.</p>
+    {% else %}
+    {% set schemes = [] %}
+    {% for r in report.raters %}{% for name in r.schemes %}{% if name not in schemes %}{% set _ = schemes.append(name) %}{% endif %}{% endfor %}{% endfor %}
+    <div class="ra-table-wrap">
+    <table class="ra-table">
+      <thead><tr>
+        <th scope="col">Rater</th><th scope="col">Kind</th>
+        <th scope="col" class="num">Items</th><th scope="col" class="num">Accuracy</th>
+        {% for name in schemes %}<th scope="col" class="num">{{ name }}</th>{% endfor %}
+      </tr></thead>
+      <tbody>
+      {% for r in report.raters %}
+        <tr>
+          <th scope="row">{{ r.id }}{% if r.kind == 'machine' %}
+            <div class="ra-origin">{{ r.origin }}</div>{% endif %}</th>
+          <td><span class="ra-kind">{{ r.kind }}</span></td>
+          <td class="num">{{ r.n }}</td>
+          <td class="num">{% if r.accuracy is not none %}{{ '%.0f%%'|format(r.accuracy * 100) }}{% else %}<span class="ra-origin">no items</span>{% endif %}</td>
+          {% for name in schemes %}{% set st = r.schemes.get(name) %}
+          <td class="num">{% if st %}{{ '%.0f%%'|format(st.accuracy * 100) }} <span class="ra-origin">({{ st.correct }}/{{ st.n }})</span>{% else %}<span class="ra-origin">not answered</span>{% endif %}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    <details class="ra-confusion">
+      <summary>Confusion tables</summary>
+      {% for r in report.raters %}{% for name, st in r.schemes.items() %}
+      <h3>{{ r.id }}: {{ name }}</h3>
+      <div class="ra-table-wrap">
+      <table class="ra-table">
+        <thead><tr><th scope="col">Adjudicated</th><th scope="col">Rater's answer</th>
+          <th scope="col" class="num">Items</th></tr></thead>
+        <tbody>
+        {% for truth, row in st.confusion|dictsort %}{% for given, n in row|dictsort %}
+          <tr><td>{{ truth }}</td><td>{{ given }}</td><td class="num">{{ n }}</td></tr>
+        {% endfor %}{% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endfor %}{% endfor %}
+    </details>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>

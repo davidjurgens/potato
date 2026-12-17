@@ -398,6 +398,26 @@
     padding: var(--space-sm) var(--space-md);
 }
 
+.adj-annotator-rationale {
+    grid-column: 2 / -1;
+    justify-self: start;
+    text-align: start;
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+}
+
+.adj-annotator-rationale summary {
+    cursor: pointer;
+    width: fit-content;
+}
+
+.adj-annotator-rationale p {
+    margin: var(--space-xs) 0 0;
+    color: var(--foreground);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .adj-annotator-card + .adj-annotator-card {
     border-top: 1px solid var(--border);
 }
@@ -1380,6 +1400,13 @@
     font-weight: 600;
 }
 
+.adj-badge-audit {
+    margin-left: var(--space-xs);
+    background: var(--warning-tint);
+    color: var(--warning-text);
+    cursor: help;
+}
+
 .adj-badge-success {
     background: var(--success-tint);
     color: var(--success-text);
@@ -1504,7 +1531,8 @@
     }
 
     .adj-annotator-card .adj-annotator-value,
-    .adj-annotator-card .adj-signal-flags {
+    .adj-annotator-card .adj-signal-flags,
+    .adj-annotator-card .adj-annotator-rationale {
         grid-column: 1 / -1;
     }
 

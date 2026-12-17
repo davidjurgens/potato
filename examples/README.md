@@ -216,10 +216,10 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 272 examples, generated from the configs themselves.
+All 273 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
-### advanced/ (81)
+### advanced/ (82)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -264,6 +264,7 @@ The `Types` column lists the annotation types each one uses.
 | [`keystroke-logging/`](advanced/keystroke-logging/) | keystroke-logging | `radio`, `text` |
 | [`kwargs-example/`](advanced/kwargs-example/) | Example for using kwargs | `likert` |
 | [`live-database-ingestion/`](advanced/live-database-ingestion/) | live-database-ingestion | `radio`, `text` |
+| [`llm-panel-adjudication/`](advanced/llm-panel-adjudication/) | Stance toward a claim (LLM panel demo) | `radio` |
 | [`long-guidelines/`](advanced/long-guidelines/) | Politeness — Long Guidelines | `radio` |
 | [`mace-demo/`](advanced/mace-demo/) | MACE Competence Estimation Demo | `radio` |
 | [`machine-annotators/`](advanced/machine-annotators/) | Gene Function Curation (machine annotators demo) | `radio` |

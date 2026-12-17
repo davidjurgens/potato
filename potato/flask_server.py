@@ -2035,8 +2035,11 @@ def load_all_data(config: dict):
     # Declared machine raters whose answers come from a file. After the phase
     # pages load, so each rater's state is put on the annotation page; the
     # loader writes the item side itself, so the rebuild above is not needed.
-    from potato.machine_raters import load_declared_predictions
+    from potato.machine_raters import load_declared_predictions, load_human_annotations
     load_declared_predictions(config)
+    # People's codes from outside Potato, after the machine raters, which
+    # their loader refuses to overwrite.
+    load_human_annotations(config)
     load_highlights_data(config)
     load_training_data(config)
     init_prolific_study(config)

@@ -17,6 +17,32 @@ All notable changes to the Potato annotation platform are documented in this fil
   fixed-prompt panel whose disagreements go to adjudication.
 - **Fixed prompt for the simulator.** The `llm` strategy takes
   `prompt_template` or `prompt_file`, with the labeling engine's placeholders.
+- **Spreadsheet panels.** A `predictions_file` can be a `.csv`, `.tsv` or
+  `.xlsx` sheet with a column per coder (`gpt_a`, or `gpt_a:stance` with
+  several questions), a `coder:rationale` column for the coder's reasoning,
+  and multiselect labels joined with `|`.
+- **People's codes from an earlier round.** `human_annotations_file` loads a
+  sheet or file of codes people made outside Potato as those people's work,
+  so they are compared with the machine raters in agreement and adjudication.
+- **Reasoning on the adjudication card.** A rater's rationale (a spreadsheet
+  column, a `rationale` field, or an engine model's reasoning) is shown under
+  its answer.
+- **Majority consensus.** `adjudication.consensus: majority` settles a
+  one-answer question by a label more than half the annotators gave, so only
+  real splits reach the adjudicator. Sources `majority`, `majority_machine`,
+  `majority_mixed`.
+- **Audit sample of agreement.** `adjudication.audit_unanimous_rate` queues a
+  stable share of settled items anyway, marked Audit; their decisions are
+  recorded with `audit: true`.
+- **Rater accuracy.** `/admin/rater-accuracy` scores each person and machine
+  rater against the adjudicated labels, with confusion tables and the audit's
+  overturn rate.
+- **`panel_csv` export.** One row per item with every rater's answer side by
+  side, the final label and its source.
+- **Prompt files and per-question prompts** for labeling-engine sources
+  (`prompt_file`, and `prompt` as a mapping of question to template), and
+  per-question templates for the simulator.
+- **Example:** `examples/advanced/llm-panel-adjudication/`.
 
 ### Changed
 

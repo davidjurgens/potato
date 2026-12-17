@@ -167,6 +167,8 @@ class TestBuiltinExportersRegistered:
             # The adjudicated final label -- the deliverable of an adjudicated
             # workflow, which no per-annotator format above carries.
             "adjudication",
+            # Every rater's answer side by side with the final label.
+            "panel_csv",
             # The labeling engine's resolved labels and certificate.
             "labeling_engine",
             # Incentive payments (price_list / bdm / belief_elicitation).
@@ -326,6 +328,8 @@ class TestTheFormatListIsPinned:
         "scene_graph",
         # adjudication outcome
         "adjudication",
+        # one row per item, raters side by side
+        "panel_csv",
         # labeling engine deliverable
         "labeling_engine",
         # incentive payments

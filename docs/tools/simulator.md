@@ -116,7 +116,8 @@ config. The placeholders are the labeling engine's: `{text}` (the whole text,
 not cut at 500 characters), `{labels}`, `{instructions}` and `{description}`,
 plus `{schema}`, `{annotation_type}` and any top-level item field by name. A
 placeholder the item cannot fill stops the run instead of producing a random
-answer.
+answer. Either key also takes a mapping of question to prompt, with `default`
+for the questions it does not name.
 
 ```yaml
 strategy: llm

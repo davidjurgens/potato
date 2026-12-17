@@ -267,6 +267,23 @@ Lines rows of `{id, schema, label}`, a JSON object of
 row per ticked label. Paths are relative to `task_dir`, and a missing file
 stops the server at load.
 
+A spreadsheet works too (`.csv`, `.tsv` or `.xlsx`, first sheet). The wide
+layout has an `id` column and one column per coder:
+
+```
+id,text,gpt_a,gpt_a:rationale,sonnet_a,gemma_a
+post_1,"Raise it, finally",favor,Supports the claim,favor,against
+```
+
+A bare header such as `gpt_a` labels the study's only question. With several
+questions, head each column `coder:scheme` (`gpt_a:stance`). A column headed
+`coder:rationale` or `coder:scheme:rationale` holds the coder's explanation,
+which the adjudicator sees under the coder's answer. A multiselect cell lists
+its labels joined with `|`. Columns named like an item field (`text` here) are
+item data, not coders. The long layout, one label per row with `id`,
+`annotator`, `schema`, `label` and an optional `rationale` column, is read
+too, and a JSON row can carry `rationale` the same way.
+
 On each scheme it covers, the file is the rater's whole answer. Change a
 label or delete a row, restart, and the rater's answer changes or is cleared
 to match. An answer that is not one of the scheme's labels is refused, and
@@ -284,6 +301,32 @@ items as well, set the cap to the number of raters plus the number of people
 you want per item, or leave it unset. A study where people only adjudicate
 needs no change, since adjudicators are served items from the queue rather
 than assigned them.
+
+### People's codes from an earlier round
+
+Codes people made outside Potato, such as a spreadsheet from an earlier round
+of coding, load at boot through `human_annotations_file`:
+
+```yaml
+human_annotations_file: data/human_codes.csv   # or a list of files
+```
+
+The file takes the same layouts as a `predictions_file`. Each coder in it
+becomes a person in the study, with those answers as their saved work, so
+agreement, the adjudication queue, the
+[alternative annotator test](#can-the-machine-replace-an-annotator) and the
+rater accuracy page compare the people with the machine raters. A column or
+row for a declared machine annotator is refused, since a model's labels belong
+in its own `predictions_file`.
+
+A person's file never overrides that person's own work in Potato. Each boot
+writes the file's answer where the person has none, and replaces an answer
+only when it is still the one the previous import wrote and the file now says
+something else, which is how a corrected file reaches the study. An answer the
+person gave or changed in Potato is kept, and the boot log counts those. The
+file never clears an answer. Loading a file does not move a person through
+the study either: a coder who later signs in still sees consent, instructions
+and training.
 
 #### With the importer
 
@@ -344,6 +387,25 @@ The prompt's placeholders are `{text}`, `{labels}`, `{instructions}` (the
 scheme's description) and `{description}`; write a literal brace as `{{` or
 `}}`. The YAML anchor gives all three sources the same prompt. An `llm` source
 labels one-of-N schemes (radio, select, likert).
+
+To keep the prompt under version control, put it in a file and name it with
+`prompt_file` (relative to `task_dir`) in place of `prompt`. The source's
+version follows the file's text, so editing the prompt is a new version. For a
+study with several questions, either key takes a mapping of question to prompt,
+with `default` for the questions it does not name:
+
+```yaml
+    - id: gpt_a
+      kind: llm
+      endpoint_type: openai
+      model: gpt-4o
+      machine_annotator: true
+      prompt_file: {stance: prompts/stance.txt, default: prompts/general.txt}
+```
+
+An `llm` source with the default `verbalized` confidence asks the model for
+one sentence of reasoning with its label, and the adjudication card shows that
+sentence under the model's answer.
 
 The raters are written when the server starts and after each pass of the
 engine's planner, so the adjudication queue fills as the models answer.
@@ -517,6 +579,14 @@ The response gives `passed`, the winning rate `winning_rate` (the share of annot
 The test needs enough data to mean anything. By default each human annotator needs at least 30 items that the machine also labelled, and at least three annotators have to qualify. Below that, `passed` is null and `insufficient` says what is missing; annotators with too few items are listed under `skipped_annotators`. A Solo Mode study has one human annotator and cannot run the test. Its [blind agreement](../solo-mode/solo_mode_advanced.md#blind-suggestions) is the measure there.
 
 ## Example project
+
+In `examples/advanced/llm-panel-adjudication/`, three models have coded the
+stance of twelve posts with one prompt, in a wide spreadsheet with a reasoning
+column, and two people coded six of the posts in an earlier round. Potato loads
+both at startup and settles each post a majority of its raters agree on. The
+adjudicator gets the posts no majority settles, plus a quarter of the settled
+posts as an audit. The config's header says how to run it and sign in as the
+adjudicator.
 
 `examples/advanced/machine-annotators/` is a synthetic gene-function curation
 task: three annotation pipelines and one LLM have labelled twelve predicted

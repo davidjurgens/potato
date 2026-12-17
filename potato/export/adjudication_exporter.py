@@ -147,6 +147,9 @@ class AdjudicationExporter(BaseExporter):
                     "source_origin": (d.get("source_origins") or {}).get(name, ""),
                     "adjudicator_id": d.get("adjudicator_id", ""),
                     "confidence": d.get("confidence", ""),
+                    # The item's annotators had agreed; it was queued as an
+                    # audit of their agreement.
+                    "audit": "true" if d.get("audit") else "",
                     "timestamp": d.get("timestamp", ""),
                 })
 
@@ -170,6 +173,9 @@ class AdjudicationExporter(BaseExporter):
         # none -- keeps the columns it had.
         if any(r["source_origin"] for r in rows):
             fieldnames.insert(fieldnames.index("source") + 1, "source_origin")
+        # Only when the study drew an audit sample.
+        if any(r["audit"] for r in rows):
+            fieldnames.append("audit")
         # Likewise only when some decision ruled "Nothing to mark here".
         if any(r["nothing_here"] for r in rows):
             fieldnames.insert(fieldnames.index("value") + 1, "nothing_here")

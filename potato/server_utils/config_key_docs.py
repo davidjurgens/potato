@@ -861,6 +861,42 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="boolean", default=False, category=QC,
         see_also=("adjudication.min_annotations", "max_annotations_per_item"),
     ),
+    "adjudication.consensus": _D(
+        "When agreement resolves an item without the adjudicator. "
+        "`unanimous` (default) needs every annotator to agree; `majority` "
+        "accepts a label more than half of them gave on each one-answer "
+        "scheme (radio, select, likert), so with three coders a 2-1 split is "
+        "settled and only a three-way split is queued. Settled items export "
+        "with source majority, majority_machine or majority_mixed",
+        type="string", default="unanimous", category=QC,
+        example="majority",
+        see_also=("adjudication.agreement_threshold",),
+    ),
+    "adjudication.audit_unanimous_rate": _D(
+        "Share of agreed items (0 to 1) sent to the adjudicator anyway, marked "
+        "as an audit, to measure how often agreement is wrong. The sample is "
+        "drawn from the item id and audit_seed, so it stays the same across "
+        "restarts. Decisions on audit items are recorded with audit: true",
+        type="number", default=0, category=QC, minimum=0, maximum=1,
+        example=0.1, see_also=("adjudication.consensus",),
+    ),
+    "adjudication.audit_seed": _D(
+        "Seed for the audit sample; change it to draw a different sample",
+        type="integer", default=0, category=QC,
+        see_also=("adjudication.audit_unanimous_rate",),
+    ),
+    "human_annotations_file": _D(
+        "A file, or a list of files, of codes people made outside Potato, "
+        "loaded at every boot as those people's answers so agreement and "
+        "adjudication can compare them with machine raters. Spreadsheets "
+        "(csv, tsv, xlsx) with an id column and a column per coder, or the "
+        "row shapes a machine annotator's predictions_file takes. Rows for a "
+        "declared machine annotator are refused; the file adds and replaces "
+        "answers but never clears them",
+        type="string", category=QC,
+        see_also=("machine_annotators",),
+        example="data/human_codes.csv",
+    ),
     "require_fully_annotated": _D(
         "Refuse to advance until every scheme on the page that takes an answer "
         "has one. pure_display and video schemes store nothing and are skipped",
@@ -1461,6 +1497,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "ui_language.admin_link_judge_alignment_title": _D(
         "Tooltip of the admin dashboard's Judge alignment navigation link",
         type="string", default='LLM judge versus human labels', category=UI,
+    ),
+    "ui_language.admin_link_rater_accuracy": _D(
+        'Secondary-navigation link on the admin dashboard to the rater accuracy page, shown when adjudication is enabled',
+        type="string", default='Rater accuracy', category=UI,
+    ),
+    "ui_language.admin_link_rater_accuracy_title": _D(
+        "Tooltip of the admin dashboard's Rater accuracy navigation link",
+        type="string", default='Each rater scored against the adjudicated labels', category=UI,
     ),
     "ui_language.admin_link_labeling_engine": _D(
         'Secondary-navigation link on the admin dashboard to the labeling engine page, shown when labeling_engine is enabled',

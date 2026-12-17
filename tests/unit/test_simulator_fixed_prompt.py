@@ -61,6 +61,13 @@ class TestTemplate:
         with pytest.raises(PromptTemplateError):
             strategy.generate_annotation(ITEM, SCHEME, competence=None)
 
+    def test_each_scheme_can_have_its_own_template(self):
+        strategy = _strategy(prompt_template={"stance": "S {text}",
+                                              "default": "D {text}"})
+        assert strategy._fill_template({"text": "x"}, [], SCHEME) == "S x"
+        other = dict(SCHEME, name="topic")
+        assert strategy._fill_template({"text": "x"}, [], other) == "D x"
+
     def test_the_built_in_prompt_is_used_without_one(self):
         strategy = _strategy()
         assert strategy.prompt_template is None

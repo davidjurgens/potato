@@ -55,6 +55,11 @@ class Source:
         return (f"source {self.id!r} ({self.kind}) cannot label "
                 f"{scheme.annotation_type} scheme {scheme.name!r}")
 
+    def configured_prompt(self, scheme: SchemeSpec) -> Optional[str]:
+        """The study's ``prompt``/``prompt_file`` for this scheme, if any."""
+        return self.cfg.prompt_for(scheme.name,
+                                   self.app_config.get("task_dir", "."))
+
     def prompt_template(self, scheme: SchemeSpec) -> str:
         """The instruction text this source sends, before item text is added."""
         return ""

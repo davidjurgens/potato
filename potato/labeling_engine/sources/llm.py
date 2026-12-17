@@ -128,7 +128,7 @@ class LLMSource(Source):
     def prompt_template(self, scheme: SchemeSpec) -> str:
         if self.method == "logprob":
             return LETTER_TEMPLATE
-        return self.cfg.prompt or DEFAULT_TEMPLATE
+        return self.configured_prompt(scheme) or DEFAULT_TEMPLATE
 
     def build_prompt(self, scheme: SchemeSpec, text: str) -> str:
         if self.method == "logprob":
@@ -137,7 +137,7 @@ class LLMSource(Source):
                 for i, name in enumerate(scheme.labels))
             return LETTER_TEMPLATE.format(instructions=self._instructions(scheme),
                                           options=options, text=text)
-        template = self.cfg.prompt or DEFAULT_TEMPLATE
+        template = self.configured_prompt(scheme) or DEFAULT_TEMPLATE
         values = {"instructions": self._instructions(scheme),
                   "description": scheme.description,
                   "labels": self._label_lines(scheme), "text": text}

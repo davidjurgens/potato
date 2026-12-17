@@ -212,3 +212,6 @@ user_config.jsonl
 # Written next to a config by tests/helpers/flask_test_setup.py when a test
 # runs against an example; it carries the test's fixed keys.
 test_config_modified.yaml
+
+# Written by a running server (revoked sessions); runtime state, not project files.
+session_revocations.json

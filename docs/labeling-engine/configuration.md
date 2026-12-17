@@ -49,7 +49,8 @@ Every source has an `id` (unique) and a `kind`. Unknown keys are an error.
 | `temperature` | `0.0` | 0 to 2. |
 | `max_tokens` | `256` | Output token limit per call. |
 | `timeout` | endpoint default | Seconds per call. |
-| `prompt` | built from the scheme | Prompt template. Changing it makes a new source version. |
+| `prompt` | built from the scheme | Prompt template, with `{text}`, `{labels}`, `{instructions}` and `{description}` filled in. A mapping of scheme name to template gives each scheme its own, with `default` for the rest. Changing it makes a new source version. |
+| `prompt_file` | none | The template read from a file under `task_dir`, in place of `prompt`; a mapping works as for `prompt`. The version follows the file's text. |
 | `confidence` | `{method: auto}` | How the source states confidence. See below. |
 | `concurrency` | `runtime.concurrency` | Parallel calls to this source. |
 | `schemas` | all engine schemes | Restrict the source to these schemes. |

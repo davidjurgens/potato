@@ -1,6 +1,6 @@
 {
   "categories": {
-    "advanced": 81,
+    "advanced": 82,
     "agent-testing": 3,
     "agent-traces": 58,
     "ai-assisted": 9,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 272,
+  "count": 273,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -944,6 +944,28 @@
       "path": "examples/advanced/live-database-ingestion/config.yaml",
       "run": "potato start examples/advanced/live-database-ingestion/config.yaml -p 8000",
       "task_name": "live-database-ingestion"
+    },
+    {
+      "annotation_types": [
+        "radio"
+      ],
+      "category": "advanced",
+      "config_keys": [
+        "adjudication"
+      ],
+      "data_files": [
+        "data/posts.jsonl"
+      ],
+      "description": "",
+      "dir": "examples/advanced/llm-panel-adjudication",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "llm-panel-adjudication",
+      "path": "examples/advanced/llm-panel-adjudication/config.yaml",
+      "run": "potato start examples/advanced/llm-panel-adjudication/config.yaml -p 8000",
+      "task_name": "Stance toward a claim (LLM panel demo)"
     },
     {
       "annotation_types": [

@@ -12,7 +12,7 @@ SCHEMES = {
 
 def _collect(rows, rater="m1"):
     summary = RaterWriteSummary()
-    answers, covered = _collect_file_answers(rows, rater, SCHEMES, summary)
+    answers, covered, _ = _collect_file_answers(rows, rater, SCHEMES, summary)
     return answers, covered, summary
 
 

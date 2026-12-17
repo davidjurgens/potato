@@ -1359,6 +1359,37 @@ all.
 data. It merges unanimous agreements with adjudicated decisions into one
 dataset, which this exporter does not; use it when you want that merge.
 
+When the study drew an [audit sample](../administration/adjudication.md#configuration),
+`adjudicated.csv` gains an `audit` column marking the items whose annotators
+had agreed.
+
+### Panel CSV (panel_csv)
+
+One row per item, with every rater's answer side by side and the final label
+beside them, which is the spreadsheet a study coding items with several models
+and people usually builds by hand.
+
+```bash
+python -m potato.export --config config.yaml --format panel_csv -o final/
+```
+
+`panel.csv` has an `instance_id` column, then for each question a column per
+rater headed `rater:question` (machine raters first), a `final:question`
+column and a `source:question` column. The final label is the adjudicated one
+where an adjudicator decided the item. Otherwise it is the label agreement
+settled, and `source` says how: `unanimous`, `majority` under
+`adjudication.consensus: majority` (each with `_machine` or `_mixed` by who
+gave it), or `unresolved`. An item is settled as a whole, by the same rule the
+adjudication queue uses: when one question on an item is split, every question
+on it is `unresolved`, even one the raters agreed on, since the item is in the
+queue. A question only one rater answered has no final label. Labels a multiselect answer
+ticks are joined with `|`. An `audit` column appears when the study drew an
+audit sample.
+
+The `rater:question` headers are the ones a machine annotator's
+`predictions_file` and `human_annotations_file` read, so the file loads back
+into another study.
+
 ### Other formats
 
 These formats are documented on the page of the feature that produces them.

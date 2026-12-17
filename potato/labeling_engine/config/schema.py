@@ -37,6 +37,7 @@ bad block stops boot with all of its errors at once.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
 from typing import Any, Dict, List, Optional
 
 from ..model.records import POOLS, content_hash
@@ -65,7 +66,7 @@ SOURCE_FIELDS = ("id", "kind", "endpoint_type", "model", "base_url", "api_key",
                  "temperature", "max_tokens", "timeout", "prompt", "confidence",
                  "concurrency", "members", "aggregation", "options", "field",
                  "predictions_file", "schemas", "error_rate", "seed", "revision",
-                 "judge", "machine_annotator")
+                 "judge", "machine_annotator", "prompt_file")
 
 
 class EngineConfigError(ValueError):
@@ -73,6 +74,35 @@ class EngineConfigError(ValueError):
         self.errors = list(errors)
         super().__init__("Invalid labeling_engine configuration:\n  - "
                          + "\n  - ".join(self.errors))
+
+
+def _for_scheme(value: Any, scheme: str) -> Optional[str]:
+    """A string as is; a mapping's entry for the scheme, else its default."""
+    if isinstance(value, dict):
+        chosen = value.get(scheme, value.get("default"))
+        return None if chosen is None else str(chosen)
+    return None if value is None else str(value)
+
+
+def _prompt_errors(path: str, raw: Dict[str, Any], scheme_names) -> List[str]:
+    errors = []
+    if raw.get("prompt") is not None and raw.get("prompt_file") is not None:
+        errors.append(f"{path} sets both prompt and prompt_file; set one")
+    for key in ("prompt", "prompt_file"):
+        value = raw.get(key)
+        if value is None or isinstance(value, str):
+            continue
+        if not isinstance(value, dict) or not all(
+                isinstance(v, str) for v in value.values()):
+            errors.append(f"{path}.{key} must be a string or a mapping of "
+                          f"scheme name to {'path' if key == 'prompt_file' else 'template'}")
+            continue
+        unknown = [k for k in value if k != "default" and scheme_names
+                   and k not in scheme_names]
+        if unknown:
+            errors.append(f"{path}.{key} names {unknown}, which are not "
+                          f"annotation schemes; use a scheme name or default")
+    return errors
 
 
 @dataclass
@@ -86,7 +116,10 @@ class SourceConfig:
     temperature: float = 0.0
     max_tokens: int = 256
     timeout: Optional[float] = None
-    prompt: Optional[str] = None
+    #: A template, or ``{scheme: template}`` with an optional ``default``.
+    prompt: Optional[Any] = None
+    #: The same, read from files under task_dir.
+    prompt_file: Optional[Any] = None
     confidence: Dict[str, Any] = field(default_factory=lambda: {"method": "auto"})
     concurrency: Optional[int] = None
     #: For a jury: member source ids and how their votes combine.
@@ -96,6 +129,30 @@ class SourceConfig:
     schemas: Optional[List[str]] = None
     options: Dict[str, Any] = field(default_factory=dict)
     raw: Dict[str, Any] = field(default_factory=dict)
+
+    def prompt_for(self, scheme: str, task_dir: str = ".") -> Optional[str]:
+        """The configured template for one scheme, or None for the default.
+
+        ``prompt`` and ``prompt_file`` each take a string (every scheme) or a
+        mapping of scheme name to template, where ``default`` covers the
+        schemes the mapping does not name. A file is read on each call, so
+        the version hash, which hashes the template text, follows its content.
+        """
+        if self.prompt_file is not None:
+            path = _for_scheme(self.prompt_file, scheme)
+            if path is None:
+                return None
+            path = path if os.path.isabs(path) else os.path.join(task_dir, path)
+            try:
+                with open(path, encoding="utf-8") as f:
+                    return f.read()
+            except OSError as e:
+                from ..sources.base import SourceError
+                raise SourceError(f"source {self.id!r}: prompt_file {path} "
+                                  f"could not be read: {e}") from e
+        if self.prompt is None:
+            return None
+        return _for_scheme(self.prompt, scheme)
 
     def public_params(self) -> Dict[str, Any]:
         """Everything that can change the answer, without secrets.
@@ -242,11 +299,12 @@ def _num(errors, path, value, lo=None, hi=None, open_lo=False, open_hi=False,
     return int(value) if integer else float(value)
 
 
-def _parse_source(errors, i, raw) -> Optional[SourceConfig]:
+def _parse_source(errors, i, raw, scheme_names=None) -> Optional[SourceConfig]:
     path = f"labeling_engine.sources[{i}]"
     if not isinstance(raw, dict):
         errors.append(f"{path} must be a mapping")
         return None
+    errors.extend(_prompt_errors(path, raw, set(scheme_names or ())))
     sid = raw.get("id")
     kind = raw.get("kind")
     if not sid or not isinstance(sid, str):
@@ -296,7 +354,8 @@ def _parse_source(errors, i, raw) -> Optional[SourceConfig]:
         model=raw.get("model") or "", base_url=raw.get("base_url"),
         api_key=raw.get("api_key"), temperature=float(raw.get("temperature") or 0.0),
         max_tokens=int(raw.get("max_tokens") or 256), timeout=raw.get("timeout"),
-        prompt=raw.get("prompt"), confidence=dict(conf),
+        prompt=raw.get("prompt"), prompt_file=raw.get("prompt_file"),
+        confidence=dict(conf),
         concurrency=raw.get("concurrency"), members=list(raw.get("members") or []),
         aggregation=raw.get("aggregation") or "plurality",
         schemas=raw.get("schemas"), options=dict(raw.get("options") or {}),
@@ -436,7 +495,7 @@ def parse_engine_config(config_data: Dict[str, Any]) -> EngineConfig:
         errors.append("labeling_engine.sources must be a list")
         raw_sources = []
     for i, raw in enumerate(raw_sources):
-        s = _parse_source(errors, i, raw)
+        s = _parse_source(errors, i, raw, scheme_names)
         if s is not None:
             cfg.sources.append(s)
     ids = [s.id for s in cfg.sources]

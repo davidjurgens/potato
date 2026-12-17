@@ -39,7 +39,7 @@ class VLMSource(Source):
         return scheme.is_one_of_n and len(scheme.labels) >= 2
 
     def prompt_template(self, scheme: SchemeSpec) -> str:
-        return self.cfg.prompt or VLM_TEMPLATE
+        return self.configured_prompt(scheme) or VLM_TEMPLATE
 
     def _prompt(self, scheme: SchemeSpec) -> str:
         labels = "\n".join(f"- {n}" + (f": {scheme.descriptions[n]}"

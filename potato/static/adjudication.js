@@ -216,7 +216,7 @@
                 preview +
                 '<div class="adj-queue-item-meta">' +
                 '<span>' + item.num_annotators + ' annotators</span>' +
-                getAgreementBadge(item.overall_agreement) +
+                getAgreementBadge(item.overall_agreement) + auditBadge(item) +
                 '</div>';
 
             el.addEventListener('click', function () {
@@ -412,7 +412,7 @@
 
         var agEl = document.getElementById('adj-item-agreement');
         if (agEl) {
-            agEl.innerHTML = getAgreementBadge(item.overall_agreement);
+            agEl.innerHTML = getAgreementBadge(item.overall_agreement) + auditBadge(item);
         }
 
         var annEl = document.getElementById('adj-item-annotators');
@@ -759,6 +759,21 @@
             var isFast = config.fast_decision_warning_ms > 0 && ms > 0 &&
                 ms < config.fast_decision_warning_ms;
 
+            // Why the rater answered as it did, where it said: a model's
+            // reasoning or an imported rationale column. Collapsed, because
+            // a model's reasoning can run to paragraphs.
+            var notes = (item.rationales || {})[userId] || {};
+            var noteKeys = Object.keys(notes).filter(function (k) { return notes[k]; });
+            var reasoning = '';
+            if (noteKeys.length) {
+                reasoning = '<details class="adj-annotator-rationale"><summary>Reasoning</summary>' +
+                    noteKeys.map(function (k) {
+                        return '<p>' + (noteKeys.length > 1 || shown.length > 1 ?
+                            '<span class="adj-answer-schema">' + AdjudicationForms.escapeHtml(k) +
+                            '</span> ' : '') + AdjudicationForms.escapeHtml(notes[k]) + '</p>';
+                    }).join('') + '</details>';
+            }
+
             html += '<div class="adj-annotator-card" role="listitem" data-annotator="' +
                 AdjudicationForms.escapeHtml(userId) + '">';
             html += '<div class="adj-annotator-name">' + AdjudicationForms.escapeHtml(userId) + '</div>';
@@ -772,9 +787,22 @@
                     '" aria-hidden="true"></i> ' + timing +
                     (isFast ? '<span class="visually-hidden"> (fast)</span>' : '') + '</div>';
             }
+            html += reasoning;
             html += '</div>';
         });
         container.innerHTML = html;
+    }
+
+    /**
+     * An item its annotators agreed on, queued as part of the audit sample
+     * (adjudication.audit_unanimous_rate). Said on the item so the
+     * adjudicator knows the answers shown are an agreement being checked.
+     */
+    function auditBadge(item) {
+        if (!item || !item.audit) return '';
+        return '<span class="adj-badge adj-badge-audit" title="The annotators agreed on ' +
+            'this item. It is in the audit sample, which checks how often agreement is ' +
+            'wrong.">Audit</span>';
     }
 
     /**

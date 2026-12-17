@@ -470,22 +470,39 @@ class LLMStrategy(AnnotationStrategy):
         self.random_strategy = RandomStrategy()
 
     @staticmethod
-    def _load_prompt_template(config: LLMStrategyConfig) -> Optional[str]:
+    def _load_prompt_template(config: LLMStrategyConfig):
         """The fixed prompt, if the config gives one.
 
-        Read once, here, and a missing file is an error: with a fixed prompt
-        the prompt is part of the method, and falling back to the built-in
-        one would label every item under a prompt nobody chose.
+        A string, or ``{scheme: template}`` with an optional ``default``, as
+        the labeling engine takes it. Files are read once, here, and a missing
+        one is an error: with a fixed prompt the prompt is part of the method,
+        and falling back to the built-in one would label every item under a
+        prompt nobody chose.
         """
         template = getattr(config, "prompt_template", None)
         path = getattr(config, "prompt_file", None)
         if template and path:
             raise ValueError("llm_config sets both prompt_template and "
                              "prompt_file; set one")
+
+        def read(p):
+            with open(p, encoding="utf-8") as f:
+                return f.read()
+
+        if isinstance(path, dict):
+            return {k: read(v) for k, v in path.items()}
         if path:
-            with open(path, encoding="utf-8") as f:
-                template = f.read()
+            return read(path)
+        if isinstance(template, dict):
+            return {k: str(v) for k, v in template.items()}
         return template or None
+
+    def _template_for(self, schema: Dict[str, Any]) -> Optional[str]:
+        template = self.prompt_template
+        if isinstance(template, dict):
+            name = schema.get("name")
+            return template.get(name, template.get("default"))
+        return template
 
     def _create_endpoint(self):
         """Create LLM endpoint using existing infrastructure.
@@ -550,7 +567,7 @@ class LLMStrategy(AnnotationStrategy):
             text = instance.get("text", "")
 
             # Build prompt for LLM
-            if self.prompt_template:
+            if self._template_for(schema):
                 prompt = self._fill_template(instance, labels, schema)
             else:
                 prompt = self._build_prompt(text, labels, description, annotation_type)
@@ -615,7 +632,7 @@ class LLMStrategy(AnnotationStrategy):
             "annotation_type": schema.get("annotation_type") or schema.get("type") or "",
         })
         try:
-            return self.prompt_template.format(**values)
+            return self._template_for(schema).format(**values)
         except (KeyError, IndexError, ValueError) as e:
             raise PromptTemplateError(
                 f"llm_config prompt template is not valid for item "

@@ -32,7 +32,7 @@ import threading
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional, Any, Set
+from typing import Dict, List, Optional, Any, Set, Tuple
 
 from potato.server_utils import annotation_values
 
@@ -85,6 +85,12 @@ class AdjudicationConfig:
     # Zero is meaningful and deliberate: four tools and no humans is a valid
     # queue, because the adjudicator is the human in that design.
     min_human_annotations: int = 0
+    # How agreement settles an item: "unanimous" (every annotator) or
+    # "majority" (more than half, on one-answer schemes).
+    consensus: str = "unanimous"
+    # Share of agreed items queued anyway, as an audit of the agreement.
+    audit_unanimous_rate: float = 0.0
+    audit_seed: int = 0
 
     # Output
     output_subdir: str = "adjudication"
@@ -203,6 +209,11 @@ class AdjudicationItem:
     # (schemas/nothing_option.py). That answer is not a label or a span, so
     # without this the adjudicator saw the annotator as having left it blank.
     nothing_here: Dict[str, List[str]] = field(default_factory=dict)
+    # user_id -> {schema: text}: why a rater gave its answer, where the rater
+    # recorded one (a model's reasoning, an imported rationale column).
+    rationales: Dict[str, Dict[str, str]] = field(default_factory=dict)
+    # Queued although its annotators agreed: a random audit of agreement.
+    audit: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary for JSON output."""
@@ -223,6 +234,10 @@ class AdjudicationItem:
             result["annotator_origins"] = self.annotator_origins
         if self.nothing_here:
             result["nothing_here"] = self.nothing_here
+        if self.rationales:
+            result["rationales"] = self.rationales
+        if self.audit:
+            result["audit"] = True
         return result
 
 
@@ -249,6 +264,9 @@ class AdjudicationDecision:
     # (schemas/nothing_option.py). Without it a ruling of "no marks" could not
     # be told apart from a scheme left undecided.
     nothing_here: List[str] = field(default_factory=list)
+    # The item was an audit of agreement: its annotators had agreed, and the
+    # adjudicator's answer measures whether they were right.
+    audit: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary for JSON output."""
@@ -269,6 +287,8 @@ class AdjudicationDecision:
         }
         if self.nothing_here:
             result["nothing_here"] = list(self.nothing_here)
+        if self.audit:
+            result["audit"] = True
         return result
 
     @classmethod
@@ -291,6 +311,7 @@ class AdjudicationDecision:
             time_spent_ms=d.get("time_spent_ms", 0),
             source_origins=d.get("source_origins", {}) or {},
             nothing_here=list(d.get("nothing_here") or []),
+            audit=bool(d.get("audit", False)),
         )
 
 
@@ -374,6 +395,10 @@ class AdjudicationManager:
             adj_config.get("include_machine_annotators", False))
         adj.min_human_annotations = int(
             adj_config.get("min_human_annotations", 0))
+        adj.consensus = str(adj_config.get("consensus") or "unanimous")
+        adj.audit_unanimous_rate = float(
+            adj_config.get("audit_unanimous_rate") or 0.0)
+        adj.audit_seed = int(adj_config.get("audit_seed") or 0)
 
         adj.output_subdir = adj_config.get("output_subdir", "adjudication")
 
@@ -517,14 +542,16 @@ class AdjudicationManager:
                 )
                 overall = self._compute_overall_agreement(agreement_scores)
 
-                # Filter by agreement threshold. An item with no score is
-                # queued: nothing shows its annotators agreed.
-                # A decided item was queued once; it stays, whatever the
-                # threshold says now.
-                if not self.adj_config.show_all_items and not decided:
-                    if (overall is not None
-                            and overall >= self.adj_config.agreement_threshold):
-                        continue
+                # Filter by agreement. An item with no score is queued:
+                # nothing shows its annotators agreed. A decided item was
+                # queued once; it stays, whatever the agreement says now. An
+                # agreed item drawn for the audit is queued too.
+                agreed = self._agreed(overall, item_annotations, scheme_names,
+                                      item_spans, item_nothing)
+                audit = agreed and self._in_audit_sample(instance_id_str)
+                if (not self.adj_config.show_all_items and not decided
+                        and agreed and not audit):
+                    continue
 
                 # Preserve existing status if already in queue
                 existing = self.queue.get(instance_id_str)
@@ -559,6 +586,8 @@ class AdjudicationManager:
                     mace_predictions=mace_preds,
                     annotator_origins=item_origins,
                     nothing_here=item_nothing,
+                    rationales=self._rationales(usm, instance_id_str, annotators),
+                    audit=audit,
                 )
                 qualified.add(instance_id_str)
 
@@ -574,6 +603,156 @@ class AdjudicationManager:
 
             self._queue_built = True
             return list(self.queue.values())
+
+    def _majority_labels(self, item_annotations: Dict[str, Dict[str, Any]],
+                         scheme_names: List[str]
+                         ) -> Optional[Tuple[Dict[str, Any], set]]:
+        """The labels a majority settles, and the annotators who gave them.
+
+        ``consensus.settle`` decides, so the queue, the final dataset and the
+        ``panel_csv`` export agree on every item. Each label returned is the
+        stored answer of an annotator who gave it.
+        """
+        from potato.consensus import answer_key, settle
+        schemes = {s.get("name"): s for s in self.config.get("annotation_schemes", [])
+                   if isinstance(s, dict)}
+        wanted = set(scheme_names)
+        votes = {u: {name: answer_key(schemes.get(name) or {}, value)
+                     for name, value in a.items() if name in wanted}
+                 for u, a in item_annotations.items()}
+        settled = settle(votes, schemes, "majority")
+        if settled is None:
+            return None
+        keys, voters = settled
+        labels = {}
+        for name, key in keys.items():
+            giver = next(u for u in sorted(voters) if votes[u].get(name) == key)
+            labels[name] = item_annotations[giver][name]
+        return labels, voters
+
+    def _agreed(self, overall: Optional[float], item_annotations, scheme_names,
+                item_spans=None, item_nothing=None) -> bool:
+        """Whether the annotators' agreement settles the item."""
+        if overall is not None and overall >= self.adj_config.agreement_threshold:
+            return True
+        if (self.adj_config.consensus == "majority" and not item_spans
+                and not item_nothing):
+            return self._majority_labels(item_annotations, scheme_names) is not None
+        return False
+
+    def _in_audit_sample(self, instance_id: str) -> bool:
+        """Whether an agreed item is drawn for the audit.
+
+        A hash of the seed and the item id, not a random draw, so the sample
+        is the same on every rebuild and after a restart: an item does not
+        enter and leave the queue as it is rescanned.
+        """
+        rate = self.adj_config.audit_unanimous_rate
+        if rate <= 0:
+            return False
+        import hashlib
+        digest = hashlib.sha256(
+            f"{self.adj_config.audit_seed}:{instance_id}".encode()).digest()
+        return int.from_bytes(digest[:8], "big") / 2 ** 64 < rate
+
+    def rater_accuracy(self) -> Dict[str, Any]:
+        """Each rater's answers scored against the adjudicated labels.
+
+        For every decided item and every scheme the decision settled, each
+        annotator who answered it is right when their answer selects the same
+        labels the decision does (``_answer_set``). Unanimous and majority
+        items are left out: there the raters made the label, so scoring them
+        against it would count their own agreement as accuracy.
+
+        Audit items are reported on their own too: how often the adjudicator
+        overturned an agreement, which is the error rate of the items that
+        skipped adjudication.
+        """
+        from potato.annotator_origin import describe, is_machine
+        from potato.item_state_management import get_item_state_manager
+        from potato.user_state_management import get_user_state_manager
+
+        usm, ism = get_user_state_manager(), get_item_state_manager()
+        adjudicators = set(self.adj_config.adjudicator_users)
+
+        from potato.consensus import answer_key
+        schemes = {sc.get("name"): sc for sc in self.config.get("annotation_schemes", [])
+                   if isinstance(sc, dict)}
+
+        raters: Dict[str, Dict[str, Any]] = {}
+        audits = {"n_items": 0, "overturned": 0, "items_overturned": []}
+        with self._lock:
+            decisions = list(self.decisions.values())
+        for decision in decisions:
+            iid = str(decision.instance_id)
+            annotators = [u for u in ism.instance_annotators.get(iid, set())
+                          if u not in adjudicators]
+            answers = {}
+            for user_id in annotators:
+                state = usm.get_user_state(user_id)
+                if state is None:
+                    continue
+                labels = state.instance_id_to_label_to_value.get(iid, {})
+                if labels:
+                    answers[user_id] = (state, self._serialize_labels(labels, state, iid))
+            overturned = False
+            for schema, value in (decision.label_decisions or {}).items():
+                # One comparable form for both sides: a rater's stored
+                # {"text_box": "a"} and the decision's "a" are the same answer.
+                scheme = schemes.get(schema) or {}
+                truth = answer_key(scheme, value)
+                if not truth:
+                    continue
+                given_sets = []
+                for user_id, (state, serialized) in answers.items():
+                    if schema not in serialized:
+                        continue
+                    given = answer_key(scheme, serialized[schema])
+                    given_sets.append(given)
+                    entry = raters.setdefault(user_id, {
+                        "id": user_id,
+                        "kind": "machine" if is_machine(state) else "human",
+                        "origin": describe(state), "schemes": {}})
+                    stats = entry["schemes"].setdefault(
+                        schema, {"n": 0, "correct": 0, "confusion": {}})
+                    stats["n"] += 1
+                    stats["correct"] += int(given == truth)
+                    row = stats["confusion"].setdefault(truth, {})
+                    row[given] = row.get(given, 0) + 1
+                if decision.audit and given_sets and any(
+                        g != truth for g in given_sets):
+                    overturned = True
+            if decision.audit:
+                audits["n_items"] += 1
+                if overturned:
+                    audits["overturned"] += 1
+                    audits["items_overturned"].append(iid)
+
+        for entry in raters.values():
+            n = sum(st["n"] for st in entry["schemes"].values())
+            correct = sum(st["correct"] for st in entry["schemes"].values())
+            for st in entry["schemes"].values():
+                st["accuracy"] = st["correct"] / st["n"] if st["n"] else None
+            entry["n"] = n
+            entry["accuracy"] = correct / n if n else None
+        audits["overturn_rate"] = (audits["overturned"] / audits["n_items"]
+                                   if audits["n_items"] else None)
+        return {
+            "n_decisions": len(decisions),
+            "raters": sorted(raters.values(),
+                             key=lambda r: (r["kind"] != "machine", r["id"])),
+            "audit": audits,
+        }
+
+    def _rationales(self, usm, instance_id: str, annotators) -> Dict[str, Dict[str, str]]:
+        out = {}
+        for user_id in annotators:
+            state = usm.get_user_state(user_id)
+            notes = (getattr(state, "instance_id_to_rationale", None) or {}).get(
+                instance_id) if state is not None else None
+            if notes:
+                out[user_id] = dict(notes)
+        return out
 
     def _fully_annotated(self, ism, instance_id, annotators) -> bool:
         """``require_fully_annotated``: the item has reached its own cap."""
@@ -667,10 +846,11 @@ class AdjudicationManager:
             agreement_scores = self._compute_agreement(
                 item_annotations, scheme_names, item_nothing, item_spans)
             overall = self._compute_overall_agreement(agreement_scores)
-            if not self.adj_config.show_all_items:
-                if (overall is not None
-                        and overall >= self.adj_config.agreement_threshold):
-                    return False
+            agreed = self._agreed(overall, item_annotations, scheme_names,
+                                  item_spans, item_nothing)
+            audit = agreed and self._in_audit_sample(instance_id_str)
+            if not self.adj_config.show_all_items and agreed and not audit:
+                return False
 
             existing = self.queue.get(instance_id_str)
             self.queue[instance_id_str] = AdjudicationItem(
@@ -685,6 +865,8 @@ class AdjudicationManager:
                 assigned_adjudicator=existing.assigned_adjudicator if existing else None,
                 annotator_origins=item_origins,
                 nothing_here=item_nothing,
+                rationales=self._rationales(usm, instance_id_str, annotators),
+                audit=audit,
             )
             # %s, not %.3f: overall is None when no scheme had a comparable
             # value, and a format error inside logging is swallowed (or, under
@@ -1002,6 +1184,11 @@ class AdjudicationManager:
             # all-human study's adjudication export for no information.
             if not decision.source_origins and self._has_machine_raters(instance_id):
                 decision.source_origins = self._source_origins(instance_id, decision)
+            # From the queue, never the request: whether an item was an audit
+            # is the server's draw, and the audit error rate is computed
+            # from these flags.
+            queued_item = self.queue.get(instance_id)
+            decision.audit = bool(queued_item and queued_item.audit)
             self.decisions[instance_id] = decision
 
             # Update queue status
@@ -1681,8 +1868,21 @@ class AdjudicationManager:
                 result["num_annotators"] = len(annotators)
                 results.append(result)
             else:
-                result["labels"] = {}
-                result["source"] = "unresolved"
+                settled = None
+                if (self.adj_config.consensus == "majority" and not nothing
+                        and not any(marked.values())):
+                    settled = self._majority_labels(annotations, scheme_names)
+                if settled is not None:
+                    labels, voters = settled
+                    from potato.annotator_origin import is_machine
+                    from potato.consensus import source_name
+                    kinds = {"machine" if is_machine(usm.get_user_state(u))
+                             else "human" for u in voters}
+                    result["labels"] = labels
+                    result["source"] = source_name("majority", kinds)
+                else:
+                    result["labels"] = {}
+                    result["source"] = "unresolved"
                 result["num_annotators"] = len(annotators)
                 results.append(result)
 
@@ -1720,7 +1920,7 @@ def clear_adjudication_manager():
 # ``annotator_origins`` is keyed by user id like the rest. Left out of this
 # list, it sent the blinded adjudicator the real id of every declared machine.
 _ANNOTATOR_KEYED = ("annotations", "span_annotations", "behavioral_data",
-                    "annotator_origins", "nothing_here")
+                    "annotator_origins", "nothing_here", "rationales")
 
 
 def _answer_set(value: Any) -> frozenset:

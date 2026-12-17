@@ -1,0 +1,13 @@
+id,gpt_a,gpt_a:rationale,sonnet_a,sonnet_a:rationale,gemma_a,gemma_a:rationale
+p01,favor,The post supports raising the wage.,favor,The post supports raising the wage.,favor,The post supports raising the wage.
+p02,against,The post argues the increase does harm.,against,The post argues the increase does harm.,against,The post argues the increase does harm.
+p03,none,The post takes no side on the claim.,none,The post takes no side on the claim.,favor,The post supports raising the wage.
+p04,against,The post argues the increase does harm.,favor,The post supports raising the wage.,none,The post takes no side on the claim.
+p05,favor,The post supports raising the wage.,favor,The post supports raising the wage.,favor,The post supports raising the wage.
+p06,against,The post argues the increase does harm.,against,The post argues the increase does harm.,none,The post takes no side on the claim.
+p07,none,The post takes no side on the claim.,none,The post takes no side on the claim.,none,The post takes no side on the claim.
+p08,favor,The post supports raising the wage.,favor,The post supports raising the wage.,favor,The post supports raising the wage.
+p09,against,The post argues the increase does harm.,none,The post takes no side on the claim.,against,The post argues the increase does harm.
+p10,favor,The post supports raising the wage.,favor,The post supports raising the wage.,none,The post takes no side on the claim.
+p11,none,The post takes no side on the claim.,against,The post argues the increase does harm.,favor,The post supports raising the wage.
+p12,against,The post argues the increase does harm.,against,The post argues the increase does harm.,against,The post argues the increase does harm.

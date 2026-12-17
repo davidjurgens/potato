@@ -50,7 +50,9 @@ def materialize_machine_raters(engine) -> List[Dict[str, Any]]:
             logger.warning("labeling engine: rater %r not written: %s", source_id, e)
             continue
         answers: Dict[str, Dict[str, Any]] = defaultdict(dict)
+        reasons: Dict[str, Dict[str, str]] = defaultdict(dict)
         covered: List[str] = []
+        unreadable: List[str] = []
         for spec in scheme_specs(engine.app_config, engine.cfg.schemas):
             if cfg.schemas and spec.name not in cfg.schemas:
                 continue
@@ -59,19 +61,27 @@ def materialize_machine_raters(engine) -> List[Dict[str, Any]]:
                     continue
                 version_id = source.version(spec).version_id
             except SourceError as e:
-                logger.warning("labeling engine: rater %r skips %s: %s",
-                               source_id, spec.name, e)
+                # A source that cannot say its version right now (its prompt
+                # file is missing or unreadable) has not changed its answers:
+                # its rater keeps them until the source can be read again,
+                # rather than losing them, and its queue entries, each pass.
+                logger.warning("labeling engine: rater %r keeps its %s answers "
+                               "unchanged: %s", source_id, spec.name, e)
+                unreadable.append(spec.name)
                 continue
             covered.append(spec.name)
             current = engine.store.current_predictions(spec.name, version_id)
             for item_id, prediction in current.items():
                 if prediction.status == "ok" and prediction.value is not None:
                     answers[item_id][spec.name] = prediction.value
+                    if prediction.reasoning:
+                        reasons[item_id][spec.name] = str(prediction.reasoning)
         # Written even with nothing covered: the writer also clears schemes
         # the rater still holds answers on that the source no longer labels.
         summaries.append(write_rater_answers(
             engine.app_config, source_id, dict(answers), covered,
-            source=f"labeling engine source {source_id!r}"))
+            source=f"labeling engine source {source_id!r}",
+            rationales=dict(reasons), keep_schemes=unreadable))
     return summaries
 
 

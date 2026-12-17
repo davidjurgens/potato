@@ -262,6 +262,29 @@
       "properties": {
         "adjudicator_users": {},
         "agreement_threshold": {},
+        "audit_seed": {
+          "default": 0,
+          "description": "Seed for the audit sample; change it to draw a different sample",
+          "type": "integer"
+        },
+        "audit_unanimous_rate": {
+          "default": 0,
+          "description": "Share of agreed items (0 to 1) sent to the adjudicator anyway, marked as an audit, to measure how often agreement is wrong. The sample is drawn from the item id and audit_seed, so it stays the same across restarts. Decisions on audit items are recorded with audit: true",
+          "examples": [
+            0.1
+          ],
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "consensus": {
+          "default": "unanimous",
+          "description": "When agreement resolves an item without the adjudicator. `unanimous` (default) needs every annotator to agree; `majority` accepts a label more than half of them gave on each one-answer scheme (radio, select, likert), so with three coders a 2-1 split is settled and only a three-way split is queued. Settled items export with source majority, majority_machine or majority_mixed",
+          "examples": [
+            "majority"
+          ],
+          "type": "string"
+        },
         "enabled": {},
         "error_taxonomy": {},
         "fast_decision_warning_ms": {},
@@ -6473,6 +6496,13 @@
       "description": "Mirror the annotation directory to a Hugging Face dataset repo on a schedule. Needs `enabled` and `repo_id`; the token comes from `token` (env substitution is applied) or HF_TOKEN, and `schedule_minutes` sets the cadence. A misconfiguration logs an error and lets the server run",
       "type": "object"
     },
+    "human_annotations_file": {
+      "description": "A file, or a list of files, of codes people made outside Potato, loaded at every boot as those people's answers so agreement and adjudication can compare them with machine raters. Spreadsheets (csv, tsv, xlsx) with an id column and a column per coder, or the row shapes a machine annotator's predictions_file takes. Rows for a declared machine annotator are refused; the file adds and replaces answers but never clears them",
+      "examples": [
+        "data/human_codes.csv"
+      ],
+      "type": "string"
+    },
     "ibws_config": {
       "additionalProperties": true,
       "description": "Iterative best-worst scaling: re-generates tuples each round, concentrating comparisons where the ranking is still uncertain",
@@ -10897,6 +10927,16 @@
         "admin_link_publish_title": {
           "default": "Package & publish this dataset to HuggingFace, Zenodo, or a downloadable archive",
           "description": "Tooltip of the admin dashboard's Publish Dataset navigation link",
+          "type": "string"
+        },
+        "admin_link_rater_accuracy": {
+          "default": "Rater accuracy",
+          "description": "Secondary-navigation link on the admin dashboard to the rater accuracy page, shown when adjudication is enabled",
+          "type": "string"
+        },
+        "admin_link_rater_accuracy_title": {
+          "default": "Each rater scored against the adjudicated labels",
+          "description": "Tooltip of the admin dashboard's Rater accuracy navigation link",
           "type": "string"
         },
         "admin_link_review": {

@@ -173,6 +173,7 @@ def _register_builtin_exporters():
     from .annotation_telemetry_exporter import AnnotationTelemetryExporter
     from .episode_exporter import EpisodeJsonlExporter
     from .adjudication_exporter import AdjudicationExporter
+    from .panel_csv_exporter import PanelCsvExporter
     from .labeling_engine_exporter import LabelingEngineExporter
     from .schedule_exporter import ScheduleExporter
     from .segments_exporter import SegmentsExporter
@@ -271,6 +272,7 @@ def _register_builtin_exporters():
         # parquet all read per-annotator state, so an export shipped the
         # disagreements and not the resolution.
         AdjudicationExporter(),
+        PanelCsvExporter(),
         # The labeling engine's deliverable: resolved labels (machine and
         # human) with provenance, and the quality certificate.
         LabelingEngineExporter(),

@@ -98,7 +98,9 @@ class LLMStrategyConfig:
             built from the scheme. The labeling engine's placeholders
             (``{text}``, ``{labels}``, ``{instructions}``, ``{description}``)
             are filled in, plus ``{schema}``, ``{annotation_type}`` and any
-            top-level item field (``{title}``).
+            top-level item field (``{title}``). A mapping of scheme name to
+            template (with an optional ``default``) gives each question its
+            own prompt.
         prompt_file: The same template read from a file, relative to the
             simulator config. Set one or the other.
     """
@@ -351,9 +353,15 @@ class SimulatorConfig:
         config = cls._parse_config(data)
         # A prompt file sits beside the simulator config, wherever it is run.
         llm = getattr(config, "llm_config", None)
-        if llm is not None and llm.prompt_file and not os.path.isabs(llm.prompt_file):
-            llm.prompt_file = os.path.join(
-                os.path.dirname(os.path.abspath(yaml_path)), llm.prompt_file)
+        if llm is not None and llm.prompt_file:
+            here = os.path.dirname(os.path.abspath(yaml_path))
+
+            def beside(p):
+                return p if os.path.isabs(p) else os.path.join(here, p)
+
+            llm.prompt_file = ({k: beside(v) for k, v in llm.prompt_file.items()}
+                               if isinstance(llm.prompt_file, dict)
+                               else beside(llm.prompt_file))
         return config
 
     @classmethod

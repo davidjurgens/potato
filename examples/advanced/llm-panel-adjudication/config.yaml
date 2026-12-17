@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# LLM Panel Adjudication Example
+#
+# Three language models have coded the stance of twelve posts toward a claim,
+# using one fixed prompt, outside Potato. Two people coded six of the posts in
+# an earlier round, in a spreadsheet. Potato loads both at startup and a human
+# adjudicator resolves the posts where the models split.
+#
+# - data/panel.csv holds the models' labels and reasoning, one column per model
+#   (machine_annotators.annotators[].predictions_file).
+# - data/human_codes.csv holds the people's codes (human_annotations_file).
+# - A label more than half of a post's raters gave settles it. Only posts no
+#   majority settles reach the adjudicator, plus an audit sample of settled
+#   posts.
+#
+# The posts, labels and model names are synthetic.
+#
+# Run from the repository root:
+#   python potato/flask_server.py start examples/advanced/llm-panel-adjudication/config.yaml -p 8000
+#
+# Give the adjudicator a password (the name holds a role, so it never signs in
+# without one), then log in as lead_adjudicator and open /adjudicate:
+#   python potato/flask_server.py reset-password examples/advanced/llm-panel-adjudication/config.yaml --username lead_adjudicator
+#
+# With the admin key below, /admin/rater-accuracy scores each model and coder
+# against the adjudicated labels, and `potato export` with the panel_csv format
+# writes one row per post with every rater's label side by side.
+#
+# See docs/advanced/machine_annotators.md.
+
+annotation_task_name: "Stance toward a claim (LLM panel demo)"
+
+data_files:
+  - "data/posts.jsonl"
+
+item_properties:
+  id_key: "id"
+  text_key: "text"
+
+task_dir: "."
+output_annotation_dir: "annotation_output"
+
+require_password: false
+admin_api_key: "demo-admin-key"
+
+annotation_schemes:
+  - annotation_type: "radio"
+    name: "stance"
+    description: "What stance does the post take toward the claim that the minimum wage should be raised?"
+    labels:
+      - "favor"
+      - "against"
+      - "none"
+
+# The three models. Each reads its own columns of the shared panel file.
+machine_annotators:
+  enabled: true
+  annotators:
+    - id: gpt_a
+      kind: llm
+      model: example-model-a
+      version: "prompt-v1"
+      predictions_file: "data/panel.csv"
+    - id: sonnet_a
+      kind: llm
+      model: example-model-b
+      version: "prompt-v1"
+      predictions_file: "data/panel.csv"
+    - id: gemma_a
+      kind: llm
+      model: example-model-c
+      version: "prompt-v1"
+      predictions_file: "data/panel.csv"
+
+# People's codes from the earlier round. The text column is item data and is
+# skipped; coder_1 and coder_2 become those people's answers.
+human_annotations_file: "data/human_codes.csv"
+
+adjudication:
+  enabled: true
+  adjudicator_users:
+    - "lead_adjudicator"
+  include_machine_annotators: true
+  min_human_annotations: 0
+  min_annotations: 2
+  # A label more than half the raters gave settles the post.
+  consensus: majority
+  # One settled post in four is sent to the adjudicator anyway, to measure
+  # how often the settled labels are wrong.
+  audit_unanimous_rate: 0.25
+  show_annotator_names: true

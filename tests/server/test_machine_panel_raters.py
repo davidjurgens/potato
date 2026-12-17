@@ -221,7 +221,147 @@ class TestEngineSources:
         assert is_machine(state)
         assert state.origin["declared_in"] == "labeling_engine"
 
+    def test_an_unreadable_prompt_leaves_the_rater_alone(self, server):
+        # A source whose version cannot be computed this pass (a prompt file
+        # gone missing) has not changed its answers; clearing them would pull
+        # its queue entries every planner pass until the file is back.
+        from potato.labeling_engine.integration.hooks import get_engine
+        from potato.labeling_engine.integration.raters import materialize_machine_raters
+        from potato.labeling_engine.sources.base import SourceError
+        self._wait_for_raters()
+        engine = get_engine()
+        before = {f"e{i}": _labels("coder_a", f"e{i}") for i in range(12)}
+        source = engine.source("coder_a")
+        original = source.version
+
+        def broken(scheme):
+            raise SourceError("prompt_file could not be read")
+        source.version = broken
+        try:
+            materialize_machine_raters(engine)
+        finally:
+            source.version = original
+        assert {f"e{i}": _labels("coder_a", f"e{i}") for i in range(12)} == before
+
     def test_disagreements_are_queued(self, server):
         self._wait_for_raters()
         # Three coders at 30% error on three labels: some items split.
         assert _queue_ids()
+
+
+STANCE = [{"annotation_type": "radio", "name": "sentiment", "description": "Stance",
+           "labels": ["favor", "against", "none"]}]
+
+
+class TestSpreadsheetPanelWithPeople:
+    """The example's shape: a wide panel sheet with reasoning, people's codes
+    in another sheet, majority consensus and an audit sample."""
+
+    @pytest.fixture(scope="class")
+    def server(self):
+        test_dir = create_test_directory("machine_panel_spreadsheets")
+        try:
+            items = {"p1": ("favor", "favor", "favor"),
+                     "p2": ("favor", "against", "none"),
+                     "p3": ("favor", "favor", "against"),
+                     "p4": ("none", "none", "none")}
+            create_test_data_file(test_dir, [{"id": i, "text": f"Post {i}"} for i in items])
+            with open(os.path.join(test_dir, "panel.csv"), "w") as f:
+                f.write("id,gpt_a,gpt_a:rationale,sonnet_a,gemma_a\n")
+                for i, (a, b, c) in items.items():
+                    f.write(f"{i},{a},Reason for {a},{b},{c}\n")
+            with open(os.path.join(test_dir, "human.csv"), "w") as f:
+                # text is item data; gpt_a is a declared machine and refused.
+                f.write("id,text,coder_1,gpt_a\np1,Post p1,favor,against\n"
+                        "p2,Post p2,against,against\n")
+            config_file = create_test_config(
+                test_dir, STANCE, data_files=["test_data.jsonl"],
+                annotation_task_name="Panel from spreadsheets",
+                additional_config={
+                    "admin_api_key": "panel-key",
+                    "machine_annotators": {"enabled": True, "annotators": [
+                        {"id": r, "kind": "llm", "predictions_file": "panel.csv"}
+                        for r in ("gpt_a", "sonnet_a", "gemma_a")]},
+                    "human_annotations_file": "human.csv",
+                    "adjudication": dict(ADJUDICATION, consensus="majority",
+                                         audit_unanimous_rate=1.0),
+                })
+            srv = FlaskTestServer(port=find_free_port(), config_file=config_file)
+            if not srv.start():
+                pytest.fail("server did not start")
+            yield srv
+            srv.stop()
+        finally:
+            cleanup_test_directory(test_dir)
+
+    def test_people_load_as_people_and_item_columns_are_skipped(self, server):
+        from potato.annotator_origin import is_human
+        from potato.user_state_management import get_user_state_manager
+        usm = get_user_state_manager()
+        assert is_human(usm.get_user_state("coder_1"))
+        assert _labels("coder_1", "p2") == {"against"}
+        assert not usm.has_user("text")
+        # The sheet's gpt_a column did not overwrite the machine's answer.
+        assert _labels("gpt_a", "p1") == {"favor"}
+
+    def test_reasoning_reaches_the_queue_item(self, server):
+        from potato.adjudication import get_adjudication_manager
+        get_adjudication_manager().build_queue()
+        item = get_adjudication_manager().queue["p2"]
+        assert item.rationales["gpt_a"] == {"sentiment": "Reason for favor"}
+
+    def test_majority_settles_and_the_audit_queues_settled_items(self, server):
+        from potato.adjudication import get_adjudication_manager
+        mgr = get_adjudication_manager()
+        mgr.build_queue()
+        assert mgr.queue["p2"].audit is False      # a real split
+        assert mgr.queue["p3"].audit is True       # 2-1, settled, audited at rate 1
+        assert mgr.queue["p4"].audit is True       # unanimous, audited
+
+    def test_a_persons_own_edit_survives_a_reload(self, server):
+        from potato.flask_server import config
+        from potato.item_state_management import Label
+        from potato.machine_raters import load_human_annotations
+        from potato.phase import UserPhase
+        from potato.user_state_management import get_user_state_manager
+        state = get_user_state_manager().get_user_state("coder_1")
+        phase = state.get_current_phase_and_page()
+        state.advance_to_phase(UserPhase.ANNOTATION, None)
+        state.clear_schema_labels("p2", "sentiment")
+        state.add_label_annotation("p2", Label("sentiment", "none"), "none")
+        state.advance_to_phase(*phase)
+        load_human_annotations(config)
+        assert _labels("coder_1", "p2") == {"none"}
+
+    def test_imported_people_keep_their_place_in_the_study(self, server):
+        # A coder from the file who signs in later still goes through the
+        # phases a new participant does.
+        from potato.user_state_management import get_user_state_manager
+        usm = get_user_state_manager()
+        fresh = usm.get_or_create_user("phase_probe_person")
+        assert (usm.get_user_state("coder_1").get_phase()
+                == fresh.get_phase())
+
+    def test_rater_accuracy_scores_against_decisions(self, server):
+        import requests
+        from potato.adjudication import AdjudicationDecision, get_adjudication_manager
+        mgr = get_adjudication_manager()
+        mgr.build_queue()
+        for iid, label in (("p2", "against"), ("p3", "against")):
+            mgr.submit_decision(AdjudicationDecision(
+                instance_id=iid, adjudicator_id="curator", timestamp="t",
+                label_decisions={"sentiment": label}, span_decisions=[],
+                source={"sentiment": "adjudicator"}, confidence="high", notes="",
+                error_taxonomy=[]))
+        assert mgr.decisions["p3"].audit is True
+        report = requests.get(f"{server.base_url}/admin/rater-accuracy",
+                              headers={"X-API-Key": "panel-key"}).json()
+        by_id = {r["id"]: r for r in report["raters"]}
+        assert by_id["sonnet_a"]["schemes"]["sentiment"] == {
+            "n": 2, "correct": 1, "accuracy": 0.5,
+            "confusion": {"against": {"against": 1, "favor": 1}}}
+        assert by_id["gemma_a"]["accuracy"] == 0.5   # none on p2, against on p3
+        assert by_id["gpt_a"]["accuracy"] == 0.0     # favor on both
+        assert by_id["coder_1"]["kind"] == "human"
+        assert report["audit"]["n_items"] == 1
+        assert report["audit"]["overturned"] == 1

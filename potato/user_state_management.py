@@ -1800,6 +1800,8 @@ class UserState:
             self, 'instance_id_to_collab_provenance', {})
         # A person's review of a machine's answer, from the MCP review form.
         d['instance_id_to_review'] = getattr(self, 'instance_id_to_review', {})
+        d['instance_id_to_rationale'] = getattr(self, 'instance_id_to_rationale', {})
+        d['instance_id_to_imported'] = getattr(self, 'instance_id_to_imported', {})
 
         # Save crowdsourcing platform metadata (provider, study/session IDs)
         d['crowd_metadata'] = getattr(self, 'crowd_metadata', {})
@@ -1960,6 +1962,10 @@ class UserState:
             user_state.instance_id_to_collab_provenance = j['instance_id_to_collab_provenance']
         if 'instance_id_to_review' in j:
             user_state.instance_id_to_review = j['instance_id_to_review']
+        if 'instance_id_to_rationale' in j:
+            user_state.instance_id_to_rationale = j['instance_id_to_rationale']
+        if 'instance_id_to_imported' in j:
+            user_state.instance_id_to_imported = j['instance_id_to_imported']
 
         # Restore span link annotations if present
         if 'instance_id_to_link_to_value' in j:
@@ -3645,6 +3651,8 @@ class InMemoryUserState(UserState):
             self, 'instance_id_to_collab_provenance', {})
         # A person's review of a machine's answer, from the MCP review form.
         d['instance_id_to_review'] = getattr(self, 'instance_id_to_review', {})
+        d['instance_id_to_rationale'] = getattr(self, 'instance_id_to_rationale', {})
+        d['instance_id_to_imported'] = getattr(self, 'instance_id_to_imported', {})
 
         # Save span link annotations
         d['instance_id_to_link_to_value'] = {}
@@ -3881,6 +3889,10 @@ class InMemoryUserState(UserState):
             user_state.instance_id_to_collab_provenance = j['instance_id_to_collab_provenance']
         if 'instance_id_to_review' in j:
             user_state.instance_id_to_review = j['instance_id_to_review']
+        if 'instance_id_to_rationale' in j:
+            user_state.instance_id_to_rationale = j['instance_id_to_rationale']
+        if 'instance_id_to_imported' in j:
+            user_state.instance_id_to_imported = j['instance_id_to_imported']
 
         # Restore span link annotations if present
         if 'instance_id_to_link_to_value' in j:

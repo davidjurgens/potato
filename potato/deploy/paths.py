@@ -90,6 +90,9 @@ CONFIG_PATH_KEYS: tuple = (
     PathKey("pre_annotation.predictions_file", kind="file"),
     PathKey("machine_annotators.annotators[].predictions_file", kind="file"),
     PathKey("labeling_engine.sources[].predictions_file", kind="file"),
+    PathKey("labeling_engine.sources[].prompt_file", kind="file"),
+    PathKey("labeling_engine.sources[].prompt_file{}", kind="file"),
+    PathKey("human_annotations_file", kind="list"),
 )
 
 # Values that mean "unset" rather than a real path.
@@ -169,16 +172,20 @@ def _unwrap(entry: Any) -> Optional[str]:
 
 
 def _lookup(config: Dict[str, Any], dotted_key: str) -> Iterable[Any]:
-    """Yield the raw value(s) at a dotted key, expanding ``[]`` list segments.
+    """Yield the raw value(s) at a dotted key, expanding ``[]`` list segments
+    and ``{}`` mapping segments.
 
-    ``batch_assignment.groups[].data_file`` yields one value per group.
+    ``batch_assignment.groups[].data_file`` yields one value per group, and
+    ``labeling_engine.sources[].prompt_file{}`` each file of a per-scheme map.
     """
     parts = dotted_key.split(".")
     current: List[Any] = [config]
 
     for part in parts:
         expand = part.endswith("[]")
-        if expand:
+        # "{}" yields a mapping's values: a per-scheme prompt_file.
+        expand_map = part.endswith("{}")
+        if expand or expand_map:
             part = part[:-2]
 
         nxt: List[Any] = []
@@ -191,6 +198,9 @@ def _lookup(config: Dict[str, Any], dotted_key: str) -> Iterable[Any]:
             if expand:
                 if isinstance(value, list):
                     nxt.extend(value)
+            elif expand_map:
+                if isinstance(value, dict):
+                    nxt.extend(value.values())
             else:
                 nxt.append(value)
         current = nxt

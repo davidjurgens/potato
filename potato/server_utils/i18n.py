@@ -787,6 +787,8 @@ UI_LANG_DEFAULTS = {
     'admin_link_triage_title': 'Remaining items ranked by their quality signal',
     'admin_link_judge_alignment': 'Judge alignment',
     'admin_link_judge_alignment_title': 'LLM judge versus human labels',
+    'admin_link_rater_accuracy': 'Rater accuracy',
+    'admin_link_rater_accuracy_title': 'Each rater scored against the adjudicated labels',
     'admin_link_labeling_engine': 'Labeling engine',
     'admin_link_labeling_engine_title': 'Machine labels, the people who check them, and what is certified',
     'admin_link_integrity': 'Annotation integrity',

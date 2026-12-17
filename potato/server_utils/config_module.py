@@ -277,6 +277,9 @@ KNOWN_CONFIG_KEYS = {
         # Read by the adjudication queue (adjudication.py) but undeclared, so
         # a real setting warned "unrecognized" and failed `validate --strict`.
         "require_fully_annotated",
+        # How agreement resolves an item without adjudication, and the share
+        # of agreed items sent to the adjudicator anyway as an audit.
+        "consensus", "audit_unanimous_rate", "audit_seed",
     },
     "annotator_dashboard": {
         "enabled", "show_project_progress", "show_personal_progress",
@@ -610,6 +613,9 @@ KNOWN_CONFIG_KEYS = {
     # here for the same reason as judge_calibration above.
     "machine_annotators": {"enabled", "require_declaration", "annotators",
                            "phases"},
+    # People's codes from outside Potato (a spreadsheet from an earlier
+    # round), loaded at boot as those people's work (machine_raters.py).
+    "human_annotations_file": None,
     "triage": {"enabled", "order", "default_priority", "show_badge",
                "signal_field", "invert_signal", "rules"},
     # Datasets / Experiments: versioned eval datasets + experiment runs.
@@ -8647,6 +8653,49 @@ def validate_file_paths(config_data: Dict[str, Any], project_dir: str, config_fi
                 except ConfigSecurityError as e:
                     raise ConfigSecurityError(f"header_logo: {str(e)}")
 
+    # A labeling-engine source's prompt file, a path or {scheme: path}. The
+    # source's version is computed from the file's text, so a missing one
+    # would only surface on the first labeling pass.
+    engine = config_data.get("labeling_engine")
+    if isinstance(engine, dict) and engine.get("enabled") \
+            and isinstance(engine.get("sources"), list):
+        for index, source in enumerate(engine["sources"]):
+            if not isinstance(source, dict):
+                continue
+            value = source.get("prompt_file")
+            paths = (list(value.values()) if isinstance(value, dict)
+                     else [value] if isinstance(value, str) else [])
+            where = f"labeling_engine.sources[{index}].prompt_file"
+            for path in paths:
+                if not isinstance(path, str) or not path.strip():
+                    continue
+                try:
+                    resolved = validate_path_security(path, base_dir, project_dir)
+                except ConfigSecurityError as e:
+                    raise ConfigSecurityError(f"{where}: {e}")
+                if not sealed and not os.path.exists(resolved):
+                    raise ConfigValidationError(
+                        f"{where} not found: {path} (resolved to: {resolved})")
+
+    # People's codes loaded at boot: a path or a list of paths.
+    human_files = config_data.get("human_annotations_file")
+    if isinstance(human_files, str):
+        human_files = [human_files]
+    if human_files is not None and not (
+            isinstance(human_files, list)
+            and all(isinstance(f, str) and f.strip() for f in human_files)):
+        raise ConfigValidationError(
+            "human_annotations_file must be a path or a list of paths, got "
+            f"{config_data.get('human_annotations_file')!r}")
+    for path in human_files or []:
+        try:
+            resolved = validate_path_security(path, base_dir, project_dir)
+        except ConfigSecurityError as e:
+            raise ConfigSecurityError(f"human_annotations_file: {e}")
+        if not sealed and not os.path.exists(resolved):
+            raise ConfigValidationError(
+                f"human_annotations_file not found: {path} (resolved to: {resolved})")
+
     # A machine annotator's answers loaded from a file at boot. Checked like a
     # data file: inside the project, and present, or the rater would start the
     # study with no answers and nothing would say why.
@@ -12041,6 +12090,21 @@ def validate_adjudication_config(config_data: Dict[str, Any]) -> None:
         raise ConfigValidationError(
             "adjudication.agreement_threshold must be a number between 0 and 1"
         )
+
+    consensus = adj_config.get('consensus', 'unanimous')
+    if consensus not in ('unanimous', 'majority'):
+        raise ConfigValidationError(
+            "adjudication.consensus must be unanimous or majority, got "
+            f"{consensus!r}")
+
+    audit = adj_config.get('audit_unanimous_rate', 0)
+    if (not isinstance(audit, (int, float)) or isinstance(audit, bool)
+            or audit < 0 or audit > 1):
+        raise ConfigValidationError(
+            "adjudication.audit_unanimous_rate must be a number between 0 and 1")
+    seed = adj_config.get('audit_seed', 0)
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise ConfigValidationError("adjudication.audit_seed must be an integer")
 
     fast_warn = adj_config.get('fast_decision_warning_ms', 2000)
     if not isinstance(fast_warn, (int, float)) or fast_warn < 0:

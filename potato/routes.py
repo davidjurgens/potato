@@ -5703,6 +5703,32 @@ def _record_judge_comparison_if_enabled(username, instance_id):
         logger.warning(f"Judge comparison recording failed for {instance_id}: {e}")
 
 
+@app.route("/admin/rater-accuracy", methods=["GET"])
+def admin_rater_accuracy():
+    """Each annotator and machine rater scored against the adjudicated labels.
+
+    Accuracy and a confusion table per scheme, over the items an adjudicator
+    decided, plus how often an audit overturned an agreement. JSON by
+    default; a browser, or ?format=html, gets the page.
+    """
+    api_key = request.headers.get('X-API-Key')
+    if not validate_admin_api_key(api_key):
+        return jsonify({"error": "Admin API key required"}), 403
+    from potato.adjudication import get_adjudication_manager
+    adj_mgr = get_adjudication_manager()
+    if adj_mgr is None or not adj_mgr.adj_config.enabled:
+        return jsonify({"error": "Adjudication is not enabled in this study"}), 404
+    try:
+        report = adj_mgr.rater_accuracy()
+    except Exception:
+        logger.exception("Failed to compute rater accuracy")
+        return jsonify({"error": "Failed to compute rater accuracy; see the server log"}), 500
+    if _admin_wants_html():
+        return render_template("admin/rater_accuracy.html", report=report,
+                               annotation_task_name=config.get("annotation_task_name", ""))
+    return jsonify(report)
+
+
 @app.route("/admin/judge-alignment", methods=["GET"])
 def admin_judge_alignment():
     """LLM-judge ↔ human alignment report: Cohen's κ, confusion, disagreements.
@@ -10801,6 +10827,8 @@ def _admin_analysis_links():
     if (config.get("adjudication") or {}).get("enabled"):
         links.append({"href": "/adjudicate", "label": "Adjudication",
                       "title": "Resolve items where annotators disagreed"})
+        links.append({"href": "/admin/rater-accuracy", "label": "Rater accuracy",
+                      "title": "Each rater scored against the adjudicated labels"})
     if review_enabled(config):
         links.append({"href": "/admin/review", "label": "Review board",
                       "title": "Second-pass review of submitted annotations"})
@@ -14308,6 +14336,7 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/admin/iaa", "admin_iaa", admin_iaa, methods=["GET"])
     app.add_url_rule("/admin/api/iaa_summary", "admin_api_iaa_summary", admin_api_iaa_summary, methods=["GET"])
     app.add_url_rule("/admin/api/alt-test", "admin_api_alt_test", admin_api_alt_test, methods=["GET"])
+    app.add_url_rule("/admin/rater-accuracy", "admin_rater_accuracy", admin_rater_accuracy, methods=["GET"])
     app.add_url_rule("/admin/logout", "admin_logout", admin_logout, methods=["POST"])
     app.add_url_rule("/admin/iaa/drift", "admin_iaa_drift", admin_iaa_drift,
                      methods=["GET"])
@@ -14925,6 +14954,9 @@ def adjudicate_api_queue():
     payload = []
     for item in items:
         item_dict = item.to_dict()
+        # The queue list shows no reasoning, and a model's can run to
+        # paragraphs per item: the item endpoint carries it.
+        item_dict.pop("rationales", None)
         if not adj_mgr.adj_config.show_annotator_names:
             item_dict = blind_item_dict(
                 item_dict,

@@ -41,7 +41,7 @@ class DecisionSource(Source):
         return True
 
     def prompt_template(self, scheme: SchemeSpec) -> str:
-        return self.cfg.prompt or scheme.description or ""
+        return self.configured_prompt(scheme) or scheme.description or ""
 
     def _endpoint(self):
         with self._lock:
@@ -61,7 +61,7 @@ class DecisionSource(Source):
         # source's own prompt goes before it. Passing prompt_template (prompt
         # or description) put the description in twice when there was no
         # prompt, so calibrations fitted on the page's wording did not match.
-        questions = questions_for_scheme(scheme.raw, self.cfg.prompt or "")
+        questions = questions_for_scheme(scheme.raw, self.configured_prompt(scheme) or "")
         endpoint = self._endpoint()
 
         def decide(text):

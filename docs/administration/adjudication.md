@@ -50,6 +50,26 @@ adjudication:
   # Default: 0.75
   agreement_threshold: 0.75
 
+  # How agreement settles an item without the adjudicator.
+  #   unanimous: every annotator gave the same answer (or the agreement
+  #              score reaches agreement_threshold)
+  #   majority:  on each one-answer question (radio, select, likert), a label
+  #              more than half the annotators gave; with three coders a 2-1
+  #              split is settled and only a three-way split is queued. Other
+  #              questions still need every annotator to agree.
+  # Type: string
+  # Default: unanimous
+  consensus: unanimous
+
+  # Share of settled items (0.0 to 1.0) sent to the adjudicator anyway, as an
+  # audit of the agreement. Each is marked Audit in the queue, and its
+  # decision is recorded with audit: true. The sample is drawn from the item
+  # id and audit_seed, so the same items are drawn after every restart.
+  # Type: float
+  # Default: 0
+  audit_unanimous_rate: 0.1
+  audit_seed: 0
+
   # When true, all items that meet the min_annotations criterion appear
   # in the queue, including items where annotators unanimously agree.
   # Useful for auditing or when you want adjudicators to verify even
@@ -209,7 +229,11 @@ After adjudication is complete (or at any point during the process), you can gen
 - **Adjudicated items**: An adjudicator reviewed the disagreement and submitted a decision. The adjudicator's decision is used.
 - **Unresolved items**: Annotators disagreed but no adjudication decision has been submitted yet. These are excluded by default but can be included with a flag.
 
-Each item in the exported dataset includes a `source` field indicating its provenance (`"unanimous"`, `"unanimous_machine"`, `"unanimous_mixed"`, `"adjudicated"`, or `"unresolved"`). A unanimous item is `"unanimous"` when every annotator who agreed is human, `"unanimous_machine"` when all of them are declared machine annotators, and `"unanimous_mixed"` when they include both.
+Each item in the exported dataset includes a `source` field indicating its provenance (`"unanimous"`, `"unanimous_machine"`, `"unanimous_mixed"`, `"adjudicated"`, or `"unresolved"`). A unanimous item is `"unanimous"` when every annotator who agreed is human, `"unanimous_machine"` when all of them are declared machine annotators, and `"unanimous_mixed"` when they include both. Under `consensus: majority`, an item a majority settled reads `"majority"`, `"majority_machine"` or `"majority_mixed"`, by who gave the winning label.
+
+### Scoring the raters
+
+Once items have been decided, `/admin/rater-accuracy` scores every annotator, person or machine, against the adjudicated labels: accuracy per question and a confusion table of the adjudicated label against the rater's answer. Items settled by agreement are left out, because there the raters made the label. When `audit_unanimous_rate` is set, the page also reports how often the adjudicator overturned an agreement on an audited item, an estimate of how often the settled items are wrong. The page needs the admin API key and is linked from the admin dashboard. Ask for `?format=json` for the numbers.
 
 ### Data Flow Diagram
 
