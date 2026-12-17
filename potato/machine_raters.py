@@ -190,7 +190,11 @@ def write_rater_answers(config: Mapping[str, Any], rater_id: str,
                         reason = str(e).replace(f"answers[{scheme_name!r}]",
                                                 scheme_name)
                         summary.problem(f"{item_id}: {reason}")
-                        payload = {}
+                        # A label the scheme cannot hold (a typo in the file)
+                        # says nothing about the answer: the pair is left as
+                        # it is, as for a source that cannot be read, rather
+                        # than cleared.
+                        continue
                     wanted = {key.partition(SEP)[2]: v for key, v in payload.items()}
                 if not authoritative:
                     # Written into an empty pair, or over what the previous

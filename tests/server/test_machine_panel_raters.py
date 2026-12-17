@@ -333,6 +333,43 @@ class TestSpreadsheetPanelWithPeople:
         load_human_annotations(config)
         assert _labels("coder_1", "p2") == {"none"}
 
+    def test_a_refused_label_on_a_kept_answer_is_counted_once(self, server):
+        from potato.flask_server import config
+        from potato.item_state_management import Label
+        from potato.machine_raters import write_rater_answers, RaterWriteSummary
+        from potato.phase import UserPhase
+        from potato.user_state_management import get_user_state_manager
+        state = get_user_state_manager().get_user_state("coder_1")
+        phase = state.get_current_phase_and_page()
+        state.advance_to_phase(UserPhase.ANNOTATION, None)
+        state.clear_schema_labels("p1", "sentiment")
+        state.add_label_annotation("p1", Label("sentiment", "against"), "against")
+        state.advance_to_phase(*phase)
+        summary = write_rater_answers(
+            config, "coder_1", {"p1": {"sentiment": "bogus"}}, ["sentiment"],
+            source="test", summary=RaterWriteSummary(kind="Annotator"),
+            authoritative=False)
+        assert summary["problems"] == 1
+        assert summary.get("kept") is None
+        assert _labels("coder_1", "p1") == {"against"}
+
+    def test_a_bad_label_leaves_the_earlier_answer(self, server):
+        # A typo in the file is refused; it must not delete what the earlier
+        # import wrote, for a person or for a machine rater.
+        from potato.flask_server import config
+        from potato.machine_raters import write_rater_answers, RaterWriteSummary
+        for person, authoritative in (("typo_person", False), ("typo_machine", True)):
+            write_rater_answers(config, person, {"p3": {"sentiment": "favor"}},
+                                ["sentiment"], source="test",
+                                authoritative=authoritative)
+            summary = write_rater_answers(
+                config, person, {"p3": {"sentiment": "fovor"}}, ["sentiment"],
+                source="test", summary=RaterWriteSummary(),
+                authoritative=authoritative)
+            assert _labels(person, "p3") == {"favor"}, person
+            assert summary["problems"] == 1 and summary["cleared"] == 0, person
+            assert summary.get("kept") is None, person
+
     def test_imported_people_keep_their_place_in_the_study(self, server):
         # A coder from the file who signs in later still goes through the
         # phases a new participant does.

@@ -56295,8 +56295,9 @@ too, and a JSON row can carry `rationale` the same way.
 
 On each scheme it covers, the file is the rater's whole answer. Change a
 label or delete a row, restart, and the rater's answer changes or is cleared
-to match. An answer that is not one of the scheme's labels is refused, and
-the boot log names the item and the reason.
+to match. An answer that is not one of the scheme's labels is refused, the
+rater's earlier answer on that item is kept, and the boot log names the item
+and the reason.
 
 The declared `model` and `version` are what the adjudication badge shows on
 hover (`gpt_a: gpt-4o 2024-08-06 (llm)`), so fill them in. When the prompt
