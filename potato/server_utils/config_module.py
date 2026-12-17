@@ -1935,6 +1935,12 @@ def validate_machine_annotators_config(config_data: Dict[str, Any]) -> None:
                 )
                 continue
             entry_id = str(entry_id).strip()
+            if "predictions_file" in entry and (
+                    not isinstance(entry["predictions_file"], str)
+                    or not entry["predictions_file"].strip()):
+                errors.append(
+                    f"{where}.predictions_file must be a path to a JSON or "
+                    f"JSON Lines file, got {entry['predictions_file']!r}")
             if "web_login" in entry and not isinstance(entry["web_login"], bool):
                 errors.append(
                     f"{where}.web_login must be true or false, got "
@@ -8640,6 +8646,27 @@ def validate_file_paths(config_data: Dict[str, Any], project_dir: str, config_fi
                             )
                 except ConfigSecurityError as e:
                     raise ConfigSecurityError(f"header_logo: {str(e)}")
+
+    # A machine annotator's answers loaded from a file at boot. Checked like a
+    # data file: inside the project, and present, or the rater would start the
+    # study with no answers and nothing would say why.
+    machines = config_data.get("machine_annotators")
+    if isinstance(machines, dict) and machines.get("enabled") \
+            and isinstance(machines.get("annotators"), list):
+        for index, entry in enumerate(machines["annotators"]):
+            if not isinstance(entry, dict):
+                continue
+            path = entry.get("predictions_file")
+            if not isinstance(path, str) or not path.strip():
+                continue
+            where = f"machine_annotators.annotators[{index}].predictions_file"
+            try:
+                resolved = validate_path_security(path, base_dir, project_dir)
+            except ConfigSecurityError as e:
+                raise ConfigSecurityError(f"{where}: {e}")
+            if not sealed and not os.path.exists(resolved):
+                raise ConfigValidationError(
+                    f"{where} not found: {path} (resolved to: {resolved})")
 
 
 def warn_about_unreadable_optional_files(config_data: Dict[str, Any],

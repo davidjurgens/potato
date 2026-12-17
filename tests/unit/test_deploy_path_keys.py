@@ -126,6 +126,23 @@ class TestCollectConfigPaths:
         assert resolved[0].inside_task_dir
         assert not paths.missing
 
+    def test_label_files_from_elsewhere_are_shipped(self, tmp_path):
+        # A deployed study without them boots with machine raters that have
+        # no answers and pre-annotations that are not there.
+        for name in ("panel.jsonl", "pre.json", "static.jsonl"):
+            (tmp_path / name).write_text("{}")
+        config_path = tmp_path / "config.yaml"
+        config_path.write_text("x")
+        cfg = {"task_dir": ".",
+               "pre_annotation": {"enabled": True, "predictions_file": "pre.json"},
+               "machine_annotators": {"enabled": True, "annotators": [
+                   {"id": "gpt_a", "kind": "llm", "predictions_file": "panel.jsonl"}]},
+               "labeling_engine": {"enabled": True, "sources": [
+                   {"id": "s", "kind": "static", "predictions_file": "static.jsonl"}]}}
+        paths = collect_config_paths(cfg, str(config_path))
+        shipped = {p.raw for p in paths.paths if p.exists}
+        assert {"panel.jsonl", "pre.json", "static.jsonl"} <= shipped
+
     def test_dict_form_data_file(self, tmp_path):
         (tmp_path / "items.csv").write_text("a,b")
         config_path = tmp_path / "config.yaml"

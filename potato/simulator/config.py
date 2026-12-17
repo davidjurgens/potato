@@ -94,6 +94,13 @@ class LLMStrategyConfig:
         max_tokens: Maximum tokens in response
         add_noise: Whether to occasionally add noise to LLM outputs
         noise_rate: Probability of adding noise (0-1)
+        prompt_template: A fixed prompt for every item, in place of the one
+            built from the scheme. The labeling engine's placeholders
+            (``{text}``, ``{labels}``, ``{instructions}``, ``{description}``)
+            are filled in, plus ``{schema}``, ``{annotation_type}`` and any
+            top-level item field (``{title}``).
+        prompt_file: The same template read from a file, relative to the
+            simulator config. Set one or the other.
     """
 
     endpoint_type: str = "openai"
@@ -104,6 +111,8 @@ class LLMStrategyConfig:
     max_tokens: int = 100
     add_noise: bool = True
     noise_rate: float = 0.05
+    prompt_template: Optional[str] = None
+    prompt_file: Optional[str] = None
 
 
 @dataclass
@@ -339,7 +348,13 @@ class SimulatorConfig:
         with open(yaml_path, "r") as f:
             data = yaml.safe_load(f)
 
-        return cls._parse_config(data)
+        config = cls._parse_config(data)
+        # A prompt file sits beside the simulator config, wherever it is run.
+        llm = getattr(config, "llm_config", None)
+        if llm is not None and llm.prompt_file and not os.path.isabs(llm.prompt_file):
+            llm.prompt_file = os.path.join(
+                os.path.dirname(os.path.abspath(yaml_path)), llm.prompt_file)
+        return config
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "SimulatorConfig":
@@ -416,7 +431,12 @@ class SimulatorConfig:
                 max_tokens=llm_data.get("max_tokens", 100),
                 add_noise=llm_data.get("add_noise", True),
                 noise_rate=llm_data.get("noise_rate", 0.05),
+                prompt_template=llm_data.get("prompt_template"),
+                prompt_file=llm_data.get("prompt_file"),
             )
+            if llm_config.prompt_template and llm_config.prompt_file:
+                raise ValueError("llm_config sets both prompt_template and "
+                                 "prompt_file; set one")
 
         # Parse biased config
         biased_config = None

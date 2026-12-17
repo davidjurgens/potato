@@ -107,12 +107,15 @@ class TestSeededStateWithTheFlag:
         assert _origin(state)["kind"] == "tool"
         assert _origin(state)["id"] == "prokka"
 
-    def test_the_source_format_is_recorded_as_the_tool(self, tmp_path):
+    def test_the_source_format_is_recorded_as_the_import_format(self, tmp_path):
+        # Not as the tool: a COCO file did not produce the labels, and the
+        # adjudication badge names the tool as the rater's producer.
         out = str(tmp_path)
         _write_seed_user(out, "prokka", "objects", _result(),
                          machine_kind="tool", source_format="coco")
         state = _state(os.path.join(out, "annotation_output", "prokka"))
-        assert state["origin"]["tool"] == "coco"
+        assert state["origin"]["import_format"] == "coco"
+        assert "tool" not in state["origin"]
 
     def test_it_says_the_declaration_came_from_the_import(self, tmp_path):
         # Distinguishable from a roster declaration, which says "config".
@@ -140,3 +143,52 @@ class TestSeededStateWithTheFlag:
         assert set(labels) == {"img_1", "img_2"}
         # The empty image is a recorded negative, not an omission.
         assert json.loads(labels["img_2"][0][1]) == []
+
+
+class TestTextImportThroughTheCli:
+    """The text formats (doccano, prodigy, conll, ...) go through their own
+    seeder. It ignored ``--as-machine-annotator`` and wrote only spans, so a
+    doccano classification import seeded an undeclared "person" who had
+    reviewed every item and chosen nothing. Three such imports gave an
+    adjudication queue with nothing in it."""
+
+    @pytest.fixture
+    def workdir(self):
+        from tests.helpers.test_utils import (cleanup_test_directory,
+                                              create_test_directory)
+        path = create_test_directory("importer_text_machine_annotator")
+        yield path
+        cleanup_test_directory(path)
+
+    def _import(self, workdir, extra):
+        from potato.importers.cli import main
+        source = os.path.join(workdir, "panel_a.jsonl")
+        with open(source, "w") as handle:
+            handle.write(json.dumps({"id": "a1", "text": "I love this",
+                                     "label": ["positive"]}) + "\n")
+            handle.write(json.dumps({"id": "a2", "text": "I hate this",
+                                     "label": ["negative"]}) + "\n")
+        out = os.path.join(workdir, "out")
+        assert main(["-f", "doccano", "-i", source, "-o", out,
+                     "--seed-user", "panel_a"] + extra) == 0
+        return _state(os.path.join(out, "annotation_output", "panel_a"))
+
+    def test_document_labels_are_seeded(self, workdir):
+        state = self._import(workdir, ["--as-machine-annotator", "llm"])
+        labels = state["instance_id_to_label_to_value"]
+        assert labels["a1"] == [[{"schema": "categories", "name": "positive"},
+                                 "positive"]]
+        assert labels["a2"] == [[{"schema": "categories", "name": "negative"},
+                                 "negative"]]
+
+    def test_the_flag_declares_the_rater(self, workdir):
+        state = self._import(workdir, ["--as-machine-annotator", "llm"])
+        assert is_machine(_origin(state))
+        assert state["origin"]["kind"] == "llm"
+        assert state["origin"]["import_format"] == "doccano"
+        assert state["origin"]["declared_in"] == "import"
+
+    def test_without_the_flag_it_is_still_undeclared(self, workdir):
+        state = self._import(workdir, [])
+        assert "origin" not in state
+        assert state["instance_id_to_label_to_value"]["a1"][0][1] == "positive"

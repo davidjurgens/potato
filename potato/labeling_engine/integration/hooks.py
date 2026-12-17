@@ -41,6 +41,12 @@ def init_engine(config: Dict[str, Any], start_planner: bool = True):
         _ENGINE = Engine(config)
         _ENGINE.release_listeners.append(_drop_released_hold)
         _ENGINE.user_attributes = user_attributes
+    # Sources marked machine_annotator: true, from the predictions an earlier
+    # run (`potato label run`, or the last server) stored. Here rather than in
+    # the server's boot wrapper so every way of starting the engine does it;
+    # the planner refreshes them after each of its passes.
+    from .raters import materialize_quietly
+    materialize_quietly(_ENGINE)
     if start_planner:
         start_background_planner(config)
     return _ENGINE

@@ -227,7 +227,61 @@ dataset carries `source_origins` on each adjudicated item. See
 
 ### From a run you already have
 
-Import the predictions and declare the seeded rater:
+When the models or tools ran somewhere else, give each declared rater a
+`predictions_file`. The server reads it at every boot and writes the answers
+as that rater's saved work, so agreement, adjudication and the export see them
+at once. Nobody signs in as the rater.
+
+```yaml
+machine_annotators:
+  enabled: true
+  annotators:
+    - {id: gpt_a, kind: llm, model: gpt-4o, version: "2024-08-06",
+       predictions_file: data/panel.jsonl}
+    - {id: sonnet_a, kind: llm, model: claude-sonnet-5-5,
+       predictions_file: data/panel.jsonl}
+    - {id: gemma_a, kind: llm, model: gemma-4-12b,
+       predictions_file: data/panel.jsonl}
+```
+
+One file can hold the whole panel. A row with an `annotator` belongs to the
+rater with that id, and a row without one belongs to every rater that reads
+the file:
+
+```
+{"id": "post_1", "annotator": "gpt_a", "schema": "stance", "label": "favor"}
+{"id": "post_1", "annotator": "sonnet_a", "schema": "stance", "label": "against"}
+{"id": "post_1", "annotator": "gemma_a", "schema": "stance", "label": "favor"}
+```
+
+The file takes the shapes the labeling engine's `static` source reads: JSON
+Lines rows of `{id, schema, label}`, a JSON object of
+`{item_id: {scheme: label}}`, or records with an `id` and
+`{scheme: label}` under `predictions`. A multiselect answer is a list, or one
+row per ticked label. Paths are relative to `task_dir`, and a missing file
+stops the server at load.
+
+On each scheme it covers, the file is the rater's whole answer. Change a
+label or delete a row, restart, and the rater's answer changes or is cleared
+to match. An answer that is not one of the scheme's labels is refused, and
+the boot log names the item and the reason.
+
+The declared `model` and `version` are what the adjudication badge shows on
+hover (`gpt_a: gpt-4o 2024-08-06 (llm)`), so fill them in. When the prompt
+matters to the result, record its version in `version` as well.
+
+Machine raters count toward the per-item cap (`num_annotators_per_item`), as
+an agent over MCP does. A file loads every item's machine answers before anyone signs in, so
+with a cap of 3 and a three-rater file every item it covers is already full
+and no person is served it. When people label the same items as well, set the
+cap to the number of raters plus the number of people you want per item, or
+leave it unset. A study where people only adjudicate needs no change, since
+adjudicators are served items from the queue
+rather than assigned them.
+
+#### With the importer
+
+The importers can also write one rater from another tool's export:
 
 ```bash
 python -m potato.importers \
@@ -238,11 +292,58 @@ python -m potato.importers \
 
 The seeded state then carries an origin. Declare the same id under
 `machine_annotators` in the project config so the server keeps the declaration
-when it reloads that state.
+when it reloads that state. Text formats take the same flags; a doccano JSONL
+file of document labels seeds each record's labels as the rater's answers.
+Each run writes one rater and rewrites the project's `config.yaml` and data
+file, so for several raters a `predictions_file` is the simpler route.
 
 Without `--as-machine-annotator`, `--seed-user` still fabricates an
 undeclared annotator and still warns that its rows must be kept out of
 agreement analysis.
+
+### From models Potato runs with a fixed prompt
+
+The [labeling engine](../labeling-engine/overview.md) calls the models
+itself, with a `prompt` you write, and records the model, the prompt and every
+call. Mark each source `machine_annotator: true` and its current predictions
+become a declared rater under the source's id. A `jury` over the sources
+makes each one label every item:
+
+```yaml
+labeling_engine:
+  enabled: true
+  sources:
+    - id: gpt_a
+      kind: llm
+      endpoint_type: openai
+      model: gpt-4o
+      machine_annotator: true
+      prompt: &stance_prompt |
+        Read the post and decide its stance toward the claim.
+        {instructions}
+        Answer with one of:
+        {labels}
+
+        Post: {text}
+    - {id: sonnet_a, kind: llm, endpoint_type: anthropic,
+       model: claude-sonnet-5-5, prompt: *stance_prompt, machine_annotator: true}
+    - {id: gemma_a, kind: llm, endpoint_type: vllm, model: gemma-4-12b,
+       base_url: "http://localhost:8001/v1", prompt: *stance_prompt,
+       machine_annotator: true}
+    - {id: panel, kind: jury, members: [gpt_a, sonnet_a, gemma_a]}
+  cascade: [panel]
+```
+
+The prompt's placeholders are `{text}`, `{labels}`, `{instructions}` (the
+scheme's description) and `{description}`; write a literal brace as `{{` or
+`}}`. The YAML anchor gives all three sources the same prompt. An `llm` source
+labels one-of-N schemes (radio, select, likert).
+
+The raters are written when the server starts and after each pass of the
+engine's planner, so the adjudication queue fills as the models answer.
+Only the current version of a source counts. A changed prompt or model is a
+new version, and the rater's answers on that scheme are cleared until the new
+version has labeled the items, so one id never holds answers from two prompts. Nobody can sign in under an engine rater's id.
 
 ### From a model running against the server
 
@@ -402,9 +503,17 @@ python examples/advanced/machine-annotators/setup_demo.py
 python potato/flask_server.py start examples/advanced/machine-annotators/config.yaml -p 8000
 ```
 
-Log in with any new username to curate (the contested loci come first), as
-`lead_curator` to open `/adjudicate`, and open `/admin/iaa?format=html` with
-the admin key `demo-admin-key` for the agreement report.
+Log in with any new username to curate (the contested loci come first). The
+adjudicator name `lead_curator` holds a role, so it signs in only with a
+password, even though the demo runs without passwords. Set one on the server:
+
+```bash
+python potato/flask_server.py reset-password examples/advanced/machine-annotators/config.yaml --username lead_curator
+```
+
+Then log in as `lead_curator` to open `/adjudicate`, and open
+`/admin/iaa?format=html` with the admin key `demo-admin-key` for the agreement
+report.
 
 ## Related
 

@@ -412,7 +412,13 @@ class EngineStore:
     # === Cache ===============================================================
 
     def cache_get(self, key: str) -> Optional[bytes]:
-        row = self.conn.execute("SELECT value FROM cache WHERE key = ?", (key,)).fetchone()
+        # Under the lock although it only reads: the runner's worker threads
+        # call it in parallel while others write the call log on the same
+        # connection, and an unlocked read then failed with
+        # "sqlite3.InterfaceError: bad parameter or other API misuse".
+        with self._lock:
+            row = self.conn.execute("SELECT value FROM cache WHERE key = ?",
+                                    (key,)).fetchone()
         return row["value"] if row else None
 
     def cache_put(self, key: str, value: bytes) -> None:

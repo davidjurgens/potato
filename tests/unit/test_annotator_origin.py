@@ -234,6 +234,26 @@ class TestDescribe:
         }))
         assert "prokka" in label and "1.14.6" in label and "2023-05" in label
 
+    def test_a_tool_named_like_its_id_is_not_repeated(self):
+        label = describe(_FakeState("p", {
+            "kind": TOOL, "id": "pipeline_a", "tool": "pipeline_a",
+            "version": "2.1.0"}))
+        assert label == "pipeline_a 2.1.0 (tool)"
+
+    def test_an_llm_rater_names_its_model(self):
+        # The id is a name the study picked; the badge's hover text is where
+        # an adjudicator learns which model gave the answer.
+        label = describe(_FakeState("gpt_a", {
+            "kind": "llm", "id": "gpt_a", "model": "gpt-4o",
+            "version": "2024-08-06"}))
+        assert label == "gpt_a: gpt-4o 2024-08-06 (llm)"
+
+    def test_a_tool_with_a_different_name_is_shown(self):
+        label = describe(_FakeState("p", {
+            "kind": TOOL, "id": "annot_1", "tool": "prokka",
+            "version": "1.14.6"}))
+        assert label == "annot_1: prokka 1.14.6 (tool)"
+
 
 class TestConfigValidation:
     """The load-time guard.

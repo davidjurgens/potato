@@ -278,7 +278,7 @@ class TestDecisionRecordsAdoptedOrigin:
     def test_a_picked_value_names_everyone_who_gave_it(self, out_dir):
         """The radio form records "adjudicator" even when the chosen label is
         exactly what two tools answered; the origins say so."""
-        pipeline_b = dict(TOOL, id="pipeline_b", version="1.8.2")
+        pipeline_b = dict(TOOL, id="pipeline_b", tool="pipeline_b", version="1.8.2")
         decision = self._submit(
             out_dir, {"function": "adjudicator"},
             {"pipeline_a": _State(TOOL), "pipeline_b": _State(pipeline_b),

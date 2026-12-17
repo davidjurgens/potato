@@ -60,6 +60,7 @@ Every source has an `id` (unique) and a `kind`. Unknown keys are an error.
 | `field` / `predictions_file` | none | `static` only: where the existing labels are. The field holds `{scheme: label}`, or a bare label when the source labels one scheme. A field of the wrong shape on every item fails the run with a message naming it. The file (relative to `task_dir`) is JSON Lines of `{id, schema, label, confidence}`, or either shape `pre_annotation.predictions_file` takes: `{item_id: {scheme: label}}`, or records with an `id` and `{scheme: label}` under `field` or `predictions`. With both set, an item the file does not cover is read from its field. |
 | `error_rate`, `seed` | | `fixture` only: a synthetic source with a known error rate, for tests. |
 | `revision` | none | A model revision to record in the version (for example a checkpoint hash). |
+| `machine_annotator` | `false` | Also show the source's current predictions as a declared [machine annotator](../advanced/machine_annotators.md#from-models-potato-runs-with-a-fixed-prompt) under the source's id, so they reach agreement and the adjudication queue. The flag is left out of the source version, so turning it on re-labels nothing. |
 
 Everything that can change an answer (model, prompt, temperature, options)
 goes into the source's version hash. A new version makes every contract that

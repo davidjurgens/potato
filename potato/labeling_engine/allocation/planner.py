@@ -276,6 +276,11 @@ class BackgroundPlanner(Planner):
                 if self.engine.store.acquire_writer(self.holder):
                     with self.engine.store.holding_writer(self.holder):
                         self.tick()
+                    # Sources shown as machine raters get this pass's
+                    # predictions. Outside the writer hold: it reads the
+                    # store and writes user states, not the engine.
+                    from ..integration.raters import materialize_quietly
+                    materialize_quietly(self.engine)
             except Exception:
                 logger.exception("labeling engine: planner tick failed")
             self._stop.wait(interval)

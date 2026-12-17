@@ -85,6 +85,11 @@ CONFIG_PATH_KEYS: tuple = (
     PathKey("surveyflow.post_annotation", kind="list"),
     PathKey("surveyflow.prestudy", kind="list"),
     PathKey("surveyflow.testing", kind="list"),
+    # Files of labels produced elsewhere. Without them a deployed study boots
+    # with machine raters that have no answers and no pre-annotations.
+    PathKey("pre_annotation.predictions_file", kind="file"),
+    PathKey("machine_annotators.annotators[].predictions_file", kind="file"),
+    PathKey("labeling_engine.sources[].predictions_file", kind="file"),
 )
 
 # Values that mean "unset" rather than a real path.

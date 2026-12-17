@@ -169,6 +169,11 @@ When an adjudicator logs in and navigates to `/adjudicate`, the system builds th
 2. It has at least `min_human_annotations` annotations from humans (default 0).
 3. Its overall agreement score falls below `agreement_threshold` (unless `show_all_items` is true), or it has no score at all.
 
+The queue is rebuilt from the current answers on each scan. An item that
+stops meeting these conditions leaves the queue, for example when an annotator
+changes an answer or a machine rater's answers are replaced, unless it has
+been decided or an adjudicator has it open.
+
 An item has no score when none of its schemas can be compared: a span-only item,
 or one where every schema was answered by a single annotator. Such items are
 queued with a **no score** badge, ahead of the scored ones: without a score,

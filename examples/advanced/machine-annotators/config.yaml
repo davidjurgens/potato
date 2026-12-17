@@ -15,7 +15,9 @@
 #
 # Then:
 #   - log in as any new username to curate; contested loci are served first
-#   - log in as "lead_curator" and open /adjudicate to resolve conflicts
+#   - give "lead_curator" a password (the name holds a role, so it never signs
+#     in without one), then log in as lead_curator and open /adjudicate:
+#       python potato/flask_server.py reset-password examples/advanced/machine-annotators/config.yaml --username lead_curator
 #   - open /admin/iaa?format=html with the admin key below for agreement by partition
 #
 # See docs/advanced/machine_annotators.md.

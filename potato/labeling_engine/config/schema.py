@@ -65,7 +65,7 @@ SOURCE_FIELDS = ("id", "kind", "endpoint_type", "model", "base_url", "api_key",
                  "temperature", "max_tokens", "timeout", "prompt", "confidence",
                  "concurrency", "members", "aggregation", "options", "field",
                  "predictions_file", "schemas", "error_rate", "seed", "revision",
-                 "judge")
+                 "judge", "machine_annotator")
 
 
 class EngineConfigError(ValueError):
@@ -105,8 +105,12 @@ class SourceConfig:
         one. The API key never changes an answer and must never be hashed into
         something that is exported.
         """
+        # machine_annotator says where the answers are shown, not how they
+        # are made: switching it on must not make a new version, re-label
+        # every item and turn the certificates stale.
         return {k: v for k, v in sorted(self.raw.items())
-                if k not in ("api_key", "id", "concurrency", "timeout")}
+                if k not in ("api_key", "id", "concurrency", "timeout",
+                             "machine_annotator")}
 
 
 @dataclass
@@ -278,6 +282,9 @@ def _parse_source(errors, i, raw) -> Optional[SourceConfig]:
         errors.append(f"{path}.members must list at least two source ids")
     if kind == "static" and not (raw.get("field") or raw.get("predictions_file")):
         errors.append(f"{path} needs field or predictions_file")
+    if "machine_annotator" in raw and not isinstance(raw["machine_annotator"], bool):
+        errors.append(f"{path}.machine_annotator must be true or false, got "
+                      f"{raw['machine_annotator']!r}")
     if raw.get("temperature") is not None:
         _num(errors, f"{path}.temperature", raw["temperature"], 0, 2)
     if raw.get("max_tokens") is not None:

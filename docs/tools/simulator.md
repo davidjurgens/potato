@@ -110,6 +110,29 @@ llm_config:
   noise_rate: 0.05     # 5% of responses will be random
 ```
 
+To send every item the same prompt instead of one built from the scheme,
+set `prompt_template`, or `prompt_file` for a file beside the simulator
+config. The placeholders are the labeling engine's: `{text}` (the whole text,
+not cut at 500 characters), `{labels}`, `{instructions}` and `{description}`,
+plus `{schema}`, `{annotation_type}` and any top-level item field by name. A
+placeholder the item cannot fill stops the run instead of producing a random
+answer.
+
+```yaml
+strategy: llm
+llm_config:
+  endpoint_type: openai
+  model: gpt-4o
+  prompt_file: prompts/stance.txt
+  add_noise: false     # the default replaces 5% of answers with random ones
+```
+
+When the answers will be measured rather than used to test the server, run
+the models through the [labeling engine](../labeling-engine/overview.md) or
+load their output with a machine annotator's
+[`predictions_file`](../advanced/machine_annotators.md#from-a-run-you-already-have)
+instead. The simulator falls back to a random answer whenever a call fails.
+
 For local LLMs with Ollama:
 ```yaml
 strategy: llm

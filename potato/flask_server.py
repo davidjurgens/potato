@@ -2032,6 +2032,11 @@ def load_all_data(config: dict):
             reached = manager.restore(item.get_data() for item in get_item_state_manager().items())
             logger.info("active_pairs: restored to round %d", reached)
     load_phase_data(config)
+    # Declared machine raters whose answers come from a file. After the phase
+    # pages load, so each rater's state is put on the annotation page; the
+    # loader writes the item side itself, so the rebuild above is not needed.
+    from potato.machine_raters import load_declared_predictions
+    load_declared_predictions(config)
     load_highlights_data(config)
     load_training_data(config)
     init_prolific_study(config)

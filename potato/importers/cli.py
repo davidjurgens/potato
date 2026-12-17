@@ -822,7 +822,9 @@ def _run_text_import(parsed, fmt: str, options: dict) -> int:
 
     if parsed.seed_user:
         _write_text_seed_user(parsed.output_dir, parsed.seed_user,
-                              schema_name, result)
+                              schema_name, result,
+                              machine_kind=getattr(parsed, "as_machine_annotator", None),
+                              source_format=getattr(parsed, "input_format", None))
 
     stats = result.stats
     print(f"Imported {stats.get('num_documents', 0)} document(s), "
@@ -843,13 +845,16 @@ def _run_text_import(parsed, fmt: str, options: dict) -> int:
 
 
 def _write_text_seed_user(output_dir: str, username: str, schema_name: str,
-                          result) -> None:
+                          result, machine_kind: str = None,
+                          source_format: str = None) -> None:
     """
-    Write the imported spans as a user's saved work.
+    Write the imported spans and document-level labels as a user's saved work.
 
     Fabricates an annotator, exactly as the CV path's ``--seed-user`` does, and
     exists for the same reason: it is the only way to verify import -> export
-    end to end without a human opening every item.
+    end to end without a human opening every item. With ``machine_kind`` the
+    state carries an origin and the rater is a declared machine, as on the CV
+    path.
     """
     user_dir = os.path.join(output_dir, "annotation_output", username)
     os.makedirs(user_dir, exist_ok=True)
@@ -864,29 +869,71 @@ def _write_text_seed_user(output_dir: str, username: str, schema_name: str,
     # every sentence, including "this one has no entities", which is what an
     # O-only sentence means. Recording it preserves a claim the source made.
     span_to_value = {}
+    label_to_value = {}
     for document in result.documents:
         span_to_value[document.instance_id] = [
             [span.as_client_span(schema_name), "1"] for span in document.spans
         ]
+        # Document-level labels (doccano categories, prodigy textcat, QDA
+        # whole-document codes). These were dropped, so a classification
+        # import seeded a rater who had "reviewed" every item and chosen
+        # nothing. Same [{schema, name}, value] shape a browser save writes
+        # for radio and multiselect: name and value are both the option.
+        entries = []
+        for scheme, value in (getattr(document, "labels", None) or {}).items():
+            values = value if isinstance(value, (list, tuple)) else [value]
+            entries.extend([{"schema": scheme, "name": str(v)}, str(v)]
+                           for v in values if v is not None)
+        if entries:
+            label_to_value[document.instance_id] = entries
 
     state = {
         "user_id": username,
         "instance_id_ordering": [d.instance_id for d in result.documents],
         "current_instance_index": 0,
         "max_assignments": len(result.documents),
-        "instance_id_to_label_to_value": {},
+        "instance_id_to_label_to_value": label_to_value,
         "instance_id_to_span_to_value": span_to_value,
     }
+    if machine_kind:
+        from datetime import datetime, timezone
+
+        state["origin"] = {
+            "kind": machine_kind,
+            "id": username,
+            "declared_in": "import",
+            "recorded_at": datetime.now(timezone.utc)
+                           .replace(microsecond=0).isoformat(),
+        }
+        if source_format:
+            # The file's format, not the program that produced the labels:
+            # a COCO file is not a detector. `tool` is left for the
+            # declaration in the config to fill in.
+            state["origin"]["import_format"] = source_format
     with open(os.path.join(user_dir, "user_state.json"), "w") as f:
         json.dump(state, f, indent=2)
 
     with_spans = sum(1 for spans in span_to_value.values() if spans)
-    logger.warning(
-        "--seed-user wrote %d item(s) as '%s', %d of them carrying spans and "
-        "%d recorded as reviewed with none. This is fabricated annotator "
-        "work; do not include it in agreement or adjudication analysis.",
-        len(span_to_value), username, with_spans,
-        len(span_to_value) - with_spans)
+    with_labels = len(label_to_value)
+    with_none = sum(1 for iid, spans in span_to_value.items()
+                    if not spans and iid not in label_to_value)
+    counts = (len(span_to_value), username, with_spans, with_labels, with_none)
+    if machine_kind:
+        logger.info(
+            "--seed-user wrote %d item(s) as '%s', %d of them carrying spans, "
+            "%d carrying document labels, and %d recorded as reviewed with "
+            "none. Recorded as a declared machine rater (%s), so it is "
+            "excluded from human-human agreement rather than counted as a "
+            "person. Declare '%s' under machine_annotators in the project "
+            "config so the server keeps the declaration when it reloads this "
+            "state.", *counts, machine_kind, username)
+    else:
+        logger.warning(
+            "--seed-user wrote %d item(s) as '%s', %d of them carrying spans, "
+            "%d carrying document labels, and %d recorded as reviewed with "
+            "none. This is fabricated annotator work; do not include it in "
+            "agreement or adjudication analysis. Pass --as-machine-annotator "
+            "to record it as a declared machine rater instead.", *counts)
 
 
 def _run_hub_import(parsed, options) -> int:
@@ -1222,7 +1269,10 @@ def _write_seed_user(output_dir: str, username: str, schema_name: str,
                            .replace(microsecond=0).isoformat(),
         }
         if source_format:
-            state["origin"]["tool"] = source_format
+            # The file's format, not the program that produced the labels:
+            # a COCO file is not a detector. `tool` is left for the
+            # declaration in the config to fill in.
+            state["origin"]["import_format"] = source_format
 
     with open(os.path.join(user_dir, "user_state.json"), "w") as f:
         json.dump(state, f, indent=2)

@@ -406,6 +406,13 @@ class AdjudicationManager:
             annotation_schemes = self.config.get("annotation_schemes", [])
             scheme_names = [s.get("name", "") for s in annotation_schemes]
 
+            # Items that qualify on this scan. One queued earlier that no
+            # longer does (its annotators now agree, or a machine rater's
+            # answers were replaced) leaves the queue below, or the
+            # adjudicator is shown a dispute that is over, with the old
+            # answers.
+            qualified = set()
+
             # Iterate over all items
             for instance_id, item in ism.iter_items():
                 instance_id_str = str(instance_id)
@@ -456,11 +463,13 @@ class AdjudicationManager:
                 if len(humans) < self.adj_config.min_human_annotations:
                     continue
 
-                # Check if we require fully annotated items
-                if self.adj_config.require_fully_annotated:
-                    max_per_item = ism.max_annotations_per_item
-                    if max_per_item > 0 and len(annotators) < max_per_item:
-                        continue
+                # Check if we require fully annotated items. "Fully" is the
+                # item's own cap, which overlap sampling and adaptive boost
+                # can set below or above the study-wide one; try_enqueue_item
+                # applies the same test, so the two never disagree about an
+                # item and a rebuild does not drop one it auto-routed.
+                if not self._fully_annotated(ism, instance_id, annotators):
+                    continue
 
                 # Collect annotations from all annotators
                 item_annotations = {}
@@ -551,9 +560,28 @@ class AdjudicationManager:
                     annotator_origins=item_origins,
                     nothing_here=item_nothing,
                 )
+                qualified.add(instance_id_str)
+
+            # Not a decided item, and not one an adjudicator has open: those
+            # stay whatever the answers say now.
+            for queued_id in list(self.queue):
+                entry = self.queue[queued_id]
+                if (queued_id not in qualified
+                        and queued_id not in self.decisions
+                        and entry.status in ("pending", "skipped")
+                        and not entry.assigned_adjudicator):
+                    del self.queue[queued_id]
 
             self._queue_built = True
             return list(self.queue.values())
+
+    def _fully_annotated(self, ism, instance_id, annotators) -> bool:
+        """``require_fully_annotated``: the item has reached its own cap."""
+        if not self.adj_config.require_fully_annotated:
+            return True
+        cap_for = getattr(ism, "_get_annotator_cap_for_item", None)
+        cap = cap_for(instance_id) if cap_for else ism.max_annotations_per_item
+        return not (cap > 0 and len(annotators) < cap)
 
     def try_enqueue_item(self, instance_id: str) -> bool:
         """
@@ -606,6 +634,8 @@ class AdjudicationManager:
             if len(annotators) < self.adj_config.min_annotations:
                 return False
             if len(humans) < self.adj_config.min_human_annotations:
+                return False
+            if not self._fully_annotated(ism, instance_id, annotators):
                 return False
 
             scheme_names = [s.get("name", "") for s in self.config.get("annotation_schemes", [])]

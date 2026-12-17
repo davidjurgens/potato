@@ -447,6 +447,10 @@ class BiasedStrategy(AnnotationStrategy):
         )
 
 
+class PromptTemplateError(ValueError):
+    """A fixed prompt that cannot be filled for an item."""
+
+
 class LLMStrategy(AnnotationStrategy):
     """LLM-powered annotation strategy.
 
@@ -461,8 +465,27 @@ class LLMStrategy(AnnotationStrategy):
             config: LLM configuration
         """
         self.config = config
+        self.prompt_template = self._load_prompt_template(config)
         self.endpoint = self._create_endpoint()
         self.random_strategy = RandomStrategy()
+
+    @staticmethod
+    def _load_prompt_template(config: LLMStrategyConfig) -> Optional[str]:
+        """The fixed prompt, if the config gives one.
+
+        Read once, here, and a missing file is an error: with a fixed prompt
+        the prompt is part of the method, and falling back to the built-in
+        one would label every item under a prompt nobody chose.
+        """
+        template = getattr(config, "prompt_template", None)
+        path = getattr(config, "prompt_file", None)
+        if template and path:
+            raise ValueError("llm_config sets both prompt_template and "
+                             "prompt_file; set one")
+        if path:
+            with open(path, encoding="utf-8") as f:
+                template = f.read()
+        return template or None
 
     def _create_endpoint(self):
         """Create LLM endpoint using existing infrastructure.
@@ -527,7 +550,10 @@ class LLMStrategy(AnnotationStrategy):
             text = instance.get("text", "")
 
             # Build prompt for LLM
-            prompt = self._build_prompt(text, labels, description, annotation_type)
+            if self.prompt_template:
+                prompt = self._fill_template(instance, labels, schema)
+            else:
+                prompt = self._build_prompt(text, labels, description, annotation_type)
 
             # Query LLM. Most endpoints (Ollama, OllamaVision, OpenAI) require
             # a Pydantic schema as the second argument; AnthropicEndpoint's
@@ -555,11 +581,47 @@ class LLMStrategy(AnnotationStrategy):
                 instance, schema, competence, gold_answer
             )
 
+        except PromptTemplateError:
+            # The fixed prompt is the method; a random answer in its place
+            # would be recorded as the model's.
+            raise
         except Exception as e:
             logger.warning(f"LLM annotation failed: {e}")
             return self.random_strategy.generate_annotation(
                 instance, schema, competence, gold_answer
             )
+
+    def _fill_template(self, instance: Dict[str, Any], labels: List[str],
+                       schema: Dict[str, Any]) -> str:
+        """The fixed prompt with this item and scheme filled in.
+
+        The placeholders are the labeling engine's (``{text}``, ``{labels}``,
+        ``{instructions}``, ``{description}``), so one prompt works in both,
+        plus ``{schema}``, ``{annotation_type}`` and any top-level item field
+        by name. ``{text}`` is the item's whole text, untruncated. An unknown
+        placeholder raises ``PromptTemplateError`` rather than sending a
+        prompt with a hole in it.
+        """
+        values: Dict[str, Any] = {
+            k: v for k, v in (instance or {}).items()
+            if isinstance(k, str) and isinstance(v, (str, int, float))}
+        description = schema.get("description", "") or ""
+        values.update({
+            "text": instance.get("text", ""),
+            "labels": "\n".join(f"- {label}" for label in labels),
+            "description": description,
+            "instructions": description or f"Choose the {schema.get('name')} label for the item.",
+            "schema": schema.get("name", "") or "",
+            "annotation_type": schema.get("annotation_type") or schema.get("type") or "",
+        })
+        try:
+            return self.prompt_template.format(**values)
+        except (KeyError, IndexError, ValueError) as e:
+            raise PromptTemplateError(
+                f"llm_config prompt template is not valid for item "
+                f"{instance.get('id')!r}: {e}. Use {{text}}, {{labels}}, "
+                f"{{instructions}}, {{description}} or an item field; write "
+                f"literal braces as {{{{ and }}}}") from e
 
     def _build_prompt(
         self,

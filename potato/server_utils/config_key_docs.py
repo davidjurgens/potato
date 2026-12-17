@@ -6896,7 +6896,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "reference database that changed underneath it. With mcp.enabled a "
         "declared id is reserved: no web sign-in may use it unless the entry "
         "sets `web_login: true`, which the simulator's llm and agent "
-        "strategies need. `web_login: false` reserves it in any study",
+        "strategies need. `web_login: false` reserves it in any study. "
+        "`predictions_file` (a JSON or JSON Lines file under task_dir) loads "
+        "the rater's answers at every boot; rows may name an `annotator`, so "
+        "one file can hold a whole panel",
         type="array", category=QC,
         example=[{"id": "prokka", "kind": "tool", "version": "1.14.6",
                   "database_version": "2023-05", "run_date": "2024-11-03"}],
@@ -7240,7 +7243,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "detector, asr, trained, lf, jury, judge, static, fixture, simulator), "
         "plus endpoint_type, model, base_url, api_key, temperature, max_tokens, "
         "prompt and `confidence` (method auto, verbalized, k_sample, logprob or "
-        "native) as the kind needs",
+        "native) as the kind needs. `machine_annotator: true` also shows the "
+        "source's current predictions as a declared machine rater under its id, "
+        "for agreement and adjudication",
         type="array", category=AI,
     ),
     "labeling_engine.cascade": _D(

@@ -4,6 +4,46 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Added
+
+- **Machine raters from a file.** A declared machine annotator's
+  `predictions_file` is read at every boot and written as that rater's
+  answers, so a panel of models run elsewhere reaches agreement and the
+  adjudication queue without anyone signing in as it. Rows may name an
+  `annotator`, so one file can hold the whole panel.
+- **Labeling-engine sources as machine raters.** `machine_annotator: true` on
+  a source shows its current predictions as a declared rater under the
+  source's id. Three `llm` sources with one `prompt`, behind a `jury`, give a
+  fixed-prompt panel whose disagreements go to adjudication.
+- **Fixed prompt for the simulator.** The `llm` strategy takes
+  `prompt_template` or `prompt_file`, with the labeling engine's placeholders.
+
+### Changed
+
+- The adjudication badge and the recorded `source_origins` name a machine
+  rater's model or tool when it differs from the rater's id
+  (`gpt_a: gpt-4o 2024-08-06 (llm)`).
+- Importers record the input file's format as `import_format` on a seeded
+  rater's origin, not as its `tool`.
+
+### Fixed
+
+- Importing a text format with `--seed-user` kept only spans: document labels
+  (doccano categories, for one) were dropped, and `--as-machine-annotator`
+  was ignored, so the rater was an undeclared person with no answers.
+- An item that stopped qualifying for adjudication stayed in the queue with
+  its old answers.
+- `adjudication.require_fully_annotated` measured an item against the
+  study-wide cap, not the item's own (overlap sampling, adaptive boost), and
+  items routed to the queue when they reached their cap skipped the check.
+- The labeling engine's parallel model calls could fail with
+  `sqlite3.InterfaceError` reading the response cache.
+- The machine-annotators example said to log in as `lead_curator`, which a
+  role-holding name cannot do without a password.
+- `potato deploy` left out `pre_annotation.predictions_file` and a static
+  labeling-engine source's `predictions_file`, so a deployed study booted
+  without those labels.
+
 ## [2.16.2] - QDA Coding Tools, Required Questions, API Tokens
 
 ### Added

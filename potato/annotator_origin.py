@@ -43,7 +43,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Dict, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +110,13 @@ class MachineAnnotator:
     # /auth, SSO, crowd links). None means the study's default; see
     # web_login_refused.
     web_login: Optional[bool] = None
+    # A file of this rater's answers, loaded at boot
+    # (potato/machine_raters.py). Not part of the origin: where the answers
+    # were read from on this machine is not who produced them.
+    predictions_file: Optional[str] = None
+    # Where the declaration came from: "config" for machine_annotators,
+    # "labeling_engine" for a source with machine_annotator: true.
+    declared_in: str = "config"
 
     @classmethod
     def from_dict(cls, raw: Mapping[str, Any]) -> Optional["MachineAnnotator"]:
@@ -149,6 +156,9 @@ class MachineAnnotator:
             kind=kind,
             web_login=(raw["web_login"] if isinstance(raw.get("web_login"), bool)
                        else None),
+            predictions_file=(raw["predictions_file"].strip()
+                              if isinstance(raw.get("predictions_file"), str)
+                              and raw["predictions_file"].strip() else None),
             **{name: _opt(name) for name in _OPTIONAL_ORIGIN_FIELDS},
         )
 
@@ -157,7 +167,7 @@ class MachineAnnotator:
         origin: Dict[str, Any] = {
             "kind": self.kind,
             "id": self.id,
-            "declared_in": "config",
+            "declared_in": self.declared_in,
         }
         for name in _OPTIONAL_ORIGIN_FIELDS:
             value = getattr(self, name)
@@ -173,7 +183,10 @@ def parse_machine_annotators(
     """Read the ``machine_annotators`` block into ``{user_id: declaration}``.
 
     Returns an empty roster when the block is absent or disabled, which is the
-    same thing as "every participant is a person".
+    same thing as "every participant is a person". Labeling-engine sources set
+    ``machine_annotator: true`` are declared too (see
+    ``engine_source_annotators``); an id the block declares as well keeps the
+    block's declaration.
 
     Disabling the block stops new stamping; it does not unmake origins already
     written to disk. A rater that was a machine last week was still a machine,
@@ -182,10 +195,16 @@ def parse_machine_annotators(
     if not isinstance(config, Mapping):
         return {}
 
+    roster: Dict[str, MachineAnnotator] = {}
     block = config.get("machine_annotators")
-    if not isinstance(block, Mapping) or not block.get("enabled"):
-        return {}
+    if isinstance(block, Mapping) and block.get("enabled"):
+        roster = _parse_block(block)
+    for annotator in engine_source_annotators(config):
+        roster.setdefault(annotator.id, annotator)
+    return roster
 
+
+def _parse_block(block: Mapping[str, Any]) -> Dict[str, MachineAnnotator]:
     declared = block.get("annotators")
     if declared is None:
         logger.warning(
@@ -217,6 +236,54 @@ def parse_machine_annotators(
         roster[annotator.id] = annotator
 
     return roster
+
+
+#: Engine source kinds whose answers come from a language model.
+_ENGINE_LLM_KINDS = ("llm", "vlm", "judge")
+
+
+def engine_source_annotators(
+    config: Optional[Mapping[str, Any]],
+) -> List[MachineAnnotator]:
+    """Labeling-engine sources that annotate as machine raters.
+
+    A source with ``machine_annotator: true`` gets a rater whose user id is
+    the source id and whose answers are the source's current predictions
+    (``potato.labeling_engine.integration.raters``). Read from the raw config
+    rather than the parsed engine config so the roster, which every sign-in
+    page consults, never builds the engine.
+    """
+    if not isinstance(config, Mapping):
+        return []
+    engine = config.get("labeling_engine")
+    if not isinstance(engine, Mapping) or not engine.get("enabled"):
+        return []
+    out: List[MachineAnnotator] = []
+    for raw in engine.get("sources") or []:
+        if not isinstance(raw, Mapping) or raw.get("machine_annotator") is not True:
+            continue
+        source_id = str(raw.get("id") or "").strip()
+        if not source_id:
+            continue
+        source_kind = str(raw.get("kind") or "").strip().lower()
+        is_llm = source_kind in _ENGINE_LLM_KINDS
+        model = raw.get("model")
+        endpoint = raw.get("endpoint_type")
+        revision = raw.get("revision")
+        out.append(MachineAnnotator(
+            id=source_id,
+            kind=LLM if is_llm else TOOL,
+            model=None if model is None else str(model),
+            endpoint_type=None if endpoint is None else str(endpoint),
+            tool=None if is_llm else (str(endpoint) if endpoint else source_kind or None),
+            version=None if revision is None else str(revision),
+            # Nothing signs in as an engine source: its answers are written
+            # from the engine's predictions, and a person signed in under the
+            # id would share the state and have the next pass overwrite them.
+            web_login=False,
+            declared_in="labeling_engine",
+        ))
+    return out
 
 
 def web_login_refused(config: Optional[Mapping[str, Any]], username: Any) -> bool:
@@ -302,7 +369,15 @@ def describe(subject: Any) -> str:
     kind = origin.get("kind", HUMAN)
     if kind == HUMAN:
         return "human"
-    parts = [str(origin.get("id") or kind)]
+    ident = str(origin.get("id") or kind)
+    parts = [ident]
+    # The id is a user name the study chose (gpt_a, panel_2); what produced
+    # the answers is the model or tool. Named when it says something the id
+    # does not, so "pipeline_a 2.1.0 (tool)" with tool pipeline_a is unchanged
+    # and an LLM rater reads "gpt_a: gpt-4o 2024-08-06 (llm)".
+    producer = origin.get("model") or origin.get("tool")
+    if producer and str(producer) != ident:
+        parts = [f"{ident}: {producer}"]
     version = origin.get("version")
     if version:
         parts.append(str(version))
