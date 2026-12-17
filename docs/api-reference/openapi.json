@@ -4464,6 +4464,29 @@
         ]
       }
     },
+    "/admin/rater-accuracy": {
+      "get": {
+        "operationId": "get_admin_rater_accuracy",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Each annotator and machine rater scored against the adjudicated labels.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_api_key"
+        ]
+      }
+    },
     "/admin/reset_password": {
       "post": {
         "operationId": "post_admin_reset_password",
