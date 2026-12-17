@@ -56361,7 +56361,9 @@ version has labeled the items, so one id never holds answers from two prompts. N
 ### From a script that posts answers
 
 A script can also sign in as each declared id and post its answers to
-`/updateinstance`, the route the annotation page saves through. The server
+`/updateinstance`, the route the annotation page saves through. In a study
+with `mcp.enabled`, each id's entry needs `web_login: true` for that, as
+[Configuration](#configuration) describes. The server
 accepts an answer only on an item assigned to that id, so the script takes
 items in the order Potato hands them out, as the simulator does, and cannot
 post a whole file at once. Each answer is keyed `scheme:::label`:
@@ -56370,7 +56372,8 @@ post a whole file at once. Each answer is keyed `scheme:::label`:
 {"instance_id": "post_1", "annotations": {"stance:::favor": "favor"}}
 ```
 
-A nested `{"stance": {"favor": ...}}` body stores nothing. A declared id also
+A body whose keys are all nested, like `{"stance": {"favor": ...}}`, is
+refused with a 400, and a nested key sent beside valid ones is dropped. A declared id also
 goes through the consent and instruction pages unless
 [`machine_annotators.phases`](#which-pages-a-machine-sees) switches them off.
 For output that already exists, a `predictions_file` loads the same answers
