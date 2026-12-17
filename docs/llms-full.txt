@@ -56179,6 +56179,12 @@ adjudication:
   min_human_annotations: 0
 ```
 
+The names under `adjudicator_users` cannot register themselves, and they sign
+in with a password even when `require_password` is false. Create each account
+on the server with `potato reset-password config.yaml --username curator`, or
+issue a link; see
+[Create Adjudicator Accounts](../administration/adjudication.md#step-3-create-adjudicator-accounts).
+
 Machines stay out of the queue unless `include_machine_annotators` is set,
 which extends the exclusion the queue already applies to adjudicators. When
 they are in, each of their answers carries a badge (`TOOL` or `LLM`) on its
@@ -56278,13 +56284,13 @@ hover (`gpt_a: gpt-4o 2024-08-06 (llm)`), so fill them in. When the prompt
 matters to the result, record its version in `version` as well.
 
 Machine raters count toward the per-item cap (`num_annotators_per_item`), as
-an agent over MCP does. A file loads every item's machine answers before anyone signs in, so
-with a cap of 3 and a three-rater file every item it covers is already full
-and no person is served it. When people label the same items as well, set the
-cap to the number of raters plus the number of people you want per item, or
-leave it unset. A study where people only adjudicate needs no change, since
-adjudicators are served items from the queue
-rather than assigned them.
+an agent over MCP does. A file loads every item's machine answers before
+anyone signs in, so with a cap of 3 and a three-rater file every item it
+covers is already full and no person is served it. When people label the same
+items as well, set the cap to the number of raters plus the number of people
+you want per item, or leave it unset. A study where people only adjudicate
+needs no change, since adjudicators are served items from the queue rather
+than assigned them.
 
 #### With the importer
 
@@ -56351,6 +56357,24 @@ engine's planner, so the adjudication queue fills as the models answer.
 Only the current version of a source counts. A changed prompt or model is a
 new version, and the rater's answers on that scheme are cleared until the new
 version has labeled the items, so one id never holds answers from two prompts. Nobody can sign in under an engine rater's id.
+
+### From a script that posts answers
+
+A script can also sign in as each declared id and post its answers to
+`/updateinstance`, the route the annotation page saves through. The server
+accepts an answer only on an item assigned to that id, so the script takes
+items in the order Potato hands them out, as the simulator does, and cannot
+post a whole file at once. Each answer is keyed `scheme:::label`:
+
+```json
+{"instance_id": "post_1", "annotations": {"stance:::favor": "favor"}}
+```
+
+A nested `{"stance": {"favor": ...}}` body stores nothing. A declared id also
+goes through the consent and instruction pages unless
+[`machine_annotators.phases`](#which-pages-a-machine-sees) switches them off.
+For output that already exists, a `predictions_file` loads the same answers
+with none of these steps.
 
 ### From a model running against the server
 
