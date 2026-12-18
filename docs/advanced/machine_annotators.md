@@ -329,6 +329,21 @@ file never clears an answer. Loading a file does not move a person through
 the study either: a coder who later signs in still sees consent, instructions
 and training.
 
+A coder from the file has saved work but no account. On a study with
+`require_password: false` they sign in by name. With passwords required,
+`/register` refuses the name, so that nobody else can take over that work, and
+the administrator issues the account: `potato reset-password config.yaml
+--username coder_1` on the server once it has started at least once (the boot
+writes the coder's saved state), or a link from
+[`POST /admin/create_reset_token`](../administration/adjudication.md#step-3-create-adjudicator-accounts).
+
+A coder whose file covers every item assigned to them has nothing left to
+annotate, so signing in takes them to the end of the study, where answers
+cannot be changed. To have them revise particular items, send each one back
+with [Send back for rework](../agent-evaluation/review_workflow.md#send-back-for-rework)
+on the review board. Disagreements among them reach the adjudication queue
+without that.
+
 #### With the importer
 
 The importers can also write one rater from another tool's export:

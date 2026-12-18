@@ -16,6 +16,10 @@
     var queue = [];
     var currentItemId = null;
     var currentQueueIndex = -1;
+    // The item whose page is showing or loading. A queue reload that finds
+    // it again leaves it alone: reloading it would redraw the decision form
+    // and drop the adjudicator's unsaved choices.
+    var shownItemId = null;
     var loadSeq = 0;              // the newest loadItem; an older response is dropped
     var itemStartTime = null;
     var currentFilter = 'pending';
@@ -90,13 +94,16 @@
     /**
      * Load the adjudication queue from API
      */
-    function loadQueue(statusFilter) {
-        var url = '/adjudicate/api/queue';
+    function loadQueue(statusFilter, refresh) {
+        var params = [];
         if (statusFilter && statusFilter !== 'all') {
-            url += '?status=' + statusFilter;
+            params.push('status=' + encodeURIComponent(statusFilter));
         }
+        // Rescan every item now rather than when the queue next goes stale.
+        if (refresh) params.push('refresh=1');
+        var url = '/adjudicate/api/queue' + (params.length ? '?' + params.join('&') : '');
 
-        fetch(url)
+        return fetch(url)
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 queue = data.items || [];
@@ -106,7 +113,10 @@
                 // If we had a current item, re-select it (skip history since it's a refresh)
                 if (currentItemId) {
                     var found = queue.findIndex(function (i) { return i.instance_id === currentItemId; });
-                    if (found >= 0) {
+                    if (found >= 0 && currentItemId === shownItemId) {
+                        currentQueueIndex = found;
+                        markActive(found);
+                    } else if (found >= 0) {
                         selectQueueItem(found, true);
                     }
                 } else if (queue.length > 0 && !isNarrow()) {
@@ -344,6 +354,7 @@
         markActive(index);
         // On a phone, opening an item is the end of using the queue.
         if (isNarrow()) setDrawerOpen(false);
+        shownItemId = item.instance_id;
         loadItem(item.instance_id);
     }
 
@@ -361,6 +372,7 @@
                 if (data.error) {
                     console.error('Error loading item:', data.error);
                     currentItemId = null;     // so clicking it again retries
+                    shownItemId = null;
                     return;
                 }
                 renderItem(data);
@@ -382,7 +394,7 @@
             })
             .catch(function (err) {
                 console.error('Failed to load item:', err);
-                if (seq === loadSeq) currentItemId = null;   // so clicking it again retries
+                if (seq === loadSeq) { currentItemId = null; shownItemId = null; }   // so clicking it again retries
             });
     }
 
@@ -1137,6 +1149,7 @@
             currentQueueIndex = found;
             markActive(found);
 
+            shownItemId = prevId;
             loadItem(prevId);
         }
     }
@@ -1459,6 +1472,16 @@
                 loadQueue(currentFilter === 'all' ? null : currentFilter);
             });
         });
+        var refreshBtn = document.getElementById('adj-refresh-btn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function () {
+                if (refreshBtn.getAttribute('aria-busy') === 'true') return;
+                refreshBtn.setAttribute('aria-busy', 'true');
+                var done = function () { refreshBtn.removeAttribute('aria-busy'); };
+                loadQueue(currentFilter === 'all' ? null : currentFilter, true)
+                    .then(done, done);
+            });
+        }
     }
 
     // Initialize on DOM ready

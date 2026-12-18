@@ -189,10 +189,20 @@ When an adjudicator logs in and navigates to `/adjudicate`, the system builds th
 2. It has at least `min_human_annotations` annotations from humans (default 0).
 3. Its overall agreement score falls below `agreement_threshold` (unless `show_all_items` is true), or it has no score at all.
 
-The queue is rebuilt from the current answers on each scan. An item that
-stops meeting these conditions leaves the queue, for example when an annotator
-changes an answer or a machine rater's answers are replaced, unless it has
-been decided or an adjudicator has it open.
+The queue is rescanned from the current answers when it is read and the
+last scan is more than 15 seconds old: loading the page, changing the filter,
+and submitting or skipping a decision all read it. The **Refresh** button at
+the end of the filter row rescans at once. No restart is needed when
+annotators go on working, or go back and change their answers, while
+adjudication is under way.
+
+On a rescan an item that now meets these conditions joins the queue, and one
+that stopped meeting them leaves it, for example when an annotator changes an
+answer or a machine rater's answers are replaced. A decided item stays, and so
+does the one an adjudicator has open, until they decide it, skip it or open
+another item. If its annotators come to agree in the meantime, it keeps the
+answers from the last scan on which it still qualified. The Refresh button reloads the queue and
+leaves the open item's decision form, and any choices made in it, as they are.
 
 An item has no score when none of its schemas can be compared: a span-only item,
 or one where every schema was answered by a single annotator. Such items are
@@ -351,6 +361,9 @@ Items are sorted by status (pending first) and then by agreement score (lowest f
 - **Pending** -- Items that have not yet been adjudicated (default view).
 - **All** -- All items in the queue regardless of status.
 - **Done** -- Only items that have been adjudicated.
+
+The **Refresh** button beside them rescans every item for new disagreements
+(see [Stage 2](#stage-2-queue-building-and-adjudication)).
 
 A progress bar at the top of the sidebar shows overall completion percentage.
 
@@ -639,6 +652,13 @@ If the queue shows no items, check:
 1. That annotators have completed annotations on items. Each item needs at least `min_annotations` completed annotations.
 2. That `agreement_threshold` is not set too low. A threshold of 0.0 would exclude all items unless `show_all_items` is true.
 3. That annotator usernames are not listed in `adjudicator_users`. Annotations from adjudicator users are excluded from agreement calculations.
+
+### New disagreements do not appear
+
+The queue rescans when it is read and more than 15 seconds old, so a
+disagreement from an answer changed a moment ago shows up on the next load.
+Click **Refresh** to rescan at once. In 2.16.2 and earlier the queue was
+built once per server process, and a restart was the only way to rescan it.
 
 ### Adjudication is not enabled error (export CLI)
 

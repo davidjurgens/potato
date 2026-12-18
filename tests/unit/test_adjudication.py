@@ -12,6 +12,8 @@ Tests cover:
 
 import json
 import os
+import time
+
 import pytest
 import tempfile
 import shutil
@@ -343,6 +345,7 @@ class TestStatistics:
     def test_stats_empty(self, base_config):
         mgr = AdjudicationManager(base_config)
         mgr._queue_built = True  # Prevent auto-build
+        mgr._built_at = time.monotonic()  # fresh: no rescan
         stats = mgr.get_stats()
         assert stats["total"] == 0
         assert stats["completed"] == 0
@@ -351,6 +354,7 @@ class TestStatistics:
     def test_stats_with_items(self, base_config):
         mgr = AdjudicationManager(base_config)
         mgr._queue_built = True
+        mgr._built_at = time.monotonic()  # fresh: no rescan
 
         mgr.queue["item_001"] = AdjudicationItem(
             instance_id="item_001", annotations={}, span_annotations={},
@@ -399,6 +403,7 @@ class TestQueueFiltering:
     def test_get_queue_filter_pending(self, base_config):
         mgr = AdjudicationManager(base_config)
         mgr._queue_built = True
+        mgr._built_at = time.monotonic()  # fresh: no rescan
 
         mgr.queue["item_001"] = AdjudicationItem(
             instance_id="item_001", annotations={}, span_annotations={},
@@ -418,6 +423,7 @@ class TestQueueFiltering:
     def test_get_queue_sorted_by_agreement(self, base_config):
         mgr = AdjudicationManager(base_config)
         mgr._queue_built = True
+        mgr._built_at = time.monotonic()  # fresh: no rescan
 
         mgr.queue["item_001"] = AdjudicationItem(
             instance_id="item_001", annotations={}, span_annotations={},
@@ -438,6 +444,7 @@ class TestQueueFiltering:
     def test_get_next_item(self, base_config):
         mgr = AdjudicationManager(base_config)
         mgr._queue_built = True
+        mgr._built_at = time.monotonic()  # fresh: no rescan
 
         mgr.queue["item_001"] = AdjudicationItem(
             instance_id="item_001", annotations={}, span_annotations={},
@@ -452,6 +459,7 @@ class TestQueueFiltering:
     def test_get_next_item_empty(self, base_config):
         mgr = AdjudicationManager(base_config)
         mgr._queue_built = True
+        mgr._built_at = time.monotonic()  # fresh: no rescan
 
         next_item = mgr.get_next_item("expert_1")
         assert next_item is None

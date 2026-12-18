@@ -132,6 +132,13 @@ returns a link. The person opens the link and sets their password. On a study
 with `require_password: false`, a reserved name still signs in with its
 password, and the sign-in form asks for one.
 
+The same call, and `potato reset-password`, also creates the account for a
+name that already has saved work but no account, such as a coder whose codes
+were loaded from `human_annotations_file`. `/register` refuses that name too,
+so that a newcomer cannot take over the work. On the MySQL backend use the
+API call: `potato reset-password` looks for saved work in the output directory
+only.
+
 ## How it's enforced
 
 A single helper, `RBACManager.check(permission, request, session)`, backs every

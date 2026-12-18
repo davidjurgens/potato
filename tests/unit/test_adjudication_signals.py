@@ -14,6 +14,8 @@ import logging
 import math
 import threading
 
+import time
+
 import pytest
 from unittest.mock import MagicMock, patch
 
@@ -87,6 +89,7 @@ def _make_manager(adj_config_overrides=None, config_overrides=None):
     mgr.queue = {}
     mgr.decisions = {}
     mgr._queue_built = True
+    mgr._built_at = time.monotonic()  # fresh: no rescan
     mgr._lock = threading.RLock()
     mgr.logger = logging.getLogger("test_adjudication_signals")
     mgr.similarity_engine = None

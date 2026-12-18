@@ -29,6 +29,7 @@ import logging
 import math
 import os
 import threading
+import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -341,6 +342,7 @@ class AdjudicationManager:
         self.queue: Dict[str, AdjudicationItem] = {}  # instance_id -> AdjudicationItem
         self.decisions: Dict[str, AdjudicationDecision] = {}  # instance_id -> decision
         self._queue_built = False
+        self._built_at = 0.0
 
         # Load any previously saved decisions
         self._load_decisions()
@@ -410,9 +412,40 @@ class AdjudicationManager:
             return False
         return username in self.adj_config.adjudicator_users
 
+    #: Passes build_queue makes when a save on another thread changes a
+    #: dict it is reading ("changed size during iteration").
+    _BUILD_ATTEMPTS = 3
+
     def build_queue(self) -> List[AdjudicationItem]:
         """
         Scan all user annotations and build the adjudication queue.
+
+        The scan reads the annotators' state without their locks while
+        saves go on, so a pass can meet a dict that changed size under it.
+        The pass is made again; its writes are per item and the removal of
+        items that stopped qualifying comes last, so a broken pass removes
+        nothing. After the last attempt the queue built before is kept.
+        """
+        with self._lock:
+            for attempt in range(self._BUILD_ATTEMPTS):
+                try:
+                    return self._build_queue_once()
+                except RuntimeError as exc:
+                    if "changed size during iteration" not in str(exc):
+                        raise
+                    self.logger.debug("Adjudication queue scan %d met a concurrent "
+                                      "save; scanning again", attempt + 1)
+            if not self._queue_built:
+                raise RuntimeError("The adjudication queue could not be scanned "
+                                   "while annotations were being saved")
+            self.logger.warning("Adjudication queue scan kept meeting concurrent "
+                                "saves; serving the queue from the last scan")
+            self._built_at = time.monotonic()
+            return list(self.queue.values())
+
+    def _build_queue_once(self) -> List[AdjudicationItem]:
+        """
+        One pass of :meth:`build_queue`.
 
         Items become eligible when they have enough annotations and
         agreement is below the threshold.
@@ -602,7 +635,20 @@ class AdjudicationManager:
                     del self.queue[queued_id]
 
             self._queue_built = True
+            self._built_at = time.monotonic()
             return list(self.queue.values())
+
+    #: How old the queue may get before a read rescans it. Answers change
+    #: after the queue is built (an annotator edits one, a machine rater's
+    #: file is replaced), and the queue was built once per process, so a
+    #: disagreement that arose after the first visit never reached it.
+    RESCAN_SECONDS = 15.0
+
+    def _ensure_queue(self, refresh: bool = False) -> None:
+        """Build the queue, or rescan it if ``refresh`` or it is stale."""
+        if (refresh or not self._queue_built
+                or time.monotonic() - self._built_at >= self.RESCAN_SECONDS):
+            self.build_queue()
 
     def _majority_labels(self, item_annotations: Dict[str, Dict[str, Any]],
                          scheme_names: List[str]
@@ -1079,6 +1125,7 @@ class AdjudicationManager:
         self,
         adjudicator_id: Optional[str] = None,
         filter_status: Optional[str] = None,
+        refresh: bool = False,
     ) -> List[AdjudicationItem]:
         """
         Get the adjudication queue, optionally filtered by status.
@@ -1087,12 +1134,13 @@ class AdjudicationManager:
             adjudicator_id: Optional adjudicator to filter by assignment
             filter_status: Optional status filter ("pending", "completed", etc.)
 
+            refresh: Rescan every item now, whatever the queue's age
+
         Returns:
             List of AdjudicationItem objects
         """
         with self._lock:
-            if not self._queue_built:
-                self.build_queue()
+            self._ensure_queue(refresh)
 
             items = list(self.queue.values())
 
@@ -1107,6 +1155,31 @@ class AdjudicationManager:
             ))
 
             return items
+
+    def open_item(self, instance_id: str,
+                  adjudicator_id: str) -> Optional[AdjudicationItem]:
+        """The queue entry, recorded as open by this adjudicator.
+
+        A rescan removes a pending item whose annotators came to agree,
+        unless it is assigned. Nothing assigned an item on opening, so the
+        item an adjudicator was deciding could vanish from under them at the
+        next queue read. Opening another item or skipping it releases it.
+        """
+        with self._lock:
+            item = self.get_item(instance_id)
+            if item is None:
+                return None
+            # One open item per adjudicator: moving to another item, or
+            # leaving the page and coming back, releases the last one, or
+            # every item they had ever clicked would stay pinned.
+            for other_id, other in self.queue.items():
+                if (other is not item and other.assigned_adjudicator == adjudicator_id
+                        and other_id not in self.decisions):
+                    other.assigned_adjudicator = None
+            if (not item.assigned_adjudicator
+                    and str(instance_id) not in self.decisions):
+                item.assigned_adjudicator = adjudicator_id
+            return item
 
     def get_item(self, instance_id: str) -> Optional[AdjudicationItem]:
         """
@@ -1164,6 +1237,10 @@ class AdjudicationManager:
             item = self.queue.get(str(instance_id))
             if item:
                 item.status = "skipped"
+                # Released: open_item assigned it so a rescan would not take
+                # it away mid-decision, and a skip ends that.
+                if str(instance_id) not in self.decisions:
+                    item.assigned_adjudicator = None
                 return True
             return False
 
@@ -1289,8 +1366,7 @@ class AdjudicationManager:
     def get_stats(self) -> Dict[str, Any]:
         """Get adjudication progress statistics."""
         with self._lock:
-            if not self._queue_built:
-                self.build_queue()
+            self._ensure_queue()
 
             total = len(self.queue)
             completed = sum(

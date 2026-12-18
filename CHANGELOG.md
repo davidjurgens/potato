@@ -57,6 +57,19 @@ All notable changes to the Potato annotation platform are documented in this fil
 - Importing a text format with `--seed-user` kept only spans: document labels
   (doccano categories, for one) were dropped, and `--as-machine-annotator`
   was ignored, so the rater was an undeclared person with no answers.
+- The adjudication queue was built once per server process, the first time
+  anyone opened it. A disagreement that arose afterwards (an annotator
+  changing an answer, a new annotator finishing an item) did not reach the
+  queue until a restart. The queue now rescans when it is read and more than
+  15 seconds old, and a **Refresh** button in the queue rescans it at once.
+  The item an adjudicator has open stays in the queue until they decide it,
+  skip it or open another, and a queue reload no longer redraws the open
+  item's decision form.
+- With `require_password: true`, a coder loaded from `human_annotations_file`
+  could not sign in. `/register` refuses a name that already owns saved work,
+  and `potato reset-password` and `/admin/create_reset_token` created accounts
+  only for names that hold a role. Both now create the account for a name with
+  saved work.
 - An item that stopped qualifying for adjudication stayed in the queue with
   its old answers.
 - `adjudication.require_fully_annotated` measured an item against the

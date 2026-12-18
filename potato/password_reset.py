@@ -38,10 +38,15 @@ def cli_reset_password(args):
     # Check that user exists. A name the config gives a role (an admin, an
     # adjudicator, a solo-mode owner) cannot be registered by its owner, so
     # this command, run on the server, may create it.
+    # So may a name that already owns annotations and has no account, such as
+    # a coder whose codes were loaded from human_annotations_file: /register
+    # refuses it, so that a stranger cannot adopt the work.
     from potato.server_utils.rbac import RBACManager
+    from potato.server_utils.usernames import has_stored_state
     creating = False
     if not authenticator.is_valid_username(username):
-        if not RBACManager(config).is_reserved_username(username):
+        if not (RBACManager(config).is_reserved_username(username)
+                or has_stored_state(config.get("output_annotation_dir"), username)):
             print(f"Error: User '{username}' does not exist.")
             sys.exit(1)
         creating = True
@@ -68,7 +73,7 @@ def cli_reset_password(args):
             print(f"Error: could not create '{username}': {result}")
             sys.exit(1)
         authenticator.save_user_config()
-        print(f"Created the account '{username}', which holds a role in the config.")
+        print(f"Created the account '{username}'.")
         return
 
     # Update password

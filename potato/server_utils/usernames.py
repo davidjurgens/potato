@@ -65,3 +65,22 @@ def user_dir(output_dir: str, username: str) -> str:
                          "it does not resolve to a directory directly inside "
                          f"{output_dir}")
     return os.path.join(output_dir, username)
+
+
+def has_stored_state(output_dir: str, username: str) -> bool:
+    """Whether ``username`` has a saved state file under ``output_dir``.
+
+    The file-backed check behind refusing a registration that would adopt
+    someone's annotations, and behind letting an administrator issue the
+    account for them (a coder whose codes were loaded from a file has saved
+    work and no account). False for a name ``user_dir`` refuses.
+    """
+    import os
+    if not output_dir or not username:
+        return False
+    try:
+        candidate = user_dir(output_dir, username)
+        return (os.path.isdir(candidate)
+                and os.path.isfile(os.path.join(candidate, "user_state.json")))
+    except (OSError, ValueError, TypeError):
+        return False

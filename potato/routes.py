@@ -2107,8 +2107,10 @@ def _register_error(message: str):
 def _username_owns_annotations(username: str) -> bool:
     """True when this username already has an annotation directory on disk.
 
-    Used only to refuse a registration that would adopt it. Deliberately
-    narrow: the existence of the stored state, nothing about its contents.
+    Used to refuse a registration that would adopt it, and to let an
+    administrator issue the account instead (/admin/create_reset_token).
+    Deliberately narrow: the existence of the stored state, nothing about
+    its contents.
     On the MySQL backend the state is a database row, not a file.
     """
     usm = get_user_state_manager()
@@ -2119,19 +2121,11 @@ def _username_owns_annotations(username: str) -> bool:
         except Exception:
             logger.exception("Could not check the database for '%s'", username)
             return True
-    output_dir = config.get("output_annotation_dir")
-    if not output_dir or not username:
-        return False
-    try:
-        # user_dir refuses a name with a separator or a leading dot before it
-        # touches the disk. A raw join let /register report whether
-        # <any path>/user_state.json existed (CodeQL #406/#407).
-        from potato.server_utils.usernames import user_dir
-        candidate = user_dir(output_dir, username)
-        return (os.path.isdir(candidate)
-                and os.path.isfile(os.path.join(candidate, "user_state.json")))
-    except (OSError, ValueError, TypeError):
-        return False
+    # user_dir (inside has_stored_state) refuses a name with a separator or
+    # a leading dot before it touches the disk. A raw join let /register
+    # report whether <any path>/user_state.json existed (CodeQL #406/#407).
+    from potato.server_utils.usernames import has_stored_state
+    return has_stored_state(config.get("output_annotation_dir"), username)
 
 
 @app.route("/register", methods=["POST"])
@@ -2230,7 +2224,9 @@ def register():
             "Refused registration for '%s': %s already holds annotations "
             "but the account is not in the roster. The roster file "
             "(authentication.user_config_path) is missing or out of step with "
-            "the output directory; restore it rather than re-registering.",
+            "the output directory; restore it rather than re-registering. "
+            "A coder whose codes were loaded from a file has no account "
+            "yet: issue one with `potato reset-password`.",
             username, os.path.join(config.get("output_annotation_dir", ""),
                                    username))
         return _register_error("That username is already in use on this task. "
@@ -13759,9 +13755,13 @@ def admin_create_reset_token():
     # A name the config gives a role cannot be registered by its owner (see
     # /register), so the administrator issues it here: the account is
     # created with an unusable password, and the link sets the real one.
+    # The same holds for a name that already owns annotations with no
+    # account, such as a coder loaded from human_annotations_file: /register
+    # refuses it so a stranger cannot adopt that work, and this is the way in.
     from potato.server_utils.rbac import is_reserved_username
     if (not user_authenticator.is_valid_username(username)
-            and is_reserved_username(username)):
+            and (is_reserved_username(username)
+                 or _username_owns_annotations(username))):
         import secrets as _secrets
         created = user_authenticator.add_user(username, _secrets.token_urlsafe(32))
         if created != "Success":
@@ -14941,9 +14941,12 @@ def adjudicate_api_queue():
     adj_mgr = get_adjudication_manager()
     filter_status = request.args.get('status', None)
 
+    # The queue is rescanned when it is older than RESCAN_SECONDS;
+    # ?refresh=1 (the queue's Refresh button) rescans it now.
     items = adj_mgr.get_queue(
         adjudicator_id=username,
         filter_status=filter_status,
+        refresh=request.args.get('refresh') in ('1', 'true'),
     )
 
     # Under text_as_image an adjudicator is shown the picture like any
@@ -15002,7 +15005,8 @@ def adjudicate_api_item(instance_id):
         return error
 
     adj_mgr = get_adjudication_manager()
-    item = adj_mgr.get_item(instance_id)
+    # Opened, so the queue's rescans keep it while it is being decided.
+    item = adj_mgr.open_item(instance_id, username)
 
     if not item:
         return jsonify({"error": "Item not found in adjudication queue"}), 404

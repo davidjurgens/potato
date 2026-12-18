@@ -122,6 +122,36 @@
     font-weight: 600;
 }
 
+/* Sits at the end of the filter row: it reloads, it does not filter. */
+.adj-refresh-btn {
+    margin-left: auto;
+    min-width: 32px;
+    min-height: 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+.adj-refresh-btn:hover {
+    border-color: var(--primary);
+    color: var(--foreground);
+}
+
+.adj-refresh-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.adj-refresh-btn[aria-busy="true"] i {
+    animation: adj-spin 0.8s linear infinite;
+}
+
+@keyframes adj-spin {
+    to { transform: rotate(360deg); }
+}
+
 .adj-queue-list {
     flex: 1;
     overflow-y: auto;
@@ -1602,6 +1632,9 @@
     .adj-drawer-chevron,
     .adj-responses-header::before {
         transition: none;
+    }
+    .adj-refresh-btn[aria-busy="true"] i {
+        animation: none;
     }
 }
 

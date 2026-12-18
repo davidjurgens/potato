@@ -175,6 +175,26 @@ class TestResetPasswordCreatesAReservedAccount:
         with pytest.raises(SystemExit):
             pr.cli_reset_password(SimpleNamespace(username="nobody"))
 
+    def test_it_creates_a_coder_who_owns_saved_work(self, monkeypatch, tmp_path):
+        # A coder loaded from human_annotations_file has a saved state and no
+        # account. /register refuses the name, so this is the way in.
+        from types import SimpleNamespace
+
+        import potato.authentication as authentication
+        import potato.password_reset as pr
+        from potato.authentication import UserAuthenticator
+        monkeypatch.setattr(authentication, "USER_AUTHENTICATOR_SINGLETON", None)
+        (tmp_path / "coder_1").mkdir()
+        (tmp_path / "coder_1" / "user_state.json").write_text('{"user_id": "coder_1"}')
+        monkeypatch.setattr(pr, "init_config", lambda args: None)
+        monkeypatch.setattr(pr, "config", {"task_dir": str(tmp_path),
+                                           "output_annotation_dir": str(tmp_path),
+                                           "require_password": True})
+        monkeypatch.setattr(pr.getpass, "getpass", lambda prompt="": "s3cret-pass")
+        pr.cli_reset_password(SimpleNamespace(username="coder_1"))
+        auth = UserAuthenticator.get_instance()
+        assert auth.auth_backend.authenticate("coder_1", "s3cret-pass")
+
 
 def test_only_names_given_more_than_annotating_are_reserved():
     # A worker given the annotator role still registers as anyone does.

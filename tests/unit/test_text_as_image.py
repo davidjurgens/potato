@@ -966,6 +966,7 @@ class TestAdjudicationCarriesNoText:
                                        similarity_enabled=True),
             get_queue=lambda **k: [_QueueItem()],
             get_item=lambda iid: _QueueItem(),
+            open_item=lambda iid, who: _QueueItem(),
             get_item_text=lambda iid: SECRET,
             get_item_data=lambda iid: {"id": "i1", "text": SECRET, "source": "web"},
             get_decision=lambda iid: None,

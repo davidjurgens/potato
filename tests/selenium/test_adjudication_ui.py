@@ -407,6 +407,40 @@ class TestAdjudicationUI(unittest.TestCase):
         self.driver.execute_script("arguments[0].click();", radios[0])
         self.assertTrue(radios[0].is_selected(), "Radio should be selected after click")
 
+    def test_refresh_keeps_an_unsaved_choice(self):
+        """The queue's Refresh reloads the list, not the item being decided.
+
+        A reload re-selected the open item and redrew its decision form,
+        dropping what the adjudicator had ticked; the Refresh button made
+        that a routine click.
+        """
+        self._login_adjudicator()
+        self.driver.get(f"{self.server.base_url}/adjudicate")
+        items = WebDriverWait(self.driver, 10).until(
+            lambda d: d.find_elements(By.CLASS_NAME, "adj-queue-item"))
+        items[0].click()
+        radio = WebDriverWait(self.driver, 10).until(
+            lambda d: d.find_element(
+                By.CSS_SELECTOR, "#adj-decision-forms input[type='radio']"))
+        self.driver.execute_script("arguments[0].click();", radio)
+        self.assertTrue(radio.is_selected())
+
+        self.driver.execute_script(
+            "window.__queueReads = 0; var f = window.fetch;"
+            "window.fetch = function (u) {"
+            "  if (String(u).indexOf('refresh=1') >= 0) window.__queueReads++;"
+            "  return f.apply(this, arguments); };")
+        self.driver.find_element(By.ID, "adj-refresh-btn").click()
+        WebDriverWait(self.driver, 10).until(
+            lambda d: d.execute_script("return window.__queueReads") >= 1
+            and d.find_element(By.ID, "adj-refresh-btn")
+                 .get_attribute("aria-busy") is None)
+        time.sleep(1)   # a reload of the item would land here
+
+        # The same element, still ticked: the form was not redrawn.
+        self.assertTrue(radio.is_selected(),
+                        "Refresh redrew the decision form")
+
     def test_notes_textarea_accepts_input(self):
         """The notes textarea should accept text input."""
         self._login_adjudicator()
