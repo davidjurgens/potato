@@ -712,12 +712,12 @@
     "version": "13"
   },
   "volume-annotation.css": {
-    "sha256": "bc4172bb8c8dba6f",
-    "version": "3"
+    "sha256": "aad1d3078d0778b8",
+    "version": "4"
   },
   "volume-annotation.js": {
-    "sha256": "12a5fb7efd48e936",
-    "version": "10"
+    "sha256": "746b11e99e5b4171",
+    "version": "11"
   },
   "web-agent-overlays.js": {
     "sha256": "ba2cd17c89c458af",

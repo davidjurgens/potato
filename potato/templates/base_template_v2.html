@@ -82,7 +82,7 @@
 
     <!-- Point cloud viewer styles -->
     {% if frontend_assets.volume_annotation | default(false) %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='volume-annotation.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='volume-annotation.css') }}?v=4">
     {% endif %}
     {% if frontend_assets.spatial_annotation | default(false) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='pointcloud/pc-viewer.css') }}?v=9">
@@ -1088,7 +1088,7 @@
     <script src="{{ url_for('static', filename='vendor/niivue-0.69.0/niivue.umd.js') }}"></script>
     {% endif %}
     {% if frontend_assets.volume_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=10"></script>
+    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=11"></script>
     {% endif %}
     {% if frontend_assets.spatial_annotation | default(false) %}
     <script src="{{ url_for('static', filename='vendor/three-0.160.0.min.js') }}"></script>

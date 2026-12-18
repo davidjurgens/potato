@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='adjudication.css') }}?v=11">
     {% set has_volume = annotation_schemes | selectattr('annotation_type', 'equalto', 'volume_annotation') | list %}
     {% if has_volume %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='volume-annotation.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='volume-annotation.css') }}?v=4">
     {% endif %}
 
     <!-- Every API call below is root-relative; behind a URL prefix this
@@ -226,7 +226,7 @@
 
     <!-- Adjudication JS -->
     {% if has_volume %}
-    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=10"></script>
+    <script src="{{ url_for('static', filename='volume-annotation.js') }}?v=11"></script>
     {% endif %}
     <script src="{{ url_for('static', filename='adjudication-forms.js') }}?v=13"></script>
     <script src="{{ url_for('static', filename='adjudication.js') }}?v=15"></script>
