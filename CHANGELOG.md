@@ -4,6 +4,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.16.3] - Machine Rater Panels
+
 ### Added
 
 - **Machine raters from a file.** A declared machine annotator's
@@ -51,6 +53,10 @@ All notable changes to the Potato annotation platform are documented in this fil
   (`gpt_a: gpt-4o 2024-08-06 (llm)`).
 - Importers record the input file's format as `import_format` on a seeded
   rater's origin, not as its `tool`.
+- A `url` data source sends its configured `headers` only to the scheme, host
+  and port of its `url`. After a redirect to a different one it sends only
+  `User-Agent`, `Accept`, `Accept-Language`, `Accept-Encoding` and `Range`.
+  `allowed_domains` now applies to every redirect, not just the first URL.
 
 ### Fixed
 

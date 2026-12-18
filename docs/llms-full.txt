@@ -303,6 +303,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.3](releasenotes/v2.16.3.md) - Machine Rater Panels
 - [v2.16.2](releasenotes/v2.16.2.md) - QDA Coding Tools, Required Questions, API Tokens
 - [v2.16.1](releasenotes/v2.16.1.md) - Region Classifier Storage, Error Messages
 - [v2.16.0](releasenotes/v2.16.0.md) - Calibrated Model Assistance, Medical Imaging, Agent Experiments
@@ -8817,13 +8818,27 @@ Clear all cached remote files.
 
 ### SSRF Protection
 
-URL sources block access to private/internal IP addresses by default:
+URL sources refuse private and internal addresses by default, using the same rules as the media and web proxies:
 
-- Localhost (127.0.0.0/8)
-- Private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)
-- Link-local addresses (169.254.0.0/16)
+- Loopback (127.0.0.0/8, ::1), including IPv4-mapped spellings such as `::ffff:127.0.0.1`
+- Private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7) and 0.0.0.0/8
+- Link-local addresses (169.254.0.0/16, fe80::/10), which include cloud metadata services
+- Carrier-grade NAT (100.64.0.0/10), and reserved ranges such as NAT64 (64:ff9b::/96)
 
-To disable (not recommended for production):
+Redirects are followed one hop at a time, and each hop is checked before it is requested, so a public URL that redirects to an internal address is refused without contacting it. The connection goes to the address that passed the check, so a hostname cannot resolve to a public address for the check and an internal one for the connection.
+
+Headers configured under `headers` are sent only to the scheme, host and port of `url`. When the server redirects to a different host, port or scheme, the request that follows carries only `User-Agent`, `Accept`, `Accept-Language`, `Accept-Encoding` and `Range`; `Authorization`, API keys and any other configured header are dropped. This holds with `block_private_ips: false` too.
+
+To restrict a source to named hosts, list them under `allowed_domains`. A redirect to a host that is not on the list is refused before it is requested:
+
+```yaml
+data_sources:
+  - type: url
+    url: "https://data.example.org/items.jsonl"
+    allowed_domains: ["data.example.org", "cdn.example.org"]
+```
+
+To disable the address check (not recommended for production):
 
 ```yaml
 data_sources:
@@ -84962,6 +84977,98 @@ python scripts/generate_llms_full.py --check
 
 Run them after adding an annotation type, a display type, a config key, or a
 route. See [Testing](../guides/testing.md) for the drift tests that enforce this.
+
+
+---
+
+<!-- source: docs/releasenotes/v2.16.3.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.16.3/
+
+# Release Notes: v2.16.3 — Machine Rater Panels
+
+A panel of models can now sit alongside human annotators as declared raters.
+Their answers come from a predictions file or spreadsheet, or from
+labeling-engine sources, and they reach agreement and the adjudication queue
+without anyone signing in as them. Codes people made outside Potato can be
+loaded as those people's work and compared with the models. Majority
+consensus keeps settled items out of the queue, an audit sample checks some
+of them anyway, and a rater accuracy page scores every rater against the
+adjudicated labels.
+
+The full list is in the
+[changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
+
+```bash
+pip install --upgrade potato-annotation
+```
+
+## Upgrade notes
+
+- **A `url` data source keeps its headers on its own host.** The configured
+  `headers` go only to the scheme, host and port of `url`. If that server
+  redirects elsewhere, the next request carries only `User-Agent`, `Accept`,
+  `Accept-Language`, `Accept-Encoding` and `Range`. The scheme counts, so an
+  `http://` URL that redirects to `https://` on the same host loses its
+  `Authorization` header too and will start getting 401s. Point `url` at the
+  address the server redirects to. `allowed_domains` now applies to every
+  redirect, so a redirect to a host off the list fails the load.
+- **Importers record the file format as `import_format`** on a seeded
+  rater's origin. It used to be written as the origin's `tool`.
+
+## Added
+
+### Machine raters
+
+- **Predictions files.** A declared [machine annotator's](../advanced/machine_annotators.md)
+  `predictions_file` is read at every boot and written as that rater's
+  answers. Rows may name an `annotator`, so one file can hold a whole panel.
+- **Spreadsheets.** A `predictions_file` can be `.csv`, `.tsv` or `.xlsx`,
+  with a column per coder (`gpt_a`, or `gpt_a:stance` when there are several
+  questions), a `coder:rationale` column, and multiselect labels joined
+  with `|`.
+- **Labeling-engine sources as raters.** `machine_annotator: true` on a
+  source shows its current predictions as a declared rater. Three `llm`
+  sources with one `prompt`, behind a `jury`, make a fixed-prompt panel
+  whose disagreements go to adjudication.
+- **Prompt files and per-question prompts** for labeling-engine sources
+  (`prompt_file`, and `prompt` as a mapping of question to template). The
+  simulator's `llm` strategy takes `prompt_template` or `prompt_file` too.
+- **People's codes from an earlier round.** `human_annotations_file` loads
+  codes made outside Potato as those people's work.
+
+### Adjudication
+
+- **Majority consensus.** `adjudication.consensus: majority` settles a
+  one-answer question by a label more than half the annotators gave, so
+  only real splits reach the [adjudicator](../administration/adjudication.md).
+- **Audit sample.** `adjudication.audit_unanimous_rate` queues a stable
+  share of settled items anyway, marked Audit.
+- **Reasoning on the card.** A rater's rationale is shown under its answer.
+- **Rater accuracy** (`/admin/rater-accuracy`) scores each person and
+  machine rater against the adjudicated labels, with confusion tables and
+  the audit's overturn rate.
+- **`panel_csv` export.** One row per item with every rater's answer, the
+  final label and where it came from.
+- **Example:** `examples/advanced/llm-panel-adjudication/`.
+
+## Fixed
+
+- The adjudication queue was built once per server process, so a
+  disagreement that arose later did not reach it until a restart. It now
+  rescans when read and more than 15 seconds old, and a **Refresh** button
+  rescans at once. An item that stopped qualifying left the queue only on
+  restart; it leaves now.
+- With `require_password: true`, a coder loaded from `human_annotations_file`
+  could not sign in, and `potato reset-password` would not create the
+  account. Both now work for a name with saved work.
+- `adjudication.require_fully_annotated` measured an item against the
+  study-wide cap rather than the item's own.
+- Importing a text format with `--seed-user` kept only spans and ignored
+  `--as-machine-annotator`.
+- The labeling engine's parallel model calls could fail with
+  `sqlite3.InterfaceError` reading the response cache.
+- `potato deploy` left out `pre_annotation.predictions_file` and a static
+  labeling-engine source's `predictions_file`.
 
 
 ---
