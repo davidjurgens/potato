@@ -75,11 +75,17 @@ def has_stored_state(output_dir: str, username: str) -> bool:
     account for them (a coder whose codes were loaded from a file has saved
     work and no account). False for a name ``user_dir`` refuses.
     """
-    import os
     if not output_dir or not username:
         return False
     try:
-        candidate = user_dir(output_dir, username)
+        user_dir(output_dir, username)
+        # The disk is read through the resolved path, checked in the
+        # realpath-and-startswith form code scanning recognizes; it cannot
+        # follow user_dir's dirname comparison (CodeQL #699/#700).
+        root = os.path.realpath(output_dir)
+        candidate = os.path.realpath(os.path.join(root, username))
+        if not candidate.startswith(root + os.sep):
+            return False
         return (os.path.isdir(candidate)
                 and os.path.isfile(os.path.join(candidate, "user_state.json")))
     except (OSError, ValueError, TypeError):
