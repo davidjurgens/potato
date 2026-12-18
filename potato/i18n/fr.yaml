@@ -1370,6 +1370,8 @@ iaa_meta_overlap_one: "Échantillon de chevauchement — {n} élément au plafon
 iaa_meta_overlap_other: "Échantillon de chevauchement — {n} éléments au plafond."
 iaa_meta_below_cap_one: "{n} autre a plus d'un annotateur mais n'a pas encore atteint le plafond ; il n'est donc pas encore évalué."
 iaa_meta_below_cap_other: "{n} autres ont plus d'un annotateur mais n'ont pas encore atteint le plafond ; ils ne sont donc pas encore évalués."
+iaa_meta_uncapped_one: "{n} élément a plus d'un annotateur, mais l'étude ne fixe pas de plafond par élément (num_annotators_per_item) ; il n'est donc pas évalué : l'accord est calculé sur les éléments qui ont atteint leur plafond."
+iaa_meta_uncapped_other: "{n} éléments ont plus d'un annotateur, mais l'étude ne fixe pas de plafond par élément (num_annotators_per_item) ; ils ne sont donc pas évalués : l'accord est calculé sur les éléments qui ont atteint leur plafond."
 iaa_machine_excluded_title: "Annotateurs humains uniquement."
 iaa_machine_excluded_one: "{n} annotateur machine déclaré exclu des chiffres ci-dessus : {names}."
 iaa_machine_excluded_other: "{n} annotateurs machine déclarés exclus des chiffres ci-dessus : {names}."

@@ -1436,6 +1436,8 @@ UI_LANG_DEFAULTS = {
     'iaa_meta_overlap_other': 'Overlap sample — {n} items at cap.',
     'iaa_meta_below_cap_one': '{n} more has more than one annotator but is still short of the cap, so it is not scored yet.',
     'iaa_meta_below_cap_other': '{n} more have more than one annotator but are still short of the cap, so they are not scored yet.',
+    'iaa_meta_uncapped_one': '{n} item has more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so it is not scored: agreement is computed on items that reached their cap.',
+    'iaa_meta_uncapped_other': '{n} items have more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so they are not scored: agreement is computed on items that reached their cap.',
     'iaa_machine_excluded_title': 'Human annotators only.',
     'iaa_machine_excluded_one': '{n} declared machine rater excluded from the figures above: {names}.',
     'iaa_machine_excluded_other': '{n} declared machine raters excluded from the figures above: {names}.',

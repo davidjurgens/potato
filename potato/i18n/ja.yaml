@@ -1370,6 +1370,8 @@ iaa_meta_overlap_one: "重複サンプル — 上限に達したアイテム {n}
 iaa_meta_overlap_other: "重複サンプル — 上限に達したアイテム {n} 件。"
 iaa_meta_below_cap_one: "ほかに {n} 件、複数のアノテーターがいるもののまだ上限に達していないアイテムがあり、まだスコア付けされていません。"
 iaa_meta_below_cap_other: "ほかに {n} 件、複数のアノテーターがいるもののまだ上限に達していないアイテムがあり、まだスコア付けされていません。"
+iaa_meta_uncapped_one: "{n} 件の項目には複数のアノテーターがいますが、この調査は項目ごとの上限（num_annotators_per_item）を設定していないため、評価されません。一致度は上限に達した項目について計算されます。"
+iaa_meta_uncapped_other: "{n} 件の項目には複数のアノテーターがいますが、この調査は項目ごとの上限（num_annotators_per_item）を設定していないため、評価されません。一致度は上限に達した項目について計算されます。"
 iaa_machine_excluded_title: "人間のアノテーターのみ。"
 iaa_machine_excluded_one: "宣言された機械評価者（{n}）を上の数値から除外しています：{names}。"
 iaa_machine_excluded_other: "宣言された機械評価者（{n}）を上の数値から除外しています：{names}。"

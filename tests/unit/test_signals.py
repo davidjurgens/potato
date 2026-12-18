@@ -293,6 +293,37 @@ def test_preannotations_keep_only_labels_the_scheme_declares(tmp):
     assert preannotations(cfg, as_interval, {}, rec)["intervals"] == []
 
 
+def test_preannotations_left_out_for_an_undeclared_label_are_logged(tmp, caplog):
+    """BrainVision and EEGLAB markers with no label of the same name and kind
+    vanished without a word. They are still left out, and the log says which
+    and how many, with the setting that maps them."""
+    import logging
+    from potato.science.signal_store import open_signal, preannotations
+    cfg, media = _config(tmp)
+    _edf(os.path.join(media, "a.edf"),
+         annotations=[(0, 5, "Sleep stage 2"), (5, 5, "Sleep stage 2"), (3, 0, "Arousal")])
+    _key, rec = open_signal(cfg, "a.edf")
+    scheme = {"name": "stages", "labels": ["W"]}
+    with caplog.at_level(logging.WARNING, logger="potato.science.signal_store"):
+        got = preannotations(cfg, scheme, {}, rec)
+    assert got == {"intervals": [], "events": []}
+    message = " ".join(r.getMessage() for r in caplog.records)
+    assert "3 pre-annotation(s) on scheme 'stages'" in message
+    assert "Sleep stage 2 (interval) x2" in message and "Arousal (event) x1" in message
+    assert "preannotation_labels" in message
+
+
+def test_preannotations_with_every_label_declared_log_nothing(tmp, caplog):
+    import logging
+    from potato.science.signal_store import open_signal, preannotations
+    cfg, media = _config(tmp)
+    _edf(os.path.join(media, "a.edf"), annotations=[(0, 5, "W")])
+    _key, rec = open_signal(cfg, "a.edf")
+    with caplog.at_level(logging.WARNING, logger="potato.science.signal_store"):
+        preannotations(cfg, {"name": "stages", "labels": ["W"]}, {}, rec)
+    assert not [r for r in caplog.records if "left out" in r.getMessage()]
+
+
 def test_signal_paths_stay_inside_the_project(tmp):
     from potato.science.signal_store import open_signal, resolve_signal_path
     cfg, media = _config(tmp)

@@ -679,15 +679,15 @@ def build_export_context(config_path: str) -> ExportContext:
     if not os.path.isabs(output_annotation_dir):
         output_annotation_dir = os.path.join(base_dir, output_annotation_dir)
 
-    # `taxonomy_file` is read into `taxonomy` at server boot; the export reads
-    # the YAML itself, so without this a hierarchical_multiselect built from a
-    # file had no codes in the codebook and qdpx exports.
-    try:
-        from potato.server_utils.taxonomy_files import apply_taxonomy_files
-        apply_taxonomy_files(config, config_dir)
-    except Exception:
-        logger.warning("Could not read a taxonomy_file; its codes are missing "
-                       "from the export", exc_info=True)
+    # Labels kept in other files (taxonomy_file, a volume scheme's label_lut,
+    # a select's labels file) are read into the config at server boot; the
+    # export reads the YAML itself, so without this a hierarchical_multiselect
+    # built from a file had no codes in the codebook and qdpx exports, and the
+    # volume exports numbered a label_lut scheme's labels 1, 2, ... instead of
+    # the table's values. A table that cannot be read stops the export: its
+    # label values would be wrong in every file it wrote.
+    from potato.server_utils.config_module import expand_label_sources
+    expand_label_sources(config, config_dir)
 
     # A `codebook: true` scheme sources its labels from the project database,
     # not from the YAML -- the server applies that at boot. Reading the file

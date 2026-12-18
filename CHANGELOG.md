@@ -16,6 +16,22 @@ All notable changes to the Potato annotation platform are documented in this fil
   live coding agent display whose `live_coding_agent.working_dir` is the task
   directory or overlaps the annotation output. Both now fail validation with
   the message start gives.
+- `potato export` ignored a volume scheme's `label_lut`: the `volume_nifti`
+  label table and the `bids_dseg` `dseg.tsv` numbered the labels 1, 2, ...
+  while the viewer and the label-map prefill used the table's values (3 and 7
+  in the ct-volume example). The export, like `preview`, now reads every
+  label file the server reads at load.
+- `/admin/iaa` showed zero overlap items and empty coefficients, with no
+  reason, for a study with no per-item cap (`num_annotators_per_item`
+  unset). It now counts the items that have two or more annotators and says
+  the cap is missing; the MCP agreement tool says the same.
+- Recording markers (BrainVision, EEGLAB, EDF+ and the rest) whose name and
+  kind match no label of the scheme are still left out of the
+  pre-annotations, but the server log now says which and how many.
+- A DICOM SEG named in `prefill_rtstruct_field` was announced as "the item's
+  RTSTRUCT" and recorded as `prefilled_from: rtstruct`; both now say SEG.
+- The overlay checkboxes (a surface, tracts) showed, ticked but disabled, on
+  items with no overlay file; they are hidden there now.
 
 ## [2.16.3] - Machine Rater Panels
 

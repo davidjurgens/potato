@@ -139,6 +139,7 @@ def test_prefill_maps_rois_to_labels(server):
     assert r.status_code == 200, r.text
     body = r.json()
     assert list(body["masks"]) == ["Lesion"] and body["unmatched"] == []
+    assert body["source"] == "rtstruct"
     assert sorted(int(k) for k in body["masks"]["Lesion"]) == list(range(21, 28))
 
 

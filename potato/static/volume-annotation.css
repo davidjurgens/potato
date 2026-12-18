@@ -196,6 +196,8 @@
 
 /* Surfaces and tracts: a swatch in the overlay's colour. */
 .vol-overlay-toggle .vol-label-dot { border-radius: 2px; }
+/* .vol-display label sets display, which would show a toggle the item has no file for. */
+.vol-overlay-toggle[hidden] { display: none; }
 
 /* The oblique view's two tilts, under its plane slider. */
 .vol-tilts {

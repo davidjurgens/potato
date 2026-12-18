@@ -88,6 +88,7 @@ class TestAllHumanIsUnchanged:
         report = self._human_only_report()
         assert set(report) == {
             "schemas", "items", "n_overlap_items", "n_items_below_cap",
+            "n_items_uncapped",
         }
 
     def test_no_partitions_block_is_added(self):

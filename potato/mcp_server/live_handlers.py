@@ -1218,14 +1218,20 @@ def get_agreement(principal, args):
     report = compute_overlap_iaa(_ism(), _usm(), task_config())
     out = {"schemas": report.get("schemas"),
            "n_overlap_items": report.get("n_overlap_items"),
-           "n_items_below_cap": report.get("n_items_below_cap")}
+           "n_items_below_cap": report.get("n_items_below_cap"),
+           "n_items_uncapped": report.get("n_items_uncapped")}
     partitions = report.get("partitions")
     if partitions:
         out["partitions"] = {k: {"schemas": (v or {}).get("schemas")}
                              for k, v in partitions.items()}
         out["machine_vs_human"] = _human_machine_agreement()
         out["note"] = (report.get("pooling") or {}).get("note")
-    if not report.get("n_overlap_items"):
+    if not report.get("n_overlap_items") and report.get("n_items_uncapped"):
+        out["hint"] = ("The study sets no per-item annotator cap "
+                       "(num_annotators_per_item), so no item ever reaches one "
+                       "and none is scored. Agreement is computed on items that "
+                       "reached their cap; set num_annotators_per_item.")
+    elif not report.get("n_overlap_items"):
         out["hint"] = ("No item has reached its annotator cap yet, so there "
                        "is nothing to compare. Agreement needs items that two "
                        "or more annotators labelled.")

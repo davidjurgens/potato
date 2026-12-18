@@ -287,6 +287,7 @@ def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[st
         declared = {"intervals": set(), "events": set()}
         for lab in labels_of(scheme):
             declared["events" if lab["kind"] == "event" else "intervals"].add(lab["name"])
+    undeclared: Dict[str, int] = {}
     for kind in ("intervals", "events"):
         kept = []
         for a in out[kind]:
@@ -294,12 +295,23 @@ def preannotations(config: Dict[str, Any], scheme: Dict[str, Any], item: Dict[st
                 continue        # mapped to null: dropped
             a["label"] = str(rename.get(a["label"], a["label"]))
             if declared is not None and a["label"] not in declared[kind]:
+                # Counted: a marker whose name matches no label (or one of
+                # the other kind) used to vanish without a word.
+                what = f"{a['label']} ({kind[:-1]})"
+                undeclared[what] = undeclared.get(what, 0) + 1
                 continue
             a["source"] = "file"
             if a.get("channel") and a["channel"] not in names:
                 a["channel"] = None
             kept.append(a)
         out[kind] = kept
+    if undeclared:
+        logger.warning(
+            "%d pre-annotation(s) on scheme %r were left out because the scheme "
+            "has no label of that name and kind: %s. Add the labels, or map the "
+            "names with preannotation_labels (null drops one on purpose).",
+            sum(undeclared.values()), scheme.get("name"),
+            ", ".join(f"{k} x{n}" for k, n in sorted(undeclared.items())))
     out = _within_recording(out, rec)
     out = normalize_annotations(out, strict=False)
     return out

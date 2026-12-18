@@ -1025,6 +1025,22 @@ def normalize_config_before_validation(
 
     _apply_require_fully_annotated(config_data)
     _normalize_runtime_phases(config_data)
+    expand_label_sources(config_data, config_file_dir)
+
+    return config_data
+
+
+def expand_label_sources(config_data: Dict[str, Any], config_file_dir: str) -> None:
+    """Read every scheme's labels that live in another file into the config.
+
+    ``taxonomy_file`` into ``taxonomy``, a volume scheme's ``label_lut`` into
+    ``labels`` with each label's ``value``, and a select's ``labels`` file
+    into a list. The server does this at load; a tool that reads the YAML
+    itself (``potato export``, ``preview``) has to do the same, or it works
+    from different labels: the volume exports numbered a ``label_lut``
+    scheme's labels 1, 2, ... while the viewer used the table's values.
+    ``task_dir`` must already be resolved.
+    """
     from potato.server_utils.taxonomy_files import apply_taxonomy_files
     apply_taxonomy_files(config_data, config_file_dir)
     from potato.media.label_luts import apply_label_luts
@@ -1033,8 +1049,6 @@ def normalize_config_before_validation(
         config_schemes, resolve_select_label_files)
     resolve_select_label_files(config_schemes(config_data),
                                config_data['task_dir'], config_file_dir)
-
-    return config_data
 
 
 def _normalize_runtime_phases(config_data: Dict[str, Any]) -> None:

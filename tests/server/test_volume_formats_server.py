@@ -164,6 +164,9 @@ class TestVolumes:
         assert r.status_code == 200, r.text
         body = r.json()
         assert set(body["masks"]) == {"Lesion"} and body["unmatched"] == []
+        # Named in the RTSTRUCT field, but read as a SEG: the page names what
+        # was read ("Started from the item's DICOM SEG"), not the field.
+        assert body["source"] == "seg"
         truth = np.load(str(server.media / "lesion_truth.npy"))
         lesion = vm.label_volume({"masks": body["masks"]}, truth.shape, "Lesion")
         assert np.array_equal(lesion, truth)

@@ -2476,7 +2476,9 @@
                 const toggle = this.container.querySelector(
                     `.vol-overlay-input[data-overlay="${CSS.escape(spec.name)}"]`);
                 if (typeof path !== 'string' || !path.trim()) {
-                    if (toggle) { toggle.disabled = true; toggle.parentElement.title = 'Not in this item'; }
+                    // Not in this item: no checkbox. A disabled one, still
+                    // ticked, read as an overlay that was on but not drawn.
+                    if (toggle) { toggle.disabled = true; toggle.parentElement.hidden = true; }
                     continue;
                 }
                 const overlay = {name: spec.name, color: spec.color, shown: !toggle || toggle.checked};
@@ -2711,14 +2713,18 @@
             const response = await fetch(`/media/volume-tools/prefill?${query}`);
             const body = await response.json().catch(() => ({}));
             if (stillWanted && !stillWanted()) return false;
-            const what = source === 'labelmap' ? 'label map'
-                : source === 'model' ? 'model\u2019s segmentation' : 'RTSTRUCT';
+            // The RTSTRUCT field may name a DICOM SEG; the server says which
+            // it read, and the page names that.
+            const read = source === 'rtstruct' && body.source === 'seg' ? 'seg' : source;
+            const what = read === 'labelmap' ? 'label map'
+                : read === 'model' ? 'model\u2019s segmentation'
+                : read === 'seg' ? 'DICOM SEG' : 'RTSTRUCT';
             if (!response.ok) {
                 this._status(body.error || `The ${what} could not be loaded.`, 'error');
                 return false;
             }
             this._loadMasks(body.masks || {});
-            this.prefilledFrom = source;
+            this.prefilledFrom = read;
             const unmatched = body.unmatched || [];
             const note = !unmatched.length ? '' : source !== 'rtstruct'
                 ? ` Not loaded (no label has that value): ${unmatched.join(', ')}.`

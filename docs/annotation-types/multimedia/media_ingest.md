@@ -196,7 +196,10 @@ which spells the media directory's name twice. Both spellings work.
 ## Medical and whole-slide formats
 
 A single DICOM image (`/media/proxy/chest_xray.dcm`) goes through this path
-and can be labelled with `image_annotation` like any picture. The pixels are
+and can be labelled with `image_annotation` like any picture. The item has to
+name it through `/media/proxy/`: the plain `/media/chest_xray.dcm` answers 403
+unless `serve_raw_medical_files` is on, because the raw file carries the
+header's patient tags. The pixels are
 rescaled to the modality's values (RescaleSlope and RescaleIntercept),
 MONOCHROME1 images are inverted so that dense is bright, and the file's own
 window (WindowCenter and WindowWidth) is the default window, before the

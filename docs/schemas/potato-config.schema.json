@@ -13071,6 +13071,16 @@
           "type": "string"
         },
         "iaa_meta_scored": {},
+        "iaa_meta_uncapped_one": {
+          "default": "{n} item has more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so it is not scored: agreement is computed on items that reached their cap.",
+          "description": "Sentence on the IAA page when one item has several annotators and the study sets no per-item cap; {n} is the count",
+          "type": "string"
+        },
+        "iaa_meta_uncapped_other": {
+          "default": "{n} items have more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so they are not scored: agreement is computed on items that reached their cap.",
+          "description": "Sentence on the IAA page when several items have several annotators and the study sets no per-item cap; {n} is the count",
+          "type": "string"
+        },
         "iaa_na": {},
         "iaa_overlap_sample": {},
         "iaa_per_item_breakdown": {},

@@ -931,9 +931,11 @@ def volume_prefill():
             logger.warning("DICOM SEG %s could not be read: %s", rt_path, exc)
             return jsonify({"error": "the DICOM SEG could not be read"}), 415
         found, unmatched = match_segments(segments, list(labels.values()), label_values(scheme))
+        # ``source`` says what was read: a SEG named in the RTSTRUCT field
+        # was announced on the page as "the item's RTSTRUCT".
         return jsonify({"masks": {label: masks_from_volume(mask)
                                   for label, mask in found.items() if mask.any()},
-                        "unmatched": unmatched})
+                        "unmatched": unmatched, "source": "seg"})
     try:
         rois = rtstruct_masks(rt_path, vol)
     except Exception as exc:
@@ -946,7 +948,7 @@ def volume_prefill():
             unmatched.append(roi_name)
         elif mask.any():
             masks[label] = masks_from_volume(mask)
-    return jsonify({"masks": masks, "unmatched": unmatched})
+    return jsonify({"masks": masks, "unmatched": unmatched, "source": "rtstruct"})
 
 
 def _dicom_modality(path: str) -> str:

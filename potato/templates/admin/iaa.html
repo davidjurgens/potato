@@ -290,6 +290,9 @@
         {% if report.n_items_below_cap %}
         {{ (ui_lang.iaa_meta_below_cap_one|default('{n} more has more than one annotator but is still short of the cap, so it is not scored yet.') if report.n_items_below_cap == 1 else ui_lang.iaa_meta_below_cap_other|default('{n} more have more than one annotator but are still short of the cap, so they are not scored yet.'))|replace('{n}', report.n_items_below_cap) }}
         {% endif %}
+        {% if report.n_items_uncapped %}
+        {{ (ui_lang.iaa_meta_uncapped_one|default('{n} item has more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so it is not scored: agreement is computed on items that reached their cap.') if report.n_items_uncapped == 1 else ui_lang.iaa_meta_uncapped_other|default('{n} items have more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so they are not scored: agreement is computed on items that reached their cap.'))|replace('{n}', report.n_items_uncapped) }}
+        {% endif %}
         {{ ui_lang.iaa_meta_scored|default('Each schema is scored with the metrics appropriate to its annotation type.') }}
       </p>
 

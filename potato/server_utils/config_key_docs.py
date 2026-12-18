@@ -4073,6 +4073,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Sentence on the IAA page when several items have several annotators but are short of the cap; {n} is the count',
         type="string", default='{n} more have more than one annotator but are still short of the cap, so they are not scored yet.', category=UI,
     ),
+    "ui_language.iaa_meta_uncapped_one": _D(
+        'Sentence on the IAA page when one item has several annotators and the study sets no per-item cap; {n} is the count',
+        type="string", default='{n} item has more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so it is not scored: agreement is computed on items that reached their cap.', category=UI,
+    ),
+    "ui_language.iaa_meta_uncapped_other": _D(
+        'Sentence on the IAA page when several items have several annotators and the study sets no per-item cap; {n} is the count',
+        type="string", default='{n} items have more than one annotator, but the study sets no per-item cap (num_annotators_per_item), so they are not scored: agreement is computed on items that reached their cap.', category=UI,
+    ),
     "ui_language.iaa_machine_excluded_title": _D(
         'Bold lead-in of the IAA page note about declared machine raters being left out of the figures',
         type="string", default='Human annotators only.', category=UI,

@@ -1457,12 +1457,14 @@ def compute_overlap_iaa(item_state_manager, user_state_manager, config: Dict[str
                 }
             },
             "n_overlap_items": int,
+            "n_items_below_cap": int,   # 2+ annotators, short of the cap
+            "n_items_uncapped": int,    # 2+ annotators, no cap set
         }
     """
     schemes = _extract_schemes(config)
     if not schemes:
         return {"schemas": {}, "items": {}, "n_overlap_items": 0,
-                "n_items_below_cap": 0}
+                "n_items_below_cap": 0, "n_items_uncapped": 0}
 
     # Overlap items: per-item cap >= 2 AND saturated.
     wanted = set(instance_ids) if instance_ids is not None else None
@@ -1474,11 +1476,19 @@ def compute_overlap_iaa(item_state_manager, user_state_manager, config: Dict[str
     # one annotator short reports zero overlap items and null coefficients,
     # which is byte-for-byte what a study nobody has touched reports.
     n_items_below_cap = 0
+    # Items with two or more annotators and no cap at all (the default: no
+    # num_annotators_per_item). They never reach a cap, so they are never
+    # scored; counted so the page can say why it shows nothing, where it
+    # used to report zero overlap items and null coefficients unexplained.
+    n_items_uncapped = 0
     for iid, item in item_state_manager.iter_items():
         if wanted is not None and iid not in wanted:
             continue
         cap = item_state_manager._get_annotator_cap_for_item(iid)
         if cap is None or cap < 2:
+            if (cap is None or cap <= 0) and \
+                    len(item_state_manager.instance_annotators[iid]) >= 2:
+                n_items_uncapped += 1
             continue
         if len(item_state_manager.instance_annotators[iid]) < cap:
             if len(item_state_manager.instance_annotators[iid]) >= 2:
@@ -1525,6 +1535,7 @@ def compute_overlap_iaa(item_state_manager, user_state_manager, config: Dict[str
             "items": human["items"],
             "n_overlap_items": len(overlap_items),
             "n_items_below_cap": n_items_below_cap,
+            "n_items_uncapped": n_items_uncapped,
         }
 
     machine = _report_for(groups["machine"])
@@ -1540,6 +1551,7 @@ def compute_overlap_iaa(item_state_manager, user_state_manager, config: Dict[str
         "items": human["items"],
         "n_overlap_items": len(overlap_items),
         "n_items_below_cap": n_items_below_cap,
+        "n_items_uncapped": n_items_uncapped,
         "partitions": {
             "human_human": human,
             "machine_machine": machine,
