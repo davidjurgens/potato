@@ -67,7 +67,8 @@ def _signed_in(view):
 def qda_mode_status():
     """Report whether QDA Mode is enabled and the resolved config summary.
 
-    Always returns 200 — admins use this to confirm the mode is wired
+    Returns 200 to a signed-in user whether or not the mode is on (401
+    with no session) — admins use this to confirm the mode is wired
     correctly. When disabled, returns ``{"enabled": false}`` so the UI
     can decide whether to render QDA panels.
     """

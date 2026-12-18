@@ -8938,6 +8938,29 @@ def validate_training_config(config_data: Dict[str, Any], project_dir: str, conf
             if not isinstance(criteria['count_retries'], bool):
                 raise ConfigValidationError("training.passing_criteria.count_retries must be a boolean")
 
+    # The gold answers boot resolves when it loads the training file
+    # (load_training_data): a span given as words the question does not
+    # contain, an answer a scheme cannot take. Only boot checked them, so
+    # `potato validate` passed a config that `potato start` refused. Same
+    # text key and message as boot; a file that does not parse is reported
+    # when the training data loads.
+    try:
+        with open(validated_path, encoding='utf-8') as f:
+            instances = json.load(f).get('training_instances') or []
+    except (OSError, ValueError, AttributeError, TypeError):
+        instances = []
+    text_key = (config_data.get('item_properties') or {}).get('text_key', 'text')
+    for instance in instances if isinstance(instances, list) else []:
+        if not isinstance(instance, dict) or not isinstance(instance.get('correct_answers'), dict):
+            continue
+        question_text = instance.get(text_key) or instance.get('text', '')
+        for scheme_name, answer in instance['correct_answers'].items():
+            _, problem = training_gold(config_data.get('annotation_schemes'),
+                                       scheme_name, answer, question_text)
+            if problem:
+                raise ConfigValidationError(
+                    f"Training instance {instance.get('id')}: {problem}")
+
     # Validate feedback settings
     if 'feedback' in training_config:
         feedback = training_config['feedback']

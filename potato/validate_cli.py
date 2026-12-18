@@ -183,6 +183,7 @@ def _validate_config_file(config_file: str, sealed: bool) -> ValidationReport:
         # start. A preflight that passes a config the server rejects is worse
         # than no preflight.
         validate_file_paths(config_data, config_file_dir, config_file_dir)
+        _check_coding_agent_workspace(config_data, config_file)
     except (ConfigValidationError, ConfigSecurityError) as e:
         report.ok = False
         # A block validated as a whole (labeling_engine) carries its own list
@@ -219,6 +220,36 @@ def _validate_config_file(config_file: str, sealed: bool) -> ValidationReport:
             f"Could not check optional file paths ({type(e).__name__}): {e}")
     _apply_acknowledgements(report, config_data)
     return report
+
+
+def _check_coding_agent_workspace(config_data: dict, config_file: str) -> None:
+    """Refuse the coding agent workspace `potato start` would refuse.
+
+    Boot checks ``live_coding_agent.working_dir`` only when it registers the
+    live coding agent display (flask_server._preflight_coding_agent_sandbox),
+    after it has changed into task_dir, so `validate` passed a working_dir of
+    ``.`` that start then refused. Paths resolve the way they do at boot:
+    task_dir against the config file's folder, working_dir against task_dir.
+    """
+    display = config_data.get("instance_display")
+    fields = display.get("fields") if isinstance(display, dict) else None
+    if not isinstance(fields, list) or not any(
+            isinstance(f, dict) and f.get("type") == "live_coding_agent" for f in fields):
+        return
+    from potato.sandbox.settings import working_dir_problem
+
+    config_file = os.path.abspath(config_file)
+    task_dir = str(config_data.get("task_dir") or ".")
+    if not os.path.isabs(task_dir):
+        task_dir = os.path.normpath(os.path.join(os.path.dirname(config_file), task_dir))
+    block = config_data.get("live_coding_agent")
+    working_dir = str((block.get("working_dir") if isinstance(block, dict) else None) or ".")
+    if not os.path.isabs(working_dir):
+        working_dir = os.path.normpath(os.path.join(task_dir, working_dir))
+    problem = working_dir_problem(
+        working_dir, dict(config_data, task_dir=task_dir, __config_file__=config_file))
+    if problem:
+        raise ConfigValidationError(problem)
 
 
 #: Shorter entries could match nearly any warning ("scheme", "engine") and

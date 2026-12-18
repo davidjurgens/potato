@@ -211,6 +211,14 @@ Potato writes, so it becomes `variable_<name>`. Coders whose names fold to
 the same username (`Ann Lee` and `Ann_Lee`) get distinct ones. The import
 warns about each.
 
+A `.qdpx` holds one code system and no questions, so a Potato project
+exported to it and imported back has a different shape: one span scheme, named
+`spans` unless you pass `--schema-name`, and one `document_codes` question,
+in place of the original schemes. The span scheme offers every code, including
+ones that were only used for whole-item codes. The codings themselves keep
+their place: spans come back as spans, whole-item codes as `document_codes`
+answers, each under its coder with `--keep-annotators`.
+
 Not carried over, and counted in the import's output: picture, PDF, audio and
 video sources; notes on the project; codes applied to a case;
 a source's second case, since a Potato item belongs to one case; and a case

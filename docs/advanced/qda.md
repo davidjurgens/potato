@@ -156,7 +156,7 @@ universal `/api/*` namespace):
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/qda/status` | Always `200`. Reports whether QDA Mode is enabled and the resolved memo/codebook config — use it to confirm the mode is wired correctly. |
+| GET | `/qda/status` | `200` for a signed-in user, including when QDA Mode is off (`{"enabled": false}`); `401` with no session. Reports whether QDA Mode is enabled and the resolved memo/codebook config — use it to confirm the mode is wired correctly. |
 | GET | `/qda/codebook` | QDA-scoped read view: the project codebook tree, flat labels, and cases. Returns `503` when QDA Mode is not enabled. |
 
 The full codebook CRUD, memos, cases, and search APIs live in their own
