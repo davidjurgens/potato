@@ -62,7 +62,8 @@ adjudication:
   consensus: unanimous
 
   # Share of settled items (0.0 to 1.0) sent to the adjudicator anyway, as an
-  # audit of the agreement. Each is marked Audit in the queue, and its
+  # audit of the agreement. Despite the name, it samples every settled item,
+  # including ones a majority settled. Each is marked Audit in the queue, and its
   # decision is recorded with audit: true. The sample is drawn from the item
   # id and audit_seed, so the same items are drawn after every restart.
   # Type: float
@@ -243,7 +244,7 @@ Each item in the exported dataset includes a `source` field indicating its prove
 
 ### Scoring the raters
 
-Once items have been decided, `/admin/rater-accuracy` scores every annotator, person or machine, against the adjudicated labels: accuracy per question and a confusion table of the adjudicated label against the rater's answer. Items settled by agreement are left out, because there the raters made the label. When `audit_unanimous_rate` is set, the page also reports how often the adjudicator overturned an agreement on an audited item, an estimate of how often the settled items are wrong. The page needs the admin API key and is linked from the admin dashboard. Ask for `?format=json` for the numbers.
+Once items have been decided, `/admin/rater-accuracy` scores every annotator, person or machine, against the adjudicated labels: accuracy per question and a confusion table of the adjudicated label against the rater's answer. Items settled by agreement are left out, because there the raters made the label. When `audit_unanimous_rate` is set, the page also reports how often the adjudicator's ruling on an audited item differed from the answer its raters settled on, an estimate of how often the settled items are wrong. A ruling that matches the settled answer is not an overturn, even when one rater was outvoted. The page needs the admin API key and is linked from the admin dashboard. Ask for `?format=json` for the numbers.
 
 ### Data Flow Diagram
 

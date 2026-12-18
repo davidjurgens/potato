@@ -269,7 +269,7 @@
         },
         "audit_unanimous_rate": {
           "default": 0,
-          "description": "Share of agreed items (0 to 1) sent to the adjudicator anyway, marked as an audit, to measure how often agreement is wrong. The sample is drawn from the item id and audit_seed, so it stays the same across restarts. Decisions on audit items are recorded with audit: true",
+          "description": "Share of settled items (0 to 1) sent to the adjudicator anyway, marked as an audit, to measure how often agreement is wrong. Despite the name, it samples every settled item: unanimous ones, ones a majority settled under consensus: majority, and ones at or above agreement_threshold. The sample is drawn from the item id and audit_seed, so it stays the same across restarts. Decisions on audit items are recorded with audit: true",
           "examples": [
             0.1
           ],

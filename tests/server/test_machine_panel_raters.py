@@ -402,3 +402,23 @@ class TestSpreadsheetPanelWithPeople:
         assert by_id["coder_1"]["kind"] == "human"
         assert report["audit"]["n_items"] == 1
         assert report["audit"]["overturned"] == 1
+
+    def test_an_audit_upheld_against_one_dissenter_is_not_overturned(self, server):
+        # p3 settled favor 2-1 (gemma_a said against). A ruling of favor
+        # upholds the settled answer; outvoting one rater is not an overturn.
+        import requests
+        from potato.adjudication import AdjudicationDecision, get_adjudication_manager
+        mgr = get_adjudication_manager()
+        mgr.build_queue()
+        mgr.submit_decision(AdjudicationDecision(
+            instance_id="p3", adjudicator_id="curator", timestamp="t2",
+            label_decisions={"sentiment": "favor"}, span_decisions=[],
+            source={"sentiment": "adjudicator"}, confidence="high", notes="",
+            error_taxonomy=[]))
+        assert mgr.decisions["p3"].audit is True
+        report = requests.get(f"{server.base_url}/admin/rater-accuracy",
+                              headers={"X-API-Key": "panel-key"}).json()
+        assert report["audit"]["n_items"] == 1
+        assert report["audit"]["overturned"] == 0
+        assert report["audit"]["items_overturned"] == []
+        assert report["audit"]["overturn_rate"] == 0.0

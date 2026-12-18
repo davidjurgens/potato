@@ -873,8 +873,11 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         see_also=("adjudication.agreement_threshold",),
     ),
     "adjudication.audit_unanimous_rate": _D(
-        "Share of agreed items (0 to 1) sent to the adjudicator anyway, marked "
-        "as an audit, to measure how often agreement is wrong. The sample is "
+        "Share of settled items (0 to 1) sent to the adjudicator anyway, marked "
+        "as an audit, to measure how often agreement is wrong. Despite the "
+        "name, it samples every settled item: unanimous ones, ones a majority "
+        "settled under consensus: majority, and ones at or above "
+        "agreement_threshold. The sample is "
         "drawn from the item id and audit_seed, so it stays the same across "
         "restarts. Decisions on audit items are recorded with audit: true",
         type="number", default=0, category=QC, minimum=0, maximum=1,

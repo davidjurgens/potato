@@ -4,6 +4,19 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Fixed
+
+- `/admin/rater-accuracy` counted an audited item as overturned when any
+  rater's answer differed from the ruling, so an item a majority settled
+  (4 to 1, say) and the adjudicator upheld was reported as overturned. An
+  audit is now overturned only when the ruling differs from the answer the
+  raters settled on.
+- `potato validate` passed two configs that `potato start` refused: a
+  training span answer given as words the question does not contain, and a
+  live coding agent display whose `live_coding_agent.working_dir` is the task
+  directory or overlaps the annotation output. Both now fail validation with
+  the message start gives.
+
 ## [2.16.3] - Machine Rater Panels
 
 ### Added

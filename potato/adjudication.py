@@ -765,9 +765,17 @@ class AdjudicationManager:
                     stats["correct"] += int(given == truth)
                     row = stats["confusion"].setdefault(truth, {})
                     row[given] = row.get(given, 0) + 1
-                if decision.audit and given_sets and any(
-                        g != truth for g in given_sets):
-                    overturned = True
+                # An audited item was settled by its raters' agreement
+                # (unanimous, majority or agreement_threshold), so it is
+                # overturned when the ruling differs from the answer they
+                # settled on, not when any one rater was outvoted. A tie at
+                # the top settled nothing, so the ruling overturns it unless
+                # it is one of the tied answers.
+                if decision.audit and given_sets:
+                    counts = Counter(given_sets)
+                    top = max(counts.values())
+                    if truth not in {k for k, c in counts.items() if c == top}:
+                        overturned = True
             if decision.audit:
                 audits["n_items"] += 1
                 if overturned:

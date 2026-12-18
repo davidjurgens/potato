@@ -3146,6 +3146,14 @@ Potato writes, so it becomes `variable_<name>`. Coders whose names fold to
 the same username (`Ann Lee` and `Ann_Lee`) get distinct ones. The import
 warns about each.
 
+A `.qdpx` holds one code system and no questions, so a Potato project
+exported to it and imported back has a different shape: one span scheme, named
+`spans` unless you pass `--schema-name`, and one `document_codes` question,
+in place of the original schemes. The span scheme offers every code, including
+ones that were only used for whole-item codes. The codings themselves keep
+their place: spans come back as spans, whole-item codes as `document_codes`
+answers, each under its coder with `--keep-annotators`.
+
 Not carried over, and counted in the import's output: picture, PDF, audio and
 video sources; notes on the project; codes applied to a case;
 a source's second case, since a Potato item belongs to one case; and a case
@@ -61505,7 +61513,7 @@ universal `/api/*` namespace):
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/qda/status` | Always `200`. Reports whether QDA Mode is enabled and the resolved memo/codebook config — use it to confirm the mode is wired correctly. |
+| GET | `/qda/status` | `200` for a signed-in user, including when QDA Mode is off (`{"enabled": false}`); `401` with no session. Reports whether QDA Mode is enabled and the resolved memo/codebook config — use it to confirm the mode is wired correctly. |
 | GET | `/qda/codebook` | QDA-scoped read view: the project codebook tree, flat labels, and cases. Returns `503` when QDA Mode is not enabled. |
 
 The full codebook CRUD, memos, cases, and search APIs live in their own
@@ -68387,7 +68395,8 @@ adjudication:
   consensus: unanimous
 
   # Share of settled items (0.0 to 1.0) sent to the adjudicator anyway, as an
-  # audit of the agreement. Each is marked Audit in the queue, and its
+  # audit of the agreement. Despite the name, it samples every settled item,
+  # including ones a majority settled. Each is marked Audit in the queue, and its
   # decision is recorded with audit: true. The sample is drawn from the item
   # id and audit_seed, so the same items are drawn after every restart.
   # Type: float
@@ -68568,7 +68577,7 @@ Each item in the exported dataset includes a `source` field indicating its prove
 
 ### Scoring the raters
 
-Once items have been decided, `/admin/rater-accuracy` scores every annotator, person or machine, against the adjudicated labels: accuracy per question and a confusion table of the adjudicated label against the rater's answer. Items settled by agreement are left out, because there the raters made the label. When `audit_unanimous_rate` is set, the page also reports how often the adjudicator overturned an agreement on an audited item, an estimate of how often the settled items are wrong. The page needs the admin API key and is linked from the admin dashboard. Ask for `?format=json` for the numbers.
+Once items have been decided, `/admin/rater-accuracy` scores every annotator, person or machine, against the adjudicated labels: accuracy per question and a confusion table of the adjudicated label against the rater's answer. Items settled by agreement are left out, because there the raters made the label. When `audit_unanimous_rate` is set, the page also reports how often the adjudicator's ruling on an audited item differed from the answer its raters settled on, an estimate of how often the settled items are wrong. A ruling that matches the settled answer is not an overturn, even when one rater was outvoted. The page needs the admin API key and is linked from the admin dashboard. Ask for `?format=json` for the numbers.
 
 ### Data Flow Diagram
 
