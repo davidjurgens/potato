@@ -22,29 +22,19 @@ logger = logging.getLogger(__name__)
 DEFAULT_MAX_SIZE_MB = 100
 DEFAULT_TIMEOUT_SECONDS = 30
 
-# Private IP ranges to block (SSRF protection)
-PRIVATE_IP_RANGES = [
-    ipaddress.ip_network("10.0.0.0/8"),
-    ipaddress.ip_network("172.16.0.0/12"),
-    ipaddress.ip_network("192.168.0.0/16"),
-    ipaddress.ip_network("127.0.0.0/8"),
-    ipaddress.ip_network("169.254.0.0/16"),
-    ipaddress.ip_network("::1/128"),
-    ipaddress.ip_network("fc00::/7"),
-    ipaddress.ip_network("fe80::/10"),
-]
-
-
 def is_private_ip(ip_str: str) -> bool:
-    """Check if an IP address is in a private range."""
+    """Whether the shared SSRF guard refuses this address.
+
+    Delegates to ``url_guard`` so this module and the proxies agree. The
+    list this used to keep missed ``::ffff:127.0.0.1``, ``0.0.0.1``,
+    CGNAT (100.64.0.0/10) and NAT64 spellings of internal addresses.
+    """
+    from potato.server_utils.url_guard import _ip_is_blocked
     try:
-        ip = ipaddress.ip_address(ip_str)
-        for network in PRIVATE_IP_RANGES:
-            if ip in network:
-                return True
-        return False
+        ipaddress.ip_address(ip_str)
     except ValueError:
         return False
+    return _ip_is_blocked(ip_str) is not None
 
 
 def resolve_and_validate_url(url: str, block_private_ips: bool = True) -> tuple:
@@ -136,7 +126,13 @@ class URLSource(DataSource):
         ) * 1024 * 1024
         self._timeout = config.config.get("timeout_seconds", DEFAULT_TIMEOUT_SECONDS)
         self._block_private_ips = config.config.get("block_private_ips", True)
-        self._allowed_domains = config.config.get("allowed_domains")
+        # One host may be given as a string; host names compare in lower case.
+        allowed = config.config.get("allowed_domains")
+        if isinstance(allowed, str):
+            allowed = [allowed]
+        self._allowed_domains = (
+            [str(h).lower() for h in allowed] if allowed else None
+        )
 
         # Cached data
         self._cached_data: Optional[List[Dict]] = None
@@ -167,7 +163,7 @@ class URLSource(DataSource):
             # Check domain allowlist if configured
             if self._allowed_domains:
                 hostname = parsed.hostname
-                if hostname and hostname not in self._allowed_domains:
+                if hostname and hostname.lower() not in self._allowed_domains:
                     errors.append(
                         f"Domain '{hostname}' is not in allowed domains list"
                     )
@@ -190,80 +186,56 @@ class URLSource(DataSource):
             return False
 
     def _fetch_data(self) -> List[Dict[str, Any]]:
-        """Fetch and parse data from the URL."""
-        import urllib.request
-        import urllib.error
+        """Fetch and parse data from the URL.
 
-        # Resolve and validate URL; returns validated IPs for post-connection check.
-        # We validate immediately before the fetch to minimize TOCTOU window.
-        _, validated_ips = resolve_and_validate_url(
-            self._url, self._block_private_ips
-        )
+        Goes through ``url_guard.fetch``, which checks every redirect hop
+        before requesting it, connects to the address it checked, and drops
+        the configured headers on a redirect to another origin. This used
+        ``urllib.request.urlopen``, which followed redirects itself: a public
+        URL that redirected to loopback was requested with the configured
+        ``Authorization`` header before the one check on the connected
+        address ran.
+        """
+        import requests
+        from potato.server_utils import url_guard
 
-        # Build request with headers
-        request = urllib.request.Request(self._url)
-        for key, value in self._headers.items():
-            request.add_header(key, value)
-
-        # Add User-Agent if not specified
-        if 'User-Agent' not in self._headers:
-            request.add_header('User-Agent', 'Potato-Annotation-Tool/1.0')
+        headers = dict(self._headers)
+        if not any(k.lower() == 'user-agent' for k in headers):
+            headers['User-Agent'] = 'Potato-Annotation-Tool/1.0'
 
         try:
-            with urllib.request.urlopen(request, timeout=self._timeout) as response:
-                # Post-connection SSRF check: verify the connected IP is not private.
-                # This guards against DNS rebinding between validation and connect.
-                if self._block_private_ips:
-                    try:
-                        sock = None
-                        # Navigate to the underlying socket
-                        fp = getattr(response, 'fp', None)
-                        raw = getattr(fp, 'raw', None) if fp else None
-                        sock = getattr(raw, '_sock', None) if raw else None
-                        if sock is not None:
-                            peer = sock.getpeername()
-                            if peer and is_private_ip(peer[0]):
-                                raise ValueError(
-                                    f"Connection resolved to private IP {peer[0]}. "
-                                    f"Possible DNS rebinding attack."
-                                )
-                    except (AttributeError, OSError):
-                        # If we can't inspect the socket, the pre-connect
-                        # validation still provides the primary protection
-                        pass
+            response = url_guard.fetch(
+                self._url,
+                headers=headers,
+                timeout=self._timeout,
+                max_bytes=self._max_size_bytes,
+                allow_private=not self._block_private_ips,
+                only_hosts=self._allowed_domains,
+            )
+        except url_guard.URLNotAllowed as e:
+            raise ValueError(f"URL not allowed: {e}") from e
+        except requests.RequestException as e:
+            raise RuntimeError(f"URL error: {e}") from e
 
-                # Check content length
-                content_length = response.headers.get('Content-Length')
-                if content_length:
-                    size = int(content_length)
-                    if size > self._max_size_bytes:
-                        raise ValueError(
-                            f"Response size {size} exceeds limit {self._max_size_bytes}"
-                        )
+        try:
+            if response.status_code >= 400:
+                raise RuntimeError(
+                    f"HTTP error {response.status_code}: {response.reason}"
+                )
+            try:
+                data = url_guard.read_capped(response, self._max_size_bytes)
+            except url_guard.URLNotAllowed as e:
+                raise ValueError(
+                    f"Response exceeded size limit of "
+                    f"{self._max_size_bytes / (1024*1024):.1f}MB"
+                ) from e
+            except requests.RequestException as e:
+                raise RuntimeError(f"URL error: {e}") from e
+            self._content_type = response.headers.get('Content-Type', '')
+        finally:
+            response.close()
 
-                # Read with size limit
-                data = b""
-                chunk_size = 8192
-                while True:
-                    chunk = response.read(chunk_size)
-                    if not chunk:
-                        break
-                    data += chunk
-                    if len(data) > self._max_size_bytes:
-                        raise ValueError(
-                            f"Response exceeded size limit of "
-                            f"{self._max_size_bytes / (1024*1024):.1f}MB"
-                        )
-
-                self._content_type = response.headers.get('Content-Type', '')
-
-                # Parse based on content type
-                return self._parse_content(data, self._content_type)
-
-        except urllib.error.HTTPError as e:
-            raise RuntimeError(f"HTTP error {e.code}: {e.reason}")
-        except urllib.error.URLError as e:
-            raise RuntimeError(f"URL error: {e.reason}")
+        return self._parse_content(data, self._content_type)
 
     def _parse_content(
         self,

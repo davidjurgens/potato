@@ -144,6 +144,14 @@ def _issue_cert(directory, hostname):
           .public_key(ca_key.public_key()).serial_number(x509.random_serial_number())
           .not_valid_before(window[0]).not_valid_after(window[1])
           .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+          # Python 3.13 verifies with VERIFY_X509_STRICT, which refuses a CA
+          # without these and a leaf without an Authority Key Identifier.
+          .add_extension(x509.KeyUsage(
+              digital_signature=True, content_commitment=False, key_encipherment=False,
+              data_encipherment=False, key_agreement=False, key_cert_sign=True,
+              crl_sign=True, encipher_only=False, decipher_only=False), critical=True)
+          .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()),
+                         critical=False)
           .sign(ca_key, hashes.SHA256()))
 
     key = ec.generate_private_key(ec.SECP256R1())
@@ -153,6 +161,8 @@ def _issue_cert(directory, hostname):
             .public_key(key.public_key()).serial_number(x509.random_serial_number())
             .not_valid_before(window[0]).not_valid_after(window[1])
             .add_extension(x509.SubjectAlternativeName([x509.DNSName(hostname)]), critical=False)
+            .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(
+                ca_key.public_key()), critical=False)
             .sign(ca_key, hashes.SHA256()))
 
     paths = {name: os.path.join(directory, name) for name in ("ca.pem", "cert.pem", "key.pem")}

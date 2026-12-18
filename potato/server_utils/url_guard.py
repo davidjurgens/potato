@@ -167,11 +167,15 @@ def _host_header(parsed) -> str:
     return host
 
 
-def validate_url(url: str, allowlist: Optional[List[str]] = None):
+def validate_url(url: str, allowlist: Optional[List[str]] = None,
+                 allow_private: bool = False):
     """Check a caller-supplied URL, returning (parsed, resolved_addresses).
 
     ``allowlist`` names hosts an operator has decided are fine regardless --
     an internal media server, typically. Matching is on exact hostname.
+    ``allow_private`` skips the address check for every host; it is for a
+    URL the operator configured and explicitly opted out for, never for one
+    that reaches the server from a request.
     """
     if not url or not isinstance(url, str):
         raise URLNotAllowed("no URL supplied")
@@ -189,9 +193,36 @@ def validate_url(url: str, allowlist: Optional[List[str]] = None):
     if allowlist and hostname in allowlist:
         logger.debug("Host %s is allowlisted", hostname)
         return parsed, []
+    if allow_private:
+        return parsed, []
 
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
     return parsed, resolve_public_addresses(hostname, port)
+
+
+#: Request headers that still go out after a redirect to another origin. The
+#: rest are dropped there: a caller's ``Authorization`` or ``X-Api-Key`` was
+#: meant for the host it named, and a redirect is that host's say-so, not the
+#: caller's. Header names are arbitrary, so this lists what is safe to keep
+#: rather than what is secret.
+CROSS_ORIGIN_SAFE_HEADERS = frozenset(
+    h.lower() for h in (
+        "User-Agent", "Accept", "Accept-Language", "Accept-Encoding", "Range",
+    )
+)
+
+
+def _origin(parsed) -> Tuple[str, str, int]:
+    """(scheme, host, port) of a parsed URL, with the scheme's default port."""
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    return parsed.scheme, (parsed.hostname or "").lower(), port
+
+
+def _headers_for_hop(headers: Optional[dict], same_origin: bool) -> dict:
+    if same_origin:
+        return dict(headers or {})
+    return {k: v for k, v in (headers or {}).items()
+            if k.lower() in CROSS_ORIGIN_SAFE_HEADERS}
 
 
 #: The caller's `on_socket` for a fetch running on this thread (see fetch).
@@ -259,12 +290,23 @@ def fetch(url: str, *, headers: Optional[dict] = None,
           allowlist: Optional[List[str]] = None,
           stream: bool = False,
           method: str = "GET",
-          on_socket: Optional[Callable[[Any], None]] = None):
+          on_socket: Optional[Callable[[Any], None]] = None,
+          allow_private: bool = False,
+          only_hosts: Optional[List[str]] = None):
     """Fetch ``url`` with SSRF protection, following redirects safely.
 
     Returns the ``requests`` response. Redirects are followed one hop at a time
     with every hop re-validated, because the caller's URL being safe says
     nothing about where it points.
+
+    ``headers`` go to the origin (scheme, host, port) of ``url`` only. A hop
+    to any other origin gets the ones in ``CROSS_ORIGIN_SAFE_HEADERS`` and
+    nothing else, so a credential header is not handed to wherever the
+    first host redirects.
+
+    ``only_hosts``, when given, refuses any hop whose host is not in it,
+    before that hop is requested. ``allow_private`` is passed to
+    ``validate_url``.
 
     ``on_socket`` is called with each socket as it is opened, so a caller
     enforcing a deadline can shut it down even before the headers arrive.
@@ -276,8 +318,16 @@ def fetch(url: str, *, headers: Optional[dict] = None,
     import requests
 
     current = url
+    first_origin = None
     for hop in range(MAX_REDIRECTS + 1):
-        parsed, addresses = validate_url(current, allowlist=allowlist)
+        if only_hosts is not None:
+            host = (urlparse(current).hostname or "").lower()
+            if host not in {h.lower() for h in only_hosts}:
+                raise URLNotAllowed("host %r is not in the allowed hosts" % host)
+        parsed, addresses = validate_url(current, allowlist=allowlist,
+                                         allow_private=allow_private)
+        if first_origin is None:
+            first_origin = _origin(parsed)
 
         # Connect to the address that passed validation rather than letting
         # requests re-resolve the name. The Host header keeps virtual hosting
@@ -287,7 +337,7 @@ def fetch(url: str, *, headers: Optional[dict] = None,
         # it, an allowlisted one sent it as Basic auth, and either way it
         # ended up in response.url and so in every link a caller rewrote.
         current = urlunparse(parsed._replace(netloc=_host_header(parsed)))
-        request_headers = dict(headers or {})
+        request_headers = _headers_for_hop(headers, _origin(parsed) == first_origin)
         session = requests.Session()
         if on_socket is not None:
             session.mount("http://", _watched_adapter())

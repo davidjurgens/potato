@@ -523,13 +523,27 @@ Clear all cached remote files.
 
 ### SSRF Protection
 
-URL sources block access to private/internal IP addresses by default:
+URL sources refuse private and internal addresses by default, using the same rules as the media and web proxies:
 
-- Localhost (127.0.0.0/8)
-- Private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)
-- Link-local addresses (169.254.0.0/16)
+- Loopback (127.0.0.0/8, ::1), including IPv4-mapped spellings such as `::ffff:127.0.0.1`
+- Private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7) and 0.0.0.0/8
+- Link-local addresses (169.254.0.0/16, fe80::/10), which include cloud metadata services
+- Carrier-grade NAT (100.64.0.0/10), and reserved ranges such as NAT64 (64:ff9b::/96)
 
-To disable (not recommended for production):
+Redirects are followed one hop at a time, and each hop is checked before it is requested, so a public URL that redirects to an internal address is refused without contacting it. The connection goes to the address that passed the check, so a hostname cannot resolve to a public address for the check and an internal one for the connection.
+
+Headers configured under `headers` are sent only to the scheme, host and port of `url`. When the server redirects to a different host, port or scheme, the request that follows carries only `User-Agent`, `Accept`, `Accept-Language`, `Accept-Encoding` and `Range`; `Authorization`, API keys and any other configured header are dropped. This holds with `block_private_ips: false` too.
+
+To restrict a source to named hosts, list them under `allowed_domains`. A redirect to a host that is not on the list is refused before it is requested:
+
+```yaml
+data_sources:
+  - type: url
+    url: "https://data.example.org/items.jsonl"
+    allowed_domains: ["data.example.org", "cdn.example.org"]
+```
+
+To disable the address check (not recommended for production):
 
 ```yaml
 data_sources:
