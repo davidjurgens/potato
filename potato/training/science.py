@@ -282,13 +282,10 @@ def molecule_text(value: Any, task_dir: str, media_directory: str = "media",
             return None
         # A molfile's first lines are its header, blank or not.
         return value if structures.looks_like_molfile(value) else value.strip()
-    from potato.training.dataset import _media_file
+    from potato.training.dataset import _media_file, _readable_media
     path = _media_file(value.strip(), task_dir, media_directory)
-    real = os.path.realpath(path)
-    base = (media_directory if os.path.isabs(media_directory)
-            else os.path.join(task_dir, media_directory))
-    roots = [os.path.realpath(task_dir), os.path.realpath(base)]
-    if not any(real.startswith(root + os.sep) for root in roots) or not os.path.isfile(real):
+    real = _readable_media(path, task_dir, media_directory, value.strip())
+    if real is None or not os.path.isfile(real):
         return None
     if os.path.getsize(real) > max_bytes:
         return None

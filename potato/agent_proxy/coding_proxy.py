@@ -55,6 +55,8 @@ import shutil
 import subprocess
 import tempfile
 import uuid
+
+from potato.server_utils.container_utils import run_capped
 from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
@@ -351,26 +353,22 @@ class SubprocessCodingAgentProxy(CodingAgentProxy):
         env = self._build_env()
         try:
             if action_type == "python":
-                script_path = os.path.join(workspace, "_action.py")
-                with open(script_path, "w") as f:
-                    f.write(code)
-                proc = subprocess.run(
-                    ["python", script_path],
-                    cwd=workspace,
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=self.per_step_timeout,
-                )
+                # Written outside the workspace, which the step's own code can
+                # change (a symlink at _action.py redirected the next write).
+                fd, script_path = tempfile.mkstemp(prefix="potato_action_", suffix=".py")
+                try:
+                    with os.fdopen(fd, "w") as f:
+                        f.write(code)
+                    proc = run_capped(["python", script_path], cwd=workspace, env=env,
+                                      timeout=self.per_step_timeout)
+                finally:
+                    try:
+                        os.unlink(script_path)
+                    except OSError:
+                        pass
             else:  # shell
-                proc = subprocess.run(
-                    ["bash", "-c", code],
-                    cwd=workspace,
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=self.per_step_timeout,
-                )
+                proc = run_capped(["bash", "-c", code], cwd=workspace, env=env,
+                                  timeout=self.per_step_timeout)
         except subprocess.TimeoutExpired as e:
             return _ExecResult(
                 stdout=(e.stdout or "") if isinstance(e.stdout, str) else "",
@@ -495,12 +493,7 @@ class DockerCodingAgentProxy(CodingAgentProxy):
 
     def _run_container(self, cmd: List[str], container: str) -> _ExecResult:
         try:
-            proc = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=self.per_step_timeout + 5,  # docker pull/start overhead
-            )
+            proc = run_capped(cmd, timeout=self.per_step_timeout + 5)  # pull/start overhead
         except subprocess.TimeoutExpired as e:
             # The timeout ends the docker CLI, not the container: without this
             # a looping step kept running, with /work mounted, into later steps.

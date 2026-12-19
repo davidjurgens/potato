@@ -316,3 +316,39 @@ def test_a_project_under_a_hidden_directory_reads_its_own_files():
         assert resolve_item_file(config, ".git/config") is None
     finally:
         cleanup_test_directory(root)
+
+
+def test_url_and_live_source_rows_are_marked_and_rereads_are_not_conflicts(caplog):
+    """A URL or live source's rows are someone else's content, and the
+    overlap re-read of a live source is routine, not a conflicting row."""
+    import logging
+    from types import SimpleNamespace
+    from potato.data_sources.manager import DataSourceManager
+
+    added = {}
+
+    class ISM:
+        def has_item(self, iid):
+            return iid in added
+
+        def get_item(self, iid):
+            return SimpleNamespace(get_data=lambda: added[iid])
+
+        def add_item(self, iid, data):
+            added[iid] = data
+
+    mgr = DataSourceManager.__new__(DataSourceManager)
+    mgr._id_key = "id"
+    mgr._item_state_manager = ISM()
+    mgr._prepare_displayed_text = lambda item: None
+    mgr._sources = {
+        "db": SimpleNamespace(_config=SimpleNamespace(source_type=SimpleNamespace(value="database"))),
+        "local": SimpleNamespace(_config=SimpleNamespace(source_type=SimpleNamespace(value="file"))),
+    }
+    assert mgr.ingest_item({"id": "r1", "patch": "x.py"}, "db") == "added"
+    assert mgr.ingest_item({"id": "r2", "patch": "x.py"}, "local") == "added"
+    assert added["r1"][UNTRUSTED_KEY] == "data_source:database"
+    assert UNTRUSTED_KEY not in added["r2"]
+    with caplog.at_level(logging.ERROR):
+        assert mgr.ingest_item({"id": "r1", "patch": "x.py"}, "db") == "duplicate"
+    assert "different content" not in caplog.text

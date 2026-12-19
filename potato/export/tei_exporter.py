@@ -28,6 +28,7 @@ Output: ``tei/<source name>.xml``.
 from __future__ import annotations
 
 import os
+from potato.export.option_safety import safe_user_part
 import re
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -174,7 +175,8 @@ class TEIExporter(BaseExporter):
         # annotated in.
         position = {iid: n for n, iid in enumerate(context.items)}
         for user, groups in sorted(per_user.items()):
-            folder = os.path.join(output_path, user, "tei") if several else os.path.join(output_path, "tei")
+            folder = (os.path.join(output_path, safe_user_part(user), "tei") if several
+                      else os.path.join(output_path, "tei"))
             os.makedirs(folder, exist_ok=True)
             for group, items in sorted(groups.items()):
                 root = ET.Element(_q("TEI"))

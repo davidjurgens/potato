@@ -21,6 +21,7 @@ Requires Pillow. Without it the export fails with the install command rather
 than writing nothing and reporting success.
 """
 
+from potato.export.option_safety import safe_path_part
 import logging
 import os
 from typing import Dict, List, Optional, Tuple
@@ -133,9 +134,12 @@ class DAVISExporter(BaseExporter):
             try:
                 name = f"{int(frame):05d}.png"
             except (TypeError, ValueError):
-                name = f"{os.path.splitext(str(instance_id))[0]}.png"
+                # DAVIS names a frame after the image: "bear/00000.jpg" -> 00000.png.
+                stem = os.path.splitext(os.path.basename(str(instance_id).replace("\\", "/")))[0]
+                name = f"{safe_path_part(stem)}.png"
 
-            seq_dir = os.path.join(output_path, "Annotations", sequence)
+            seq_dir = os.path.join(output_path, "Annotations",
+                                   safe_path_part(sequence, "sequence"))
             os.makedirs(seq_dir, exist_ok=True)
             out_file = os.path.join(seq_dir, name)
 

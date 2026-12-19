@@ -79,7 +79,8 @@ def training_rows(engine, scheme, items_by_id: Dict[str, Any],
         row = {"instance_id": lab.item_id, "text": item.text,
                "targets": {scheme.name: lab.value}, "silver": lab.origin == "auto"}
         if modality == "image":
-            path = local_image_file(engine.app_config, image_reference(item, image_field))
+            path = local_image_file(engine.app_config, image_reference(item, image_field),
+                                    item=item)
             if path is None:
                 continue
             row["media"] = path

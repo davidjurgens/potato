@@ -79,7 +79,7 @@ class VLMSource(Source):
                     img = VisualAIEndpoint.create_url_image_data(ref)
                 else:
                     img = VisualAIEndpoint.encode_image_to_base64(
-                        local_media_path(self.app_config, ref))
+                        local_media_path(self.app_config, ref, item=item))
                 from potato.ai.ai_endpoint import _LAST_USAGE
                 _LAST_USAGE.value = None
                 reply = ep.query_with_image(prompt, img, fmt)

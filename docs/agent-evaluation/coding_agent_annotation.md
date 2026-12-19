@@ -399,6 +399,16 @@ one your machine supports.
 
 Set `container_cli: podman` for rootless containers, which need no root daemon.
 
+`sandbox_user` cannot be `0` or `root`; `potato start` refuses it.
+
+The file tools (`Read`, `Write`, `Edit`, `Glob`) run on the server against the
+workspace, so they have their own limits. They do not follow symlinks, read
+or write only regular files, and do not touch anything inside `.git`. `Read`
+refuses files larger than 10 MB, and `Glob` patterns stay relative to the
+workspace (no leading `/`, no `..`) and stop after 50,000 entries. Command
+output is kept up to 4 MB per stream, and a command that times out in the
+container is stopped there too.
+
 #### Give the agent an image that can do the task
 
 The default image is `python:3.12-slim` and the default network is `none`.
@@ -531,11 +541,15 @@ API you can:
 - **Rollback** to any previous step (restores files and conversation)
 - Get the diff from a checkpoint to the current state
 
-Checkpoints are commits on a `potato-agent-<session>` branch in the
-workspace's repository. A workspace that is not the top of a git repository
-(a plain directory, a sandbox copy, or a subdirectory of a larger repository)
-gets a repository of its own, and a repository that encloses it is not
-touched. When the session is released (Stop, the one-hour reaper, server
+Checkpoints are commits on a `potato-agent-<session>` branch. In the
+`container` and `bubblewrap` modes the checkpoint repository lives in a
+separate directory outside the workspace, so nothing the agent writes
+(including a `.git` folder of its own) is read as git configuration or hooks.
+In `trusted` mode it is the workspace's repository: a workspace that is not
+the top of a git repository (a plain directory, or a subdirectory of a larger
+repository) gets a repository of its own, and a repository that encloses it
+is not touched. In every mode Potato runs git with hooks, fsmonitor, external
+diff programs and submodule recursion turned off. When the session is released (Stop, the one-hour reaper, server
 exit, or a session that fails to start), the branch is deleted and the
 workspace goes back to the branch or commit it started on, with the agent's
 edits left as uncommitted changes; a repository Potato created for the

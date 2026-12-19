@@ -224,6 +224,16 @@ class ContainerBackend(SandboxBackend):
                              check=False, timeout=timeout)
         except ContainerError as e:
             if "timed out" in str(e):
+                # The timeout ended the CLI, not the command: it kept running
+                # in the container, into later steps. Stop every process but
+                # the container's own init (`sleep infinity`).
+                try:
+                    run_cli(self._settings.container_cli,
+                            ["exec", self._container, "sh", "-c", "kill -9 -1"],
+                            check=False, timeout=15)
+                except ContainerError:
+                    logger.warning("Could not stop the timed-out command in %s",
+                                   self._container)
                 return ExecResult(124, timed_out=True)
             raise SandboxError("Sandbox exec failed: %s" % e)
 

@@ -5,6 +5,7 @@ Exports image annotations to Pascal VOC format:
 - One XML file per image with <annotation><object><bndbox> structure
 """
 
+from potato.export.option_safety import safe_user_part
 import os
 import logging
 from xml.etree.ElementTree import Element, SubElement, ElementTree, indent
@@ -82,8 +83,7 @@ class PascalVOCExporter(BaseExporter):
             file_name = get_image_filename(item, context.config) or instance_id
             stem = label_paths.get(instance_id, instance_id)
             if per_annotator:
-                safe_user = "".join(c if c.isalnum() or c in "-_." else "_" for c in user_id)
-                stem = f"{safe_user or '_'}/{stem}"
+                stem = f"{safe_user_part(user_id)}/{stem}"
 
             root = Element("annotation")
 

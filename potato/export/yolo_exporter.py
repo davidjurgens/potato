@@ -7,6 +7,7 @@ Exports image annotations to YOLO format:
 - data.yaml for Ultralytics compatibility
 """
 
+from potato.export.option_safety import safe_user_part
 import os
 import logging
 from typing import Optional, Tuple
@@ -162,8 +163,7 @@ class YOLOExporter(BaseExporter):
         for (user_id, instance_id), lines in image_labels.items():
             rel = label_paths.get(instance_id, instance_id)
             if per_annotator:
-                safe_user = "".join(c if c.isalnum() or c in "-_." else "_" for c in user_id)
-                rel = f"{safe_user or '_'}/{rel}"
+                rel = f"{safe_user_part(user_id)}/{rel}"
             label_file = os.path.join(labels_dir, *f"{rel}.txt".split("/"))
             os.makedirs(os.path.dirname(label_file), exist_ok=True)
             with open(label_file, "w") as f:

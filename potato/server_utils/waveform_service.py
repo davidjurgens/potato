@@ -202,6 +202,10 @@ class WaveformService:
                 path,
             )
             return None
+        from potato.server_utils.item_files import is_sensitive_file
+        if is_sensitive_file(candidate):
+            logger.warning("Refusing waveform request for %s: a server file", path)
+            return None
         if not os.path.exists(candidate):
             logger.warning("Audio file not found: %s", candidate)
             return None

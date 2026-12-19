@@ -93,7 +93,8 @@ def _file_ids(rows: List[Dict[str, Any]]) -> Dict[str, str]:
 
 
 def _safe_user(user: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._@-]+", "_", user) or "annotator"
+    cleaned = re.sub(r"[^A-Za-z0-9._@-]+", "_", user)
+    return "annotator" if cleaned in ("", ".", "..") else cleaned
 
 
 class SegmentsExporter(BaseExporter):

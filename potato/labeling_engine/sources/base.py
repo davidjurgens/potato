@@ -97,26 +97,37 @@ def endpoint_config(cfg: SourceConfig, temperature: Optional[float] = None,
                            "ai_config": ai_config}}
 
 
-def local_media_path(app_config: Optional[Dict[str, Any]], ref: str) -> str:
+def local_media_path(app_config: Optional[Dict[str, Any]], ref: str, item=None) -> str:
     """An image reference as a file this process can open.
 
     ``/media/x.jpg`` is the URL the annotation page uses, served from
     ``<task_dir>/<media_directory>/``; read as a filesystem path it pointed at
-    /media and every detector and vision call failed. Relative paths resolve
-    against task_dir; URLs and absolute paths are returned as they are.
+    /media and every detector and vision call failed. URLs are returned as
+    they are.
+
+    Every other reference goes through the project's file rules: inside
+    task_dir or media_directory, never a server file (the admin key, users,
+    config, annotation output), and never, for an ``item`` from an outside
+    sender, a path its data names. These bytes go to a model provider, and
+    the reference came from item data. Raises :class:`SourceError` when the
+    file must not be read.
     """
-    import os
     if not isinstance(ref, str) or ref.startswith(("http://", "https://", "data:")):
         return ref
+    from potato.media.paths import resolve_media_path
+    from potato.server_utils.item_files import reading_item, resolve_item_file
     cfg = app_config or {}
-    task_dir = cfg.get("task_dir", ".")
-    if ref.startswith("/media/"):
-        media_dir = cfg.get("media_directory", "media")
-        base = media_dir if os.path.isabs(media_dir) else os.path.join(task_dir, media_dir)
-        return os.path.join(base, ref[len("/media/"):])
-    if os.path.isabs(ref):
-        return ref
-    return os.path.join(task_dir, ref)
+    data = getattr(item, "data", item)
+    with reading_item(data if isinstance(data, dict) else {}):
+        if ref.startswith("/media/"):
+            _, path = resolve_media_path(cfg, ref[len("/media/"):], context="Labeling engine")
+        else:
+            path = resolve_item_file(cfg, ref, context="Labeling engine")
+    if path is None:
+        raise SourceError(f"{ref[:200]!r} is not a file Potato reads for an item "
+                          "(outside the project, a server file, or named by an "
+                          "outside sender)")
+    return path
 
 
 #: File endings read as images when deciding a study's modality.
@@ -135,12 +146,16 @@ def looks_like_image(ref: str) -> bool:
     return ref.startswith("data:image/") or ref.split("?")[0].endswith(IMAGE_SUFFIXES)
 
 
-def local_image_file(app_config: Optional[Dict[str, Any]], ref: str) -> Optional[str]:
+def local_image_file(app_config: Optional[Dict[str, Any]], ref: str,
+                     item=None) -> Optional[str]:
     """A file this process can open for an image reference, or None. Remote
     URLs are not downloaded: copy such images into the media directory."""
     if not ref or ref.startswith(("http://", "https://", "data:")):
         return None
-    path = local_media_path(app_config, ref)
+    try:
+        path = local_media_path(app_config, ref, item=item)
+    except SourceError:
+        return None
     return path if os.path.isfile(path) else None
 
 

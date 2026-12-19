@@ -159,13 +159,23 @@ class CodingAgentRunner:
             logger.info("Session %s sandbox: %s", self.session_id,
                         self._sandbox.describe())
 
-            # Initialize checkpoint and branch managers
-            self._checkpoint_mgr = CheckpointManager(working_dir, self.session_id)
+            # Initialize checkpoint and branch managers. In an isolated sandbox
+            # the agent controls the workspace, so the checkpoint repository
+            # lives outside it, where nothing the agent writes is read as git
+            # configuration (potato/coding_agent_git.py).
+            git_dir = None
+            if getattr(self._sandbox, "is_isolated", False):
+                import tempfile
+                git_dir = tempfile.mkdtemp(prefix="potato-agent-git-")
+            self._checkpoint_mgr = CheckpointManager(working_dir, self.session_id,
+                                                     git_dir=git_dir)
             if not self._checkpoint_mgr.init():
                 logger.warning("Session %s: checkpoints are off (git could not set up "
                                "the workspace; see the warning above), so rollback, "
                                "replay and branches will not work", self.session_id)
-            self._branch_mgr = BranchManager(self.session_id, working_dir)
+            self._branch_mgr = BranchManager(self.session_id, working_dir,
+                                             git=self._checkpoint_mgr.git,
+                                             commit_for_step=self._checkpoint_mgr.commit_at)
 
             # Create backend
             backend_config = {

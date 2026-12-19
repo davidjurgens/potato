@@ -38,6 +38,7 @@ file's rate; each keyframe also stores its ``time``, so a row goes at
 ``frameRate`` in seqinfo.ini.
 """
 
+from potato.export.option_safety import safe_path_part
 import configparser
 import logging
 import os
@@ -115,7 +116,7 @@ class MOTExporter(BaseExporter):
         synthetic_ids = 0
 
         for sequence, frames in sorted(sequences.items()):
-            seq_dir = os.path.join(output_path, sequence)
+            seq_dir = os.path.join(output_path, safe_path_part(sequence, "sequence"))
             gt_dir = os.path.join(seq_dir, "gt")
             os.makedirs(gt_dir, exist_ok=True)
 
@@ -255,7 +256,7 @@ class MOTExporter(BaseExporter):
                 sequence = instance_id if len(users) <= 1 else f"{instance_id}__{record.get('user_id')}"
                 if len(schemes) > 1:
                     sequence += f"__{scheme.get('name')}"
-                seq_dir = os.path.join(output_path, sequence)
+                seq_dir = os.path.join(output_path, safe_path_part(sequence, "sequence"))
                 os.makedirs(os.path.join(seq_dir, "gt"), exist_ok=True)
                 rows: List[str] = []
                 last_frame = 0

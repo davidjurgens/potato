@@ -85,7 +85,11 @@ def media_path(config: Dict[str, Any], scheme: Dict[str, Any], item_data: Dict[s
     """The item's media file on this server, or None (remote or missing)."""
     keys = [scheme.get("source_field"), (config.get("item_properties") or {}).get("text_key")]
     keys += list(MEDIA_KEYS)
+    from potato.server_utils.item_files import is_sensitive_file, untrusted_source
     task_dir = os.path.realpath(str(config.get("task_dir") or "."))
+    # An item from an outside sender names content, never a file on this server.
+    if untrusted_source(item_data):
+        return None
     for key in keys:
         value = item_data.get(key) if key else None
         if not isinstance(value, str) or not value.strip():
@@ -96,6 +100,9 @@ def media_path(config: Dict[str, Any], scheme: Dict[str, Any], item_data: Dict[s
         # Only files under the task directory: an item cannot point the server
         # at an arbitrary file on disk.
         if os.path.commonpath([task_dir, path]) != task_dir:
+            return None
+        # Its transcript is shown to annotators: never a server file.
+        if is_sensitive_file(path, config):
             return None
         if os.path.isfile(path):
             return path

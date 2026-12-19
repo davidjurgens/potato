@@ -299,7 +299,16 @@ class ImageEmbeddingVectorizer:
                 candidates.append(Path(image_root) / rest)
         if image_root:
             candidates.append(Path(image_root) / candidate.lstrip("/"))
-        return next((path for path in candidates if path.is_file()), None)
+        # Never a server file (the admin key, users, config, annotation
+        # output). The directory is not limited here: callers such as distill
+        # pass paths the labeling engine has already checked, and an embedding
+        # stays on this machine.
+        import os
+        from potato.server_utils.item_files import is_sensitive_file
+
+        def readable(path: Path) -> bool:
+            return path.is_file() and not is_sensitive_file(os.path.realpath(path))
+        return next((path for path in candidates if readable(path)), None)
 
     def _key(self, reference: str) -> str:
         """Cache key from the resolved file's content.

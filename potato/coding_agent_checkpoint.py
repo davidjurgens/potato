@@ -20,6 +20,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+from .coding_agent_git import NO_PROGRAMS
+
 logger = logging.getLogger(__name__)
 
 
@@ -47,8 +49,14 @@ class Checkpoint:
 class CheckpointManager:
     """Manages git-based checkpoints for a coding agent session."""
 
-    def __init__(self, working_dir: str, session_id: str):
+    def __init__(self, working_dir: str, session_id: str,
+                 git_dir: Optional[str] = None):
+        """``git_dir``: a private repository directory outside the workspace,
+        for an isolated sandbox (see :mod:`potato.coding_agent_git`). Without
+        it git runs in the workspace itself, as the ``trusted`` backend needs."""
+        from .coding_agent_git import GitRunner
         self._working_dir = os.path.abspath(working_dir)
+        self._git = GitRunner(self._working_dir, git_dir)
         self._session_id = session_id
         self._branch_name = f"potato-agent-{session_id[:12]}"
         self._checkpoints: List[Checkpoint] = []
@@ -84,7 +92,7 @@ class CheckpointManager:
         # operator's project) got that repository's branch switched and its
         # whole tree committed by `git add -A`, and rollback ran
         # `git reset --hard` on it. Such a workspace gets its own repository.
-        if not self._is_repo_root():
+        if self._git.private or not self._is_repo_root():
             try:
                 self._run_git("init")
                 self._created_repo = True
@@ -251,7 +259,8 @@ class CheckpointManager:
             return ""
 
         try:
-            return self._run_git("diff", from_cp.checkpoint_id, to_cp.checkpoint_id)
+            return self._run_git("diff", *NO_PROGRAMS, from_cp.checkpoint_id,
+                                 to_cp.checkpoint_id)
         except Exception:
             return ""
 
@@ -261,7 +270,7 @@ class CheckpointManager:
         if not cp:
             return ""
         try:
-            return self._run_git("diff", cp.checkpoint_id, "HEAD")
+            return self._run_git("diff", *NO_PROGRAMS, cp.checkpoint_id, "HEAD")
         except Exception:
             return ""
 
@@ -271,7 +280,7 @@ class CheckpointManager:
         if not cp:
             return None
         try:
-            return self._run_git("show", f"{cp.checkpoint_id}:{file_path}")
+            return self._run_git("show", *NO_PROGRAMS, f"{cp.checkpoint_id}:{file_path}")
         except Exception:
             return None
 
@@ -303,6 +312,12 @@ class CheckpointManager:
         after ``checkout -b`` has something to remove too."""
         created_repo, created_branch = self._created_repo, self._created_branch
         self._created_repo = self._created_branch = False
+        if self._git.private:
+            # The directory is ours (made for this session) even when
+            # `git init` failed in it.
+            shutil.rmtree(self._git.git_dir, ignore_errors=True)
+            logger.info("Removed the private checkpoint repository %s", self._git.git_dir)
+            return
         if created_repo:
             git_dir = os.path.join(self._working_dir, ".git")
             if os.path.isdir(git_dir) and not os.path.islink(git_dir):
@@ -326,6 +341,22 @@ class CheckpointManager:
             logger.info(f"Cleaned up session branch {self._branch_name}")
         except Exception as e:
             logger.warning(f"Failed to clean up session branch: {e}")
+
+    @property
+    def git(self):
+        """The :class:`~potato.coding_agent_git.GitRunner`, shared with the
+        branch manager so both work on the same repository."""
+        return self._git
+
+    def commit_at(self, step_index: int) -> Optional[str]:
+        """The commit of the checkpoint at ``step_index``, or of the latest one
+        before it. Read from the recorded checkpoints, not from commit
+        messages, which the workspace's history could imitate."""
+        target = None
+        for cp in self._checkpoints:
+            if cp.step_index <= step_index:
+                target = cp
+        return target.checkpoint_id if target else None
 
     def _find_checkpoint(self, step_index: int) -> Optional[Checkpoint]:
         for cp in self._checkpoints:
@@ -360,16 +391,4 @@ class CheckpointManager:
         return self._run_git("rev-parse", "HEAD").strip()
 
     def _run_git(self, *args) -> str:
-        result = subprocess.run(
-            ["git"] + list(args),
-            cwd=self._working_dir,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if result.returncode != 0:
-            raise subprocess.CalledProcessError(
-                result.returncode, ["git"] + list(args),
-                output=result.stdout, stderr=result.stderr,
-            )
-        return result.stdout
+        return self._git.run(*args)

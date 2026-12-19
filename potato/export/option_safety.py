@@ -42,3 +42,42 @@ def export_options_problem(options: Any,
                              or name in (".", "..")):
         return "filename must be a file name, with no folder."
     return None
+
+
+def safe_path_part(name, default: str = "item") -> str:
+    """``name`` (an item id, user id, sequence name ...) as ONE file or folder
+    name inside an export.
+
+    Item ids and fields can come from outside senders (the trace webhook, MCP
+    add_items, data sources), so an id such as ``../../x`` or ``/etc/x`` must
+    not leave the export folder. Characters other than letters, digits, ``.``,
+    ``_`` and ``-`` become ``_``, leading and trailing dots and underscores
+    go, and when that changed anything a short hash of the original is added,
+    so two ids never share a file. A clean name comes back unchanged.
+    """
+    import hashlib
+    import re
+    text = str(name if name is not None else "")
+    # \w keeps letters of every script ("über", "文档1"); separators go.
+    cleaned = re.sub(r"[^\w.-]+", "_", text).strip("._") or default
+    if cleaned != text:
+        cleaned += "_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+    return cleaned
+
+
+def safe_user_part(user, default: str = "_") -> str:
+    """A user id as one folder name, keeping the characters usernames use
+    (``a.b@lab.org`` stays as it is). Separators become ``_``, and the
+    names ``.`` and ``..`` and the empty name, which would point at the
+    export folder or above it, become ``default``. Registration refuses such
+    usernames today; this keeps an export safe without relying on that."""
+    import hashlib
+    import re
+    text = str(user if user is not None else "")
+    cleaned = re.sub(r"[^\w.@+-]+", "_", text)
+    if cleaned in ("", ".", ".."):
+        cleaned = default
+    if cleaned != text:
+        # "a/b" and "a_b" must not share a folder.
+        cleaned += "_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+    return cleaned

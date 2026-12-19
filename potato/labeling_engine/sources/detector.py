@@ -72,10 +72,10 @@ class DetectorSource(Source):
         cand = float(self._opt("candidate_threshold", 0.05))
         field = self._opt("image_field", None)
 
-        def detect(ref):
+        def detect(ref, item=None):
             from .base import local_media_path
             ep = self._endpoint()
-            dets = ep.detect(local_media_path(self.app_config, ref),
+            dets = ep.detect(local_media_path(self.app_config, ref, item=item),
                              confidence_threshold=cand)
             out = []
             for d in dets or []:
@@ -95,7 +95,7 @@ class DetectorSource(Source):
                                   status="error", reasoning="no image reference")
             res = ctx.call(sv, None, ref, schema_hash=scheme.schema_hash(),
                            max_output_tokens=0, concurrency=self.concurrency or 1,
-                           invoke=detect)
+                           invoke=lambda r, item=item: detect(r, item))
             if not res.ok:
                 return Prediction(item.item_id, scheme.name, sv.version_id, None,
                                   status="error", call_ids=[res.call_id],

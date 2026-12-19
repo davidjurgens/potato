@@ -7933,7 +7933,7 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="string", default="none", category=AGENT,
     ),
     "live_coding_agent.sandbox_user": _D(
-        "uid:gid the sandboxed tools run as. Defaults to nobody",
+        "uid:gid the sandboxed tools run as. Defaults to nobody; 0 and root are refused",
         type="string", default="65534:65534", category=AGENT,
     ),
     "live_coding_agent.sandbox_memory": _D(

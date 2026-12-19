@@ -43,6 +43,29 @@ def _userns_available() -> Optional[str]:
     return None
 
 
+def _limit_resources(timeout: float):
+    """rlimits for a bubblewrap command, which otherwise had none: CPU time
+    and file size. An address-space limit breaks runtimes that reserve large
+    virtual ranges (Node, the JVM, Go), and a process-count limit counts every
+    process of the host user, so memory and processes are bounded only by the
+    container backend (--memory, --pids-limit)."""
+    def apply():
+        try:
+            import resource
+        except ImportError:
+            return
+        for name, value in (("RLIMIT_CPU", int(timeout) + 5),
+                            ("RLIMIT_FSIZE", 1024 ** 3)):
+            limit = getattr(resource, name, None)
+            if limit is None:
+                continue
+            try:
+                resource.setrlimit(limit, (value, value))
+            except (ValueError, OSError):
+                pass
+    return apply
+
+
 class BubblewrapBackend(SandboxBackend):
     """Runs agent tools under ``bwrap`` with a minimal read-only root."""
 
@@ -136,9 +159,9 @@ class BubblewrapBackend(SandboxBackend):
             raise SandboxError("Path %r is outside the sandbox workspace" % workdir)
 
         command = self._bwrap_args(real) + list(argv)
+        from potato.server_utils.container_utils import run_capped
         try:
-            result = subprocess.run(command, capture_output=True, text=True,
-                                    timeout=timeout)
+            result = run_capped(command, timeout=timeout, preexec_fn=_limit_resources(timeout))
         except FileNotFoundError:
             raise SandboxError("bwrap is not installed or not on PATH")
         except subprocess.TimeoutExpired:

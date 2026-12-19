@@ -21,6 +21,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+#: Sources whose rows are marked as from an outside sender: a URL, and the
+#: live sources that other systems write to while the study runs.
+UNTRUSTED_SOURCE_TYPES = ("url", "database", "s3", "gcs", "azure_blob")
+
 # Singleton instance with thread-safe initialization
 DATA_SOURCE_MANAGER: Optional["DataSourceManager"] = None
 _MANAGER_LOCK = threading.Lock()
@@ -511,8 +515,11 @@ class DataSourceManager:
             # id already in the pool is not: keep the first and say so.
             existing = self._item_state_manager.get_item(instance_id)
             old = dict(existing.get_data()) if existing is not None else {}
+            # The server's own keys are not the row's content.
             old.pop("displayed_text", None)
-            new = {k: v for k, v in item.items() if k != "displayed_text"}
+            old.pop("_potato_untrusted_source", None)
+            new = {k: v for k, v in item.items()
+                   if k not in ("displayed_text", "_potato_untrusted_source")}
             if old and old != new:
                 logger.error(
                     f"Instance ID '{instance_id}' from {source_id or 'a source'} is already "
@@ -522,6 +529,16 @@ class DataSourceManager:
             return "duplicate"
 
         self._prepare_displayed_text(item)
+
+        # Rows from a URL or from a live source (a database, a bucket other
+        # systems write to) are someone else's content: none of their values
+        # is read as a file on this server (potato/server_utils/item_files.py).
+        source = self._sources.get(source_id) if source_id else None
+        stype = getattr(getattr(getattr(source, "_config", None), "source_type", None),
+                        "value", None)
+        if stype in UNTRUSTED_SOURCE_TYPES:
+            from potato.server_utils.item_files import mark_untrusted
+            item = mark_untrusted(dict(item), f"data_source:{stype}")
 
         try:
             self._item_state_manager.add_item(instance_id, item)

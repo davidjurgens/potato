@@ -7619,7 +7619,7 @@
         },
         "sandbox_user": {
           "default": "65534:65534",
-          "description": "uid:gid the sandboxed tools run as. Defaults to nobody",
+          "description": "uid:gid the sandboxed tools run as. Defaults to nobody; 0 and root are refused",
           "type": "string"
         },
         "system_prompt": {

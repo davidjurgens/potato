@@ -226,7 +226,8 @@ class TestToolContainment:
 
     def test_glob_does_not_return_paths_outside_workspace(self, sandbox):
         result = execute_tool("Glob", {"pattern": "../../*"}, sandbox)
-        assert result == "(no matches)"
+        assert result.startswith("Error:") and "'..'" in result
+        assert execute_tool("Glob", {"pattern": "/*"}, sandbox).startswith("Error:")
 
     def test_read_follows_no_symlink_out(self, sandbox):
         os.symlink("/etc/passwd", os.path.join(sandbox.workspace, "escape"))

@@ -66,6 +66,51 @@ def unavailable_reason(cli: str = "docker") -> Optional[str]:
     return None
 
 
+#: The most of each output stream a command keeps. Sandboxed commands print
+#: whatever they like (`cat /dev/zero`), and capture_output held it all in the
+#: server's memory, outside the container's limit.
+MAX_OUTPUT_BYTES = 4 * 1024 * 1024
+
+
+def run_capped(argv: List[str], timeout: Optional[float] = None,
+               max_bytes: int = MAX_OUTPUT_BYTES, **popen_kwargs):
+    """subprocess.run(capture_output=True, text=True) that keeps at most
+    ``max_bytes`` of stdout and of stderr. The rest is read and dropped, so
+    the command never blocks on a full pipe. Raises TimeoutExpired as run()
+    does, after killing the process."""
+    import threading
+    proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            **popen_kwargs)
+    kept = {"out": bytearray(), "err": bytearray()}
+
+    def drain(stream, buf):
+        for chunk in iter(lambda: stream.read(65536), b""):
+            room = max_bytes - len(buf)
+            if room > 0:
+                buf.extend(chunk[:room])
+        stream.close()
+
+    readers = [threading.Thread(target=drain, args=(proc.stdout, kept["out"]), daemon=True),
+               threading.Thread(target=drain, args=(proc.stderr, kept["err"]), daemon=True)]
+    for t in readers:
+        t.start()
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        for t in readers:
+            t.join(timeout=5)
+        raise subprocess.TimeoutExpired(argv, timeout,
+                                        output=kept["out"].decode("utf-8", "replace"),
+                                        stderr=kept["err"].decode("utf-8", "replace"))
+    for t in readers:
+        t.join(timeout=5)
+    return subprocess.CompletedProcess(
+        argv, proc.returncode,
+        kept["out"].decode("utf-8", "replace"), kept["err"].decode("utf-8", "replace"))
+
+
 def run(cli: str, args: List[str], check: bool = True, timeout: int = 120):
     """Run ``<cli> <args...>`` and return the CompletedProcess.
 
@@ -75,9 +120,7 @@ def run(cli: str, args: List[str], check: bool = True, timeout: int = 120):
     """
     argv = [cli] + list(args)
     try:
-        result = subprocess.run(
-            argv, capture_output=True, text=True, timeout=timeout,
-        )
+        result = run_capped(argv, timeout=timeout)
     except FileNotFoundError:
         raise ContainerError("%s is not installed or not on PATH" % cli)
     except subprocess.TimeoutExpired:

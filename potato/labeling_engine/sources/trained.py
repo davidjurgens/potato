@@ -67,7 +67,7 @@ class TrainedSource(Source):
         if image:
             from .base import image_reference, local_image_file
             files = {i.item_id: local_image_file(
-                self.app_config, image_reference(i, self._opt("image_field")))
+                self.app_config, image_reference(i, self._opt("image_field")), item=i)
                 for i in items}
             asked = [PredictItem(instance_id=i.item_id, text=i.text,
                                  media=files[i.item_id])

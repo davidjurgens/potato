@@ -344,3 +344,13 @@ class TestBootStaysLight:
                     heavy in stripped for heavy in
                     ("torch", "sentence_transformers", "PIL", "numpy")
                 ), f"module-level heavy import: {stripped}"
+
+
+
+def test_a_server_file_is_not_read(tmp_path):
+    """An item's image reference never opens a server file."""
+    key = tmp_path / "admin_api_key.txt"
+    key.write_text("SECRET")
+    v = vectorizer_with(FakeEncoder(), tmp_path)
+    assert v._resolve(str(key)) is None
+    assert v._resolve(make_image(tmp_path / "ok.png")) is not None

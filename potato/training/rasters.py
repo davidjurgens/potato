@@ -80,16 +80,25 @@ def render_planes(rows: Sequence[Dict[str, Any]], split: str, media_dir: str,
                   problems: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """Each microscopy row as one row per annotated plane, rendered to PNG."""
     from potato.science.converters.ome import open_ome
-    from potato.training.dataset import _media_file
+    from potato.training.dataset import _media_file, _readable_media
     problems = problems if problems is not None else []
     out: List[Dict[str, Any]] = []
     for row in rows:
-        reference = row.get("media_source") or row.get("media_missing")
+        # Only a linked file: media_missing is what _link_media refused (outside
+        # the project, a server file) or could not find, and was opened anyway.
+        if row.get("media_missing") and not row.get("media_source"):
+            problems.append("%s: its image %s is not in the project, so it was not "
+                            "rendered" % (row.get("instance_id"), row["media_missing"]))
+        reference = row.get("media_source")
         if not reference:
             out.append(row)
             continue
         source = reference if os.path.isabs(reference) else _media_file(
             reference, task_dir, media_directory)
+        if _readable_media(source, task_dir, media_directory, reference) is None:
+            problems.append("%s: %s is not a file training reads"
+                            % (row.get("instance_id"), reference))
+            continue
         try:
             image = open_ome(source)
         except Exception as exc:  # noqa: BLE001
@@ -417,7 +426,7 @@ def geo_rasters(rows: Sequence[Dict[str, Any]], media_dir: str, schema_name: str
     """Geo rows with their raster written as an image and their features as
     shapes on it. A row whose basemap is not a local raster is left out."""
     from PIL import Image
-    from potato.training.dataset import _media_file
+    from potato.training.dataset import _media_file, _readable_media
     problems = problems if problems is not None else []
     out = []
     for row in rows:
@@ -432,6 +441,10 @@ def geo_rasters(rows: Sequence[Dict[str, Any]], media_dir: str, schema_name: str
                             % (row.get("instance_id"), reference))
             continue
         source = _media_file(reference, task_dir, media_directory)
+        if _readable_media(source, task_dir, media_directory, reference) is None:
+            problems.append("%s: its basemap %s is not a file training reads (outside "
+                            "the project, or a server file)" % (row.get("instance_id"), reference))
+            continue
         folder = os.path.join(media_dir, "geo")
         os.makedirs(folder, exist_ok=True)
         name = hashlib.sha1(os.path.abspath(source).encode()).hexdigest()[:16] + ".png"

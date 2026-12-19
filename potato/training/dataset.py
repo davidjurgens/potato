@@ -773,6 +773,44 @@ def _media_file(reference: str, task_dir: str, media_directory: str = "media") -
     return inside if not os.path.exists(beside) and os.path.exists(inside) else beside
 
 
+def _readable_media(source: str, task_dir: str, media_directory: str = "media",
+                    reference: str = "") -> Optional[str]:
+    """The real path of a media file a training bundle may read, or None.
+
+    Inside task_dir or media_directory (after symlinks, as the annotation page
+    serves them), never a server file (the admin key, users, config,
+    annotation output), and, for an item from an outside sender, only a
+    ``/media/`` reference: its other values are content, never paths
+    (potato/server_utils/item_files.py). Bundles go to remote GPU hosts.
+    """
+    from potato.server_utils.item_files import current_untrusted_source, is_sensitive_file
+    if current_untrusted_source() and not str(reference).startswith("/media/"):
+        return None
+    real = os.path.realpath(source)
+    base = (media_directory if os.path.isabs(media_directory)
+            else os.path.join(task_dir, media_directory))
+    roots = [os.path.realpath(task_dir), os.path.realpath(base)]
+    if not any(real == root or real.startswith(root + os.sep) for root in roots):
+        return None
+    if is_sensitive_file(real):
+        return None
+    return real
+
+
+def _under_item(fn):
+    """Run an attach_* helper with its item's trust: an item from an outside
+    sender never has a value read as a file path. The item is the last
+    positional argument."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapped(*args):
+        from potato.server_utils.item_files import reading_item
+        with reading_item(args[-1] if args else None):
+            return fn(*args)
+    return wrapped
+
+
 def _source_path(source: str, task_dir: str) -> str:
     """Where a media file lives: relative to the task directory (with ``/``)
     when it is inside it, else absolute. The bundle's own copy sits under a
@@ -807,11 +845,9 @@ def _link_media(reference: str, task_dir: str, media_dir: str,
     # Only files inside the project, as the annotation page serves them. An
     # absolute path, a ../ path or a symlink out of media/ was linked in, and
     # a remote run's archive follows links: /etc/passwd went to the GPU host.
-    real = os.path.realpath(source)
-    base = (media_directory if os.path.isabs(media_directory)
-            else os.path.join(task_dir, media_directory))
-    roots = [os.path.realpath(task_dir), os.path.realpath(base)]
-    if not any(real == root or real.startswith(root + os.sep) for root in roots):
+    # Server files and paths named by outside senders are refused too.
+    real = _readable_media(source, task_dir, media_directory, reference)
+    if real is None:
         stats.n_media_missing += 1
         stats.n_media_outside += 1
         return None
@@ -1048,6 +1084,7 @@ def build_bundle(
     unlabeled_rows: List[Dict[str, Any]] = []
     media_directory = config.get("media_directory") or "media"
 
+    @_under_item
     def attach_media(row, item_data):
         if not include_media:
             return
@@ -1110,6 +1147,7 @@ def build_bundle(
             from potato.igt import initial_answer
             row["gloss_input"] = initial_answer(item_data, primary)
 
+    @_under_item
     def attach_steps(row, item_data):
         # A GUI trace's input is its steps, each with its own screenshot.
         if kinds.get(schema_names[0]) != "gui_click":
@@ -1141,11 +1179,19 @@ def build_bundle(
     prediction_field = ((config.get("model_training") or {}).get("writeback") or {}
                         ).get("field") or "predictions"
 
+    @_under_item
     def attach_basemap(row, item_data):
-        # A geo answer is drawn over the item's raster basemap.
+        # A geo answer is drawn over the item's raster basemap. geo_rasters
+        # reads it later, outside this item's trust, so an outside sender's
+        # basemap is kept only when it is a /media/ reference.
         if kinds.get(schema_names[0]) == "geo":
             basemap = rasters.item_basemap(primary, item_data)
             if basemap:
+                from potato.server_utils.item_files import current_untrusted_source
+                ref = str(basemap.get("geotiff") or basemap.get("image") or "")
+                if current_untrusted_source() and not ref.startswith(
+                        ("/media/", "http://", "https://", "//")):
+                    return
                 row["basemap"] = basemap
 
     def attach_expressions(row, item_data):
@@ -1185,6 +1231,7 @@ def build_bundle(
         if isinstance(objects, list) and objects:
             row["prior"] = [o for o in objects if isinstance(o, dict)]
 
+    @_under_item
     def attach_turns(row, item_data):
         # Every turn of a transcript, with its times and the ASR's text: what
         # a speech model is predicted on, corrected or not. The recording
@@ -1203,6 +1250,7 @@ def build_bundle(
             else:
                 row["media_missing"] = str(normalized["audio"])[:200]
 
+    @_under_item
     def attach_science(row, item_data):
         # A spectrum, signal or episode: the file the scheme's field names,
         # linked like an image, and the options a reader needs to open it.
@@ -1252,6 +1300,7 @@ def build_bundle(
                      if molecule_from and molecule_from[0] == "answer" else None)
     missing_molecules: List[str] = []
 
+    @_under_item
     def attach_molecule(row, iid, item_data):
         # The structure a question is about: the molecule display's field,
         # else the structure annotators drew (the most common one), else the

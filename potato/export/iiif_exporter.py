@@ -139,7 +139,9 @@ class IIIFAnnotationExporter(BaseExporter):
         multi = len(by_manifest) > 1
         task_dir = str((context.config or {}).get("task_dir") or ".")
         for manifest_rel, canvases in by_manifest.items():
-            manifest = self._load_manifest(task_dir, manifest_rel)
+            group = [canvas_items[c] for c in canvases if c in canvas_items]
+            manifest = self._load_manifest(dict(context.config or {}, task_dir=task_dir),
+                                           manifest_rel, group)
             if manifest is None:
                 manifest = self._synthesize(canvases, canvas_items)
                 if manifest_rel:
@@ -187,10 +189,19 @@ class IIIFAnnotationExporter(BaseExporter):
     # ------------------------------------------------------------------ manifests
 
     @staticmethod
-    def _load_manifest(task_dir: str, rel: str) -> Optional[dict]:
+    def _load_manifest(config: dict, rel: str, items=()) -> Optional[dict]:
+        """The manifest file ``rel`` names, read only inside the project and
+        never a server file; never read when any of its items came from an
+        outside sender (the JSON is copied into the export)."""
         if not rel:
             return None
-        path = rel if os.path.isabs(rel) else os.path.join(task_dir, rel)
+        from potato.server_utils.item_files import reading_item, resolve_item_file
+        untrusted = next((i for i in items if isinstance(i, dict)
+                          and i.get("_potato_untrusted_source")), None)
+        with reading_item(untrusted or {}):
+            path = resolve_item_file(config, str(rel), context="IIIF export")
+        if path is None:
+            return None
         try:
             with open(path, encoding="utf-8-sig") as fh:
                 data = json.load(fh)

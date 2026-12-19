@@ -203,27 +203,17 @@ def execute_tool(tool_name: str, tool_input: dict, sandbox) -> str:
             # Validate before running, then pass the path through relative so
             # it resolves against the sandbox's own working directory.
             resolve_within(workspace, path)
-            result = sandbox.exec(["grep", "-rn", pattern, path], timeout=30)
+            # -e and --: a pattern or path starting with "-" is not an option.
+            result = sandbox.exec(["grep", "-rn", "-e", pattern, "--", path], timeout=30)
             return (result.stdout or "").strip() or "(no matches)"
 
         elif tool_name == "Glob":
-            # Matched on the host against the sandbox workspace, which every
-            # backend exposes as a real directory. Each hit is re-checked, so a
-            # pattern that escapes via `..` or a symlink yields nothing rather
-            # than reaching outside.
-            pattern = tool_input["pattern"]
-            matches = sorted(glob_module.glob(
-                os.path.join(workspace, pattern), recursive=True
-            ))
-            rel_matches = []
-            for m in matches:
-                rel = os.path.relpath(m, workspace)
-                try:
-                    resolve_within(workspace, rel)
-                except SandboxError:
-                    continue
-                rel_matches.append(rel)
-            return "\n".join(rel_matches) or "(no matches)"
+            # Matched on the host against the sandbox workspace. glob() followed
+            # symlinked directories, so two links to "." made "**" exponential,
+            # and "/**" or "../../**" walked the host's whole file system.
+            # The walk stays in the workspace, follows no links, skips .git and
+            # stops after MAX_GLOB_ENTRIES.
+            return "\n".join(glob_workspace(workspace, tool_input["pattern"])) or "(no matches)"
 
         else:
             return f"Unknown tool: {tool_name}"
@@ -354,3 +344,88 @@ def _register_builtin_backends():
 
 
 _register_builtin_backends()
+
+
+#: How many workspace entries a Glob looks at, and how many it returns.
+MAX_GLOB_ENTRIES = 50_000
+MAX_GLOB_RESULTS = 2_000
+
+
+def _glob_matcher(pattern: str):
+    """A predicate for "/"-separated relative paths. Each component is matched
+    with fnmatch (``*``, ``?``, ``[...]`` within one name) and a ``**``
+    component matches zero or more directories.
+
+    Component by component, with the ``**`` positions memoised, so the work
+    is bounded by (pattern parts x path parts). A hand-built regular
+    expression over the whole path backtracked exponentially on patterns
+    such as ``*a*a*a*a*ab``, holding the GIL and stalling the whole server.
+    """
+    import fnmatch
+    parts = [p for p in pattern.split("/") if p not in ("", ".")]
+    compiled = []
+    for part in parts:
+        if part == "**":
+            compiled.append(None)
+            continue
+        try:
+            import re
+            compiled.append(re.compile(fnmatch.translate(part)).match)
+        except re.error as exc:
+            from potato.sandbox import SandboxError
+            raise SandboxError("Invalid glob pattern %r: %s" % (pattern, exc))
+
+    def closure(states):
+        # A "**" may match no directory at all: also stand past it.
+        out, stack = set(states), list(states)
+        while stack:
+            i = stack.pop()
+            if i < len(compiled) and compiled[i] is None and i + 1 not in out:
+                out.add(i + 1)
+                stack.append(i + 1)
+        return out
+
+    def matches(rel: str) -> bool:
+        # The set of pattern positions reachable after each path component:
+        # iterative, so a path thousands of directories deep cannot exhaust
+        # the recursion limit, and bounded by (pattern parts x path parts).
+        states = closure({0})
+        for name in rel.split("/"):
+            following = set()
+            for i in states:
+                if i >= len(compiled):
+                    continue
+                if compiled[i] is None:          # "**" consumes this directory
+                    following.add(i)
+                elif compiled[i](name):
+                    following.add(i + 1)
+            states = closure(following)
+            if not states:
+                return False
+        return len(compiled) in states
+    return matches
+
+
+def glob_workspace(workspace: str, pattern: str) -> List[str]:
+    """Workspace-relative paths matching ``pattern``, without following links."""
+    from potato.sandbox import SandboxError
+    pattern = str(pattern or "").replace("\\", "/")
+    if not pattern or pattern.startswith("/") or ".." in pattern.split("/"):
+        raise SandboxError("Glob patterns are relative to the workspace and may not "
+                           "contain '..': %r" % pattern)
+    matches = _glob_matcher(pattern)
+    root = os.path.realpath(workspace)
+    found, seen = [], 0
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if d.lower() != ".git")
+        rel_dir = os.path.relpath(directory, root)
+        for name in sorted(dirs + files):
+            seen += 1
+            if seen > MAX_GLOB_ENTRIES:
+                return sorted(found)
+            rel = name if rel_dir == "." else os.path.join(rel_dir, name).replace(os.sep, "/")
+            if matches(rel):
+                found.append(rel)
+                if len(found) >= MAX_GLOB_RESULTS:
+                    return sorted(found)
+    return sorted(found)

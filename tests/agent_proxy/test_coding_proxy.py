@@ -11,7 +11,19 @@ import os
 import shutil
 from unittest.mock import patch, MagicMock
 
+import contextlib
+
 import pytest
+
+
+@contextlib.contextmanager
+def _patch_run(**kwargs):
+    """One mock for subprocess.run and run_capped: step commands go through
+    run_capped (output capped), docker info/kill through subprocess.run."""
+    mock = MagicMock(**kwargs)
+    with patch("potato.agent_proxy.coding_proxy.subprocess.run", mock), \
+            patch("potato.agent_proxy.coding_proxy.run_capped", mock):
+        yield mock
 
 from potato.agent_proxy import AgentProxyFactory
 from potato.agent_proxy.coding_proxy import (
@@ -200,7 +212,7 @@ class TestDockerCodingAgentProxy:
         completed.stdout = "4\n"
         completed.stderr = ""
         completed.returncode = 0
-        with patch("potato.agent_proxy.coding_proxy.subprocess.run", return_value=completed) as run:
+        with _patch_run( return_value=completed) as run:
             result = proxy._execute("python", "print(2+2)", ctx)
             cmd = run.call_args.args[0]
             # Safe-by-default flags must be present
@@ -221,9 +233,7 @@ class TestDockerCodingAgentProxy:
             "docker": {"image": "python:3.11-slim"},
         })
         ws = str(tmp_path)
-        with patch(
-            "potato.agent_proxy.coding_proxy.subprocess.run",
-            side_effect=FileNotFoundError("docker not on PATH"),
+        with _patch_run(side_effect=FileNotFoundError("docker not on PATH"),
         ):
             result = proxy._execute("python", "print(1)", {"workspace": ws})
             assert result.error and "docker" in result.error
@@ -259,7 +269,7 @@ class TestDockerStepCodeIsOutOfTheContainersReach:
             done.stdout, done.stderr, done.returncode = "", "", 0
             return done
 
-        with patch("potato.agent_proxy.coding_proxy.subprocess.run", side_effect=fake_run):
+        with _patch_run( side_effect=fake_run):
             proxy._execute(action_type, code, {"workspace": ws})
         return seen
 
@@ -314,7 +324,7 @@ class TestDockerStepCodeIsOutOfTheContainersReach:
         proxy._rootless_cached = None
         info = MagicMock(stdout='["name=seccomp,profile=builtin","name=rootless"]')
         info.returncode = 0
-        with patch("potato.agent_proxy.coding_proxy.subprocess.run", return_value=info):
+        with _patch_run( return_value=info):
             assert proxy._rootless() is True
 
     def test_a_failed_docker_info_is_asked_again(self):
@@ -322,7 +332,7 @@ class TestDockerStepCodeIsOutOfTheContainersReach:
         proxy._rootless_cached = None
         down = MagicMock(stdout="", returncode=1)
         up = MagicMock(stdout='["name=rootless"]', returncode=0)
-        with patch("potato.agent_proxy.coding_proxy.subprocess.run", side_effect=[down, up]):
+        with _patch_run( side_effect=[down, up]):
             assert proxy._rootless() is False
             assert proxy._rootless() is True
 
@@ -336,7 +346,7 @@ class TestDockerStepCodeIsOutOfTheContainersReach:
                 raise sp.TimeoutExpired(cmd, 5)
             return MagicMock(stdout="", stderr="", returncode=0)
 
-        with patch("potato.agent_proxy.coding_proxy.subprocess.run", side_effect=fake_run):
+        with _patch_run( side_effect=fake_run):
             result = self._proxy()._execute("python", "while True: pass", {"workspace": str(tmp_path)})
         assert result.timed_out
         name = calls[0][calls[0].index("--name") + 1]

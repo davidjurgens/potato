@@ -231,16 +231,29 @@ def test_a_family_the_page_cannot_prefill_has_no_page_value():
 
 
 @pytest.mark.parametrize("ref,expected", [
-    ("/media/a.jpg", "TASK/media/a.jpg"),
-    ("media/a.jpg", "TASK/media/a.jpg"),
+    ("/media/a.jpg", "media/a.jpg"),
+    ("media/a.jpg", "media/a.jpg"),
     ("http://h/a.jpg", "http://h/a.jpg"),
-    ("/abs/a.jpg", "/abs/a.jpg"),
 ])
-def test_image_references_resolve_as_the_page_resolves_them(ref, expected):
+def test_image_references_resolve_as_the_page_resolves_them(ref, expected, tmp_path):
     """Found by potato-skill (D10): /media/x.jpg was opened as a filesystem
     path, and every detector and vision call failed."""
     from potato.labeling_engine.sources.base import local_media_path
-    assert local_media_path({"task_dir": "TASK"}, ref) == expected
+    task = tmp_path / "task"
+    (task / "media").mkdir(parents=True)
+    got = local_media_path({"task_dir": str(task)}, ref)
+    if expected.startswith("http"):
+        assert got == expected
+    else:
+        assert got == os.path.realpath(task / expected)
+
+
+def test_an_absolute_path_outside_the_project_is_refused(tmp_path):
+    """The reference is item data and the bytes go to a model provider: an
+    absolute path outside the project used to be returned as it was."""
+    from potato.labeling_engine.sources.base import SourceError, local_media_path
+    with pytest.raises(SourceError):
+        local_media_path({"task_dir": str(tmp_path / "task")}, "/abs/a.jpg")
 
 
 def test_a_number_scheme_is_scored_on_its_own_range():

@@ -50,7 +50,9 @@ def _cell(value: Any) -> Any:
 
 
 def _safe(part: str) -> str:
-    return "".join(c if c.isalnum() or c in "-_." else "_" for c in str(part))
+    cleaned = "".join(c if c.isalnum() or c in "-_." else "_" for c in str(part))
+    # "." and ".." would name the folder itself or its parent.
+    return "_" if cleaned in ("", ".", "..") else cleaned
 
 
 class RuntimeExporter(BaseExporter):

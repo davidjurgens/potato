@@ -70,6 +70,12 @@ def resolve_within(workspace: str, path: str) -> str:
         raise SandboxError(
             "Absolute paths are not permitted inside the sandbox: %r" % path
         )
+    # The host runs git in the workspace for checkpoints (trusted mode) and
+    # used to for every mode: a tool that could write .git/config or a hook
+    # had the server run a command of its choosing. No tool reads or writes
+    # git's own files.
+    if any(part.lower() == ".git" for part in path.replace("\\", "/").split("/")):
+        raise SandboxError("Paths inside .git are not permitted: %r" % path)
 
     workspace_real = os.path.realpath(workspace)
     candidate = os.path.realpath(os.path.join(workspace_real, path))
@@ -80,7 +86,93 @@ def resolve_within(workspace: str, path: str) -> str:
         raise SandboxError(
             "Path %r resolves outside the sandbox workspace" % path
         )
+    if any(part.lower() == ".git"
+           for part in os.path.relpath(candidate, workspace_real).split(os.sep)):
+        raise SandboxError("Paths inside .git are not permitted: %r" % path)
     return candidate
+
+
+#: The most a tool reads from one file. The read happens on the host, outside
+#: any memory limit a container has, so a sparse 100 GB file in the workspace
+#: is refused rather than read into the server's memory.
+MAX_FILE_BYTES = 10 * 1024 * 1024
+
+
+def open_beneath(workspace: str, path: str, flags: int, create_dirs: bool = False,
+                 mode: int = 0o644) -> int:
+    """Open ``path`` inside ``workspace`` without following any symlink, and
+    return the descriptor of a regular file.
+
+    :func:`resolve_within` checks a path, but a separate ``open()`` resolves it
+    again: a sandbox whose processes run while the server reads or writes
+    could swap a directory for a symlink in between and reach any host file.
+    Here every component is opened relative to its parent's descriptor with
+    ``O_NOFOLLOW``, so what is opened is what was checked. A FIFO, socket or
+    device is refused (opening a FIFO blocked the server forever).
+    """
+    resolve_within(workspace, path)        # absolute, "..", .git: refused here
+    parts = [p for p in os.path.normpath(path).replace("\\", "/").split("/")
+             if p not in ("", ".")]
+    if not parts or ".." in parts:
+        raise SandboxError("Not a file inside the sandbox workspace: %r" % path)
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    if os.open not in os.supports_dir_fd or not nofollow:
+        # No descriptor-relative opens on this platform: the checked path,
+        # looked at before it is opened.
+        import stat as _stat
+        target = resolve_within(workspace, path)
+        try:
+            existing = os.lstat(target)
+        except FileNotFoundError:
+            existing = None
+        if existing is not None and not _stat.S_ISREG(existing.st_mode):
+            raise SandboxError("%r is not a regular file" % path)
+        fd = os.open(target, flags | getattr(os, "O_NONBLOCK", 0), mode)
+    else:
+        directory = getattr(os, "O_DIRECTORY", 0)
+        dfd = os.open(os.path.realpath(workspace), os.O_RDONLY | directory)
+        try:
+            for part in parts[:-1]:
+                if create_dirs:
+                    try:
+                        os.mkdir(part, 0o755, dir_fd=dfd)
+                    except FileExistsError:
+                        pass
+                try:
+                    nfd = os.open(part, os.O_RDONLY | directory | nofollow, dir_fd=dfd)
+                except OSError as exc:
+                    raise SandboxError("Cannot open %r inside the sandbox: %s" % (path, exc))
+                os.close(dfd)
+                dfd = nfd
+            # Look before opening: opening a device node can have effects of
+            # its own, so anything existing that is not a regular file is
+            # refused unopened.
+            import stat as _stat
+            try:
+                existing = os.stat(parts[-1], dir_fd=dfd, follow_symlinks=False)
+            except FileNotFoundError:
+                existing = None
+            if existing is not None and not _stat.S_ISREG(existing.st_mode):
+                raise SandboxError("%r is not a regular file" % path)
+            try:
+                fd = os.open(parts[-1], flags | nofollow | getattr(os, "O_NONBLOCK", 0),
+                             mode, dir_fd=dfd)
+            except OSError as exc:
+                if isinstance(exc, FileNotFoundError):
+                    raise
+                raise SandboxError("Cannot open %r inside the sandbox: %s" % (path, exc))
+        finally:
+            os.close(dfd)
+    import stat
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise SandboxError("%r is not a regular file" % path)
+    # Back to blocking I/O for the file itself.
+    try:
+        os.set_blocking(fd, True)
+    except (AttributeError, OSError):
+        pass
+    return fd
 
 
 class SandboxBackend(ABC):
@@ -143,16 +235,17 @@ class SandboxBackend(ABC):
     # --- File access, uniform across backends ---
 
     def read_file(self, path: str) -> str:
-        target = resolve_within(self._workspace, path)
-        with open(target, "r", encoding="utf-8", errors="replace") as f:
-            return f.read()
+        fd = open_beneath(self._workspace, path, os.O_RDONLY)
+        with os.fdopen(fd, "rb") as f:
+            data = f.read(MAX_FILE_BYTES + 1)
+        if len(data) > MAX_FILE_BYTES:
+            raise SandboxError("%r is larger than %d bytes" % (path, MAX_FILE_BYTES))
+        return data.decode("utf-8", errors="replace")
 
     def write_file(self, path: str, content: str) -> None:
-        target = resolve_within(self._workspace, path)
-        parent = os.path.dirname(target)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(target, "w", encoding="utf-8") as f:
+        fd = open_beneath(self._workspace, path,
+                          os.O_WRONLY | os.O_CREAT | os.O_TRUNC, create_dirs=True)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(content)
 
     def describe(self) -> str:

@@ -156,6 +156,11 @@ class SandboxSettings(object):
                 "or `sandbox_mode: bubblewrap` on Linux hosts without a "
                 "container runtime." % ACK_KEY
             )
+        user = str(self.sandbox_user or "").strip().split(":")[0]
+        if self.mode == "container" and user in ("0", "root"):
+            raise SandboxError(
+                "sandbox_user %r runs the agent's commands as root in the "
+                "container. Use an unprivileged user such as 65534:65534." % self.sandbox_user)
         if self.mode == "container" and self.sandbox_network != "none":
             # Allowed, but never silently: an agent with network access can
             # exfiltrate whatever it reads.

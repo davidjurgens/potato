@@ -370,21 +370,30 @@ def _local_path(data: Dict[str, Any], keys: Iterable[str],
     """
     import os
 
+    from potato.media.paths import resolve_media_path
+    from potato.server_utils.item_files import _config, reading_item, resolve_item_file
+
     if not isinstance(data, dict):
         return None
+    # Read the way the page reads: inside the project, never a server file,
+    # and never a path named by an item from an outside sender.
+    cfg = dict(_config(None) or {}, task_dir=root)
     for key in keys:
         value = data.get(key)
         if not isinstance(value, str) or not value:
             continue
         if value.startswith(("http://", "https://", "data:")):
             continue
-        candidate = value if os.path.isabs(value) else os.path.join(root,
-                                                                    value.lstrip("/"))
-        if os.path.isfile(candidate):
+        if value.startswith("/media/"):
+            _, candidate = resolve_media_path(cfg, value[len("/media/"):], context="Duplicates")
+        else:
+            with reading_item(data):
+                candidate = resolve_item_file(cfg, value.lstrip("/") if value.startswith(
+                    "/media") else value, context="Duplicates")
+        if candidate and os.path.isfile(candidate):
             return candidate
         # /media/x.png is served from <task_dir>/media/x.png
-        alternative = os.path.join(root, "media",
-                                   os.path.basename(value))
-        if os.path.isfile(alternative):
+        _, alternative = resolve_media_path(cfg, os.path.basename(value), context="Duplicates")
+        if alternative and os.path.isfile(alternative):
             return alternative
     return None

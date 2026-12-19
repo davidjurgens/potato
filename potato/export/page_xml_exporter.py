@@ -30,6 +30,7 @@ Output: ``page_xml/<the source's relative path>``.
 
 from __future__ import annotations
 
+from potato.export.option_safety import safe_path_part, safe_user_part
 import json
 import os
 import xml.etree.ElementTree as ET
@@ -178,9 +179,22 @@ class PageXMLExporter(BaseExporter):
         stats = defaultdict(int)
         per_user = len(work) > 1
         for user, pages in sorted(work.items()):
-            base = os.path.join(output_path, user) if per_user else output_path
+            base = os.path.join(output_path, safe_user_part(user)) if per_user else output_path
             for rel, entries in sorted(pages.items()):
-                source = rel if os.path.isabs(rel) else os.path.join(task_dir, rel)
+                # The page file is read only inside the project, never for an
+                # item from an outside sender, and never a server file.
+                from potato.server_utils.item_files import reading_item, resolve_item_file
+                untrusted = next((item for item, _ in entries
+                                  if item.get("_potato_untrusted_source")), None)
+                with reading_item(untrusted or {}):
+                    source = resolve_item_file(dict(context.config or {}, task_dir=task_dir),
+                                               str(rel), context="PAGE XML export")
+                if source is None:
+                    warnings.append(f"{rel} is not a file Potato reads (outside the "
+                                    "project, a server file, or named by an outside "
+                                    "sender); its corrections were not written")
+                    stats["pages_refused"] += 1
+                    continue
                 if not os.path.isfile(source):
                     warnings.append(f"{rel} is missing from the task directory; its "
                                     "corrections were not written")
@@ -201,7 +215,11 @@ class PageXMLExporter(BaseExporter):
                 if changed:
                     self._touch(root, ns)
                 rel_out = rel[len("page_xml/"):] if rel.startswith("page_xml/") else os.path.basename(rel)
-                out = os.path.join(base, "page_xml", rel_out)
+                # Each part made safe, so "../" in an item field cannot leave
+                # the export folder.
+                out = os.path.join(base, "page_xml", *[
+                    safe_path_part(part, "page") for part in
+                    str(rel_out).replace("\\", "/").split("/") if part not in ("", ".")])
                 os.makedirs(os.path.dirname(out), exist_ok=True)
                 tree.write(out, encoding="UTF-8", xml_declaration=True)
                 written.append(out)

@@ -23,6 +23,7 @@ under 25 px, zero boxes included. The image size comes from the calibration,
 file; without one the boxes are written unclipped, with a warning.
 """
 
+from potato.export.option_safety import safe_path_part, safe_user_part
 import logging
 import math
 import os
@@ -103,7 +104,9 @@ class KITTI3DExporter(BaseExporter):
                 # as KITTI names label files after the scan.
                 stem = instance_id if frames or not isinstance(cloud, str) \
                     else os.path.splitext(os.path.basename(cloud))[0] or instance_id
-                base = os.path.join(output_path, str(record.get("user_id"))) if per_user else output_path
+                stem = safe_path_part(stem)
+                base = (os.path.join(output_path, safe_user_part(record.get("user_id")))
+                        if per_user else output_path)
                 if frames:
                     lines, _ids = seq.kitti_tracking_lines(objects, len(frames), reference,
                                                            camera=camera, image_size=size)

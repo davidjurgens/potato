@@ -62,7 +62,9 @@ def resolve_item_path(config: Dict[str, Any], reference: Any) -> Optional[str]:
         return path
     task_dir = os.path.realpath(config.get("task_dir") or ".")
     candidate = os.path.realpath(os.path.join(task_dir, ref))
-    if candidate.startswith(task_dir + os.sep) and os.path.exists(candidate):
+    from potato.server_utils.item_files import is_sensitive_file
+    if (candidate.startswith(task_dir + os.sep) and os.path.exists(candidate)
+            and not is_sensitive_file(candidate, config)):
         return candidate
     return None
 

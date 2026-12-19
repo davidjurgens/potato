@@ -19,7 +19,7 @@ import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -55,9 +55,16 @@ class TrajectoryBranch:
 class BranchManager:
     """Manages trajectory branches for a coding agent session."""
 
-    def __init__(self, session_id: str, working_dir: str):
+    def __init__(self, session_id: str, working_dir: str, git=None,
+                 commit_for_step: Optional[Callable[[int], Optional[str]]] = None):
+        """``git``: the checkpoint manager's GitRunner, so both work on the
+        same (possibly private) repository. ``commit_for_step``: the commit
+        recorded for a step (CheckpointManager.commit_at)."""
+        from .coding_agent_git import GitRunner
         self._session_id = session_id
         self._working_dir = os.path.abspath(working_dir)
+        self._git = git or GitRunner(self._working_dir)
+        self._commit_for_step = commit_for_step
         self._branches: Dict[str, TrajectoryBranch] = {}
         self._active_branch_id: Optional[str] = None
 
@@ -107,14 +114,11 @@ class BranchManager:
             # First, ensure we're on the parent branch
             self._run_git("checkout", parent.git_branch)
 
-            # Find the commit at branch_point_step
-            # We use git log to find commits with [potato] step=N
-            log = self._run_git("log", "--oneline", "--all")
-            target_commit = None
-            for line in log.strip().split("\n"):
-                if f"step={branch_point_step}" in line:
-                    target_commit = line.split()[0]
-                    break
+            # The commit recorded for the step. It used to be found by
+            # searching `git log --all` for "step=N" in a message, which a
+            # commit in the workspace's own history could imitate.
+            target_commit = (self._commit_for_step(branch_point_step)
+                             if self._commit_for_step else None)
 
             if target_commit:
                 self._run_git("checkout", "-b", git_branch, target_commit)
@@ -196,14 +200,4 @@ class BranchManager:
         }
 
     def _run_git(self, *args) -> str:
-        result = subprocess.run(
-            ["git"] + list(args),
-            cwd=self._working_dir,
-            capture_output=True, text=True, timeout=30,
-        )
-        if result.returncode != 0:
-            raise subprocess.CalledProcessError(
-                result.returncode, ["git"] + list(args),
-                output=result.stdout, stderr=result.stderr,
-            )
-        return result.stdout
+        return self._git.run(*args)
