@@ -5990,7 +5990,7 @@ annotation_schemes:
 
 An untouched structure is saved with `changed: false`, so "the recognition was right" needs no edit. The verdict question separates that from an item the annotator did not check.
 
-In the export, `answer_correct` says whether each corrected structure matches `true_smiles`, and `changed` whether the annotator edited it. Comparing the two finds both missed errors (unchanged and wrong) and introduced ones (changed and wrong).
+In the export, `answer_correct` says whether each corrected structure matches `true_smiles`, and `changed` whether the annotator edited it. Comparing the two finds both missed errors (unchanged and wrong) and introduced ones (changed and wrong). `answer_correct` is blank when the answer could not be graded: the `rdkit` package is not installed, or the answer key cannot be read. `answer_reason` says which.
 
 ## Task 2: name to structure
 
@@ -26623,7 +26623,7 @@ The item field holds the structure inline (a SMILES string or molfile text) or t
 - **Paste:** type or paste a SMILES string or a molfile in the text box and press **Load** (or Enter for a SMILES). Text OpenChemLib cannot read is refused and the drawing is kept.
 - **Clear** empties the canvas.
 
-Under the editor, the SMILES, formula and (with RDKit.js) InChIKey update as you draw. Valence problems ("C (atom 2) has 5 bonds; it allows 4.") are listed there and, with `require_valid`, keep the item from being submitted.
+Under the editor, the SMILES, formula and (with RDKit.js) InChIKey update as you draw. Valence problems ("C (atom 2) has 5 bonds; it allows 4.") are listed there and, with `require_valid`, keep the item from being submitted. The drawing is still saved as the annotator works, with the problems in its `problems` list, so an unfinished invalid structure reaches the annotator's saved state and the export. Filter on the export's `problems` column to drop them.
 
 ## Selecting atoms
 
@@ -26655,7 +26655,7 @@ An `answer_field` value may be a bare SMILES string. In a gold-standard file or 
 {"id": "train_1", "correct_answers": {"drawn": {"substructure": "C(=O)[OH]"}}}
 ```
 
-Grading runs on the server with the `rdkit` Python package. Without it, only an `inchikey` key against an answer whose InChIKey RDKit.js computed in the browser can match, and the server logs once that the package is missing. That browser InChIKey comes from the annotator's machine; when the package is installed the server recomputes it from the stored molfile instead.
+Grading runs on the server with the `rdkit` Python package. Without it, only an `inchikey` key against an answer whose InChIKey RDKit.js computed in the browser can be graded, and the server logs once that the package is missing. Gold and training checks count an answer they cannot grade as wrong. The export leaves its `answer_correct` blank, says why in `answer_reason`, and lists a warning. That browser InChIKey comes from the annotator's machine; when the package is installed the server recomputes it from the stored molfile instead.
 
 ## Data format
 
@@ -26715,7 +26715,7 @@ Each molecule display registers `window.potatoViewers[field]` with the shared vi
 - **The molecule display offers no atoms:** the SMILES writes hydrogens as atoms; see [Atom indices](#atom-indices).
 - **"This item's molecule cannot be shown":** the field holds text that is neither a molfile nor a single SMILES string (a SMILES has no spaces), or names a file outside the media directory.
 - **The editor is empty on a training page:** the editor reads `prefill_field` from the current item's data, which the page fetches only in the annotation phase.
-- **Answer keys are all graded wrong:** check the server log for the missing `rdkit` package message, and check that the gold or training answer uses the mapping form (`{"smiles": ...}`), not a bare string.
+- **`answer_correct` is blank for every row, or gold and training answers are all graded wrong:** check the server log for the missing `rdkit` package message, and check that the gold or training answer uses the mapping form (`{"smiles": ...}`), not a bare string.
 
 ## Related
 
@@ -27435,6 +27435,8 @@ pip install 'potato-annotation[microscopy]'
 
 The extra installs zarr-python 3 (MIT) on Python 3.11 and later, zarr-python 2 on older Pythons, and tifffile (BSD-3-Clause). zarr-python 2 cannot read OME-Zarr 0.5. This was tested with zarr-python 3.1.6 and tifffile 2025.10.16.
 
+`potato validate` and `potato start` refuse a microscopy project when neither zarr-python nor tifffile is installed (or numpy is missing). With only one of the two, the server starts and logs which format will not open.
+
 ### Why the server composites the tiles
 
 Viv (MIT) composites channels on the GPU in WebGL2, and Potato does not use it. Viv is published on npm as ES modules on top of deck.gl and luma.gl (and React for its viewer components), with no self-contained browser build. Potato has no JavaScript build step and serves no CDN assets, so using Viv would mean building and committing a bundle of several megabytes of generated code. Potato composites on the server instead:
@@ -27562,7 +27564,7 @@ python potato/flask_server.py start examples/image/multichannel-microscopy/confi
 
 ## Troubleshooting
 
-- **"Reading this microscopy file needs zarr"** (or tifffile): install the extra, `pip install 'potato-annotation[microscopy]'`.
+- **"Reading this microscopy file needs zarr"** (or tifffile): the image is in the format whose reader is missing. Install the extra, `pip install 'potato-annotation[microscopy]'`.
 - **"could not be opened as a Zarr group ... needs zarr-python 3":** the store is OME-Zarr 0.5 (it has `zarr.json` files) and the installed zarr-python is 2.x, which happens on Python 3.10 and older.
 - **"has no microscopy image in its 'image' field":** the item's field is empty, misnamed (see `image_key`), or the file is not under `media_directory`.
 - **"above the 64 MP limit for decoding a TIFF plane":** a TIFF page is decoded whole. Save large images as tiled, pyramidal OME-TIFF or as OME-Zarr, or raise `max_pixels`.

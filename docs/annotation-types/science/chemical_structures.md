@@ -106,7 +106,7 @@ The item field holds the structure inline (a SMILES string or molfile text) or t
 - **Paste:** type or paste a SMILES string or a molfile in the text box and press **Load** (or Enter for a SMILES). Text OpenChemLib cannot read is refused and the drawing is kept.
 - **Clear** empties the canvas.
 
-Under the editor, the SMILES, formula and (with RDKit.js) InChIKey update as you draw. Valence problems ("C (atom 2) has 5 bonds; it allows 4.") are listed there and, with `require_valid`, keep the item from being submitted.
+Under the editor, the SMILES, formula and (with RDKit.js) InChIKey update as you draw. Valence problems ("C (atom 2) has 5 bonds; it allows 4.") are listed there and, with `require_valid`, keep the item from being submitted. The drawing is still saved as the annotator works, with the problems in its `problems` list, so an unfinished invalid structure reaches the annotator's saved state and the export. Filter on the export's `problems` column to drop them.
 
 ## Selecting atoms
 
@@ -138,7 +138,7 @@ An `answer_field` value may be a bare SMILES string. In a gold-standard file or 
 {"id": "train_1", "correct_answers": {"drawn": {"substructure": "C(=O)[OH]"}}}
 ```
 
-Grading runs on the server with the `rdkit` Python package. Without it, only an `inchikey` key against an answer whose InChIKey RDKit.js computed in the browser can match, and the server logs once that the package is missing. That browser InChIKey comes from the annotator's machine; when the package is installed the server recomputes it from the stored molfile instead.
+Grading runs on the server with the `rdkit` Python package. Without it, only an `inchikey` key against an answer whose InChIKey RDKit.js computed in the browser can be graded, and the server logs once that the package is missing. Gold and training checks count an answer they cannot grade as wrong. The export leaves its `answer_correct` blank, says why in `answer_reason`, and lists a warning. That browser InChIKey comes from the annotator's machine; when the package is installed the server recomputes it from the stored molfile instead.
 
 ## Data format
 
@@ -198,7 +198,7 @@ Each molecule display registers `window.potatoViewers[field]` with the shared vi
 - **The molecule display offers no atoms:** the SMILES writes hydrogens as atoms; see [Atom indices](#atom-indices).
 - **"This item's molecule cannot be shown":** the field holds text that is neither a molfile nor a single SMILES string (a SMILES has no spaces), or names a file outside the media directory.
 - **The editor is empty on a training page:** the editor reads `prefill_field` from the current item's data, which the page fetches only in the annotation phase.
-- **Answer keys are all graded wrong:** check the server log for the missing `rdkit` package message, and check that the gold or training answer uses the mapping form (`{"smiles": ...}`), not a bare string.
+- **`answer_correct` is blank for every row, or gold and training answers are all graded wrong:** check the server log for the missing `rdkit` package message, and check that the gold or training answer uses the mapping form (`{"smiles": ...}`), not a bare string.
 
 ## Related
 

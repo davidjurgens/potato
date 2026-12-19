@@ -82,7 +82,7 @@ annotation_schemes:
 
 An untouched structure is saved with `changed: false`, so "the recognition was right" needs no edit. The verdict question separates that from an item the annotator did not check.
 
-In the export, `answer_correct` says whether each corrected structure matches `true_smiles`, and `changed` whether the annotator edited it. Comparing the two finds both missed errors (unchanged and wrong) and introduced ones (changed and wrong).
+In the export, `answer_correct` says whether each corrected structure matches `true_smiles`, and `changed` whether the annotator edited it. Comparing the two finds both missed errors (unchanged and wrong) and introduced ones (changed and wrong). `answer_correct` is blank when the answer could not be graded: the `rdkit` package is not installed, or the answer key cannot be read. `answer_reason` says which.
 
 ## Task 2: name to structure
 

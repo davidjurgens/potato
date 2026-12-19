@@ -91,6 +91,7 @@ class ChemistryExporter(BaseExporter):
         molfiles: List[Tuple[str, Dict[str, Any]]] = []
         atoms: List[Dict[str, Any]] = []
         warnings: List[str] = []
+        ungraded = 0
 
         for ann in context.annotations:
             uid, iid = str(ann.get("user_id", "")), str(ann.get("instance_id", ""))
@@ -120,8 +121,12 @@ class ChemistryExporter(BaseExporter):
                         row["answer_reason"] = "this item has no answer key"
                     else:
                         ok, reason = grade(answer, key)
-                        row["answer_correct"] = int(ok)
+                        # None: could not be graded (no rdkit, unusable key).
+                        # Blank, so a sum of the column does not count it wrong.
+                        row["answer_correct"] = "" if ok is None else int(ok)
                         row["answer_reason"] = reason
+                        if ok is None:
+                            ungraded += 1
                 rows.append(row)
                 if answer.get("molfile"):
                     molfiles.append((answer["molfile"], row))
@@ -148,9 +153,11 @@ class ChemistryExporter(BaseExporter):
                 "Some answers have no InChI/InChIKey: RDKit.js was not loaded in the browser "
                 + ("and RDKit could not read the structure."
                    if have_rdkit else f"and the rdkit package is not installed ({PY_EXTRA_HINT})."))
-        if any(s.get("answer_field") for s in schemes.values()) and not have_rdkit:
-            warnings.append(f"Answer keys were graded without the rdkit package; only InChIKey "
-                            f"keys against browser InChIKeys can match ({PY_EXTRA_HINT}).")
+        if ungraded:
+            warnings.append(
+                f"{ungraded} answer(s) could not be graded, so their answer_correct is blank "
+                f"(answer_reason says why)"
+                + ("." if have_rdkit else f": grading needs the rdkit package ({PY_EXTRA_HINT})."))
 
         files: List[str] = []
         if schemes:

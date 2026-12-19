@@ -79,7 +79,19 @@ def _require(module: str):
     except ImportError as exc:
         raise OmeError(
             f"Reading this microscopy file needs {module}, which is not installed. "
-            "Install it with: pip install 'potato-annotation[microscopy]'") from exc
+            f"Install it with: {EXTRA_HINT}") from exc
+
+
+EXTRA_HINT = "pip install 'potato-annotation[microscopy]'"
+
+
+def missing_readers() -> List[str]:
+    """The microscopy packages that are not installed, checked without importing them.
+
+    numpy is always needed; zarr reads OME-Zarr and tifffile reads OME-TIFF.
+    """
+    import importlib.util
+    return [m for m in ("numpy", "zarr", "tifffile") if importlib.util.find_spec(m) is None]
 
 
 @dataclass

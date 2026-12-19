@@ -59,8 +59,12 @@ class TestRegistryDrivenValidation:
         with pytest.raises(ConfigValidationError, match="annotation_type must be one of"):
             validate_single_annotation_scheme(scheme, "test")
 
-    def test_valid_annotation_type_accepted(self):
+    def test_valid_annotation_type_accepted(self, monkeypatch):
         """All registered types should be accepted (with minimal required fields)."""
+        # This checks scheme fields, not the environment: microscopy refuses
+        # when no image reader is installed, and CI does not install the extra.
+        from potato.science.converters import ome
+        monkeypatch.setattr(ome, "missing_readers", lambda: [])
         for type_name in schema_registry.get_supported_types():
             schema_def = schema_registry.get(type_name)
             # Build a scheme with all required fields

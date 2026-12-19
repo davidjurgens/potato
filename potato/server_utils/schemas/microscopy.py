@@ -185,6 +185,20 @@ def validate_scheme(scheme: Dict[str, Any]) -> List[str]:
                     errors.append(f"{where}.contrast must be [low, high] with high above low")
                 if "visible" in entry and not isinstance(entry["visible"], bool):
                     errors.append(f"{where}.visible must be true or false")
+
+    # Which reader a project needs depends on its files, so one missing reader
+    # is a warning; with no way to open any image the study cannot run, so
+    # start refuses, as fits_cutout does without astropy.
+    from potato.science.converters.ome import EXTRA_HINT, missing_readers
+    missing = missing_readers()
+    if "numpy" in missing or {"zarr", "tifffile"} <= set(missing):
+        errors.append(f"annotation_type: microscopy reads images with {' and '.join(missing)}, which "
+                      f"{'is' if len(missing) == 1 else 'are'} not installed. "
+                      f"Install with: {EXTRA_HINT}")
+    elif missing:
+        fmt = "OME-Zarr" if missing == ["zarr"] else "OME-TIFF"
+        logger.warning("microscopy: %s is not installed, so %s images will not open. "
+                       "Install with: %s", missing[0], fmt, EXTRA_HINT)
     return errors
 
 

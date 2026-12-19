@@ -472,3 +472,4 @@ def test_export_refuses_a_project_without_the_scheme():
     context = ExportContext(config={}, annotations=[{"labels": {}}], items={}, schemas=[],
                             output_dir=".")
     assert MicroscopyExporter().can_export(context) == (False, "No microscopy scheme in this project")
+

@@ -237,16 +237,23 @@ def _missing_rdkit(reason: str) -> None:
     global _warned_missing
     if not _warned_missing:
         logger.error("chemical structure answer keys: %s needs the rdkit Python package, "
-                     "which is not installed; such answers are graded wrong. Install it "
+                     "which is not installed; the export leaves such answers ungraded and gold "
+                     "and training checks count them wrong. Install it "
                      "with `%s`.", reason, PY_EXTRA_HINT)
         _warned_missing = True
 
 
-def grade(stored: Any, key_value: Any) -> Tuple[bool, str]:
-    """``(correct, reason)`` for one stored answer against one answer key."""
+def grade(stored: Any, key_value: Any) -> Tuple[Optional[bool], str]:
+    """``(correct, reason)`` for one stored answer against one answer key.
+
+    ``correct`` is ``None`` when the answer could not be graded: the key is
+    unusable, or grading needs the ``rdkit`` package and it is not installed.
+    That is not the annotator's mistake, so the export leaves the cell blank
+    rather than writing 0 (:func:`answer_is_correct` still counts it wrong).
+    """
     key = normalize_key(key_value)
     if key is None:
-        return False, "the answer key is not a structure key"
+        return None, "the answer key is not a structure key"
     answer = parse_stored(stored)
     if isinstance(stored, str) and not answer and stored.strip():
         answer = {"molfile": stored} if looks_like_molfile(stored) else {"smiles": stored.strip()}
@@ -259,10 +266,10 @@ def grade(stored: Any, key_value: Any) -> Tuple[bool, str]:
     if Chem is None:
         if needs_substructure or "inchikey" not in key:
             _missing_rdkit("a smiles, molfile or substructure key")
-            return False, f"grading needs the rdkit package ({PY_EXTRA_HINT})"
+            return None, f"grading needs the rdkit package ({PY_EXTRA_HINT})"
         if not answer.get("inchikey"):
             _missing_rdkit("an answer without a browser InChIKey")
-            return False, "the answer has no InChIKey (RDKit.js was not loaded)"
+            return None, "the answer has no InChIKey (RDKit.js was not loaded)"
         ok = _key_matches(answer["inchikey"], key["inchikey"].strip(), ignore)
         return ok, "same InChIKey" if ok else "different InChIKey"
 
@@ -278,7 +285,7 @@ def grade(stored: Any, key_value: Any) -> Tuple[bool, str]:
             ref = _mol_from(Chem, key.get("smiles") or key.get("molfile") or "",
                             "smiles" if "smiles" in key else "molfile")
             if ref is None:
-                return False, "RDKit cannot read the answer key's structure"
+                return None, "RDKit cannot read the answer key's structure"
             expected = Chem.MolToInchiKey(ref)
         if not _key_matches(given, expected, ignore):
             return False, "a different structure" + (" (ignoring stereo)" if ignore else "")
@@ -286,14 +293,14 @@ def grade(stored: Any, key_value: Any) -> Tuple[bool, str]:
     for pattern in _as_list(key.get("substructure")):
         query = Chem.MolFromSmarts(pattern)
         if query is None:
-            return False, f"the answer key's substructure {pattern!r} is not valid SMARTS"
+            return None, f"the answer key's substructure {pattern!r} is not valid SMARTS"
         if not mol.HasSubstructMatch(query):
             return False, f"missing the substructure {pattern}"
         reasons.append(f"contains {pattern}")
     for pattern in _as_list(key.get("not_substructure")):
         query = Chem.MolFromSmarts(pattern)
         if query is None:
-            return False, f"the answer key's substructure {pattern!r} is not valid SMARTS"
+            return None, f"the answer key's substructure {pattern!r} is not valid SMARTS"
         if mol.HasSubstructMatch(query):
             return False, f"contains the excluded substructure {pattern}"
         reasons.append(f"has no {pattern}")
@@ -301,7 +308,8 @@ def grade(stored: Any, key_value: Any) -> Tuple[bool, str]:
 
 
 def answer_is_correct(stored: Any, key_value: Any) -> bool:
-    return grade(stored, key_value)[0]
+    """Gold and training checks: an answer that could not be graded is wrong."""
+    return grade(stored, key_value)[0] is True
 
 
 # ---------------------------------------------------------------------------

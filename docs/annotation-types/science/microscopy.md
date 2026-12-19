@@ -24,6 +24,8 @@ pip install 'potato-annotation[microscopy]'
 
 The extra installs zarr-python 3 (MIT) on Python 3.11 and later, zarr-python 2 on older Pythons, and tifffile (BSD-3-Clause). zarr-python 2 cannot read OME-Zarr 0.5. This was tested with zarr-python 3.1.6 and tifffile 2025.10.16.
 
+`potato validate` and `potato start` refuse a microscopy project when neither zarr-python nor tifffile is installed (or numpy is missing). With only one of the two, the server starts and logs which format will not open.
+
 ### Why the server composites the tiles
 
 Viv (MIT) composites channels on the GPU in WebGL2, and Potato does not use it. Viv is published on npm as ES modules on top of deck.gl and luma.gl (and React for its viewer components), with no self-contained browser build. Potato has no JavaScript build step and serves no CDN assets, so using Viv would mean building and committing a bundle of several megabytes of generated code. Potato composites on the server instead:
@@ -151,7 +153,7 @@ python potato/flask_server.py start examples/image/multichannel-microscopy/confi
 
 ## Troubleshooting
 
-- **"Reading this microscopy file needs zarr"** (or tifffile): install the extra, `pip install 'potato-annotation[microscopy]'`.
+- **"Reading this microscopy file needs zarr"** (or tifffile): the image is in the format whose reader is missing. Install the extra, `pip install 'potato-annotation[microscopy]'`.
 - **"could not be opened as a Zarr group ... needs zarr-python 3":** the store is OME-Zarr 0.5 (it has `zarr.json` files) and the installed zarr-python is 2.x, which happens on Python 3.10 and older.
 - **"has no microscopy image in its 'image' field":** the item's field is empty, misnamed (see `image_key`), or the file is not under `media_directory`.
 - **"above the 64 MP limit for decoding a TIFF plane":** a TIFF page is decoded whole. Save large images as tiled, pyramidal OME-TIFF or as OME-Zarr, or raise `max_pixels`.

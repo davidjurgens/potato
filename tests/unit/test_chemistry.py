@@ -150,6 +150,19 @@ class TestAnswerKeys:
             (True, "same InChIKey")
         assert not structures.grade(_answer(ASPIRIN), {"inchikey": ASPIRIN_KEY})[0]
 
+    def test_ungradable_is_none_not_wrong(self, monkeypatch):
+        """No rdkit, or an unusable key: not graded, which is not the same as wrong."""
+        monkeypatch.setattr(structures, "rdkit_python", lambda: None)
+        monkeypatch.setattr(structures, "_warned_missing", True)
+        ok, reason = structures.grade(_answer(ASPIRIN), {"smiles": ASPIRIN})
+        assert ok is None and "rdkit" in reason
+        assert structures.grade(_answer(ASPIRIN), {"inchikey": ASPIRIN_KEY})[0] is None
+        assert structures.grade(_answer(ASPIRIN), 42)[0] is None
+        # A drawn answer that is plainly different is still wrong, not ungraded.
+        assert structures.grade("", {"smiles": "CCO"})[0] is False
+        # Gold and training checks count an ungraded answer as wrong.
+        assert structures.answer_is_correct(_answer(ASPIRIN), {"smiles": ASPIRIN}) is False
+
     @needs_rdkit
     def test_a_forged_browser_inchikey_is_not_trusted_with_rdkit(self):
         forged = _answer("CCO", inchikey=ASPIRIN_KEY)
@@ -444,6 +457,23 @@ class TestExporter:
         rows = self._rows(tmp_path / "chemical_structures.csv")
         assert rows[0]["inchikey"] == "" and rows[0]["identifiers_from"] == "none"
         assert any("potato-annotation[chemistry]" in w for w in result.warnings)
+
+    def test_without_rdkit_answer_correct_is_blank_not_zero(self, tmp_path, monkeypatch):
+        """A sum of answer_correct must not count ungraded answers as wrong."""
+        from potato.chemistry import structures as st
+        from potato.export.chemistry_exporter import ChemistryExporter
+        import potato.chemistry as chem
+        monkeypatch.setattr(chem, "rdkit_python", lambda: None)
+        monkeypatch.setattr(st, "rdkit_python", lambda: None)
+        monkeypatch.setattr(st, "_warned_missing", True)
+        anns = [{"user_id": "a", "instance_id": "i1",
+                 "labels": {"drawn": {"drawn": _answer(ASPIRIN, changed=True)}}}]
+        result = ChemistryExporter().export(self._context(anns), str(tmp_path))
+        rows = self._rows(tmp_path / "chemical_structures.csv")
+        assert rows[0]["answer_correct"] == ""
+        assert "rdkit" in rows[0]["answer_reason"]
+        assert any("could not be graded" in w and "potato-annotation[chemistry]" in w
+                   for w in result.warnings)
 
     def test_nothing_annotated_is_a_failure_with_a_reason(self, tmp_path):
         from potato.export.chemistry_exporter import ChemistryExporter
