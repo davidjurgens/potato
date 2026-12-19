@@ -150,9 +150,22 @@ def _output_dir(config: Any) -> Optional[str]:
 
 
 def _hidden_below(path: str, roots) -> bool:
-    """Whether ``path`` has a component starting with "." below the root it
-    sits in, or anywhere when it sits in none (a file reached by a symlink)."""
-    base = next((r for r in roots if r and _inside(path, r)), None)
+    """Whether ``path`` has a component starting with "." beyond where the
+    project lives: below the root it sits in, or, for a file outside every
+    root (reached by an admin's symlink), below the deepest directory it
+    shares with a root. Dot directories above the project (a checkout under
+    ~/.cache) are where the project is, not something it names."""
+    path = os.path.abspath(path)
+    base = None
+    for root in roots:
+        if not root:
+            continue
+        try:
+            common = os.path.commonpath([path, os.path.abspath(root)])
+        except ValueError:          # different drives on Windows
+            continue
+        if base is None or len(common) > len(base):
+            base = common
     rest = os.path.relpath(path, base) if base else path
     return any(part.startswith(".") and part not in (".", "..")
                for part in rest.split(os.sep))
@@ -222,19 +235,20 @@ def resolve_item_file(config: Any, value: str, context: str = "display") -> Opti
                    "from outside senders are shown as text", context, raw[:200], source)
         return None
 
-    parts = raw.replace("\\", "/").split("/")
-    if any(p.startswith(".") and p not in (".", "..") for p in parts):
-        _warn_once(f"hidden:{raw}", "%s: refusing to read %s; hidden files and folders "
-                   "are never read", context, raw)
-        return None
-    climbs = ".." in parts
-
     from potato.media.paths import media_root
     task_dir = config.get("task_dir") or "."
     media_dir = config.get("media_directory") or "media"
     media_lexical = media_dir if os.path.isabs(media_dir) else os.path.join(task_dir, media_dir)
     lexical_roots = [os.path.abspath(r) for r in (task_dir, media_lexical)]
     real_roots = [r for r in (_task_root(config), _real(media_root(config))) if r]
+
+    parts = raw.replace("\\", "/").split("/")
+    as_written = os.path.abspath(raw if os.path.isabs(raw) else os.path.join(task_dir, raw))
+    if _hidden_below(as_written, lexical_roots):
+        _warn_once(f"hidden:{raw}", "%s: refusing to read %s; hidden files and folders "
+                   "are never read", context, raw)
+        return None
+    climbs = ".." in parts
 
     candidates = [raw] if os.path.isabs(raw) else [os.path.join(task_dir, raw), raw]
     pairs = [(os.path.abspath(c), _real(c)) for c in candidates]

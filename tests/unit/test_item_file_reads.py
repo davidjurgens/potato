@@ -294,3 +294,25 @@ def test_critique_fallback_refuses_server_files(project):
     config, task, _ = project
     with pytest.raises(CritiqueError, match="outside the project"):
         load_image("admin_api_key.txt", config)
+
+
+def test_a_project_under_a_hidden_directory_reads_its_own_files():
+    """CI checks out under ~/.cache: dot directories above the project are
+    where it lives, not something an item names."""
+    root = create_test_directory("item_files_hidden_parent")
+    try:
+        task = os.path.join(root, ".cache", "task")
+        os.makedirs(os.path.join(task, "code"))
+        with open(os.path.join(task, "code", "ok.py"), "w") as f:
+            f.write("x = 1\n")
+        elsewhere = os.path.join(root, ".cache", "shared.py")
+        with open(elsewhere, "w") as f:
+            f.write("y = 2\n")
+        os.symlink(elsewhere, os.path.join(task, "code", "link.py"))
+        config = {"task_dir": task, "media_directory": "media"}
+        assert resolve_item_file(config, "code/ok.py")
+        assert resolve_item_file(config, os.path.join(task, "code", "ok.py"))
+        assert resolve_item_file(config, "code/link.py") == os.path.realpath(elsewhere)
+        assert resolve_item_file(config, ".git/config") is None
+    finally:
+        cleanup_test_directory(root)
