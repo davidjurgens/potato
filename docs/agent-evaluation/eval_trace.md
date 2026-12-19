@@ -112,6 +112,11 @@ Runtime-added traces are immediately assignable to annotators (dynamic sources
 default the per-user quota to unlimited). See
 `examples/agent-traces/continuous-eval/README.md` for curl examples.
 
+Every key of a webhook payload reaches the item, so `instance_display` can show
+it. Values from these senders are always content: a `code`, `document`,
+`spreadsheet` or transcript field holding `fix.py` shows the text `fix.py`, never
+a file from the server. Send the patch or transcript itself.
+
 ### Langfuse polling
 
 ```yaml

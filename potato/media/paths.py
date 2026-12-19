@@ -68,6 +68,13 @@ def resolve_media_path(config: Any, filepath: str,
     if not requested.startswith(root + os.sep):
         logger.warning("%s path traversal blocked: %s", context, filepath)
         return None, None
+    # media_directory "." (or any media directory holding the project's own
+    # files) put the admin key, the user database, the config, the annotation
+    # output and project.sqlite one /media/ request away from any annotator.
+    from potato.server_utils.item_files import is_sensitive_file
+    if is_sensitive_file(requested, config):
+        logger.warning("%s refused a server file: %s", context, filepath)
+        return None, None
     return root, requested
 
 

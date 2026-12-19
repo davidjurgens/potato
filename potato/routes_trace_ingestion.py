@@ -177,6 +177,10 @@ def _inject_trace(trace: dict, update_existing: bool = False):
             "text": trace.get("task_description", "Ingested trace"),
             **trace,
         }
+        # The sender chose every key, so no value is ever read as a server
+        # file path (item_files.py). Set after **trace: a payload cannot clear it.
+        from potato.server_utils.item_files import mark_untrusted
+        mark_untrusted(item_data, "trace_ingestion")
 
         if update_existing and ism.has_item(trace_id):
             old = ism.get_item(trace_id).get_data() or {}

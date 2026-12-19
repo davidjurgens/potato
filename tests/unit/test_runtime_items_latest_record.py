@@ -28,7 +28,9 @@ def test_latest_record_wins_and_first_order_is_kept(tmp_path):
     store = _Store()
     assert load_runtime_items(config, store) == 2
     assert list(store.items) == ["t1", "t2"]
-    assert store.items["t1"] == {"text": "complete"}
+    # Marked on replay: a trace's values are never read as server file paths.
+    assert store.items["t1"] == {"text": "complete",
+                                 "_potato_untrusted_source": "trace_ingestion"}
 
 
 def test_an_item_the_data_files_supplied_is_left_alone(tmp_path):

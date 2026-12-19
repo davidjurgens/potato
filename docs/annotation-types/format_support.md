@@ -271,15 +271,25 @@ format_handling:
 
 ### File Path References
 
-Reference external files in your data:
+Reference files in your data instead of embedding their content:
 
 ```json
 {
   "id": "doc_001",
-  "document_path": "/path/to/document.pdf",
+  "document_path": "docs/document.docx",
   "text": "Extracted text for search..."
 }
 ```
+
+A relative path resolves against `task_dir`. The server reads the file only when the path is under `task_dir` or `media_directory` (absolute paths too). For files kept elsewhere, move them into the project, or on macOS and Linux link to them from inside it:
+
+```bash
+ln -s /data/shared/contracts media/contracts    # then name media/contracts/a.docx
+```
+
+Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir`, or a dotfile. A refused path is logged once and its value is shown as text.
+
+Items that arrive while the server runs from outside senders (the trace webhook, Langfuse polling, MCP `add_items`) never have a value read as a path: a field holding `report.docx` shows that string. Put the content in the payload instead.
 
 ### Embedded Table Data
 

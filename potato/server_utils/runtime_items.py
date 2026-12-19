@@ -67,6 +67,11 @@ def load_runtime_items(config, ism) -> int:
             except (ValueError, KeyError, TypeError):
                 logger.error("%s line %d is not a runtime item record; skipped", path, number)
                 continue
+            # Journals written before items were marked: mark them by source.
+            from potato.server_utils.item_files import (journal_source_is_untrusted,
+                                                        mark_untrusted)
+            if isinstance(data, dict) and journal_source_is_untrusted(record.get("source")):
+                data = mark_untrusted(dict(data), str(record.get("source")))
             latest[instance_id] = data
     added = 0
     for instance_id, data in latest.items():

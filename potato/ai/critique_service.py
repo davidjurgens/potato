@@ -148,9 +148,12 @@ def load_image(reference: str, config: Any, timeout: int = 30):
         # which is how configs that predate the media directory reference
         # files. Traversal above task_dir is refused for the same reason the
         # media guard exists: these bytes leave the machine.
-        task_dir = os.path.realpath(config.get("task_dir", "."))
-        candidate = os.path.realpath(os.path.join(task_dir, ref.lstrip("/")))
-        if not (candidate == task_dir or candidate.startswith(task_dir + os.sep)):
+        # resolve_item_file also refuses server files (the admin key, users,
+        # config, annotation output) and hidden ones, and every path while an
+        # item from an outside sender is being handled.
+        from potato.server_utils.item_files import resolve_item_file
+        candidate = resolve_item_file(config, ref.lstrip("/"), context="Critique")
+        if candidate is None:
             raise CritiqueError("Refusing to read an image outside the project.")
         if not os.path.isfile(candidate):
             raise CritiqueError(f"Image not found: {reference}")

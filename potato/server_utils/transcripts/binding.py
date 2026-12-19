@@ -118,6 +118,18 @@ def build_index(
     interpreted is left out rather than raising — one malformed row must not
     take down the annotation page.
     """
+    from ..item_files import reading_item
+
+    with reading_item(record):
+        return _build_index(record, bindings, base_dir=base_dir)
+
+
+def _build_index(
+    record: Dict[str, Any],
+    bindings: List[Dict[str, str]],
+    *,
+    base_dir: Optional[str] = None,
+) -> Dict[str, Any]:
     index: Dict[str, Any] = {}
 
     for binding in bindings:

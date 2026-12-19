@@ -1480,9 +1480,13 @@ def add_items(principal, args):
                       + (f"Repeated in this call: {repeated}." if repeated else ""),
                       existing=taken, repeated=repeated)
     added = []
+    from potato.server_utils.item_files import mark_untrusted
     from potato.server_utils.runtime_items import record_runtime_item
 
     for item in items:
+        # An agent's item is content: none of its values is read as a server
+        # file path (item_files.py).
+        item = mark_untrusted(dict(item), f"mcp:{principal.name}")
         ism.add_item(str(item[id_key]), item)
         # Journalled so the item is still there after a restart.
         record_runtime_item(config, str(item[id_key]), item, f"mcp:{principal.name}")

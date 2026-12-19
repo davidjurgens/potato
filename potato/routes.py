@@ -580,7 +580,14 @@ def serve_media(filepath):
     # in each, which is how they drift.
     media_dir, requested = resolve_media_path(config, filepath, context="Media")
     if media_dir is None:
-        abort(403)
+        # A server file inside the media directory (media_directory ".") is a
+        # 404 like a hidden one, so a refusal does not confirm it exists; a
+        # path that leaves the directory stays a 403.
+        from potato.media.paths import media_root
+        root = media_root(config)
+        inside = (not os.path.isabs(str(filepath))) and os.path.realpath(
+            os.path.join(root, str(filepath))).startswith(root + os.sep)
+        abort(404 if inside else 403)
 
     if not os.path.isfile(requested):
         abort(404)

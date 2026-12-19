@@ -231,6 +231,10 @@ SRT/WebVTT, YouTube captions, TextGrid/EAF:
  "conversation": {"audio": "media/int_001.mp3", "transcript": "media/int_001.srt"}}
 ```
 
+A sidecar path is read when your data files name it and it sits inside the
+project. Items posted to the trace webhook or added through MCP never have one
+read. See [File Path References](format_support.md#file-path-references).
+
 See [Audio Dialogue](multimedia/audio_dialogue.md) for every option, per-turn ratings,
 cross-turn linking, and speaker assignment.
 

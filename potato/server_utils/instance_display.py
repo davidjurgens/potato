@@ -83,6 +83,16 @@ class InstanceDisplayRenderer:
         )
 
     def render(self, instance_data: Dict[str, Any]) -> str:
+        """Render all display fields; see :meth:`_render`.
+
+        Runs under :func:`~potato.server_utils.item_files.reading_item`, so an
+        item from an outside sender never has a field read as a server file.
+        """
+        from potato.server_utils.item_files import reading_item
+        with reading_item(instance_data):
+            return self._render(instance_data)
+
+    def _render(self, instance_data: Dict[str, Any]) -> str:
         """
         Render all display fields for an instance.
 
@@ -548,6 +558,8 @@ class InstanceDisplayRenderer:
             # kept as source_path so PDF.js still renders the page image.
             if display_options.get("annotation_mode") == "link" and display_options.get("ocr"):
                 local_path = self._resolve_local_pdf_path(file_path)
+                if local_path is None:
+                    return file_path
                 try:
                     from potato.format_handlers.pdf_handler import PDFHandler
                     ocr_pages = PDFHandler().extract_words_by_page(local_path, {
@@ -571,10 +583,17 @@ class InstanceDisplayRenderer:
             logger.debug(f"No format handler for {file_path}, using raw data")
             return file_path
 
+        # Only files inside the project, never server files, and never for an
+        # item from an outside sender: there the value is shown as text.
+        from potato.server_utils.item_files import resolve_item_file
+        local_path = resolve_item_file(self.config, file_path, context=f"{display_type} display")
+        if local_path is None:
+            return file_path
+
         try:
             # Extract content using format handler
             extraction_options = display_options.get("extraction_options", {})
-            output = format_handler_registry.extract(file_path, options=extraction_options)
+            output = format_handler_registry.extract(local_path, options=extraction_options)
 
             # Return as dict for the display renderer
             return {
@@ -583,32 +602,38 @@ class InstanceDisplayRenderer:
                 "coordinate_map": output.coordinate_map,
                 "metadata": output.metadata,
                 "format_name": output.format_name,
-                "source_path": output.source_path,
+                # The value as the data gave it, not the resolved server path.
+                "source_path": file_path,
             }
         except Exception as e:
             logger.warning(f"Format handler extraction failed for {file_path}: {e}")
             return file_path
 
-    def _resolve_local_pdf_path(self, value: str) -> str:
+    def _resolve_local_pdf_path(self, value: str) -> Optional[str]:
         """
         Map a PDF field value to a local filesystem path for server-side OCR.
 
         Client-facing values are usually ``/media/<file>`` URLs (served from
-        ``<task_dir>/<media_directory>/``); OCR needs the file on disk. Absolute
-        or already-local paths are returned as-is (resolved against task_dir).
+        ``<task_dir>/<media_directory>/``); OCR needs the file on disk. Other
+        paths resolve against task_dir. ``None`` when the file must not be read
+        (see :func:`~potato.server_utils.item_files.resolve_item_file`); a
+        remote URL is returned unchanged.
         """
         if not isinstance(value, str) or value.startswith(("http://", "https://")):
             return value
-        task_dir = self.config.get("task_dir", ".")
+        from potato.server_utils.item_files import resolve_item_file
         if value.startswith("/media/"):
-            media_dir = self.config.get("media_directory", "media")
-            base = media_dir if os.path.isabs(media_dir) else os.path.join(task_dir, media_dir)
-            return os.path.join(base, value[len("/media/"):])
-        if os.path.isabs(value):
-            return value
-        return os.path.join(task_dir, value)
+            from potato.media.paths import media_root
+            value = os.path.join(media_root(self.config), value[len("/media/"):])
+        return resolve_item_file(self.config, value, context="pdf OCR")
 
     def get_template_variables(self, instance_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Template variables for the item; see :meth:`_get_template_variables`."""
+        from potato.server_utils.item_files import reading_item
+        with reading_item(instance_data):
+            return self._get_template_variables(instance_data)
+
+    def _get_template_variables(self, instance_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Get template variables for Jinja access.
 

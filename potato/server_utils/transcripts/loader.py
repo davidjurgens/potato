@@ -114,12 +114,25 @@ def read_transcript_file(
     logged and swallowed. Rendering an instance must never crash the page over a
     bad path in one data row.
     """
+    from ..item_files import current_untrusted_source, is_sensitive_file
+
+    source = current_untrusted_source()
+    if source:
+        # An item from an outside sender (trace webhook, Langfuse, MCP): its
+        # values are content, never paths. See potato/server_utils/item_files.py.
+        logger.warning("Not reading transcript %r as a file; the item came from %s",
+                       path[:200], source)
+        return None
     try:
         from ..config_module import validate_path_security
 
         resolved = validate_path_security(path, base_dir, project_dir)
     except Exception as exc:  # ConfigSecurityError and anything else
         logger.warning("Refusing to load transcript %r: %s", path, exc)
+        return None
+    if is_sensitive_file(resolved):
+        logger.warning("Refusing to load transcript %r: it is a server file "
+                       "(credentials, users, config or annotation output)", path)
         return None
 
     if not os.path.isfile(resolved):
