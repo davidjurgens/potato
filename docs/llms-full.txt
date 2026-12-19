@@ -13554,6 +13554,10 @@ SRT/WebVTT, YouTube captions, TextGrid/EAF:
  "conversation": {"audio": "media/int_001.mp3", "transcript": "media/int_001.srt"}}
 ```
 
+A sidecar path is read when your data files name it and it sits inside the
+project. Items posted to the trace webhook or added through MCP never have one
+read. See [File Path References](format_support.md#file-path-references).
+
 See [Audio Dialogue](multimedia/audio_dialogue.md) for every option, per-turn ratings,
 cross-turn linking, and speaker assignment.
 
@@ -14251,15 +14255,25 @@ format_handling:
 
 ### File Path References
 
-Reference external files in your data:
+Reference files in your data instead of embedding their content:
 
 ```json
 {
   "id": "doc_001",
-  "document_path": "/path/to/document.pdf",
+  "document_path": "docs/document.docx",
   "text": "Extracted text for search..."
 }
 ```
+
+A relative path resolves against `task_dir`. The server reads the file only when the path is under `task_dir` or `media_directory` (absolute paths too). For files kept elsewhere, move them into the project, or on macOS and Linux link to them from inside it:
+
+```bash
+ln -s /data/shared/contracts media/contracts    # then name media/contracts/a.docx
+```
+
+Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir`, or a dotfile. A refused path is logged once and its value is shown as text.
+
+Items that arrive while the server runs from outside senders (the trace webhook, Langfuse polling, MCP `add_items`) never have a value read as a path: a field holding `report.docx` shows that string. Put the content in the payload instead.
 
 ### Embedded Table Data
 
@@ -37481,6 +37495,11 @@ Runtime-added traces are immediately assignable to annotators (dynamic sources
 default the per-user quota to unlimited). See
 `examples/agent-traces/continuous-eval/README.md` for curl examples.
 
+Every key of a webhook payload reaches the item, so `instance_display` can show
+it. Values from these senders are always content: a `code`, `document`,
+`spreadsheet` or transcript field holding `fix.py` shows the text `fix.py`, never
+a file from the server. Send the patch or transcript itself.
+
 ### Langfuse polling
 
 ```yaml
@@ -43005,6 +43024,16 @@ directory, with a reduced environment and a per-step timeout. That is not a
 security boundary. Use `docker_coding` for anything you do not trust. The
 examples `coding-agent-live-test` and `coding-agent-docker-test` under
 `examples/agent-testing/` show both.
+
+`docker_coding` starts a new container for each step. The session's workspace
+is mounted read-write at `/work`, and the step's code is mounted read-only from
+a separate directory, so nothing the code does in `/work` changes what the
+server writes next. The container runs as the user that runs Potato (not root),
+with all Linux capabilities dropped, at most 256 processes, and `HOME=/tmp`, so
+the image must work for a non-root user; files the code creates in `/work`
+belong to that user. On rootless Docker the container keeps its default user,
+which is already the host user there. A step that runs past `per_step_timeout`
+has its container stopped.
 
 ## Related
 

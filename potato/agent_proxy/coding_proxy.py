@@ -12,8 +12,11 @@ Two implementations behind a shared base class:
 
 - :class:`DockerCodingAgentProxy` (``type: docker_coding``) runs each
   action inside an ephemeral Docker container with ``--network=none``,
-  ``--memory``, ``--cpus``, ``--read-only`` and a writable workspace
-  bind-mounted at ``/work``. Real isolation — survives untrusted code.
+  ``--memory``, ``--cpus``, ``--read-only``, ``--cap-drop=ALL``,
+  ``no-new-privileges``, the host user's uid, and a writable workspace
+  bind-mounted at ``/work``. The step's code is mounted read-only from a
+  fresh host directory, never written into ``/work``. Real isolation —
+  survives untrusted code.
   Requires the ``docker`` Python package and a running Docker daemon.
 
 Both inherit per-step / per-session / rate-limit enforcement from the
@@ -51,6 +54,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import uuid
 from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
@@ -409,35 +413,87 @@ class DockerCodingAgentProxy(CodingAgentProxy):
                 "Container execution will fail at runtime."
             )
 
-    def _execute(
-        self, action_type: str, code: str, session_context: dict
-    ) -> _ExecResult:
-        workspace = session_context["workspace"]
-        # Materialise the code as a file in the workspace so the container
-        # can run it without inline injection through `-c`.
-        if action_type == "python":
-            target = os.path.join(workspace, "_action.py")
-            with open(target, "w") as f:
-                f.write(code)
-            container_cmd = ["python", "/work/_action.py"]
-        else:  # shell
-            target = os.path.join(workspace, "_action.sh")
-            with open(target, "w") as f:
-                f.write(code)
-            os.chmod(target, 0o755)
-            container_cmd = ["bash", "/work/_action.sh"]
+    #: Where each step's code is mounted, read-only, inside the container.
+    ACTION_MOUNT = "/potato_action"
 
-        cmd = [
-            "docker", "run", "--rm",
+    #: Processes one step may run; a fork bomb otherwise has only --memory.
+    PIDS_LIMIT = 256
+
+    def _rootless(self) -> bool:
+        """Whether the daemon is rootless Docker. There container root already
+        is the host user, and --user <host uid> would map to a subordinate uid
+        that cannot open the 0700 workspace. Asked once per proxy."""
+        cached = getattr(self, "_rootless_cached", None)
+        if cached is not None:
+            return cached
+        try:
+            proc = subprocess.run(
+                ["docker", "info", "--format", "{{json .SecurityOptions}}"],
+                capture_output=True, text=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            return False          # unknown: ask again next step rather than fix a guess
+        rootless = "rootless" in (proc.stdout or "")
+        if proc.returncode == 0:
+            self._rootless_cached = rootless
+        return rootless
+
+    def _container_user(self) -> List[str]:
+        """Run as the host user, so files the code makes in /work are the host
+        user's (end_session can remove them) and the container is not root."""
+        if not (hasattr(os, "getuid") and hasattr(os, "getgid")) or self._rootless():
+            return []
+        return ["--user", f"{os.getuid()}:{os.getgid()}"]
+
+    def _docker_command(self, workspace: str, action_dir: str,
+                        container_cmd: List[str], name: str) -> List[str]:
+        return [
+            "docker", "run", "--rm", "--name", name,
             f"--network={self.docker_network}",
             f"--memory={self.docker_memory}",
             f"--cpus={self.docker_cpus}",
             "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            f"--pids-limit={self.PIDS_LIMIT}",
+            *self._container_user(),
+            # The uid has no passwd entry, so HOME would be "/" on a read-only
+            # root; libraries that cache under ~ write to the tmpfs instead.
+            "-e", "HOME=/tmp",
             "--tmpfs", "/tmp:exec,size=64m",
             "-v", f"{workspace}:/work",
+            "-v", f"{action_dir}:{self.ACTION_MOUNT}:ro",
             "-w", "/work",
             self.docker_image,
         ] + container_cmd
+
+    def _execute(
+        self, action_type: str, code: str, session_context: dict
+    ) -> _ExecResult:
+        workspace = session_context["workspace"]
+        # The step's code goes in a fresh directory of its own, mounted
+        # read-only. It used to be written to /work/_action.py, inside the
+        # workspace the container can change: code from one step could
+        # replace that file with a symlink, and the server then wrote the next
+        # step's code through it to any file on the host it could write.
+        action_dir = tempfile.mkdtemp(prefix="potato_coding_action_")
+        try:
+            os.chmod(action_dir, 0o755)   # readable by the container's user
+            name = "_action.py" if action_type == "python" else "_action.sh"
+            target = os.path.join(action_dir, name)
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                         | getattr(os, "O_NOFOLLOW", 0), 0o644)
+            with os.fdopen(fd, "w") as f:
+                f.write(code)
+            interpreter = "python" if action_type == "python" else "bash"
+            container = f"potato-coding-{uuid.uuid4().hex[:16]}"
+            cmd = self._docker_command(workspace, action_dir,
+                                       [interpreter, f"{self.ACTION_MOUNT}/{name}"],
+                                       container)
+            return self._run_container(cmd, container)
+        finally:
+            shutil.rmtree(action_dir, ignore_errors=True)
+
+    def _run_container(self, cmd: List[str], container: str) -> _ExecResult:
         try:
             proc = subprocess.run(
                 cmd,
@@ -446,6 +502,16 @@ class DockerCodingAgentProxy(CodingAgentProxy):
                 timeout=self.per_step_timeout + 5,  # docker pull/start overhead
             )
         except subprocess.TimeoutExpired as e:
+            # The timeout ends the docker CLI, not the container: without this
+            # a looping step kept running, with /work mounted, into later steps.
+            try:
+                killed = subprocess.run(["docker", "kill", container],
+                                        capture_output=True, text=True, timeout=15)
+                if killed.returncode != 0:
+                    logger.warning("Could not stop timed-out container %s: %s",
+                                   container, (killed.stderr or "").strip()[:200])
+            except (OSError, subprocess.SubprocessError):
+                logger.warning("Could not stop timed-out container %s", container)
             return _ExecResult(
                 stdout=(e.stdout or "") if isinstance(e.stdout, str) else "",
                 stderr=(e.stderr or "") if isinstance(e.stderr, str) else "",

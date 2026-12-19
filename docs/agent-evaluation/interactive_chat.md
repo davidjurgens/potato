@@ -172,6 +172,16 @@ security boundary. Use `docker_coding` for anything you do not trust. The
 examples `coding-agent-live-test` and `coding-agent-docker-test` under
 `examples/agent-testing/` show both.
 
+`docker_coding` starts a new container for each step. The session's workspace
+is mounted read-write at `/work`, and the step's code is mounted read-only from
+a separate directory, so nothing the code does in `/work` changes what the
+server writes next. The container runs as the user that runs Potato (not root),
+with all Linux capabilities dropped, at most 256 processes, and `HOME=/tmp`, so
+the image must work for a non-root user; files the code creates in `/work`
+belong to that user. On rootless Docker the container keeps its default user,
+which is already the host user there. A step that runs past `per_step_timeout`
+has its container stopped.
+
 ## Related
 
 - [Live Agent Interaction](live_agent.md): watch and steer a browsing agent

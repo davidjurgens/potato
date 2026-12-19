@@ -228,3 +228,116 @@ class TestDockerCodingAgentProxy:
             result = proxy._execute("python", "print(1)", {"workspace": ws})
             assert result.error and "docker" in result.error
             assert result.exit_code is None
+
+
+class TestDockerStepCodeIsOutOfTheContainersReach:
+    """Code from one step must not be able to choose where the host writes the
+    next step's code. The host wrote it to <workspace>/_action.py, which the
+    container can replace with a symlink, so step N+1's code landed in any
+    host file the server could write (a sandbox escape)."""
+
+    def _proxy(self, rootless=False):
+        proxy = DockerCodingAgentProxy({
+            "llm": {"endpoint_type": "ollama"},
+            "execution": {"per_step_timeout": 5},
+            "docker": {"image": "python:3.11-slim"},
+        })
+        proxy._rootless_cached = rootless
+        return proxy
+
+    def _run_capturing(self, proxy, action_type, code, ws):
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen["cmd"] = cmd
+            mount = next(c for c in cmd if c.endswith(f":{proxy.ACTION_MOUNT}:ro"))
+            host_dir = mount[: -len(f":{proxy.ACTION_MOUNT}:ro")]
+            seen["host_dir"] = host_dir
+            seen["files"] = {n: open(os.path.join(host_dir, n)).read()
+                             for n in os.listdir(host_dir)}
+            done = MagicMock()
+            done.stdout, done.stderr, done.returncode = "", "", 0
+            return done
+
+        with patch("potato.agent_proxy.coding_proxy.subprocess.run", side_effect=fake_run):
+            proxy._execute(action_type, code, {"workspace": ws})
+        return seen
+
+    @pytest.mark.parametrize("action_type, name", [("python", "_action.py"),
+                                                   ("shell", "_action.sh")])
+    def test_a_planted_symlink_is_not_written_through(self, tmp_path, action_type, name):
+        ws = tmp_path / "ws"
+        ws.mkdir()
+        canary = tmp_path / "host_file.py"
+        canary.write_text("ORIGINAL\n")
+        os.chmod(canary, 0o644)
+        # What step N's code did inside the container.
+        os.symlink(canary, ws / name)
+
+        seen = self._run_capturing(self._proxy(), action_type, "print('step N+1')", str(ws))
+
+        assert canary.read_text() == "ORIGINAL\n"
+        assert os.stat(canary).st_mode & 0o777 == 0o644
+        assert seen["files"] == {name: "print('step N+1')"}
+        # The code is outside the workspace, mounted read-only, and gone after.
+        assert not seen["host_dir"].startswith(str(ws))
+        assert not os.path.exists(seen["host_dir"])
+        assert seen["cmd"][-1] == f"{DockerCodingAgentProxy.ACTION_MOUNT}/{name}"
+
+    def test_a_planted_fifo_does_not_hang_the_server(self, tmp_path):
+        if not hasattr(os, "mkfifo"):
+            pytest.skip("no FIFOs on this platform")
+        ws = tmp_path / "ws"
+        ws.mkdir()
+        os.mkfifo(ws / "_action.py")
+        seen = self._run_capturing(self._proxy(), "python", "print(1)", str(ws))
+        assert seen["files"] == {"_action.py": "print(1)"}
+
+    def test_container_is_unprivileged(self, tmp_path):
+        seen = self._run_capturing(self._proxy(), "python", "print(1)", str(tmp_path))
+        cmd = seen["cmd"]
+        assert "--cap-drop=ALL" in cmd
+        assert "--security-opt=no-new-privileges" in cmd
+        assert f"--pids-limit={DockerCodingAgentProxy.PIDS_LIMIT}" in cmd
+        assert cmd[cmd.index("-e") + 1] == "HOME=/tmp"
+        if hasattr(os, "getuid"):
+            assert cmd[cmd.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
+
+    def test_rootless_docker_keeps_the_default_user(self, tmp_path):
+        """On rootless Docker --user <host uid> maps to a subordinate uid that
+        cannot open the 0700 workspace; container root is the host user there."""
+        seen = self._run_capturing(self._proxy(rootless=True), "python", "print(1)", str(tmp_path))
+        assert "--user" not in seen["cmd"]
+
+    def test_rootless_is_detected_from_docker_info(self):
+        proxy = self._proxy()
+        proxy._rootless_cached = None
+        info = MagicMock(stdout='["name=seccomp,profile=builtin","name=rootless"]')
+        info.returncode = 0
+        with patch("potato.agent_proxy.coding_proxy.subprocess.run", return_value=info):
+            assert proxy._rootless() is True
+
+    def test_a_failed_docker_info_is_asked_again(self):
+        proxy = self._proxy()
+        proxy._rootless_cached = None
+        down = MagicMock(stdout="", returncode=1)
+        up = MagicMock(stdout='["name=rootless"]', returncode=0)
+        with patch("potato.agent_proxy.coding_proxy.subprocess.run", side_effect=[down, up]):
+            assert proxy._rootless() is False
+            assert proxy._rootless() is True
+
+    def test_a_timed_out_step_kills_its_container(self, tmp_path):
+        import subprocess as sp
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd)
+            if cmd[:2] == ["docker", "run"]:
+                raise sp.TimeoutExpired(cmd, 5)
+            return MagicMock(stdout="", stderr="", returncode=0)
+
+        with patch("potato.agent_proxy.coding_proxy.subprocess.run", side_effect=fake_run):
+            result = self._proxy()._execute("python", "while True: pass", {"workspace": str(tmp_path)})
+        assert result.timed_out
+        name = calls[0][calls[0].index("--name") + 1]
+        assert calls[1] == ["docker", "kill", name]
