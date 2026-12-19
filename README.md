@@ -261,6 +261,8 @@ Potato supports interpretive qualitative research of the kind done in NVivo, ATL
 
 `potato deploy up config.yaml --provider <target>` creates a server, gets an HTTPS certificate and starts the task. Targets include AWS, Jetstream2 and other OpenStack clouds, Hetzner, Vultr, Linode, DigitalOcean, Fly.io, Railway, Render, Heroku and HuggingFace Spaces. On hosts whose disk doesn't survive a restart, `--backup hf|s3` keeps the annotations in a dataset or bucket and restores them when the server starts. `potato deploy button` writes Deploy to Heroku, Deploy to Render and AWS Launch Stack buttons for a task's repository. Start with [Installing and running Potato](docs/deployment/installation.md).
 
+For VM-backed deployments, [SSH readiness measurements](https://nocthost.com/deploy-time) give a baseline for server provisioning on Hetzner, Vultr, Linode and DigitalOcean. Budget additional time for certificate issuance and app setup.
+
 Login options: simple usernames for quick studies, passwords stored in a file or in SQLite / PostgreSQL, Google, GitHub or institutional single sign-on, Clerk, and passwordless links ([docs](docs/auth-users/sso_authentication.md)). Passwords are hashed with PBKDF2-SHA256 and a salt per user, and can be reset by an admin (`potato reset-password` or the REST API), who can also issue a single-use reset link. `potato snapshot` freezes a project under an ID you can cite ([docs](docs/tools/snapshots.md)).
 
 ---
