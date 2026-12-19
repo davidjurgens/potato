@@ -227,3 +227,19 @@ def test_glob_matching_does_not_recurse_per_directory():
     assert _glob_matcher("**/z.py")(deep)
     assert _glob_matcher("**/**/*.py")(deep)
     assert not _glob_matcher("**/y.py")(deep)
+
+
+def test_a_glob_cut_short_says_so(ws, monkeypatch):
+    """A capped walk returned a partial list that looked complete."""
+    workspace, _ = ws
+    import potato.coding_agent_backend as backend
+    monkeypatch.setattr(backend, "MAX_GLOB_ENTRIES", 5)
+    for i in range(20):
+        with open(os.path.join(workspace, f"f{i}.txt"), "w") as f:
+            f.write("")
+    notes = []
+    glob_workspace(workspace, "*.txt", notes=notes)
+    assert notes and "narrow the pattern" in notes[0]
+    full = []
+    glob_workspace(workspace, "src/*.py", notes=full)
+    assert full == [] or "narrow" in full[0]

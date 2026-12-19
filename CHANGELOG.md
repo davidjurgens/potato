@@ -4,7 +4,57 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.16.4] - Imaging Exports, Science Fixes, Data File Paths
+
+### Changed
+
+- **Files that item data names are read only inside the project.** A path in
+  a `code`, `document`, `spreadsheet` or server-extracted `pdf` field, a
+  transcript sidecar, an IIIF manifest, a PAGE XML page, a labeling-engine
+  image or a training bundle's media is read only when it is under
+  `task_dir` or `media_directory`. On macOS and Linux, a symlink inside the
+  project to files kept elsewhere works, unless its target lies in a hidden
+  folder outside the project (`~/.cache/...`). Potato's own files and hidden
+  files are never read, and hidden files and folders inside
+  `media_directory` are no longer used.
+- **Items added while the server runs keep their values as text.** Fields of
+  items posted to the trace webhook, pulled from Langfuse, added through MCP
+  `add_items`, or loaded from a `url` or live (database, S3, GCS, Azure Blob)
+  data source are never read as file paths: a `code` field holding `fix.py`
+  shows `fix.py`. Their `/media/` references are read as for any item.
+- **`docker_coding` runs each step as the user that runs Potato**, not root,
+  with all capabilities dropped, at most 256 processes and `HOME=/tmp`, so
+  the image must work for a non-root user (rootless Docker keeps its default
+  user). The step's code is mounted read-only, and a step that runs past
+  `per_step_timeout` has its container stopped.
+- **Live coding agent.** In `container` and `bubblewrap` modes the checkpoint
+  repository lives outside the workspace. In `container` mode `sandbox_user`
+  cannot be `0` or `root`. The file tools do not follow symlinks or touch
+  `.git`, and `Read` stops at 10 MB. `Glob` patterns stay inside the
+  workspace (no leading `/`, no `..`); a walk stops after 50,000 entries or
+  2,000 matches and says so. Command output is kept up to 4 MB per stream. In
+  `bubblewrap` mode a command gets its timeout plus 5 seconds of CPU time and
+  cannot write a file over 1 GiB.
+- **Export names.** MOT sequence folders, KITTI-3D label files, DAVIS
+  sequence folders and frames, PAGE XML pages, and per-annotator folders whose
+  item id, field or username holds characters other than letters, digits,
+  `.`, `_` and `-` (or `@` and `+` in usernames), or whose id starts or ends
+  with `.` or `_`, are written with those characters replaced or removed and
+  a short hash added. A DAVIS frame with no `frame`
+  field is named after its image file (`bear/00007.jpg` gives `00007.png`).
+
 ### Fixed
+
+- The `chemistry` export wrote `answer_correct` 0 for an answer it could not
+  grade (the `rdkit` package missing, or an unreadable answer key), so a sum
+  of the column counted correct annotators wrong. Such answers now have a
+  blank `answer_correct`, the reason in `answer_reason`, and an export
+  warning with their count. Gold and training checks still count them wrong.
+- A `microscopy` project with neither zarr-python nor tifffile installed (or
+  without numpy) passed `potato validate` and started, then every item
+  failed to open. Validation and start now refuse it and name the extra to
+  install. With one of the two readers missing, the server starts and logs
+  which format will not open.
 
 - `/admin/rater-accuracy` counted an audited item as overturned when any
   rater's answer differed from the ruling, so an item a majority settled

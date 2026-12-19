@@ -303,6 +303,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.4](releasenotes/v2.16.4.md) - Imaging Exports, Science Fixes, Data File Paths
 - [v2.16.3](releasenotes/v2.16.3.md) - Machine Rater Panels
 - [v2.16.2](releasenotes/v2.16.2.md) - QDA Coding Tools, Required Questions, API Tokens
 - [v2.16.1](releasenotes/v2.16.1.md) - Region Classifier Storage, Error Messages
@@ -14271,7 +14272,7 @@ A relative path resolves against `task_dir`. The server reads the file only when
 ln -s /data/shared/contracts media/contracts    # then name media/contracts/a.docx
 ```
 
-Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir`, or a dotfile. A refused path is logged once and its value is shown as text.
+A link whose target lies in a hidden folder outside the project (a dataset under `~/.cache`, say) is refused, as are hidden files and folders inside the project and the media directory. Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir`, or a server database. A refused path is logged once and its value is shown as text.
 
 Items that arrive while the server runs from outside senders (the trace webhook, Langfuse polling, MCP `add_items`) never have a value read as a path: a field holding `report.docx` shows that string. Put the content in the payload instead.
 
@@ -85034,6 +85035,90 @@ python scripts/generate_llms_full.py --check
 
 Run them after adding an annotation type, a display type, a config key, or a
 route. See [Testing](../guides/testing.md) for the drift tests that enforce this.
+
+
+---
+
+<!-- source: docs/releasenotes/v2.16.4.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.16.4/
+
+# Release Notes: v2.16.4 — Imaging Exports, Science Fixes, Data File Paths
+
+A maintenance release. Volume exports now use a scheme's own label values,
+`/admin/iaa` scores studies without a per-item cap, the chemistry export
+leaves answers it could not grade blank, and a microscopy project without
+its image readers is refused at start. It also limits which files item
+data can point the server at, and changes how the coding agents' sandboxes
+run.
+
+The full list is in the
+[changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
+
+```bash
+pip install --upgrade potato-annotation
+```
+
+## Upgrade notes
+
+- **Files named in item data must be inside the project.** A file path in a
+  `code`, `document`, `spreadsheet` or server-extracted `pdf` field, a
+  transcript sidecar, an IIIF manifest, a PAGE XML page, a labeling-engine
+  image or a training bundle's media is read only when it is under
+  `task_dir` or `media_directory`. An absolute path elsewhere is now refused
+  with a warning in the server log. Move the files into the project, or on
+  macOS and Linux link to them from inside it:
+
+  ```bash
+  ln -s /data/shared/contracts media/contracts
+  ```
+
+  A link whose target lies in a hidden folder outside the project (a dataset
+  under `~/.cache`, say) is refused; link to a folder that is not hidden.
+  Potato's own files and hidden files are never read; see
+  [File Path References](../annotation-types/format_support.md#file-path-references).
+- **Hidden files in the media directory are not used.** Files and folders
+  under `media_directory` whose names start with `.` (`.thumbs/`, `.a.png`)
+  are no longer read by the server. Rename them.
+- **Runtime items keep their values as text.** Items posted to the trace
+  webhook, pulled from Langfuse, added through MCP `add_items`, or loaded
+  from a `url` or live data source (database, S3, GCS, Azure Blob) never have
+  a field read as a file path. Send the content itself in the payload.
+  Their `/media/` references are read as for any item.
+- **`docker_coding` steps run as the user that runs Potato**, not root, with
+  all capabilities dropped and `HOME=/tmp`. An image that needs root inside
+  the container will fail; rootless Docker keeps its default user.
+- **Live coding agent.** In `container` mode, `sandbox_user: 0` or `root`
+  is refused at start. The file tools do not follow symlinks or touch `.git`,
+  and `Read` stops at 10 MB. `Glob` patterns may not start with `/` or
+  contain `..`, and a walk stops after 50,000 entries or 2,000 matches with a
+  line saying so. In `bubblewrap` mode a command gets its timeout plus 5
+  seconds of CPU time and cannot write a file over 1 GiB.
+- **Some export names change.** MOT, KITTI-3D, DAVIS, PAGE XML and
+  per-annotator folder names built from an id, field or username with
+  characters other than letters, digits, `.`, `_` and `-` (plus `@` and `+`
+  in usernames), or an id that starts or ends with `.` or `_`, have those
+  characters replaced or removed and a short hash added. Ordinary ids and
+  usernames are unchanged. A DAVIS frame with no `frame` field is named after
+  its image file.
+
+## Fixed
+
+- **Volume exports** read a scheme's `label_lut`: the `volume_nifti` label
+  table and the `bids_dseg` `dseg.tsv` use the table's values, as the viewer
+  and the label-map prefill do.
+- **`/admin/iaa`** counts items with two or more annotators when the study
+  has no `num_annotators_per_item`, and says the cap is missing.
+- **`/admin/rater-accuracy`** counts an audit as overturned only when the
+  ruling differs from the answer the raters settled on.
+- **`potato validate`** refuses the training span answers and live coding
+  agent working directories that `potato start` refuses.
+- **Chemistry export.** An answer that could not be graded (no `rdkit`
+  package, or an unreadable answer key) has a blank `answer_correct` rather
+  than 0, with the reason in `answer_reason`.
+- **Microscopy.** A project with no installed image reader is refused at
+  validate and start, and the message names the extra to install.
+- Recording markers that match no label are logged; a DICOM SEG prefill is
+  reported as SEG; overlay checkboxes are hidden on items with no overlay.
 
 
 ---

@@ -213,7 +213,9 @@ def execute_tool(tool_name: str, tool_input: dict, sandbox) -> str:
             # and "/**" or "../../**" walked the host's whole file system.
             # The walk stays in the workspace, follows no links, skips .git and
             # stops after MAX_GLOB_ENTRIES.
-            return "\n".join(glob_workspace(workspace, tool_input["pattern"])) or "(no matches)"
+            notes: List[str] = []
+            hits = glob_workspace(workspace, tool_input["pattern"], notes=notes)
+            return "\n".join(hits + notes) or "(no matches)"
 
         else:
             return f"Unknown tool: {tool_name}"
@@ -406,8 +408,12 @@ def _glob_matcher(pattern: str):
     return matches
 
 
-def glob_workspace(workspace: str, pattern: str) -> List[str]:
-    """Workspace-relative paths matching ``pattern``, without following links."""
+def glob_workspace(workspace: str, pattern: str,
+                   notes: Optional[List[str]] = None) -> List[str]:
+    """Workspace-relative paths matching ``pattern``, without following links.
+
+    A walk that hits MAX_GLOB_ENTRIES or MAX_GLOB_RESULTS adds a line to
+    ``notes`` saying so, so a cut-short list does not look complete."""
     from potato.sandbox import SandboxError
     pattern = str(pattern or "").replace("\\", "/")
     if not pattern or pattern.startswith("/") or ".." in pattern.split("/"):
@@ -422,10 +428,16 @@ def glob_workspace(workspace: str, pattern: str) -> List[str]:
         for name in sorted(dirs + files):
             seen += 1
             if seen > MAX_GLOB_ENTRIES:
+                if notes is not None:
+                    notes.append("(stopped after %d entries; narrow the pattern)"
+                                 % MAX_GLOB_ENTRIES)
                 return sorted(found)
             rel = name if rel_dir == "." else os.path.join(rel_dir, name).replace(os.sep, "/")
             if matches(rel):
                 found.append(rel)
                 if len(found) >= MAX_GLOB_RESULTS:
+                    if notes is not None:
+                        notes.append("(stopped at %d matches; narrow the pattern)"
+                                     % MAX_GLOB_RESULTS)
                     return sorted(found)
     return sorted(found)
