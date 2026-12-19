@@ -67,6 +67,10 @@ def test_the_planted_config_is_live_for_plain_git(dirs):
 def test_trusted_mode_runs_no_workspace_hooks_or_fsmonitor(dirs):
     _, ws, canaries = dirs
     _git(ws, "init", "-q")
+    # Trusted mode commits as the repository's own identity, as it would in
+    # an operator's checkout; CI runners have no global one.
+    _git(ws, "config", "user.name", "operator")
+    _git(ws, "config", "user.email", "operator@example.org")
     fsmon, hook = _plant(ws, canaries)
     mgr = CheckpointManager(ws, "sess-trusted-0001")
     assert mgr.init()
