@@ -307,7 +307,8 @@ class ImageEmbeddingVectorizer:
         from potato.server_utils.item_files import is_sensitive_file
 
         def readable(path: Path) -> bool:
-            return path.is_file() and not is_sensitive_file(os.path.realpath(path))
+            return path.is_file() and not is_sensitive_file(
+                os.path.realpath(path), extra_roots=(media_dir, image_root))
         return next((path for path in candidates if readable(path)), None)
 
     def _key(self, reference: str) -> str:

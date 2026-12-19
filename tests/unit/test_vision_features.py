@@ -354,3 +354,15 @@ def test_a_server_file_is_not_read(tmp_path):
     v = vectorizer_with(FakeEncoder(), tmp_path)
     assert v._resolve(str(key)) is None
     assert v._resolve(make_image(tmp_path / "ok.png")) is not None
+
+
+def test_an_image_root_under_a_dot_directory_still_reads(tmp_path, monkeypatch):
+    """CI checks out under ~/.cache; a global config left by another test put
+    the task root elsewhere, and the hidden-path rule refused every image."""
+    root = tmp_path / ".cache" / "images"
+    (root / "media").mkdir(parents=True)
+    make_image(root / "media" / "a.png")
+    monkeypatch.setattr("potato.server_utils.config_module.config",
+                        {"task_dir": str(tmp_path / "elsewhere")})
+    v = vectorizer_with(FakeEncoder(), tmp_path, image_root=str(root))
+    assert v._resolve("/media/a.png") is not None

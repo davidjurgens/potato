@@ -171,7 +171,7 @@ def _hidden_below(path: str, roots) -> bool:
                for part in rest.split(os.sep))
 
 
-def is_sensitive_file(path: str, config: Any = None) -> bool:
+def is_sensitive_file(path: str, config: Any = None, extra_roots=()) -> bool:
     """Whether ``path`` is a server file never shown to annotators: credentials,
     the user database, the config file, the annotation output, a server
     database, or anything hidden. Files are compared by identity (device and
@@ -183,12 +183,15 @@ def is_sensitive_file(path: str, config: Any = None) -> bool:
     name = os.path.basename(real).casefold()
     if name in SENSITIVE_NAMES or name.endswith(SENSITIVE_SUFFIXES):
         return True
-    roots = [_task_root(config)]
+    roots = [_task_root(config)] + [_real(r) for r in extra_roots if r]
     try:
         from potato.media.paths import media_root
         roots.append(_real(media_root(config)))
     except Exception:  # noqa: BLE001
         pass
+    # ``extra_roots``: directories the caller reads from besides the project's
+    # (an image_root), so a dot directory above them is not mistaken for one
+    # the reference names.
     if _hidden_below(real, roots):
         return True
     ident = _identity(real)
