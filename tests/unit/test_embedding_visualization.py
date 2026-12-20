@@ -1224,3 +1224,29 @@ class TestConfigValidation:
 
         with pytest.raises(ConfigValidationError):
             validate_embedding_visualization_config(config_data)
+
+
+class TestUnusableUmapInstall:
+    """umap is imported where the projection runs. An install whose import
+    fails (a dependency missing) disables the manager there, with the hint
+    the start-up import used to give."""
+
+    def test_an_umap_that_will_not_import_disables_the_manager(self, monkeypatch,
+                                                                caplog):
+        import sys
+        import potato.embedding_visualization as ev
+
+        monkeypatch.setattr(ev, "_UMAP_AVAILABLE", True)  # find_spec saw it
+        monkeypatch.setitem(sys.modules, "umap", None)  # import raises ImportError
+        manager = ev.EmbeddingVisualizationManager(
+            ev.EmbeddingVizConfig(enabled=True), {})
+        assert manager.enabled
+
+        vectors = {f"i{n}": [float(n), float(n % 3), 1.0] for n in range(6)}
+        with caplog.at_level("WARNING"):
+            assert manager.compute_umap_projection(vectors, force=True) == {}
+
+        assert manager.enabled is False
+        assert "pip install umap-learn" in caplog.text
+        data = manager.get_visualization_data()
+        assert "not enabled" in data.stats["error"].lower()

@@ -216,3 +216,24 @@ def test_missing_sdk_gives_install_hint_not_unknown_type():
         capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0 and "HINT_OK" in result.stdout, result.stderr
+
+
+def test_embedding_viz_routes_do_not_load_umap():
+    """The embedding_viz admin routes import potato.embedding_visualization on
+    every call, including the ones that find the feature off. umap loads
+    pynndescent, which numba-compiles on first import: with pynndescent 0.8.2
+    that held the first admin Refresh past the 30 s client timeout in CI.
+    umap belongs where the projection runs."""
+    code = (
+        "import sys, json; import potato.embedding_visualization as m; "
+        "print(json.dumps([[n for n in ('umap', 'pynndescent', 'numba') "
+        "if n in sys.modules], m._UMAP_AVAILABLE]))"
+    )
+    result = subprocess.run([sys.executable, "-c", code],
+                            capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stderr
+    import json
+    loaded, available = json.loads(result.stdout.strip().splitlines()[-1])
+    assert loaded == [], f"importing embedding_visualization loaded {loaded}"
+    import importlib.util
+    assert available == (importlib.util.find_spec("umap") is not None)

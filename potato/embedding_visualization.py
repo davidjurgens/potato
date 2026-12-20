@@ -34,12 +34,14 @@ except ImportError:
     _NUMPY_AVAILABLE = False
     np = None
 
-try:
-    import umap
-    _UMAP_AVAILABLE = True
-except ImportError:
-    _UMAP_AVAILABLE = False
-    umap = None
+# umap is imported where the projection runs, not here. Importing it loads
+# pynndescent, which JIT-compiles with numba on first import: 1.5 s on a
+# laptop with 0.8.0, and with 0.8.2 over 100 s on a loaded CI runner, all
+# of it inside whichever request first imported this module (an admin
+# Refresh that then had nothing to do, since visualization was off).
+import importlib.util
+
+_UMAP_AVAILABLE = importlib.util.find_spec("umap") is not None
 
 # Singleton
 _EMBEDDING_VIZ_MANAGER: Optional['EmbeddingVisualizationManager'] = None
@@ -225,6 +227,17 @@ class EmbeddingVisualizationManager:
                     return {}
 
                 # Run UMAP
+                try:
+                    import umap
+                except ImportError as e:
+                    # Installed but unusable (a dependency missing): what
+                    # the module-level import used to catch at start-up.
+                    self.logger.warning(
+                        "umap-learn could not be imported (%s). Embedding "
+                        "visualization disabled. Install with: "
+                        "pip install umap-learn", e)
+                    self.enabled = False
+                    return {}
                 reducer = umap.UMAP(
                     n_neighbors=n_neighbors,
                     min_dist=self.config.umap_min_dist,
