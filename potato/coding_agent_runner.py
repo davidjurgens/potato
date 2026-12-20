@@ -90,6 +90,8 @@ class CodingAgentRunner:
         #: When the session reached COMPLETED or ERROR, for the reaper.
         self._finished_at = 0.0
         self._event_thread: Optional[threading.Thread] = None
+        #: Held while replacing the event reader for a restarted loop.
+        self._reader_lock = threading.Lock()
 
     @property
     def state(self) -> CodingAgentState:
@@ -213,14 +215,51 @@ class CodingAgentRunner:
         self._set_state(CodingAgentState.PAUSED)
 
     def resume(self) -> None:
-        if self._backend:
-            self._backend.resume()
-        self._set_state(CodingAgentState.RUNNING)
+        restarted = self._backend.resume() if self._backend else None
+        self._after_wake(restarted, CodingAgentState.RUNNING)
 
     def inject_instruction(self, instruction: str) -> None:
-        if self._backend:
-            self._backend.inject_instruction(instruction)
+        restarted = (self._backend.inject_instruction(instruction)
+                     if self._backend else None)
         self._emit_event("instruction_received", {"instruction": instruction})
+        self._after_wake(restarted, None)
+
+    def _after_wake(self, restarted, otherwise: Optional[CodingAgentState]) -> None:
+        """Settle the state after a resume or an instruction.
+
+        A tool-use backend's loop ends when the agent finishes, and the
+        event reader with it. When the backend started the loop again
+        (``restarted``), follow it with a new reader. When its loop has
+        ended and had nothing to go on with, the session stays as it
+        ended rather than reporting "running" with nothing running.
+        """
+        if restarted is True:
+            self._follow_restarted_loop()
+            return
+        loop_running = getattr(self._backend, "loop_running", None)
+        if callable(loop_running) and not loop_running():
+            ended = {"completed": CodingAgentState.COMPLETED,
+                     "error": CodingAgentState.ERROR,
+                     "paused": CodingAgentState.PAUSED}.get(self._backend.get_state())
+            if ended is not None and ended != self.state:
+                self._set_state(ended)
+            return
+        if otherwise is not None:
+            self._set_state(otherwise)
+
+    def _follow_restarted_loop(self) -> None:
+        with self._reader_lock:
+            old = self._event_thread
+            if old is not None and old is not threading.current_thread():
+                # It ends at the old loop's COMPLETE or ERROR, which the
+                # backend logged before it could restart. Joining first keeps
+                # that event's COMPLETED from landing after RUNNING, and two
+                # readers from sharing the backend's read position.
+                old.join()
+            self._set_state(CodingAgentState.RUNNING)
+            self._event_thread = threading.Thread(target=self._consume_events,
+                                                  daemon=True)
+            self._event_thread.start()
 
     def stop(self) -> None:
         """End the session and release its sandbox.
@@ -440,10 +479,8 @@ class CodingAgentRunner:
         if instructions and self._backend:
             self._backend.inject_instruction(instructions)
 
-        # Resume the agent
-        if self._backend:
-            self._backend.resume()
-        self._set_state(CodingAgentState.RUNNING)
+        # Resume the agent, starting its loop again if it had finished
+        self.resume()
 
         self._emit_event("branch_created", {
             "branch_id": branch.branch_id,

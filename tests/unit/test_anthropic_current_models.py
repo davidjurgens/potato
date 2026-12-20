@@ -83,8 +83,24 @@ def test_a_dropped_default_temperature_is_not_logged(caplog):
     assert not caplog.records
 
 
-def test_an_older_model_keeps_the_value():
-    assert sampling_kwargs("claude-sonnet-4-6", 0.3) == {"temperature": 0.3}
+@pytest.mark.parametrize("sdk_takes_it, expected", [
+    (True, {"temperature": 0.3}),                    # anthropic 0.x
+    (False, {"extra_body": {"temperature": 0.3}}),   # 1.x and later
+])
+def test_an_older_model_keeps_the_value(monkeypatch, sdk_takes_it, expected):
+    monkeypatch.setattr(anthropic_models, "_sdk_takes_temperature",
+                        lambda: sdk_takes_it)
+    assert sampling_kwargs("claude-sonnet-4-6", 0.3) == expected
+
+
+def test_the_installed_sdk_accepts_the_sampling_kwargs():
+    """Bind against the real signature: anthropic 1.x raised TypeError on a
+    bare ``temperature``, which no stubbed client would notice."""
+    import inspect
+    from anthropic.resources.messages import Messages
+    inspect.signature(Messages.create).bind(
+        object(), max_tokens=1, messages=[], model="claude-sonnet-4-6",
+        **sampling_kwargs("claude-sonnet-4-6", 0.3))
 
 
 def test_response_text_skips_thinking_and_tool_use():

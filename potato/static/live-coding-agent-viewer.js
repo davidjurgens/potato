@@ -85,67 +85,126 @@
       }
     }
 
+    /**
+     * Open the event stream. Resolves once the server has registered it,
+     * so a request sent after that cannot outrun the stream's first events.
+     */
     _connectSSE() {
-      if (!this.sessionId) return;
+      if (!this.sessionId) return Promise.resolve();
+      // One stream at a time: a second one would render every event twice.
+      this._disconnectSSE();
 
-      this.eventSource = new EventSource(
+      const source = new EventSource(
         '/api/live_coding_agent/stream/' + this.sessionId
       );
-
-      this.eventSource.addEventListener('connected', e => {
-        const data = JSON.parse(e.data);
-        this._updateStatus('running');
+      this.eventSource = source;
+      const connected = new Promise(resolve => {
+        source.addEventListener('connected', e => {
+          const data = JSON.parse(e.data);
+          // A finished session's stream opens too (to send it more), so
+          // show the state the server reports rather than assuming one.
+          this._updateStatus(data.state || 'running');
+          resolve();
+        });
+        // Don't leave a caller waiting on a stream that never opens.
+        setTimeout(resolve, 5000);
       });
 
-      this.eventSource.addEventListener('thinking', e => {
+      source.addEventListener('thinking', e => {
         const data = JSON.parse(e.data);
         this._showThinking(data.text);
       });
 
-      this.eventSource.addEventListener('tool_call_start', e => {
+      source.addEventListener('tool_call_start', e => {
         const data = JSON.parse(e.data);
         this._hideThinking();
         this._renderToolCallStart(data);
       });
 
-      this.eventSource.addEventListener('tool_call', e => {
+      source.addEventListener('tool_call', e => {
         const data = JSON.parse(e.data);
         this._renderToolCallEnd(data);
       });
 
-      this.eventSource.addEventListener('turn_end', e => {
+      source.addEventListener('turn_end', e => {
         const data = JSON.parse(e.data);
         this._finalizeTurn(data);
       });
 
-      this.eventSource.addEventListener('state_change', e => {
+      source.addEventListener('state_change', e => {
         const data = JSON.parse(e.data);
         this._updateStatus(data.new_state);
       });
 
-      this.eventSource.addEventListener('instruction_received', e => {
+      source.addEventListener('instruction_received', e => {
         const data = JSON.parse(e.data);
         this._showInstructionConfirm(data.instruction);
       });
 
-      this.eventSource.addEventListener('error', e => {
+      source.addEventListener('error', e => {
+        // A dropped connection fires this too, with no data; onerror
+        // handles that.
+        if (!e.data) return;
         const data = JSON.parse(e.data);
         this._showError(data.message);
         this._updateStatus('error');
+        // The server ends the stream after an error, as after complete.
+        this._disconnectSSE();
       });
 
-      this.eventSource.addEventListener('complete', e => {
+      source.addEventListener('complete', e => {
         this._hideThinking();
         this._updateStatus('completed');
         this._disconnectSSE();
       });
 
-      this.eventSource.onerror = () => {
-        // Reconnect after brief delay
+      source.onerror = () => {
+        if (this.eventSource !== source) return;  // already replaced
+        // Reconnect after brief delay, replacing this stream
         setTimeout(() => {
-          if (this.state === 'running') this._connectSSE();
+          if (this.eventSource === source && this.state === 'running') {
+            this._connectSSE();
+          }
         }, 3000);
       };
+      return connected;
+    }
+
+    /**
+     * After the agent finishes, the stream is closed. Sending it more
+     * starts it again on the server, so reopen the stream first.
+     */
+    async _ensureStream() {
+      if (!this.eventSource) await this._connectSSE();
+    }
+
+    async _control(path, body) {
+      const reopened = !this.eventSource;
+      await this._ensureStream();
+      const opts = { method: 'POST' };
+      if (body !== undefined) {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = JSON.stringify(body);
+      }
+      let resp, data = {};
+      try {
+        resp = await fetch('/api/live_coding_agent/' + path + '/' + this.sessionId, opts);
+        data = await resp.json().catch(() => ({}));
+      } catch (e) {
+        this._showError(e.message);
+        if (reopened) this._disconnectSSE();
+        return false;
+      }
+      if (!resp.ok) {
+        this._showError(data.error || ('Request failed (' + resp.status + ')'));
+        // Refused: nothing started, so close the stream opened for it.
+        if (reopened) this._disconnectSSE();
+        return false;
+      }
+      if (data.state) this._updateStatus(data.state);
+      // Nothing restarted: a finished session needs no open stream.
+      if (data.state === 'completed' || data.state === 'error') this._disconnectSSE();
+      return true;
     }
 
     _disconnectSSE() {
@@ -362,7 +421,7 @@
 
     async _resume() {
       if (!this.sessionId) return;
-      await fetch('/api/live_coding_agent/resume/' + this.sessionId, { method: 'POST' });
+      await this._control('resume');
     }
 
     async _stop() {
@@ -376,12 +435,9 @@
       const input = document.getElementById('lca-instruction-input-' + this.fieldKey);
       if (!input || !input.value.trim()) return;
 
-      await fetch('/api/live_coding_agent/instruct/' + this.sessionId, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ instruction: input.value.trim() }),
-      });
-      input.value = '';
+      if (await this._control('instruct', { instruction: input.value.trim() })) {
+        input.value = '';
+      }
     }
 
     _showInstructionConfirm(instruction) {

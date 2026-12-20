@@ -18,6 +18,8 @@ sites did not survive:
   with an error that named neither cause.
 """
 
+import functools
+import inspect
 import logging
 import re
 from typing import Any, Dict, Optional
@@ -73,9 +75,27 @@ def accepts_sampling_params(model: str) -> bool:
     return _SAMPLING_OK.fullmatch(name) is not None
 
 
+@functools.lru_cache(maxsize=1)
+def _sdk_takes_temperature() -> bool:
+    """True if the installed SDK's ``messages.create`` has a ``temperature``
+    parameter. anthropic 0.x does; 1.x and later dropped it from the
+    signature and raise TypeError on it, though the API still accepts the
+    field for the models that take it."""
+    try:
+        from anthropic.resources.messages import Messages
+        return "temperature" in inspect.signature(Messages.create).parameters
+    except Exception:  # noqa: BLE001 - no SDK, or a layout we don't know
+        return True
+
+
 def sampling_kwargs(model: str, temperature: Optional[float],
                     explicit: bool = False) -> Dict[str, Any]:
     """The ``temperature`` kwarg for a Messages request, or nothing.
+
+    On an SDK whose ``create`` no longer takes ``temperature`` the value
+    goes in ``extra_body``, which the SDK merges into the request JSON, so
+    the request is the same on either SDK line. No call site passes its
+    own ``extra_body``.
 
     ``explicit`` says the study config set temperature itself. Dropping a
     value the researcher chose is logged once per model, so a run on a
@@ -84,7 +104,9 @@ def sampling_kwargs(model: str, temperature: Optional[float],
     if temperature is None:
         return {}
     if accepts_sampling_params(model):
-        return {"temperature": temperature}
+        if _sdk_takes_temperature():
+            return {"temperature": temperature}
+        return {"extra_body": {"temperature": temperature}}
     if explicit and model not in _warned_models:
         _warned_models.add(model)
         logger.warning(

@@ -274,6 +274,7 @@ def _make_llm_strategy_with_endpoint(endpoint):
     cfg = LLMStrategyConfig(endpoint_type="ollama", model="llama3.2")
     strat = LLMStrategy.__new__(LLMStrategy)
     strat.config = cfg
+    strat.prompt_template = LLMStrategy._load_prompt_template(cfg)
     strat.endpoint = endpoint
     strat.random_strategy = RandomStrategy()
     return strat

@@ -38336,6 +38336,14 @@ During a live session, annotators can:
 - **Send Instructions**: Guide the agent ("try a different approach")
 - **Stop**: End the session and save the trace
 
+With the `ollama_tool_use`, `anthropic_tool_use` and `openai_tool_use`
+backends, an instruction sent after the agent has finished starts it again,
+with the whole conversation so far. One sent while it writes its final
+reply is answered after that reply. Resume after a rollback also starts it
+again, from the step it rolled back to; Resume with nothing new to answer
+leaves the session finished. After Stop, or once the session has used all
+of `max_turns`, the instruction box shows an error.
+
 These are the session view's only controls. Checkpoints, rollback, replay and
 branches below are server endpoints (see [API Endpoints](#api-endpoints))
 with no control in the session view yet: a client of your own, or a script,
