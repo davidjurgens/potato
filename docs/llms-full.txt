@@ -303,6 +303,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.5](releasenotes/v2.16.5.md) - Coding Agent Resume, Publish and SSO Accounts
 - [v2.16.4](releasenotes/v2.16.4.md) - Imaging Exports, Science Fixes, Data File Paths
 - [v2.16.3](releasenotes/v2.16.3.md) - Machine Rater Panels
 - [v2.16.2](releasenotes/v2.16.2.md) - QDA Coding Tools, Required Questions, API Tokens
@@ -85044,6 +85045,66 @@ python scripts/generate_llms_full.py --check
 
 Run them after adding an annotation type, a display type, a config key, or a
 route. See [Testing](../guides/testing.md) for the drift tests that enforce this.
+
+
+---
+
+<!-- source: docs/releasenotes/v2.16.5.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.16.5/
+
+# Release Notes: v2.16.5 — Coding Agent Resume, Publish and SSO Accounts
+
+A maintenance release. An instruction sent to a finished live coding agent,
+or a Resume after a rollback, starts the agent again, and a rollback with
+the OpenAI backend now removes the undone turns from the model's
+conversation. Password accounts on OAuth and SAML tasks keep their
+passwords across a restart. Dataset publishing checks split names, and SAML
+sign-in treats local password accounts as OAuth sign-in does.
+
+The full list is in the
+[changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
+
+```bash
+pip install --upgrade potato-annotation
+```
+
+## Upgrade notes
+
+- **Split names in a publish request** can use ASCII letters, digits, `_`
+  and `-`, up to 64 characters. Any other name stops the publish before
+  anything is written. For a HuggingFace push, leave out `-`. The dataset
+  title becomes the archive's name with `/`, `\`, whitespace and control
+  characters replaced by `_`.
+- **SAML and local accounts.** With `allow_local_login: true`, SAML sign-in
+  is refused for a name that belongs to a local password account, as OAuth
+  sign-in has been since 2.16.0. To move an account to SSO, stop the server,
+  set `"password": ""` on its line in the user file, and start it again; see
+  the [SSO FAQ](../auth-users/sso_authentication.md).
+
+## Fixed
+
+- **Password accounts on SSO tasks.** On an OAuth or SAML task with
+  `allow_local_login: true`, accounts that signed up with a password were
+  saved without it and did not load after a restart. They now keep their
+  passwords.
+- **Live coding agent rollback (OpenAI backend).** A rollback left the
+  undone turns in the model's conversation
+  ([#205](https://github.com/davidjurgens/potato/pull/205), thanks to
+  @alialrikabi313).
+- **Live coding agent, all tool-use backends.** An instruction sent after the
+  agent finished, or Resume after a rollback, starts the agent again instead
+  of queuing for a loop that had ended. An instruction sent during the final
+  reply is answered after it. Stop during a tool call or the final reply no
+  longer loses that step's last events, and a rollback during a model
+  request or tool call no longer lets that turn finish into the rolled-back
+  history. The session view reopens its event
+  stream on Resume and Send, shows each event once after a reconnect, and
+  shows the error when an instruction is refused.
+- **Embedding visualization** imports `umap` when it computes a projection,
+  not when the server loads the module, so the first admin refresh no longer
+  waits on numba compiling pynndescent.
+- **`anthropic` 1.x.** Requests that set a temperature no longer raise
+  `TypeError`.
 
 
 ---

@@ -4,6 +4,49 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.16.5] - Coding Agent Resume, Publish and SSO Accounts
+
+### Changed
+
+- **Dataset publishing: split names.** A name in `splits` can use ASCII
+  letters, digits, `_` and `-`, up to 64 characters; any other name stops
+  the publish before anything is written. A HuggingFace push also rejects
+  `-`. The dataset title becomes the archive's file and folder name with
+  `/`, `\`, whitespace and control characters replaced by `_`; a title of
+  `.` or `..` gives `dataset`.
+- **SAML sign-in and local accounts.** With `allow_local_login: true`, SAML
+  sign-in is refused for a name that belongs to a local password account,
+  as OAuth sign-in has been since 2.16.0. To move a local account to SSO,
+  stop the server, set `"password": ""` on its line in the user file, and
+  start it again
+  ([SSO FAQ](docs/auth-users/sso_authentication.md)).
+
+### Fixed
+
+- On an OAuth or SAML task with `allow_local_login: true`, accounts that
+  signed up with a password were saved to the user file without it, so they
+  did not load after a restart. They now keep their passwords.
+- **Live coding agent.** With the OpenAI backend, a rollback left the undone
+  turns in the model's conversation, so a resumed agent still saw them
+  ([#205](https://github.com/davidjurgens/potato/pull/205), by
+  @alialrikabi313). With all three tool-use backends:
+  - an instruction sent after the agent finished, or Resume after a
+    rollback, now starts it again; before, it was queued for a loop that had
+    ended while the session showed Running;
+  - an instruction sent during the final reply was dropped;
+  - Stop during a tool call or the final reply lost the last events;
+  - a rollback during a model request or tool call let that turn finish
+    into the rolled-back history.
+
+  The session view reopens its event stream on Resume and Send, no longer
+  renders events twice after a reconnect, and shows the error when an
+  instruction is refused.
+- The embedding visualization imported `umap` when the server loaded the
+  module, so the first admin refresh could wait on numba compiling
+  pynndescent. It now imports `umap` when it computes a projection.
+- With `anthropic` 1.x, which dropped `temperature` from
+  `messages.create`, requests that set a temperature raised `TypeError`.
+
 ## [2.16.4] - Imaging Exports, Science Fixes, Data File Paths
 
 ### Changed

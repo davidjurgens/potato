@@ -285,6 +285,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.5](releasenotes/v2.16.5.md) - Coding Agent Resume, Publish and SSO Accounts
 - [v2.16.4](releasenotes/v2.16.4.md) - Imaging Exports, Science Fixes, Data File Paths
 - [v2.16.3](releasenotes/v2.16.3.md) - Machine Rater Panels
 - [v2.16.2](releasenotes/v2.16.2.md) - QDA Coding Tools, Required Questions, API Tokens
