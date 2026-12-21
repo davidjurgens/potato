@@ -105,6 +105,14 @@ def _timing_dummy() -> str:
     return _timing_dummy_hash
 
 
+
+#: What an SSO sign-in gets when the name it asserts is a local account with a
+#: password. The provider vouches for its user, not for whoever registered that
+#: name here first; letting it in would give both people one account.
+SSO_PASSWORD_ACCOUNT_REFUSAL = (
+    "That name belongs to an account that signs in with a password. "
+    "Sign in with it, or ask the study administrator.")
+
 class AuthBackend(ABC):
     """
     Abstract base class for authentication backends.
@@ -842,6 +850,28 @@ class UserAuthenticator:
                     else _hash_password_with_salt(new_password))
         return result
 
+    def _stored_password(self, username: str) -> Any:
+        """The password value to write to the user file for ``username``.
+
+        The OAuth and SAML backends keep local password accounts in their
+        ``_local`` store and SSO identities in ``users``, where the value is
+        the provider's profile rather than a password. Reading ``users`` alone
+        wrote local accounts with no password, so after a restart, with
+        ``require_password`` on, they failed to load. Their names were then
+        free for anyone to take through SSO. An SSO identity is written with
+        an empty password: the provider holds it, and the row's
+        ``oauth_provider`` / ``saml_attributes`` keep it an SSO identity.
+        Returns None when the backend has no entry for the name.
+        """
+        backend = self.auth_backend
+        store = getattr(backend, "users", None) or {}
+        local = getattr(backend, "_local", None)
+        if local is not None:
+            if username in store:
+                return ""
+            store = getattr(local, "users", None) or {}
+        return store.get(username)
+
     def save_user_config(self):
         """Write the roster, so an account survives a restart.
 
@@ -876,10 +906,10 @@ class UserAuthenticator:
                 for k in self.userlist:
                     user_data = self.users.get(k, {})
                     if isinstance(user_data, dict):
-                        # Ensure password field contains the hashed value
                         output = dict(user_data)
-                        if hasattr(self.auth_backend, 'users') and k in self.auth_backend.users:
-                            output["password"] = self.auth_backend.users[k]
+                        stored = self._stored_password(k)
+                        if stored is not None:
+                            output["password"] = stored
                         f.write(json.dumps(output) + "\n")
                     else:
                         f.write(json.dumps({"username": k}) + "\n")

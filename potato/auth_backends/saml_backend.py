@@ -30,7 +30,8 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
-from potato.authentication import AuthBackend, InMemoryAuthBackend
+from potato.authentication import (SSO_PASSWORD_ACCOUNT_REFUSAL, AuthBackend,
+                                   InMemoryAuthBackend)
 
 logger = logging.getLogger(__name__)
 
@@ -384,6 +385,8 @@ class SAMLBackend(AuthBackend):
     def add_user(self, username: str, password: Optional[str], **kwargs) -> str:
         # An identity the IdP vouched for, or a passwordless roster row.
         if "saml_attributes" in kwargs or "oauth_provider" in kwargs:
+            if username not in self.users and self._local.has_credential(username):
+                return SSO_PASSWORD_ACCOUNT_REFUSAL
             self.users.setdefault(username, {}).update(kwargs)
             return "Success"
         if not self.allow_local_login:

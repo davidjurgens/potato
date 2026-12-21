@@ -13,7 +13,8 @@ from urllib.parse import urljoin
 
 from authlib.integrations.flask_client import OAuth
 
-from potato.authentication import AuthBackend, InMemoryAuthBackend
+from potato.authentication import (SSO_PASSWORD_ACCOUNT_REFUSAL, AuthBackend,
+                                   InMemoryAuthBackend)
 
 logger = logging.getLogger(__name__)
 
@@ -314,6 +315,8 @@ class OAuthBackend(AuthBackend):
     def add_user(self, username: str, password: Optional[str], **kwargs) -> str:
         """Register a user: an SSO identity from the callback, or a local account."""
         if "oauth_provider" in kwargs:
+            if username not in self.users and self._local.has_credential(username):
+                return SSO_PASSWORD_ACCOUNT_REFUSAL
             if username in self.users:
                 self.users[username].update(kwargs)
             else:

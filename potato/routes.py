@@ -72,6 +72,8 @@ from potato.flask_server import (
 # Import admin dashboard functionality
 from potato.admin import admin_dashboard
 
+from potato.authentication import SSO_PASSWORD_ACCOUNT_REFUSAL
+
 # Import span color functions
 from potato.ai.ai_help_wrapper import generate_ai_help_html
 from potato.ai.ai_prompt import get_ai_prompt
@@ -1411,23 +1413,19 @@ def oauth_callback(provider):
 
     # Register the user in the OAuth backend
     is_new = not authenticator.is_valid_username(user_id)
-    # A local account with a password is not the provider's to vouch for:
-    # an identity whose name matched it (a GitHub login, an OIDC email)
-    # signed in as that person and took over their work and roles.
-    if (not is_new and authenticator.has_settable_password(user_id)
-            and authenticator.has_credential(user_id)):
-        logger.warning("Refused SSO sign-in as %r: a local password account "
+    result = (SSO_PASSWORD_ACCOUNT_REFUSAL
+              if _password_account_holds(authenticator, user_id)
+              else authenticator.add_user(user_id, None,
+                                          oauth_provider=provider,
+                                          oauth_profile=profile))
+    if result == SSO_PASSWORD_ACCOUNT_REFUSAL:
+        logger.warning("Refused OAuth sign-in as %r: a local password account "
                        "holds that name", user_id)
         return render_template("home.html",
-                             login_error=("That name belongs to an account that signs in "
-                                          "with a password. Sign in with it, or ask the "
-                                          "study administrator."),
+                             login_error=SSO_PASSWORD_ACCOUNT_REFUSAL,
                              title=config.get("annotation_task_name", "Annotation Platform"),
                              require_password=config.get("require_password", True),
                              oauth_providers=authenticator.get_login_providers()), 403
-    result = authenticator.add_user(user_id, None,
-                                    oauth_provider=provider,
-                                    oauth_profile=profile)
     if is_new and result != "Success":
         logger.warning("Refused OAuth sign-in for %r: %s", user_id, result)
         return render_template("home.html",
@@ -1437,6 +1435,19 @@ def oauth_callback(provider):
                              oauth_providers=authenticator.get_login_providers()), 403
 
     return _finish_sso_sign_in(user_id, sso_claims, provider)
+
+
+def _password_account_holds(authenticator, user_id):
+    """Whether ``user_id`` is a local account with a password.
+
+    An identity provider vouches for its user, not for whoever registered
+    that name here; signing it in would give both people one account. The
+    backends refuse this too (SSO_PASSWORD_ACCOUNT_REFUSAL); checking first
+    also covers a refusal earlier in add_user, which a returning name skips.
+    """
+    return (authenticator.is_valid_username(user_id)
+            and authenticator.has_settable_password(user_id)
+            and authenticator.has_credential(user_id))
 
 
 def _finish_sso_sign_in(user_id, sso_claims, provider, saml_session=None):
@@ -1568,7 +1579,13 @@ def saml_acs():
         return _saml_refusal("Your account is not authorized for this task.")
 
     is_new = not authenticator.is_valid_username(user_id)
-    result = authenticator.add_user(user_id, None, saml_attributes=attributes)
+    result = (SSO_PASSWORD_ACCOUNT_REFUSAL
+              if _password_account_holds(authenticator, user_id)
+              else authenticator.add_user(user_id, None, saml_attributes=attributes))
+    if result == SSO_PASSWORD_ACCOUNT_REFUSAL:
+        logger.warning("Refused SAML sign-in as %r: a local password account "
+                       "holds that name", user_id)
+        return _saml_refusal(SSO_PASSWORD_ACCOUNT_REFUSAL)
     if is_new and result != "Success":
         logger.warning("Refused SAML sign-in for %r: %s", user_id, result)
         return _saml_refusal("Your account could not be created on this task.")
