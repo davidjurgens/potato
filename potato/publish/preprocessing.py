@@ -122,6 +122,9 @@ def _partition_splits(rows: List[dict], spec: Dict[str, float],
     hash of ``seed:instance_id`` maps into the cumulative fraction bands.
     """
     import hashlib
+    # Split names come from the request and become file names.
+    for name in spec:
+        bundle_mod.check_split_name(name)
     # Bands in a fixed order, not the mapping's. With the config's key order,
     # writing {test, train, val} instead of {train, val, test}, or a tool
     # that sorts YAML keys, moved held-out items into train with nothing

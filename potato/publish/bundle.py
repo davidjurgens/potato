@@ -14,12 +14,43 @@ tabular exports column-for-column.
 import csv
 import json
 import os
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from potato.export.origin_columns import origin_in_use
 from potato.export.tabular_exporter import _flatten_annotation
+
+
+# Split names arrive in a publish request (options.splits) and become file
+# names under the archive's data/ folder, so they must be one plain path
+# component. The HuggingFace Hub is stricter: its split names are \w+, so a
+# name with "-" archives locally but fails at the push.
+_SPLIT_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+def check_split_name(name: Any) -> str:
+    """Return ``name`` if it is a safe split name, else raise ValueError."""
+    if not isinstance(name, str) or not _SPLIT_NAME.fullmatch(name):
+        raise ValueError(
+            f"Invalid split name {name!r}: use 1-64 letters, digits, '_' or '-'")
+    return name
+
+
+def archive_name(title: Any, default: str = "dataset") -> str:
+    """A dataset title as a single file/folder name for the archive.
+
+    The title is free text from the request, so separators, control
+    characters and whitespace become ``_`` and leading/trailing dots go,
+    which also turns ``.`` and ``..`` into the default. The name is cut to
+    120 characters and 200 UTF-8 bytes, leaving room for the archive
+    extension under the 255-byte file name limit of ext4 and most others.
+    """
+    name = re.sub(r"[\x00-\x1f\x7f/\\\s]+", "_", str(title or "").strip())
+    name = name.strip(". ")[:120]
+    name = name.encode("utf-8", "ignore")[:200].decode("utf-8", "ignore").rstrip(". ")
+    return name or default
 
 
 @dataclass
@@ -228,7 +259,11 @@ def _encode(value: Any) -> Any:
 
 
 def write_split(rows: List[dict], path: str, fmt: str = "jsonl") -> str:
-    """Write one split to ``path`` (extension added). Returns the file path."""
+    """Write one split to ``path`` (extension added). Returns the file path.
+
+    ``path`` must already be a trusted location; callers building it from a
+    split name check that name first (``check_split_name``).
+    """
     fmt = (fmt or "jsonl").lower()
     if fmt == "jsonl":
         out = path + ".jsonl"

@@ -176,8 +176,8 @@ def main(argv=None):
             print(f"DOI: {result['doi']}")
         print(f"URL: {result.get('url') or result.get('draft_url')}")
     else:  # archive
-        out = args.output or (bundle.metadata.pretty_name or "dataset") \
-            .replace("/", "_").replace(" ", "_")
+        from potato.publish.bundle import archive_name
+        out = args.output or archive_name(bundle.metadata.pretty_name)
         fmt = "gztar" if str(out).endswith((".tar.gz", ".tgz")) else "zip"
         base = out[:-7] if out.endswith(".tar.gz") else \
             (out[:-4] if out.endswith((".zip", ".tgz")) else out)

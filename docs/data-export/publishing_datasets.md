@@ -80,7 +80,8 @@ How the `gold` split resolves each schema, from each annotator's answer:
 | `data_format` | `jsonl` | Archive data format: `jsonl`, `csv`, or `parquet`. |
 
 Train/val/test partitioning is deterministic and never splits one instance across
-partitions.
+partitions. A split name can use ASCII letters, digits, `_` and `-`, up to 64 characters.
+For a HuggingFace push, leave out `-`: the Hub rejects it in split names.
 
 ## Privacy
 

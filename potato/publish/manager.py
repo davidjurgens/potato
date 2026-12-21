@@ -166,8 +166,8 @@ class PublishManager:
             self.config.get("output_annotation_dir", tempfile.gettempdir()),
             "publish")
         os.makedirs(out_dir, exist_ok=True)
-        name = (bundle.metadata.pretty_name or "dataset").replace("/", "_") \
-            .replace(" ", "_") or "dataset"
+        from potato.publish.bundle import archive_name
+        name = archive_name(bundle.metadata.pretty_name)
         archive = tgt.write_archive(
             bundle, os.path.join(out_dir, name),
             archive_format=str(credentials.get("archive_format", "zip")),

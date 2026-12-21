@@ -19,7 +19,8 @@ import shutil
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
-from potato.publish.bundle import PublishBundle, write_split
+from potato.publish.bundle import (PublishBundle, archive_name,
+                                   check_split_name, write_split)
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +84,10 @@ def stage_bundle(bundle: PublishBundle, staging_dir: str,
     os.makedirs(staging_dir, exist_ok=True)
     written: List[str] = []
 
+    # Split names can come from the request; check them all before writing.
+    for name in bundle.splits:
+        check_split_name(name)
+
     data_dir = os.path.join(staging_dir, "data")
     os.makedirs(data_dir, exist_ok=True)
     for name, rows in bundle.splits.items():
@@ -140,11 +145,26 @@ def write_archive(bundle: PublishBundle, output_path: str,
     archive_format = "gztar" if archive_format in ("tar.gz", "gztar", "tgz") \
         else "zip"
     with tempfile.TemporaryDirectory() as tmp:
-        root_name = os.path.basename(output_path) or "dataset"
+        # The root folder name is a single component inside this fresh temp
+        # dir. A raw '..' here staged into, and archived, the temp dir's
+        # parent: the system temp directory.
+        root_name = archive_name(os.path.basename(output_path))
         staging = os.path.join(tmp, root_name)
+        if os.path.dirname(os.path.abspath(staging)) != os.path.abspath(tmp):
+            raise ValueError(f"Unsafe archive root name {root_name!r}")
         stage_bundle(bundle, staging, data_format)
-        base = shutil.make_archive(output_path, archive_format,
-                                   root_dir=tmp, base_dir=root_name)
+        ext = ".tar.gz" if archive_format == "gztar" else ".zip"
+        try:
+            base = shutil.make_archive(output_path, archive_format,
+                                       root_dir=tmp, base_dir=root_name)
+        except BaseException:
+            # make_archive leaves what it wrote so far; a partial archive
+            # must not outlive the failed job.
+            try:
+                os.remove(output_path + ext)
+            except OSError:
+                pass
+            raise
     return base
 
 
@@ -202,8 +222,7 @@ def deposit_to_zenodo(bundle: PublishBundle, token: Optional[str] = None,
     ``publish=True`` the deposition is published and a DOI returned.
     """
     workdir = archive_dir or tempfile.mkdtemp(prefix="zenodo_")
-    archive_base = os.path.join(workdir, (bundle.metadata.pretty_name or "dataset")
-                                .replace("/", "_").replace(" ", "_") or "dataset")
+    archive_base = os.path.join(workdir, archive_name(bundle.metadata.pretty_name))
     archive_path = write_archive(bundle, archive_base, "zip",
                                  data_format=str(
                                      bundle.config.get("__data_format__", "jsonl")))
