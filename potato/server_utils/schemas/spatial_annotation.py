@@ -108,6 +108,11 @@ def generate_spatial_annotation_layout(annotation_scheme):
               (default: "point_cloud")
             - calibration_field: Item field holding camera calibration, which
               turns on the 2D verification panels (default: "calibration")
+            - pose_field: Item field holding a sequence's per-frame ego poses
+              (also read from ``poses`` beside ``frames`` in the cloud field);
+              with poses, frames are shown and annotated in world coordinates
+            - accumulate_frames: With poses, also show this many earlier
+              frames' points, dimmed (0 to 20; default 0)
             - color_mode: height | intensity | rgb | uniform
             - point_size: Rendered point size in pixels (default 1.5)
             - lod: Load the cloud as an octree, densifying where the camera
@@ -186,6 +191,10 @@ def _generate_internal(annotation_scheme):
         "sourceField": annotation_scheme.get("source_field", "point_cloud"),
         "calibrationField": annotation_scheme.get("calibration_field",
                                                   "calibration"),
+        # A sequence's per-frame ego poses: `poses` beside `frames` in the
+        # cloud field, or this item field (potato/media/poses.py).
+        "poseField": annotation_scheme.get("pose_field"),
+        "accumulateFrames": _accumulate_frames(annotation_scheme.get("accumulate_frames")),
         "colorMode": color_mode,
         "pointSize": float(annotation_scheme.get("point_size", 1.5)),
         "maxPoints": annotation_scheme.get("max_points"),
@@ -366,6 +375,14 @@ def _generate_internal(annotation_scheme):
     """
 
     return html, _keybindings(labels, tools, schema_name)
+
+
+def _accumulate_frames(value):
+    """``accumulate_frames`` as 0-20 (the config check refuses anything else;
+    this keeps a page rendering when a config skipped it)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return 0
+    return max(0, min(20, value))
 
 
 def _brush_size(value, schema_name):

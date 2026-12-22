@@ -187,6 +187,20 @@
             this.frames = sequence && record
                 ? sequence.framesOf(record[this.config.sourceField || 'point_cloud'])
                 : null;
+            // Ego poses put every frame in one world frame. They are read
+            // once; a pose list that does not fit the frames is ignored with
+            // the reason shown, rather than mixing two frames of reference.
+            this.poses = null;
+            this._posesProblem = null;
+            if (this.frames && sequence.posesOf) {
+                const found = sequence.posesOf(
+                    record[this.config.sourceField || 'point_cloud'], this.frames,
+                    this.config.poseField ? record[this.config.poseField] : null);
+                this.poses = found.poses;
+                this._posesProblem = found.problem;
+            }
+            this._worldOrigin = null;
+            this._trail = [];
 
             if (typeof THREE === 'undefined') {
                 this._status('3D viewer unavailable: three.js did not load. '
@@ -395,8 +409,83 @@
 
         /** True when this viewer loads the cloud as an octree. */
         _lodEnabled() {
-            return this.config.lod !== false
+            // A world-frame sequence loads each frame whole: the octree's
+            // culling works in the sensor frame the nodes were cut in.
+            return this.config.lod !== false && !this.poses
                 && typeof root.PointCloudOctree !== 'undefined';
+        }
+
+        /**
+         * A frame's parsed buffer in local world coordinates, or the buffer
+         * itself without poses. The cached buffer stays in its own frame (a
+         * neighbour's prefetch shares it); the moved copy is cached by frame.
+         */
+        _inWorld(parsed, frameIndex) {
+            if (!this.poses || !parsed) return parsed;
+            this._worldCache = this._worldCache || new Map();
+            const hit = this._worldCache.get(frameIndex);
+            if (hit && hit.source === parsed) return hit.parsed;
+            const frameOrigin = wire.originOf(parsed.header) || [0, 0, 0];
+            if (!this._worldOrigin) {
+                // Any fixed point works (stored values are absolute world
+                // coordinates); one near the points keeps float32 precise
+                // when the cloud is georeferenced far from zero.
+                this._worldOrigin = sequence.worldOrigin(this.poses[frameIndex], frameOrigin);
+            }
+            const header = Object.assign({}, parsed.header);
+            delete header.bounds;    // the sensor-frame box no longer applies
+            delete header.origin;
+            const moved = Object.assign({}, parsed, {
+                header,
+                positions: sequence.positionsInWorld(parsed.positions, parsed.count,
+                    this.poses[frameIndex], frameOrigin, this._worldOrigin),
+            });
+            this._worldCache.set(frameIndex, { source: parsed, parsed: moved });
+            if (this._worldCache.size > 12) {
+                this._worldCache.delete(this._worldCache.keys().next().value);
+            }
+            return moved;
+        }
+
+        /**
+         * With accumulate_frames, the points of the N frames before this one,
+         * dimmed, in the same world frame. Drawn after the frame itself, and
+         * dropped whenever the frame changes.
+         */
+        async _drawTrail(token) {
+            this._clearTrail();
+            const n = this.config.accumulateFrames || 0;
+            if (!this.poses || !n) return;
+            for (let k = 1; k <= n && this.frameIndex - k >= 0; k++) {
+                const index = this.frameIndex - k;
+                const path = this.frames[index];
+                const url = looksLikeCloud(path) ? this._urlForPath(path.trim()) : null;
+                if (!url) continue;
+                let parsed;
+                try {
+                    parsed = await this._fetchParsed(url);
+                } catch (err) {
+                    continue;     // a missing earlier frame is a gap, not an error
+                }
+                if (token !== this._loadToken) return;
+                const points = this._pointsObject(this._inWorld(parsed, index));
+                if (points.material) {
+                    points.material.transparent = true;
+                    points.material.opacity = Math.max(0.15, 0.5 - 0.06 * k);
+                }
+                this._trail.push(points);
+                this.scene.add(points);
+            }
+            this._render();
+        }
+
+        _clearTrail() {
+            (this._trail || []).forEach((points) => {
+                this.scene.remove(points);
+                points.geometry.dispose();
+                points.material.dispose();
+            });
+            this._trail = [];
         }
 
         async _loadCloud() {
@@ -432,10 +521,19 @@
                 return;
             }
             if (token !== this._loadToken) return;
+            const sensorHeader = parsed.header;
+            parsed = this._inWorld(parsed, this.frameIndex);
             this.parsed = parsed;
-            this._setOrigin(wire.originOf(parsed.header));
+            this._setOrigin(this.poses ? this._worldOrigin
+                                       : wire.originOf(parsed.header));
             this._buildPoints(parsed);
-            this._status(this._frameStatus(wire.describeCloud(parsed.header)));
+            let status = this._frameStatus(wire.describeCloud(sensorHeader));
+            if (this.poses) status += ' World coordinates (ego poses).';
+            else if (this._posesProblem) {
+                status += ` Poses ignored: ${this._posesProblem}; shown in sensor coordinates.`;
+            }
+            this._status(status, this._posesProblem ? 'warn' : undefined);
+            this._drawTrail(token);
             this._prefetchNeighbours();
         }
 
@@ -1655,6 +1753,13 @@
             // No calibration is the normal case for a lidar-only project, so
             // it is silent: an empty panel area, no warning.
             this.cameras = (payload && payload.cameras) || [];
+            const mismatched = this.cameras.filter((c) => Array.isArray(c.frame_rts) && this.frames
+                && c.frame_rts.length !== this.frames.length);
+            if (mismatched.length) {
+                this._status(`${mismatched.map((c) => c.name).join(', ')}: ${mismatched[0].frame_rts.length} `
+                             + `frame transforms for ${this.frames.length} frames; using one `
+                             + 'transform for every frame.', 'warn');
+            }
             (payload && payload.warnings || []).forEach(
                 (w) => console.warn('[pointcloud] calibration:', w));
             this._buildCameraPanels(holder);
@@ -1677,7 +1782,7 @@
                 // because the event is asynchronous, which is a coincidence
                 // rather than a design.
                 const caption = document.createElement('figcaption');
-                caption.textContent = cam.image_url ? cam.name
+                caption.textContent = this._cameraImage(cam) ? this._cameraCaption(cam)
                     : `${cam.name} — calibration only, no image for this item`;
 
                 const img = document.createElement('img');
@@ -1696,13 +1801,21 @@
                 // unlabelled canvas would add noise without adding access.
                 overlay.setAttribute('aria-hidden', 'true');
 
-                img.addEventListener('load', () => this._drawOverlay(i));
+                img.addEventListener('load', () => {
+                    // A sequence changes the picture each frame; a frame whose
+                    // picture loads undoes the previous one's "not found".
+                    panel.classList.remove('pc-camera-broken');
+                    caption.textContent = this._cameraCaption(cam);
+                    this._drawOverlay(i);
+                });
                 img.addEventListener('error', () => {
                     panel.classList.add('pc-camera-broken');
-                    caption.textContent = `${cam.name} — image not found`;
+                    caption.textContent = `${cam.name} — image not found`
+                        + (cam.image_urls ? ` for frame ${this.frameIndex + 1}` : '');
                 });
-                if (cam.image_url) {
-                    img.src = cam.image_url;
+                const src = this._cameraImage(cam);
+                if (src) {
+                    img.src = src;
                 } else {
                     panel.classList.add('pc-camera-broken');
                 }
@@ -2103,7 +2216,16 @@
             if (!calib || !this.container) return;
             const panel = this.container.querySelector(
                 `.pc-camera[data-camera="${index}"]`);
-            const cam = this.cameras[index];
+            const base = this.cameras[index];
+            // A camera that moved relative to the lidar between frames (the
+            // vehicle drove on between sweep and exposure) has one transform
+            // per frame; a list that does not match the frames is not used
+            // (the panel loads with a status saying so).
+            const perFrame = base && Array.isArray(base.frame_rts) && this.frames
+                && base.frame_rts.length === this.frames.length;
+            const cam = perFrame
+                ? Object.assign({}, base, { rt: base.frame_rts[this.frameIndex] })
+                : base;
             if (!panel || !cam) return;
 
             const img = panel.querySelector('.pc-camera-image');
@@ -2137,10 +2259,14 @@
                 if (this._hiddenLabels && this._hiddenLabels.has(obj.label)) return;
                 const c = obj.coordinates || {};
                 // The calibration is in the file's frame, so the corners go
-                // back to it before projecting.
+                // back to it before projecting: through this frame's inverse
+                // ego pose when the sequence is in world coordinates.
                 const o = this.origin || [0, 0, 0];
+                const toSensor = this.poses
+                    ? sequence.invertPose(this.poses[this.frameIndex]) : null;
                 const corners = cuboidCorners(c.center, c.size, c.rotation)
-                    .map((p) => [p[0] + o[0], p[1] + o[1], p[2] + o[2]]);
+                    .map((p) => [p[0] + o[0], p[1] + o[1], p[2] + o[2]])
+                    .map((p) => (toSensor ? sequence.applyPose(toSensor, p) : p));
                 const projected = calib.projectCuboid(cam, corners);
                 if (!projected.visible) return;
                 if (!calib.overlapsImage(projected.bbox, naturalW, naturalH)) return;
@@ -2932,6 +3058,38 @@
             this._updateFrameBar();
         }
 
+        /** The picture a camera panel shows now: this frame's, in a sequence. */
+        _cameraImage(cam) {
+            if (Array.isArray(cam.image_urls)) {
+                return cam.image_urls[this.frameIndex] || null;
+            }
+            return cam.image_url || null;
+        }
+
+        _cameraCaption(cam) {
+            return cam.image_urls ? `${cam.name}, frame ${this.frameIndex + 1}` : cam.name;
+        }
+
+        /** Swap each sequence camera's picture for the current frame's. */
+        _showFrameImages() {
+            if (!this.container || !this.cameras) return;
+            this.cameras.forEach((cam, i) => {
+                if (!Array.isArray(cam.image_urls)) return;
+                const panel = this.container.querySelector(`.pc-camera[data-camera="${i}"]`);
+                const img = panel && panel.querySelector('.pc-camera-image');
+                const caption = panel && panel.querySelector('figcaption');
+                if (!img) return;
+                const src = this._cameraImage(cam);
+                if (!src) {
+                    panel.classList.add('pc-camera-broken');
+                    img.removeAttribute('src');
+                    if (caption) caption.textContent = `${cam.name} — no image for frame ${this.frameIndex + 1}`;
+                    return;
+                }
+                if (img.getAttribute('src') !== src) img.src = src;
+            });
+        }
+
         goToFrame(index, selectTrack) {
             if (!this.frames) return false;
             const next = Math.max(0, Math.min(this.frames.length - 1, index));
@@ -2939,6 +3097,9 @@
             this._mergeFrame();
             this.frameIndex = next;
             this._buildFrameView(selectTrack);
+            this._showFrameImages();
+            // The frame's boxes, and a camera's frame transform, changed.
+            if (this.cameras && this.cameras.length) this._drawOverlays();
             this._loadCloud();
             this._announce(`Frame ${next + 1} of ${this.frames.length}`);
             return true;

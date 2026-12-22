@@ -138,7 +138,8 @@ class TestBuiltinExportersRegistered:
             # which is the wrong asymmetry for a migration story — a team can
             # move off the source tool but never hand work back to a colleague
             # still on it.
-            "cvat", "labelme", "darwin", "kitti", "kitti_3d", "mot", "cityscapes", "davis",
+            "cvat", "labelme", "darwin", "kitti", "kitti_3d", "openlabel", "mot", "cityscapes",
+            "davis",
             # Medical volumes: NIfTI label volumes and DICOM SEG
             "volume_nifti", "bids_dseg", "dicom_seg", "swc",
             # DICOM SR measurement report; pathology regions (QuPath, ASAP)
@@ -303,7 +304,7 @@ class TestTheFormatListIsPinned:
         "codebook", "quotation_report", "qdpx",
         # vision and tracking
         "coco", "yolo", "pascal_voc", "mask_png", "cvat", "labelme",
-        "darwin", "cityscapes", "kitti", "kitti_3d", "mot", "davis",
+        "darwin", "cityscapes", "kitti", "kitti_3d", "openlabel", "mot", "davis",
         # medical volumes
         "volume_nifti", "bids_dseg", "dicom_seg", "swc",
         "dicom_sr", "dicom_rtstruct", "qupath_geojson", "asap_xml",

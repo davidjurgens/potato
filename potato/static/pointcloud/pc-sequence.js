@@ -253,9 +253,147 @@
         return (store || []).filter((k) => k.track_id !== trackId);
     }
 
+    // ---------------------------------------------------------------
+    // Ego poses (potato/media/poses.py holds the same rules).
+    //
+    // A pose maps a frame's sensor coordinates to world coordinates. With a
+    // pose per frame the viewer moves every frame's points into one world
+    // frame, so a parked car stays put while the vehicle drives past it and
+    // the interpolation between keyframes follows the road, not the car's
+    // bonnet. Stored annotations are then in world coordinates.
+    // ---------------------------------------------------------------
+
+    function finite(v) {
+        return typeof v === 'number' && Number.isFinite(v);
+    }
+
+    function quatToMatrix(x, y, z, w) {
+        const n = Math.sqrt(x * x + y * y + z * z + w * w);
+        if (!n) return null;
+        x /= n; y /= n; z /= n; w /= n;
+        return [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]];
+    }
+
+    /**
+     * One pose as a 4x4 matrix, or null. A 4x4 or 3x4 matrix (nested or
+     * flat), `{translation, rotation: [w, x, y, z]}` (nuScenes) or
+     * `{translation, quaternion: [x, y, z, w]}`.
+     */
+    /**
+     * Whether a 4x4 is a rigid transform: rotation part orthonormal with
+     * determinant +1 (no scale, shear or reflection) and last row 0 0 0 1.
+     * The same rule as potato/media/poses.py, so the viewer and the export
+     * never place the same boxes differently.
+     */
+    function isRigid(m) {
+        const last = m[3];
+        if (Math.abs(last[0]) > 1e-6 || Math.abs(last[1]) > 1e-6
+            || Math.abs(last[2]) > 1e-6 || Math.abs(last[3] - 1) > 1e-6) return false;
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                const dot = m[0][i] * m[0][j] + m[1][i] * m[1][j] + m[2][i] * m[2][j];
+                if (Math.abs(dot - (i === j ? 1 : 0)) > 1e-3) return false;
+            }
+        }
+        const det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+        return det > 0;
+    }
+
+    function parsePose(v) {
+        if (v && !Array.isArray(v) && typeof v === 'object') {
+            const t = v.translation;
+            if (!Array.isArray(t) || t.length !== 3 || !t.every(finite)) return null;
+            if (v.quaternion != null && v.rotation != null) return null;   // ambiguous
+            let q = null;
+            if (Array.isArray(v.quaternion) && v.quaternion.length === 4) q = v.quaternion;
+            else if (Array.isArray(v.rotation) && v.rotation.length === 4) {
+                q = [v.rotation[1], v.rotation[2], v.rotation[3], v.rotation[0]];
+            }
+            if (!q || !q.every(finite)) return null;
+            const r = quatToMatrix(q[0], q[1], q[2], q[3]);
+            if (!r) return null;
+            return [r[0].concat([t[0]]), r[1].concat([t[1]]), r[2].concat([t[2]]),
+                    [0, 0, 0, 1]];
+        }
+        if (!Array.isArray(v)) return null;
+        const flat = [].concat(...v.map((row) => (Array.isArray(row) ? row : [row])));
+        if (!flat.every(finite)) return null;
+        if (flat.length === 12) flat.push(0, 0, 0, 1);
+        if (flat.length !== 16) return null;
+        const m = [flat.slice(0, 4), flat.slice(4, 8), flat.slice(8, 12), flat.slice(12, 16)];
+        return isRigid(m) ? m : null;
+    }
+
+    /**
+     * The sequence's poses, one 4x4 per frame, or null when there are none.
+     * Poses that do not match the frames one to one, or any that cannot be
+     * read, give null and a reason: half a sequence in world coordinates
+     * would mix two frames of reference in one store.
+     */
+    function posesOf(value, frames, extra) {
+        let raw = value && !Array.isArray(value) && typeof value === 'object'
+            ? value.poses : null;
+        if (raw == null) raw = extra;
+        if (raw == null) return { poses: null, problem: null };
+        if (!Array.isArray(raw)) return { poses: null, problem: 'poses must be a list' };
+        if (frames && raw.length !== frames.length) {
+            return { poses: null,
+                     problem: `${raw.length} poses for ${frames.length} frames` };
+        }
+        const out = raw.map(parsePose);
+        const bad = out.findIndex((m) => !m);
+        if (bad >= 0) return { poses: null, problem: `frame ${bad + 1}'s pose is unreadable` };
+        return { poses: out, problem: null };
+    }
+
+    function applyPose(m, p) {
+        return [0, 1, 2].map((i) => m[i][0] * p[0] + m[i][1] * p[1] + m[i][2] * p[2] + m[i][3]);
+    }
+
+    function invertPose(m) {
+        const rt = [0, 1, 2].map((i) => [0, 1, 2].map((j) => m[j][i]));
+        const t = [m[0][3], m[1][3], m[2][3]];
+        const nt = [0, 1, 2].map((i) => -(rt[i][0] * t[0] + rt[i][1] * t[1] + rt[i][2] * t[2]));
+        return [rt[0].concat([nt[0]]), rt[1].concat([nt[1]]), rt[2].concat([nt[2]]),
+                [0, 0, 0, 1]];
+    }
+
+    /**
+     * The viewer's fixed origin for a world-frame sequence: where the first
+     * frame's own origin lands in the world, to the metre. One origin for
+     * every frame keeps stored annotations in world coordinates.
+     */
+    function worldOrigin(pose0, frameOrigin0) {
+        return applyPose(pose0, frameOrigin0 || [0, 0, 0]).map(Math.round);
+    }
+
+    /**
+     * Positions of one frame (local to its own origin `o`) moved to local
+     * world coordinates (relative to `origin`): R (p + o) + t - origin.
+     * Returns a new Float32Array; the cached frame is not touched.
+     */
+    function positionsInWorld(positions, count, pose, frameOrigin, origin) {
+        const o = frameOrigin || [0, 0, 0];
+        const r = pose;
+        const d = applyPose(pose, o).map((v, i) => v - origin[i]);
+        const out = new Float32Array(count * 3);
+        for (let k = 0; k < count; k++) {
+            const x = positions[k * 3], y = positions[k * 3 + 1], z = positions[k * 3 + 2];
+            out[k * 3] = r[0][0] * x + r[0][1] * y + r[0][2] * z + d[0];
+            out[k * 3 + 1] = r[1][0] * x + r[1][1] * y + r[1][2] * z + d[1];
+            out[k * 3 + 2] = r[2][0] * x + r[2][1] * y + r[2][2] * z + d[2];
+        }
+        return out;
+    }
+
     const api = {
         framesOf, objectAt, viewAt, tracksOf, mergeView, copyForward, deleteTrack,
         nextTrackId, newId, sameCoordinates, slerp,
+        parsePose, posesOf, applyPose, invertPose, worldOrigin, positionsInWorld,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.PointCloudSequence = api;

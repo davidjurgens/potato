@@ -88,8 +88,8 @@ MAGIC = b"PNT1"
 #: reads as a broken viewer rather than an oversized scan.
 DEFAULT_MAX_POINTS = 500_000
 
-#: Extensions we can read. LAZ is deliberately absent; see read_point_cloud.
-SUPPORTED_SUFFIXES = (".pcd", ".ply", ".bin", ".las", ".xyz", ".pts")
+#: Extensions we can read. LAZ needs the lidar extra (laspy with lazrs).
+SUPPORTED_SUFFIXES = (".pcd", ".ply", ".bin", ".las", ".laz", ".xyz", ".pts")
 
 #: Typecode for a 4-byte unsigned int. ``array('I')`` is C ``unsigned int``,
 #: which is 4 bytes everywhere that matters but is not guaranteed to be — and
@@ -194,9 +194,22 @@ def detect_format(path: str | Path) -> str:
     if head.startswith(b"# .PCD") or head.startswith(b"VERSION"):
         return "pcd"
     if head.startswith(b"LASF"):
-        return "las"
+        # LAZ keeps the LAS signature; the compressed flag is the high bit of
+        # the point data format byte, at offset 104 of the header.
+        try:
+            with open(p, "rb") as fh:
+                fh.seek(104)
+                fmt_byte = fh.read(1)
+        except OSError:
+            fmt_byte = b""
+        # LAS point formats stop at 10, so either high bit means compressed
+        # (laszip sets 0x80; some LAS 1.4 writers also set 0x40).
+        return "laz" if fmt_byte and fmt_byte[0] & 0xC0 else "las"
 
     suffix = p.suffix.lower()
+    if p.name.lower().endswith(".pcd.bin"):
+        # nuScenes lidar: x, y, z, intensity, ring as float32, no header.
+        return "nuscenes_bin"
     if suffix == ".las":
         # Named .las but without the signature. Route it to the LAS reader
         # anyway so the error names the actual problem ("does not start with
@@ -223,15 +236,12 @@ def read_point_cloud(path: str | Path,
     must not silently write back a thinned cloud.
     """
     fmt = detect_format(path)
-    if fmt == "laz":
-        raise PointCloudError(
-            "LAZ is compressed LAS and needs laszip to read. Convert first: "
-            "`laszip -i scan.laz -o scan.las`, or install laspy[laszip].")
-
     reader = {
+        "laz": _read_laz,
         "pcd": _read_pcd,
         "ply": _read_ply,
         "kitti_bin": _read_kitti_bin,
+        "nuscenes_bin": _read_nuscenes_bin,
         "las": _read_las,
         "xyz": _read_xyz,
     }[fmt]
@@ -391,6 +401,76 @@ def _from_le(values: array) -> None:
 # ---------------------------------------------------------------------------
 # KITTI velodyne .bin
 # ---------------------------------------------------------------------------
+
+def _read_laz(path: Path) -> PointCloud:
+    """Compressed LAS through laspy (the ``lidar`` extra). Scaled coordinates,
+    intensity, and colour when the point format has it."""
+    try:
+        import laspy
+    except ImportError:
+        raise PointCloudError(
+            "LAZ is compressed LAS. Install the lidar extra to read it "
+            "(pip install 'potato-annotation[lidar]'), or convert first: "
+            "`laszip -i scan.laz -o scan.las`.") from None
+    try:
+        las = laspy.read(str(path))
+    except Exception as err:     # laspy raises its own types, and lazrs others
+        raise PointCloudError(f"cannot read {path.name} as LAZ: {err}") from err
+    n = len(las.points)
+    xs, ys, zs = [float(v) for v in las.x], [float(v) for v in las.y], [float(v) for v in las.z]
+    # Georeferenced clouds sit far from zero; float32 positions relative to a
+    # chosen origin keep their precision, as the LAS reader does.
+    origin = None
+    if n:
+        origin = choose_origin([min(xs), min(ys), min(zs)], [max(xs), max(ys), max(zs)])
+    ox, oy, oz = origin or (0.0, 0.0, 0.0)
+    positions = array("f", bytes(12 * n))
+    for i in range(n):
+        positions[i * 3] = xs[i] - ox
+        positions[i * 3 + 1] = ys[i] - oy
+        positions[i * 3 + 2] = zs[i] - oz
+    names = set(las.point_format.dimension_names)
+    intensity = array("f", (float(v) for v in las.intensity)) if "intensity" in names else None
+    colors = None
+    if {"red", "green", "blue"} <= names:
+        reds, greens, blues = (list(map(int, las.red)), list(map(int, las.green)),
+                               list(map(int, las.blue)))
+        # As the LAS reader decides it: 16-bit (the spec) when any value is
+        # over 255, then the top byte; 8-bit as written otherwise.
+        bits = 8 if max(reds + greens + blues, default=0) > 255 else 0
+        colors = bytearray()
+        for i in range(n):
+            for channel in (reds, greens, blues):
+                colors.append((channel[i] >> bits) & 0xff)
+    return PointCloud(positions=positions, intensity=intensity, colors=colors,
+                      origin=origin)
+
+
+def _read_nuscenes_bin(path: Path) -> PointCloud:
+    """nuScenes ``.pcd.bin``: float32 x, y, z, intensity, ring per point, no
+    header. Ring is dropped; intensity is kept as KITTI's is. Recognised by
+    name alone: a KITTI scan (four floats a point) renamed ``.pcd.bin`` whose
+    size divides by 20 reads as garbage, so keep KITTI scans as ``.bin``."""
+    raw = path.read_bytes()
+    if not raw:
+        raise PointCloudError(f"{path.name} is empty: a nuScenes scan has at least one point.")
+    if len(raw) % 20 != 0:
+        raise PointCloudError(
+            f"{path.name} is {len(raw)} bytes, which is not a multiple of 20. A "
+            f"nuScenes .pcd.bin scan is float32 x,y,z,intensity,ring per point.")
+    flat = array("f")
+    flat.frombytes(raw)
+    _from_le(flat)
+    n = len(flat) // 5
+    positions = array("f", bytes(12 * n))
+    intensity = array("f", bytes(4 * n))
+    for i in range(n):
+        positions[i * 3] = flat[i * 5]
+        positions[i * 3 + 1] = flat[i * 5 + 1]
+        positions[i * 3 + 2] = flat[i * 5 + 2]
+        intensity[i] = flat[i * 5 + 3]
+    return PointCloud(positions=positions, intensity=intensity)
+
 
 def _read_kitti_bin(path: Path) -> PointCloud:
     """

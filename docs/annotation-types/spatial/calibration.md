@@ -84,7 +84,38 @@ transform stays sensor-to-camera.
 
 **Extrinsics map the sensor frame to the camera frame**, where +Z is forward,
 +X right and +Y down (the OpenCV convention). The sensor frame is whatever
-frame the point cloud is in, which is the frame annotations are stored in.
+frame the point cloud is in, which is the frame annotations are stored in
+(except in a sequence with ego poses, whose annotations are in world
+coordinates; see below).
+
+### Sequences: a picture per frame
+
+In a [point-cloud sequence](point_cloud.md#sequences) a camera usually took a
+picture at every frame. Give its `image` (or its entry in `images`) as a list
+with one path per frame, and the panel shows the current frame's picture as
+you step through. A frame with no picture (an empty string or `null` in the
+list) shows that the image is missing for that frame. A camera with a single
+path keeps the same picture on every frame.
+
+```json
+{"calibration": {"file": "calib/drive_0001.txt",
+                 "images": {"P2": ["image_02/0001/000000.png",
+                                   "image_02/0001/000001.png"]}}}
+```
+
+Usually the calibration is the same for every frame. When a camera's
+position relative to the lidar changes from frame to frame (a vehicle moving
+between the lidar sweep and the camera's exposure, as the nuScenes import
+accounts for), give `frame_extrinsics`, a list with one extrinsics matrix per
+frame (in any form `extrinsics` takes), beside `extrinsics`; the panel uses
+the frame's own. Each must be a rigid transform with finite numbers, or the
+calibration is refused with the entry named, and a list with a different
+number of entries than the sequence has frames is not used (the viewer says
+so). The KITTI tracking export keeps one camera for the whole sequence, as
+KITTI's format has one `Tr_velo_cam`, and says when the calibration had more. In a sequence with
+[ego poses](point_cloud.md#world-coordinates-ego-poses), each frame's boxes
+are moved back into that frame's sensor coordinates before they are
+projected.
 
 ## What it does not silently get wrong
 

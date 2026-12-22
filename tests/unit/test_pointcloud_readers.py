@@ -206,12 +206,61 @@ class TestDetectFormat:
         with pytest.raises(PointCloudError, match="PCD, PLY, KITTI"):
             detect_format(path)
 
-    def test_laz_says_how_to_convert(self, tmp_path):
-        # LAZ is compressed LAS; refusing without naming laszip leaves the user
-        # with a file they cannot use and no next step.
+    def test_laz_says_how_to_convert(self, tmp_path, monkeypatch):
+        # Without the lidar extra, LAZ cannot be read; refusing without naming
+        # the extra or laszip leaves the user with no next step.
+        import sys
+        monkeypatch.setitem(sys.modules, "laspy", None)
         path = write(tmp_path, "scan.laz", b"\x00" * 64)
-        with pytest.raises(PointCloudError, match="laszip"):
+        with pytest.raises(PointCloudError, match="laszip") as err:
             read_point_cloud(path)
+        assert "lidar" in str(err.value)
+
+    def test_a_laz_file_named_las_is_recognised_by_its_header(self, tmp_path):
+        header = bytearray(b"LASF" + b"\x00" * 400)
+        header[104] = 0x80 | 3            # compressed, point format 3
+        assert detect_format(write(tmp_path, "scan.las", bytes(header))) == "laz"
+        header[104] = 3
+        assert detect_format(write(tmp_path, "plain.las", bytes(header))) == "las"
+
+    def test_laz_is_read_through_laspy(self, tmp_path, monkeypatch):
+        """With the lidar extra, positions keep their precision about an
+        origin, and 16-bit colour comes down to 8 bits."""
+        import sys
+        import types
+        n = 3
+        stub = types.SimpleNamespace(
+            x=[500000.10, 500001.20, 500002.30], y=[4000000.0, 4000000.5, 4000001.0],
+            z=[10.0, 11.0, 12.0], intensity=[5, 6, 7],
+            red=[65535, 0, 32896], green=[0, 65535, 0], blue=[0, 0, 65535],
+            points=[0] * n,
+            point_format=types.SimpleNamespace(
+                dimension_names=["X", "Y", "Z", "intensity", "red", "green", "blue"]))
+        fake = types.ModuleType("laspy")
+        fake.read = lambda path: stub
+        monkeypatch.setitem(sys.modules, "laspy", fake)
+        header = bytearray(b"LASF" + b"\x00" * 200)
+        header[104] = 0x80 | 2            # compressed, point format 2 (colour)
+        cloud = read_point_cloud(write(tmp_path, "scan.laz", bytes(header)))
+        assert cloud.count == 3 and cloud.source_format == "laz"
+        o = cloud.origin
+        assert o is not None
+        got = [cloud.positions[i] + o[i % 3] for i in range(9)]
+        assert got[0] == pytest.approx(500000.10, abs=1e-3)
+        assert got[3] == pytest.approx(500001.20, abs=1e-3)
+        assert list(cloud.intensity) == [5.0, 6.0, 7.0]
+        assert list(cloud.colors[:6]) == [255, 0, 0, 0, 255, 0]
+
+    def test_nuscenes_scans_are_five_floats_per_point(self, tmp_path):
+        import struct
+        raw = struct.pack("<10f", 1, 2, 3, 0.5, 7, 4, 5, 6, 0.25, 9)
+        path = write(tmp_path, "n015-2018__LIDAR_TOP__1533151603547590.pcd.bin", raw)
+        assert detect_format(path) == "nuscenes_bin"
+        cloud = read_point_cloud(path)
+        assert list(cloud.positions) == [1, 2, 3, 4, 5, 6]
+        assert list(cloud.intensity) == [0.5, 0.25]
+        with pytest.raises(PointCloudError, match="multiple of 20"):
+            read_point_cloud(write(tmp_path, "bad.pcd.bin", raw[:-4]))
 
 
 class TestKittiBin:

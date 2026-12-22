@@ -123,6 +123,7 @@ def _register_builtin_exporters():
     from .davis_exporter import DAVISExporter
     from .kitti_exporter import KITTIExporter
     from .kitti3d_exporter import KITTI3DExporter
+    from .openlabel_exporter import OpenLABELExporter
     from .volume_exporter import (BidsDsegExporter, DicomRtstructExporter, DicomSegExporter,
                                   DicomSrExporter, VolumeNiftiExporter)
     from .swc_exporter import SwcExporter
@@ -196,7 +197,7 @@ def _register_builtin_exporters():
         # never hand work back to a colleague still on it.
         DarwinExporter(),
         KITTIExporter(),
-        KITTI3DExporter(),
+        KITTI3DExporter(), OpenLABELExporter(),
         VolumeNiftiExporter(),
         BidsDsegExporter(),
         DicomSegExporter(),

@@ -111,6 +111,8 @@ def _register_builtin_importers():
     from .labelbox_importer import LabelboxImporter
     from .labelme_importer import LabelMeImporter
     from .mot_importer import MOTImporter
+    from .nuscenes_importer import NuScenesImporter
+    from .openlabel_importer import OpenLABELImporter
     from .openimages_importer import OpenImagesImporter
     from .via_importer import VIAImporter
     from .voc_importer import VOCImporter
@@ -123,10 +125,10 @@ def _register_builtin_importers():
     # it goes last among the JSON formats. The directory-only importers detect
     # on a marker dict this package builds, so they can never false-positive on
     # a user's file and their order is immaterial.
-    for importer in [COCOImporter(), DarwinImporter(), LabelboxImporter(),
+    for importer in [COCOImporter(), OpenLABELImporter(), DarwinImporter(), LabelboxImporter(),
                      CityscapesImporter(), VIAImporter(), CVATImporter(),
                      VOCImporter(), YOLOImporter(), KITTIImporter(),
-                     KITTITrackingImporter(),
+                     KITTITrackingImporter(), NuScenesImporter(),
                      MOTImporter(), DAVISImporter(), OpenImagesImporter(),
                      WebDatasetImporter(), HuggingFaceImporter(),
                      LabelMeImporter()]:

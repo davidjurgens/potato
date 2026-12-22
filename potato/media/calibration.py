@@ -112,6 +112,14 @@ class Camera:
     width: Optional[int] = None
     height: Optional[int] = None
     image: Optional[str] = None
+    #: One image per frame, for a point-cloud sequence whose cameras took a
+    #: picture at every frame (``image`` is then the first). None otherwise.
+    frame_images: Optional[List[str]] = None
+    #: One sensor-to-camera transform per frame of a sequence, when the
+    #: camera's pose relative to the lidar changes between frames: the
+    #: vehicle moves between the lidar sweep and the camera's exposure. None
+    #: when ``rt`` holds for every frame.
+    frame_rts: Optional[List[Tuple[float, ...]]] = None
     #: Brown-Conrady ``[k1, k2, p1, p2, k3]``. All zeros for a rectified rig,
     #: which KITTI and nuScenes both are.
     distortion: Tuple[float, float, float, float, float] = (0.0, 0.0, 0.0, 0.0, 0.0)
@@ -125,8 +133,26 @@ class Camera:
             "width": self.width,
             "height": self.height,
             "image": self.image,
+            "frame_images": list(self.frame_images) if self.frame_images else None,
+            "frame_rts": [list(r) for r in self.frame_rts] if self.frame_rts else None,
             "distortion": list(self.distortion),
         }
+
+    def at_frame(self, frame: int) -> "Camera":
+        """This camera as it was at ``frame`` of a sequence."""
+        if not self.frame_rts or not 0 <= frame < len(self.frame_rts):
+            return self
+        from dataclasses import replace
+        return replace(self, rt=self.frame_rts[frame], frame_rts=None)
+
+
+def split_image(value: Any) -> Tuple[Optional[str], Optional[List[str]]]:
+    """``(image, frame_images)`` from a camera's image value: a path, or a list
+    with one path per frame of a sequence."""
+    if isinstance(value, (list, tuple)):
+        frames = [str(v) if v else "" for v in value]
+        return (next((f for f in frames if f), None), frames) if frames else (None, None)
+    return (str(value) if value else None), None
 
 
 @dataclass
@@ -480,7 +506,9 @@ def parse_kitti_calib(text: str, *, images: Optional[Dict[str, str]] = None,
             name=_KITTI_CAMERA_NAMES.get(key, key),
             k=k,
             rt=compose_rt(rect_rt, base),
-            image=images.get(key) or images.get(_KITTI_IMAGE_DIRS.get(key, "")),
+            image=split_image(images.get(key) or images.get(_KITTI_IMAGE_DIRS.get(key, "")))[0],
+            frame_images=split_image(images.get(key)
+                                     or images.get(_KITTI_IMAGE_DIRS.get(key, "")))[1],
         ))
 
     if not built:
@@ -542,6 +570,33 @@ def _nuscenes_pose_to_extrinsics(rotation: Any, translation: Any) -> Dict[str, A
     rt = tuple(tuple(r[j][i] for j in range(3)) for i in range(3))
     t_inv = [-sum(rt[i][k] * t[k] for k in range(3)) for i in range(3)]
     return {"rotation": [list(row) for row in rt], "translation": t_inv}
+
+
+def _frame_extrinsics(raw: Any, index: int) -> Optional[List[Tuple[float, ...]]]:
+    """``frame_extrinsics``: one rigid sensor-to-camera transform per frame,
+    in any shape ``extrinsics`` takes. A scaled, mirrored or missing entry
+    would misplace that frame's boxes without a word, so it is an error."""
+    if raw is None:
+        return None
+    if not isinstance(raw, (list, tuple)) or not raw:
+        raise CalibrationError(f"camera {index}: frame_extrinsics must be a list with one "
+                               "transform per frame")
+    out = []
+    for k, entry in enumerate(raw):
+        if not isinstance(entry, (list, tuple, dict)):
+            raise CalibrationError(f"camera {index}: frame_extrinsics[{k}] is not a "
+                                   "transform")
+        rt = _extrinsics_from(entry)
+        if not all(math.isfinite(v) for v in rt):
+            raise CalibrationError(f"camera {index}: frame_extrinsics[{k}] holds a "
+                                   "non-finite number")
+        from potato.media.poses import PoseError, _check_rotation
+        try:
+            _check_rotation([list(rt[0:4]), list(rt[4:8]), list(rt[8:12]), [0, 0, 0, 1]])
+        except PoseError as e:
+            raise CalibrationError(f"camera {index}: frame_extrinsics[{k}]: {e}") from None
+        out.append(rt)
+    return out
 
 
 def _extrinsics_from(raw: Any) -> Tuple[float, ...]:
@@ -622,7 +677,10 @@ def parse_camera_dict(raw: Dict[str, Any], index: int = 0) -> Camera:
         rt=_extrinsics_from(extrinsics),
         width=int(raw["width"]) if raw.get("width") else None,
         height=int(raw["height"]) if raw.get("height") else None,
-        image=raw.get("image") or raw.get("filename") or raw.get("file_name"),
+        image=split_image(raw.get("image") or raw.get("filename") or raw.get("file_name"))[0],
+        frame_images=split_image(raw.get("image") or raw.get("filename")
+                                 or raw.get("file_name"))[1],
+        frame_rts=_frame_extrinsics(raw.get("frame_extrinsics"), index),
         distortion=tuple(dist),  # type: ignore[arg-type]
     )
 

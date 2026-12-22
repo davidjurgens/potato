@@ -278,7 +278,7 @@ def tracking_truncation(attributes: Dict[str, Any], measured: float = 0.0,
 def kitti_tracking_lines(objects: Iterable[dict], n_frames: int,
                          reference_rt: Sequence[float], camera=None,
                          image_size: Optional[Tuple[int, int]] = None,
-                         ) -> Tuple[List[str], Dict[str, int]]:
+                         poses=None) -> Tuple[List[str], Dict[str, int]]:
     """KITTI tracking label lines for one sequence, dense over every frame.
 
     ``frame track_id type truncated occluded alpha x1 y1 x2 y2 h w l x y z ry``.
@@ -289,6 +289,10 @@ def kitti_tracking_lines(objects: Iterable[dict], n_frames: int,
     zeros, which KITTI evaluation ignores. Truncation and occlusion come from
     `truncated` / `occluded` attributes when the track has them, and
     truncation otherwise from how much of the box the image edge cuts off.
+    With ``poses`` (one sensor-to-world matrix per frame, potato.media.poses)
+    the stored boxes are in world coordinates, and each frame's are moved
+    back into that frame's sensor coordinates, which is what KITTI labels
+    are in.
     """
     from potato.export.kitti3d import cuboid_to_kitti, format_kitti_3d_line, projected_box
 
@@ -297,9 +301,14 @@ def kitti_tracking_lines(objects: Iterable[dict], n_frames: int,
     lines: List[str] = []
     for frame, objects_at in sorted(dense_frames(objects, n_frames).items()):
         for obj in sorted(objects_at, key=lambda o: str(o["track_id"])):
+            if poses is not None:
+                from potato.media.poses import to_sensor
+                obj = dict(to_sensor(obj, poses[frame]), track_id=obj["track_id"])
             fields = cuboid_to_kitti(obj, reference_rt)
             if fields is None:
                 continue
+            # One camera for the whole sequence, as the 3D fields' reference
+            # transform is: KITTI has one Tr_velo_cam per sequence.
             box, cut = projected_box(obj, camera, width, height) if camera else (None, 0.0)
             number = ids.setdefault(obj["track_id"], len(ids))
             attributes = obj.get("attributes") or {}

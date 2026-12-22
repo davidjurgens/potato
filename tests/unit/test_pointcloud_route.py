@@ -146,7 +146,9 @@ class TestFailures:
         resp = c.get("/media/pointcloud/nope.bin")
         assert resp.status_code == 404
 
-    def test_an_unreadable_format_is_415_with_the_next_action(self, client):
+    def test_an_unreadable_format_is_415_with_the_next_action(self, client, monkeypatch):
+        import sys
+        monkeypatch.setitem(sys.modules, "laspy", None)     # without the lidar extra
         c, media = client
         (media / "scan.laz").write_bytes(b"\x00" * 64)
         resp = c.get("/media/pointcloud/scan.laz")

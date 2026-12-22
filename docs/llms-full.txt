@@ -984,7 +984,7 @@ Most of the tools below are very good at what they were built for, and several b
 | Crowdsourcing (Prolific, Connect, SONA and six more) | Yes | - | - | - | - | - | - | - |
 | Keyboard shortcuts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | YAML configuration (no code) | Yes | XML templates | - | Python | Java config | Config files | GUI | - |
-| Export formats | 86 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
+| Export formats | 87 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
 | COCO import (incl. RLE masks) | Yes | - | Yes | - | - | - | - | - |
 
 \* Experimental.
@@ -1013,7 +1013,7 @@ Potato's computer-vision, spatial, and evaluation surfaces are newer than its te
 | Depth maps with windowing | Yes | - | - | - | Partial | - | - |
 | DICOM / NIfTI / WSI | Yes | - | - | - | Yes | Yes | - |
 | Model training in the same product | Partial (text and image classifiers) | Partial | - | Yes | Yes | Yes | - |
-| CV format import | 16 formats | Extensive | Partial | Extensive | Partial | Extensive | Partial |
+| CV format import | 18 formats | Extensive | Partial | Extensive | Partial | Extensive | Partial |
 | **Chance-corrected agreement over geometry** | **Yes** | - | - | - | - | - | - |
 | Robot episode annotation (LeRobot, RLDS, HDF5) | Yes | - | - | - | - | - | - |
 | Generative-video / world-model evaluation | Yes | - | - | - | - | - | - |
@@ -1070,7 +1070,7 @@ Load data from 10 source types: local files, URLs, Google Drive, Dropbox, Amazon
 
 ### Export Format Coverage
 
-Export annotations in 86 formats and import from 42 (16 computer-vision formats, 6 text formats, and 20 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, QuPath GeoJSON and ASAP XML whole-slide regions, and music annotations (JAMS, allin1 and `.beats` files). Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Music: JAMS, MIREX lab files, and mir_eval scores of a model against annotators. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals, BIDS events, EDF+ annotation files and WFDB annotation files, ontology terms. Study outputs: a model's accuracy against annotators with their agreement as the ceiling, adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
+Export annotations in 87 formats and import from 44 (18 computer-vision formats, 6 text formats, and 20 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, QuPath GeoJSON and ASAP XML whole-slide regions, and music annotations (JAMS, allin1 and `.beats` files). Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), nuScenes (lidar scenes with ego poses and cameras, import-only), ASAM OpenLABEL (3D boxes and tracks, with ego poses), MOT (also from video tracks), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Music: JAMS, MIREX lab files, and mir_eval scores of a model against annotators. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals, BIDS events, EDF+ annotation files and WFDB annotation files, ontology terms. Study outputs: a model's accuracy against annotators with their agreement as the ceiling, adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
 
 **Darwin is bidirectional**, which matters if you are leaving a platform rather than joining one: an import-only path lets you take work out once but never hand it back. See the [format matrix](data-export/format_matrix.md), which is generated from the registries and tested against them, so it cannot drift from what the code actually supports.
 
@@ -1168,7 +1168,7 @@ doccano is a lightweight open-source text annotation tool supporting text classi
 
 ### Image and Video Annotation
 
-Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 16 CV formats and exports 86 formats of all kinds, so you can bring existing work in and take it back out.
+Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 18 CV formats and exports 87 formats of all kinds, so you can bring existing work in and take it back out.
 
 **vs. CVAT.** CVAT is the reference open-source CV tool and remains the better choice for high-volume, CV-only pipelines: deeper task/job management, a larger format ecosystem through Datumaro, and a very large community. Choose Potato when the CV work sits alongside text, audio, or evaluation tasks, or when you need agreement statistics between annotators rather than accuracy against a ground-truth job.
 
@@ -1391,8 +1391,8 @@ AWS-integrated annotation with built-in active learning and workforce management
 |-----------------|:---:|
 | Annotation schemas | 86 |
 | Display types | 32 |
-| Export formats | 86 |
-| Import formats (16 CV, 6 text, 20 whole-project) | 42 |
+| Export formats | 87 |
+| Import formats (18 CV, 6 text, 20 whole-project) | 44 |
 | AI/LLM endpoint types | 15 |
 | Data source types | 10 |
 | Assignment strategies | 13 |
@@ -3590,7 +3590,7 @@ participant and exported with the rest.
 | Writing process | `keystroke_logging` | Content-blind keystroke timing on free-text fields |
 | Prolific URL variables, completion redirect | `login.type: url_direct` (or `prolific`) and `completion_code` | Completion and screen-out codes; `login.type: prolific` adds API monitoring |
 | SONA | `crowdsourcing.sona` | Automatic credit |
-| `jsPsych.data.get().csv()` | `python -m potato.export` | 86 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
+| `jsPsych.data.get().csv()` | `python -m potato.export` | 87 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
 | JATOS, Pavlovia, Cognition.run | `potato deploy`, Hugging Face Spaces | Potato is the server |
 | `simulation` mode | `python -m potato.simulator` | Simulated annotators against a running server |
 
@@ -7886,7 +7886,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `soft_label` | `labels` | `total`, `min_per_label`, `show_distribution_chart` | Probability distribution across labels via constrained sliders | `examples/classification/soft-label/config.yaml` |
 | `span` | `labels` | `sequential_key_binding`, `bad_text_label`, `title`, `allow_discontinuous`, `entity_linking`, `show_span_labels`, `target_field`, `columns`, `displaying_score`, `codebook`, `label_source`, `attributes`, `span_units` | Text span annotation/highlighting with optional entity linking to knowledge bases | `examples/span/span-labeling/config.yaml` |
 | `span_link` | `link_types`, `span_schema` | `visual_display`, `span_schemas` | Create relationships/links between spans (e.g., PERSON works_for ORGANIZATION) | `examples/span/span-linking/config.yaml` |
-| `spatial_annotation` | `tools`, `labels` | `source_field`, `calibration_field`, `color_mode`, `point_size`, `max_points`, `lod`, `point_budget`, `min_screen_size`, `max_loaded_nodes`, `mpr`, `slab_thickness`, `default_box_height`, `fit_box_height`, `brush_size`, `min_annotations`, `max_annotations`, `attributes` | 3D point cloud annotation with oriented cuboids, points, polylines, and per-point segments | `examples/spatial/kitti-cuboids/config.yaml` |
+| `spatial_annotation` | `tools`, `labels` | `source_field`, `calibration_field`, `pose_field`, `accumulate_frames`, `color_mode`, `point_size`, `max_points`, `lod`, `point_budget`, `min_screen_size`, `max_loaded_nodes`, `mpr`, `slab_thickness`, `default_box_height`, `fit_box_height`, `brush_size`, `min_annotations`, `max_annotations`, `attributes` | 3D point cloud annotation with oriented cuboids, points, polylines, and per-point segments | `examples/spatial/kitti-cuboids/config.yaml` |
 | `spectrogram_annotation` | `labels` | `source_field`, `min_freq`, `max_freq`, `fft_size`, `colormap`, `height`, `min_boxes`, `max_boxes`, `instructions`, `label_requirement` | Time-frequency boxes drawn on a spectrogram of the item's audio (bioacoustics) | `examples/audio/bioacoustics-boxes/config.yaml` |
 | `speech_transcript` | (none beyond name/description) | `segments_key`, `audio_key`, `error_types`, `allow_correction`, `turns_key`, `speaker_key`, `text_key` | Aligned-transcript speech-error annotation: per-segment ASR/TTS error tags + correction | `examples/agent-traces/speech-transcript/config.yaml` |
 | `table_grid` | (none beyond name/description) | `image_key`, `rows_key`, `cols_key`, `default_rows`, `default_cols`, `roles` | Table-cell structure annotation: rows x cols grid + per-cell role (header/data/empty) | `examples/agent-traces/table-grid/config.yaml` |
@@ -25632,14 +25632,15 @@ re-parsing a two-million-point scan on every page load.
 | Format | Read | Notes |
 |---|---|---|
 | KITTI velodyne `.bin` | ✅ | Raw `float32` x, y, z, intensity, no header |
+| nuScenes `.pcd.bin` | ✅ | Raw `float32` x, y, z, intensity, ring, no header; recognised by the `.pcd.bin` ending, so keep KITTI scans named `.bin` |
 | PCD | ✅ | `ascii`, `binary`, and `binary_compressed` (LZF) |
 | PLY | ✅ | `ascii`, `binary_little_endian`, `binary_big_endian` |
 | LAS | ✅ | 1.0–1.4, point record formats 0–3 and 6–8 |
 | `.xyz` / `.pts` | ✅ | `x y z [r g b]` per line |
-| LAZ | ❌ | Compressed LAS. Convert first: `laszip -i scan.laz -o scan.las` |
+| LAZ | ✅ with `pip install 'potato-annotation[lidar]'` | Compressed LAS, read through laspy and lazrs. Recognised by its header, whatever the file is called. Without the extra, convert first: `laszip -i scan.laz -o scan.las` |
 
-Colour is read where a format carries it (PLY, LAS formats 2/3/7/8, `.xyz`);
-intensity is read from KITTI, PCD and LAS. LAS colour is 16-bit by the spec,
+Colour is read where a format carries it (PLY, LAS and LAZ formats 2/3/7/8, `.xyz`);
+intensity is read from KITTI, nuScenes, PCD, LAS and LAZ. LAS colour is 16-bit by the spec,
 but some writers store 8-bit values; the depth is decided once for the whole
 file.
 
@@ -25937,6 +25938,56 @@ stepping through a sequence does not wait on the network. With an octree cloud
 it fetches each neighbour's coarse first level; finer detail still loads as
 the camera moves.
 
+### World coordinates: ego poses
+
+Each frame of a drive is recorded from where the vehicle was at that moment,
+so without more information a parked car moves across the screen as the
+vehicle passes it, and a box interpolated between two keyframes cuts the
+corner the vehicle turned. Give each frame its **ego pose**, the transform
+from that frame's sensor coordinates to a fixed world frame, and the viewer
+moves every frame into the world frame. The parked car then stays where it
+is, a track is a path through the world, and boxes are stored in world
+coordinates.
+
+```json
+{"id": "drive_0001",
+ "point_cloud": {"frames": ["frames/000000.bin", "frames/000001.bin"],
+                 "poses": [{"translation": [0, 0, 0], "rotation": [1, 0, 0, 0]},
+                           {"translation": [9.8, 0.4, 0], "rotation": [0.999, 0, 0, 0.045]}]},
+ "calibration": {"file": "calib/drive_0001.txt"}}
+```
+
+A pose is a 4 × 4 matrix (nested, or 16 numbers row by row), a 3 × 4 matrix
+(12 numbers, as in KITTI's `poses.txt`), `{"translation", "rotation"}` with
+the rotation as a quaternion `[w, x, y, z]` (nuScenes `ego_pose`), or
+`{"translation", "quaternion"}` with the quaternion as `[x, y, z, w]`. Poses go
+beside `frames` in the cloud field, or in the item field the scheme's
+`pose_field` names. There must be one pose per frame; a list that does not
+match the frames, or a pose that is not a rigid transform, is ignored, and
+the viewer says so under the cloud and shows sensor coordinates.
+
+```yaml
+- annotation_type: spatial_annotation
+  name: tracks
+  labels: [car, pedestrian, cyclist]
+  tools: [cuboid_3d]
+  pose_field: ego_poses       # optional: poses in their own item field
+  accumulate_frames: 5        # optional: also show the 5 previous frames, dimmed
+```
+
+`accumulate_frames` (0 to 20) draws the points of that many earlier frames
+under the current one, fainter the further back they are. A stationary object
+builds up into a dense shape, which helps size a box on a sparse scan; a
+moving one leaves a trail. It needs poses: without them earlier frames would
+not line up.
+
+With poses, each frame loads whole rather than as an octree. The camera
+panels and the `kitti_3d` export move each frame's boxes back into that
+frame's sensor coordinates with the inverse pose, so the projections and the
+KITTI tracking labels are where each frame's sensor saw the object. A
+sequence whose poses are unusable is left out of the KITTI export with a
+warning, since its stored boxes would land in the wrong place.
+
 ### Importing KITTI tracking labels
 
 `potato import` reads the KITTI tracking benchmark's layout:
@@ -25969,6 +26020,46 @@ the gap, and the import reports how many such gaps there are.
 The config's `media_directory` points at the dataset folder, so the scans are
 served from where they are. Keep the project and the dataset in place, or edit
 that path.
+
+### Importing nuScenes
+
+`potato import` reads a nuScenes folder directly from its JSON tables; the
+devkit is not needed.
+
+```
+nuscenes/
+  v1.0-mini/scene.json sample.json sample_data.json ego_pose.json ...
+  samples/LIDAR_TOP/*.pcd.bin
+  samples/CAM_FRONT/*.jpg  ...
+```
+
+```bash
+potato import -i ./nuscenes -o nuscenes-project --schema-name objects
+potato import -i ./nuscenes -o nuscenes-project --nuscenes-scenes scene-0061,scene-0103 \
+    --nuscenes-labels detection --nuscenes-cameras CAM_FRONT,CAM_BACK
+```
+
+Each scene becomes one sequence item. Its frames are the LIDAR_TOP key frames,
+in order, each with its ego pose (the lidar's pose in the global frame), so
+the scene is shown and annotated in world coordinates (see
+[World coordinates: ego poses](#world-coordinates-ego-poses)). Every
+`sample_annotation` becomes a keyframe of its instance's track, in global
+coordinates as nuScenes stores it, with `[width, length, height]` reordered
+to Potato's `[length, width, height]`. The annotation's attributes (such as
+`vehicle.parked`) become a `state` attribute and its visibility level a
+`visibility` attribute, both per keyframe.
+
+The cameras (all six, or those `--nuscenes-cameras` names; `none` for none) become the
+item's calibration, with one picture per key frame and, for each frame, the
+transform from that frame's lidar to the camera. A camera fires some tens of
+milliseconds off the lidar sweep while the vehicle moves, so each frame's
+transform goes through the global frame at the camera's own ego pose, as the
+nuScenes devkit projects. A path in the tables that leaves the dataset folder
+(absolute, or with `..`) skips the scene with a warning. Labels are the full category names (`vehicle.car`), or with
+`--nuscenes-labels detection` the ten classes of the detection benchmark (`car`,
+`pedestrian`, `traffic_cone`, ...), leaving out the categories outside them.
+`--nuscenes-version` names the tables' folder when the dataset holds more
+than one.
 
 ## The slab views
 
@@ -26079,7 +26170,8 @@ or its value does not end in a recognised extension. The viewer checks the
 extension before fetching, so a text-only item does not produce a request for
 the sentence it contains.
 
-**"…needs laszip to read"** — LAZ is compressed LAS. Convert with
+**"LAZ is compressed LAS. Install the lidar extra…"** — install it
+(`pip install 'potato-annotation[lidar]'`), or convert the file with
 `laszip -i scan.laz -o scan.las`.
 
 **"is not a multiple of 16"** — a `.bin` file read as a KITTI scan must be
@@ -26195,7 +26287,38 @@ transform stays sensor-to-camera.
 
 **Extrinsics map the sensor frame to the camera frame**, where +Z is forward,
 +X right and +Y down (the OpenCV convention). The sensor frame is whatever
-frame the point cloud is in, which is the frame annotations are stored in.
+frame the point cloud is in, which is the frame annotations are stored in
+(except in a sequence with ego poses, whose annotations are in world
+coordinates; see below).
+
+### Sequences: a picture per frame
+
+In a [point-cloud sequence](point_cloud.md#sequences) a camera usually took a
+picture at every frame. Give its `image` (or its entry in `images`) as a list
+with one path per frame, and the panel shows the current frame's picture as
+you step through. A frame with no picture (an empty string or `null` in the
+list) shows that the image is missing for that frame. A camera with a single
+path keeps the same picture on every frame.
+
+```json
+{"calibration": {"file": "calib/drive_0001.txt",
+                 "images": {"P2": ["image_02/0001/000000.png",
+                                   "image_02/0001/000001.png"]}}}
+```
+
+Usually the calibration is the same for every frame. When a camera's
+position relative to the lidar changes from frame to frame (a vehicle moving
+between the lidar sweep and the camera's exposure, as the nuScenes import
+accounts for), give `frame_extrinsics`, a list with one extrinsics matrix per
+frame (in any form `extrinsics` takes), beside `extrinsics`; the panel uses
+the frame's own. Each must be a rigid transform with finite numbers, or the
+calibration is refused with the entry named, and a list with a different
+number of entries than the sequence has frames is not used (the viewer says
+so). The KITTI tracking export keeps one camera for the whole sequence, as
+KITTI's format has one `Tr_velo_cam`, and says when the calibration had more. In a sequence with
+[ego poses](point_cloud.md#world-coordinates-ego-poses), each frame's boxes
+are moved back into that frame's sensor coordinates before they are
+projected.
 
 ## What it does not silently get wrong
 
@@ -72067,6 +72190,36 @@ calibration. See [3D labels](format_matrix.md#kitti-3d-labels).
 python -m potato.export --config config.yaml --format kitti_3d --output ./kitti/
 ```
 
+### ASAM OpenLABEL (openlabel)
+
+3D boxes from `spatial_annotation` schemes as ASAM OpenLABEL 1.0 JSON, one
+`openlabel/<item>.json` per item (with `__<annotator>` when several people
+labelled it). Each track is an object; each frame lists its boxes as
+quaternion cuboids, interpolated between keyframes as the viewer shows them.
+A sequence with [ego poses](../annotation-types/spatial/point_cloud.md#world-coordinates-ego-poses)
+is written in the `world` coordinate system, with each frame's
+lidar-to-world transform; otherwise in `lidar`. An attribute that changes
+along a track, or is set on only some of its keyframes, is written on each
+frame; one that holds for the whole track, on the object. `tagged_file` is
+the item's id, and a single cloud's file is the lidar stream's `uri`.
+
+`potato import` reads the files back, and reads OpenLABEL from other tools
+with quaternion or Euler cuboids (Euler as yaw about z, then pitch about y,
+then roll about x). A frame's point cloud is its `lidar`-type stream's `uri`;
+a frame's ego pose is the transform from a lidar coordinate system to the one
+the boxes are written in, and other transforms (a camera's, or the inverse)
+are ignored. Without that transform on every frame the boxes are read in
+their own coordinates and the import says so; a box written in the lidar's
+coordinate system while the others are in the world one is moved there with
+its frame's pose. Several files for the same item (one per annotator, as the
+export writes them) become one item each, named `<item>__<annotator>`. A cuboid that is not 9 or 10
+finite numbers with a positive size is left out and counted, and a path that
+leaves the dataset folder skips the file.
+
+```bash
+python -m potato.export --config config.yaml --format openlabel --output ./openlabel/
+```
+
 ### NIfTI label volumes (volume_nifti)
 
 For `volume_annotation`: per annotator and item, a label volume
@@ -72733,6 +72886,8 @@ direction. If you are deciding whether to migrate a dataset, this is the page.
 | `labelme` | one JSON per image | ✅ | ✅ | ⚠️ ³ | ✅ | ✅ |
 | `kitti` | `label_2/*.txt` | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `kitti_tracking` | `label_02/`, `velodyne/`, `calib/` | ✅ 3D cuboids on lidar sequences ¹⁴ | ❌ | ❌ | ❌ | ❌ |
+| `nuscenes` | `v1.0-*/` tables + `samples/` | ✅ 3D cuboids on lidar sequences, with ego poses and cameras | ❌ | ❌ | ❌ | ❌ |
+| `openlabel` | ASAM OpenLABEL 1.0 JSON, one per item | ✅ 3D cuboids, tracked, with ego poses when the frames carry them | ❌ | ❌ | ❌ | ❌ |
 | `mot` | `seqinfo.ini` + `gt/gt.txt` | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
 | `cityscapes` | `*_gtFine_polygons.json` | ❌ | ✅ | ❌ ⁹ | ❌ | ❌ |
 | `davis` | indexed PNG per frame | ❌ | ❌ | ✅ per instance | ❌ | ❌ |
@@ -72802,6 +72957,7 @@ the gap, and the import counts such gaps.
 | `darwin` | ✅ | ✅ | ⚠️ ¹² | ✅ as keypoints | Also ellipses and lines; stable content-derived ids |
 | `kitti` | ✅ | ❌ | ❌ | ❌ | Corners; 3D fields written as the devkit's unset sentinels |
 | `kitti_3d` | ✅ 3D cuboids | ❌ | ❌ | ❌ | Point clouds: `label_2` per cloud, KITTI tracking `label_02` per sequence; needs each item's calibration — see [3D labels](#kitti-3d-labels) |
+| `openlabel` | ✅ 3D cuboids | ❌ | ❌ | ❌ | ASAM OpenLABEL 1.0 JSON per item: tracks, per-frame boxes (interpolated between keyframes), attributes, and each frame's lidar-to-world transform for sequences with ego poses. No calibration needed |
 | `volume_nifti` | — | — | ✅ 3D label volume | — | `volume_annotation`: label volume (each label its value) in the source's geometry, plus boxes and polygons as JSON — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `bids_dseg` | — | — | ✅ 3D label volume | — | `volume_annotation`: BIDS derivative `_dseg` images with `dseg.tsv` tables — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `dicom_seg` | — | — | ✅ 3D, one segment per label | — | `volume_annotation` on DICOM series: binary DICOM SEG referencing the source series |
@@ -72866,11 +73022,13 @@ geometry.
 | V7 Darwin → Potato → Darwin | ✅ for boxes, polygons, ellipses, lines and keypoints; holes and raster masks are reported |
 | KITTI → Potato → KITTI | ✅ for 2D boxes; `truncated` / `occluded` / `alpha` and the 3D fields ride through untouched |
 | Potato → KITTI 3D | ✅ with the calibration; pitch and roll are dropped — see [3D labels](#kitti-3d-labels) |
+| Potato → OpenLABEL → Potato | ✅ boxes, tracks, attributes and ego poses. Every exported frame comes back as a keyframe, since OpenLABEL stores interpolated frames like drawn ones |
 | KITTI tracking → Potato → KITTI tracking | ✅ to the format's two decimals, through each sequence's calibration. It imports as `kitti_tracking` and exports as `kitti_3d`, so the format name alone is one-way |
 | KITTI 3D object labels (`label_2` per cloud) → Potato | ⚠️ library only: `kitti3d.kitti_to_cuboid` converts a label exactly, but no `potato import` format reads per-cloud 3D label files yet |
 | MOT → Potato → MOT | ✅ for boxes, track ids, ignore regions and visibility |
 | Cityscapes → Potato → Cityscapes | ✅ for polygons, crowd `group` labels and painter's order |
 | DAVIS → Potato → DAVIS | ✅ for per-instance masks and stable object ids |
+| `nuscenes` → Potato | ⚠️ one-way — no nuScenes exporter; export the tracks as `openlabel` or `kitti_3d` |
 | `labelbox` → Potato | ⚠️ one-way — no exporter |
 | `openimages` → Potato | ⚠️ one-way — no exporter |
 | `via` → Potato | ⚠️ one-way — no exporter |
@@ -74452,6 +74610,8 @@ Point at the dataset root, not at a file inside it.
 | CVAT | `potato import -i ./export -o proj` | `.xml` with an `<annotations>` root |
 | KITTI | `potato import -i ./training -o proj --image-dir ./training/image_2` | `label_2/` |
 | KITTI tracking (lidar) | `potato import -i ./kitti_tracking -o proj --schema-name objects` | `label_02/` |
+| nuScenes (lidar, ego poses, cameras) | `potato import -i ./nuscenes -o proj --schema-name objects` | `v1.0-*/scene.json` beside `samples/` |
+| ASAM OpenLABEL (3D boxes, tracks) | `potato import -i ./openlabel -o proj --schema-name objects` | `*.json` with an `openlabel` root |
 | MOT | `potato import -i ./MOT17-02 -o proj` | `seqinfo.ini` or `gt/gt.txt` |
 | Cityscapes | `potato import -i ./gtFine -o proj` | `*_gtFine_polygons.json` |
 | DAVIS | `potato import -i ./DAVIS -o proj` | `Annotations/**/*.png` |
@@ -80731,6 +80891,7 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `astro` | FITS images |
 | `signals` | WFDB records, Parquet sensor tables, DICOM ECG waveforms and MATLAB v7.3 EEGLAB files for time series |
 | `spectra` | mzML mass spectra |
+| `lidar` | LAZ point clouds (laspy with the lazrs backend); also installs the MCAP and ROS 2 message readers |
 | `music` | Music annotation scores (beat, chord, key and section measures from mir_eval) in the `music_eval` export |
 | `vision` | The server-side SAM endpoints, and HEIC and RAW images |
 | `decision` | Running the Laya decision model in the server process |

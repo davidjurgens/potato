@@ -214,3 +214,172 @@ describe('per_keyframe attributes on a sequence', () => {
         expect(seq.mergeView(store, 4, seq.viewAt(store, 4), ['occ'])).toHaveLength(2);
     });
 });
+
+describe('ego poses', () => {
+    const seqMod = require('../../potato/static/pointcloud/pc-sequence.js');
+    const yaw = (th, tx = 0, ty = 0, tz = 0) => [
+        [Math.cos(th), -Math.sin(th), 0, tx], [Math.sin(th), Math.cos(th), 0, ty],
+        [0, 0, 1, tz], [0, 0, 0, 1]];
+    const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+
+    test('every accepted form reads as the same matrix', () => {
+        const m = yaw(0.3, 5, -2, 1);
+        const half = 0.15;
+        const forms = [m, [].concat(...m), [].concat(...m).slice(0, 12),
+            { translation: [5, -2, 1], rotation: [Math.cos(half), 0, 0, Math.sin(half)] },
+            { translation: [5, -2, 1], quaternion: [0, 0, Math.sin(half), Math.cos(half)] }];
+        forms.forEach((f) => {
+            const got = seqMod.parsePose(f);
+            expect(close([].concat(...got), [].concat(...m))).toBe(true);
+        });
+        expect(seqMod.parsePose([1, 2, 3])).toBeNull();
+        expect(seqMod.parsePose({ translation: [0, 0, 0] })).toBeNull();
+    });
+
+    test('poses must match the frames one to one', () => {
+        const id = yaw(0);
+        expect(seqMod.posesOf({ frames: ['a', 'b'], poses: [id, id] }, ['a', 'b']).poses)
+            .toHaveLength(2);
+        expect(seqMod.posesOf({ frames: ['a', 'b'], poses: [id] }, ['a', 'b']).problem)
+            .toMatch('1 poses for 2 frames');
+        expect(seqMod.posesOf(['a', 'b'], ['a', 'b'], [id, 'x']).problem).toMatch('frame 2');
+        expect(seqMod.posesOf(['a'], ['a'], null).poses).toBeNull();
+    });
+
+    test('a point seen from two poses lands in the same world place', () => {
+        // A post at world (20, 3, 0). Frame 0 at the origin; frame 1 driven
+        // 10 m forward and turned 90 degrees left.
+        const poses = [yaw(0), yaw(Math.PI / 2, 10, 0)];
+        const world = [20, 3, 0];
+        const origin = seqMod.worldOrigin(poses[0], [0, 0, 0]);
+        poses.forEach((pose) => {
+            const sensor = seqMod.applyPose(seqMod.invertPose(pose), world);
+            const moved = seqMod.positionsInWorld(new Float32Array(sensor), 1, pose,
+                                                  [0, 0, 0], origin);
+            expect(close(Array.from(moved), world.map((v, i) => v - origin[i]))).toBe(true);
+        });
+    });
+
+    test('a frame origin offset is carried through the pose', () => {
+        // The server sends points relative to the frame's own origin.
+        const pose = yaw(0.5, 100, 200, 0);
+        const frameOrigin = [500000, 4000000, 10];
+        const sensorPoint = [500003, 4000001, 11];
+        const local = sensorPoint.map((v, i) => v - frameOrigin[i]);
+        const origin = seqMod.worldOrigin(pose, frameOrigin);
+        const moved = seqMod.positionsInWorld(new Float32Array(local), 1, pose,
+                                              frameOrigin, origin);
+        const expected = seqMod.applyPose(pose, sensorPoint).map((v, i) => v - origin[i]);
+        expect(close(Array.from(moved), expected)).toBe(true);
+        // Near zero, so float32 keeps millimetres.
+        expect(Math.max(...Array.from(moved).map(Math.abs))).toBeLessThan(10);
+    });
+});
+
+describe('camera pictures in a sequence', () => {
+    test('each frame shows its own picture, and a missing one says so', () => {
+        document.body.innerHTML = `
+          <div class="pointcloud-annotation-container annotation-form">
+            <div data-instance-json='${JSON.stringify({ id: 's1', point_cloud: ['f0.bin', 'f1.bin', 'f2.bin'] })}'></div>
+            <input type="hidden" id="input-objects" value='[]'>
+            <div class="pc-cameras"></div>
+            <p class="pc-status"></p><p class="pc-announce" aria-live="polite"></p>
+          </div>`;
+        const m = new Manager('pc-canvas-objects', 'input-objects',
+                              { schema: 'objects', labels: [{ name: 'car', color: '#f00' }] });
+        Object.assign(m, {
+            container: document.querySelector('.pointcloud-annotation-container'),
+            scene: { add() {}, remove() {} }, _render: () => {}, _drawOverlays: () => {},
+            _drawOverlay: () => {}, _loadCloud: jest.fn(),
+        });
+        m.frames = seq.framesOf(['f0.bin', 'f1.bin', 'f2.bin']);
+        m.cameras = [{ name: 'front', image_url: '/media/proxy/c/0.jpg',
+                       image_urls: ['/media/proxy/c/0.jpg', '/media/proxy/c/1.jpg', null] },
+                     { name: 'side', image_url: '/media/proxy/side.jpg' }];
+        m._buildCameraPanels(document.querySelector('.pc-cameras'));
+        const imgs = () => [...document.querySelectorAll('.pc-camera-image')];
+        expect(imgs().map((i) => i.getAttribute('src')))
+            .toEqual(['/media/proxy/c/0.jpg', '/media/proxy/side.jpg']);
+        expect(document.querySelector('.pc-camera figcaption').textContent).toBe('front, frame 1');
+
+        m.goToFrame(1);
+        expect(imgs().map((i) => i.getAttribute('src')))
+            .toEqual(['/media/proxy/c/1.jpg', '/media/proxy/side.jpg']);
+
+        m.goToFrame(2);
+        const front = document.querySelector('.pc-camera[data-camera="0"]');
+        expect(front.classList.contains('pc-camera-broken')).toBe(true);
+        expect(front.querySelector('figcaption').textContent).toBe('front — no image for frame 3');
+        // The fixed camera keeps its picture.
+        expect(imgs()[1].getAttribute('src')).toBe('/media/proxy/side.jpg');
+    });
+});
+
+describe('pose rules match the server', () => {
+    const seqMod = require('../../potato/static/pointcloud/pc-sequence.js');
+    test.each([
+        ['a reflection', [[-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]],
+        ['a scaled matrix', [[5, 0, 0, 0], [0, 5, 0, 0], [0, 0, 5, 0], [0, 0, 0, 1]]],
+        ['a last row that is not 0 0 0 1', [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 2]]],
+        ['a column-major list', [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1]],
+        ['rotation and quaternion both', { translation: [0, 0, 0], rotation: [1, 0, 0, 0],
+                                           quaternion: [0, 0, 0, 1] }],
+        ['numbers as text', [['1', 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]],
+    ])('%s is not a pose', (_name, value) => {
+        expect(seqMod.parsePose(value)).toBeNull();
+    });
+});
+
+describe('a camera that moved between frames', () => {
+    test('the overlay uses this frame\'s transform', () => {
+        document.body.innerHTML = `
+          <div class="pointcloud-annotation-container annotation-form">
+            <div data-instance-json='${JSON.stringify({ id: 's1', point_cloud: ['f0.bin', 'f1.bin'] })}'></div>
+            <input type="hidden" id="input-objects" value='[]'>
+            <div class="pc-cameras"></div>
+            <p class="pc-status"></p><p class="pc-announce" aria-live="polite"></p>
+          </div>`;
+        const m = new Manager('pc-canvas-objects', 'input-objects',
+                              { schema: 'objects', labels: [{ name: 'car', color: '#f00' }] });
+        Object.assign(m, {
+            container: document.querySelector('.pointcloud-annotation-container'),
+            scene: { add() {}, remove() {} }, _render: () => {}, _loadCloud: jest.fn(),
+        });
+        m.frames = seq.framesOf(['f0.bin', 'f1.bin']);
+        const rt0 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+        const rt1 = [1, 0, 0, 0.3, 0, 1, 0, 0, 0, 0, 1, 0];
+        m.cameras = [{ name: 'front', rt: rt0, frame_rts: [rt0, rt1], k: [1, 0, 0, 0, 1, 0, 0, 0, 1] }];
+        const seen = [];
+        window.PointCloudCalibration = window.PointCloudCalibration || {};
+        const calibMod = require('../../potato/static/pointcloud/pc-calibration.js');
+        const real = calibMod.projectCuboid;
+        calibMod.projectCuboid = (cam, corners) => { seen.push(cam.rt[3]); return { visible: false }; };
+        try {
+            m.annotations = [{ type: 'cuboid_3d', label: 'car',
+                               coordinates: { center: [5, 0, 0], size: [1, 1, 1], rotation: [0, 0, 0, 1] } }];
+            m._buildCameraPanels(document.querySelector('.pc-cameras'));
+            const img = document.querySelector('.pc-camera-image');
+            Object.defineProperty(img, 'clientWidth', { value: 100 });
+            Object.defineProperty(img, 'clientHeight', { value: 100 });
+            const canvas = document.querySelector('.pc-camera-overlay');
+            canvas.getContext = () => ({ clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} });
+            m._drawOverlay(0);
+            m.frameIndex = 1;
+            m._drawOverlay(0);
+        } finally {
+            calibMod.projectCuboid = real;
+        }
+        expect(seen).toEqual([0, 0.3]);
+
+        // A list that does not match the frames is not used.
+        seen.length = 0;
+        m.cameras[0].frame_rts = [rt0, rt1, rt1];
+        calibMod.projectCuboid = (cam) => { seen.push(cam.rt[3]); return { visible: false }; };
+        try {
+            m._drawOverlay(0);
+        } finally {
+            calibMod.projectCuboid = real;
+        }
+        expect(seen).toEqual([0]);
+    });
+});

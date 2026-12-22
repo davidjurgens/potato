@@ -147,6 +147,26 @@ class TestBehaviour:
         # display still renders. The proxy passes PNG straight through.
         assert camera["image_url"] == "/media/proxy/img/front_01.png"
 
+    def test_a_sequence_camera_has_one_image_per_frame(self, client):
+        c, _media, items = client
+        items["drive"] = {"id": "drive", "calibration": {"cameras": [{
+            "name": "front", "image": ["cam/000.jpg", "cam/001.jpg", ""],
+            "intrinsics": {"fx": 100, "fy": 100, "cx": 50, "cy": 50}}]}}
+        camera = c.get("/api/calibration?instance_id=drive").get_json()["cameras"][0]
+        assert camera["image_urls"] == ["/media/proxy/cam/000.jpg",
+                                        "/media/proxy/cam/001.jpg", None]
+        # The first frame's picture stands in for viewers that read one image.
+        assert camera["image_url"] == "/media/proxy/cam/000.jpg"
+
+    def test_a_kitti_sequence_names_its_images_per_frame(self, client):
+        from tests.unit.test_calibration import KITTI_CALIB
+        c, media, items = client
+        (media / "calib.txt").write_text(KITTI_CALIB)
+        items["drive"] = {"id": "drive", "calibration": {
+            "file": "calib.txt", "images": {"P2": ["i/0.png", "i/1.png"]}}}
+        camera = c.get("/api/calibration?instance_id=drive").get_json()["cameras"][0]
+        assert camera["image_urls"] == ["/media/proxy/i/0.png", "/media/proxy/i/1.png"]
+
     def test_an_absolute_url_is_left_alone(self, client):
         c, _media, items = client
         items["scene_1"] = {"id": "scene_1", "calibration": {"cameras": [{

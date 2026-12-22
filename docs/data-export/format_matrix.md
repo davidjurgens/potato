@@ -25,6 +25,8 @@ direction. If you are deciding whether to migrate a dataset, this is the page.
 | `labelme` | one JSON per image | ✅ | ✅ | ⚠️ ³ | ✅ | ✅ |
 | `kitti` | `label_2/*.txt` | ✅ | ❌ | ❌ | ❌ | ❌ |
 | `kitti_tracking` | `label_02/`, `velodyne/`, `calib/` | ✅ 3D cuboids on lidar sequences ¹⁴ | ❌ | ❌ | ❌ | ❌ |
+| `nuscenes` | `v1.0-*/` tables + `samples/` | ✅ 3D cuboids on lidar sequences, with ego poses and cameras | ❌ | ❌ | ❌ | ❌ |
+| `openlabel` | ASAM OpenLABEL 1.0 JSON, one per item | ✅ 3D cuboids, tracked, with ego poses when the frames carry them | ❌ | ❌ | ❌ | ❌ |
 | `mot` | `seqinfo.ini` + `gt/gt.txt` | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
 | `cityscapes` | `*_gtFine_polygons.json` | ❌ | ✅ | ❌ ⁹ | ❌ | ❌ |
 | `davis` | indexed PNG per frame | ❌ | ❌ | ✅ per instance | ❌ | ❌ |
@@ -94,6 +96,7 @@ the gap, and the import counts such gaps.
 | `darwin` | ✅ | ✅ | ⚠️ ¹² | ✅ as keypoints | Also ellipses and lines; stable content-derived ids |
 | `kitti` | ✅ | ❌ | ❌ | ❌ | Corners; 3D fields written as the devkit's unset sentinels |
 | `kitti_3d` | ✅ 3D cuboids | ❌ | ❌ | ❌ | Point clouds: `label_2` per cloud, KITTI tracking `label_02` per sequence; needs each item's calibration — see [3D labels](#kitti-3d-labels) |
+| `openlabel` | ✅ 3D cuboids | ❌ | ❌ | ❌ | ASAM OpenLABEL 1.0 JSON per item: tracks, per-frame boxes (interpolated between keyframes), attributes, and each frame's lidar-to-world transform for sequences with ego poses. No calibration needed |
 | `volume_nifti` | — | — | ✅ 3D label volume | — | `volume_annotation`: label volume (each label its value) in the source's geometry, plus boxes and polygons as JSON — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `bids_dseg` | — | — | ✅ 3D label volume | — | `volume_annotation`: BIDS derivative `_dseg` images with `dseg.tsv` tables — see [3D medical volumes](../annotation-types/multimedia/volume_annotation.md#export) |
 | `dicom_seg` | — | — | ✅ 3D, one segment per label | — | `volume_annotation` on DICOM series: binary DICOM SEG referencing the source series |
@@ -158,11 +161,13 @@ geometry.
 | V7 Darwin → Potato → Darwin | ✅ for boxes, polygons, ellipses, lines and keypoints; holes and raster masks are reported |
 | KITTI → Potato → KITTI | ✅ for 2D boxes; `truncated` / `occluded` / `alpha` and the 3D fields ride through untouched |
 | Potato → KITTI 3D | ✅ with the calibration; pitch and roll are dropped — see [3D labels](#kitti-3d-labels) |
+| Potato → OpenLABEL → Potato | ✅ boxes, tracks, attributes and ego poses. Every exported frame comes back as a keyframe, since OpenLABEL stores interpolated frames like drawn ones |
 | KITTI tracking → Potato → KITTI tracking | ✅ to the format's two decimals, through each sequence's calibration. It imports as `kitti_tracking` and exports as `kitti_3d`, so the format name alone is one-way |
 | KITTI 3D object labels (`label_2` per cloud) → Potato | ⚠️ library only: `kitti3d.kitti_to_cuboid` converts a label exactly, but no `potato import` format reads per-cloud 3D label files yet |
 | MOT → Potato → MOT | ✅ for boxes, track ids, ignore regions and visibility |
 | Cityscapes → Potato → Cityscapes | ✅ for polygons, crowd `group` labels and painter's order |
 | DAVIS → Potato → DAVIS | ✅ for per-instance masks and stable object ids |
+| `nuscenes` → Potato | ⚠️ one-way — no nuScenes exporter; export the tracks as `openlabel` or `kitti_3d` |
 | `labelbox` → Potato | ⚠️ one-way — no exporter |
 | `openimages` → Potato | ⚠️ one-way — no exporter |
 | `via` → Potato | ⚠️ one-way — no exporter |

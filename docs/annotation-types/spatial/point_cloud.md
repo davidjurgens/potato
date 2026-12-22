@@ -31,14 +31,15 @@ re-parsing a two-million-point scan on every page load.
 | Format | Read | Notes |
 |---|---|---|
 | KITTI velodyne `.bin` | ✅ | Raw `float32` x, y, z, intensity, no header |
+| nuScenes `.pcd.bin` | ✅ | Raw `float32` x, y, z, intensity, ring, no header; recognised by the `.pcd.bin` ending, so keep KITTI scans named `.bin` |
 | PCD | ✅ | `ascii`, `binary`, and `binary_compressed` (LZF) |
 | PLY | ✅ | `ascii`, `binary_little_endian`, `binary_big_endian` |
 | LAS | ✅ | 1.0–1.4, point record formats 0–3 and 6–8 |
 | `.xyz` / `.pts` | ✅ | `x y z [r g b]` per line |
-| LAZ | ❌ | Compressed LAS. Convert first: `laszip -i scan.laz -o scan.las` |
+| LAZ | ✅ with `pip install 'potato-annotation[lidar]'` | Compressed LAS, read through laspy and lazrs. Recognised by its header, whatever the file is called. Without the extra, convert first: `laszip -i scan.laz -o scan.las` |
 
-Colour is read where a format carries it (PLY, LAS formats 2/3/7/8, `.xyz`);
-intensity is read from KITTI, PCD and LAS. LAS colour is 16-bit by the spec,
+Colour is read where a format carries it (PLY, LAS and LAZ formats 2/3/7/8, `.xyz`);
+intensity is read from KITTI, nuScenes, PCD, LAS and LAZ. LAS colour is 16-bit by the spec,
 but some writers store 8-bit values; the depth is decided once for the whole
 file.
 
@@ -336,6 +337,56 @@ stepping through a sequence does not wait on the network. With an octree cloud
 it fetches each neighbour's coarse first level; finer detail still loads as
 the camera moves.
 
+### World coordinates: ego poses
+
+Each frame of a drive is recorded from where the vehicle was at that moment,
+so without more information a parked car moves across the screen as the
+vehicle passes it, and a box interpolated between two keyframes cuts the
+corner the vehicle turned. Give each frame its **ego pose**, the transform
+from that frame's sensor coordinates to a fixed world frame, and the viewer
+moves every frame into the world frame. The parked car then stays where it
+is, a track is a path through the world, and boxes are stored in world
+coordinates.
+
+```json
+{"id": "drive_0001",
+ "point_cloud": {"frames": ["frames/000000.bin", "frames/000001.bin"],
+                 "poses": [{"translation": [0, 0, 0], "rotation": [1, 0, 0, 0]},
+                           {"translation": [9.8, 0.4, 0], "rotation": [0.999, 0, 0, 0.045]}]},
+ "calibration": {"file": "calib/drive_0001.txt"}}
+```
+
+A pose is a 4 × 4 matrix (nested, or 16 numbers row by row), a 3 × 4 matrix
+(12 numbers, as in KITTI's `poses.txt`), `{"translation", "rotation"}` with
+the rotation as a quaternion `[w, x, y, z]` (nuScenes `ego_pose`), or
+`{"translation", "quaternion"}` with the quaternion as `[x, y, z, w]`. Poses go
+beside `frames` in the cloud field, or in the item field the scheme's
+`pose_field` names. There must be one pose per frame; a list that does not
+match the frames, or a pose that is not a rigid transform, is ignored, and
+the viewer says so under the cloud and shows sensor coordinates.
+
+```yaml
+- annotation_type: spatial_annotation
+  name: tracks
+  labels: [car, pedestrian, cyclist]
+  tools: [cuboid_3d]
+  pose_field: ego_poses       # optional: poses in their own item field
+  accumulate_frames: 5        # optional: also show the 5 previous frames, dimmed
+```
+
+`accumulate_frames` (0 to 20) draws the points of that many earlier frames
+under the current one, fainter the further back they are. A stationary object
+builds up into a dense shape, which helps size a box on a sparse scan; a
+moving one leaves a trail. It needs poses: without them earlier frames would
+not line up.
+
+With poses, each frame loads whole rather than as an octree. The camera
+panels and the `kitti_3d` export move each frame's boxes back into that
+frame's sensor coordinates with the inverse pose, so the projections and the
+KITTI tracking labels are where each frame's sensor saw the object. A
+sequence whose poses are unusable is left out of the KITTI export with a
+warning, since its stored boxes would land in the wrong place.
+
 ### Importing KITTI tracking labels
 
 `potato import` reads the KITTI tracking benchmark's layout:
@@ -368,6 +419,46 @@ the gap, and the import reports how many such gaps there are.
 The config's `media_directory` points at the dataset folder, so the scans are
 served from where they are. Keep the project and the dataset in place, or edit
 that path.
+
+### Importing nuScenes
+
+`potato import` reads a nuScenes folder directly from its JSON tables; the
+devkit is not needed.
+
+```
+nuscenes/
+  v1.0-mini/scene.json sample.json sample_data.json ego_pose.json ...
+  samples/LIDAR_TOP/*.pcd.bin
+  samples/CAM_FRONT/*.jpg  ...
+```
+
+```bash
+potato import -i ./nuscenes -o nuscenes-project --schema-name objects
+potato import -i ./nuscenes -o nuscenes-project --nuscenes-scenes scene-0061,scene-0103 \
+    --nuscenes-labels detection --nuscenes-cameras CAM_FRONT,CAM_BACK
+```
+
+Each scene becomes one sequence item. Its frames are the LIDAR_TOP key frames,
+in order, each with its ego pose (the lidar's pose in the global frame), so
+the scene is shown and annotated in world coordinates (see
+[World coordinates: ego poses](#world-coordinates-ego-poses)). Every
+`sample_annotation` becomes a keyframe of its instance's track, in global
+coordinates as nuScenes stores it, with `[width, length, height]` reordered
+to Potato's `[length, width, height]`. The annotation's attributes (such as
+`vehicle.parked`) become a `state` attribute and its visibility level a
+`visibility` attribute, both per keyframe.
+
+The cameras (all six, or those `--nuscenes-cameras` names; `none` for none) become the
+item's calibration, with one picture per key frame and, for each frame, the
+transform from that frame's lidar to the camera. A camera fires some tens of
+milliseconds off the lidar sweep while the vehicle moves, so each frame's
+transform goes through the global frame at the camera's own ego pose, as the
+nuScenes devkit projects. A path in the tables that leaves the dataset folder
+(absolute, or with `..`) skips the scene with a warning. Labels are the full category names (`vehicle.car`), or with
+`--nuscenes-labels detection` the ten classes of the detection benchmark (`car`,
+`pedestrian`, `traffic_cone`, ...), leaving out the categories outside them.
+`--nuscenes-version` names the tables' folder when the dataset holds more
+than one.
 
 ## The slab views
 
@@ -478,7 +569,8 @@ or its value does not end in a recognised extension. The viewer checks the
 extension before fetching, so a text-only item does not produce a request for
 the sentence it contains.
 
-**"…needs laszip to read"** — LAZ is compressed LAS. Convert with
+**"LAZ is compressed LAS. Install the lidar extra…"** — install it
+(`pip install 'potato-annotation[lidar]'`), or convert the file with
 `laszip -i scan.laz -o scan.las`.
 
 **"is not a multiple of 16"** — a `.bin` file read as a KITTI scan must be

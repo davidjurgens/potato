@@ -195,6 +195,16 @@ def parse_args(args=None):
     dh.add_argument(
         "--tei-unit", choices=["p", "div", "s", "l"], default="p",
         help="TEI: what one item is: a paragraph-level block (default), a div, a sentence or a verse line")
+    nus = parser.add_argument_group("nuScenes")
+    nus.add_argument("--nuscenes-version", metavar="FOLDER",
+                     help="The tables' folder (v1.0-mini, v1.0-trainval); found when omitted")
+    nus.add_argument("--nuscenes-scenes", metavar="NAMES",
+                     help="Comma-separated scene names to import (default: all)")
+    nus.add_argument("--nuscenes-labels", choices=["category", "detection"],
+                     default="category",
+                     help="Full category names (default), or the ten detection classes")
+    nus.add_argument("--nuscenes-cameras", metavar="CHANNELS",
+                     help="Comma-separated camera channels, or none (default: all six)")
     zoo = parser.add_argument_group("Zooniverse")
     zoo.add_argument("--zooniverse-workflow",
                      help="Workflow export (CSV or API JSON) for a classification export")
@@ -451,6 +461,22 @@ def _detect_directory_format(root: str):
     if any((base / n).is_dir() for n in ("label_02", "training/label_02",
                                          "testing/label_02")):
         return "kitti_tracking"
+
+    # nuScenes: a version folder of JSON tables (v1.0-mini/scene.json ...)
+    # beside samples/.
+    from .nuscenes_importer import version_dir
+    if (base / "samples").is_dir() and version_dir(base) is not None:
+        return "nuscenes"
+
+    # OpenLABEL: JSON whose root holds an "openlabel" object.
+    for path in sorted(base.rglob("*.json"))[:20]:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                head = fh.read(4096)
+        except OSError:
+            continue
+        if head.lstrip().startswith("{") and '"openlabel"' in head[:200]:
+            return "openlabel"
 
     # DAVIS: indexed PNG masks under Annotations/.
     if (base / "Annotations").is_dir() and list(
@@ -1000,6 +1026,10 @@ def main(args=None) -> int:
         "qdpx_end_position": parsed.qdpx_end_position,
         "prodigy_keep_rejected": parsed.prodigy_keep_rejected,
         "tei_unit": parsed.tei_unit,
+        "version": parsed.nuscenes_version,
+        "scenes": parsed.nuscenes_scenes,
+        "labels": parsed.nuscenes_labels,
+        "cameras": parsed.nuscenes_cameras,
     }
 
     # Whole-project formats first: a Label Studio export is a JSON list, which
@@ -1037,7 +1067,8 @@ def main(args=None) -> int:
         if not fmt:
             print(f"error: could not tell what kind of dataset {parsed.input} "
                   f"is. Looked for data.yaml (yolo), label_2/ (kitti), "
-                  f"label_02/ (kitti_tracking), "
+                  f"label_02/ (kitti_tracking), v1.0-*/scene.json with samples/ "
+                  f"(nuscenes), *.json with an openlabel root (openlabel), "
                   f"seqinfo.ini (mot), Annotations/*.png (davis), "
                   f"*_gtFine_polygons.json (cityscapes), *.xml (cvat/voc), "
                   f"*.csv (openimages), *.tar (webdataset), *.json "

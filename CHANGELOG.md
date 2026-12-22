@@ -34,6 +34,28 @@ All notable changes to the Potato annotation platform are documented in this fil
   model predicts on inputs built as its training inputs were, and its
   answers are scored the way people's answers are
   ([configuration](docs/labeling-engine/configuration.md#sources)).
+- **Point-cloud sequences in world coordinates.** A sequence item can carry
+  one ego pose per frame (beside `frames`, or in the field `pose_field`
+  names): 4 x 4 or 3 x 4 matrices, or nuScenes-style translation and
+  rotation. The viewer moves every frame into the world frame, so a parked
+  car stays put and interpolation follows the road, and `accumulate_frames`
+  shows earlier frames' points dimmed under the current one. The camera
+  panels and the KITTI tracking export move boxes back into each frame's
+  sensor frame ([point clouds](docs/annotation-types/spatial/point_cloud.md#world-coordinates-ego-poses)).
+  A camera's image can be a list with one picture per frame, and the camera
+  panel follows the frame ([calibration](docs/annotation-types/spatial/calibration.md#sequences-a-picture-per-frame)).
+- **nuScenes import and LAZ.** `potato import` reads a nuScenes folder from
+  its JSON tables (no devkit): each scene becomes a lidar sequence with ego
+  poses, its boxes as tracks in global coordinates, and its cameras with a
+  picture per frame; `--nuscenes-labels detection` maps categories to the ten detection
+  classes ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-nuscenes)).
+  nuScenes `.pcd.bin` scans are read, and LAZ is read with the new `lidar`
+  extra (`pip install 'potato-annotation[lidar]'`).
+- **ASAM OpenLABEL.** The `openlabel` export writes 3D boxes and tracks as
+  OpenLABEL 1.0 JSON, with each frame's lidar-to-world transform for
+  sequences with ego poses, and `potato import` reads OpenLABEL back,
+  including other tools' Euler-angle cuboids
+  ([export formats](docs/data-export/export_formats.md#asam-openlabel-openlabel)).
 - **Validating a model, as a guide.** `docs/guides/validate-a-model.md`
   walks through getting a model's answers into a study, having people label
   the same items, and reading the validation report. The report also takes

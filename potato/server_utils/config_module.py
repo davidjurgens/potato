@@ -5579,6 +5579,17 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
                 raise ConfigValidationError(
                     f"{path}.tolerance only applies with scoring: numeric or latex")
 
+    if scheme['annotation_type'] == 'spatial_annotation':
+        frames = scheme.get('accumulate_frames')
+        if frames is not None and (isinstance(frames, bool) or not isinstance(frames, int)
+                                   or not 0 <= frames <= 20):
+            raise ConfigValidationError(
+                f"{path}.accumulate_frames must be a whole number of earlier frames "
+                f"from 0 to 20, got {frames!r}")
+        pose_field = scheme.get('pose_field')
+        if pose_field is not None and not (isinstance(pose_field, str) and pose_field.strip()):
+            raise ConfigValidationError(f"{path}.pose_field must name an item field")
+
     # Per-object attributes on video tracks and point-cloud objects; the image
     # type checks its own below, beside its tools.
     if scheme['annotation_type'] in ('video_annotation', 'spatial_annotation') \

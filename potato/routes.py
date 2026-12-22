@@ -8178,6 +8178,9 @@ def get_item_calibration():
         for cam in calibration.cameras:
             entry = cam.to_dict()
             entry["image_url"] = _media_url_for(cam.image)
+            if cam.frame_images:
+                # A sequence's cameras: the viewer shows the frame's picture.
+                entry["image_urls"] = [_media_url_for(p) for p in cam.frame_images]
             cameras.append(entry)
 
         return jsonify({"instance_id": instance_id, "cameras": cameras,

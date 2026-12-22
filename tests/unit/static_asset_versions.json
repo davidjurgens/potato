@@ -436,16 +436,16 @@
     "version": "1"
   },
   "pointcloud/pc-sequence.js": {
-    "sha256": "fa5c42a5ad6489dc",
-    "version": "4"
+    "sha256": "666a9ddec110eab6",
+    "version": "5"
   },
   "pointcloud/pc-viewer.css": {
     "sha256": "0a15ab95d0299c96",
     "version": "9"
   },
   "pointcloud/pc-viewer.js": {
-    "sha256": "1e0249f1655f1fb2",
-    "version": "21"
+    "sha256": "b74d780745317d2a",
+    "version": "22"
   },
   "pointcloud/pc-wire.js": {
     "sha256": "63b2cecee7f6dd3d",

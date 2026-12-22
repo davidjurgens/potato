@@ -963,6 +963,36 @@ calibration. See [3D labels](format_matrix.md#kitti-3d-labels).
 python -m potato.export --config config.yaml --format kitti_3d --output ./kitti/
 ```
 
+### ASAM OpenLABEL (openlabel)
+
+3D boxes from `spatial_annotation` schemes as ASAM OpenLABEL 1.0 JSON, one
+`openlabel/<item>.json` per item (with `__<annotator>` when several people
+labelled it). Each track is an object; each frame lists its boxes as
+quaternion cuboids, interpolated between keyframes as the viewer shows them.
+A sequence with [ego poses](../annotation-types/spatial/point_cloud.md#world-coordinates-ego-poses)
+is written in the `world` coordinate system, with each frame's
+lidar-to-world transform; otherwise in `lidar`. An attribute that changes
+along a track, or is set on only some of its keyframes, is written on each
+frame; one that holds for the whole track, on the object. `tagged_file` is
+the item's id, and a single cloud's file is the lidar stream's `uri`.
+
+`potato import` reads the files back, and reads OpenLABEL from other tools
+with quaternion or Euler cuboids (Euler as yaw about z, then pitch about y,
+then roll about x). A frame's point cloud is its `lidar`-type stream's `uri`;
+a frame's ego pose is the transform from a lidar coordinate system to the one
+the boxes are written in, and other transforms (a camera's, or the inverse)
+are ignored. Without that transform on every frame the boxes are read in
+their own coordinates and the import says so; a box written in the lidar's
+coordinate system while the others are in the world one is moved there with
+its frame's pose. Several files for the same item (one per annotator, as the
+export writes them) become one item each, named `<item>__<annotator>`. A cuboid that is not 9 or 10
+finite numbers with a positive size is left out and counted, and a path that
+leaves the dataset folder skips the file.
+
+```bash
+python -m potato.export --config config.yaml --format openlabel --output ./openlabel/
+```
+
 ### NIfTI label volumes (volume_nifti)
 
 For `volume_annotation`: per annotator and item, a label volume

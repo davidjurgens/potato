@@ -108,8 +108,23 @@ class KITTI3DExporter(BaseExporter):
                 base = (os.path.join(output_path, safe_user_part(record.get("user_id")))
                         if per_user else output_path)
                 if frames:
+                    from potato.media.poses import PoseError, frame_poses
+                    try:
+                        poses = frame_poses(cloud, item, scheme.get("pose_field"))
+                    except PoseError as e:
+                        # Boxes stored in world coordinates cannot be written in
+                        # the sensor frame without the poses they were made with.
+                        warnings.append(f"{instance_id}: left out, its poses are "
+                                        f"unusable ({e})")
+                        continue
+                    if camera is not None and getattr(camera, "frame_rts", None):
+                        warnings.append(
+                            f"{instance_id}: its camera has a transform per frame, and KITTI "
+                            f"tracking holds one per sequence; the 2D boxes use the first "
+                            f"frame's.")
                     lines, _ids = seq.kitti_tracking_lines(objects, len(frames), reference,
-                                                           camera=camera, image_size=size)
+                                                           camera=camera, image_size=size,
+                                                           poses=poses)
                     # By value: tracking lines carry six decimals, not two.
                     no_box += sum(1 for line in lines
                                   if all(float(v) == 0.0 for v in line.split()[6:10]))
