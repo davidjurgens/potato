@@ -18,11 +18,14 @@ MIN_POINTS_FOR_CALIBRATION = 10
 # People
 # --------------------------------------------------------------------------
 
-def _people(usm, item_ids: Sequence[str]) -> Dict[str, Dict[str, Dict[str, Any]]]:
+def _people(usm, item_ids: Sequence[str], span_schemes: Sequence[str] = (),
+            only_question: bool = False) -> Dict[str, Dict[str, Dict[str, Any]]]:
     """``{item: {user: {scheme: stored values}}}`` for people (never machine
-    raters), on the given items."""
+    raters), on the given items. ``span_schemes`` are read from the span
+    store, which holds no labels: a person who only marked spans, or said
+    there was nothing to mark, still answered (``span_answers``)."""
     from potato.annotator_origin import is_machine
-    from potato.server_utils.annotation_values import user_values
+    from potato.server_utils.annotation_values import span_answers, user_values
     wanted = set(item_ids)
     out: Dict[str, Dict[str, Dict[str, Any]]] = {}
     for ustate in usm.get_all_users():
@@ -40,9 +43,10 @@ def _people(usm, item_ids: Sequence[str]) -> Dict[str, Dict[str, Dict[str, Any]]
         except Exception:
             annotated = wanted
         for iid in set(map(str, annotated)) & wanted:
-            if not ustate.get_label_annotations(iid):
-                continue
-            out.setdefault(iid, {})[uid] = user_values(ustate, iid)
+            grouped = user_values(ustate, iid) if ustate.get_label_annotations(iid) else {}
+            grouped.update(span_answers(ustate, iid, span_schemes, only_question))
+            if grouped:
+                out.setdefault(iid, {})[uid] = grouped
     return out
 
 
@@ -65,7 +69,32 @@ def _answer(fam, scheme, grouped) -> Any:
 # Per-item records
 # --------------------------------------------------------------------------
 
-def _records(fam, scheme, run, people, items) -> List[Dict[str, Any]]:
+def _span_text(config, ism):
+    """``(item id, field or None) -> the text span offsets index``, or None
+    when it cannot be read. Offsets are code points, as Python counts them."""
+    text_key = (config.get("item_properties") or {}).get("text_key", "text")
+
+    def text_of(iid, fld):
+        try:
+            data = ism.get_item(iid).get_data() or {}
+        except Exception:
+            return None
+        text = data.get(fld or text_key)
+        return text if isinstance(text, str) else None
+    return text_of
+
+
+def _past_the_text(spans, iid, text_of) -> Optional[str]:
+    for sp in spans or []:
+        text = text_of(iid, sp.get("field")) if text_of else None
+        ends = [sp["end"]] + [b for _a, b in sp.get("parts") or []]
+        if text is not None and max(ends) > len(text):
+            return (f"a span ends at character {max(ends)}, past the end of the "
+                    f"{len(text)}-character text")
+    return None
+
+
+def _records(fam, scheme, run, people, items, text_of=None) -> List[Dict[str, Any]]:
     """One record per item the run made a prediction for. A prediction that
     is null, or that does not read as a value the scheme can hold, is the
     model abstaining or answering outside the scheme: it is kept and counts
@@ -82,7 +111,7 @@ def _records(fam, scheme, run, people, items) -> List[Dict[str, Any]]:
         if payload is None:
             unresolved = "abstained (null)"
         elif pred.value is None:
-            unresolved = "not readable as an answer for this scheme"
+            unresolved = pred.problem or "not readable as an answer for this scheme"
         else:
             coerced, why = fam.coerce(pred.value)
             if coerced is None:
@@ -90,6 +119,9 @@ def _records(fam, scheme, run, people, items) -> List[Dict[str, Any]]:
                 pred.value = None
             else:
                 pred.value = coerced
+                past = _past_the_text(coerced, iid, text_of) if fam.kind == "span" else None
+                if past:
+                    unresolved, pred.value = past, None
         if pred.confidence is None and key in run.confidences:
             pred.confidence = run.confidences[key]
         humans = {}
@@ -262,11 +294,84 @@ def _detail(fam, scheme, records, seed: int = 0) -> Dict[str, Any]:
             return {}
         return {"mean_absolute_error": sum(e * w for e, w in errs) / sum(w for _, w in errs),
                 "tolerance": fam.tolerance}
+    if kind == "span":
+        return _spans(records)
     if kind == "geometry" and scheme.annotation_type == "image_annotation":
         return _average_precision(records, seed)
     if scheme.annotation_type == "tiered_annotation":
         return _music(scheme, records)
     return {}
+
+
+def _prf(tp: float, n_pred: float, n_ref: float) -> Dict[str, Any]:
+    p = tp / n_pred if n_pred else None
+    r = tp / n_ref if n_ref else None
+    f1 = 2 * tp / (n_pred + n_ref) if n_pred + n_ref else None
+    return {"precision": p, "recall": r, "f1": f1}
+
+
+def _spans(records) -> Dict[str, Any]:
+    """Span precision, recall and F1, micro-averaged over spans, model
+    against people and people against each other.
+
+    Each item's comparisons carry weight 1/k (k people, or k pairs), as the
+    headline does, so an item labelled by five people counts once. Exact
+    needs the same characters and label; overlap pairs spans one-to-one
+    that share a character and a label (the agreement report's partial
+    F1). Per label is exact."""
+    from potato.labeling_engine.families import span_matches
+
+    def tally(pairs):
+        """pairs: [(estimate, reference, weight)]"""
+        t = {"exact": [0.0, 0.0, 0.0], "overlap": [0.0, 0.0, 0.0]}
+        labels: Dict[str, list] = {}
+        for est, ref, w in pairs:
+            est, ref = est or [], ref or []
+            for mode in ("exact", "overlap"):
+                t[mode][0] += w * span_matches(est, ref, overlap=(mode == "overlap"))
+                t[mode][1] += w * len(est)
+                t[mode][2] += w * len(ref)
+            for label in {s["label"] for s in est} | {s["label"] for s in ref}:
+                e = [s for s in est if s["label"] == label]
+                r = [s for s in ref if s["label"] == label]
+                row = labels.setdefault(label, [0.0, 0.0, 0.0])
+                row[0] += w * span_matches(e, r)
+                row[1] += w * len(e)
+                row[2] += w * len(r)
+        return t, labels
+
+    model_pairs, people_pairs = [], []
+    for r in records:
+        k = len(r["humans"])
+        for human in r["humans"].values():
+            model_pairs.append((r["pred"].value, human, 1.0 / k))
+        if r["pairs"]:
+            humans = sorted(r["humans"].items())
+            n = len(r["pairs"])
+            for i in range(len(humans)):
+                for j in range(i + 1, len(humans)):
+                    people_pairs.append((humans[i][1], humans[j][1], 1.0 / n))
+    if not model_pairs:
+        return {}
+    model, labels = tally(model_pairs)
+    people, _ = tally(people_pairs)
+    per = {}
+    for label, (tp, n_pred, n_ref) in sorted(labels.items()):
+        per[label] = {**_prf(tp, n_pred, n_ref), "support": round(n_ref, 6),
+                      "predicted": round(n_pred, 6)}
+    # A label only the model used has F1 0 and counts, as a missed one does.
+    f1s = [v["f1"] for v in per.values() if v["f1"] is not None]
+    out = {}
+    if not model["exact"][1] and not model["exact"][2]:
+        out["note"] = ("neither the model nor anyone marked a span on these items, so every "
+                       "item matches and there is no span to compute F1 over")
+    return {**out, "span_f1": {mode: {"model_vs_people": _prf(*model[mode]),
+                               # F1 only: which of two people is the reference
+                               # is arbitrary, and so would precision be.
+                               "people_vs_people": ({"f1": _prf(*people[mode])["f1"]}
+                                                    if people_pairs else None)}
+                        for mode in ("exact", "overlap")},
+            "per_label": per, "macro_f1": _mean(f1s)}
 
 
 #: How many times each item's reference person is redrawn for AP.
@@ -503,7 +608,7 @@ def _scheme_report(config, ism, scheme, run, people, items, *, slice_field, n_bo
     if fam.kind == "unsupported":
         return {"family": "unsupported",
                 "note": f"{scheme.annotation_type} has no agreement measure to score a model with"}
-    records = _records(fam, scheme, run, people, items)
+    records = _records(fam, scheme, run, people, items, _span_text(config, ism))
     if scheme.annotation_type == "tiered_annotation":
         from potato.export.textgrid_exporter import tiered_payload
         for r in records:
@@ -516,13 +621,22 @@ def _scheme_report(config, ism, scheme, run, people, items, *, slice_field, n_bo
            "detail": _detail(fam, scheme, records, seed),
            "calibration": _calibration(records, n_boot, seed)}
     notes = []
+    if fam.kind == "span":
+        notes.append("An item counts as a match when the model marked exactly the spans the "
+                     "person did, with the same labels; span F1 below gives partial credit")
     unresolved = [r for r in records if r.get("unresolved")]
     if unresolved:
         reasons: Dict[str, int] = {}
         for r in unresolved:
             reasons[r["unresolved"]] = reasons.get(r["unresolved"], 0) + 1
+        # A reason can name the span or value that failed, so they can all
+        # differ: the commonest few, and how many more.
+        top = sorted(reasons.items(), key=lambda kv: -kv[1])
+        shown = "; ".join(f"{n} {why}" for why, n in top[:3])
+        if len(top) > 3:
+            shown += f"; and {sum(n for _w, n in top[3:])} more"
         notes.append(f"{len(unresolved)} prediction(s) did not read as an answer for this scheme "
-                     f"and count as wrong: " + "; ".join(f"{n} {why}" for why, n in reasons.items()))
+                     f"and count as wrong: " + shown)
     if notes:
         out["notes"] = notes
     if slice_field:
@@ -547,7 +661,11 @@ def build_report(config: Dict[str, Any], usm, ism, run_key: str, *,
     # scored, and coverage counts the answered items it did not predict.
     items = [str(i) for i in ism.get_instance_ids()
              if str(i) not in run.excluded and not _is_qc(str(i))]
-    people = _people(usm, items)
+    from potato.labeling_engine.families import SPAN_TYPES
+    all_schemes = [s for s in config.get("annotation_schemes") or [] if isinstance(s, dict)]
+    people = _people(usm, items, [str(s.get("name")) for s in all_schemes
+                                  if s.get("annotation_type") in SPAN_TYPES],
+                     only_question=len(all_schemes) == 1)
     other = load_run(config, ism, compare_key) if compare_key else None
     report: Dict[str, Any] = {"run": run.card(), "schemes": {}}
     # The run's predictions that can be scored: not on QC items, not on its
@@ -564,7 +682,8 @@ def build_report(config: Dict[str, Any], usm, ism, run_key: str, *,
             if other is not None and entry.get("family") != "unsupported":
                 from potato.labeling_engine.families import family_for
                 other_items = [i for i in items if i not in other.excluded]
-                other_records = _records(family_for(scheme), scheme, other, people, other_items)
+                other_records = _records(family_for(scheme), scheme, other, people, other_items,
+                                         _span_text(config, ism))
                 entry["comparison"] = _compare(records, other_records, n_boot, seed)
         except Exception as exc:
             logger.exception("model validation: scoring %r failed", scheme.name)

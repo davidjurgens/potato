@@ -142,6 +142,21 @@
     {% elif cal.note %}<p class="mv-note">Calibration: {{ cal.note }}.</p>{% endif %}
 
     {% set d = s.detail %}
+    {% if d.span_f1 %}
+    <h3>Span F1</h3>
+    {% if d.note %}<p class="mv-note">{{ d.note[:1]|upper }}{{ d.note[1:] }}.</p>{% endif %}
+    <p class="mv-note">Precision, recall and F1 are the model's spans against each person's. Exact spans
+      have the same characters and label; overlapping spans share a character and a label.</p>
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col">Spans</th><th scope="col" class="num">Precision</th>
+        <th scope="col" class="num">Recall</th><th scope="col" class="num">F1</th>
+        <th scope="col" class="num">People F1</th></tr></thead>
+      <tbody>{% for mode, title in (('exact', 'Exact'), ('overlap', 'Overlapping')) %}{% set row = d.span_f1[mode] %}
+        <tr><th scope="row">{{ title }}</th><td class="num">{{ pct(row.model_vs_people.precision) }}</td>
+          <td class="num">{{ pct(row.model_vs_people.recall) }}</td><td class="num">{{ pct(row.model_vs_people.f1) }}</td>
+          <td class="num">{% if row.people_vs_people %}{{ pct(row.people_vs_people.f1) }}{% else %}needs 2+ people{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
     {% if d.per_class %}
     <h3>Per class{% if d.macro_f1 is not none %} (macro F1 {{ pct(d.macro_f1) }}){% endif %}</h3>
     <div class="mv-table-wrap"><table class="mv-table">

@@ -369,3 +369,142 @@ def test_only_the_configured_field_is_a_field_run():
     config, usm, ism = study({"i1": "positive"}, {})
     with pytest.raises(ValueError, match="use field:predictions"):
         load_run(config, ism, "field:other")
+
+
+# --------------------------------------------------------------------------
+# Spans
+# --------------------------------------------------------------------------
+
+NER = {"annotation_type": "span", "name": "ner", "labels": ["PER", "LOC"], "description": "d"}
+
+
+class SpanPerson(User):
+    """A person whose answers are spans, in the span store, not labels."""
+
+    def __init__(self, uid, spans, nothing=()):
+        super().__init__(uid, {})
+        self.spans = spans
+        self.nothing = set(nothing)
+        self.saved = self.nothing | set(spans)
+
+    def get_nothing_schemas(self, iid):
+        return {"ner"} if iid in self.nothing else set()
+
+    def get_annotated_instance_ids(self):
+        return set(self.saved)
+
+    def has_annotated(self, iid):
+        return iid in self.saved
+
+    def get_span_annotations(self, iid):
+        from potato.item_state_management import SpanAnnotation
+        return {SpanAnnotation("ner", lbl, lbl, s, e): True for s, e, lbl in self.spans.get(iid, [])}
+
+
+def span_study():
+    """i1: model exact for a, half for b. i2: model marks nothing; a ticked
+    "nothing to mark", b marked one span. i3: one person, model right."""
+    items = {
+        "i1": {"id": "i1", "predictions": {"ner": [
+            {"start": 0, "end": 3, "label": "PER", "score": 0.9},
+            {"start": 7, "end": 12, "label": "LOC", "score": 0.6}]}},
+        "i2": {"id": "i2", "predictions": {"ner": {"spans": [], "confidence": 0.5}}},
+        "i3": {"id": "i3", "predictions": {"ner": [{"start": 0, "end": 4, "label": "LOC"}]}},
+    }
+    people = [SpanPerson("a", {"i1": [(0, 3, "PER"), (7, 12, "LOC")], "i3": [(0, 4, "LOC")]},
+                         nothing={"i2"}),
+              SpanPerson("b", {"i1": [(0, 3, "PER"), (7, 10, "LOC")], "i2": [(4, 9, "PER")]})]
+    config = {"annotation_schemes": [NER], "task_dir": "/nonexistent"}
+    return config, USM(people), ISM(items)
+
+
+def test_spans_are_scored_against_each_person_and_each_other():
+    config, usm, ism = span_study()
+    s = build_report(config, usm, ism, "field:predictions", n_boot=0)["schemes"]["ner"]
+    assert s["family"] == "span" and s["n_items_with_people"] == 3
+    # Exact match per item: i1 (1 + 0)/2, i2 (1 + 0)/2, i3 1 -> 2/3.
+    assert s["model_accuracy"] == pytest.approx(2 / 3)
+    # People agree on neither i1 nor i2.
+    assert s["ceiling_accuracy"] == 0.0 and s["n_items_with_two_people"] == 2
+    # Agreement is mean span F1: i1 (1 + .5)/2, i2 (1 + 0)/2, i3 1.
+    assert s["model_agreement"] == pytest.approx((0.75 + 0.5 + 1) / 3)
+    assert any("exactly the spans" in n for n in s["notes"])
+    # i3's prediction has no score.
+    assert s["calibration"]["n"] == 2
+
+
+def test_span_f1_is_micro_over_spans_weighted_per_item():
+    config, usm, ism = span_study()
+    d = build_report(config, usm, ism, "field:predictions", n_boot=0)["schemes"]["ner"]["detail"]
+    exact = d["span_f1"]["exact"]["model_vs_people"]
+    # Weighted (1/k) counts. i1: a tp 2, b tp 1; predicted 2 each, a 2, b 2
+    # reference. i2: b 1 reference. i3: tp 1. tp = 1 + .5 + 1 = 2.5;
+    # predicted = 2 + 0 + 1 = 3; reference = 2 + .5 + 1 = 3.5.
+    assert exact["precision"] == pytest.approx(2.5 / 3)
+    assert exact["recall"] == pytest.approx(2.5 / 3.5)
+    # Overlap credits b's (7, 10) against the model's (7, 12).
+    assert d["span_f1"]["overlap"]["model_vs_people"]["recall"] == pytest.approx(3 / 3.5)
+    # People: i1 one of two spans shared each, i2 nothing shared: 2*1/(4+1).
+    assert d["span_f1"]["exact"]["people_vs_people"] == {"f1": pytest.approx(2 / 5)}
+    assert d["per_label"]["PER"]["recall"] == pytest.approx(1 / 1.5)
+    assert d["per_label"]["LOC"]["precision"] == pytest.approx(1.5 / 2)
+
+
+def test_a_person_who_only_marked_spans_is_a_person():
+    """The report used to skip anyone with no label annotations, which is
+    everyone on a span-only study."""
+    config, usm, ism = span_study()
+    usm.users = usm.users[:1]
+    s = build_report(config, usm, ism, "field:predictions", n_boot=0)["schemes"]["ner"]
+    assert s["n_items_with_people"] == 3
+
+
+def test_the_exporter_reads_spans_from_export_records(tmp_path):
+    from potato.export.base import ExportContext
+    from potato.export.model_validation_exporter import ModelValidationExporter
+    from tests.helpers.test_utils import create_test_directory
+    items = {"i1": {"id": "i1", "predictions": {"ner": [{"start": 0, "end": 3, "label": "PER"}]}},
+             "i2": {"id": "i2", "predictions": {"ner": [{"start": 0, "end": 3, "label": "PER"}]}}}
+    annotations = [
+        {"instance_id": "i1", "user_id": "a", "labels": {},
+         "spans": {"ner": [{"schema": "ner", "name": "PER", "title": "PER", "start": 0, "end": 3}]}},
+        # Saved with nothing marked: the model's span is a false alarm.
+        {"instance_id": "i2", "user_id": "a", "labels": {}, "spans": {},
+         "_nothing_here": ["ner"]}]
+    out = create_test_directory("model_validation_export_spans")
+    ctx = ExportContext(config={"annotation_schemes": [NER], "task_dir": out},
+                        annotations=annotations, items=items, schemas=[NER], output_dir=out)
+    result = ModelValidationExporter().export(ctx, out, {"n_boot": 0})
+    assert result.success, result.errors
+    s = json.load(open(f"{out}/model_validation.json"))["schemes"]["ner"]
+    assert s["model_accuracy"] == 0.5
+    md = open(f"{out}/model_validation.md").read()
+    assert "| Exact | 50.0% | 100.0% | 66.7% | needs 2+ people |" in md
+
+
+def test_a_predicted_span_past_the_text_is_unresolved():
+    config, usm, ism = span_study()
+    ism.items["i3"]["text"] = "Lima"            # four characters: (0, 4) fits
+    ism.items["i1"]["text"] = "Ada went"        # (7, 12) runs past it
+    s = build_report(config, usm, ism, "field:predictions", n_boot=0)["schemes"]["ner"]
+    assert s["n_unresolved_predictions"] == 1
+    assert any("past the end of the 8-character text" in n for n in s["notes"])
+
+
+def test_with_no_spans_anywhere_the_f1_section_says_why_it_is_empty():
+    items = {"i1": {"id": "i1", "predictions": {"ner": []}}}
+    usm = USM([SpanPerson("a", {}, nothing={"i1"})])
+    config = {"annotation_schemes": [NER], "task_dir": "/nonexistent"}
+    s = build_report(config, usm, ISM(items), "field:predictions", n_boot=0)["schemes"]["ner"]
+    assert s["model_accuracy"] == 1.0
+    assert "neither the model nor anyone marked a span" in s["detail"]["note"]
+
+
+def test_a_label_only_the_model_used_lowers_macro_f1():
+    items = {"i1": {"id": "i1", "predictions": {"ner": [{"start": 0, "end": 3, "label": "PER"},
+                                                         {"start": 5, "end": 8, "label": "LOC"}]}}}
+    usm = USM([SpanPerson("a", {"i1": [(0, 3, "PER")]})])
+    config = {"annotation_schemes": [NER], "task_dir": "/nonexistent"}
+    d = build_report(config, usm, ISM(items), "field:predictions", n_boot=0)["schemes"]["ner"]["detail"]
+    assert d["per_label"]["LOC"]["support"] == 0 and d["per_label"]["LOC"]["f1"] == 0.0
+    assert d["macro_f1"] == pytest.approx(0.5)

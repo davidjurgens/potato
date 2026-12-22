@@ -21,7 +21,7 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
-from potato.server_utils.annotation_values import group_by_schema, user_values
+from potato.server_utils.annotation_values import group_by_schema, span_answers, user_values
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +175,15 @@ def answer_for(engine, scheme, grouped: Dict[str, Dict[str, Any]]) -> Optional[A
     return value
 
 
+def _span_scheme_names(engine, schemes) -> List[str]:
+    return [s.name for s in schemes if engine.family(s).kind == "span"]
+
+
+def _one_question(app_config) -> bool:
+    return len([s for s in (app_config or {}).get("annotation_schemes") or []
+                if isinstance(s, dict)]) == 1
+
+
 def on_human_save(user_state, instance_id: str) -> None:
     engine = _ENGINE
     if engine is None or user_state is None:
@@ -186,13 +195,39 @@ def on_human_save(user_state, instance_id: str) -> None:
         # Data order: the engine's own answers are about the candidates as
         # the data lists them, not as this annotator's page showed them.
         grouped = user_values(user_state, instance_id)
-        for scheme in engine.schemes():
+        schemes = engine.schemes()
+        # Spans are not in the label store user_values reads.
+        grouped.update(span_answers(user_state, instance_id, _span_scheme_names(engine, schemes),
+                                    only_question=_one_question(getattr(engine, "app_config", None))))
+        for scheme in schemes:
             value = answer_for(engine, scheme, grouped)
             if value is not None:
                 engine.record_human_label(str(instance_id), scheme.name, value, user_id)
     except Exception:
         logger.exception("labeling engine: could not record %s's label on %s",
                          getattr(user_state, "user_id", "?"), instance_id)
+
+
+def _adjudicated_spans(engine, scheme, decision, span_names) -> Optional[list]:
+    """The adjudicated spans for one span scheme, checked as a machine
+    answer is, or None. Adopted spans arrive as one list across span
+    schemes, each naming its scheme (or none, when there is only one)."""
+    chosen = []
+    for s in getattr(decision, "span_decisions", None) or []:
+        schema = s.get("schema") if isinstance(s, dict) else None
+        if schema == scheme.name or (isinstance(s, dict) and not schema and len(span_names) == 1):
+            chosen.append(s)
+    iid = getattr(decision, "instance_id", "?")
+    if not chosen:
+        return None
+    value, why = engine.family(scheme).coerce(chosen)
+    if value is None:
+        # A label the scheme does not have, or a span with no offsets, is not
+        # recorded as the settled answer.
+        logger.warning("labeling engine: adjudicated spans for %s on %s not recorded: %s",
+                       scheme.name, iid, why)
+        return None
+    return value
 
 
 def on_adjudication(decision) -> None:
@@ -202,11 +237,22 @@ def on_adjudication(decision) -> None:
     if engine is None or decision is None:
         return
     try:
-        for scheme in engine.schemes():
+        schemes = engine.schemes()
+        span_names = set(_span_scheme_names(engine, schemes))
+        unnamed = sum(1 for s in getattr(decision, "span_decisions", None) or []
+                      if isinstance(s, dict) and not s.get("schema"))
+        if unnamed and len(span_names) > 1:
+            logger.warning("labeling engine: %d adjudicated span(s) on %s name no scheme and there "
+                           "are %d span schemes; left out", unnamed,
+                           getattr(decision, "instance_id", "?"), len(span_names))
+        for scheme in schemes:
             raw = (decision.label_decisions or {}).get(scheme.name)
+            if scheme.name in span_names:
+                raw = _adjudicated_spans(engine, scheme, decision, span_names)
             if raw is None:
                 continue
-            value = engine.family(scheme).human_value(raw) if isinstance(raw, dict) else raw
+            value = engine.family(scheme).human_value(raw) \
+                if isinstance(raw, dict) or scheme.name in span_names else raw
             if value is not None:
                 engine.record_adjudication(str(decision.instance_id), scheme.name, value,
                                            str(decision.adjudicator_id))

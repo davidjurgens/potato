@@ -56,9 +56,23 @@ class _Person:
         if origin:
             self.origin = origin
         self.answers: Dict[str, Dict[str, Any]] = {}
+        self.spans: Dict[str, list] = {}
+        self.saved: set = set()
+        self.nothing: Dict[str, set] = {}
 
     def get_annotated_instance_ids(self):
-        return set(self.answers)
+        return set(self.saved)
+
+    def has_annotated(self, iid):
+        return iid in self.saved
+
+    def get_nothing_schemas(self, iid):
+        return self.nothing.get(iid) or set()
+
+    def get_span_annotations(self, iid):
+        # The server's shape: one flat collection across schemes, each span
+        # naming its scheme.
+        return self.spans.get(iid) or []
 
     def get_label_annotations(self, iid):
         return self.answers.get(iid) or {}
@@ -74,9 +88,18 @@ class _People:
         for record in annotations:
             uid = str(record.get("user_id") or "")
             person = people.setdefault(uid, _Person(uid, record.get("_origin")))
+            iid = str(record.get("instance_id"))
             labels = record.get("labels") or {}
             if labels:
-                person.answers[str(record.get("instance_id"))] = labels
+                person.answers[iid] = labels
+            for schema, spans in (record.get("spans") or {}).items():
+                for span in spans or []:
+                    if isinstance(span, dict):
+                        person.spans.setdefault(iid, []).append({**span, "schema": schema})
+            # A record is a saved item, even with no labels: "nothing to
+            # mark" is an answer for a span scheme.
+            person.saved.add(iid)
+            person.nothing[iid] = set(record.get("_nothing_here") or ())
         self.people = list(people.values())
 
     def get_all_users(self):
@@ -122,11 +145,29 @@ def _md(report: Dict[str, Any]) -> str:
                   f"| People against each other, the ceiling "
                   f"({s.get('n_items_with_two_people', 0)} items with 2+ people) | {with_ci('ceiling_accuracy')} |",
                   f"| Model minus ceiling, on those same items | {with_ci('accuracy_gap_to_ceiling')} |"]
-        for note in s.get("notes") or []:
-            lines.append(f"\nNote: {note}")
         cal = s.get("calibration") or {}
         if cal.get("ece") is not None:
             lines.append(f"| Calibration error (ECE) | {cal['ece']:.3f} |")
+        # After the table: a note between rows ended it, and the ECE row
+        # printed as a stray line of pipes.
+        for note in s.get("notes") or []:
+            lines.append(f"\nNote: {note}.")
+        spans = (s.get("detail") or {}).get("span_f1")
+        if spans and (s.get("detail") or {}).get("note"):
+            lines.append(f"\nSpan F1: {s['detail']['note']}.")
+        if spans:
+            lines += ["", "Span F1, the model's spans against each person's. Exact spans have the same "
+                      "characters and label; overlapping spans share a character and a label.", "",
+                      "| Spans | Precision | Recall | F1 | People F1 |", "|---|---|---|---|---|"]
+            for mode, title in (("exact", "Exact"), ("overlap", "Overlapping")):
+                m, h = spans[mode]["model_vs_people"], spans[mode]["people_vs_people"]
+                lines.append(f"| {title} | {pct(m['precision'])} | {pct(m['recall'])} | "
+                             f"{pct(m['f1'])} | {pct(h['f1']) if h else 'needs 2+ people'} |")
+        per_label = (s.get("detail") or {}).get("per_label") or {}
+        if per_label:
+            lines += ["", "| Label | Precision | Recall | F1 |", "|---|---|---|---|"]
+            for c, row in per_label.items():
+                lines.append(f"| {c} | {pct(row['precision'])} | {pct(row['recall'])} | {pct(row['f1'])} |")
         per = (s.get("detail") or {}).get("per_class") or {}
         if per:
             lines += ["", "| Class | Precision | Recall | F1 | Support |", "|---|---|---|---|---|"]

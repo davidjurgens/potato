@@ -111,6 +111,7 @@ its items go to people.
 | Ordinal (`likert`) | distance on the scale / (points - 1) | 0 |
 | Continuous (`slider`, `number`) | distance / (max - min) | 0.05 |
 | Multi-label (`multiselect`) | 1 - Jaccard overlap | 0 |
+| Text spans (`span`) | 1 - span F1, counting a span only where both marked the same characters, label and field | 0 |
 | Image regions (`image_annotation`) | 1 - mean IoU over matched shapes | 0.5 |
 | Audio/video segments, `temporal_grounding`, `tiered_annotation` | 1 - mean temporal IoU | 0.5 |
 | 3D objects (`spatial_annotation`) | 1 - mean 3D IoU | 0.5 |
@@ -118,8 +119,26 @@ its items go to people.
 
 The losses for regions, segments, 3D objects and traces are the ones the
 agreement report (`/admin/iaa`) uses, so a machine is scored against a person
-the way two people are scored against each other. Free text and pairwise
-schemes have no family yet; the certificate lists them as unsupported.
+the way two people are scored against each other. At the default tolerance
+a span item is correct only when the model marked exactly the person's spans;
+a tolerance of 0.5 accepts an F1 of 0.5 or more. A model span with no
+`target_field` is taken to be on the scheme's `target_field`, as the page
+stores it.
+
+An annotator with no spans on an item has answered "no spans" when they
+ticked the scheme's "Nothing to mark here" box, which a required span scheme
+offers. An item they moved past without marking anything or ticking the box
+is not counted for the span scheme, and neither is a save of the page's
+other questions. Make the span scheme required if items with nothing to mark
+should count. An adjudicator cannot yet settle an item as
+"no spans".
+
+Span answers reach the engine as people save them: a project that already
+had span answers before this version records each one on its next save, and
+resolved labels for span schemes start to appear then. Free text, pairwise schemes, and the span
+types that keep their answers in a blob of their own (`error_span`,
+`extractive_qa`, `tree_annotation`) have no family yet; the certificate lists
+them as unsupported.
 
 The test needs each tested group of cert items to be a uniform sample. A
 group whose items were sampled with unequal probabilities is not tested, and

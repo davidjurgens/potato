@@ -16,6 +16,8 @@ nominal    0 if the same label, else 1                            0
 ordinal    |a - b| / (number of scale points - 1)                 0
 continuous |a - b| / (max - min)                                  0.05
 multilabel 1 - Jaccard overlap of the label sets                  0
+span       1 - exact-match span F1 (same start, end, label and    0
+           display field; both empty counts as agreeing)
 geometry   1 - mean IoU over matched shapes, unmatched counting 0 0.5
            (``annotation_values.distance``, the IAA definition)
 temporal   the same, over time segments                           0.5
@@ -30,9 +32,12 @@ guessed at.
 
 from __future__ import annotations
 
+import json
 import math
+import numbers
+import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from potato.server_utils.annotation_values import (
     distance, geometry_objects, selected_labels, temporal_segments)
@@ -55,7 +60,9 @@ def _conf(value: Any) -> Optional[float]:
             value = float(value.strip())
         except ValueError:
             return None
-    if not isinstance(value, (int, float)):
+    # numbers.Real, not (int, float): a Hugging Face pipeline's score is a
+    # numpy float32, and was dropped.
+    if not isinstance(value, numbers.Real):
         return None
     value = float(value)
     return value if math.isfinite(value) and 0.0 <= value <= 1.0 else None
@@ -85,6 +92,8 @@ class Predicted:
     confidence: Optional[float] = None
     object_confidences: List[Optional[float]] = field(default_factory=list)
     class_probs: Dict[str, float] = field(default_factory=dict)
+    #: Why ``value`` is None, when the family can say which part failed.
+    problem: Optional[str] = None
 
 
 class Family:
@@ -564,6 +573,260 @@ class Segments(Temporal):
         return segment_distance(pred, human)
 
 
+#: Annotation types whose answers are text spans in the span store (read by
+#: ``annotation_values.span_answers``). The other types the agreement report
+#: counts as spans (error_span, extractive_qa, tree_annotation) keep their
+#: answers in a blob of their own, so they have no family yet.
+SPAN_TYPES = ("span",)
+
+_SPAN_LISTS = ("spans", "entities", "annotations")
+_SPAN_START = ("start", "start_char", "char_start", "begin")
+_SPAN_END = ("end", "end_char", "char_end")
+_SPAN_LABEL = ("label", "name", "entity_group", "entity", "label_", "type")
+
+
+def _offset(value: Any) -> Optional[int]:
+    """A character offset: a whole number (``3``, ``3.0``, ``"3"``), or None."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        if not value.lstrip("-").isdigit():
+            return None
+        return int(value)
+    if isinstance(value, numbers.Integral):        # numpy integers too
+        return int(value)
+    if isinstance(value, numbers.Real):
+        value = float(value)
+        return int(value) if math.isfinite(value) and value.is_integer() else None
+    return None
+
+
+def _first(node: Dict[str, Any], keys: Tuple[str, ...]) -> Any:
+    for k in keys:
+        if node.get(k) is not None:
+            return node[k]
+    return None
+
+
+def _one_span(node: Any) -> Optional[Dict[str, Any]]:
+    """One span as ``{"start", "end", "label"[, "field"][, "parts"]}``, from a
+    SpanAnnotation, a stored or predicted span dict, or a ``(start, end,
+    label)`` tuple; None when it has no usable offsets or label."""
+    if isinstance(node, (list, tuple)) and len(node) == 3:
+        node = {"start": node[0], "end": node[1], "label": node[2]}
+    elif not isinstance(node, dict):
+        if not hasattr(node, "start") or not hasattr(node, "end"):
+            return None
+        node = {"start": node.start, "end": node.end, "label": getattr(node, "name", None),
+                "target_field": getattr(node, "target_field", None),
+                "additional_parts": getattr(node, "additional_parts", None)}
+    start, end = _offset(_first(node, _SPAN_START)), _offset(_first(node, _SPAN_END))
+    label = _first(node, _SPAN_LABEL)
+    if start is None or end is None or start < 0 or end <= start or label is None \
+            or isinstance(label, (dict, list)) or not str(label).strip():
+        return None
+    out: Dict[str, Any] = {"start": start, "end": end, "label": str(label).strip()}
+    fld = node.get("target_field", node.get("field"))
+    if fld:
+        out["field"] = str(fld)
+    parts = []
+    for p in node.get("additional_parts") or []:
+        ps = _offset(p.get("start")) if isinstance(p, dict) else None
+        pe = _offset(p.get("end")) if isinstance(p, dict) else None
+        if ps is None or pe is None or pe <= ps:
+            return None
+        parts.append([ps, pe])
+    if parts:
+        out["parts"] = sorted(parts)
+    return out
+
+
+def span_key(span: Dict[str, Any]) -> Tuple:
+    """What makes two spans the same span: offsets, label, display field and
+    any further parts of a discontinuous span. Attributes are not part of it,
+    as they are not part of a stored span's identity."""
+    return (span["start"], span["end"], span["label"], span.get("field") or "",
+            tuple(tuple(p) for p in span.get("parts") or ()))
+
+
+def _span_list(raw: Any) -> Optional[List[Any]]:
+    """The list of span-like things in a stored answer or a payload."""
+    if isinstance(raw, str):
+        import json
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            return None
+    if isinstance(raw, dict):
+        inner = _first(raw, _SPAN_LISTS)
+        if inner is not None:
+            return _span_list(inner)
+        if _first(raw, _SPAN_START) is not None:
+            return [raw]        # one span on its own
+        return None
+    if isinstance(raw, (list, tuple, set)):
+        return list(raw)
+    return None
+
+
+_BIO = re.compile(r"^([BIES])-(.+)$")
+
+
+def _merge_tagged(pairs: List[Tuple[Dict[str, Any], Optional[float]]], labels: Sequence[str]):
+    """Token-level output with ``B-``/``I-`` (or ``E-``/``S-``) tags, as a
+    Hugging Face pipeline without ``aggregation_strategy`` writes it, merged
+    into entity spans: ``B``/``S`` start one, ``I``/``E`` continue the open
+    span of the same type. A merged span's score is its lowest token's. An
+    ``O`` token is outside every entity: it closes the open span and is not a
+    span itself. Only when every other label is tagged and none is one of
+    the scheme's own."""
+    tagged = [pc for pc in pairs if pc[0]["label"] != "O"]
+    if pairs and not tagged and "O" not in labels:
+        return []       # every token outside: the tagger found nothing
+    if not tagged or "O" in labels or any(
+            not _BIO.match(sp["label"]) or sp["label"] in labels for sp, _c in tagged):
+        return pairs
+    out: List[List[Any]] = []
+    open_span = False
+    for sp, conf in sorted(pairs, key=lambda pc: (pc[0]["start"], pc[0]["end"])):
+        if sp["label"] == "O":
+            open_span = False
+            continue
+        tag, kind = _BIO.match(sp["label"]).groups()
+        prev = out[-1] if out else None
+        if tag in "IE" and open_span and prev and prev[0]["label"] == kind \
+                and prev[0].get("field") == sp.get("field"):
+            prev[0]["end"] = max(prev[0]["end"], sp["end"])
+            if conf is not None:
+                prev[1] = conf if prev[1] is None else min(prev[1], conf)
+        else:
+            out.append([{**sp, "label": kind}, conf])
+        open_span = tag in "BI"
+    return [(sp, c) for sp, c in out]
+
+
+class Span(Family):
+    """Labelled text spans (named entities, highlighted evidence), compared
+    as the NER literature does: a span counts only where both sides marked
+    the same characters with the same label, on the same display field. The
+    loss is one minus the exact span F1 of the pair, so at the default
+    tolerance of 0 an item is right when the model marked exactly the spans
+    the person did. Both marking nothing counts as agreeing (see
+    ``annotation_values.span_answers`` for when a person's "nothing" is read
+    as an answer).
+
+    Predictions are read from a list of ``{"start", "end", "label"}``, also
+    as ``start_char``/``end_char`` with ``label_`` (spaCy) or
+    ``entity_group`` (a Hugging Face pipeline; without aggregation its
+    ``B-``/``I-`` tokens are merged into spans), or the same under a
+    ``spans`` or ``entities`` key. A span with no field is on the scheme's
+    ``target_field``, as the page stores it. A span that cannot be read makes
+    the whole prediction unreadable: dropping it would score a model on
+    spans it did not give.
+    """
+    kind = "span"
+    default_tolerance = 0.0
+    per_class_ok = False
+
+    def _read(self, value: Any, model: bool = False):
+        """``([(span, confidence)], None)`` sorted by span, or ``(None, why)``."""
+        raw = _span_list(value)
+        if raw is None:
+            return None, "not a list of spans"
+        field_default = self.scheme.raw.get("target_field") or None
+        pairs = []
+        for i, node in enumerate(raw):
+            sp = _one_span(node)
+            if sp is None:
+                return None, (f"span {i + 1} of {len(raw)} has no usable start, end and label: "
+                              f"{json.dumps(node, default=str)[:80]}")
+            if field_default and not sp.get("field"):
+                # The page stores the scheme's field on every span; a model
+                # that gives none means the same text.
+                sp["field"] = str(field_default)
+            pairs.append((sp, _conf_of(node) if isinstance(node, dict) else None))
+        if model:
+            pairs = _merge_tagged(pairs, self.scheme.labels)
+        return sorted(pairs, key=lambda pc: span_key(pc[0])), None
+
+    def human_value(self, stored):
+        pairs, _why = self._read(stored)
+        return None if pairs is None else [sp for sp, _c in pairs]
+
+    def from_payload(self, payload):
+        if payload is None:
+            return Predicted(None)
+        pairs, why = self._read(payload, model=True)
+        if pairs is None:
+            return Predicted(None, problem=why)
+        value = [sp for sp, _c in pairs]
+        confs = [c for _s, c in pairs]
+        known = [c for c in confs if c is not None]
+        return Predicted(value, min(known) if known else _conf_of(payload), confs)
+
+    def coerce(self, value):
+        # A source may hand over its raw answer (the static source does);
+        # reading spans already in this shape returns them unchanged.
+        pairs, why = self._read(value, model=True) if value is not None else (None, "no spans")
+        if pairs is None:
+            return None, why
+        value = [sp for sp, _c in pairs]
+        if not self.scheme.labels:
+            return value, None
+        out = []
+        for span in value:
+            label = normalize_label(span["label"], self.scheme.labels)
+            if label is None:
+                return None, f"span label {span['label']!r} is not one of the scheme's labels"
+            out.append({**span, "label": label})
+        # Same order as given: object_confidences line up with it.
+        return out, None
+
+    def loss(self, pred, human):
+        from collections import Counter
+        a = Counter(span_key(s) for s in pred or [])
+        b = Counter(span_key(s) for s in human or [])
+        total = sum(a.values()) + sum(b.values())
+        if not total:
+            return 0.0
+        return 1.0 - 2.0 * sum((a & b).values()) / total
+
+    def to_page(self, value):
+        """The spans in the shape a span scheme's pre-annotation takes, so a
+        verify request shows the model's spans highlighted."""
+        if self.scheme.annotation_type != "span" or value is None:
+            return None
+        out = []
+        for s in value:
+            d = {"start": s["start"], "end": s["end"], "label": s["label"]}
+            if s.get("field"):
+                d["target_field"] = s["field"]
+            if s.get("parts"):
+                d["additional_parts"] = [{"start": a, "end": b} for a, b in s["parts"]]
+            out.append(d)
+        return out
+
+
+def span_matches(pred: List[Dict[str, Any]], human: List[Dict[str, Any]],
+                 overlap: bool = False) -> int:
+    """How many of ``pred``'s spans pair one-to-one with ``human``'s: exactly
+    (same key), or with ``overlap`` any shared character, same label and
+    field (a maximum matching, as the agreement report's partial F1)."""
+    from collections import Counter
+    if not overlap:
+        return sum((Counter(span_key(s) for s in pred or [])
+                    & Counter(span_key(s) for s in human or [])).values())
+    from potato.server_utils.iaa.span import _max_matching
+    pred, human = list(pred or []), list(human or [])
+    if not pred or not human:
+        return 0
+    ok = [[p["label"] == h["label"] and (p.get("field") or "") == (h.get("field") or "")
+           and min(p["end"], h["end"]) > max(p["start"], h["start"]) for h in human]
+          for p in pred]
+    return _max_matching(ok)
+
+
 #: The type lists live with the agreement measures, so the report and the
 #: engine cannot disagree about which family a type belongs to.
 from potato.server_utils.iaa.structured import (  # noqa: E402
@@ -590,6 +853,8 @@ def family_for(scheme: SchemeSpec, tolerance: Optional[float] = None) -> Family:
         return Spatial(scheme, tolerance)
     if atype in SEGMENT_TYPES:
         return Segments(scheme, tolerance)
+    if atype in SPAN_TYPES:
+        return Span(scheme, tolerance)
     kind = classify_schema(scheme.raw)
     cls = {
         SchemaKind.NOMINAL: Nominal,

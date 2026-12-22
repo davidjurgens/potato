@@ -272,6 +272,54 @@ def user_values(ustate, instance_id: str, schemes=None) -> Dict[str, Dict[str, A
         schemes = config.get("annotation_schemes") or []
     return source_oriented(schemes, grouped, orders)
 
+
+def span_answers(ustate, instance_id: str, scheme_names: Sequence[str],
+                 only_question: bool = False) -> Dict[str, list]:
+    """
+    One annotator's spans on one item for each named span scheme, as
+    ``{schema: [span, ...]}``, for merging into :func:`user_values`.
+
+    Spans live in their own store, not with the labels, so a reader that
+    only takes ``user_values`` sees no span answers at all.
+
+    A scheme with no spans is ``[]`` ("nothing to mark") only when the
+    annotator said so: they ticked the scheme's "Nothing to mark here" box,
+    or the scheme is the only question on the page (``only_question``) and
+    the item has a save on record, which with no spans means they deleted
+    the ones they had marked. A plain move past the item with nothing marked
+    stores nothing, so it is absent too, as is a scheme on a page with other
+    questions: saving one of them says nothing about the spans, and reading
+    it as "no spans" charged a model that marked one with an error.
+    """
+    if not scheme_names:
+        return {}
+    wanted = set(scheme_names)
+    try:
+        spans = ustate.get_span_annotations(instance_id) or {}
+    except Exception:
+        spans = {}
+    out: Dict[str, list] = {}
+    for span in spans:
+        schema = span.get("schema") if isinstance(span, dict) else getattr(span, "schema", None)
+        if schema in wanted:
+            out.setdefault(schema, []).append(span)
+    getter = getattr(ustate, "get_nothing_schemas", None)
+    try:
+        nothing = set(getter(instance_id)) if callable(getter) else set()
+    except Exception:
+        nothing = set()
+    for name in wanted & nothing:
+        out.setdefault(name, [])
+    if only_question and len(wanted) == 1 and not out:
+        has_annotated = getattr(ustate, "has_annotated", None)
+        try:
+            if callable(has_annotated) and has_annotated(instance_id):
+                out[next(iter(wanted))] = []
+        except Exception:
+            pass
+    return out
+
+
 def selected_labels(schema_values: Any) -> List[str]:
     """
     The label names a user actually chose for one schema.

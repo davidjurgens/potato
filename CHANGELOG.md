@@ -18,6 +18,15 @@ All notable changes to the Potato annotation platform are documented in this fil
   (`/admin/model-validation`, and `/admin/api/model-validation/runs` for the
   runs)
   ([model review](docs/ai-intelligence/model_review.md#scoring-a-model-against-annotators)).
+- **Text spans in model validation and the labelling engine.** A `span`
+  scheme is now scored. An item counts as a match when the model marked the
+  same spans as the person, and the report adds span precision, recall and
+  F1, exact and overlapping (same label), overall and per label, next to the
+  people's F1 against each other. Predictions are `{"start", "end", "label"}`
+  lists, or spaCy and Hugging Face pipeline output. The labelling engine
+  reads people's spans and adjudicated spans, so engine contracts and
+  certificates now cover span schemes that were listed as unsupported
+  ([contracts](docs/labeling-engine/contracts.md)).
 - **Music annotation.** A tiered tier with `music_role: beat`, `chord`,
   `key` or `segment` becomes a beat, chord, key or section tier. On a beat
   tier, pressing `b` or `d` places a beat or downbeat at the playhead, a
@@ -70,6 +79,12 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- The span agreement report (`/admin/iaa`) counted spans on different
+  display fields as the same span when their character offsets matched, so
+  two annotators who marked different fields agreed perfectly. The field is
+  now part of the span.
+- The validation markdown export printed the calibration row after the
+  notes, outside its table.
 - A tiered annotation drawn at some times was stored a hair off the time
   shown (2.03 s as 2029.9999999999998 ms); times are now rounded to the
   microsecond.

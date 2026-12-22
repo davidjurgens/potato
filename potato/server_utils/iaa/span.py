@@ -40,12 +40,23 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 def _span_tuple(span) -> Tuple[int, int, str]:
-    """Normalise a span object to (start, end, label)."""
+    """Normalise a span object to (start, end, label).
+
+    A span on one of several display fields (``target_field``) has offsets
+    into that field's text, so the field goes into the label: two people who
+    marked characters 0-5 of different fields marked different things. Read
+    as (start, end, label) alone, they scored F1 1.0 and gamma 1.0.
+    """
     if isinstance(span, dict):
-        return int(span["start"]), int(span["end"]), str(span.get("name") or span.get("label", ""))
-    if isinstance(span, tuple) and len(span) == 3:
+        start, end = int(span["start"]), int(span["end"])
+        label = str(span.get("name") or span.get("label", ""))
+        fld = span.get("target_field")
+    elif isinstance(span, tuple) and len(span) == 3:
         return int(span[0]), int(span[1]), str(span[2])
-    return int(span.start), int(span.end), str(span.name)
+    else:
+        start, end, label = int(span.start), int(span.end), str(span.name)
+        fld = getattr(span, "target_field", None)
+    return start, end, (f"{fld}\x1f{label}" if fld else label)
 
 
 def _normalize(spans: Iterable) -> List[Tuple[int, int, str]]:

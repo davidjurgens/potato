@@ -14,14 +14,28 @@ from tests.helpers.test_utils import (
     cleanup_test_directory, create_test_config, create_test_data_file, create_test_directory)
 
 SCHEMES = [{"annotation_type": "radio", "name": "sentiment", "description": "d",
-            "labels": ["positive", "negative", "neutral"]}]
-# The model is right on a1, a2; wrong on a3, a4.
+            "labels": ["positive", "negative", "neutral"]},
+           # Required, so it offers "Nothing to mark here".
+           {"annotation_type": "span", "name": "ner", "description": "d", "labels": ["PER", "LOC"],
+            "label_requirement": {"required": True}}]
+
+
+def span(start, end, label):
+    return {"start": start, "end": end, "label": label}
+
+
+# Sentiment: the model is right on a1, a2; wrong on a3, a4.
+# Spans: the model matches both people on a1 and a3 (a3: nobody marked
+# anything), one of the two on a2 and a4.
+SPAN_PREDS = {"a1": [span(0, 4, "PER")], "a2": [span(5, 7, "LOC")], "a3": [], "a4": [span(0, 4, "PER")]}
 ITEMS = [{"id": iid, "text": f"Item {iid}", "genre": genre,
-          "predictions": {"sentiment": {"label": pred, "confidence": conf}}}
+          "predictions": {"sentiment": {"label": pred, "confidence": conf}, "ner": SPAN_PREDS[iid]}}
          for iid, pred, conf, genre in (("a1", "positive", 0.9, "news"), ("a2", "negative", 0.8, "news"),
                                         ("a3", "neutral", 0.6, "fiction"), ("a4", "positive", 0.7, "fiction"))]
 PEOPLE = {"u1": {"a1": "positive", "a2": "negative", "a3": "negative", "a4": "negative"},
           "u2": {"a1": "positive", "a2": "negative", "a3": "negative", "a4": "neutral"}}
+SPANS = {"u1": {"a1": [span(0, 4, "PER")], "a2": [span(5, 7, "LOC")]},
+         "u2": {"a1": [span(0, 4, "PER")], "a2": [span(5, 7, "PER")], "a4": [span(0, 4, "PER")]}}
 
 
 @pytest.fixture(scope="module")
@@ -44,7 +58,14 @@ def server():
             s.get(f"{srv.base_url}/annotate")
             for iid, label in answers.items():
                 r = s.post(f"{srv.base_url}/updateinstance", json={
-                    "instance_id": iid, "annotations": {f"sentiment:::{label}": "true"}})
+                    "instance_id": iid, "annotations": {f"sentiment:::{label}": "true"},
+                    "span_annotations": [
+                        {"schema": "ner", "name": sp["label"], "title": sp["label"],
+                         "start": sp["start"], "end": sp["end"], "value": sp["label"]}
+                        for sp in SPANS[user].get(iid, [])],
+                    # The radio is on the page too, so "no spans" is said
+                    # with the scheme's nothing-here box.
+                    "nothing_schemas": [] if SPANS[user].get(iid) else ["ner"]})
                 assert r.status_code == 200, r.text
         yield srv
         srv.stop()
@@ -107,3 +128,19 @@ def test_n_boot_is_clamped_and_says_so(server):
     r = _get(server, "/admin/model-validation", n_boot=999999).json()
     assert r["n_boot"] == 2000 and "2000 was used" in r["n_boot_note"]
     assert "n_boot_note" not in _get(server, "/admin/model-validation", n_boot=10).json()
+
+
+def test_spans_are_scored_with_span_f1(server):
+    r = _get(server, "/admin/model-validation", n_boot=0, scheme="ner")
+    assert r.status_code == 200, r.text
+    s = r.json()["schemes"]["ner"]
+    assert s["family"] == "span" and s["n_items_with_people"] == 4
+    # Exact item match: a1 1, a2 .5, a3 1 (both empty), a4 .5.
+    assert s["model_accuracy"] == pytest.approx(0.75)
+    assert s["ceiling_accuracy"] == pytest.approx(0.5)
+    exact = s["detail"]["span_f1"]["exact"]
+    # tp 1 + .5 + 0 + .5 = 2; predicted 1 + 1 + 0 + 1 = 3; reference 1 + 1 + 0 + .5.
+    assert exact["model_vs_people"]["precision"] == pytest.approx(2 / 3)
+    assert exact["model_vs_people"]["recall"] == pytest.approx(2 / 2.5)
+    page = _get(server, "/admin/model-validation", format="html", n_boot=0, scheme="ner").text
+    assert "Span F1" in page and "Overlapping" in page and "People F1" in page

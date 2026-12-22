@@ -215,9 +215,11 @@ the predictions cover, the report gives:
 - the gap between the two, on the items with two or more people;
 - per-class precision, recall and F1 and the confusion matrix for
   single-choice schemes, per-label counts for multi-label schemes, error for
-  numbers, average precision for scored boxes (against one person per item,
-  drawn at random and averaged over 20 draws, so each item counts once), and
-  the
+  numbers, span precision, recall and F1 for text spans, exact and
+  overlapping (same label), overall and per label, with the people's F1
+  against each other beside the model's, average precision for scored boxes (against one
+  person per item, drawn at random and averaged over 50 draws, so each item
+  counts once), and the
   [music measures](../annotation-types/multimedia/music_annotation.md#measures)
   for music tiers;
 - coverage: how many of the items people answered the run predicted. A
@@ -238,7 +240,15 @@ the predictions cover, the report gives:
 "Agrees" is the labelling engine's test for the scheme's family: the same
 label; for boxes and segments, a mean overlap (IoU) of at least 0.5 over the
 matched objects, with an unmatched object counting 0; for numbers, within 5%
-of the scale. A model is judged against a person exactly as two people are
+of the scale; for text spans, exactly the same spans (characters, label and
+display field). A person with no spans on an item counts as answering "no
+spans" when they ticked "Nothing to mark here", which a required span scheme
+offers. Span predictions are a list of `{"start", "end",
+"label"}` in characters, optionally with a `score` per span. spaCy's
+`start_char`/`end_char`/`label_` and a Hugging Face pipeline's
+`entity_group` are read too, and a pipeline's `B-`/`I-` token output is
+merged into spans. A predicted span that ends past the item's text counts as
+wrong. A model is judged against a person exactly as two people are
 judged against each other. Machine raters, attention checks and gold items
 never count as people. The export writes `model_validation.json`,
 `model_validation.md` and `model_validation_items.csv` (one row per item,
