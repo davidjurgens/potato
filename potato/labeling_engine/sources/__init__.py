@@ -21,6 +21,7 @@ REGISTRY = {
     "trained": (".trained", "TrainedSource"),
     "jury": (".jury", "JurySource"),
     "static": (".static", "StaticSource"),
+    "endpoint": (".endpoint", "EndpointSource"),
 }
 
 

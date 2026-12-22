@@ -123,11 +123,23 @@ def local_media_path(app_config: Optional[Dict[str, Any]], ref: str, item=None) 
             _, path = resolve_media_path(cfg, ref[len("/media/"):], context="Labeling engine")
         else:
             path = resolve_item_file(cfg, ref, context="Labeling engine")
-    if path is None:
+    if path is None or not _inside_project(cfg, path):
         raise SourceError(f"{ref[:200]!r} is not a file Potato reads for an item "
                           "(outside the project, a server file, or named by an "
                           "outside sender)")
     return path
+
+
+def _inside_project(cfg: Dict[str, Any], path: str) -> bool:
+    """Whether *path*, after symlinks, is under task_dir or the media
+    directory, as the training bundle requires. A link inside the project to a
+    file outside it was followed, and its bytes sent to the model provider."""
+    task_dir = cfg.get("task_dir", ".")
+    media = cfg.get("media_directory") or "media"
+    base = media if os.path.isabs(media) else os.path.join(task_dir, media)
+    real = os.path.realpath(path)
+    return any(real == root or real.startswith(root + os.sep)
+               for root in (os.path.realpath(task_dir), os.path.realpath(base)))
 
 
 #: File endings read as images when deciding a study's modality.

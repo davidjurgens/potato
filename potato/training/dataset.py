@@ -1007,6 +1007,8 @@ def build_bundle(
     include_media: bool = True,
     include_unlabeled: bool = False,
     force_train: Optional[Dict[str, Iterable[str]]] = None,
+    predict_only: bool = False,
+    labels: Optional[Dict[str, Sequence[str]]] = None,
 ) -> Tuple[BundleRef, BundleStats, Dict[str, List[str]]]:
     """Write a training bundle from an ``ExportContext``.
 
@@ -1029,6 +1031,15 @@ def build_bundle(
             sample of the corpus: in val or test it would make the model look
             worse at the items it was already worst at. Ids with no human
             label are counted as waiting and otherwise ignored.
+        predict_only: read no labels and write every item as an
+            ``unlabeled`` row: the inputs a fitted model predicts on, built as
+            its training inputs were (media links, rendered planes, tiles).
+            The labelling engine's ``trained`` source uses it. No answers are
+            read, so an input built from people's answers (a molecule a
+            scheme's annotators drew) falls back to what the item itself has.
+        labels: the label vocabulary to record per scheme instead of the one
+            observed in the answers. A predict-only bundle has no answers, so
+            it is given the run's own, which is what the model's outputs mean.
 
     Returns:
         ``(bundle, stats, split_ids)`` where *split_ids* maps a split name to
@@ -1052,19 +1063,23 @@ def build_bundle(
     instance_ids = sorted(items)
     trained_schemes = [s for s in config.get("annotation_schemes", [])
                        if s.get("name") in set(schema_names)]
+    if predict_only:
+        include_unlabeled = True
     references, agg_meta = _resolve_labels(
-        context.annotations or [], instance_ids, aggregation, trained_schemes)
+        [] if predict_only else context.annotations or [], instance_ids,
+        aggregation, trained_schemes)
     stats.n_annotated = len(references)
     # Every annotator's answer per item and scheme, before the vote keeps
     # one: what the soft targets are made of.
     answers_by_item: Dict[str, Dict[str, List[Any]]] = defaultdict(
         lambda: defaultdict(list))
     for (_user, iid), by_scheme in _annotation_index(
-            context.annotations or [], trained_schemes)[0].items():
+            [] if predict_only else context.annotations or [],
+            trained_schemes)[0].items():
         for name, value_map in by_scheme.items():
             answers_by_item[iid][name].append(value_map)
 
-    if not references:
+    if not references and not predict_only:
         raise TrainerError(
             "No resolved annotations to train on. There are %d items and %d "
             "annotation records; check that the schemes named (%s) match the "
@@ -1502,6 +1517,8 @@ def build_bundle(
             label_index[name] = sorted(declared)
         else:
             label_index[name] = sorted(seen_labels[name])
+        if labels and labels.get(name) is not None:
+            label_index[name] = [str(x) for x in labels[name]]
 
     # Splits, by a seeded hash of the instance id so they are stable across
     # runs. Reuses the publish pipeline's partitioner.
@@ -1630,7 +1647,7 @@ def build_bundle(
             "and were left out. Move them into media_directory to train on them."
             % stats.n_media_outside)
 
-    if not stats.splits.get("train"):
+    if not stats.splits.get("train") and not predict_only:
         stats.warnings.append(
             "The train split is empty. With %d labelled items and these split "
             "fractions, everything landed elsewhere." % len(rows))

@@ -41,7 +41,7 @@ Every source has an `id` (unique) and a `kind`. Unknown keys are an error.
 | Key | Default | Meaning |
 |---|---|---|
 | `id` | required | Name used in `cascade`, the call log and the certificate. |
-| `kind` | required | One of `llm`, `vlm`, `decision`, `detector`, `judge`, `jury`, `trained`, `static`, `fixture`, `asr`, `lf`, `simulator`. |
+| `kind` | required | One of `llm`, `vlm`, `decision`, `detector`, `judge`, `jury`, `trained`, `endpoint`, `static`, `fixture`, `asr`, `lf`, `simulator`. |
 | `endpoint_type` | required for `llm`, `vlm`, `decision`, `judge` | The AI endpoint (`vllm`, `openai`, `anthropic`, `gemini`, `ollama`, `openrouter`, `openai_vision`, `ollama_vision`, `laya`, `systemone`, ...). `detector` defaults to `yolo`. |
 | `model` | endpoint default | Model name. |
 | `base_url` | none | Server URL for self-hosted or OpenAI-compatible endpoints. |
@@ -116,8 +116,40 @@ with status 1 and names the source.
 - **`vlm`**: a vision endpoint (`openai_vision`, `anthropic_vision`,
   `ollama_vision`); for a self-hosted model behind an OpenAI-compatible
   server, use `openai_vision` with `base_url`.
-- **`trained`**: `artifact_dir`, `trainer` (default `sklearn-text`), `run_id`.
-  Usually created by distillation rather than written by hand.
+- **`endpoint`**: a model served elsewhere, asked over HTTP: your own
+  server speaking Potato's two-route JSON protocol (`base_url`,
+  `options.api_key_env`, `options.batch_size`, `options.send_media`), or a
+  training bridge named in `options.protocol` (`roboflow`,
+  `label-studio-ml`, `cvat-nuclio`, `hf-inference`, `openai-vlm-boxes`) with
+  the bridge's parameters as the other options. Set `revision` to the model
+  the server should report. See [Serving a model](endpoint-protocol.md).
+- **`trained`**: a model fitted by Potato's [training](../ai-intelligence/model_training.md).
+  With `run_id` alone it is a finished run from the Training page or the
+  training API: the run's `spec.json` names its trainer and schemes, and
+  the source labels each scheme the run was trained on, provided the engine
+  scores that scheme type and the trainer predicts its kind. The model
+  predicts on inputs built the way its training inputs were (linked media,
+  rendered planes, image tiles), and its answers are read the way a person's
+  answers are. A run that is not finished, was trained on a remote backend
+  without its model coming back, or names another scheme is listed under
+  unsupported schemes with the reason, as is a run missing from the
+  project's training ledger. The items the run was fitted on or chose its
+  model with (its train and validation splits) are never labelled by it: the
+  source abstains there and people label them. A ledger that cannot be read
+  stops the labelling run with the reason. Each run is a new labeler, so a
+  retrain stales the contracts certified on the last one. `scheme` limits
+  the source to one scheme. With `artifact_dir` it is a distilled model for
+  one-of-n schemes (`trainer`, default `sklearn-text`), usually created by
+  [distillation](#distill) rather than written by hand.
+
+  ```yaml
+  labeling_engine:
+    sources:
+      - id: detector-v3
+        kind: trained
+        options:
+          run_id: 20261221T143012-a1b2c3   # from the Training page
+  ```
 
 ## humans
 

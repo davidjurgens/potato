@@ -21,6 +21,7 @@ every prediction a run writes cites calls that exist.
 from __future__ import annotations
 
 import json
+import re
 import logging
 import os
 import threading
@@ -79,10 +80,10 @@ def _is_transient(exc: Exception) -> bool:
         return True
     if any(w in text for w in ("timed out", "timeout", "connection reset",
                                "connection aborted", "temporarily unavailable",
-                               "status 429", "status 500", "status 502", "status 503",
-                               "status 504", "rate limit")):
+                               "status 429", "rate limit")):
         return True
-    return False
+    # Any 5xx: 520-524 are a proxy in front of the model saying the same.
+    return re.search(r"\bstatus 5\d\d\b", text) is not None
 
 
 def _is_local(endpoint_type: str, base_url: Optional[str],
@@ -213,7 +214,7 @@ class RunContext:
         attempts = 1 + max(0, self.retries)
         for attempt in range(attempts):
             started = time.time()
-            reply, usage, error, transient = None, None, None, False
+            reply, usage, error, transient, wait_hint = None, None, None, False, 0.0
             with sem:
                 try:
                     if invoke is not None:
@@ -228,6 +229,8 @@ class RunContext:
                 except Exception as e:  # the reason goes in the log and the result
                     error = f"{type(e).__name__}: {e}"[:500]
                     transient = _is_transient(e)
+                    # A server's Retry-After, already capped by the source.
+                    wait_hint = float(getattr(e, "retry_after", None) or 0.0)
             latency_ms = (time.time() - started) * 1000.0
             last = attempt == attempts - 1 or not transient
             call_id = self._finish_call(
@@ -236,7 +239,8 @@ class RunContext:
                 projected if attempt == 0 else None, base_url=base_url)
             if error is None or last:
                 break
-            time.sleep(min(8.0, 0.5 * 2 ** attempt))
+            # Outside the endpoint's semaphore, and only before another try.
+            time.sleep(max(min(8.0, 0.5 * 2 ** attempt), wait_hint))
         if error is None and cacheable and self.cache_enabled:
             try:
                 self.store.cache_put(key, canonical_json(reply).encode("utf-8"))

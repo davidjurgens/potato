@@ -310,6 +310,17 @@ def _task_dir(config: Dict[str, Any]) -> str:
     return config.get("task_dir", ".")
 
 
+def training_root(config: Dict[str, Any]) -> str:
+    """Where runs live: ``<task_dir>/<output_annotation_dir>/training``."""
+    output_dir = config.get("output_annotation_dir", "annotation_output")
+    return os.path.join(_task_dir(config), output_dir, "training")
+
+
+def run_dir(config: Dict[str, Any], run_id: str) -> str:
+    """One run's folder: its ``spec.json``, ``bundle/`` and ``artifacts/``."""
+    return os.path.join(training_root(config), "runs", run_id)
+
+
 # ------------------------------------------------------------------ runs
 
 def record_run(config: Dict[str, Any], run: TrainingRun) -> None:
@@ -578,19 +589,24 @@ def all_training_split_ids(config: Dict[str, Any]) -> set:
 
 
 def fitted_split_ids(config: Dict[str, Any],
-                     splits: Tuple[str, ...] = ("train", "val")) -> set:
-    """Instance ids any recorded run used in ``splits`` (fitting and model
-    selection), raising when the ledger cannot be read.
+                     splits: Tuple[str, ...] = ("train", "val"),
+                     run_id: Optional[str] = None) -> set:
+    """Instance ids any recorded run (or the one *run_id* names) used in
+    ``splits`` (fitting and model selection), raising when the ledger cannot
+    be read.
 
     For comparisons that must not score a model on items it saw: unlike
     :func:`all_training_split_ids`, an unreadable ledger is an error here,
     not an empty set that would make every trained item look held out.
     """
     marks = ",".join("?" for _ in splits)
-    rows = _db(_task_dir(config)).execute(
-        "SELECT DISTINCT instance_id FROM training_run_items "
-        f"WHERE project = ? AND split IN ({marks})",
-        (_project(config), *splits)).fetchall()
+    sql = ("SELECT DISTINCT instance_id FROM training_run_items "
+           f"WHERE project = ? AND split IN ({marks})")
+    args: List[Any] = [_project(config), *splits]
+    if run_id is not None:
+        sql += " AND run_id = ?"
+        args.append(run_id)
+    rows = _db(_task_dir(config)).execute(sql, args).fetchall()
     return {r["instance_id"] for r in rows}
 
 

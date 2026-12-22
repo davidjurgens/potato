@@ -195,6 +195,7 @@ nav:
         - Overview: labeling-engine/overview.md
         - Contracts: labeling-engine/contracts.md
         - Configuration: labeling-engine/configuration.md
+        - Serving a model: labeling-engine/endpoint-protocol.md
         - CLI, REST API, MCP and SDK: labeling-engine/cli-and-api.md
         - Migration: labeling-engine/migration.md
     - Solo Mode:

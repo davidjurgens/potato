@@ -38,12 +38,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 from ..model.records import POOLS, content_hash
 
 SOURCE_KINDS = ("llm", "vlm", "decision", "detector", "asr", "trained", "lf",
-                "jury", "judge", "static", "fixture", "simulator")
+                "jury", "judge", "static", "fixture", "simulator", "endpoint")
 CONTRACT_KINDS = ("selective_risk", "ppi", "no_worse_than_human", "budget_first",
                   "distributional", "threshold_legacy")
 CONFIDENCE_METHODS = ("auto", "verbalized", "k_sample", "logprob", "native")
@@ -340,6 +341,37 @@ def _parse_source(errors, i, raw, scheme_names=None) -> Optional[SourceConfig]:
         errors.append(f"{path}.members must list at least two source ids")
     if kind == "static" and not (raw.get("field") or raw.get("predictions_file")):
         errors.append(f"{path} needs field or predictions_file")
+    if kind == "trained" and not any(
+            (raw.get("options") or {}).get(k) for k in ("artifact_dir", "run_id")
+            if isinstance(raw.get("options"), dict)):
+        errors.append(f"{path} needs options.run_id (a finished training run) or "
+                      "options.artifact_dir")
+    if kind == "endpoint":
+        opts = raw.get("options") if isinstance(raw.get("options"), dict) else {}
+        protocol = str(opts.get("protocol") or "potato")
+        if protocol == "potato":
+            if not str(raw.get("base_url") or "").startswith(("http://", "https://")):
+                errors.append(f"{path}.base_url must be the model server's http(s) "
+                              "address (protocol potato)")
+        else:
+            from potato.training.registry import trainer_names
+            if protocol not in trainer_names():
+                errors.append(f"{path}.options.protocol {protocol!r} is neither potato "
+                              "nor a training bridge (roboflow, label-studio-ml, "
+                              "cvat-nuclio, hf-inference, openai-vlm-boxes)")
+        if "revision" in raw and not isinstance(raw["revision"], str):
+            # YAML reads 1.10 as 1.1 and 0 as nothing: a revision is text.
+            errors.append(f"{path}.revision must be text; quote it "
+                          f"(revision: \"{raw['revision']}\")")
+        size = opts.get("batch_size")
+        if size is not None and (isinstance(size, bool) or not isinstance(size, int)
+                                 or size < 1):
+            errors.append(f"{path}.options.batch_size must be a whole number of at "
+                          f"least 1, got {size!r}")
+        env = opts.get("api_key_env")
+        if env is not None and not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(env)):
+            errors.append(f"{path}.options.api_key_env must be the name of an "
+                          "environment variable, not the key itself")
     if "machine_annotator" in raw and not isinstance(raw["machine_annotator"], bool):
         errors.append(f"{path}.machine_annotator must be true or false, got "
                       f"{raw['machine_annotator']!r}")

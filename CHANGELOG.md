@@ -27,6 +27,20 @@ All notable changes to the Potato annotation platform are documented in this fil
   reads people's spans and adjudicated spans, so engine contracts and
   certificates now cover span schemes that were listed as unsupported
   ([contracts](docs/labeling-engine/contracts.md)).
+- **Training runs as labelling-engine sources.** A `trained` source with
+  `options.run_id` makes a finished training run a labeller for every scheme
+  it was trained on, not only one-of-n questions: boxes, masks, segments,
+  cuboids, agent traces, numbers, multi-label answers and text spans. The
+  model predicts on inputs built as its training inputs were, and its
+  answers are scored the way people's answers are
+  ([configuration](docs/labeling-engine/configuration.md#sources)).
+- **Models served elsewhere as labelling-engine sources.** A `kind:
+  endpoint` source asks a model over HTTP: your own server, speaking a
+  two-route JSON protocol (`/v1/info`, `/v1/predict`), or Roboflow, a Label
+  Studio ML backend, CVAT Nuclio, Hugging Face Inference or an OpenAI vision
+  model through the training bridges. A server that reports a different
+  model revision from the configured one is refused
+  ([serving a model](docs/labeling-engine/endpoint-protocol.md)).
 - **Music annotation.** A tiered tier with `music_role: beat`, `chord`,
   `key` or `segment` becomes a beat, chord, key or section tier. On a beat
   tier, pressing `b` or `d` places a beat or downbeat at the playhead, a

@@ -193,12 +193,10 @@ class TrainingManager:
     @property
     def root(self) -> str:
         """Where runs live: ``<output_annotation_dir>/training``."""
-        output_dir = self.config.get("output_annotation_dir", "annotation_output")
-        return os.path.join(self.config.get("task_dir", "."), output_dir,
-                            "training")
+        return store.training_root(self.config)
 
     def run_dir(self, run_id: str) -> str:
-        return os.path.join(self.root, "runs", run_id)
+        return store.run_dir(self.config, run_id)
 
     def status(self) -> Dict[str, Any]:
         with self._lock:

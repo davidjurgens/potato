@@ -14,8 +14,11 @@ A run's predictions can then be written back to items as prelabels, which the
 [model review](model_review.md) workflow serves least-confident first.
 
 The labeling engine uses the same trainers. [Distillation](../labeling-engine/configuration.md#distill)
-fits one on the engine's labels, and a `trained` source loads a fitted model's
-directory (`artifact_dir`).
+fits one on the engine's labels. A `trained` source with `options.run_id`
+makes a finished run a labeler for any scheme it was trained on that the
+engine scores: classification, numbers, multi-label answers, boxes and masks,
+segments, cuboids, agent traces and text spans
+([configuration](../labeling-engine/configuration.md#sources)).
 
 ---
 
