@@ -52,11 +52,17 @@ def probe_image_size(path: Path) -> Optional[Tuple[int, int]]:
         from PIL import Image
     except ImportError:
         return None
+    # Opening reads only the header, so the decompression-bomb limit (a guard
+    # for decoding pixels) need not refuse a large aerial tile here.
+    limit = Image.MAX_IMAGE_PIXELS
+    Image.MAX_IMAGE_PIXELS = None
     try:
         with Image.open(path) as img:
             return img.size
     except Exception:
         return None
+    finally:
+        Image.MAX_IMAGE_PIXELS = limit
 
 
 def find_image(root: Path, stem: str,

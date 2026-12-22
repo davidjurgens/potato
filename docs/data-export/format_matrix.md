@@ -30,6 +30,9 @@ direction. If you are deciding whether to migrate a dataset, this is the page.
 | `mcap` | ROS 2 recording (`.mcap`, or a bag folder) | ⚠️ lidar sequences with ego poses and cameras, no boxes | ❌ | ❌ | ❌ | ❌ |
 | `openlabel` | ASAM OpenLABEL 1.0 JSON, one per item | ✅ 3D cuboids, tracked, with ego poses when the frames carry them | ❌ | ❌ | ❌ | ❌ |
 | `mot` | `seqinfo.ini` + `gt/gt.txt` | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
+| `dota` | `labelTxt/*.txt` beside `images/` | ✅ rotated boxes (rectangles) | ✅ other quadrilaterals | ❌ | ❌ | ❌ |
+| `visdrone` | `annotations/*.txt` beside `images/` (DET) or `sequences/` (VID, MOT) | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
+| `uavdt` | `GT/<seq>_gt_whole.txt` and the `<seq>/img*.jpg` frames | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
 | `cityscapes` | `*_gtFine_polygons.json` | ❌ | ✅ | ❌ ⁹ | ❌ | ❌ |
 | `davis` | indexed PNG per frame | ❌ | ❌ | ✅ per instance | ❌ | ❌ |
 | `via` | VIA project JSON | ✅ | ✅ | ❌ | ✅ | ✅ |
@@ -173,6 +176,8 @@ geometry.
 | DAVIS → Potato → DAVIS | ✅ for per-instance masks and stable object ids |
 | `nuscenes` → Potato | ⚠️ one-way — no nuScenes exporter; export the tracks as `openlabel` or `kitti_3d` |
 | `argoverse2` → Potato | ⚠️ one-way — no Argoverse exporter; export the tracks as `openlabel` or `kitti_3d` |
+| `visdrone` → Potato | ⚠️ one-way — no VisDrone exporter; export boxes as `coco`, `yolo` or `mot` |
+| `uavdt` → Potato | ⚠️ one-way — no UAVDT exporter; export boxes as `coco`, `yolo` or `mot` |
 | `mcap` → Potato | ⚠️ one-way — a recording has no labels; export the tracks as `openlabel` or `kitti_3d` |
 | `labelbox` → Potato | ⚠️ one-way — no exporter |
 | `openimages` → Potato | ⚠️ one-way — no exporter |
@@ -303,7 +308,25 @@ potato import --list-formats
 ```
 
 Most CV formats are **directory-based** — point at the dataset root, not a
-single file. COCO, Darwin, LabelMe, VIA and Labelbox are also readable as a
+single file.
+
+The aerial and drone sets read their images to learn each one's size, so they
+need Pillow and the pictures in place. **DOTA** objects whose four corners make
+a rectangle (right angles within 3 degrees, opposite sides within 5%) become
+rotated boxes, and other quadrilaterals become polygons (`--dota-shapes
+polygon` keeps every one a polygon); `difficult` becomes an attribute.
+Corners listed counter-clockwise are read from the same first corner the
+other way round, so the box is not mirrored. A label file with no objects
+becomes an item with no boxes.
+**VisDrone** boxes keep truncation and occlusion as attributes, and category 0
+(an ignored region) or a ground-truth score of 0 sets `ignore: true`; an
+ignored region has no track. **UAVDT** boxes keep `out_of_view` and
+`occlusion`, named as the UAVDT toolkit's README lists the codes (out of view
+1 none, 2 medium, 3 small; occlusion 1 none, 2 large, 3 medium, 4 small), with
+the raw code beside each name. VisDrone VID/MOT and UAVDT sequences import as
+one image item per annotated frame with the track id on each box, as MOT does.
+Large aerial tiles are measured from their headers, so Pillow's limit on
+decoding huge images does not stop them. COCO, Darwin, LabelMe, VIA and Labelbox are also readable as a
 single file. See the [Import CLI guide](../tools/import_cli.md) for per-format
 invocations and the flags each one needs.
 

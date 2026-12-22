@@ -151,6 +151,9 @@ Point at the dataset root, not at a file inside it.
 | KITTI | `potato import -i ./training -o proj --image-dir ./training/image_2` | `label_2/` |
 | KITTI tracking (lidar) | `potato import -i ./kitti_tracking -o proj --schema-name objects` | `label_02/` |
 | nuScenes (lidar, ego poses, cameras) | `potato import -i ./nuscenes -o proj --schema-name objects` | `v1.0-*/scene.json` beside `samples/` |
+| DOTA (oriented boxes) | `potato import -i ./DOTA/train -o proj` | `labelTxt/` beside `images/` |
+| VisDrone (DET, VID, MOT) | `potato import -i ./VisDrone2019-DET-train -o proj` | lowercase `annotations/*.txt` (CSV) beside `images/` or `sequences/` |
+| UAVDT (MOT benchmark) | `potato import -i ./UAVDT -o proj` | `GT/<seq>_gt_whole.txt` |
 | Argoverse 2 (lidar, ego poses, cameras) | `potato import -i ./av2/sensor/val -o proj` | `city_SE3_egovehicle.feather` and `sensors/lidar/` in a log folder |
 | ROS 2 recording (MCAP; lidar, ego poses, cameras) | `potato import -i drive.mcap -o proj` | the MCAP magic bytes, on a `.mcap` file or a bag folder's |
 | ASAM OpenLABEL (3D boxes, tracks) | `potato import -i ./openlabel -o proj --schema-name objects` | `*.json` with an `openlabel` root |

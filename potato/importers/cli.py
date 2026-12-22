@@ -205,6 +205,10 @@ def parse_args(args=None):
                      help="Full category names (default), or the ten detection classes")
     nus.add_argument("--nuscenes-cameras", metavar="CHANNELS",
                      help="Comma-separated camera channels, or none (default: all six)")
+    dr = parser.add_argument_group("DOTA")
+    dr.add_argument("--dota-shapes", choices=["auto", "polygon"], default="auto",
+                    help="auto: rectangles as rotated boxes, other shapes as polygons "
+                         "(default); polygon: every object as a polygon")
     av = parser.add_argument_group("Argoverse 2")
     av.add_argument("--av2-logs", metavar="IDS",
                     help="Comma-separated log ids to import (default: all)")
@@ -484,6 +488,16 @@ def _detect_directory_format(root: str):
     if any((base / n).is_dir() for n in ("label_02", "training/label_02",
                                          "testing/label_02")):
         return "kitti_tracking"
+
+    # Drone and aerial sets: DOTA's labelTxt/, VisDrone's lowercase
+    # annotations/*.txt (CSV, not VOC's XML), UAVDT's GT/<seq>_gt_whole.txt.
+    from .drone_importers import VisDroneImporter, label_folder
+    if label_folder(base) is not None:
+        return "dota"
+    if VisDroneImporter.layout(base):
+        return "visdrone"
+    if any(base.glob("GT/*_gt_whole.txt")) or any(base.glob("*/GT/*_gt_whole.txt")):
+        return "uavdt"
 
     # Argoverse 2: log folders with city_SE3_egovehicle.feather and sensors/lidar/.
     if _is_av2_input(root):
@@ -1081,6 +1095,9 @@ def main(args=None) -> int:
         "cameras": parsed.nuscenes_cameras,
         "output_dir": parsed.output_dir,
     }
+    if parsed.input_format == "dota" or (os.path.isdir(parsed.input or "")
+                                         and _detect_directory_format(parsed.input) == "dota"):
+        options["shapes"] = parsed.dota_shapes
     if parsed.input_format == "argoverse2" or _is_av2_input(parsed.input):
         options.update({"logs": parsed.av2_logs, "cameras": parsed.av2_cameras,
                         "stride": parsed.av2_stride})

@@ -51,6 +51,10 @@ All notable changes to the Potato annotation platform are documented in this fil
   classes ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-nuscenes)).
   nuScenes `.pcd.bin` scans are read, and LAZ is read with the new `lidar`
   extra (`pip install 'potato-annotation[lidar]'`).
+- **Drone and aerial dataset import.** `potato import` reads DOTA (rectangles
+  as rotated boxes, other shapes as polygons, `difficult` kept), VisDrone DET
+  and VID/MOT, and UAVDT, with tracks kept per box as the MOT import keeps
+  them ([CV format matrix](docs/data-export/format_matrix.md#importing)).
 - **Rotated boxes on video tracks.** `tracking_options.tools: [rotated_bbox]`
   draws boxes with a turn handle (Q and E turn the selected one), the angle
   interpolated the short way round; agreement compares them as polygons. New

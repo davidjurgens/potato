@@ -1013,7 +1013,7 @@ Potato's computer-vision, spatial, and evaluation surfaces are newer than its te
 | Depth maps with windowing | Yes | - | - | - | Partial | - | - |
 | DICOM / NIfTI / WSI | Yes | - | - | - | Yes | Yes | - |
 | Model training in the same product | Partial (text and image classifiers) | Partial | - | Yes | Yes | Yes | - |
-| CV format import | 20 formats | Extensive | Partial | Extensive | Partial | Extensive | Partial |
+| CV format import | 23 formats | Extensive | Partial | Extensive | Partial | Extensive | Partial |
 | **Chance-corrected agreement over geometry** | **Yes** | - | - | - | - | - | - |
 | Robot episode annotation (LeRobot, RLDS, HDF5) | Yes | - | - | - | - | - | - |
 | Generative-video / world-model evaluation | Yes | - | - | - | - | - | - |
@@ -1070,7 +1070,7 @@ Load data from 10 source types: local files, URLs, Google Drive, Dropbox, Amazon
 
 ### Export Format Coverage
 
-Export annotations in 89 formats and import from 46 (20 computer-vision formats, 6 text formats, and 20 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, QuPath GeoJSON and ASAP XML whole-slide regions, and music annotations (JAMS, allin1 and `.beats` files). Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), nuScenes (lidar scenes with ego poses and cameras, import-only), ROS 2 recordings in MCAP and Argoverse 2 logs (lidar and cameras with ego poses, import-only), ASAM OpenLABEL (3D boxes and tracks, with ego poses), MOT (also from video tracks), DOTA oriented boxes (images and video tracks) and YOLO-OBB per video frame, points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Music: JAMS, MIREX lab files, and mir_eval scores of a model against annotators. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals, BIDS events, EDF+ annotation files and WFDB annotation files, ontology terms. Study outputs: a model's accuracy against annotators with their agreement as the ceiling, adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
+Export annotations in 89 formats and import from 49 (23 computer-vision formats, 6 text formats, and 20 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, QuPath GeoJSON and ASAP XML whole-slide regions, and music annotations (JAMS, allin1 and `.beats` files). Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), nuScenes (lidar scenes with ego poses and cameras, import-only), ROS 2 recordings in MCAP and Argoverse 2 logs (lidar and cameras with ego poses, import-only), ASAM OpenLABEL (3D boxes and tracks, with ego poses), MOT (also from video tracks), DOTA oriented boxes (images and video tracks; also imported) and YOLO-OBB per video frame, VisDrone and UAVDT drone footage (import-only), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Music: JAMS, MIREX lab files, and mir_eval scores of a model against annotators. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals, BIDS events, EDF+ annotation files and WFDB annotation files, ontology terms. Study outputs: a model's accuracy against annotators with their agreement as the ceiling, adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
 
 **Darwin is bidirectional**, which matters if you are leaving a platform rather than joining one: an import-only path lets you take work out once but never hand it back. See the [format matrix](data-export/format_matrix.md), which is generated from the registries and tested against them, so it cannot drift from what the code actually supports.
 
@@ -1168,7 +1168,7 @@ doccano is a lightweight open-source text annotation tool supporting text classi
 
 ### Image and Video Annotation
 
-Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 20 CV formats and exports 89 formats of all kinds, so you can bring existing work in and take it back out.
+Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 23 CV formats and exports 89 formats of all kinds, so you can bring existing work in and take it back out.
 
 **vs. CVAT.** CVAT is the reference open-source CV tool and remains the better choice for high-volume, CV-only pipelines: deeper task/job management, a larger format ecosystem through Datumaro, and a very large community. Choose Potato when the CV work sits alongside text, audio, or evaluation tasks, or when you need agreement statistics between annotators rather than accuracy against a ground-truth job.
 
@@ -1392,7 +1392,7 @@ AWS-integrated annotation with built-in active learning and workforce management
 | Annotation schemas | 86 |
 | Display types | 32 |
 | Export formats | 89 |
-| Import formats (20 CV, 6 text, 20 whole-project) | 46 |
+| Import formats (23 CV, 6 text, 20 whole-project) | 49 |
 | AI/LLM endpoint types | 15 |
 | Data source types | 10 |
 | Assignment strategies | 13 |
@@ -73135,6 +73135,9 @@ direction. If you are deciding whether to migrate a dataset, this is the page.
 | `mcap` | ROS 2 recording (`.mcap`, or a bag folder) | ⚠️ lidar sequences with ego poses and cameras, no boxes | ❌ | ❌ | ❌ | ❌ |
 | `openlabel` | ASAM OpenLABEL 1.0 JSON, one per item | ✅ 3D cuboids, tracked, with ego poses when the frames carry them | ❌ | ❌ | ❌ | ❌ |
 | `mot` | `seqinfo.ini` + `gt/gt.txt` | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
+| `dota` | `labelTxt/*.txt` beside `images/` | ✅ rotated boxes (rectangles) | ✅ other quadrilaterals | ❌ | ❌ | ❌ |
+| `visdrone` | `annotations/*.txt` beside `images/` (DET) or `sequences/` (VID, MOT) | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
+| `uavdt` | `GT/<seq>_gt_whole.txt` and the `<seq>/img*.jpg` frames | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
 | `cityscapes` | `*_gtFine_polygons.json` | ❌ | ✅ | ❌ ⁹ | ❌ | ❌ |
 | `davis` | indexed PNG per frame | ❌ | ❌ | ✅ per instance | ❌ | ❌ |
 | `via` | VIA project JSON | ✅ | ✅ | ❌ | ✅ | ✅ |
@@ -73278,6 +73281,8 @@ geometry.
 | DAVIS → Potato → DAVIS | ✅ for per-instance masks and stable object ids |
 | `nuscenes` → Potato | ⚠️ one-way — no nuScenes exporter; export the tracks as `openlabel` or `kitti_3d` |
 | `argoverse2` → Potato | ⚠️ one-way — no Argoverse exporter; export the tracks as `openlabel` or `kitti_3d` |
+| `visdrone` → Potato | ⚠️ one-way — no VisDrone exporter; export boxes as `coco`, `yolo` or `mot` |
+| `uavdt` → Potato | ⚠️ one-way — no UAVDT exporter; export boxes as `coco`, `yolo` or `mot` |
 | `mcap` → Potato | ⚠️ one-way — a recording has no labels; export the tracks as `openlabel` or `kitti_3d` |
 | `labelbox` → Potato | ⚠️ one-way — no exporter |
 | `openimages` → Potato | ⚠️ one-way — no exporter |
@@ -73408,7 +73413,25 @@ potato import --list-formats
 ```
 
 Most CV formats are **directory-based** — point at the dataset root, not a
-single file. COCO, Darwin, LabelMe, VIA and Labelbox are also readable as a
+single file.
+
+The aerial and drone sets read their images to learn each one's size, so they
+need Pillow and the pictures in place. **DOTA** objects whose four corners make
+a rectangle (right angles within 3 degrees, opposite sides within 5%) become
+rotated boxes, and other quadrilaterals become polygons (`--dota-shapes
+polygon` keeps every one a polygon); `difficult` becomes an attribute.
+Corners listed counter-clockwise are read from the same first corner the
+other way round, so the box is not mirrored. A label file with no objects
+becomes an item with no boxes.
+**VisDrone** boxes keep truncation and occlusion as attributes, and category 0
+(an ignored region) or a ground-truth score of 0 sets `ignore: true`; an
+ignored region has no track. **UAVDT** boxes keep `out_of_view` and
+`occlusion`, named as the UAVDT toolkit's README lists the codes (out of view
+1 none, 2 medium, 3 small; occlusion 1 none, 2 large, 3 medium, 4 small), with
+the raw code beside each name. VisDrone VID/MOT and UAVDT sequences import as
+one image item per annotated frame with the track id on each box, as MOT does.
+Large aerial tiles are measured from their headers, so Pillow's limit on
+decoding huge images does not stop them. COCO, Darwin, LabelMe, VIA and Labelbox are also readable as a
 single file. See the [Import CLI guide](../tools/import_cli.md) for per-format
 invocations and the flags each one needs.
 
@@ -74861,6 +74884,9 @@ Point at the dataset root, not at a file inside it.
 | KITTI | `potato import -i ./training -o proj --image-dir ./training/image_2` | `label_2/` |
 | KITTI tracking (lidar) | `potato import -i ./kitti_tracking -o proj --schema-name objects` | `label_02/` |
 | nuScenes (lidar, ego poses, cameras) | `potato import -i ./nuscenes -o proj --schema-name objects` | `v1.0-*/scene.json` beside `samples/` |
+| DOTA (oriented boxes) | `potato import -i ./DOTA/train -o proj` | `labelTxt/` beside `images/` |
+| VisDrone (DET, VID, MOT) | `potato import -i ./VisDrone2019-DET-train -o proj` | lowercase `annotations/*.txt` (CSV) beside `images/` or `sequences/` |
+| UAVDT (MOT benchmark) | `potato import -i ./UAVDT -o proj` | `GT/<seq>_gt_whole.txt` |
 | Argoverse 2 (lidar, ego poses, cameras) | `potato import -i ./av2/sensor/val -o proj` | `city_SE3_egovehicle.feather` and `sensors/lidar/` in a log folder |
 | ROS 2 recording (MCAP; lidar, ego poses, cameras) | `potato import -i drive.mcap -o proj` | the MCAP magic bytes, on a `.mcap` file or a bag folder's |
 | ASAM OpenLABEL (3D boxes, tracks) | `potato import -i ./openlabel -o proj --schema-name objects` | `*.json` with an `openlabel` root |

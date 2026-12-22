@@ -101,6 +101,7 @@ import_registry = ImporterRegistry()
 def _register_builtin_importers():
     """Register built-in importers. Called on import."""
     from .av2_importer import Argoverse2Importer
+    from .drone_importers import DOTAImporter, UAVDTImporter, VisDroneImporter
     from .cityscapes_importer import CityscapesImporter
     from .coco_importer import COCOImporter
     from .cvat_importer import CVATImporter
@@ -131,7 +132,8 @@ def _register_builtin_importers():
                      CityscapesImporter(), VIAImporter(), CVATImporter(),
                      VOCImporter(), YOLOImporter(), KITTIImporter(),
                      KITTITrackingImporter(), NuScenesImporter(), MCAPImporter(),
-                     Argoverse2Importer(),
+                     Argoverse2Importer(), DOTAImporter(), VisDroneImporter(),
+                     UAVDTImporter(),
                      MOTImporter(), DAVISImporter(), OpenImagesImporter(),
                      WebDatasetImporter(), HuggingFaceImporter(),
                      LabelMeImporter()]:
