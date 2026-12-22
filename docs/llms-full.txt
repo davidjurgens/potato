@@ -2587,7 +2587,8 @@ For each scheme the run covers:
   agrees with people about as often as they agree with each other.
 - **Detail** for the scheme's kind: per-class precision, recall and F1 and the
   confusion matrix; error for numbers; span F1, exact and overlapping;
-  average precision for scored boxes; the music measures.
+  average precision for scored boxes; nuScenes-style mAP and box errors for
+  3D boxes; the music measures.
 - **Calibration**: whether a confidence of 0.8 means right four times in
   five (ECE, Brier, the reliability bins).
 - **Coverage**: how many of the items people answered the model predicted.
@@ -22336,9 +22337,10 @@ what agreement compares and what an export should read. Tracks are saved as
 they change, with the rest of the scheme's answer.
 
 **Agreement on tracks.** With two or more annotators on a video, the
-agreement report gives tracks an `identity` group: `mota`, `idf1` and
-`id_switches`, computed between each pair of annotators with boxes matched at
-IoU 0.5 on every frame of each track. They catch what box overlap cannot: two
+agreement report gives tracks an `identity` group: `mota`, `idf1`,
+`id_switches`, and `hota` with its `deta` and `assa` parts, computed between
+each pair of annotators with boxes matched at IoU 0.5 on every frame of each
+track (HOTA averages over IoU thresholds from 0.05 to 0.95 instead). They catch what box overlap cannot: two
 annotators who box the same cars but swap two of them halfway through. The
 measures are explained under
 [point-cloud sequences](../spatial/point_cloud.md#sequences), which get the
@@ -25914,6 +25916,9 @@ computed between each pair of annotators with boxes matched at 3D IoU 0.25:
 | `identity.mota` | 1 − (misses + extra boxes + ID switches) / object-frames. Can go below 0 |
 | `identity.idf1` | The share of object-frames kept under the best one-to-one pairing of the two annotators' tracks |
 | `identity.id_switches` | How often a track's matched partner changed |
+| `identity.hota` | Higher Order Tracking Accuracy: the geometric mean of `deta` and `assa`, averaged over overlap thresholds 0.05 to 0.95 (Luiten et al. 2021) |
+| `identity.deta` | Detection accuracy: object-frames both annotators boxed, over those either boxed |
+| `identity.assa` | Association accuracy: for the matched object-frames, the share of their two tracks' frames on which the tracks are matched to each other. A swapped id lowers this and leaves `deta` alone |
 
 Neither annotator is ground truth, so MOTA and ID switches are counted with
 each one as the reference and pooled (`id_switches` is per direction). An
@@ -53743,7 +53748,7 @@ scheme the predictions cover, the report gives:
   overlapping (same label), overall and per label, with the people's F1
   against each other beside the model's, average precision for scored boxes (against one
   person per item, drawn at random and averaged over 50 draws, so each item
-  counts once), and the
+  counts once), nuScenes-style measures for 3D boxes (below), and the
   [music measures](../annotation-types/multimedia/music_annotation.md#measures)
   for music tiers;
 - coverage: how many of the items people answered the run predicted. A
@@ -53781,6 +53786,44 @@ judged against each other. Machine raters, attention checks and gold items
 never count as people. The export writes `model_validation.json`,
 `model_validation.md` and `model_validation_items.csv` (one row per item,
 scheme and person).
+
+### 3D boxes
+
+For `spatial_annotation` cuboids the detail is nuScenes' detection measures
+(Caesar et al. 2020), computed as the nuScenes devkit computes them, against
+one person per item as for image boxes:
+
+- **mAP**: a predicted box matches an annotated one of the same class when
+  their centres are closer than 0.5, 1, 2 or 4 m on the ground plane, the
+  most confident prediction first. Precision is interpolated at 101 recall
+  points, and AP at each distance is its mean above 10% recall, less 10%
+  precision and rescaled to 0-1. mAP averages AP over the four distances and
+  over the classes people annotated. The devkit also counts each configured
+  class nobody annotated, as 0; here the classes come from the answers, so
+  such a class is left out.
+- **Translation error**: centre distance of the matches at 2 m, in metres.
+- **Scale error**: 1 minus the IoU of the matched boxes once their centres and
+  headings are aligned, so only their sizes count.
+- **Orientation error**: the smallest heading difference, in radians; modulo
+  half a turn for `barrier`, and not measured for `traffic_cone`, as in the
+  devkit.
+- **Detection score (subset)**: nuScenes' NDS formula,
+  (5 mAP + the sum of 1 - min(1, error)) / 8, over these three errors. NDS
+  also uses velocity and attribute errors, which annotations here do not
+  have, so compare this figure between runs here, not with published NDS.
+
+Each error is first worked out per class: the running mean over the matches
+in confidence order, read at the 101 recall points and averaged from 10%
+recall up to the highest the class reaches. A class with no match there
+counts 1. The report gives the mean over classes. A box with no score ranks
+after the scored ones, and boxes with the same score rank last-given first,
+as the devkit's sort leaves them.
+
+A sequence is scored frame by frame: each track's boxes are interpolated
+between keyframes as the viewer shows them, and each box takes its track's
+mean confidence as its score. A single-cloud prediction cannot match a
+sequence's frames, or the other way round, and the report counts the items
+where that happens.
 
 ---
 
@@ -55666,7 +55709,28 @@ one line per box: `x y z dx dy dz heading label score`. The boxes come back as
 a non-finite number (`nan`, `inf`), labels the scheme does not have, and boxes
 with no size are left out and counted. A
 georeferenced scan is written relative to its origin and its boxes are shifted
-back. Only cuboids are targets, and only single scans, not sequences.
+back. Only cuboids are targets.
+
+**Sequences.** A [point-cloud sequence](../annotation-types/spatial/point_cloud.md#sequences)
+trains the detector on each of its frames. After the items are split, so that
+every frame of a drive lands in the drive's split, each frame becomes a scan
+of its own (`<item>@<frame>`) with that frame's boxes, interpolated between
+keyframes as the viewer draws them and, when the sequence has
+[ego poses](../annotation-types/spatial/point_cloud.md#world-coordinates-ego-poses),
+moved into that frame's sensor coordinates. The held-out score is per frame.
+After prediction, the frames' boxes are linked into tracks: each track
+predicts its next position from its last two (constant velocity), boxes of
+the same label are matched to the predictions by centre distance on the
+ground (at most 2 m from where the track's velocity puts it, however many
+frames it was missed for), a box no track claims starts one, a track missed on more than two frames in a row
+ends, and a track seen on fewer than two frames is dropped (on a one-frame
+sequence, every box is kept). A track's second box has no velocity to go
+on, so an object moving more than 2 m a frame is not linked. With ego poses
+the matching runs in world coordinates, so the vehicle's own motion is not
+taken for the objects'. The linked tracks are the sequence's prediction,
+which write-back, review and validation use, with the mean of its boxes'
+confidences as its confidence; the per-frame boxes are kept only for the
+held-out score.
 
 | Parameter | Default | Meaning |
 |---|---|---|

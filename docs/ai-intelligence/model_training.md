@@ -1853,7 +1853,28 @@ one line per box: `x y z dx dy dz heading label score`. The boxes come back as
 a non-finite number (`nan`, `inf`), labels the scheme does not have, and boxes
 with no size are left out and counted. A
 georeferenced scan is written relative to its origin and its boxes are shifted
-back. Only cuboids are targets, and only single scans, not sequences.
+back. Only cuboids are targets.
+
+**Sequences.** A [point-cloud sequence](../annotation-types/spatial/point_cloud.md#sequences)
+trains the detector on each of its frames. After the items are split, so that
+every frame of a drive lands in the drive's split, each frame becomes a scan
+of its own (`<item>@<frame>`) with that frame's boxes, interpolated between
+keyframes as the viewer draws them and, when the sequence has
+[ego poses](../annotation-types/spatial/point_cloud.md#world-coordinates-ego-poses),
+moved into that frame's sensor coordinates. The held-out score is per frame.
+After prediction, the frames' boxes are linked into tracks: each track
+predicts its next position from its last two (constant velocity), boxes of
+the same label are matched to the predictions by centre distance on the
+ground (at most 2 m from where the track's velocity puts it, however many
+frames it was missed for), a box no track claims starts one, a track missed on more than two frames in a row
+ends, and a track seen on fewer than two frames is dropped (on a one-frame
+sequence, every box is kept). A track's second box has no velocity to go
+on, so an object moving more than 2 m a frame is not linked. With ego poses
+the matching runs in world coordinates, so the vehicle's own motion is not
+taken for the objects'. The linked tracks are the sequence's prediction,
+which write-back, review and validation use, with the mean of its boxes'
+confidences as its confidence; the per-frame boxes are kept only for the
+held-out score.
 
 | Parameter | Default | Meaning |
 |---|---|---|

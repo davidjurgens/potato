@@ -15,6 +15,12 @@ measures can, and here they are computed between two annotators:
 * **IDF1** = 2 IDTP / (A's object-frames + B's object-frames), where IDTP is
   the number of object-frames matched under the one-to-one assignment of A's
   tracks to B's that maximizes it (Ristani et al. 2016).
+* **HOTA** = the geometric mean of detection accuracy (DetA: matched
+  object-frames over matched + unmatched on either side) and association
+  accuracy (AssA: for each match, how much of the two tracks' lives they are
+  matched to each other), averaged over overlap thresholds 0.05 to 0.95
+  (Luiten et al. 2021). It splits a disagreement into "did not box the same
+  things" and "boxed them but linked them into different tracks".
 
 Neither annotator is ground truth. MOTA and the ID switch count depend on
 which side is the reference, so both directions are counted and pooled. IDF1
@@ -131,6 +137,114 @@ def id_true_positives(a: Frames, b: Frames, similarity: Similarity, threshold: f
     return _max_assignment(weights)
 
 
+ALPHAS = [round(0.05 * k, 2) for k in range(1, 20)]      # 0.05 ... 0.95
+
+
+def _assign(score):
+    """Row-to-column pairs maximising the total score (Hungarian when scipy is
+    there, greedy best-first otherwise)."""
+    if not score or not score[0]:
+        return []
+    try:
+        from scipy.optimize import linear_sum_assignment
+        rows, cols = linear_sum_assignment([[-v for v in row] for row in score])
+        return [(r, c) for r, c in zip(rows.tolist(), cols.tolist()) if score[r][c] > 0]
+    except ImportError:
+        order = sorted(((score[i][j], i, j) for i in range(len(score))
+                        for j in range(len(score[0]))), reverse=True)
+        used_r, used_c, out = set(), set(), []
+        for s, i, j in order:
+            if s <= 0 or i in used_r or j in used_c:
+                continue
+            used_r.add(i)
+            used_c.add(j)
+            out.append((i, j))
+        return out
+
+
+def hota(a, b, similarity, scores=None):
+    """HOTA between two annotators' tracks (Luiten et al. 2021), with its
+    detection (DetA) and association (AssA) parts, averaged over the
+    localisation thresholds 0.05 to 0.95.
+
+    Symmetric: neither side is ground truth. Counts are returned so pairs can
+    be pooled (``hota_report``)."""
+    scores = scores if scores is not None else {
+        f: [[similarity(oa, ob) for _t, ob in b[f]] for _t, oa in a[f]]
+        for f in set(a) & set(b)}
+    ids_a = sorted({t for v in a.values() for t, _o in v})
+    ids_b = sorted({t for v in b.values() for t, _o in v})
+    ia = {t: k for k, t in enumerate(ids_a)}
+    ib = {t: k for k, t in enumerate(ids_b)}
+    count_a = [0] * len(ids_a)
+    count_b = [0] * len(ids_b)
+    for v in a.values():
+        for t, _o in v:
+            count_a[ia[t]] += 1
+    for v in b.values():
+        for t, _o in v:
+            count_b[ib[t]] += 1
+    # How much each pair of tracks overlaps over the whole sequence, which
+    # weights the per-frame matching towards consistent identities.
+    potential = [[0.0] * len(ids_b) for _ in ids_a]
+    for f, sim in scores.items():
+        if not sim or not sim[0]:
+            continue
+        row_sum = [sum(r) for r in sim]
+        col_sum = [sum(sim[i][j] for i in range(len(sim))) for j in range(len(sim[0]))]
+        for i, (ta, _o) in enumerate(a[f]):
+            for j, (tb, _p) in enumerate(b[f]):
+                denom = row_sum[i] + col_sum[j] - sim[i][j]
+                if denom > 1e-12:
+                    potential[ia[ta]][ib[tb]] += sim[i][j] / denom
+    gas = [[potential[i][j] / max(1e-12, count_a[i] + count_b[j] - potential[i][j])
+            for j in range(len(ids_b))] for i in range(len(ids_a))]
+    tp = {al: 0 for al in ALPHAS}
+    matches = {al: {} for al in ALPHAS}
+    for f, sim in scores.items():
+        if not sim or not sim[0]:
+            continue
+        rows_t = [ia[t] for t, _o in a[f]]
+        cols_t = [ib[t] for t, _o in b[f]]
+        score = [[gas[rows_t[i]][cols_t[j]] * sim[i][j] for j in range(len(cols_t))]
+                 for i in range(len(rows_t))]
+        for i, j in _assign(score):
+            for al in ALPHAS:
+                if sim[i][j] >= al - 1e-10:
+                    tp[al] += 1
+                    key = (rows_t[i], cols_t[j])
+                    matches[al][key] = matches[al].get(key, 0) + 1
+    total_a, total_b = sum(count_a), sum(count_b)
+    out = {"alphas": {}}
+    for al in ALPHAS:
+        ass_sum = sum(m * m / max(1, count_a[i] + count_b[j] - m)
+                      for (i, j), m in matches[al].items())
+        out["alphas"][al] = {"tp": tp[al], "fn": total_a - tp[al], "fp": total_b - tp[al],
+                             "ass_sum": ass_sum}
+    return out
+
+
+def hota_report(pairs):
+    """HOTA, DetA and AssA pooled over annotator pairs, averaged over the
+    thresholds (TrackEval pools counts over sequences, then averages)."""
+    import math
+    pooled = {al: {"tp": 0, "fn": 0, "fp": 0, "ass_sum": 0.0} for al in ALPHAS}
+    for pair in pairs:
+        for al, c in pair["alphas"].items():
+            for k in pooled[al]:
+                pooled[al][k] += c[k]
+    hs, ds, as_ = [], [], []
+    for al in ALPHAS:
+        c = pooled[al]
+        det = c["tp"] / max(1, c["tp"] + c["fn"] + c["fp"])
+        ass = c["ass_sum"] / max(1, c["tp"])
+        hs.append(math.sqrt(det * ass))
+        ds.append(det)
+        as_.append(ass)
+    n = len(ALPHAS)
+    return {"hota": sum(hs) / n, "deta": sum(ds) / n, "assa": sum(as_) / n}
+
+
 def pair_counts(a: Frames, b: Frames, similarity: Similarity,
                 threshold: float) -> Dict[str, Any]:
     """Everything the report pools, for one pair of annotators on one item.
@@ -141,6 +255,7 @@ def pair_counts(a: Frames, b: Frames, similarity: Similarity,
     return {"a_as_reference": clear_mot(a, b, similarity, threshold, scores),
             "b_as_reference": clear_mot(b, a, similarity, threshold, _transpose(scores, b)),
             "idtp": id_true_positives(a, b, similarity, threshold, scores),
+            "hota": hota(a, b, similarity, scores),
             "object_frames": (sum(len(v) for v in a.values())
                               + sum(len(v) for v in b.values()))}
 
@@ -165,12 +280,15 @@ def identity_report(pairs: Iterable[Dict[str, Any]], threshold: float) -> Dict[s
     if not pairs or not object_frames:
         return {"n_pairs": len(pairs), "match_iou": threshold,
                 "note": "No pair of annotators has tracks on the same item yet."}
-    return {"mota": 1.0 - errors / reference if reference else None,
+    out = {"mota": 1.0 - errors / reference if reference else None,
             "idf1": 2.0 * idtp / object_frames,
             "id_switches": switches / 2.0,
             "n_pairs": len(pairs),
             "n_object_frames": object_frames,
             "match_iou": threshold}
+    if all("hota" in p for p in pairs):
+        out.update(hota_report([p["hota"] for p in pairs]))
+    return out
 
 
 def video_track_frames(tracks: List[dict]) -> Frames:

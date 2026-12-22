@@ -227,6 +227,17 @@ def run(spec: TrainingSpec, report: JsonlReporter) -> int:
         except Exception as exc:  # noqa: BLE001
             report.log("warning", "Could not merge the tile predictions: %s" % exc)
 
+    if predictions_path and bundle.manifest.get("sequences"):
+        try:
+            from potato.training.spatial import stitch_sequences
+            linked = stitch_sequences(bundle, predictions_path,
+                                      [s.name for s in spec.schemas])
+            report.log("info", "Linked frame predictions into tracks for %d sequence(s)"
+                       % linked)
+        except Exception as exc:  # noqa: BLE001
+            report.log("warning", "Could not link the sequence predictions into tracks: %s"
+                       % exc)
+
     metrics = dict(result.metrics)
     if predictions_path:
         try:

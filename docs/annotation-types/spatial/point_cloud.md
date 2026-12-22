@@ -313,6 +313,9 @@ computed between each pair of annotators with boxes matched at 3D IoU 0.25:
 | `identity.mota` | 1 − (misses + extra boxes + ID switches) / object-frames. Can go below 0 |
 | `identity.idf1` | The share of object-frames kept under the best one-to-one pairing of the two annotators' tracks |
 | `identity.id_switches` | How often a track's matched partner changed |
+| `identity.hota` | Higher Order Tracking Accuracy: the geometric mean of `deta` and `assa`, averaged over overlap thresholds 0.05 to 0.95 (Luiten et al. 2021) |
+| `identity.deta` | Detection accuracy: object-frames both annotators boxed, over those either boxed |
+| `identity.assa` | Association accuracy: for the matched object-frames, the share of their two tracks' frames on which the tracks are matched to each other. A swapped id lowers this and leaves `deta` alone |
 
 Neither annotator is ground truth, so MOTA and ID switches are counted with
 each one as the reference and pooled (`id_switches` is per direction). An

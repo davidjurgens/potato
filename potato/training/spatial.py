@@ -4,8 +4,15 @@ A ``spatial_annotation`` answer is a list of objects in absolute metres in
 the sensor frame (``export/spatial_utils``). The training target is its
 ``cuboid_3d`` objects, normalized: ``{label, center, size, rotation}``,
 rotation a quaternion ``(qx, qy, qz, qw)``. Points, polylines and point
-segments are not detection targets. A sequence (frames with ``track_id``) is
-not a target in this version: one scan per item.
+segments are not detection targets.
+
+A sequence trains a single-scan detector on each of its frames: the bundle
+gives each frame a row of its own (``<item>@<frame>``) after the split, so a
+sequence's frames stay in one split, with that frame's boxes interpolated
+between keyframes and moved into the frame's sensor coordinates when the
+sequence has ego poses (:func:`sequence_frame_targets`). The frames'
+predictions are linked back into tracks by ``tracking3d.track`` and written
+as the sequence's answer (:func:`stitch_sequences`).
 
 Held-out scoring is 3D average precision: predictions matched greedily, by
 score, to unmatched annotated cuboids of the same label at a volumetric IoU
@@ -19,7 +26,92 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence
 
-__all__ = ["spatial_target", "score_cuboids", "client_cuboid"]
+__all__ = ["spatial_target", "score_cuboids", "client_cuboid", "sequence_frame_targets",
+           "stitch_sequences", "SEQUENCES_FILE"]
+
+#: The bundle's list of expanded sequences: ``{instance_id, n_frames, poses}``.
+SEQUENCES_FILE = "sequences.jsonl"
+
+
+def sequence_frame_targets(value_map: Any, n_frames: int,
+                           poses: Optional[list] = None) -> Optional[List[List[Dict[str, Any]]]]:
+    """A sequence answer as each frame's cuboids, interpolated between
+    keyframes, in that frame's sensor coordinates; None when it has none."""
+    from potato.export.spatial_sequences import dense_frames
+    from potato.media.poses import to_sensor
+    from potato.training.vision import blob
+    answer = blob(value_map)
+    if isinstance(answer, dict):
+        answer = answer.get("objects")
+    if not isinstance(answer, list):
+        return None
+    tracked = [o for o in answer if isinstance(o, dict) and o.get("type") == "cuboid_3d"
+               and o.get("frame") is not None and o.get("track_id") is not None]
+    if not tracked:
+        return None
+    out: List[List[Dict[str, Any]]] = [[] for _ in range(n_frames)]
+    for frame, objects in dense_frames(tracked, n_frames).items():
+        for obj in objects:
+            if not obj.get("label") or not obj.get("size") or obj.get("center") is None:
+                continue
+            if poses:
+                obj = to_sensor(obj, poses[frame])
+            out[frame].append({"label": str(obj["label"]),
+                               "center": [float(v) for v in obj["center"]],
+                               "size": [float(v) for v in obj["size"]],
+                               "rotation": [float(v) for v in obj["rotation"]]})
+    return out
+
+
+def stitch_sequences(bundle, path: str, schema_names) -> int:
+    """Add one record per expanded sequence to *path* (predictions.jsonl):
+    its frames' boxes linked into tracks. The frames' own records are kept,
+    marked ``heldout_only`` and ``frame_of`` the sequence, so held-out scoring
+    still reads them per frame while write-back, review and validation see
+    only the sequence. Running it again replaces the sequence records it
+    wrote; the file is replaced whole, never left half-written. Returns the
+    number of sequence records written."""
+    import json
+    import os
+    from potato.training.tracking3d import track
+    seq_path = os.path.join(bundle.root, SEQUENCES_FILE)
+    if not os.path.isfile(seq_path) or not os.path.isfile(path):
+        return 0
+    with open(seq_path) as fh:
+        parents = {r["instance_id"]: r for r in (json.loads(l) for l in fh if l.strip())}
+    records, by_parent = [], {}
+    with open(path) as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            iid = str(record.get("instance_id"))
+            parent, _, frame = iid.rpartition("@")
+            if parent in parents and frame.isdigit():
+                record["heldout_only"] = True
+                record["frame_of"] = parent
+                by_parent.setdefault((parent, str(record.get("schema_name"))), {})[
+                    int(frame)] = _canonical(record.get("payload"))
+            records.append(record)
+    # A sequence record from an earlier run is replaced, not kept beside the new.
+    records = [r for r in records
+               if (str(r.get("instance_id")), str(r.get("schema_name"))) not in by_parent]
+    written = 0
+    for (parent, schema), frames in sorted(by_parent.items()):
+        info = parents[parent]
+        detections = [frames.get(k, []) for k in range(int(info["n_frames"]))]
+        objects = track(detections, info.get("poses") or None)
+        # The mean, as merged tiles have: one weak frame does not sink a drive.
+        confs = [o["confidence"] for o in objects if o.get("confidence") is not None]
+        records.append({"instance_id": parent, "schema_name": schema, "payload": objects,
+                        "confidence": round(sum(confs) / len(confs), 4) if confs else None})
+        written += 1
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        for record in records:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    os.replace(tmp, path)
+    return written
 
 
 def spatial_target(value_map: Any) -> Optional[List[Dict[str, Any]]]:

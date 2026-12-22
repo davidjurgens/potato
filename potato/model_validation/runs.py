@@ -147,6 +147,10 @@ def _read_predictions_file(path: str, run: Run) -> None:
                 continue
             if not isinstance(record, dict):
                 continue
+            if record.get("frame_of"):
+                # One frame of a sequence the run also predicted whole
+                # (training/spatial.stitch_sequences); the sequence is the item.
+                continue
             key = (str(record.get("instance_id", "")), str(record.get("schema_name", "")))
             run.payloads[key] = record.get("payload")
             conf = _conf(record.get("confidence"))

@@ -1363,7 +1363,31 @@ def build_bundle(
         else:
             missing_molecules.append(iid)
 
+    # Point-cloud sequences: {item id: (frame references, poses, per-frame
+    # targets or None)}, expanded into one row per frame after the split.
+    sequence_info: Dict[str, Any] = {}
+    sequence_problems: List[str] = []
+
+    def sequence_of(item_data):
+        """``(frames, poses)`` when the primary scheme's cloud is a sequence."""
+        if kinds.get(schema_names[0]) != "spatial" or not primary:
+            return None
+        from potato.export.spatial_sequences import sequence_frames
+        from potato.media.poses import PoseError, frame_poses
+        cloud = item_data.get(primary.get("source_field") or "point_cloud")
+        frames_ = sequence_frames(cloud)
+        if not frames_:
+            return None
+        try:
+            return frames_, frame_poses(cloud, item_data, primary.get("pose_field"))
+        except PoseError as e:
+            sequence_problems.append(str(e))
+            return None
+
     def unlabeled(iid, item_data):
+        found = sequence_of(item_data) if include_unlabeled else None
+        if found:
+            sequence_info[iid] = (found[0], found[1], None)
         if include_unlabeled:
             row = {"instance_id": iid,
                    "text": _item_text(item_data, text_key)}
@@ -1405,6 +1429,17 @@ def build_bundle(
             if spec_kind in TRACE_KINDS:
                 target = _agent_trace_target(spec_kind, by_name.get(name, {}),
                                              resolved[name], item_data)
+            elif spec_kind == "spatial" and name == schema_names[0] \
+                    and sequence_of(item_data):
+                from potato.training.spatial import sequence_frame_targets
+                frames_, poses_ = sequence_of(item_data)
+                per_frame = sequence_frame_targets(resolved[name], len(frames_), poses_)
+                # Flattened for the label vocabulary; the frames' own lists go
+                # to their rows when the sequence is expanded.
+                target = [dict(c, frame=k) for k, cs in enumerate(per_frame or [])
+                          for c in cs] or None
+                if target:
+                    sequence_info[iid] = (frames_, poses_, per_frame)
             elif spec_kind in VISION_KINDS:
                 target = _vision_target(spec_kind, by_name.get(name, {}),
                                         resolved[name], item_data)
@@ -1557,6 +1592,52 @@ def build_bundle(
         for name, split_rows in partitioned.items()}
     written_paths: List[str] = []
 
+    # A sequence becomes one row per frame, after the split so that a drive's
+    # frames stay in one split. The ids above stay the sequences' own: the
+    # run ledger and write-back see items, not frames.
+    if sequence_info:
+        from potato.server_utils.item_files import reading_item
+        from potato.training.spatial import SEQUENCES_FILE
+
+        def expand(rows_: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+            out_rows = []
+            for row in rows_:
+                info = sequence_info.get(row.get("instance_id"))
+                if info is None:
+                    out_rows.append(row)
+                    continue
+                frames_, _poses, per_frame = info
+                base = {k: v for k, v in row.items()
+                        if k not in ("targets", "soft_targets", "media", "media_missing",
+                                     "media_source")}
+                for k, ref in enumerate(frames_):
+                    frame_row = dict(base, instance_id=f"{row['instance_id']}@{k}",
+                                     parent_id=row["instance_id"], frame=k)
+                    if include_media:
+                        with reading_item(items.get(row["instance_id"]) or {}):
+                            linked = _link_media(ref, task_dir, media_dir, stats,
+                                                 media_directory)
+                        if linked:
+                            frame_row["media"] = linked
+                        else:
+                            frame_row["media_missing"] = str(ref)[:200]
+                    if per_frame is not None:
+                        frame_row["targets"] = {schema_names[0]: per_frame[k]}
+                    out_rows.append(frame_row)
+            return out_rows
+
+        for split_name in list(partitioned):
+            partitioned[split_name] = expand(partitioned[split_name])
+        unlabeled_rows = expand(unlabeled_rows)
+        seq_path = os.path.join(dest, SEQUENCES_FILE)
+        with open(seq_path, "w") as fh:
+            for iid, (frames_, poses_, _t) in sorted(sequence_info.items()):
+                fh.write(json.dumps({"instance_id": iid, "n_frames": len(frames_),
+                                     "poses": poses_}) + "\n")
+        written_paths.append(seq_path)
+    for problem in sorted(set(sequence_problems))[:10]:
+        stats.warnings.append("A sequence was left out: its poses are unusable (%s)." % problem)
+
     # A geo answer becomes shapes on its raster, written as an image.
     if include_media and kinds.get(schema_names[0]) == "geo":
         problems = []
@@ -1694,6 +1775,9 @@ def build_bundle(
     }
     if tiling_manifest:
         manifest["tiling"] = tiling_manifest
+    if sequence_info:
+        from potato.training.spatial import SEQUENCES_FILE
+        manifest["sequences"] = SEQUENCES_FILE
 
     with open(os.path.join(dest, "manifest.json"), "w") as fh:
         json.dump(manifest, fh, indent=2)

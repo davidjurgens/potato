@@ -324,7 +324,7 @@ scheme the predictions cover, the report gives:
   overlapping (same label), overall and per label, with the people's F1
   against each other beside the model's, average precision for scored boxes (against one
   person per item, drawn at random and averaged over 50 draws, so each item
-  counts once), and the
+  counts once), nuScenes-style measures for 3D boxes (below), and the
   [music measures](../annotation-types/multimedia/music_annotation.md#measures)
   for music tiers;
 - coverage: how many of the items people answered the run predicted. A
@@ -362,6 +362,44 @@ judged against each other. Machine raters, attention checks and gold items
 never count as people. The export writes `model_validation.json`,
 `model_validation.md` and `model_validation_items.csv` (one row per item,
 scheme and person).
+
+### 3D boxes
+
+For `spatial_annotation` cuboids the detail is nuScenes' detection measures
+(Caesar et al. 2020), computed as the nuScenes devkit computes them, against
+one person per item as for image boxes:
+
+- **mAP**: a predicted box matches an annotated one of the same class when
+  their centres are closer than 0.5, 1, 2 or 4 m on the ground plane, the
+  most confident prediction first. Precision is interpolated at 101 recall
+  points, and AP at each distance is its mean above 10% recall, less 10%
+  precision and rescaled to 0-1. mAP averages AP over the four distances and
+  over the classes people annotated. The devkit also counts each configured
+  class nobody annotated, as 0; here the classes come from the answers, so
+  such a class is left out.
+- **Translation error**: centre distance of the matches at 2 m, in metres.
+- **Scale error**: 1 minus the IoU of the matched boxes once their centres and
+  headings are aligned, so only their sizes count.
+- **Orientation error**: the smallest heading difference, in radians; modulo
+  half a turn for `barrier`, and not measured for `traffic_cone`, as in the
+  devkit.
+- **Detection score (subset)**: nuScenes' NDS formula,
+  (5 mAP + the sum of 1 - min(1, error)) / 8, over these three errors. NDS
+  also uses velocity and attribute errors, which annotations here do not
+  have, so compare this figure between runs here, not with published NDS.
+
+Each error is first worked out per class: the running mean over the matches
+in confidence order, read at the 101 recall points and averaged from 10%
+recall up to the highest the class reaches. A class with no match there
+counts 1. The report gives the mean over classes. A box with no score ranks
+after the scored ones, and boxes with the same score rank last-given first,
+as the devkit's sort leaves them.
+
+A sequence is scored frame by frame: each track's boxes are interpolated
+between keyframes as the viewer shows them, and each box takes its track's
+mean confidence as its score. A single-cloud prediction cannot match a
+sequence's frames, or the other way round, and the report counts the items
+where that happens.
 
 ---
 

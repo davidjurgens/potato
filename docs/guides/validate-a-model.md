@@ -69,7 +69,8 @@ For each scheme the run covers:
   agrees with people about as often as they agree with each other.
 - **Detail** for the scheme's kind: per-class precision, recall and F1 and the
   confusion matrix; error for numbers; span F1, exact and overlapping;
-  average precision for scored boxes; the music measures.
+  average precision for scored boxes; nuScenes-style mAP and box errors for
+  3D boxes; the music measures.
 - **Calibration**: whether a confidence of 0.8 means right four times in
   five (ECE, Brier, the reliability bins).
 - **Coverage**: how many of the items people answered the model predicted.

@@ -152,3 +152,36 @@ class TestPresentation:
         assert metric_scale("identity.idf1") == "raw"
         assert metric_scale("identity.id_switches") == "lower"
         assert metric_scale("identity.match_iou") == "count"
+
+
+class TestHota:
+    """HOTA against hand counts (Luiten et al. 2021). With similarity 0 or 1
+    every threshold gives the same counts, so HOTA = sqrt(DetA * AssA)."""
+
+    def test_identical_tracks_score_one(self):
+        report = identity.identity_report([identity.pair_counts(A, A, near, 0.5)], 0.5)
+        assert (report["hota"], report["deta"], report["assa"]) == (1.0, 1.0, 1.0)
+
+    def test_a_swap_halfway_costs_association_not_detection(self):
+        # Each A track is matched to u for 2 frames and v for 2 frames:
+        # A(c) = 2 / (4 + 4 - 2) = 1/3 for every match, so AssA = 1/3.
+        report = identity.identity_report([identity.pair_counts(A, B_SWAPPED, near, 0.5)], 0.5)
+        assert report["deta"] == pytest.approx(1.0)
+        assert report["assa"] == pytest.approx(1 / 3)
+        assert report["hota"] == pytest.approx((1 / 3) ** 0.5)
+
+    def test_a_missed_track_costs_detection_not_association(self):
+        only_p = frames(p=[0, 0, 0, 0])
+        report = identity.identity_report([identity.pair_counts(A, only_p, near, 0.5)], 0.5)
+        # 4 matched of 8 + 4 - 4: DetA = 4 / 8.
+        assert report["deta"] == pytest.approx(0.5)
+        assert report["assa"] == pytest.approx(1.0)
+        assert report["hota"] == pytest.approx(0.5 ** 0.5)
+
+    def test_partial_overlap_counts_at_the_lower_thresholds_only(self):
+        def half(a, b):
+            return 0.5 if abs(a - b) <= 1 else 0.0
+        one = frames(p=[0, 0])
+        report = identity.identity_report([identity.pair_counts(one, one, half, 0.25)], 0.25)
+        # Matched at thresholds 0.05-0.50 (10 of 19), missed above.
+        assert report["deta"] == pytest.approx(10 / 19)

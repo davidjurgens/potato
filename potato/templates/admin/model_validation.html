@@ -41,6 +41,8 @@
                  text-transform: uppercase; letter-spacing: 0.03em; }
   .mv-table th[scope="row"] { text-transform: none; letter-spacing: normal;
                               font-size: 0.875rem; color: var(--foreground); }
+  /* mAP means something else in capitals. */
+  .mv-keep-case { text-transform: none; }
   .mv-table td.num, .mv-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .mv-note { color: var(--muted-foreground); font-size: 0.875rem; }
   .mv-error { color: var(--destructive, #b42318); }
@@ -207,6 +209,21 @@
     <p class="mv-note">Average precision at IoU 0.5: {{ pct(d.mAP_50) }}; averaged over IoU 0.5 to 0.95: {{ pct(d.mAP_50_95) }}.
       Each item is scored against one of its people{% if d.reference_draws > 1 %}, drawn at random and averaged over {{ d.reference_draws }} draws (AP at 0.5 varies by {{ pct(d.mAP_50_draw_sd) }} between draws){% endif %}.
       People give no scores, so there is no ceiling for AP.{% if d.note %} {{ d.note }}.{% endif %}</p>
+    {% endif %}
+    {% if d.nuscenes %}{% set n = d.nuscenes %}
+    <h3>3D boxes</h3>
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col" class="num"><abbr class="mv-keep-case" title="mean average precision">mAP</abbr></th><th scope="col" class="num">Translation error</th>
+        <th scope="col" class="num">Scale error</th><th scope="col" class="num">Orientation error</th>
+        <th scope="col" class="num">Detection score (subset)</th></tr></thead>
+      <tbody><tr><td class="num">{{ pct(n.mAP) }}</td>
+        <td class="num">{{ '%.2f m'|format(n.ate) if n.ate is not none else 'n/a' }}</td>
+        <td class="num">{{ '%.2f'|format(n.ase) if n.ase is not none else 'n/a' }}</td>
+        <td class="num">{{ '%.2f rad'|format(n.aoe) if n.aoe is not none else 'n/a' }}</td>
+        <td class="num">{{ pct(n.nds_subset) }}</td></tr></tbody>
+    </table></div>
+    <p class="mv-note">These are nuScenes' detection measures. Boxes match when their centres are within 0.5, 1, 2 or 4 m on the ground, and mAP averages over those distances and the classes. The errors are measured on the matches at 2 m. Each error is averaged per class first, as the nuScenes devkit does. The detection score uses nuScenes' formula without its velocity and attribute errors, so compare it between runs here, not with published scores. Boxes with no score rank after the scored ones.
+      Each item is scored against one of its people{% if n.reference_draws > 1 %}, drawn at random and averaged over {{ n.reference_draws }} draws{% endif %}; a sequence is scored frame by frame.{% if n.note %} {{ n.note }}.{% endif %}</p>
     {% endif %}
     {% if d.music %}
     <h3>Music measures</h3>

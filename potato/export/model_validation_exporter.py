@@ -174,6 +174,17 @@ def _md(report: Dict[str, Any]) -> str:
             for c, row in per.items():
                 lines.append(f"| {c} | {pct(row['precision'])} | {pct(row['recall'])} | "
                              f"{pct(row['f1'])} | {row['support']:g} |")
+        nus = (s.get("detail") or {}).get("nuscenes")
+        if nus:
+            num = lambda v, f: "n/a" if v is None else f % v
+            lines += ["", "3D boxes, nuScenes-style (centres matched within 0.5, 1, 2 and 4 m; "
+                      "errors on the matches at 2 m):", "",
+                      "| mAP | Translation error (m) | Scale error | Orientation error (rad) | "
+                      "Detection score (subset) |", "|---|---|---|---|---|",
+                      f"| {pct(nus['mAP'])} | {num(nus['ate'], '%.2f')} | {num(nus['ase'], '%.2f')} | "
+                      f"{num(nus['aoe'], '%.2f')} | {pct(nus['nds_subset'])} |"]
+            if nus.get("note"):
+                lines.append(f"\n{nus['note']}.")
         served = s.get("served")
         if served:
             lines += ["", "Served traffic (requests potato serve-model kept; weighted by one over "

@@ -5,6 +5,8 @@ against each of them and them against each other. The page needs the admin
 key, refuses a bad n_boot, names an unknown run, and renders as HTML.
 """
 
+import json
+
 import pytest
 import requests
 
@@ -17,7 +19,22 @@ SCHEMES = [{"annotation_type": "radio", "name": "sentiment", "description": "d",
             "labels": ["positive", "negative", "neutral"]},
            # Required, so it offers "Nothing to mark here".
            {"annotation_type": "span", "name": "ner", "description": "d", "labels": ["PER", "LOC"],
-            "label_requirement": {"required": True}}]
+            "label_requirement": {"required": True}},
+           {"annotation_type": "spatial_annotation", "name": "objs", "description": "d",
+            "labels": ["Car"], "tools": ["cuboid_3d"]}]
+
+
+def car(x, conf=None):
+    out = {"type": "cuboid_3d", "label": "Car", "coordinates": {
+        "center": [x, 0, 0.8], "size": [4, 2, 1.5], "rotation": [0, 0, 0, 1]}}
+    if conf is not None:
+        out["confidence"] = conf
+    return out
+
+
+# 3D boxes on a1 and a2: both people put the car at x=10; the model is exact
+# on a1 and 1.5 m off on a2.
+CARS = {"a1": [car(10, 0.9)], "a2": [car(11.5, 0.8)], "a3": [], "a4": []}
 
 
 def span(start, end, label):
@@ -29,7 +46,8 @@ def span(start, end, label):
 # anything), one of the two on a2 and a4.
 SPAN_PREDS = {"a1": [span(0, 4, "PER")], "a2": [span(5, 7, "LOC")], "a3": [], "a4": [span(0, 4, "PER")]}
 ITEMS = [{"id": iid, "text": f"Item {iid}", "genre": genre,
-          "predictions": {"sentiment": {"label": pred, "confidence": conf}, "ner": SPAN_PREDS[iid]}}
+          "predictions": {"sentiment": {"label": pred, "confidence": conf}, "ner": SPAN_PREDS[iid],
+                          "objs": CARS[iid]}}
          for iid, pred, conf, genre in (("a1", "positive", 0.9, "news"), ("a2", "negative", 0.8, "news"),
                                         ("a3", "neutral", 0.6, "fiction"), ("a4", "positive", 0.7, "fiction"))]
 PEOPLE = {"u1": {"a1": "positive", "a2": "negative", "a3": "negative", "a4": "negative"},
@@ -58,7 +76,9 @@ def server():
             s.get(f"{srv.base_url}/annotate")
             for iid, label in answers.items():
                 r = s.post(f"{srv.base_url}/updateinstance", json={
-                    "instance_id": iid, "annotations": {f"sentiment:::{label}": "true"},
+                    "instance_id": iid, "annotations": dict(
+                        {f"sentiment:::{label}": "true"},
+                        **({"objs:::_data": json.dumps([car(10)])} if iid in ("a1", "a2") else {})),
                     "span_annotations": [
                         {"schema": "ner", "name": sp["label"], "title": sp["label"],
                          "start": sp["start"], "end": sp["end"], "value": sp["label"]}
@@ -170,3 +190,16 @@ def test_a_labelling_engine_source_is_a_run(server):
     page = _get(server, "/admin/model-validation", run=f"engine:{sv.version_id}",
                 format="html", n_boot=0)
     assert page.status_code == 200 and "served-model" in page.text
+
+
+def test_3d_boxes_get_the_nuscenes_measures_on_the_page(server):
+    r = _get(server, "/admin/model-validation", n_boot=0, scheme="objs")
+    assert r.status_code == 200, r.text
+    n = r.json()["schemes"]["objs"]["detail"]["nuscenes"]
+    # 0 m on a1 (score 0.9), 1.5 m on a2 (0.8). The running mean, read
+    # at the recall points as nuScenes does: 0 up to recall 0.5, then rising
+    # linearly to 0.75 (mean 0.3825): (40 * 0 + 50 * 0.3825) / 90.
+    assert n["ate"] == pytest.approx(50 * 0.3825 / 90)
+    page = _get(server, "/admin/model-validation", format="html", n_boot=0, scheme="objs")
+    assert page.status_code == 200
+    assert "<h3>3D boxes</h3>" in page.text and "0.21 m" in page.text

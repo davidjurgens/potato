@@ -594,3 +594,29 @@ def test_no_engine_database_is_made_just_to_list_runs(tmp_path):
     from potato.model_validation.runs import list_runs
     list_runs({"annotation_schemes": [RADIO], "task_dir": str(tmp_path)}, ISM({}))
     assert not (tmp_path / "engine.sqlite").exists()
+
+
+def test_3d_boxes_get_the_nuscenes_measures():
+    cub = lambda x: {"type": "cuboid_3d", "label": "car", "coordinates": {
+        "center": [x, 0, 0], "size": [4, 2, 1.5], "rotation": [0, 0, 0, 1]}}
+    scheme = {"annotation_type": "spatial_annotation", "name": "objs", "labels": ["car"],
+              "tools": ["cuboid_3d"], "description": "d"}
+    items = {"i": {"text": "t", "predictions": {"objs": [cub(11.5)]}}}
+    users = [User("ann", {"i": {"objs": {"_data": json.dumps([cub(10)])}}})]
+    s = build_report({"annotation_schemes": [scheme]}, USM(users), ISM(items),
+                     "field:predictions", n_boot=0)["schemes"]["objs"]
+    n = s["detail"]["nuscenes"]
+    assert n["mAP"] == pytest.approx(0.5) and n["ate"] == pytest.approx(1.5)
+
+
+def test_the_nuscenes_measures_reach_the_markdown_export():
+    from potato.export.model_validation_exporter import _md
+    report = {"schemes": {"objs": {"kind": "spatial", "detail": {"nuscenes": {
+        "mAP": 0.5, "ate": 1.5, "ase": 0.0, "aoe": 0.0, "nds_subset": 0.5625,
+        "thresholds_m": [0.5, 1, 2, 4], "reference_draws": 1, "per_class_ap": {}}}}}}
+    text = _md(report)
+    line = next(l for l in text.splitlines() if "| 1.50 |" in l)
+    cells = [c.strip() for c in line.strip("|").split("|")]
+    assert cells[1:4] == ["1.50", "0.00", "0.00"]
+    assert cells[0].startswith("50") and cells[4].startswith("56")
+    assert "nuScenes-style" in text

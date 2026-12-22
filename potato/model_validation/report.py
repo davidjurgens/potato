@@ -298,6 +298,8 @@ def _detail(fam, scheme, records, seed: int = 0) -> Dict[str, Any]:
         return _spans(records)
     if kind == "geometry" and scheme.annotation_type == "image_annotation":
         return _average_precision(records, seed)
+    if scheme.annotation_type == "spatial_annotation":
+        return _nuscenes(records, seed)
     if scheme.annotation_type == "tiered_annotation":
         return _music(scheme, records)
     return {}
@@ -430,6 +432,54 @@ def _average_precision(records, seed: int = 0) -> Dict[str, Any]:
     if not scored and any(preds.values()):
         out["note"] = "no box carries a score, so every box ranks equally and AP is approximate"
     return out
+
+
+def _nuscenes(records, seed: int = 0) -> Dict[str, Any]:
+    """nuScenes-style centre-distance AP and true-positive errors for 3D
+    boxes (iaa/nuscenes_metrics), against one person per item as the image
+    AP is, averaged over draws; a sequence is scored frame by frame."""
+    import random
+    from potato.server_utils.iaa.nuscenes_metrics import boxes_by_frame, detection_measures
+    preds, people, pred_shape = {}, {}, {}
+    for r in records:
+        if not r["humans"]:
+            continue
+        frames = boxes_by_frame(r["pred"].value or [], r["pred"].object_confidences or [])
+        for frame, boxes in frames.items():
+            preds[(r["id"], frame)] = boxes
+        if r["pred"].value:
+            pred_shape[r["id"]] = None in frames
+        people[r["id"]] = sorted(r["humans"].items())
+    if not people:
+        return {}
+    draws = AP_DRAWS if any(len(p) > 1 for p in people.values()) else 1
+    rng = random.Random(seed)
+    results = []
+    mismatched = set()
+    for _ in range(draws):
+        truth = {}
+        for iid, p in people.items():
+            frames = boxes_by_frame(rng.choice(p)[1] or [])
+            for frame, boxes in frames.items():
+                truth[(iid, frame)] = boxes
+            # A single-cloud answer (frame None) never meets a sequence's
+            # frames: those items' boxes are all misses.
+            if iid in pred_shape and any(b for b in frames.values()) \
+                    and pred_shape[iid] != (None in frames):
+                mismatched.add(iid)
+        results.append(detection_measures(preds, truth))
+
+    def avg(key):
+        return _mean(x[key] for x in results if x.get(key) is not None)
+    classes = sorted({c for x in results for c in x["per_class"]})
+    return {"nuscenes": {
+        "mAP": avg("mAP"), "ate": avg("ate"), "ase": avg("ase"), "aoe": avg("aoe"),
+        "nds_subset": avg("nds_subset"), "thresholds_m": results[0]["thresholds_m"],
+        "reference_draws": draws,
+        "per_class_ap": {c: _mean(x["per_class"][c]["mean_ap"] for x in results
+                                  if c in x["per_class"]) for c in classes},
+        **({"note": "%d item(s) pair a single-cloud answer with a sequence, so their boxes "
+                    "cannot match" % len(mismatched)} if mismatched else {})}}
 
 
 def _music(scheme, records) -> Dict[str, Any]:

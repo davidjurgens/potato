@@ -51,6 +51,22 @@ All notable changes to the Potato annotation platform are documented in this fil
   classes ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-nuscenes)).
   nuScenes `.pcd.bin` scans are read, and LAZ is read with the new `lidar`
   extra (`pip install 'potato-annotation[lidar]'`).
+- **Point-cloud sequences train 3D detectors, and predictions come back as
+  tracks.** `external-3d` now trains on each frame of a sequence (the frames
+  of a drive stay in one split; boxes go into each frame's sensor
+  coordinates), and links the predicted boxes into tracks with a
+  constant-velocity tracker, in world coordinates when the sequence has ego
+  poses, so write-back prelabels a sequence with tracks
+  ([model training](docs/ai-intelligence/model_training.md#external-3d)).
+- **nuScenes-style scores for 3D boxes in model validation.** Centre-distance
+  mAP at 0.5 to 4 m, translation, scale and orientation errors, and NDS over
+  those errors, with sequences scored frame by frame
+  ([model review](docs/ai-intelligence/model_review.md#3d-boxes)).
+- **HOTA in the tracking agreement report.** Point-cloud sequences and video
+  tracks now report HOTA with its detection (DetA) and association (AssA)
+  parts beside MOTA and IDF1. A low DetA means the annotators boxed different
+  things; a low AssA means they linked the same boxes into different tracks
+  ([point clouds](docs/annotation-types/spatial/point_cloud.md#sequences)).
 - **ASAM OpenLABEL.** The `openlabel` export writes 3D boxes and tracks as
   OpenLABEL 1.0 JSON, with each frame's lidar-to-world transform for
   sequences with ego poses, and `potato import` reads OpenLABEL back,

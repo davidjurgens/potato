@@ -331,6 +331,9 @@ def model_records(app_config, trainer, spec, art, items,
         if bundle.manifest.get("tiling"):
             from potato.training.tiling import stitch_file
             stitch_file(bundle, path)
+        if bundle.manifest.get("sequences"):
+            from potato.training.spatial import stitch_sequences
+            stitch_sequences(bundle, path, [s.name for s in spec.schemas])
         out: Dict[Tuple[str, str], List[Any]] = {}
         with open(path) as fh:
             for line in fh:
