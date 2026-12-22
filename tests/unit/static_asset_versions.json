@@ -40,8 +40,8 @@
     "version": "14"
   },
   "audio-dialogue.css": {
-    "sha256": "141904f6914ed5e2",
-    "version": "5"
+    "sha256": "d58caa8155e2ead6",
+    "version": "6"
   },
   "audio-dialogue.js": {
     "sha256": "69c89b8ecf99b26f",
@@ -276,8 +276,8 @@
     "version": "20"
   },
   "image-annotation.js": {
-    "sha256": "5a0c4036dad55c24",
-    "version": "65"
+    "sha256": "40ff0cb0c052cb13",
+    "version": "66"
   },
   "incentive-elicitation.css": {
     "sha256": "20183e12b6f6efa0",
@@ -472,8 +472,8 @@
     "version": "2"
   },
   "region-caption.js": {
-    "sha256": "f8cdf9a4439717c6",
-    "version": "7"
+    "sha256": "df397f95f8be8e14",
+    "version": "8"
   },
   "region-label.js": {
     "sha256": "409b22a6154e884e",
@@ -540,8 +540,8 @@
     "version": "1"
   },
   "span-core.js": {
-    "sha256": "49dee83af85b8dcf",
-    "version": "32"
+    "sha256": "33412858945a6f3f",
+    "version": "33"
   },
   "span-layers.js": {
     "sha256": "3bab411e3ad5544f",

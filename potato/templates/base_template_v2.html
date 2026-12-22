@@ -55,7 +55,7 @@
 
     <!-- Audio Dialogue (podcast turn annotation) Styles -->
     {% if frontend_assets.audio_dialogue | default(false) %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='audio-dialogue.css') }}?v=5">
+    <link rel="stylesheet" href="{{ url_for('static', filename='audio-dialogue.css') }}?v=6">
     {% endif %}
 
     <!-- Image Annotation Styles.
@@ -930,7 +930,7 @@
     <!-- Which overlays stand for a stored span; read by span_link, event
          annotation and coreference. -->
     <script src="{{ url_for('static', filename='span-selectors.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='span-core.js') }}?v=32"></script>
+    <script src="{{ url_for('static', filename='span-core.js') }}?v=33"></script>
     <!-- Touch path for span highlighting; no-op on a fine pointer. -->
     <script src="{{ url_for('static', filename='span-touch.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=7"></script>
@@ -1020,7 +1020,7 @@
          restore of a saved mask. -->
     <script src="{{ url_for('static', filename='mask-buffer.js') }}?v=1"></script>
     <!-- Image annotation manager -->
-    <script src="{{ url_for('static', filename='image-annotation.js') }}?v=65"></script>
+    <script src="{{ url_for('static', filename='image-annotation.js') }}?v=66"></script>
     {% endif %}
 
     <!-- Deep zoom, for images too large to send to a browser as one file.
@@ -1038,7 +1038,7 @@
     <!-- Region captioning: a description per region drawn on the image
          annotation canvas beside it. -->
     {% if frontend_assets.region_caption | default(false) %}
-    <script src="{{ url_for('static', filename='region-caption.js') }}?v=7"></script>
+    <script src="{{ url_for('static', filename='region-caption.js') }}?v=8"></script>
     {% endif %}
 
     {% if frontend_assets.deepzoom | default(false) %}
