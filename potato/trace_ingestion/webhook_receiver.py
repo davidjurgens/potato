@@ -84,6 +84,45 @@ class WebhookReceiver:
             logger.error(f"Failed to process webhook: {e}")
             return None
 
+    @staticmethod
+    def split_langsmith_batch(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """One payload per trace in a LangSmith POST.
+
+        A LangSmith rule's webhook sends every run matched in its polling
+        window in one ``runs`` list, which can hold several traces. They were
+        all read as one: the first run became the root and every other run,
+        from every other trace, one of its steps. Runs are grouped by
+        ``trace_id``; a payload whose runs carry none is left whole.
+        """
+        runs = payload.get("runs") if isinstance(payload, dict) else None
+        if not isinstance(runs, list) or not runs \
+                or not any(isinstance(r, dict) and r.get("trace_id") for r in runs):
+            return [payload]
+        by_id = {r.get("id"): r for r in runs if isinstance(r, dict) and r.get("id")}
+
+        def group_of(run: Dict[str, Any]) -> str:
+            # A run without trace_id belongs with its parent; follow the
+            # parents to one that has it, or to the top of the chain.
+            seen = set()
+            cur = run
+            while isinstance(cur, dict):
+                if cur.get("trace_id"):
+                    return str(cur["trace_id"])
+                parent = cur.get("parent_run_id")
+                if not parent or parent in seen or parent not in by_id:
+                    return str(parent or cur.get("id") or "")
+                seen.add(parent)
+                cur = by_id[parent]
+            return ""
+
+        groups: Dict[str, List[Dict[str, Any]]] = {}
+        for run in runs:
+            if not isinstance(run, dict):
+                continue
+            groups.setdefault(group_of(run), []).append(run)
+        rest = {k: v for k, v in payload.items() if k != "runs"}
+        return [dict(rest, runs=group) for group in groups.values()]
+
     def _detect_format(self, payload: Dict[str, Any]) -> str:
         """Auto-detect the payload format."""
         # LangSmith uses "runs" key and has run_type field
@@ -150,8 +189,13 @@ class WebhookReceiver:
         if not runs:
             return self._normalize_generic(payload)
 
-        # Extract from the root/parent run
-        root_run = runs[0]
+        # The root is the run with no parent in this trace; LangSmith does
+        # not promise to list it first. The other runs keep their order.
+        ids = {r.get("id") for r in runs if isinstance(r, dict)}
+        roots = [r for r in runs if isinstance(r, dict)
+                 and (not r.get("parent_run_id") or r.get("parent_run_id") not in ids)]
+        root_run = roots[0] if roots else runs[0]
+        runs = [root_run] + [r for r in runs if r is not root_run]
         trace_id = root_run.get("id", str(uuid.uuid4())[:8])
 
         # Convert LangSmith runs to steps
@@ -162,9 +206,14 @@ class WebhookReceiver:
         retrieval = []
         for i, run in enumerate(runs):
             run_type = run.get("run_type", "chain")
-            inputs = run.get("inputs", {}) or {}
-            outputs = run.get("outputs", {}) or {}
-            observation = str(outputs.get("output", outputs.get("text", "")))
+            raw_inputs = run.get("inputs")
+            raw_outputs = run.get("outputs")
+            # A runnable called with a string has string inputs; only a dict
+            # has keys to look up.
+            inputs = raw_inputs if isinstance(raw_inputs, dict) else {}
+            outputs = raw_outputs if isinstance(raw_outputs, dict) else {}
+            observation = _run_text(raw_outputs, ("output", "text", "generations",
+                                                  "messages", "answer", "result"))
             step_retrieval = None
             if run_type == "retriever":
                 # A retriever run's result is its documents; the output string
@@ -181,7 +230,8 @@ class WebhookReceiver:
             step = {
                 "step_index": i,
                 "action_type": self._langsmith_type_to_action(run_type),
-                "thought": inputs.get("input", inputs.get("prompt", "")),
+                "thought": _run_text(raw_inputs, ("input", "prompt", "prompts",
+                                                  "messages", "question", "query")),
                 "observation": observation,
                 "screenshot_url": "",
                 "timestamp": i,
@@ -221,3 +271,90 @@ class WebhookReceiver:
             "retriever": "scroll",
         }
         return mapping.get(run_type, "wait")
+
+
+def _content_text(content: Any) -> str:
+    """A message's content as text: a string, or content parts joined.
+    A part that is not text is named in brackets rather than dropped."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(_content_text(part) for part in content)
+    if isinstance(content, dict):
+        kind = str(content.get("type") or "")
+        if "text" in content and isinstance(content["text"], str):
+            return content["text"]
+        if kind in ("image_url", "image", "input_image"):
+            return "[image]"
+        if kind in ("tool_use", "tool_call", "function_call"):
+            return _tool_call_text(content)
+        if kind in ("audio", "input_audio", "file"):
+            return f"[{kind}]"
+        return json.dumps(content, ensure_ascii=False, default=str)
+    return str(content)
+
+
+def _tool_call_text(call: Dict[str, Any]) -> str:
+    fn = call.get("function") if isinstance(call.get("function"), dict) else {}
+    name = call.get("name") or fn.get("name") or "tool"
+    args = call.get("args", call.get("input", fn.get("arguments", "")))
+    if not isinstance(args, str):
+        args = json.dumps(args, ensure_ascii=False, default=str)
+    return f"[tool call {name}({args})]"
+
+
+def _message_content(message: Any) -> str:
+    """The text of one chat message in any of the shapes LangSmith stores:
+    ``{"content": ...}``, ``{"kwargs": {"content": ...}}`` (a serialized
+    LangChain message), ``{"text": ...}``, or a ``[role, content]`` pair; or
+    a list of messages, one per line. Tool calls on an AI message are kept,
+    since a message that only calls a tool has empty content."""
+    if isinstance(message, str):
+        return message
+    if isinstance(message, (list, tuple)) and len(message) == 2 \
+            and isinstance(message[0], str) and not isinstance(message[1], dict):
+        return _content_text(message[1])
+    if isinstance(message, (list, tuple)):
+        return "\n".join(t for t in (_message_content(m) for m in message) if t)
+    if isinstance(message, dict):
+        if "kwargs" in message and isinstance(message["kwargs"], dict):
+            return _message_content(message["kwargs"])
+        if "message" in message:             # a generation wrapping a message
+            return _message_content(message["message"])
+        text = _content_text(message.get("content", message.get("text")))
+        calls = (message.get("tool_calls")
+                 or (message.get("additional_kwargs") or {}).get("tool_calls") or [])
+        call_text = " ".join(_tool_call_text(c) for c in calls if isinstance(c, dict))
+        return " ".join(t for t in (text, call_text) if t)
+    return "" if message is None else str(message)
+
+
+def _run_text(value: Any, keys) -> str:
+    """A LangSmith run's input or output as text.
+
+    It used to read only ``inputs.input``/``prompt`` and
+    ``outputs.output``/``text``. An LLM run keeps its text in a ``messages``
+    array (or ``generations`` on the way out), so a chat run arrived as a
+    step with no text; and a runnable called with a plain string has string
+    inputs, which raised and lost the whole trace.
+    """
+    if value is None:
+        return ""
+    if not isinstance(value, dict):
+        return _message_content(value)
+    for key in keys:
+        if key not in value or value[key] in (None, "", [], {}):
+            continue
+        found = value[key]
+        if key in ("messages", "prompts", "generations") and isinstance(found, list):
+            parts = []
+            for entry in found:
+                if isinstance(entry, list) and entry and not isinstance(entry[0], str):
+                    parts.extend(_message_content(m) for m in entry)   # list per prompt
+                else:
+                    parts.append(_message_content(entry))
+            return "\n".join(p for p in parts if p)
+        return _message_content(found)
+    return ""

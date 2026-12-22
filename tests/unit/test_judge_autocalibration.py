@@ -118,3 +118,45 @@ def test_skips_schema_without_corrections(cfg, stub, monkeypatch):
     report = ac.autocalibrate(cfg, USERS, service=_FakeJudge(GOLD))
     assert report["schemas"]["verdict"]["status"] == "skipped"
     assert report["improved_count"] == 0
+
+
+def test_every_schema_gets_its_own_base(tmp_path, stub):
+    """The base version was the most-populated one overall, which belongs to
+    one schema (the hash includes the schema name): the other came back
+    "skipped, no corrections" with no base kappa."""
+    tone = {"annotation_type": "radio", "name": "tone",
+            "labels": [{"name": "pass"}, {"name": "fail"}], "description": "tone"}
+    cfg = {"task_dir": str(tmp_path), "output_annotation_dir": str(tmp_path),
+           "annotation_schemes": [SCHEMA, tone],
+           "judge_alignment": {"schemas": {"verdict": {"rubric": "r"}, "tone": {"rubric": "r"}}}}
+    for iid in GOLD:
+        ja.save_prediction(cfg, JudgePrediction(iid, "verdict", "pass", 0.9, "r", "m", "v_verdict"))
+        ja.save_prediction(cfg, JudgePrediction(iid, "tone", "pass", 0.9, "r", "m", "v_tone"))
+    # One extra tone prediction makes v_tone the most-populated version overall.
+    ja.save_prediction(cfg, JudgePrediction("i9", "tone", "pass", 0.9, "r", "m", "v_tone"))
+
+    out = ac.autocalibrate(cfg, USERS, service=_FakeJudge(GOLD))["schemas"]
+    assert out["verdict"]["status"] == "calibrated", out["verdict"]
+    assert out["tone"]["status"] == "calibrated", out["tone"]
+    assert out["verdict"]["base_version"] == "v_verdict"
+    assert out["tone"]["base_version"] == "v_tone"
+    assert out["verdict"]["base_kappa"] is not None
+
+
+def test_the_inline_verdict_uses_its_schemas_own_version(tmp_path, monkeypatch):
+    """The inline panel looked in the most-populated version overall, which
+    can belong to another schema, and then showed no verdict at all."""
+    import potato.flask_server as fs
+    tone = {"annotation_type": "radio", "name": "tone",
+            "labels": [{"name": "pass"}, {"name": "fail"}], "description": "tone"}
+    cfg = {"task_dir": str(tmp_path), "output_annotation_dir": str(tmp_path),
+           "annotation_schemes": [SCHEMA, tone],
+           "judge_alignment": {"schemas": {"verdict": {"rubric": "r"}, "tone": {"rubric": "r"}},
+                               "inline": {"enabled": True}}}
+    ja.save_prediction(cfg, JudgePrediction("i1", "verdict", "fail", 0.8, "why", "m", "v_verdict"))
+    for iid in ("i1", "i2", "i3"):   # tone's version is the most populated
+        ja.save_prediction(cfg, JudgePrediction(iid, "tone", "pass", 0.9, "r", "m", "v_tone"))
+    monkeypatch.setattr(fs, "config", cfg)
+    monkeypatch.setattr(ja, "running_agreement", lambda config, schema: None)
+    got = fs._get_inline_judge_prediction("i1", None)
+    assert got is not None and got["schema"] == "verdict" and got["label"] == "fail"

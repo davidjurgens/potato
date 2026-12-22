@@ -412,9 +412,11 @@ curl -X POST localhost:8000/api/traces/pull -H "X-API-Key: <admin key>" \
 #     "spans": 412, "cut_short": false}
 ```
 
-Phoenix's pages are followed until the window ends; Logfire is asked for its
-spans in the window. Either stops at 20,000 spans, and Phoenix also stops at a
-cursor that leads nowhere new (`cut_short: true`; pull a narrower window).
+Phoenix's pages are followed until the window ends, up to 20,000 spans, and
+stop early at a cursor that leads nowhere new. Logfire is asked for up to
+10,000 spans in the window, the most its query API returns at once; a Logfire
+pull needs `start_time`, which Logfire requires. When a limit is reached
+`cut_short` is `true`: pull a narrower window.
 
 A trace that crosses the window's edge arrives in part: a span whose parent
 is missing (it began before `start_time`), no root span, a root that ends

@@ -21,7 +21,8 @@ Where to fetch from and the credentials come only from the config
 - **logfire**: ``POST /v2/query`` over the ``records`` table, spans only,
   bounded by ``min_timestamp`` / ``max_timestamp``.
 
-Both stop at ``MAX_SPANS`` spans and say when they did.
+Phoenix stops at ``MAX_SPANS`` spans and Logfire at ``LOGFIRE_MAX_ROWS``
+(the most its query API returns); both say when they did.
 """
 
 from __future__ import annotations
@@ -30,6 +31,10 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 MAX_SPANS = 20000
+#: Logfire's query API returns 100 rows unless the body sets `limit`, and
+#: allows at most 10,000 (pydantic.dev/docs/logfire/manage/query-api/).
+#: Without `limit` a pull stopped at 100 spans and still looked whole.
+LOGFIRE_MAX_ROWS = 10000
 PAGE = 1000
 TIMEOUT = 30
 SOURCES = ("phoenix", "logfire")
@@ -124,15 +129,20 @@ def pull_logfire(config: Dict[str, Any], start_time: Optional[str] = None,
     import requests
     cfg = settings(config, "logfire")
     session = session or requests.Session()
-    body: Dict[str, Any] = {"sql": LOGFIRE_SQL.format(limit=MAX_SPANS + 1)}
-    if start_time:
-        body["min_timestamp"] = start_time
+    # Logfire requires min_timestamp; sent without one the request is not a
+    # documented query, so it is refused here with a reason.
+    if not start_time:
+        raise PullProblem("a Logfire pull needs start_time: Logfire's query API "
+                          "requires min_timestamp")
+    body: Dict[str, Any] = {"sql": LOGFIRE_SQL.format(limit=LOGFIRE_MAX_ROWS),
+                            "limit": LOGFIRE_MAX_ROWS, "min_timestamp": start_time}
     if end_time:
         body["max_timestamp"] = end_time
     data = _get(session, "POST", f"{cfg['url']}/v2/query", cfg["token"], json=body)
     from potato.trace_converter.converters.platform_converters import LogfireConverter
     rows = LogfireConverter._rows(data)
-    return rows[:MAX_SPANS], len(rows) > MAX_SPANS
+    # A full page means there may be more: the window was cut short.
+    return rows[:LOGFIRE_MAX_ROWS], len(rows) >= LOGFIRE_MAX_ROWS
 
 
 def _fields(source: str, span: Dict[str, Any]) -> Tuple[str, str, str, int]:

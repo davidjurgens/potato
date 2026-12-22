@@ -45,6 +45,31 @@ handler.flush()
 4. Potato normalizes the trace and adds it to the annotation queue
 5. Annotators can then evaluate the agent's behavior
 
+The handler is a LangChain `BaseCallbackHandler`, so it needs `langchain-core`
+installed. Chat models are recorded with their messages, and each step's text
+is the model's input and output.
+
+### Batches, message text and repeated traces
+
+`/api/traces/langsmith` takes the handler's payload, a LangSmith export, or
+the body of a LangSmith rule's **Trigger webhook** action. A rule's webhook
+sends every run matched in its polling window in one POST; Potato groups the
+runs by `trace_id` and adds one item per trace, rooted at the run with no
+parent. A run without a `trace_id` goes with its parent. The response lists
+each trace under `traces` and counts them under `counts`; its top-level
+`status` is `accepted` when every trace was added, `already_present` when none
+was new, and `partial` otherwise. A single trace gets the same response as
+before (`status`, `trace_id`, `steps`). A payload whose `runs` list is empty
+is refused with 422.
+
+A step's text is read from `input`, `prompt` or `messages` (and `output`,
+`text` or `generations`), so LLM runs that keep their text in message lists
+arrive with it. A message that only calls a tool shows the call, and an image
+in a message shows as `[image]`.
+
+Sending a trace that is already an item is not an error: the answer is 200
+with `"status": "already_present"`, and the item is left as it is.
+
 ## Configuration
 
 ### Handler Parameters
@@ -73,17 +98,20 @@ trace_ingestion:
 
 ### Reusing the Handler
 
-Call `reset()` between chains to start fresh:
+One handler can serve many invokes, `batch()` and concurrent `ainvoke`
+calls. Each root run is sent as its own trace when it ends, with only its own
+runs, so there is nothing to reset between chains:
 
 ```python
 handler = PotatoCallbackHandler(potato_url="http://localhost:8000")
 
 for task in tasks:
-    handler.reset()
     result = chain.invoke(task, config={"callbacks": [handler]})
 
 handler.flush()
 ```
+
+`reset()` still exists and drops any runs whose root has not ended. A handler attached to one component (`ChatOpenAI(callbacks=[handler])`) works too: a run whose parent the handler never saw is sent as its own trace.
 
 ### Custom Metadata
 

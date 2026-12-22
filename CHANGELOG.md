@@ -42,6 +42,36 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **LangChain callback handler.** `PotatoCallbackHandler` was not a
+  LangChain `BaseCallbackHandler`, so under real `langchain-core` the first
+  chain call raised `AttributeError` out of the user's own `invoke` and no
+  trace was sent. It now subclasses it, and records chat models with their
+  messages. One handler can now serve many invokes, `batch()` and
+  concurrent calls: each root run is sent alone when it ends, so `reset()`
+  is no longer needed between chains.
+- **LangSmith webhook.** A rule's webhook sends a polling window's runs, from
+  several traces, in one POST; they became one item rooted at whichever run
+  came first. Runs are now grouped by `trace_id`, one item per trace, rooted
+  at the run with no parent. Step text is also read from `messages` and
+  `generations`, and a run with plain-string inputs no longer loses the
+  whole trace.
+- Sending a trace that is already an item answered HTTP 500; it now answers
+  200 with `"status": "already_present"`.
+- **Logfire pull.** No `limit` was sent, so Logfire's default of 100 rows
+  cut a pull short without saying so. Pulls now ask for 10,000 rows (its
+  maximum), report `cut_short` when they get that many, and need
+  `start_time`, which Logfire requires.
+- An OpenInference TOOL span's `input.value` (the tool's arguments) was
+  shown as a "User" turn, and a nested CHAIN span's input and output as
+  conversation. Only LLM spans and the root are read as conversation; a
+  TOOL span's input and output are its call and result.
+- With two or more judged schemes, judge auto-calibration calibrated only
+  one (the others came back "skipped, no corrections"), the inline judge
+  verdict and the evaluation cards found no predictions for the others, and
+  the annotation-integrity check compared against one scheme's verdicts.
+  Each scheme now uses its own latest prompt version.
+- A trace pull checks `start_time` and `end_time` before contacting the
+  service, and logs a warning when a pull stops at its limit.
 - A plain bounding box showed a rotation handle. Turning it saved the
   turned box's top-left corner with its unturned size, a different box
   from the one on screen. Plain boxes can no longer be rotated.

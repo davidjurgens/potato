@@ -5413,9 +5413,11 @@ def _get_inline_judge_prediction(instance_id, item):
         schema_info = schemas[0]
         schema_name = schema_info.get("name")
 
-        # 1) persisted prediction for the latest prompt version
+        # 1) persisted prediction for this schema's latest prompt version.
+        # The overall latest belongs to one schema (the hash includes the
+        # schema name), so the others never found a verdict to show.
         preds = ja_mod.load_predictions(config)
-        version = ja_mod.latest_prompt_version(config)
+        version = ja_mod.latest_prompt_version(config, schema_name)
         pred = (preds.get(version, {}) or {}).get(f"{instance_id}::{schema_name}") if version else None
 
         # 2) optional on-demand compute

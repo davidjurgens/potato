@@ -94,11 +94,6 @@ def autocalibrate(
     from potato.item_state_management import get_item_state_manager
 
     schemas_info = ja.judge_scoped_schemas(config)
-    schema_names = [s.get("name") for s in schemas_info]
-    base_version = ja.latest_prompt_version(config)
-    base_pairs = ja.gather_pairs(config, users, schema_names, base_version)
-    base_report = ja.compute_alignment_from_pairs(base_pairs)
-    corrections = collect_corrections(config, users, base_version, source_pairs=base_pairs)
 
     service = service or JudgeService(config)
     ism = get_item_state_manager()
@@ -106,7 +101,14 @@ def autocalibrate(
 
     for schema in schemas_info:
         name = schema.get("name")
-        base_kappa = base_report.get(name, {}).get("kappa")
+        # Each schema's own current version. A prompt version's hash includes
+        # the schema name, so the most-populated version overall belongs to
+        # one schema: every other schema found no base pairs, no corrections,
+        # and came back "skipped" with no base kappa.
+        base_version = ja.latest_prompt_version(config, schema=name)
+        base_pairs = ja.gather_pairs(config, users, [name], base_version)
+        base_kappa = ja.compute_alignment_from_pairs(base_pairs).get(name, {}).get("kappa")
+        corrections = collect_corrections(config, users, base_version, source_pairs=base_pairs)
         sch_corr = corrections.get(name, [])[:max_corrections]
         if len(sch_corr) < min_corrections:
             results[name] = {"status": "skipped", "reason": "no corrections",

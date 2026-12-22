@@ -137,3 +137,15 @@ def test_the_url_comes_only_from_the_config():
         settings({"trace_ingestion": {}}, "phoenix")
     with pytest.raises(PullProblem, match="http"):
         settings({"trace_ingestion": {"pull": {"logfire": {"url": "file:///etc"}}}}, "logfire")
+
+
+def test_times_are_checked_before_anything_is_fetched(server):
+    """Garbage, a whitespace start_time and a start after the end were sent
+    on, and the service's refusal came back as a bare 'HTTP 4xx'."""
+    for body, fragment in (
+            ({"source": "logfire", "start_time": "   "}, "needs start_time"),
+            ({"source": "logfire", "start_time": "yesterday"}, "ISO 8601"),
+            ({"source": "logfire", "start_time": "2026-12-02T00:00:00Z",
+              "end_time": "2026-12-01T00:00:00Z"}, "before end_time")):
+        r = post(server, body)
+        assert r.status_code == 400 and fragment in r.json()["error"], (body, r.text)

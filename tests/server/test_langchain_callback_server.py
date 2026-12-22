@@ -317,3 +317,66 @@ class TestCallbackHandlerEndToEnd:
         assert result["id"].startswith("langsmith_")
         assert len(result["steps"]) == 3
         assert result["metadata"]["source"] == "langsmith"
+
+
+
+class TestLangSmithBatchesAndDuplicates:
+    """A rule webhook's batch is one item per trace; a repeat is not a 500."""
+
+    @pytest.fixture(scope="class", autouse=True)
+    def flask_server(self, request):
+        server = FlaskTestServer(port=9874, config_file=_make_trace_config("ls_batches"))
+        if not server.start():
+            pytest.fail("Failed to start trace ingestion server")
+        request.cls.server = server
+        yield server
+        server.stop()
+
+    def _post(self, payload):
+        return requests.post(f"{self.server.base_url}/api/traces/langsmith", json=payload,
+                             headers={"Authorization": f"Bearer {TRACE_API_KEY}"}, timeout=10)
+
+    def test_a_batch_of_two_traces_makes_two_items(self):
+        from potato.item_state_management import get_item_state_manager
+        payload = {"runs": [
+            {"id": "ta-root", "trace_id": "TA", "run_type": "chain", "name": "A",
+             "inputs": {"input": "question A"}, "outputs": {"output": "answer A"}},
+            {"id": "tb-root", "trace_id": "TB", "run_type": "chain", "name": "B",
+             "inputs": {"input": "question B"}, "outputs": {"output": "answer B"}},
+        ]}
+        resp = self._post(payload)
+        assert resp.status_code == 200, resp.text
+        assert [t["trace_id"] for t in resp.json()["traces"]] == ["langsmith_ta-root",
+                                                                  "langsmith_tb-root"]
+        ism = get_item_state_manager()
+        assert ism.has_item("langsmith_ta-root") and ism.has_item("langsmith_tb-root")
+        assert len(ism.get_item("langsmith_ta-root").get_data()["steps"]) == 1
+
+    def test_the_same_trace_twice_is_already_present(self):
+        payload = {"runs": [{"id": "dup-root", "run_type": "chain", "name": "D",
+                             "inputs": {"input": "q"}, "outputs": {"output": "a"}}]}
+        first = self._post(payload)
+        second = self._post(payload)
+        assert first.status_code == 200 and first.json()["status"] == "accepted"
+        assert second.status_code == 200, second.text
+        assert second.json()["status"] == "already_present"
+
+
+    def test_a_batch_of_repeats_says_so_at_the_top(self):
+        payload = {"runs": [
+            {"id": "rr-a", "trace_id": "RA", "run_type": "chain", "name": "A",
+             "inputs": {"input": "q"}, "outputs": {"output": "a"}},
+            {"id": "rr-b", "trace_id": "RB", "run_type": "chain", "name": "B",
+             "inputs": {"input": "q"}, "outputs": {"output": "a"}}]}
+        assert self._post(payload).json()["status"] == "accepted"
+        again = self._post(payload).json()
+        assert again["status"] == "already_present"
+        assert again["counts"] == {"accepted": 0, "already_present": 2, "failed": 0}
+
+    def test_an_empty_runs_list_is_refused(self):
+        """It became an empty item with a fresh random id on every post."""
+        from potato.item_state_management import get_item_state_manager
+        before = len(get_item_state_manager().get_instance_ids())
+        r = self._post({"runs": []})
+        assert r.status_code == 422
+        assert len(get_item_state_manager().get_instance_ids()) == before

@@ -84,3 +84,40 @@ def test_partial_traces_are_left_out():
     assert sorted(partial) == ["at_cut", "began_earlier", "ends_late", "has_a_gap", "no_root"]
     whole, partial = tp.complete_traces("phoenix", spans[:2], None, cut_short=False)
     assert len(whole) == 2 and partial == []
+
+
+LOGFIRE = {"trace_ingestion": {"pull": {"logfire": {"url": "http://logfire"}}}}
+
+
+class LogfireSession:
+    def __init__(self, n_rows):
+        self.n_rows, self.body = n_rows, None
+
+    def request(self, method, url, **kw):
+        self.body = kw.get("json")
+        return Response([{"trace_id": "t", "span_id": f"s{i}", "span_name": "step"}
+                         for i in range(self.n_rows)])
+
+
+def test_logfire_asks_for_its_maximum_and_sends_min_timestamp():
+    """Logfire returns 100 rows unless `limit` is set (max 10,000), and
+    requires min_timestamp; neither was sent."""
+    session = LogfireSession(3)
+    tp.pull_logfire(LOGFIRE, start_time="2026-12-01T00:00:00Z", session=session)
+    assert session.body["limit"] == tp.LOGFIRE_MAX_ROWS == 10000
+    assert session.body["min_timestamp"] == "2026-12-01T00:00:00Z"
+    assert f"LIMIT {tp.LOGFIRE_MAX_ROWS}" in session.body["sql"]
+
+
+def test_logfire_without_start_time_is_refused():
+    import pytest
+    with pytest.raises(tp.PullProblem, match="start_time"):
+        tp.pull_logfire(LOGFIRE, session=LogfireSession(0))
+
+
+def test_a_full_logfire_page_is_cut_short(monkeypatch):
+    monkeypatch.setattr(tp, "LOGFIRE_MAX_ROWS", 4)
+    _, cut = tp.pull_logfire(LOGFIRE, start_time="2026-12-01", session=LogfireSession(4))
+    assert cut is True
+    _, cut = tp.pull_logfire(LOGFIRE, start_time="2026-12-01", session=LogfireSession(3))
+    assert cut is False

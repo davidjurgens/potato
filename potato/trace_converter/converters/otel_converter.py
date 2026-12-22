@@ -554,11 +554,20 @@ class OTELConverter(BaseTraceConverter):
                 continue
 
             # Flat strings: GenAI Semantic Conventions before message lists,
-            # with OpenInference aliases (input.value / output.value).
+            # with OpenInference aliases (input.value / output.value). Those
+            # aliases are every span's input and output, so they are a person
+            # and the agent talking only on an LLM span or the root: a TOOL
+            # span's input.value is the tool's arguments (shown as a "User"
+            # turn before), and a nested CHAIN span's is data passed inward.
+            run_type = run_tree[i]["run_type"]
+            # A root TOOL span is a tool call: its call and result below.
+            conversational = run_type == "llm" or (span is root_span and run_type != "tool")
             prompt = (attrs.get("gen_ai.prompt") or attrs.get("gen_ai.request.prompt")
-                      or attrs.get("llm.input_messages") or attrs.get("input.value") or "")
+                      or attrs.get("llm.input_messages")
+                      or (attrs.get("input.value") if conversational else None) or "")
             completion = (attrs.get("gen_ai.completion") or attrs.get("gen_ai.response.completion")
-                          or attrs.get("llm.output_messages") or attrs.get("output.value") or "")
+                          or attrs.get("llm.output_messages")
+                          or (attrs.get("output.value") if conversational else None) or "")
 
             # Build conversation turns (tagged with the producing span)
             if prompt:
@@ -571,8 +580,10 @@ class OTELConverter(BaseTraceConverter):
 
             # Tool spans (OpenInference uses tool.parameters / output.value)
             tool_name = attrs.get("tool.name", "")
-            tool_input = attrs.get("tool.input") or attrs.get("tool.parameters") or ""
-            tool_output = attrs.get("tool.output") or ""
+            tool_input = (attrs.get("tool.input") or attrs.get("tool.parameters")
+                          or (attrs.get("input.value") if run_type == "tool" else None) or "")
+            tool_output = (attrs.get("tool.output")
+                           or (attrs.get("output.value") if run_type == "tool" else None) or "")
 
             if tool_name or (not prompt and not completion and tool_input):
                 if tool_input:

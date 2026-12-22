@@ -13,6 +13,7 @@ Provides endpoints for receiving agent traces from external platforms:
 import hashlib
 import json
 import logging
+from datetime import datetime
 import os
 import re
 import threading
@@ -147,8 +148,9 @@ def _inject_trace(trace: dict, update_existing: bool = False):
     item's data (its annotations are kept). The OTel route uses this because an
     SDK exports one trace in several batches; every other source adds once.
 
-    Returns a truthy value on success ("added", "updated", or "held" when an
-    annotated item kept its version) and False on failure.
+    Returns a truthy value on success ("added", "updated", "held" when an
+    annotated item kept its version, or "already_present" when the id is
+    already an item and ``update_existing`` is off) and False on failure.
     """
     try:
         from potato.item_state_management import get_item_state_manager
@@ -203,6 +205,11 @@ def _inject_trace(trace: dict, update_existing: bool = False):
             _stats["updated"] += 1
             logger.info(f"Updated trace: {trace_id}")
             return "updated"
+
+        # The same trace sent again (a retried webhook, a re-run rule) is not
+        # an error. add_item raises on an existing id, which answered 500.
+        if ism.has_item(trace_id):
+            return "already_present"
 
         # Add as item to the annotation queue
         ism.add_item(trace_id, item_data)
@@ -366,6 +373,11 @@ def _ingest_otel(converter, trace_id: str, spans: list = (), events: list = ()):
     if run:
         trace["metadata"]["experiment_run"] = run
     outcome = _inject_trace(trace, update_existing=ours)
+    if outcome == "already_present":
+        # The id is an item this route did not make (a data-file item, or a
+        # trace from another source): leave it alone, ingest nothing, and
+        # write no span store, which would mark the item as ours next time.
+        outcome = False
     if outcome:
         _save_otel_store(trace_id, merged, all_events, True)
     return ct, outcome
@@ -429,7 +441,7 @@ def webhook_endpoint():
         return jsonify({"error": "Failed to inject trace"}), 500
 
     return jsonify({
-        "status": "accepted",
+        "status": "already_present" if success == "already_present" else "accepted",
         "trace_id": trace.get("id"),
         "steps": len(trace.get("steps", [])),
     })
@@ -450,20 +462,45 @@ def langsmith_webhook():
     _stats["received"] += 1
     _stats["last_received"] = time.time()
 
-    trace = receiver.process_webhook(payload, format_hint="langsmith")
-    if trace is None:
-        _stats["errors"] += 1
-        return jsonify({"error": "Failed to process LangSmith payload"}), 422
+    # Nothing to make an item from; it used to become an empty item with a
+    # fresh random id on every post.
+    if isinstance(payload, dict) and "runs" in payload and not (
+            isinstance(payload["runs"], list)
+            and any(isinstance(r, dict) for r in payload["runs"])):
+        return jsonify({"error": "The payload's runs list is empty"}), 422
 
-    success = _inject_trace(trace)
-    if not success:
-        return jsonify({"error": "Failed to inject trace"}), 500
+    # One item per trace: a rule webhook batches a polling window's runs.
+    results = []
+    for part in receiver.split_langsmith_batch(payload):
+        trace = receiver.process_webhook(part, format_hint="langsmith")
+        if trace is None:
+            _stats["errors"] += 1
+            results.append({"status": "failed", "error": "could not be processed"})
+            continue
+        outcome = _inject_trace(trace)
+        results.append({
+            "status": ("already_present" if outcome == "already_present"
+                       else "accepted" if outcome else "failed"),
+            "trace_id": trace.get("id"),
+            "steps": len(trace.get("steps", [])),
+        })
 
-    return jsonify({
-        "status": "accepted",
-        "trace_id": trace.get("id"),
-        "steps": len(trace.get("steps", [])),
-    })
+    if all(r["status"] == "failed" for r in results):
+        status = 422 if all("trace_id" not in r for r in results) else 500
+        return jsonify({"error": "Failed to process LangSmith payload",
+                        "traces": results}), status
+    # A single trace keeps the response it always had; a batch lists each.
+    if len(results) == 1:
+        return jsonify(dict(results[0]))
+    counts = {k: sum(1 for r in results if r["status"] == k)
+              for k in ("accepted", "already_present", "failed")}
+    # The top-level status says what happened to the batch as a whole.
+    status = ("accepted" if counts["accepted"] == len(results)
+              else "already_present" if counts["already_present"] == len(results)
+              else "partial")
+    return jsonify({"status": status, "counts": counts, "traces": results,
+                    "trace_id": next((r.get("trace_id") for r in results
+                                      if r.get("trace_id")), None)})
 
 
 #: Ceiling on a decompressed OTLP body when the app sets no MAX_CONTENT_LENGTH.
@@ -780,9 +817,32 @@ def pull_traces():
     for key in ("project", "start_time", "end_time"):
         if body.get(key) is not None and not isinstance(body[key], str):
             return jsonify({"error": f"{key} must be a string"}), 400
+    # Checked here rather than forwarded: a malformed time came back from
+    # the service as a bare "HTTP 4xx".
+    times = {}
+    for key in ("start_time", "end_time"):
+        value = (body.get(key) or "").strip()
+        if not value:
+            times[key] = None
+            body[key] = None        # blank is absent, not a time to send
+            continue
+        try:
+            times[key] = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return jsonify({"error": f"{key} must be an ISO 8601 time, e.g. "
+                                     f"2026-12-01T00:00:00Z"}), 400
+        body[key] = value
+    if times["start_time"] and times["end_time"]:
+        try:
+            if times["start_time"] >= times["end_time"]:
+                return jsonify({"error": "start_time must be before end_time"}), 400
+        except TypeError:
+            return jsonify({"error": "give start_time and end_time both with a time "
+                                     "zone or both without"}), 400
     try:
         fetched = pull(potato_config, str(body.get("source") or ""), project=body.get("project") or "",
-                       start_time=body.get("start_time"), end_time=body.get("end_time"))
+                       start_time=body.get("start_time") or None,
+                       end_time=body.get("end_time") or None)
     except PullProblem as exc:
         return jsonify({"error": str(exc)}), exc.status
     from potato.item_state_management import get_item_state_manager
@@ -793,6 +853,11 @@ def pull_traces():
             already.append(trace["id"])  # pulled before: kept with its annotations
             continue
         (added if _inject_trace(trace) else failed).append(trace["id"])
+    if fetched["cut_short"]:
+        logger.warning(
+            "Pull from %s stopped at its limit (%d spans): the window %s to %s has more "
+            "than one pull returns. Pull narrower windows to get all of it.",
+            body.get("source"), fetched["spans"], body.get("start_time"), body.get("end_time"))
     return jsonify({"added": added, "already_present": already, "failed": failed,
                     "partial": fetched["partial"], "spans": fetched["spans"],
                     "cut_short": fetched["cut_short"]})

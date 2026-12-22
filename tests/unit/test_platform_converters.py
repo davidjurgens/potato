@@ -238,3 +238,51 @@ def test_other_formats_are_not_taken(data, expected):
     assert detected not in ("mlflow", "weave", "inspect", "phoenix", "logfire")
     if expected:
         assert detected == expected
+
+
+class TestOpenInferenceToolInput:
+    """A TOOL span's input.value is the tool's arguments; it was shown as a
+    "User" turn, so the agent's tool calls read as the user speaking."""
+
+    def _trace(self):
+        def span(sid, parent, kind, name, attrs, start):
+            return {"id": sid, "name": name, "context": {"trace_id": TRACE_HEX, "span_id": sid},
+                    "span_kind": kind, "parent_id": parent,
+                    "start_time": f"2026-11-01T10:00:0{start}+00:00",
+                    "end_time": f"2026-11-01T10:00:0{start}.5+00:00", "status_code": "OK",
+                    "attributes": attrs, "events": []}
+        data = {"data": [
+            span("00000000000000a1", None, "AGENT", "agent",
+                 {"input.value": "What is 2+2?", "output.value": "It is 4."}, 0),
+            span("00000000000000c1", "00000000000000a1", "TOOL", "calculator",
+                 {"input.value": '{"expr": "2+2"}', "output.value": "4"}, 1),
+            span("00000000000000d1", "00000000000000a1", "CHAIN", "format",
+                 {"input.value": "raw intermediate", "output.value": "formatted"}, 2),
+        ], "next_cursor": None}
+        [trace] = converter_registry.convert("phoenix", data)
+        return turns(trace)
+
+    def test_the_tool_input_is_a_call_not_the_user(self):
+        got = self._trace()
+        users = [t for speaker, t in got if speaker == "User"]
+        assert users == ["What is 2+2?"]
+        assert any("2+2" in t and speaker != "User" for speaker, t in got
+                   if t != "What is 2+2?")
+
+    def test_a_nested_chain_span_adds_no_conversation(self):
+        texts = [t for _, t in self._trace()]
+        assert "raw intermediate" not in texts and "formatted" not in texts
+
+
+def test_a_root_tool_span_is_not_shown_twice():
+    data = {"data": [{"id": "r", "name": "calculator",
+                      "context": {"trace_id": TRACE_HEX, "span_id": "00000000000000e1"},
+                      "span_kind": "TOOL", "parent_id": None,
+                      "start_time": "2026-11-01T10:00:00+00:00",
+                      "end_time": "2026-11-01T10:00:01+00:00", "status_code": "OK",
+                      "attributes": {"input.value": "2+2", "output.value": "4"}, "events": []}],
+            "next_cursor": None}
+    [trace] = converter_registry.convert("phoenix", data)
+    got = turns(trace)
+    assert not any(speaker in ("User", "Agent") for speaker, _ in got), got
+    assert sum("2+2" in t for _, t in got) == 1

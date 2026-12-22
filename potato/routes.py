@@ -5853,7 +5853,9 @@ def admin_judge_alignment():
                 except Exception:
                     return 0
             schemas = [s.get("name") for s in judge_scoped_schemas(config)]
-            pairs = gather_pairs(config, users, schemas, pv or latest_prompt_version(config))
+            # pv or None: with no explicit version each schema uses its own
+            # latest; one global version left the others with no pairs.
+            pairs = gather_pairs(config, users, schemas, pv or None)
             from potato.server_utils.judge_alignment import load_position_bias
 
             stored = load_position_bias(config)
@@ -6311,7 +6313,14 @@ def admin_annotation_integrity():
         llm_labels = None
         try:
             from potato.server_utils.judge_alignment import load_predictions, latest_prompt_version
-            preds = load_predictions(config).get(latest_prompt_version(config) or "", {})
+            # Each schema's own latest version: one global version held only
+            # one schema's predictions.
+            all_preds = load_predictions(config)
+            preds = {}
+            for schema_name in schemas:
+                version = latest_prompt_version(config, schema_name) or ""
+                preds.update({k: v for k, v in (all_preds.get(version) or {}).items()
+                              if k.endswith(f"::{schema_name}")})
             llm_labels = {f"{k.split('::')[0]}::{k.split('::')[1]}": v.get("predicted_label")
                           for k, v in preds.items()
                           if isinstance(v, dict) and v.get("predicted_label") and "::" in k}
