@@ -984,7 +984,7 @@ Most of the tools below are very good at what they were built for, and several b
 | Crowdsourcing (Prolific, Connect, SONA and six more) | Yes | - | - | - | - | - | - | - |
 | Keyboard shortcuts | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | YAML configuration (no code) | Yes | XML templates | - | Python | Java config | Config files | GUI | - |
-| Export formats | 89 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
+| Export formats | 90 | Multiple | 30+ | JSONL | UIMA, CoNLL | Standoff | EAF | JSONL |
 | COCO import (incl. RLE masks) | Yes | - | Yes | - | - | - | - | - |
 
 \* Experimental.
@@ -1070,7 +1070,7 @@ Load data from 10 source types: local files, URLs, Google Drive, Dropbox, Amazon
 
 ### Export Format Coverage
 
-Export annotations in 89 formats and import from 49 (23 computer-vision formats, 6 text formats, and 20 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, QuPath GeoJSON and ASAP XML whole-slide regions, and music annotations (JAMS, allin1 and `.beats` files). Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), nuScenes (lidar scenes with ego poses and cameras, import-only), ROS 2 recordings in MCAP and Argoverse 2 logs (lidar and cameras with ego poses, import-only), ASAM OpenLABEL (3D boxes and tracks, with ego poses), MOT (also from video tracks), DOTA oriented boxes (images and video tracks; also imported) and YOLO-OBB per video frame, VisDrone and UAVDT drone footage (import-only), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Music: JAMS, MIREX lab files, and mir_eval scores of a model against annotators. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals, BIDS events, EDF+ annotation files and WFDB annotation files, ontology terms. Study outputs: a model's accuracy against annotators with their agreement as the ceiling, adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
+Export annotations in 90 formats and import from 49 (23 computer-vision formats, 6 text formats, and 20 whole-project formats). The whole-project formats are Label Studio and Argilla projects with their annotators and model suggestions, Zooniverse workflows with their classifications, Praat TextGrid and ELAN tiers, FLEx and Toolbox interlinear texts, Ibex and PCIbex experiments, IIIF manifests, PAGE XML, W3C Web Annotation, MegaDetector and COCO Camera Traps output, Raven, Audacity and BirdNET selection tables, RTTM speaker turns, QuPath GeoJSON and ASAP XML whole-slide regions, and music annotations (JAMS, allin1 and `.beats` files). Surveys import from Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas. Computer vision: COCO (including RLE and panoptic), YOLO, Pascal VOC, CVAT XML, Darwin, LabelMe, KITTI (2D, and 3D from point clouds, including tracking), nuScenes (lidar scenes with ego poses and cameras, import-only), ROS 2 recordings in MCAP and Argoverse 2 logs (lidar and cameras with ego poses, import-only), ASAM OpenLABEL (3D boxes and tracks, with ego poses), MOT (also from video tracks), DOTA oriented boxes (images and video tracks; also imported) and YOLO-OBB per video frame, VisDrone and UAVDT drone footage (import-only), points on video frames (JSON and CSV), DAVIS, Cityscapes, mask PNG, HuggingFace. Medical volumes: NIfTI label volumes, DICOM SEG and DICOM SR. Neuron morphology: SWC skeletons. Pathology: QuPath GeoJSON and ASAP XML regions. Microscopy: regions as GeoJSON, cell classes and OME-Zarr label images. Import-only: Labelbox, Open Images, VIA, WebDataset. Linguistics and audio: CoNLL-2003, CoNLL-U, EAF (ELAN), TextGrid (Praat), ConvoKit, FLEx, Toolbox and interlinear glossed text, Raven and Audacity selection tables. Music: JAMS, MIREX lab files, and mir_eval scores of a model against annotators. Humanities: TEI, IIIF annotations, PAGE XML. Ecology: MegaDetector JSON, Camtrap DP, Darwin Core. Maps: GeoJSON, image annotations on GeoTIFF orthomosaics as GeoJSON, and per-label overlap across participants. Text import: brat, CoNLL, doccano and Prodigy (import-only), and REFI-QDA (`.qdpx`) and TEI, which also export. Qualitative analysis: codebook and quotation report. Robotics and evaluation: per-frame episode JSONL, agent-eval, coding-agent eval, corrected trajectories (SFT and DPO), annotation telemetry and keystroke streams. Interchange and repositories: W3C Web Annotation, Frictionless Data Package, Psych-DS. Experiments: runtime-phase and jsPsych trial data, listening-test ratings with MOS and BS.1534 screening, LexTALE scores, affect-grid points and traces. Social science: list-experiment and randomized-response estimates, Krippendorff's alpha per question, ego networks, cultural domain analysis (salience, similarity, consensus), and bonuses for incentivized questions. Science: molecules (SMILES, InChIKey, SD file), spectrum peak tables, signal intervals, BIDS events, EDF+ annotation files and WFDB annotation files, ontology terms. Study outputs: a model's accuracy against annotators with their agreement as the ceiling, adjudicated labels with the decision log, the labeling engine's labels with their certificate, consensus across annotators, a pre-annotation file that seeds a review stage with the first stage's answers, and scheduled-session records. Plus JSONL/CSV/TSV/Parquet.
 
 **Darwin is bidirectional**, which matters if you are leaving a platform rather than joining one: an import-only path lets you take work out once but never hand it back. See the [format matrix](data-export/format_matrix.md), which is generated from the registries and tested against them, so it cannot drift from what the code actually supports.
 
@@ -1168,7 +1168,7 @@ doccano is a lightweight open-source text annotation tool supporting text classi
 
 ### Image and Video Annotation
 
-Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 23 CV formats and exports 89 formats of all kinds, so you can bring existing work in and take it back out.
+Potato's CV surface covers boxes, polygons, polylines, ellipses, 2D cuboids, keypoint sets with skeletons, instance-keyed brush masks, and video tubelets with polygon interpolation. Interactive segmentation and open-vocabulary text prompting both run in the browser through ONNX Runtime Web: no GPU to provision, no model server to keep up, and it works air-gapped once the weights are on the machine. Mask propagation through video uses SAM 2's memory modules and runs on the server, measured at 0.974–0.979 IoU per frame with no decay across the sequence. Potato imports 23 CV formats and exports 90 formats of all kinds, so you can bring existing work in and take it back out.
 
 **vs. CVAT.** CVAT is the reference open-source CV tool and remains the better choice for high-volume, CV-only pipelines: deeper task/job management, a larger format ecosystem through Datumaro, and a very large community. Choose Potato when the CV work sits alongside text, audio, or evaluation tasks, or when you need agreement statistics between annotators rather than accuracy against a ground-truth job.
 
@@ -1391,7 +1391,7 @@ AWS-integrated annotation with built-in active learning and workforce management
 |-----------------|:---:|
 | Annotation schemas | 86 |
 | Display types | 32 |
-| Export formats | 89 |
+| Export formats | 90 |
 | Import formats (23 CV, 6 text, 20 whole-project) | 49 |
 | AI/LLM endpoint types | 15 |
 | Data source types | 10 |
@@ -3591,7 +3591,7 @@ participant and exported with the rest.
 | Writing process | `keystroke_logging` | Content-blind keystroke timing on free-text fields |
 | Prolific URL variables, completion redirect | `login.type: url_direct` (or `prolific`) and `completion_code` | Completion and screen-out codes; `login.type: prolific` adds API monitoring |
 | SONA | `crowdsourcing.sona` | Automatic credit |
-| `jsPsych.data.get().csv()` | `python -m potato.export` | 89 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
+| `jsPsych.data.get().csv()` | `python -m potato.export` | 90 formats, including CSV, JSONL, Parquet, Psych-DS and Frictionless Data Package. The CSV/TSV export adds `participants`, `trials` and `regions` tables |
 | JATOS, Pavlovia, Cognition.run | `potato deploy`, Hugging Face Spaces | Potato is the server |
 | `simulation` mode | `python -m potato.simulator` | Simulated annotators against a running server |
 
@@ -26959,6 +26959,103 @@ listed in the export warnings. Answers from phase pages get
 - [Image annotation](../multimedia/image_annotation.md), for pixel coordinates rather than geographic ones
 - [Export formats](../../data-export/export_formats.md)
 - [Air-gapped deployment](../../deployment/air_gap.md)
+
+
+---
+
+<!-- source: docs/annotation-types/spatial/orthomosaics.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/spatial/orthomosaics/
+
+# Orthomosaics and Aerial LiDAR
+
+A drone survey usually ends in two products: an orthomosaic (the photos
+stitched into one georeferenced picture, often gigapixels) and, with a lidar
+payload, a point cloud of the site. Potato annotates both, and the boxes drawn
+on an orthomosaic export in map coordinates.
+
+## Orthomosaics
+
+Serve the orthomosaic as an `image_annotation` item and open it in the deep
+zoom viewer, which fetches only the tiles on screen:
+
+```yaml
+annotation_schemes:
+  - annotation_type: image_annotation
+    name: objects
+    description: "Box every vehicle and outline every building"
+    viewer: deepzoom
+    tools: [rotated_bbox, polygon]
+    labels:
+      - name: vehicle
+      - name: building
+```
+
+```json
+{"id": "site_042", "image_url": "orthos/site_042.tif"}
+```
+
+Rotated boxes suit vehicles, ships and planes seen from above; see
+[image annotation](../multimedia/image_annotation.md) for the tools and the
+deep zoom viewer. A flat GeoTIFF is read with Pillow, which holds one zoom
+level in memory at a time, up to 640 megapixels by default. A tiled, pyramidal
+GeoTIFF is read a tile at a time through openslide (the `wsi` extra). The
+picture must be 8-bit RGB or greyscale; convert a 16-bit or multispectral
+mosaic first, for example with
+`gdal_translate -ot Byte -scale -b 1 -b 2 -b 3 in.tif ortho.tif`.
+
+### Exporting in map coordinates
+
+The `image_geojson` export takes every shape drawn on a GeoTIFF from the
+picture's pixels to the map, using the GeoTIFF's own georeferencing tags
+(ModelPixelScale and ModelTiepoint, or ModelTransformation, and the EPSG code
+in its GeoKey directory), and writes RFC 7946 GeoJSON in EPSG:4326:
+
+```bash
+python -m potato.export --config config.yaml --format image_geojson --output out/
+```
+
+| Shape | GeoJSON |
+|---|---|
+| Box, rotated box | Polygon of its four corners, turned as drawn |
+| Polygon, ellipse | Polygon |
+| Polyline | LineString |
+| Landmark | Point |
+
+Each feature's properties are its `label`, `shape`, `item_id`, `user_id`,
+`schema` and its attributes. `--option layout=single` writes one file instead
+of one per item. Only the tags are read, so a gigapixel mosaic exports as fast
+as a thumbnail. A GeoTIFF in a projected CRS (UTM, a national grid) is
+reprojected with pyproj, which the `geo` extra installs; without it those
+items are left out and the export says how many. A picture that is not a
+GeoTIFF, or one whose EPSG code pyproj does not know, is left out the same
+way, and so is a shape with a corner outside its coordinate system's area of
+use.
+
+### Training on tiles
+
+A detector cannot take a gigapixel picture at once. The
+[model training](../../ai-intelligence/model_training.md#whole-slides-and-other-large-images) tiling options cut
+large pictures into overlapping tiles for training and merge the tile
+predictions back onto the whole mosaic, so prelabels land where the boxes
+were drawn and export to the map the same way.
+
+## Aerial LiDAR
+
+A survey's LAS or LAZ file opens in the
+[point cloud viewer](point_cloud.md) like any scan; LAZ needs the `lidar`
+extra. Georeferenced coordinates (UTM eastings in the hundreds of thousands)
+are read against an origin so they keep their precision on the GPU, and the
+boxes are stored in the file's own coordinates. A large cloud (tens of
+millions of points) is served as an octree, so the viewer loads detail only
+where the camera is looking; see
+[large clouds](point_cloud.md#large-clouds-detail-where-the-camera-is-looking).
+
+## Related
+
+- [Drone flight metadata](../../tools/flight_metadata.md): flight paths and camera footprints on a map
+- [Video annotation: rotated boxes](../multimedia/video_annotation.md#rotated-boxes) for drone video
+- [CV format matrix](../../data-export/format_matrix.md): DOTA, VisDrone and UAVDT import
+- [Maps (geographic annotation)](geo_annotation.md)
 
 
 ---
@@ -72939,6 +73036,7 @@ These formats are documented on the page of the feature that produces them.
 | `mot` | MOTChallenge tracking ground truth (`seqinfo.ini` and `gt/gt.txt`) | [CV format matrix](format_matrix.md#export), [video formats](../annotation-types/multimedia/video_formats.md) |
 | `dota` | DOTA oriented boxes (`labelTxt/*.txt`) from images and video tracks | [CV format matrix](format_matrix.md#export), [rotated boxes](../annotation-types/multimedia/video_annotation.md#rotated-boxes) |
 | `yolo_obb_video` | YOLO-OBB labels per video frame from box and rotated-box tracks | [rotated boxes](../annotation-types/multimedia/video_annotation.md#rotated-boxes) |
+| `image_geojson` | Image annotations on GeoTIFFs (orthomosaics) as GeoJSON in EPSG:4326 | [Orthomosaics](../annotation-types/spatial/orthomosaics.md) |
 | `episode_jsonl` | Per-frame JSONL for embodied episodes (phase, progress reward, outcome), keyed by episode id and frame index | [Embodied episodes](../annotation-types/embodied/episodes.md) |
 | `keystrokes` | Keystroke event streams and typing-dynamics features, without the typed text | [Keystroke logging](../advanced/keystroke_logging.md) |
 | `annotation_telemetry` | Drawing event streams and annotation-process features | [Annotation telemetry](../advanced/annotation_telemetry.md) |
@@ -73218,6 +73316,7 @@ the gap, and the import counts such gaps.
 | `mot` | ✅ | ❌ | ❌ | ❌ | Origin+size; writes `seqinfo.ini` so the size survives. Also video tracks — see [video annotation](../annotation-types/multimedia/video_annotation.md) |
 | `dota` | ✅ as 4 corners; rotated boxes turned | ✅ 4-point polygons; others as their enclosing box | ❌ | ❌ | DOTA `labelTxt/*.txt`: four corners in pixels, category, `difficult`. Images, and video box and rotated-box tracks one file per frame — see [video annotation](../annotation-types/multimedia/video_annotation.md#rotated-boxes) |
 | `yolo_obb_video` | ✅ as 4 corners; rotated boxes turned | ❌ | ❌ | ❌ | Ultralytics YOLO-OBB per video frame (`labels/<video>/<frame>.txt`, fractions of the frame) from box and rotated-box tracks; images already export YOLO-OBB through `yolo` |
+| `image_geojson` | ✅ as a polygon; rotated boxes turned | ✅ | ❌ | ✅ `Point` | Shapes on GeoTIFFs (orthomosaics) as GeoJSON in EPSG:4326 through each picture's georeferencing tags. See [orthomosaics](../annotation-types/spatial/orthomosaics.md) |
 | `video_points` | ❌ | ❌ | ❌ | ✅ points on video frames | `video_annotation` points: frame and keyframe points and point tracks, as JSON and CSV, `x`/`y` as fractions of the picture. MOT leaves these out and says so. See [video annotation](../annotation-types/multimedia/video_annotation.md#points-on-frames) |
 | `scene_graph` | ❌ | ❌ | ❌ | ❌ | `video_annotation` relations between tracks, with frame ranges, as scene-graph JSON and a CSV table; optionally one line per frame. The boxes are in `mot`. See [video annotation](../annotation-types/multimedia/video_annotation.md#exporting-relations) |
 | `cityscapes` | ✅ as 4-gon | ✅ | ⚠️ traced | ❌ | Painter's order preserved — it **is** the occlusion |
@@ -76866,6 +76965,108 @@ then remove any tag that pointed at it from `snapshots/tags.json`.
 
 - [Dataset Publishing](../data-export/publishing_datasets.md)
 - [Paper Mode](../advanced/paper_mode.md)
+
+
+---
+
+<!-- source: docs/tools/flight_metadata.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/tools/flight_metadata/
+
+# Drone Flight Metadata
+
+`potato flight` reads where a drone was, how high it flew and where its camera
+pointed, and adds that to the items of a data file. With it, a map shows each
+item's flight path and the patch of ground the camera saw, and model
+validation can break results down by altitude.
+
+## Sources
+
+- **Videos**: the DJI SRT sidecar beside the video (`DJI_0001.MP4` and
+  `DJI_0001.SRT`), one subtitle per frame or per second. Both layouts DJI
+  writes are read: the bracketed one (`[latitude: 47.12] [longitude: 8.65]
+  [rel_alt: 50.0 abs_alt: 512.3] [gb_yaw: 10 gb_pitch: -90 gb_roll: 0]
+  [focal_len: 24]`) and the older one (`GPS (8.65, 47.12, 19) ... H 30.5m`,
+  or `BAROMETER:30.5` for the height). Some models write the focal length as
+  a whole number of tenths of a millimetre (`[focal_len : 240]` for 24 mm),
+  others in millimetres with decimals (`[focal_len: 24.00]`), so a whole
+  number of 100 or more is read as tenths. A telephoto camera whose SRT
+  writes a whole number of millimetres (`162`) would be misread; check the
+  footprint size on a known flight before relying on it.
+- **Photos**: the EXIF GPS position and the `drone-dji:` XMP fields DJI writes
+  (`RelativeAltitude`, `AbsoluteAltitude`, `GimbalYawDegree`,
+  `GimbalPitchDegree`, `GimbalRollDegree`), with `FocalLengthIn35mmFilm` for
+  the field of view. A photo whose EXIF position lacks its N/S or E/W
+  reference has no position, since its hemisphere is unknown. Reading photos
+  needs Pillow.
+
+## Usage
+
+```bash
+potato flight data/flights.jsonl --media-dir media -o data/flights_geo.jsonl
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `data_file` | required | A JSON list or JSONL of items |
+| `--media-dir` | required | The folder the items' media paths are under; a path outside it, or an SRT linked from outside it, is skipped |
+| `--field` | `video_url`, then `image_url` | The item field with the media path |
+| `-o`, `--output` | required | Where to write the items (JSONL when the name ends in `.jsonl`); it must not be the input file |
+
+Each item with metadata gets three fields:
+
+| Field | Holds |
+|---|---|
+| `flight` | The first record (`lat`, `lon`, `rel_alt`, `abs_alt`, `yaw`, `pitch`, `roll`, `focal_35mm`, `time`), and for a video `rel_alt_min`, `rel_alt_max`, `rel_alt_median` and `n_records` |
+| `altitude` | Height above the take-off point in metres: the median over a video |
+| `flight_footprint` | A GeoJSON FeatureCollection: the flight path (a video) and up to three camera footprints, at the start, middle and end |
+
+Items without metadata (a URL rather than a file, no SRT beside the video, a
+photo without GPS) are written unchanged and counted in a warning. A position
+of exactly 0,0 (a receiver without a fix yet) or off the globe is dropped.
+
+## The camera footprint
+
+The footprint is the ground the picture covers: the rays through the image's
+four corners, from the gimbal's heading (clockwise from north), pitch (-90 is
+straight down) and roll (positive lifts the picture's right edge), meet flat
+ground `rel_alt` metres below the camera. A source without gimbal angles is
+taken to look straight down with north at the top. The field of view comes
+from the 35 mm-equivalent focal length (24 mm when the source has none),
+which matches the diagonal of a 36 x 24 mm frame. A ray at or above the
+horizon is cut 10 altitudes away. It is an estimate: the ground is taken as
+flat and at the take-off point's height, and lens distortion is ignored. No
+footprint is drawn within 0.1 degrees of a pole.
+
+## On a map
+
+A [`geo_annotation`](../annotation-types/spatial/geo_annotation.md) scheme
+shows the footprint and path through `basemap_field`, over its own basemap:
+
+```yaml
+annotation_schemes:
+  - annotation_type: geo_annotation
+    name: site
+    description: "Mark what the drone saw"
+    basemap:
+      tiles: "https://tiles.example.org/{z}/{x}/{y}.png"
+      attribution: "Your tile provider"
+    basemap_field: flight_footprint
+    tools: [polygon, point]
+    labels: [damage, debris]
+```
+
+## By altitude in model validation
+
+`altitude` is an item field, so the [model validation
+report](../ai-intelligence/model_review.md) breaks a model's results down by
+it with `slice=altitude`; with more than eight distinct heights it splits them
+at their quartiles.
+
+## Related
+
+- [Maps (Geographic Annotation)](../annotation-types/spatial/geo_annotation.md)
+- [Video annotation: rotated boxes](../annotation-types/multimedia/video_annotation.md#rotated-boxes)
+- [CV format matrix: drone and aerial imports](../data-export/format_matrix.md#importing)
 
 
 ---
@@ -81169,6 +81370,7 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `astro` | FITS images |
 | `signals` | WFDB records, Parquet sensor tables, DICOM ECG waveforms and MATLAB v7.3 EEGLAB files for time series |
 | `spectra` | mzML mass spectra |
+| `geo` | GeoTIFFs in a projected CRS (UTM, a national grid), reprojected with pyproj for the `image_geojson` export and geo training, and GeoTIFF pixels for geo training (tifffile) |
 | `lidar` | LAZ point clouds (laspy with the lazrs backend); also installs the MCAP and ROS 2 message readers |
 | `music` | Music annotation scores (beat, chord, key and section measures from mir_eval) in the `music_eval` export |
 | `vision` | The server-side SAM endpoints, and HEIC and RAW images |

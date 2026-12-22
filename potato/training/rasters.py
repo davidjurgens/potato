@@ -250,6 +250,46 @@ def read_georef(path: str) -> Tuple[Any, Dict[str, Any]]:
         page = tif.pages[0]
         tags = {tag.code: tag.value for tag in page.tags.values()}
         data = page.asarray()
+    georef = georef_from_tags(tags, os.path.basename(path))
+    if data.ndim == 3 and data.shape[0] < data.shape[-1] and data.shape[0] <= 16:
+        data = numpy.moveaxis(data, 0, -1)
+    if data.ndim == 2:
+        data = data[..., None]
+    bands = data[..., :3].astype("float64")
+    out = numpy.zeros(bands.shape[:2] + (3,), dtype="uint8")
+    for band in range(bands.shape[-1]):
+        values = bands[..., band]
+        finite = values[numpy.isfinite(values)]
+        low, high = (numpy.percentile(finite, (2, 98)) if finite.size else (0.0, 1.0))
+        scaled = numpy.clip((values - low) / ((high - low) or 1.0), 0, 1) * 255
+        out[..., band] = numpy.nan_to_num(scaled).astype("uint8")
+    if bands.shape[-1] == 1:
+        out[..., 1] = out[..., 2] = out[..., 0]
+    return out, georef
+
+
+def read_georef_header(path: str) -> Tuple[int, int, Dict[str, Any]]:
+    """``(width, height, georef)`` of a GeoTIFF from its tags alone, without
+    decoding a pixel: an orthomosaic can be gigapixels. Read with Pillow,
+    or tifffile when Pillow cannot open the file."""
+    try:
+        from potato.media.image_header import open_header
+        with open_header(path) as img:
+            tags = dict(img.tag_v2) if hasattr(img, "tag_v2") else {}
+            width, height = img.size
+    except Exception:  # noqa: BLE001 - not a file Pillow reads; try tifffile
+        import tifffile
+        with tifffile.TiffFile(path) as tif:
+            page = tif.pages[0]
+            tags = {tag.code: tag.value for tag in page.tags.values()}
+            height, width = page.shape[0], page.shape[1]
+            if len(page.shape) == 3 and page.shape[0] <= 16 and page.shape[0] < page.shape[-1]:
+                height, width = page.shape[1], page.shape[2]
+    return width, height, georef_from_tags(tags, os.path.basename(path))
+
+
+def georef_from_tags(tags: Dict[int, Any], name: str) -> Dict[str, Any]:
+    """A GeoTIFF's pixel-to-map transform and CRS from its tags."""
     if 34264 in tags:
         m = [float(v) for v in tags[34264]]
         transform = [m[0], m[1], m[3], m[4], m[5], m[7]]
@@ -258,7 +298,7 @@ def read_georef(path: str) -> Tuple[Any, Dict[str, Any]]:
         i, j, _k, x, y = (float(v) for v in tags[33922][:5])
         transform = [sx, 0.0, x - i * sx, 0.0, -sy, y + j * sy]
     else:
-        raise ValueError("%s has no georeferencing tags" % os.path.basename(path))
+        raise ValueError("%s has no georeferencing tags" % name)
     epsg = 4326
     point_raster = False
     keys = tags.get(34735)
@@ -274,29 +314,19 @@ def read_georef(path: str) -> Tuple[Any, Dict[str, Any]]:
         if code == 32767:
             raise ValueError("%s uses a user-defined coordinate system (EPSG code 32767), "
                              "which cannot be reprojected; save it with an EPSG code"
-                             % os.path.basename(path))
+                             % name)
         if code:
             epsg = code
         # GTRasterTypeGeoKey 2 is PixelIsPoint: the tiepoint is a pixel's centre.
         point_raster = found.get(1025) == 2
-    if point_raster and 34264 not in tags:
-        transform[2] -= transform[0] / 2.0
-        transform[5] -= transform[4] / 2.0
-    if data.ndim == 3 and data.shape[0] < data.shape[-1] and data.shape[0] <= 16:
-        data = numpy.moveaxis(data, 0, -1)
-    if data.ndim == 2:
-        data = data[..., None]
-    bands = data[..., :3].astype("float64")
-    out = numpy.zeros(bands.shape[:2] + (3,), dtype="uint8")
-    for band in range(bands.shape[-1]):
-        values = bands[..., band]
-        finite = values[numpy.isfinite(values)]
-        low, high = (numpy.percentile(finite, (2, 98)) if finite.size else (0.0, 1.0))
-        scaled = numpy.clip((values - low) / ((high - low) or 1.0), 0, 1) * 255
-        out[..., band] = numpy.nan_to_num(scaled).astype("uint8")
-    if bands.shape[-1] == 1:
-        out[..., 1] = out[..., 2] = out[..., 0]
-    return out, {"kind": "affine", "crs": "EPSG:%d" % epsg, "transform": transform}
+    if point_raster:
+        # The transform maps pixel centres; move it to pixel corners, the
+        # convention everything here uses. GDAL does the same for a
+        # ModelTransformation as for a tiepoint.
+        a, b, _c, d, e, _f = transform
+        transform[2] -= (a + b) / 2.0
+        transform[5] -= (d + e) / 2.0
+    return {"kind": "affine", "crs": "EPSG:%d" % epsg, "transform": transform}
 
 
 def _projector(georef: Dict[str, Any], inverse: bool = False):

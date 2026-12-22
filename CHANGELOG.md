@@ -51,6 +51,16 @@ All notable changes to the Potato annotation platform are documented in this fil
   classes ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-nuscenes)).
   nuScenes `.pcd.bin` scans are read, and LAZ is read with the new `lidar`
   extra (`pip install 'potato-annotation[lidar]'`).
+- **Orthomosaics in map coordinates.** The `image_geojson` export takes shapes
+  drawn on GeoTIFF orthomosaics (deep zoom, rotated boxes) to GeoJSON in
+  EPSG:4326 through each picture's georeferencing tags, read without decoding
+  the raster; a new `geo` extra installs pyproj for projected CRSs
+  ([orthomosaics and aerial LiDAR](docs/annotation-types/spatial/orthomosaics.md)).
+- **Drone flight metadata.** `potato flight` reads DJI SRT sidecars and photo
+  EXIF/XMP and adds each item's position, altitude and a GeoJSON of its flight
+  path and camera footprints, which a `geo_annotation` scheme shows through
+  `basemap_field` and model validation can slice by
+  ([drone flight metadata](docs/tools/flight_metadata.md)).
 - **Drone and aerial dataset import.** `potato import` reads DOTA (rectangles
   as rotated boxes, other shapes as polygons, `difficult` kept), VisDrone DET
   and VID/MOT, and UAVDT, with tracks kept per box as the MOT import keeps

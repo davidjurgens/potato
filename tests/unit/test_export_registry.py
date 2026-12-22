@@ -193,7 +193,7 @@ class TestBuiltinExportersRegistered:
             # Points on video frames and point tracks (JSON, CSV).
             "video_points",
             # Oriented boxes: DOTA (images and video tracks), YOLO-OBB per video frame.
-            "dota", "yolo_obb_video",
+            "dota", "yolo_obb_video", "image_geojson",
             # Relations between video tracks (scene-graph JSON, CSV).
             "scene_graph",
             # Trial data from runtime phase pages (project SQLite).
@@ -307,7 +307,7 @@ class TestTheFormatListIsPinned:
         # vision and tracking
         "coco", "yolo", "pascal_voc", "mask_png", "cvat", "labelme",
         "darwin", "cityscapes", "kitti", "kitti_3d", "openlabel", "mot", "dota",
-        "yolo_obb_video", "davis",
+        "yolo_obb_video", "image_geojson", "davis",
         # medical volumes
         "volume_nifti", "bids_dseg", "dicom_seg", "swc",
         "dicom_sr", "dicom_rtstruct", "qupath_geojson", "asap_xml",

@@ -104,6 +104,7 @@ nav:
             - Calibration and 2D Verification: annotation-types/spatial/calibration.md
             - Depth Maps: annotation-types/spatial/depth_maps.md
             - Maps (Geographic Annotation): annotation-types/spatial/geo_annotation.md
+            - Orthomosaics and Aerial LiDAR: annotation-types/spatial/orthomosaics.md
         - Scientific Viewers:
             - Protein Structures: annotation-types/science/protein_structures.md
             - Genome Loci: annotation-types/science/genome_loci.md
@@ -297,6 +298,7 @@ nav:
         - Agent Instructions: tools/authoring-agents.md
         - Migration CLI: tools/migration_cli.md
         - Project Snapshots: tools/snapshots.md
+        - Drone Flight Metadata: tools/flight_metadata.md
         - Simulator: tools/simulator.md
         - Debugging Guide: tools/debugging_guide.md
     - Integrations:

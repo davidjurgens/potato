@@ -1470,6 +1470,7 @@ These formats are documented on the page of the feature that produces them.
 | `mot` | MOTChallenge tracking ground truth (`seqinfo.ini` and `gt/gt.txt`) | [CV format matrix](format_matrix.md#export), [video formats](../annotation-types/multimedia/video_formats.md) |
 | `dota` | DOTA oriented boxes (`labelTxt/*.txt`) from images and video tracks | [CV format matrix](format_matrix.md#export), [rotated boxes](../annotation-types/multimedia/video_annotation.md#rotated-boxes) |
 | `yolo_obb_video` | YOLO-OBB labels per video frame from box and rotated-box tracks | [rotated boxes](../annotation-types/multimedia/video_annotation.md#rotated-boxes) |
+| `image_geojson` | Image annotations on GeoTIFFs (orthomosaics) as GeoJSON in EPSG:4326 | [Orthomosaics](../annotation-types/spatial/orthomosaics.md) |
 | `episode_jsonl` | Per-frame JSONL for embodied episodes (phase, progress reward, outcome), keyed by episode id and frame index | [Embodied episodes](../annotation-types/embodied/episodes.md) |
 | `keystrokes` | Keystroke event streams and typing-dynamics features, without the typed text | [Keystroke logging](../advanced/keystroke_logging.md) |
 | `annotation_telemetry` | Drawing event streams and annotation-process features | [Annotation telemetry](../advanced/annotation_telemetry.md) |

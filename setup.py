@@ -227,6 +227,11 @@ _MUSIC_DEPS = ["mir_eval>=0.8"]
 # BSD-2-Clause), and ROS 2 / MCAP recordings through mcap (MIT) with its ROS 2
 # message decoder (Apache-2.0).
 _LIDAR_DEPS = ["laspy[lazrs]>=2.5", "mcap>=1.1", "mcap-ros2-support>=0.5"]
+# Georeferenced rasters: pyproj (MIT) reprojects a GeoTIFF in a projected CRS
+# (UTM, a national grid) to longitude and latitude, for the image_geojson
+# export and geo training; tifffile (BSD-3-Clause) decodes GeoTIFF pixels for
+# geo training. Reading a GeoTIFF's georeference alone needs neither.
+_GEO_DEPS = ["pyproj>=3.4", "tifffile>=2023.1"]
 # time_series display: WFDB records (wfdb, MIT), Parquet sensor tables (pyarrow,
 # Apache-2.0), DICOM ECG waveforms (pydicom, MIT; also in `volumes`) and MATLAB
 # v7.3 EEGLAB files (h5py, BSD-3-Clause). EDF/BDF, BrainVision, aECG and v5
@@ -335,6 +340,7 @@ setup(
         "spectra": _SPECTRA_DEPS,
         "music": _MUSIC_DEPS,
         "lidar": _LIDAR_DEPS,
+        "geo": _GEO_DEPS,
         # `all` deliberately excludes `vision`: torch is a multi-gigabyte
         # install, and nothing in the default experience needs it.
         "all": _AI_DEPS + _FORMAT_DEPS + _TEXT_IMAGE_DEPS + _VIZ_DEPS + _EXPORT_DEPS + _HF_DEPS + _AUTH_DEPS + _LANGCHAIN_DEPS + _DB_DEPS + _MYSQL_DEPS + _DEPLOY_DEPS + _HOSTING_DEPS + _PREVIEW_DEPS + _MCP_DEPS + _TRANSCRIBE_DEPS + _OTEL_DEPS,
