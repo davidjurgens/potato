@@ -70,7 +70,9 @@ All notable changes to the Potato annotation platform are documented in this fil
   in the model validation report, scored against the curators.
   `potato gene-loci` builds a project from a genome and several predictors'
   GFF files, queueing loci by how much the predictors disagree, AED and
-  BUSCO genes they missed
+  BUSCO genes they missed. The `gene_model_gff3` export writes the curated
+  models with who curated them, from which predictor and version, and how
+  many edits, and `gaf` writes curators' GO terms as GAF 2.2
   ([gene models](docs/annotation-types/science/gene_models.md)).
 - **Drone flight metadata.** `potato flight` reads DJI SRT sidecars and photo
   EXIF/XMP and adds each item's position, altitude and a GeoJSON of its flight

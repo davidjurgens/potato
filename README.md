@@ -17,6 +17,8 @@
 
 **Potato** is a free, open-source platform for collecting human annotations and judgments that you can run on your own machine or deploy to the cloud with one command. Researchers use it to label NLP and machine-learning datasets, evaluate AI agents and LLMs, run online experiments and surveys, code interviews for qualitative analysis, and review scientific and medical data. The same tool handles text, audio, video, images, documents, agent traces, 3D scans and more.
 
+Potato also checks models against people. Run a model on your items, have people label a sample, and Potato reports how often the model is wrong, with the people's agreement with each other as the ceiling ([validating a model](docs/guides/validate-a-model.md)).
+
 A Potato task is a single settings file plus your data. You can [design it in the browser](https://www.potatoannotator.com/designer), [have a coding agent build it](https://github.com/davidjurgens/potato-skill/), or [write it by hand](docs/quick-start.md). Because the whole task lives in one file, you can share it, reuse it, keep it under version control, and publish it next to a paper so others can run the same study.
 
 **[Try the live demo](https://huggingface.co/spaces/Blablablab/potato)** (no installation) · **[potatoannotator.com](https://www.potatoannotator.com)**

@@ -768,6 +768,7 @@ UI_LANG_DEFAULTS = {
     'gm_overlap_new': "An exon cannot overlap or touch another; leave an intron between them.",
     'gm_issue_seqid': "This transcript is on {seqid}, but the locus is on {locus}.",
     'gm_issue_cds_outside': "The CDS lies outside every exon.",
+    'gm_issue_cds_clipped': "The CDS runs past the ends of the exons; it is cut to them.",
     'gm_terminal_edge': "The ends of a transcript are not splice sites; move them with the arrow keys alone.",
     'gm_level_error': "Error:",
     'gm_level_warning': "Warning:",

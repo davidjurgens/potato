@@ -173,6 +173,69 @@ Each predictor is a model run in the [model validation report](../../ai-intellig
 
 A predictor named in `candidate_files` covers the whole genome, so a locus where it has no gene counts as it predicting none, as long as it has genes somewhere on that sequence. A locus on a sequence the file has no gene on at all is left unscored, and the report says so: a predictor run on some chromosomes did not predict anything on the others. So is an item with no locus range, since every gene in the file would otherwise be its prediction. A source an item names in its own field is scored only on the items that name it.
 
+## Exporting the curated models
+
+`gene_model_gff3` writes every curator's models as GFF3: genes, mRNAs, exons, CDS pieces with their phases, and UTRs.
+
+```bash
+python -m potato.export --config config.yaml --format gene_model_gff3 --output out/ \
+    --option versions=braker:3.0.8,helixer:0.3.3
+```
+
+The gene and each mRNA carry where the model came from in column 9:
+
+| Attribute | Holds |
+|---|---|
+| `curator` | Who drew it (several, with `agreed_only`) |
+| `decision` | `accepted` (a predictor's model as it stood) or `edited` |
+| `based_on` | The candidate it started from, `braker:A` |
+| `source_predictor`, `predictor_version` | That candidate's predictor, and its version from the `versions` option |
+| `edits`, `last_edited` | How many changes the curator made, and when the last was |
+| `locus` | The Potato item |
+
+A "No gene here" answer is a comment line (`# locus_A: no gene (ann2)`), so the file records that the locus was looked at. Gene IDs are `<item>.g1` (one gene per sequence and strand of the answer), and transcripts `<gene>.t1`, `.t2`.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `layout` | `per_user` | `per_user`: `gene_models/<curator>.gff3`; `single`: one `gene_models.gff3`, with each gene ID prefixed by its curator |
+| `agreed_only` | `false` | Write only the loci where every curator drew the same structure, once, with all of them as `curator`. Only the structure is compared: curators who reached it from different candidates still agree, and loci where everyone answered "No gene here" are written as one comment |
+| `versions` | none | `name:version,...` for the predictors |
+
+An answer that is not a valid gene model is left out, and the export says how many.
+
+### GO terms as GAF
+
+Give the project an ontology-backed scheme for GO terms (see [ontology labels](ontology_labels.md)), and `gaf` writes them as GAF 2.2, attached to the genes the GFF3 export writes:
+
+```yaml
+  - annotation_type: multiselect
+    name: go_terms
+    description: "GO terms for this gene"
+    labels: []
+    label_source:
+      ontology: go
+      service: file
+      file: ontologies/go-basic.obo
+```
+
+```bash
+python -m potato.export --config config.yaml --format gaf --output out/ \
+    --option db=MyDB --option taxon=taxon:7227 --option reference=PMID:12345 \
+    --option evidence=IDA
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `reference` | required | Column 6, `PMID:...` or `GO_REF:...` |
+| `evidence` | required | Column 7, the GO evidence code the curators worked from (`IDA`, `IMP`, `ISS`, `IC`, ...) |
+| `taxon` | required | Column 13, `taxon:<NCBI id>` |
+| `with` | none | Column 8, With/From. GO expects one for `IC`, `ISS`, `ISO`, `ISA` and some others, and the export warns when it is missing |
+| `db` | `Potato` | Column 1, and who assigned the terms (column 15): letters, digits, `_`, `-` and `.` |
+| `layout`, `agreed_only` | as the GFF3 export | Give the same values as for `gene_model_gff3`, so the gene IDs in the two files match |
+| `object_type` | `protein` | Column 12 |
+
+The aspect (P, F or C) comes from the term's namespace in the OBO file. The relation follows from it: `involved_in`, `enables`, `located_in`, and `part_of` for a protein-containing complex (GO:0032991 and below). Column 10, the gene's name, is left empty, since a model has none. Every GO term picked on a locus goes to every gene of the curator's answer there (with several gene_model schemes, the first one's), and two curators who picked the same term for the same gene give one line. A term picked through OLS4 has no namespace here and is left out, as is a term on a locus where the curator drew no gene; the export counts both.
+
 ## Example
 
 `examples/advanced/gene-model-curation/` has a synthetic 12 kb genome with two genes and the calls of two predictors. The BRAKER-style file has both genes right but misses an isoform. The Helixer-style file moves an exon start off its splice site and misses a stop codon in one gene, starts the coding region late in the other, and calls a gene where there is none.

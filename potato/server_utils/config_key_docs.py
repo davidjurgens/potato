@@ -5377,6 +5377,10 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Gene models check: the coding region misses every exon",
         type="string", default="The CDS lies outside every exon.", category=UI,
     ),
+    "ui_language.gm_issue_cds_clipped": _D(
+        "Gene models check: the coding region runs past the first or last exon",
+        type="string", default="The CDS runs past the ends of the exons; it is cut to them.", category=UI,
+    ),
     "ui_language.gm_terminal_edge": _D(
         "Gene models: Alt+arrow on the first exon's start or the last exon's end, which are not splice sites",
         type="string", default="The ends of a transcript are not splice sites; move them with the arrow keys alone.", category=UI,

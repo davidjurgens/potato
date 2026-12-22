@@ -194,6 +194,8 @@ class TestBuiltinExportersRegistered:
             "video_points",
             # Oriented boxes: DOTA (images and video tracks), YOLO-OBB per video frame.
             "dota", "yolo_obb_video", "image_geojson",
+            # Curated gene models (GFF3 with provenance) and their GO terms (GAF).
+            "gene_model_gff3", "gaf",
             # Relations between video tracks (scene-graph JSON, CSV).
             "scene_graph",
             # Trial data from runtime phase pages (project SQLite).
@@ -308,6 +310,8 @@ class TestTheFormatListIsPinned:
         "coco", "yolo", "pascal_voc", "mask_png", "cvat", "labelme",
         "darwin", "cityscapes", "kitti", "kitti_3d", "openlabel", "mot", "dota",
         "yolo_obb_video", "image_geojson", "davis",
+        # genomics
+        "gene_model_gff3", "gaf",
         # medical volumes
         "volume_nifti", "bids_dseg", "dicom_seg", "swc",
         "dicom_sr", "dicom_rtstruct", "qupath_geojson", "asap_xml",

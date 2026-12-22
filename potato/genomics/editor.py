@@ -105,6 +105,8 @@ def transcript_from_json(d: Dict[str, Any], n: int = 1) -> Transcript:
     if d.get("cds") is not None:
         lo, hi = _span(d["cds"], f"transcript {n} cds")
         t.cds = [(max(a, lo), min(b, hi), None) for a, b in spans if a <= hi and b >= lo]
+        if t.cds and (lo < spans[0][0] or hi > spans[-1][1]):
+            t.attributes["cds_clipped"] = [str(lo), str(hi)]
         if not t.cds:
             # Kept visible to the checks rather than dropped: the curator
             # set a coding region, and it misses every exon.
@@ -429,6 +431,8 @@ def check_transcript(t: Transcript, fetch: Optional[Callable] = None,
         say("error", "seqid", seqid=t.seqid, locus=locus.get("seqid"))
     if t.attributes.get("cds_outside"):
         say("error", "cds_outside")
+    if t.attributes.get("cds_clipped"):
+        say("warning", "cds_clipped")
     out: Dict[str, Any] = {"id": t.id, "issues": issues, "coding": bool(t.cds)}
     if t.cds:
         lo = min(a for a, _b, _p in t.cds)

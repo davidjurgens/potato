@@ -13005,6 +13005,11 @@
           "description": "Gene models: an isoform tab. {n} is its number",
           "type": "string"
         },
+        "gm_issue_cds_clipped": {
+          "default": "The CDS runs past the ends of the exons; it is cut to them.",
+          "description": "Gene models check: the coding region runs past the first or last exon",
+          "type": "string"
+        },
         "gm_issue_cds_outside": {
           "default": "The CDS lies outside every exon.",
           "description": "Gene models check: the coding region misses every exon",

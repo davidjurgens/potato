@@ -28,6 +28,8 @@ NON_CV_EXPORTERS = {
     "parquet", "quotation_report", "textgrid", "trajectory_correction", "tsv",
     # Music tiers (beats, chords, keys, sections), not CV.
     "jams", "mirex_lab", "music_eval",
+    # Curated gene models and their GO terms, not CV.
+    "gene_model_gff3", "gaf",
     # A model scored against annotators: a report, not a format.
     "model_validation",
     # Behavioural streams about how an annotation was made, not the annotation

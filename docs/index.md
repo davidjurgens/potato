@@ -7,6 +7,11 @@ traces, and to run a full agent-evaluation loop (programmatic evaluators, versio
 datasets/experiments, automation, CI gating, LLM-as-judge calibration, and a
 multi-model arena) as a free alternative to LangSmith, LabelBox, and Braintrust.
 
+It also checks models against people: run a model on your items, have people label
+a sample, and Potato reports how often the model is wrong, with the people's
+agreement with each other as the ceiling
+([validating a model](guides/validate-a-model.md)).
+
 **New here?** Start with the [FAQ](faq.md), the [Glossary](glossary.md), or the
 [Quick Start](quick-start.md).
 

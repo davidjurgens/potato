@@ -1478,6 +1478,8 @@ These formats are documented on the page of the feature that produces them.
 | `trajectory_correction` | Corrected agent trajectories as SFT targets and DPO preference pairs | [Trajectory correction](../agent-evaluation/trajectory_correction.md) |
 | `microscopy` | Regions as QuPath-readable GeoJSON, one CSV row per classified cell, and OME-Zarr label images | [Multichannel microscopy](../annotation-types/science/microscopy.md#export) |
 | `ontology_terms` | One row per picked ontology term (`obo_id`, label, IRI, ontology version), as CSV and JSONL | [Ontology-backed labels](../annotation-types/science/ontology_labels.md#export) |
+| `gene_model_gff3` | Curated gene models as GFF3, with the curator, decision, source predictor and edits in column 9 | [Gene models](../annotation-types/science/gene_models.md#exporting-the-curated-models) |
+| `gaf` | GO terms picked by curators as GAF 2.2, attached to their curated genes | [Gene models](../annotation-types/science/gene_models.md#go-terms-as-gaf) |
 | `peak_table` | One row per picked peak or integrated region from `peak_picking`, as CSV and/or JSONL | [Spectra and peak picking](../annotation-types/science/spectra.md#export) |
 | `interval_label` | One row per interval or event from `interval_label`, as CSV and JSONL | [Time series](../annotation-types/science/time_series.md#export) |
 | `bids_events` | BIDS `events.tsv` and `events.json` per annotator and recording | [Time series](../annotation-types/science/time_series.md#export) |

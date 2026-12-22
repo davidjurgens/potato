@@ -132,6 +132,7 @@ def _register_builtin_exporters():
     from .mot_exporter import MOTExporter
     from .dota_exporter import DOTAExporter, YOLOOBBVideoExporter
     from .image_geojson_exporter import ImageGeoJSONExporter
+    from .gene_model_exporter import GAFExporter, GeneModelGFF3Exporter
     from .conll_2003_exporter import CoNLL2003Exporter
     from .conll_u_exporter import CoNLLUExporter
     from .mask_exporter import MaskExporter
@@ -211,6 +212,7 @@ def _register_builtin_exporters():
         QuPathGeoJSONExporter(),
         AsapXmlExporter(),
         MOTExporter(), DOTAExporter(), YOLOOBBVideoExporter(), ImageGeoJSONExporter(),
+        GeneModelGFF3Exporter(), GAFExporter(),
         CityscapesExporter(),
         DAVISExporter(),
         CoNLL2003Exporter(),

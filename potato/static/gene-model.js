@@ -233,6 +233,12 @@
         var h = this.input;
         this.answer.transcripts.forEach(function (t) {
             t.exons.sort(function (a, b) { return a[0] - b[0]; });
+            // A coding region stays inside its transcript as exons move.
+            if (t.cds && t.exons.length) {
+                var lo = Math.max(t.cds[0], t.exons[0][0]);
+                var hi = Math.min(t.cds[1], t.exons[t.exons.length - 1][1]);
+                t.cds = lo <= hi ? [lo, hi] : null;
+            }
         });
         // An isoform added before any exon is drawn into it is kept on the
         // page, but it is not part of the answer: a transcript has exons.
