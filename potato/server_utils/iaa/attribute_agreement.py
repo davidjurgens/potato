@@ -334,10 +334,35 @@ def _box_at(frames: Dict[int, Any], frame: int):
     after = min(f for f in known if f >= frame)
     a, b = frames[before], frames[after]
     t = (frame - before) / (after - before) if after != before else 0.0
-    return {k: a[k] + (b[k] - a[k]) * t for k in ("x", "y", "width", "height")}
+    out = {k: a[k] + (b[k] - a[k]) * t for k in ("x", "y", "width", "height")}
+    if isinstance(a.get("angle"), (int, float)) or isinstance(b.get("angle"), (int, float)):
+        # The short way round, as the page interpolates it (tracking-interpolation.js).
+        a0, a1 = float(a.get("angle") or 0.0), float(b.get("angle") or 0.0)
+        # In (-180, 180], as the page turns it: exactly opposite goes clockwise.
+        turn = (a1 - a0) % 360.0
+        turn = turn - 360.0 if turn > 180.0 else turn
+        out["angle"] = (a0 + turn * t) % 360.0
+        out["aspect"] = a.get("aspect") or b.get("aspect")
+    return out
+
+
+def _turned_corners(box: dict, aspect: float):
+    """A normalized video box's corners, x scaled by the picture's aspect so
+    its angle (a turn in pixels) is a true rotation."""
+    from potato.export.cv_utils import rotated_box_corners
+    cx = (box["x"] + box["width"] / 2) * aspect
+    cy = box["y"] + box["height"] / 2
+    return rotated_box_corners(cx, cy, box["width"] * aspect, box["height"],
+                               float(box.get("angle") or 0.0))
 
 
 def _iou(a: dict, b: dict) -> float:
+    if (a.get("angle") or 0) % 360 or (b.get("angle") or 0) % 360:
+        # Rotated boxes (tracking_options.tools: rotated_bbox), compared as
+        # polygons. Scaling x by the aspect keeps the ratio of areas.
+        from potato.server_utils.iaa.geometry import iou_polygon
+        aspect = float(a.get("aspect") or b.get("aspect") or 1.0)
+        return iou_polygon(_turned_corners(a, aspect), _turned_corners(b, aspect))
     ax2, ay2 = a["x"] + a["width"], a["y"] + a["height"]
     bx2, by2 = b["x"] + b["width"], b["y"] + b["height"]
     w = max(0.0, min(ax2, bx2) - max(a["x"], b["x"]))

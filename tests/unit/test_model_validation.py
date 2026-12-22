@@ -620,3 +620,19 @@ def test_the_nuscenes_measures_reach_the_markdown_export():
     assert cells[1:4] == ["1.50", "0.00", "0.00"]
     assert cells[0].startswith("50") and cells[4].startswith("56")
     assert "nuScenes-style" in text
+
+
+def test_sequences_get_amota_in_the_report():
+    def box(f, x, conf=None):
+        o = {"type": "cuboid_3d", "label": "car", "frame": f, "track_id": "t",
+             "coordinates": {"center": [x, 0, 0], "size": [4, 2, 1.5], "rotation": [0, 0, 0, 1]}}
+        if conf is not None:
+            o["confidence"] = conf
+        return o
+    scheme = {"annotation_type": "spatial_annotation", "name": "objs", "labels": ["car"],
+              "tools": ["cuboid_3d"], "description": "d"}
+    items = {"i": {"text": "t", "predictions": {"objs": [box(0, 10, 0.9), box(3, 10, 0.9)]}}}
+    users = [User("ann", {"i": {"objs": {"_data": json.dumps([box(0, 10), box(3, 10)])}}})]
+    s = build_report({"annotation_schemes": [scheme]}, USM(users), ISM(items),
+                     "field:predictions", n_boot=0)["schemes"]["objs"]
+    assert s["detail"]["nuscenes"]["amota"] == pytest.approx(1.0)

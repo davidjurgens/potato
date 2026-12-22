@@ -440,12 +440,12 @@
     "version": "5"
   },
   "pointcloud/pc-viewer.css": {
-    "sha256": "0a15ab95d0299c96",
-    "version": "9"
+    "sha256": "e7c982eb6252bc87",
+    "version": "10"
   },
   "pointcloud/pc-viewer.js": {
-    "sha256": "23b68018f5fff7f2",
-    "version": "23"
+    "sha256": "0bde39e52f806c9c",
+    "version": "24"
   },
   "pointcloud/pc-wire.js": {
     "sha256": "63b2cecee7f6dd3d",
@@ -612,12 +612,12 @@
     "version": "1"
   },
   "tracking-interpolation.js": {
-    "sha256": "d88999be1052dfc5",
-    "version": "3"
+    "sha256": "18fca56d4133d1f0",
+    "version": "4"
   },
   "tracking-ui.js": {
-    "sha256": "0c987c301bf5eb1f",
-    "version": "19"
+    "sha256": "af0af3935dd227e6",
+    "version": "20"
   },
   "triad-design.js": {
     "sha256": "7c52f0b30650ce18",

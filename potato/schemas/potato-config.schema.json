@@ -13850,6 +13850,71 @@
         },
         "or_divider": {},
         "password_label": {},
+        "pc_check_button": {
+          "default": "Check tracks",
+          "description": "Point-cloud sequences: the frame-bar button that runs the automatic track checks",
+          "type": "string"
+        },
+        "pc_check_dim_height": {
+          "default": "Height",
+          "description": "Point-cloud track checks: the height dimension, filled into pc_check_size_drift",
+          "type": "string"
+        },
+        "pc_check_dim_length": {
+          "default": "Length",
+          "description": "Point-cloud track checks: the length dimension, filled into pc_check_size_drift",
+          "type": "string"
+        },
+        "pc_check_dim_width": {
+          "default": "Width",
+          "description": "Point-cloud track checks: the width dimension, filled into pc_check_size_drift",
+          "type": "string"
+        },
+        "pc_check_empty_box": {
+          "default": "The box holds {n} point(s) of this frame's cloud",
+          "description": "Point-cloud track checks: a keyframe box with no points inside. {n} is the number of points",
+          "type": "string"
+        },
+        "pc_check_failed": {
+          "default": "The checks could not run: {error}",
+          "description": "Point-cloud track checks: shown when the checks cannot run. {error} is the reason",
+          "type": "string"
+        },
+        "pc_check_fragment": {
+          "default": "Starts {gap} frame(s) after track {other} ends, {metres} m from where it was heading: the same object?",
+          "description": "Point-cloud track checks: a track that may continue another. {gap} is frames between them, {other} the other track's id, {metres} the distance from where it was heading",
+          "type": "string"
+        },
+        "pc_check_heading_flip": {
+          "default": "Heading turns {degrees} degrees since frame {since}",
+          "description": "Point-cloud track checks: consecutive keyframes facing opposite ways. {degrees} is the turn and {since} the previous keyframe's frame",
+          "type": "string"
+        },
+        "pc_check_item": {
+          "default": "Track {track}, frame {frame}",
+          "description": "Point-cloud track checks: where a finding is. {track} is the track id and {frame} the 1-based frame",
+          "type": "string"
+        },
+        "pc_check_jump": {
+          "default": "Moves {metres} m a frame since frame {since}",
+          "description": "Point-cloud track checks: a track that moves too far a frame. {metres} is the distance a frame and {since} the previous keyframe's frame",
+          "type": "string"
+        },
+        "pc_check_none": {
+          "default": "No problems found.",
+          "description": "Point-cloud track checks: shown when the checks find nothing",
+          "type": "string"
+        },
+        "pc_check_running": {
+          "default": "Checking\u2026",
+          "description": "Point-cloud track checks: shown while the checks run",
+          "type": "string"
+        },
+        "pc_check_size_drift": {
+          "default": "{dimension} varies {lo}-{hi} m ({pct}%) across keyframes",
+          "description": "Point-cloud track checks: a track whose box size varies. {dimension} is one of the pc_check_dim_ strings, {lo} and {hi} metres, {pct} the spread in percent",
+          "type": "string"
+        },
         "powered_by": {},
         "previous_button": {},
         "progress_label": {},

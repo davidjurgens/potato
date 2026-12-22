@@ -2956,6 +2956,29 @@
         ]
       }
     },
+    "/admin/api/spatial_checks": {
+      "get": {
+        "operationId": "get_admin_spatial_checks",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The automatic checks over every saved sequence answer, for review:",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_api_key"
+        ]
+      }
+    },
     "/admin/api/stale_assignments": {
       "get": {
         "operationId": "get_admin_api_stale_assignments",
@@ -8974,6 +8997,26 @@
           }
         },
         "summary": "Clear all span annotations for a specific instance and user.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/spatial_checks": {
+      "post": {
+        "operationId": "post_spatial_checks_api",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Automatic checks on a point-cloud sequence answer, for the viewer's",
         "tags": [
           "core"
         ],

@@ -124,3 +124,65 @@ def test_tied_scores_rank_last_given_first_as_in_the_devkit():
     # at the last point: (89 * 1 + 4/9) / 90. The given order would score 0.2.
     m = detection_measures({"a": [box(30, score=0.5), box(10, score=0.5)]}, {"a": [box(10)]})
     assert m["per_class"]["car"]["ap"]["2.0"] == pytest.approx((89 + 4 / 9) / 90)
+
+
+def _track(track, frames, x=10.0, score=None, label="car", item="i"):
+    return {(item, f): [dict(box(x, label=label, score=score), track_id=track)] for f in frames}
+
+
+def _merge(*parts):
+    out = {}
+    for part in parts:
+        for k, v in part.items():
+            out.setdefault(k, []).extend(v)
+    return out
+
+
+def test_amota_of_a_perfect_track_is_one():
+    from potato.server_utils.iaa.nuscenes_metrics import tracking_measures
+    m = tracking_measures(_track("p", range(5), score=0.9), _track("g", range(5)))
+    assert m["amota"] == pytest.approx(1.0)
+
+
+def test_an_id_switch_costs_one_box_of_four():
+    from potato.server_utils.iaa.nuscenes_metrics import tracking_measures
+    preds = _merge(_track("p1", [0, 1], score=0.9), _track("p2", [2, 3], score=0.9))
+    m = tracking_measures(preds, _track("g", range(4)))
+    assert m["amota"] == pytest.approx(0.75)
+
+
+def test_recall_levels_a_tracker_never_reaches_score_zero():
+    from potato.server_utils.iaa.nuscenes_metrics import TRACKING_THRESHOLDS, tracking_measures
+    import numpy as np
+    m = tracking_measures(_track("p", [0, 1], score=0.9), _track("g", range(4)))
+    reached = int((np.linspace(0.1, 1, TRACKING_THRESHOLDS).round(12) <= 0.5).sum())
+    assert reached == 18
+    assert m["amota"] == pytest.approx(reached / TRACKING_THRESHOLDS)
+
+
+def test_a_confident_false_track_counts_and_a_doubtful_one_does_not():
+    from potato.server_utils.iaa.nuscenes_metrics import tracking_measures
+    gt = _track("g", range(4))
+    good = _track("p", range(4), score=0.9)
+    doubtful = tracking_measures(_merge(good, _track("f", [0], x=50, score=0.5)), gt)
+    assert doubtful["amota"] == pytest.approx(1.0)
+    confident = tracking_measures(_merge(good, _track("f", [0], x=50, score=0.95)), gt)
+    assert confident["amota"] == pytest.approx(0.75)
+
+
+def test_a_box_two_metres_off_is_not_a_match():
+    from potato.server_utils.iaa.nuscenes_metrics import tracking_measures
+    m = tracking_measures(_track("p", range(3), x=12.0, score=0.9), _track("g", range(3)))
+    assert m["amota"] == 0.0
+
+
+def test_boxes_without_a_track_are_each_their_own_track():
+    from potato.server_utils.iaa.nuscenes_metrics import tracking_measures
+    gt = {("i", f): [box(10.0), box(30.0)] for f in range(3)}       # no track ids
+    # A tracker that follows both cars perfectly.
+    pred = {("i", f): [dict(box(10.0, score=0.9), track_id="p1"),
+                       dict(box(30.0, score=0.9), track_id="p2")] for f in range(3)}
+    # Each untracked box is a track of its own, seen once, so nothing can
+    # switch and the prediction scores 1. Shared as one track per item, the
+    # two cars' boxes swapped partners every frame and scored 0.5.
+    assert tracking_measures(pred, gt)["amota"] == pytest.approx(1.0)

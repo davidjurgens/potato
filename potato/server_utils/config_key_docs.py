@@ -5189,6 +5189,58 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Character counter of a text question with min_chars. {count} is the live count, without spaces at the start and at the end, and {n} is min_chars',
         type="string", default='{count}/{n} min characters', category=UI,
     ),
+    "ui_language.pc_check_button": _D(
+        'Point-cloud sequences: the frame-bar button that runs the automatic track checks',
+        type="string", default='Check tracks', category=UI,
+    ),
+    "ui_language.pc_check_running": _D(
+        'Point-cloud track checks: shown while the checks run',
+        type="string", default='Checking…', category=UI,
+    ),
+    "ui_language.pc_check_none": _D(
+        'Point-cloud track checks: shown when the checks find nothing',
+        type="string", default='No problems found.', category=UI,
+    ),
+    "ui_language.pc_check_failed": _D(
+        'Point-cloud track checks: shown when the checks cannot run. {error} is the reason',
+        type="string", default='The checks could not run: {error}', category=UI,
+    ),
+    "ui_language.pc_check_item": _D(
+        'Point-cloud track checks: where a finding is. {track} is the track id and {frame} the 1-based frame',
+        type="string", default='Track {track}, frame {frame}', category=UI,
+    ),
+    "ui_language.pc_check_dim_length": _D(
+        'Point-cloud track checks: the length dimension, filled into pc_check_size_drift',
+        type="string", default='Length', category=UI,
+    ),
+    "ui_language.pc_check_dim_width": _D(
+        'Point-cloud track checks: the width dimension, filled into pc_check_size_drift',
+        type="string", default='Width', category=UI,
+    ),
+    "ui_language.pc_check_dim_height": _D(
+        'Point-cloud track checks: the height dimension, filled into pc_check_size_drift',
+        type="string", default='Height', category=UI,
+    ),
+    "ui_language.pc_check_size_drift": _D(
+        'Point-cloud track checks: a track whose box size varies. {dimension} is one of the pc_check_dim_ strings, {lo} and {hi} metres, {pct} the spread in percent',
+        type="string", default='{dimension} varies {lo}-{hi} m ({pct}%) across keyframes', category=UI,
+    ),
+    "ui_language.pc_check_heading_flip": _D(
+        "Point-cloud track checks: consecutive keyframes facing opposite ways. {degrees} is the turn and {since} the previous keyframe's frame",
+        type="string", default='Heading turns {degrees} degrees since frame {since}', category=UI,
+    ),
+    "ui_language.pc_check_jump": _D(
+        "Point-cloud track checks: a track that moves too far a frame. {metres} is the distance a frame and {since} the previous keyframe's frame",
+        type="string", default='Moves {metres} m a frame since frame {since}', category=UI,
+    ),
+    "ui_language.pc_check_fragment": _D(
+        "Point-cloud track checks: a track that may continue another. {gap} is frames between them, {other} the other track's id, {metres} the distance from where it was heading",
+        type="string", default='Starts {gap} frame(s) after track {other} ends, {metres} m from where it was heading: the same object?', category=UI,
+    ),
+    "ui_language.pc_check_empty_box": _D(
+        'Point-cloud track checks: a keyframe box with no points inside. {n} is the number of points',
+        type="string", default="The box holds {n} point(s) of this frame's cloud", category=UI,
+    ),
     "ui_language.required_question_one": _D(
         'Start of the error when one required question has no answer',
         type="string", default='Please answer the required question:', category=UI,

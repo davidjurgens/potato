@@ -215,15 +215,17 @@
     <div class="mv-table-wrap"><table class="mv-table">
       <thead><tr><th scope="col" class="num"><abbr class="mv-keep-case" title="mean average precision">mAP</abbr></th><th scope="col" class="num">Translation error</th>
         <th scope="col" class="num">Scale error</th><th scope="col" class="num">Orientation error</th>
-        <th scope="col" class="num">Detection score (subset)</th></tr></thead>
+        <th scope="col" class="num">Detection score (subset)</th>
+        {% if n.amota is defined %}<th scope="col" class="num"><abbr class="mv-keep-case" title="average multi-object tracking accuracy">AMOTA</abbr></th>{% endif %}</tr></thead>
       <tbody><tr><td class="num">{{ pct(n.mAP) }}</td>
         <td class="num">{{ '%.2f m'|format(n.ate) if n.ate is not none else 'n/a' }}</td>
         <td class="num">{{ '%.2f'|format(n.ase) if n.ase is not none else 'n/a' }}</td>
         <td class="num">{{ '%.2f rad'|format(n.aoe) if n.aoe is not none else 'n/a' }}</td>
-        <td class="num">{{ pct(n.nds_subset) }}</td></tr></tbody>
+        <td class="num">{{ pct(n.nds_subset) }}</td>
+        {% if n.amota is defined %}<td class="num">{{ pct(n.amota) }}</td>{% endif %}</tr></tbody>
     </table></div>
     <p class="mv-note">These are nuScenes' detection measures. Boxes match when their centres are within 0.5, 1, 2 or 4 m on the ground, and mAP averages over those distances and the classes. The errors are measured on the matches at 2 m. Each error is averaged per class first, as the nuScenes devkit does. The detection score uses nuScenes' formula without its velocity and attribute errors, so compare it between runs here, not with published scores. Boxes with no score rank after the scored ones.
-      Each item is scored against one of its people{% if n.reference_draws > 1 %}, drawn at random and averaged over {{ n.reference_draws }} draws{% endif %}; a sequence is scored frame by frame.{% if n.note %} {{ n.note }}.{% endif %}</p>
+      Each item is scored against one of its people{% if n.reference_draws > 1 %}, drawn at random and averaged over {{ n.reference_draws }} draws{% endif %}; a sequence is scored frame by frame{% if n.amota is defined %}, and its tracks by AMOTA, the nuScenes tracking score (multi-object tracking accuracy averaged over recall levels, with boxes matched within 2 m){% endif %}.{% if n.note %} {{ n.note }}.{% endif %}</p>
     {% endif %}
     {% if d.music %}
     <h3>Music measures</h3>

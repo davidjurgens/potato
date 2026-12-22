@@ -48,6 +48,7 @@ from datetime import timedelta
 from flask import (Flask, Response, session, render_template, request,
                    redirect, url_for, jsonify, make_response,
                    after_this_request)
+import threading
 import time
 import uuid
 
@@ -5907,6 +5908,125 @@ def admin_model_validation_runs():
     except Exception:
         logger.exception("Failed to list model runs")
         return jsonify({"error": "Failed to list model runs; see the server log"}), 500
+
+
+_SPATIAL_CHECKS_LOCK = threading.Lock()
+_SPATIAL_CHECKS_RUNNING: set = set()
+
+
+def _spatial_scheme(name: str) -> Optional[dict]:
+    for scheme in config.get("annotation_schemes") or []:
+        if isinstance(scheme, dict) and scheme.get("name") == name \
+                and scheme.get("annotation_type") == "spatial_annotation":
+            return scheme
+    return None
+
+
+def _spatial_findings(instance_id: str, scheme: dict, objects, with_points: bool):
+    """Automatic-check findings for one sequence answer (potato/spatial_checks)."""
+    from potato.export.spatial_sequences import sequence_frames
+    from potato.media.poses import PoseError, frame_poses
+    from potato.spatial_checks import check_sequence, cloud_reader
+    item = get_item_state_manager().find_item(instance_id)
+    data = item.get_data() if item is not None else {}
+    cloud = (data or {}).get(scheme.get("source_field") or "point_cloud")
+    frames = sequence_frames(cloud)
+    if not frames:
+        return None
+    try:
+        poses = frame_poses(cloud, data, scheme.get("pose_field"))
+    except PoseError:
+        poses = None
+    return check_sequence(objects, n_frames=len(frames), poses=poses,
+                          points_of=cloud_reader(config, frames) if with_points else None)
+
+
+@app.route("/api/spatial_checks", methods=["POST"])
+def spatial_checks_api():
+    """Automatic checks on a point-cloud sequence answer, for the viewer's
+    "Check tracks" panel: the boxes posted (the page's current, possibly
+    unsaved answer) against the item's clouds."""
+    if 'username' not in session:
+        return jsonify({"error": "Not authenticated"}), 401
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+    instance_id, schema = str(data.get("instance_id") or ""), str(data.get("schema") or "")
+    objects = data.get("objects")
+    scheme = _spatial_scheme(schema)
+    if scheme is None:
+        return jsonify({"error": f"{schema!r} is not a spatial_annotation scheme"}), 400
+    if not isinstance(objects, list):
+        return jsonify({"error": "objects must be a list of boxes"}), 400
+    user_state = get_user_state_manager().get_user_state(session['username'])
+    # The annotator's own items only: anything else would tell them which
+    # item ids exist, and which are sequences.
+    if (user_state is None or instance_id not in user_state.get_assigned_instance_ids()
+            or get_item_state_manager().find_item(instance_id) is None):
+        return jsonify({"error": "unknown instance"}), 404
+    from potato.spatial_checks import MAX_OBJECTS
+    if len(objects) > MAX_OBJECTS:
+        return jsonify({"error": f"at most {MAX_OBJECTS} boxes are checked"}), 400
+    # One check at a time per annotator: each reads every keyframe's cloud.
+    username = session['username']
+    with _SPATIAL_CHECKS_LOCK:
+        if username in _SPATIAL_CHECKS_RUNNING:
+            return jsonify({"error": "a check is already running"}), 429
+        _SPATIAL_CHECKS_RUNNING.add(username)
+    try:
+        findings = _spatial_findings(instance_id, scheme, objects, with_points=True)
+    except Exception:
+        logger.exception("Spatial checks failed for %s", instance_id)
+        return jsonify({"error": "The checks failed; see the server log"}), 500
+    finally:
+        with _SPATIAL_CHECKS_LOCK:
+            _SPATIAL_CHECKS_RUNNING.discard(username)
+    if findings is None:
+        return jsonify({"error": "this item is not a sequence"}), 400
+    return jsonify({"findings": findings})
+
+
+@app.route("/admin/api/spatial_checks", methods=["GET"])
+def admin_spatial_checks():
+    """The automatic checks over every saved sequence answer, for review:
+    one row per annotator, item and scheme that has findings. ``?points=1``
+    also reads the clouds for the empty-box check, which is slower."""
+    api_key = request.headers.get('X-API-Key')
+    if not validate_admin_api_key(api_key):
+        return jsonify({"error": "Admin API key required"}), 403
+    from potato.server_utils.annotation_values import _parse_blob
+    schemes = [s for s in config.get("annotation_schemes") or []
+               if isinstance(s, dict) and s.get("annotation_type") == "spatial_annotation"]
+    with_points = request.args.get("points") in ("1", "true", "yes")
+    rows = []
+    try:
+        for user in get_user_state_manager().get_all_users():
+            for instance_id in sorted(user.get_annotated_instance_ids()):
+                labels = user.get_label_annotations(instance_id) or {}
+                for scheme in schemes:
+                    stored = {lab.get_name(): v for lab, v in labels.items()
+                              if lab.get_schema() == scheme.get("name")}
+                    objects = [o for o in _parse_blob(stored) if isinstance(o, dict)]
+                    if not objects:
+                        continue
+                    try:
+                        findings = _spatial_findings(instance_id, scheme, objects,
+                                                     with_points)
+                    except ValueError as exc:      # more boxes than one check reads
+                        rows.append({"user": user.get_user_id(), "instance_id": instance_id,
+                                     "schema": scheme.get("name"), "error": str(exc)})
+                        continue
+                    if findings:
+                        counts = {}
+                        for f in findings:
+                            counts[f["check"]] = counts.get(f["check"], 0) + 1
+                        rows.append({"user": user.get_user_id(), "instance_id": instance_id,
+                                     "schema": scheme.get("name"), "counts": counts,
+                                     "findings": findings})
+    except Exception:
+        logger.exception("Spatial checks over the study failed")
+        return jsonify({"error": "The checks failed; see the server log"}), 500
+    return jsonify({"answers": rows, "points_checked": with_points})
 
 
 @app.route("/admin/judge-alignment", methods=["GET"])
@@ -14567,6 +14687,10 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/admin/model-validation", "admin_model_validation", admin_model_validation, methods=["GET"])
     app.add_url_rule("/admin/api/model-validation/runs", "admin_model_validation_runs",
                      admin_model_validation_runs, methods=["GET"])
+    app.add_url_rule("/api/spatial_checks", "spatial_checks_api", spatial_checks_api,
+                     methods=["POST"])
+    app.add_url_rule("/admin/api/spatial_checks", "admin_spatial_checks",
+                     admin_spatial_checks, methods=["GET"])
     app.add_url_rule("/admin/logout", "admin_logout", admin_logout, methods=["POST"])
     app.add_url_rule("/admin/iaa/drift", "admin_iaa_drift", admin_iaa_drift,
                      methods=["GET"])

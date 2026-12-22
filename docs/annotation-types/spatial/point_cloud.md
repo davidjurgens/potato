@@ -341,6 +341,38 @@ stepping through a sequence does not wait on the network. With an octree cloud
 it fetches each neighbour's coarse first level; finer detail still loads as
 the camera moves.
 
+### Checking tracks
+
+**Check tracks**, in the frame bar, runs automatic checks on the sequence as
+it stands, saved or not, and lists what it finds. Each finding names its
+track and frame; selecting it goes to that frame with the track selected. A
+finding can be right as drawn: a trailer can change length, and a distant
+object can be empty in a sparse sweep.
+
+| Check | Flags |
+|---|---|
+| Size drift | A track whose length, width or height differs by more than 10% between keyframes. The finding points at the keyframe furthest from the track's median size. |
+| Heading flip | Consecutive keyframes at most 10 frames apart whose heading differs by more than 150 degrees, usually a box drawn facing backwards. Over a longer gap it can be a real U-turn, so it is not flagged. |
+| Jump | A track whose centre moves more than 5 m a frame (in 3D) between consecutive keyframes. |
+| Fragment | A track that starts within 5 frames of another track of the same label ending, within 2 m of where that one was heading: probably one object split into two tracks. |
+| Empty box | A keyframe's box with no points of that frame's cloud inside it. The clouds are read from the media directory, so a frame given as a URL is not checked. |
+
+Boxes are compared in the coordinates they are stored in, world coordinates
+when the sequence has [ego poses](#world-coordinates-ego-poses), and moved
+into each frame's sensor coordinates for the empty-box check; a frame with
+no pose is left out of it. Without ego poses the boxes are in the moving
+sensor's frame, so the vehicle's own motion can make a parked object look as
+if it jumps or splits into two tracks. The checks do not compare the boxes
+with 2D boxes drawn on the camera pictures, because Potato does not link the
+two. One check reads at most 2000 boxes, and an annotator runs one check at
+a time.
+
+For review, `GET /admin/api/spatial_checks` (admin API key) runs the same
+checks over every saved sequence answer and returns one row per annotator,
+item and scheme that has findings, with counts per check. Add `?points=1` to
+include the empty-box check, which reads every keyframe's cloud and is
+slower.
+
 ### World coordinates: ego poses
 
 Each frame of a drive is recorded from where the vehicle was at that moment,

@@ -46,7 +46,7 @@ def tracks(objects: Iterable[dict]) -> Dict[str, List[Tuple[int, dict]]]:
             continue
         try:
             frame = int(obj.get("frame"))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             continue
         canonical = _canonical(obj)
         if canonical is None:

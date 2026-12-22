@@ -183,6 +183,8 @@ def _md(report: Dict[str, Any]) -> str:
                       "Detection score (subset) |", "|---|---|---|---|---|",
                       f"| {pct(nus['mAP'])} | {num(nus['ate'], '%.2f')} | {num(nus['ase'], '%.2f')} | "
                       f"{num(nus['aoe'], '%.2f')} | {pct(nus['nds_subset'])} |"]
+            if nus.get("amota") is not None:
+                lines.append(f"\nTracks (sequences): AMOTA {pct(nus['amota'])}.")
             if nus.get("note"):
                 lines.append(f"\n{nus['note']}.")
         served = s.get("served")

@@ -70,6 +70,40 @@
         ctx.restore();
     }
 
+    var ROTATE_HANDLE_OFFSET = 22;  // How far above a rotated box its turn handle sits
+
+    /** Is this a rotated box (one that carries an angle)? */
+    function isRotated(bbox) {
+        return !!bbox && typeof bbox.angle === 'number';
+    }
+
+    /**
+     * Turn (x, y) by `deg` degrees clockwise about (cx, cy). Canvas y points
+     * down, so clockwise on screen is the usual positive rotation.
+     */
+    function turnPoint(x, y, cx, cy, deg) {
+        var r = deg * Math.PI / 180;
+        var c = Math.cos(r), s = Math.sin(r);
+        var dx = x - cx, dy = y - cy;
+        return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+    }
+
+    /**
+     * A canvas point in the box's own unturned frame: the frame where the
+     * box is the axis-aligned rectangle {x, y, width, height}. Hit tests,
+     * handles and resizing work there unchanged.
+     */
+    function toBoxFrame(bbox, x, y) {
+        if (!isRotated(bbox) || !bbox.angle) return { x: x, y: y };
+        return turnPoint(x, y, bbox.x + bbox.width / 2, bbox.y + bbox.height / 2, -bbox.angle);
+    }
+
+    /** The inverse of toBoxFrame. */
+    function fromBoxFrame(bbox, x, y) {
+        if (!isRotated(bbox) || !bbox.angle) return { x: x, y: y };
+        return turnPoint(x, y, bbox.x + bbox.width / 2, bbox.y + bbox.height / 2, bbox.angle);
+    }
+
     /** Fractions of the picture -> canvas pixels, given videoContentRect(). */
     function normToCanvas(content, xNorm, yNorm) {
         return { x: content.left + xNorm * content.width,
@@ -731,16 +765,19 @@
             var content = this.videoContentRect();
             if (!content) return;
             var place = function (norm) {
-                return {
+                var box = {
                     x: content.left + norm.x * content.width,
                     y: content.top + norm.y * content.height,
                     width: norm.width * content.width,
                     height: norm.height * content.height,
                 };
+                if (typeof norm.angle === 'number') box.angle = norm.angle;
+                return box;
             };
             var same = function (a, b) {
                 return a && b && a.x === b.x && a.y === b.y
-                    && a.width === b.width && a.height === b.height;
+                    && a.width === b.width && a.height === b.height
+                    && a.angle === b.angle;
             };
             for (var id in this.tracks) {
                 var keyframes = (this.tracks[id] || {}).keyframes || {};
@@ -752,7 +789,8 @@
                         kf.bbox = place(kf.bboxNorm);
                         this._normFilled.set(kf, {x: kf.bbox.x, y: kf.bbox.y,
                                                   width: kf.bbox.width,
-                                                  height: kf.bbox.height});
+                                                  height: kf.bbox.height,
+                                                  angle: kf.bbox.angle});
                     } else if (given) {
                         this._normFilled.delete(kf);   // edited: the annotator's now
                     }
@@ -825,7 +863,8 @@
                     this._drawKeyframeDiamond(bbox, track.color);
                 }
                 // Resize handles only make sense on a box the user can drag.
-                if (isSelected && isKeyframe && shape.type === 'bbox') {
+                if (isSelected && isKeyframe
+                        && (shape.type === 'bbox' || shape.type === 'rotated_bbox')) {
                     this._drawResizeHandles(bbox, track.color);
                 }
             }
@@ -864,12 +903,20 @@
         _normalizeBbox(bbox) {
             var content = this.videoContentRect();
             if (!bbox || !content || !content.width || !content.height) return null;
-            return {
+            var norm = {
                 x: (bbox.x - content.left) / content.width,
                 y: (bbox.y - content.top) / content.height,
                 width: bbox.width / content.width,
                 height: bbox.height / content.height,
             };
+            if (isRotated(bbox)) {
+                // The angle is a turn in pixels; `aspect` (picture width over
+                // height) lets a reader rebuild the corners from fractions,
+                // as image rotated boxes store it.
+                norm.angle = bbox.angle;
+                norm.aspect = content.width / content.height;
+            }
+            return norm;
         }
 
         /** Refresh every keyframe's normalized box (the canvas box may have moved). */
@@ -1090,16 +1137,35 @@
                 this.ctx.setLineDash([]);
             }
 
-            this.ctx.strokeRect(bbox.x, bbox.y, bbox.width, bbox.height);
+            var corner = { x: bbox.x, y: bbox.y };
+            if (isRotated(bbox) && bbox.angle) {
+                this.ctx.save();
+                this.ctx.translate(bbox.x + bbox.width / 2, bbox.y + bbox.height / 2);
+                this.ctx.rotate(bbox.angle * Math.PI / 180);
+                this.ctx.strokeRect(-bbox.width / 2, -bbox.height / 2, bbox.width, bbox.height);
+                this.ctx.restore();
+                // The label stays upright, at the box's highest corner.
+                corner = null;
+                [[bbox.x, bbox.y], [bbox.x + bbox.width, bbox.y],
+                 [bbox.x, bbox.y + bbox.height],
+                 [bbox.x + bbox.width, bbox.y + bbox.height]].forEach(function (c) {
+                    var p = fromBoxFrame(bbox, c[0], c[1]);
+                    if (!corner || p.y < corner.y || (p.y === corner.y && p.x < corner.x)) {
+                        corner = p;
+                    }
+                });
+            } else {
+                this.ctx.strokeRect(bbox.x, bbox.y, bbox.width, bbox.height);
+            }
             this.ctx.setLineDash([]);
 
             // Label background
             this.ctx.font = '11px Arial';
             var textWidth = this.ctx.measureText(label).width;
             this.ctx.fillStyle = isSelected ? '#FFD700' : color;
-            this.ctx.fillRect(bbox.x, bbox.y - 16, textWidth + 6, 16);
+            this.ctx.fillRect(corner.x, corner.y - 16, textWidth + 6, 16);
             this.ctx.fillStyle = isSelected ? '#000' : '#fff';
-            this.ctx.fillText(label, bbox.x + 3, bbox.y - 4);
+            this.ctx.fillText(label, corner.x + 3, corner.y - 4);
         }
 
         /**
@@ -1149,8 +1215,9 @@
          */
         _drawHeldMarker(bbox, color) {
             var size = 5;
-            var cx = bbox.x + bbox.width / 2;
-            var cy = bbox.y;
+            var top = fromBoxFrame(bbox, bbox.x + bbox.width / 2, bbox.y);
+            var cx = top.x;
+            var cy = top.y;
             this.ctx.strokeStyle = color;
             this.ctx.lineWidth = 1;
             this.ctx.beginPath();
@@ -1159,8 +1226,9 @@
         }
 
         _drawKeyframeDiamond(bbox, color) {
-            var cx = bbox.x + bbox.width / 2;
-            var cy = bbox.y;
+            var top = fromBoxFrame(bbox, bbox.x + bbox.width / 2, bbox.y);
+            var cx = top.x;
+            var cy = top.y;
             var size = 5;
             this.ctx.fillStyle = color;
             this.ctx.beginPath();
@@ -1179,9 +1247,23 @@
             this.ctx.lineWidth = 1;
 
             for (var key in handles) {
-                var h = handles[key];
+                if (key === 'rotate' || !handles[key]) continue;
+                var h = fromBoxFrame(bbox, handles[key].x, handles[key].y);
                 this.ctx.fillRect(h.x - HANDLE_SIZE/2, h.y - HANDLE_SIZE/2, HANDLE_SIZE, HANDLE_SIZE);
                 this.ctx.strokeRect(h.x - HANDLE_SIZE/2, h.y - HANDLE_SIZE/2, HANDLE_SIZE, HANDLE_SIZE);
+            }
+            if (handles.rotate) {
+                // A stem from the top edge to a round handle: drag it to turn.
+                var top = fromBoxFrame(bbox, handles.n.x, handles.n.y);
+                var knob = fromBoxFrame(bbox, handles.rotate.x, handles.rotate.y);
+                this.ctx.beginPath();
+                this.ctx.moveTo(top.x, top.y);
+                this.ctx.lineTo(knob.x, knob.y);
+                this.ctx.stroke();
+                this.ctx.beginPath();
+                this.ctx.arc(knob.x, knob.y, HANDLE_SIZE / 2 + 1, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.stroke();
             }
         }
 
@@ -1207,24 +1289,33 @@
                 se: { x: bbox.x + bbox.width, y: bbox.y + bbox.height },
                 s:  { x: bbox.x + bbox.width/2, y: bbox.y + bbox.height },
                 sw: { x: bbox.x, y: bbox.y + bbox.height },
-                w:  { x: bbox.x, y: bbox.y + bbox.height/2 }
+                w:  { x: bbox.x, y: bbox.y + bbox.height/2 },
+                // In the box's own frame; drawn and hit-tested turned.
+                rotate: isRotated(bbox)
+                    ? { x: bbox.x + bbox.width/2, y: bbox.y - ROTATE_HANDLE_OFFSET } : undefined
             };
         }
 
         // --- Hit testing ---
 
         _hitTestBbox(x, y, bbox) {
-            return x >= bbox.x && x <= bbox.x + bbox.width &&
-                   y >= bbox.y && y <= bbox.y + bbox.height;
+            var p = toBoxFrame(bbox, x, y);
+            return p.x >= bbox.x && p.x <= bbox.x + bbox.width &&
+                   p.y >= bbox.y && p.y <= bbox.y + bbox.height;
         }
 
         _hitTestHandle(x, y, bbox) {
             var handles = this._getHandlePositions(bbox);
+            var p = toBoxFrame(bbox, x, y);
 
-            for (var key in handles) {
-                var h = handles[key];
-                if (Math.abs(x - h.x) <= HANDLE_HIT_RADIUS && Math.abs(y - h.y) <= HANDLE_HIT_RADIUS) {
-                    return key;
+            // The turn handle first: it sits outside the box, where nothing
+            // else competes for the click.
+            var order = handles.rotate ? ['rotate'] : [];
+            for (var key in handles) if (key !== 'rotate' && handles[key]) order.push(key);
+            for (var i = 0; i < order.length; i++) {
+                var h = handles[order[i]];
+                if (Math.abs(p.x - h.x) <= HANDLE_HIT_RADIUS && Math.abs(p.y - h.y) <= HANDLE_HIT_RADIUS) {
+                    return order[i];
                 }
             }
             return null;
@@ -1355,6 +1446,13 @@
                             && track.keyframes[currentFrame].bbox) {
                         var bbox = track.keyframes[currentFrame].bbox;
                         var handle = self._hitTestHandle(x, y, bbox);
+                        if (handle === 'rotate') {
+                            self.mode = 'rotating';
+                            self.originalBbox = { ...bbox };
+                            self.dragStart = { x: x, y: y };
+                            self.canvas.style.cursor = 'grabbing';
+                            return;
+                        }
                         if (handle) {
                             self.mode = 'resizing';
                             self.resizeHandle = handle;
@@ -1381,6 +1479,18 @@
                     self.dragOffset = { x: x - hit.bbox.x, y: y - hit.bbox.y };
 
                     self.renderOverlay();
+                    return;
+                }
+
+                // A track holds one kind of box: a rotated box cannot be
+                // interpolated from or into an upright one.
+                if (kind && (kind === 'rotated_bbox') !== (self.tool === 'rotated_bbox')
+                        && (kind === 'bbox' || kind === 'rotated_bbox')) {
+                    self._propagationStatus(kind === 'rotated_bbox'
+                        ? 'This track holds rotated boxes. Pick the Rotated box tool, '
+                          + 'or start a new track.'
+                        : 'This track holds upright boxes. Pick the Box tool, '
+                          + 'or start a new track for rotated boxes.', 'warn');
                     return;
                 }
 
@@ -1423,6 +1533,8 @@
                     }
                 } else if (self.mode === 'resizing' && self.selectedKeyframe) {
                     self._handleResize(x, y);
+                } else if (self.mode === 'rotating' && self.selectedKeyframe) {
+                    self._handleRotate(x, y, e.shiftKey);
                 } else {
                     // Update cursor based on what we're hovering
                     self._updateCursor(x, y);
@@ -1436,6 +1548,7 @@
 
                 // A drag or resize edits a keyframe in place; it is saved here.
                 var edited = self.mode === 'moving' || self.mode === 'resizing'
+                    || self.mode === 'rotating'
                     || (self.mode === 'moving-point' && self.pointMoved);
                 if (self.mode === 'drawing') {
                     var bbox = {
@@ -1446,7 +1559,13 @@
                     };
 
                     if (bbox.width > 5 && bbox.height > 5) {
-                        self.addKeyframe(bbox);
+                        if (self.tool === 'rotated_bbox') {
+                            // Drawn upright; the turn handle sets the angle.
+                            bbox.angle = 0;
+                            self.addShapeKeyframe({ type: 'rotated_bbox', bbox: bbox });
+                        } else {
+                            self.addKeyframe(bbox);
+                        }
                         self._autoAdvance();
                     }
                 }
@@ -1481,7 +1600,8 @@
                         self.originalPoint = null;
                         self.pointMoved = false;
                     }
-                    if (self.mode === 'moving' || self.mode === 'resizing') {
+                    if (self.mode === 'moving' || self.mode === 'resizing'
+                            || self.mode === 'rotating') {
                         // Restore original bbox
                         if (self.selectedKeyframe && self.originalBbox) {
                             var track = self.tracks[self.selectedKeyframe.trackId];
@@ -1511,6 +1631,10 @@
             var bbox = track.keyframes[this.selectedKeyframe.frame].bbox;
             var orig = this.originalBbox;
             var handle = this.resizeHandle;
+            // In the original box's own frame, where the handles are axis-aligned.
+            var local = toBoxFrame(orig, x, y);
+            x = local.x;
+            y = local.y;
 
             // Calculate new dimensions based on handle being dragged
             var newX = orig.x, newY = orig.y;
@@ -1531,12 +1655,48 @@
                 newH = Math.max(10, y - orig.y);
             }
 
+            if (isRotated(orig) && orig.angle) {
+                // The new box's centre, turned back onto the canvas about the
+                // ORIGINAL centre, so the edge opposite the handle stays put.
+                var c = fromBoxFrame(orig, newX + newW / 2, newY + newH / 2);
+                newX = c.x - newW / 2;
+                newY = c.y - newH / 2;
+            }
             bbox.x = newX;
             bbox.y = newY;
             bbox.width = newW;
             bbox.height = newH;
 
             this.renderOverlay();
+        }
+
+        /**
+         * Turn the selected box so its top points at (x, y). Shift snaps to
+         * 15 degrees. Angles are degrees clockwise, 0 for an upright box.
+         */
+        _handleRotate(x, y, snap) {
+            if (!this.selectedKeyframe || !this.originalBbox) return;
+            var track = this.tracks[this.selectedKeyframe.trackId];
+            var kf = track && track.keyframes[this.selectedKeyframe.frame];
+            if (!kf || !kf.bbox) return;
+            var o = this.originalBbox;
+            var cx = o.x + o.width / 2, cy = o.y + o.height / 2;
+            var deg = Math.atan2(x - cx, -(y - cy)) * 180 / Math.PI;
+            if (snap) deg = Math.round(deg / 15) * 15;
+            kf.bbox.angle = ((deg % 360) + 360) % 360;
+            this.renderOverlay();
+        }
+
+        /** Turn the selected rotated keyframe by `delta` degrees (keyboard). */
+        rotateSelected(delta) {
+            var sel = this.selectedKeyframe;
+            var track = sel && this.tracks[sel.trackId];
+            var kf = track && track.keyframes[sel.frame];
+            if (!kf || !isRotated(kf.bbox)) return false;
+            kf.bbox.angle = (((kf.bbox.angle + delta) % 360) + 360) % 360;
+            this.renderOverlay();
+            this._changed();
+            return true;
         }
 
         _updateCursor(x, y) {
@@ -1555,7 +1715,8 @@
                     if (handle) {
                         var cursorMap = {
                             nw: 'nw-resize', ne: 'ne-resize', sw: 'sw-resize', se: 'se-resize',
-                            n: 'n-resize', s: 's-resize', e: 'e-resize', w: 'w-resize'
+                            n: 'n-resize', s: 's-resize', e: 'e-resize', w: 'w-resize',
+                            rotate: 'grab'
                         };
                         this.canvas.style.cursor = cursorMap[handle];
                         return;
@@ -1617,6 +1778,15 @@
                 if (e.key === 'k' && (e.ctrlKey || e.metaKey)) {
                     e.preventDefault();
                     self.setKeyframeHere();
+                }
+
+                // q / e turn the selected rotated box 5 degrees left / right,
+                // with Shift 1 degree. ([ and ] are the player's selection keys.)
+                var turnKey = (e.key || '').toLowerCase();
+                if ((turnKey === 'q' || turnKey === 'e') && !e.ctrlKey && !e.metaKey
+                        && !e.altKey) {
+                    var step = e.shiftKey ? 1 : 5;
+                    if (self.rotateSelected((turnKey === 'q' ? -1 : 1) * step)) e.preventDefault();
                 }
 
                 // Escape deselects

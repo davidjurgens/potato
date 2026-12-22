@@ -2992,7 +2992,90 @@
             if (copy) copy.addEventListener('click', () => this.copyForward());
             const del = bar.querySelector('[data-frame-action="delete-track"]');
             if (del) del.addEventListener('click', () => this.deleteSelectedTrack());
+            const check = bar.querySelector('[data-frame-action="check-tracks"]');
+            if (check) check.addEventListener('click', () => this.checkTracks());
             this._updateFrameBar();
+        }
+
+        /** The page's translated string *key*, with {placeholders} filled. */
+        _checkText(key, values) {
+            const texts = this.config.checkTexts || {};
+            const template = texts[key] || key;
+            return template.replace(/\{(\w+)\}/g, (m, name) =>
+                (values && values[name] !== undefined ? String(values[name]) : m));
+        }
+
+        /**
+         * Run the automatic track checks (potato/spatial_checks.py) on the
+         * answer as it stands, saved or not, and list the findings. Each one
+         * jumps to its frame and selects its track.
+         */
+        async checkTracks() {
+            const panel = this.container && this.container.querySelector('.pc-checks');
+            if (!panel || !this.frames) return;
+            const status = panel.querySelector('.pc-checks-status');
+            const list = panel.querySelector('.pc-checks-list');
+            const button = this.container.querySelector('[data-frame-action="check-tracks"]');
+            // One check at a time; a reply to an older one is dropped.
+            const token = (this._checkToken || 0) + 1;
+            this._checkToken = token;
+            if (button) button.disabled = true;
+            panel.hidden = false;
+            list.replaceChildren();
+            status.textContent = this._checkText('running');
+            const instance = document.getElementById('instance_id');
+            let findings;
+            try {
+                const response = await fetch('/api/spatial_checks', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        instance_id: instance ? instance.value : '',
+                        schema: this.config.schema,
+                        objects: JSON.parse(this._serializeAnnotations()),
+                    }),
+                });
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+                findings = body.findings || [];
+            } catch (err) {
+                if (token !== this._checkToken) return;
+                status.textContent = this._checkText('failed', { error: err.message });
+                return;
+            } finally {
+                if (token === this._checkToken && button) button.disabled = false;
+            }
+            if (token !== this._checkToken) return;
+            if (!findings.length) {
+                status.textContent = this._checkText('none');
+                return;
+            }
+            status.textContent = '';
+            findings.forEach((f) => {
+                const params = Object.assign({}, f.params || {});
+                if (f.check === 'size_drift' && params.dimension) {
+                    params.dimension = this._checkText(`dim_${params.dimension}`);
+                }
+                const item = document.createElement('li');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'pc-check';
+                button.dataset.check = f.check;
+                const where = document.createElement('span');
+                where.className = 'pc-check-where';
+                where.textContent = this._checkText('item', {
+                    track: f.track_id, frame: f.frame + 1 });
+                const what = document.createElement('span');
+                what.className = 'pc-check-what';
+                what.textContent = this._checkText(f.check, params);
+                button.append(where, what);
+                button.addEventListener('click', () => {
+                    this.goToFrame(f.frame, f.track_id);
+                });
+                item.append(button);
+                list.append(item);
+            });
         }
 
         _updateFrameBar() {

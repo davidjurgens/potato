@@ -225,7 +225,7 @@ class MOTExporter(BaseExporter):
         users = {a.get("user_id") for a in context.annotations}
         num_rows = num_sequences = 0
         no_size: List[str] = []
-        no_boxes = cubic = 0
+        no_boxes = cubic = turned = 0
         skipped_point_tracks = skipped_point_marks = 0
         assumed_rate: List[str] = []
         for record in context.annotations:
@@ -275,8 +275,8 @@ class MOTExporter(BaseExporter):
                         attrs = attributes_at(track, frame, frame_of)
                         conf = 0 if attrs.get("ignore") else 1
                         box = _box_between(keyframes, frame, hold=(mode == "constant"))
-                        x, y = box["x"] * width, box["y"] * height
-                        bw, bh = box["width"] * width, box["height"] * height
+                        x, y, bw, bh, _corners = box_pixels(box, width, height)
+                        turned += bool((box.get("angle") or 0) % 360)
                         rows.append(f"{frame + 1},{number},{x:.2f},{y:.2f},{bw:.2f},{bh:.2f},"
                                     f"{conf},{CLASS_IDS.get(label, DEFAULT_CLASS)},"
                                     f"{attrs.get('visibility', 1)}")
@@ -295,6 +295,10 @@ class MOTExporter(BaseExporter):
                 f"unknown: pass --option width=... --option height=..., add width and "
                 f"height to the items, or install ffprobe. "
                 f"{', '.join(sorted(set(no_size))[:10])}")
+        if turned:
+            warnings.append(f"{turned} row(s) of rotated tracks were written as the upright "
+                            f"box enclosing them: MOT has no angle. Export as dota or "
+                            f"yolo_obb_video to keep it.")
         if no_boxes:
             warnings.append(f"{no_boxes} track(s) were not written: their keyframes have no "
                             f"normalized box (bboxNorm), so their pixel position is unknown.")
@@ -387,8 +391,33 @@ def _box_between(keyframes: List[Tuple[int, dict]], frame: int, hold: bool = Fal
     if hold or after[0] == before[0]:
         return before[1]
     t = (frame - before[0]) / (after[0] - before[0])
-    return {k: before[1][k] + (after[1][k] - before[1][k]) * t
-            for k in ("x", "y", "width", "height")}
+    out = {k: before[1][k] + (after[1][k] - before[1][k]) * t
+           for k in ("x", "y", "width", "height")}
+    a, b = before[1].get("angle"), after[1].get("angle")
+    if isinstance(a, (int, float)) or isinstance(b, (int, float)):
+        # Rotated boxes turn the short way round, as the page draws them.
+        a0, a1 = float(a or 0.0), float(b or 0.0)
+        # In (-180, 180], as the page turns it: exactly opposite goes clockwise.
+        turn = (a1 - a0) % 360.0
+        turn = turn - 360.0 if turn > 180.0 else turn
+        out["angle"] = (a0 + turn * t) % 360.0
+    return out
+
+
+def box_pixels(box: dict, width: float, height: float):
+    """``(x, y, w, h, corners)`` of a normalized video box in pixels. A
+    rotated box (``angle``, degrees clockwise about its centre) gives its
+    four turned corners and, as x/y/w/h, the upright box enclosing them; an
+    upright box gives its own corners."""
+    from potato.export.cv_utils import rotated_box_corners
+    x, y = box["x"] * width, box["y"] * height
+    bw, bh = box["width"] * width, box["height"] * height
+    corners = rotated_box_corners(x + bw / 2, y + bh / 2, bw, bh,
+                                  float(box.get("angle") or 0.0))
+    if (box.get("angle") or 0) % 360:
+        xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+        x, y, bw, bh = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+    return x, y, bw, bh, corners
 
 
 def _video_size(context, item: dict, scheme: dict, options: dict):

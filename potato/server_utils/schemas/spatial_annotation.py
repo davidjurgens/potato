@@ -30,6 +30,8 @@ import math
 
 from potato.export.spatial_utils import SPATIAL_TYPES
 
+from potato.server_utils.i18n import ui_text
+
 from .identifier_utils import escape_html_content, safe_generate_layout, generate_layout_attributes
 from .image_annotation import DEFAULT_COLORS, _process_labels
 
@@ -92,6 +94,13 @@ ATTRIBUTE_NOUN = "box or point"
 #: BRUSH_MIN / BRUSH_MAX in pc-viewer.js.
 DEFAULT_BRUSH_SIZE = 10
 BRUSH_SIZE_RANGE = (2, 80)
+
+
+def _check_texts():
+    """The track-check strings in the configured ``ui_language``."""
+    keys = ("running", "none", "failed", "item", "dim_length", "dim_width", "dim_height",
+            "size_drift", "heading_flip", "jump", "fragment", "empty_box")
+    return {k: ui_text("pc_check_" + k) for k in keys}
 
 
 def generate_spatial_annotation_layout(annotation_scheme):
@@ -195,6 +204,9 @@ def _generate_internal(annotation_scheme):
         # cloud field, or this item field (potato/media/poses.py).
         "poseField": annotation_scheme.get("pose_field"),
         "accumulateFrames": _accumulate_frames(annotation_scheme.get("accumulate_frames")),
+        # The "Check tracks" panel's strings, in the page's language
+        # (potato/spatial_checks.py findings fill the placeholders).
+        "checkTexts": _check_texts(),
         "colorMode": color_mode,
         "pointSize": float(annotation_scheme.get("point_size", 1.5)),
         "maxPoints": annotation_scheme.get("max_points"),
@@ -227,6 +239,10 @@ def _generate_internal(annotation_scheme):
         "brushSize": brush_size,
     }
 
+    # Inside a <script>: "</script>" in a label or a translated string would
+    # end it early, and "<!--" would stop the real end tag from ending it.
+    # Every "<" is written as "\u003c", which JavaScript reads the same.
+    config_json = json.dumps(config).replace("<", "\\u003c")
     html = f"""
     <div class="pointcloud-annotation-container annotation-form" data-schema="{escaped_name}" data-annotation-type="spatial_annotation" data-schema-name="{escaped_name}" {layout_attrs}>
         <fieldset>
@@ -278,6 +294,14 @@ def _generate_internal(annotation_scheme):
                         title="Copy the selected object to the next frame (f)">Copy to next frame</button>
                 <button type="button" class="tool-btn" data-frame-action="delete-track"
                         title="Delete every keyframe of the selected object's track">Delete track</button>
+                <button type="button" class="tool-btn" data-frame-action="check-tracks"
+                        aria-controls="pc-checks-{escaped_name}">{escape_html_content(ui_text("pc_check_button"))}</button>
+            </div>
+            <!-- Findings of the automatic track checks; each one jumps to its
+                 frame and selects its track. -->
+            <div class="pc-checks" id="pc-checks-{escaped_name}" hidden>
+                <p class="pc-checks-status" role="status" aria-live="polite"></p>
+                <ul class="pc-checks-list"></ul>
             </div>
 
             <!-- Everything a screen reader needs to hear: errors, warnings,
@@ -342,7 +366,7 @@ def _generate_internal(annotation_scheme):
                 var manager = new PointCloudAnnotationManager(
                     'pc-canvas-{escaped_name}',
                     'input-{escaped_name}',
-                    {json.dumps(config)});
+                    {config_json});
                 container.annotationManager = manager;
                 try {{
                     manager.init();

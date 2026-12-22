@@ -439,7 +439,8 @@ def _nuscenes(records, seed: int = 0) -> Dict[str, Any]:
     boxes (iaa/nuscenes_metrics), against one person per item as the image
     AP is, averaged over draws; a sequence is scored frame by frame."""
     import random
-    from potato.server_utils.iaa.nuscenes_metrics import boxes_by_frame, detection_measures
+    from potato.server_utils.iaa.nuscenes_metrics import (boxes_by_frame, detection_measures,
+                                                          tracking_measures)
     preds, people, pred_shape = {}, {}, {}
     for r in records:
         if not r["humans"]:
@@ -456,6 +457,8 @@ def _nuscenes(records, seed: int = 0) -> Dict[str, Any]:
     rng = random.Random(seed)
     results = []
     mismatched = set()
+    tracking = []
+    seq_preds = {k: v for k, v in preds.items() if k[1] is not None}
     for _ in range(draws):
         truth = {}
         for iid, p in people.items():
@@ -468,6 +471,10 @@ def _nuscenes(records, seed: int = 0) -> Dict[str, Any]:
                     and pred_shape[iid] != (None in frames):
                 mismatched.add(iid)
         results.append(detection_measures(preds, truth))
+        seq_truth = {k: v for k, v in truth.items() if k[1] is not None}
+        if seq_truth:
+            # Tracks are scored on sequences only: a single cloud has none.
+            tracking.append(tracking_measures(seq_preds, seq_truth))
 
     def avg(key):
         return _mean(x[key] for x in results if x.get(key) is not None)
@@ -478,6 +485,8 @@ def _nuscenes(records, seed: int = 0) -> Dict[str, Any]:
         "reference_draws": draws,
         "per_class_ap": {c: _mean(x["per_class"][c]["mean_ap"] for x in results
                                   if c in x["per_class"]) for c in classes},
+        **({"amota": _mean(t["amota"] for t in tracking if t["amota"] is not None)}
+           if tracking else {}),
         **({"note": "%d item(s) pair a single-cloud answer with a sequence, so their boxes "
                     "cannot match" % len(mismatched)} if mismatched else {})}}
 

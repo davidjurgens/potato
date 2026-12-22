@@ -7,6 +7,8 @@
  * Supports three shape kinds, because a track is not always a box:
  *
  *   bbox     - linear, cubic (Catmull-Rom) or constant interpolation
+ *   rotated_bbox - as bbox, plus `angle` (degrees clockwise, about the
+ *              box centre) turned the short way round between keyframes
  *   polygon  - vertex correspondence by ARC-LENGTH RESAMPLING (see below)
  *   mask     - nearest-keyframe hold, deliberately
  *   point    - linear (or held, for `constant`) in NORMALISED coordinates
@@ -159,6 +161,7 @@
             }
 
             var interpolationType = trackObj.interpolation || 'linear';
+            var boxType = kind === 'rotated_bbox' ? 'rotated_bbox' : 'bbox';
             var bbox;
             switch (interpolationType) {
                 case 'cubic':
@@ -172,7 +175,7 @@
                 default:
                     bbox = this._linearInterpolate(from.bbox, to.bbox, t);
             }
-            return { type: 'bbox', bbox: bbox, interpolated: true };
+            return { type: boxType, bbox: bbox, interpolated: true };
         },
 
         // ------------------------------------------------------------------
@@ -233,7 +236,7 @@
                 };
             }
             return {
-                type: 'bbox',
+                type: kind === 'rotated_bbox' ? 'rotated_bbox' : 'bbox',
                 bbox: this._cloneBbox(keyframe.bbox),
                 interpolated: !isKeyframe
             };
@@ -366,12 +369,27 @@
         // ------------------------------------------------------------------
 
         _linearInterpolate: function(bbox1, bbox2, t) {
-            return {
+            var out = {
                 x: bbox1.x + (bbox2.x - bbox1.x) * t,
                 y: bbox1.y + (bbox2.y - bbox1.y) * t,
                 width: bbox1.width + (bbox2.width - bbox1.width) * t,
                 height: bbox1.height + (bbox2.height - bbox1.height) * t
             };
+            if (typeof bbox1.angle === 'number' || typeof bbox2.angle === 'number') {
+                var a = bbox1.angle || 0;
+                out.angle = this._wrapAngle(a + this._turn(a, bbox2.angle || 0) * t);
+            }
+            return out;
+        },
+
+        /** The signed short way from angle a to angle b, in (-180, 180]. */
+        _turn: function(a, b) {
+            var d = ((b - a) % 360 + 540) % 360 - 180;
+            return d === -180 ? 180 : d;
+        },
+
+        _wrapAngle: function(a) {
+            return ((a % 360) + 360) % 360;
         },
 
         _cubicInterpolate: function(keyframes, frames, prevFrame, nextFrame, t) {
@@ -387,7 +405,7 @@
             var p2 = keyframes[nextFrame].bbox;
             var p3 = keyframes[p3Frame].bbox;
 
-            return {
+            var out = {
                 x: this._catmullRom(p0.x, p1.x, p2.x, p3.x, t),
                 y: this._catmullRom(p0.y, p1.y, p2.y, p3.y, t),
                 width: Math.max(1, this._catmullRom(
@@ -395,6 +413,16 @@
                 height: Math.max(1, this._catmullRom(
                     p0.height, p1.height, p2.height, p3.height, t))
             };
+            if (typeof p1.angle === 'number' || typeof p2.angle === 'number') {
+                // Unwrapped around p1, so the spline never goes the long way
+                // round between two keyframes either side of 0/360.
+                var a1 = p1.angle || 0;
+                var a0 = a1 - this._turn(p0.angle || 0, a1);
+                var a2 = a1 + this._turn(a1, p2.angle || 0);
+                var a3 = a2 + this._turn(p2.angle || 0, p3.angle || 0);
+                out.angle = this._wrapAngle(this._catmullRom(a0, a1, a2, a3, t));
+            }
+            return out;
         },
 
         _catmullRom: function(p0, p1, p2, p3, t) {
@@ -410,10 +438,12 @@
 
         _cloneBbox: function(bbox) {
             if (!bbox) return null;
-            return {
+            var out = {
                 x: bbox.x, y: bbox.y,
                 width: bbox.width, height: bbox.height
             };
+            if (typeof bbox.angle === 'number') out.angle = bbox.angle;
+            return out;
         },
 
         // ------------------------------------------------------------------

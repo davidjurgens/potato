@@ -40,7 +40,7 @@ can be scored in whatever frame both sides are stored in.
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 THRESHOLDS = (0.5, 1.0, 2.0, 4.0)
 TP_THRESHOLD = 2.0
@@ -182,6 +182,86 @@ def detection_measures(preds: Dict[Any, List[Dict[str, Any]]],
             "aoe": tp["aoe"], "nds_subset": nds, "thresholds_m": list(THRESHOLDS)}
 
 
+#: nuScenes tracking: MOTAR is read at this many recall levels from MIN_RECALL to 1.
+TRACKING_THRESHOLDS = 40
+
+
+def _motar(counts: Dict[str, int]) -> Optional[float]:
+    p = counts["reference"]
+    matches = p - counts["misses"]
+    recall = matches / p if p else 0.0
+    if not recall:
+        return None
+    errors = counts["misses"] + counts["id_switches"] + counts["extra"]
+    return max(0.0, 1 - (errors - (1 - recall) * p) / (recall * p))
+
+
+def tracking_measures(preds: Dict[Any, List[Dict[str, Any]]],
+                      truth: Dict[Any, List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """AMOTA, as the nuScenes tracking benchmark computes it, per class and
+    averaged over classes.
+
+    ``preds`` and ``truth`` map ``(item, frame)`` to boxes that carry a
+    ``track_id`` (unique within the item) and, for predictions, a ``score``.
+    Boxes match at a centre distance under 2 m on the ground plane, tracks
+    are followed frame to frame (CLEAR MOT), and the prediction scores give
+    40 thresholds, one for each recall level from 0.1 to 1. At each, MOTAR =
+    max(0, 1 - (IDS + FP + FN - (1 - r) P) / (r P)), with r the recall reached
+    and P the annotated boxes; a recall level no threshold reaches scores 0.
+    AMOTA is MOTAR's mean over the 40 levels. The levels are rounded to 12
+    places, so a level that falls exactly on k/n is not lost to float noise
+    (the devkit does not round, and differs there by up to 0.004).
+    Predictions without a score all score 0, so every threshold is the same
+    and AMOTA is MOTAR at full recall."""
+    import numpy as np
+    from potato.server_utils.iaa.identity import clear_mot
+
+    def sim(a, b):
+        return TP_THRESHOLD - math.dist(a["center"][:2], b["center"][:2])
+
+    def frames_of(boxes_by_key, label, min_score=None):
+        out: Dict[Any, List] = {}
+        for key, boxes in boxes_by_key.items():
+            for n, b in enumerate(boxes):
+                if b["label"] != label:
+                    continue
+                if min_score is not None and (b.get("score") or 0.0) < min_score:
+                    continue
+                # A box with no track is a track of its own, not one shared
+                # with every other untracked box on the item.
+                tid = b.get("track_id")
+                track = (key[0], tid) if tid not in (None, "") else (key, "untracked", n)
+                out.setdefault(key, []).append((track, b))
+        return out
+
+    classes = sorted({b["label"] for bs in truth.values() for b in bs})
+    per_class: Dict[str, Dict[str, Any]] = {}
+    levels = np.linspace(MIN_RECALL, 1, TRACKING_THRESHOLDS).round(12)
+    for label in classes:
+        gt = frames_of(truth, label)
+        n_gt = sum(len(v) for v in gt.values())
+        matched: List[Dict[str, Any]] = []
+        clear_mot(gt, frames_of(preds, label), sim, 1e-12, matched_out=matched)
+        scores = np.sort(np.array([m.get("score") or 0.0 for m in matched]))[::-1]
+        motars = []
+        if len(scores) and n_gt:
+            rec = np.arange(1, len(scores) + 1) / n_gt
+            thresholds = np.interp(levels, rec, scores, right=0)
+            thresholds[levels > rec.max() + 1e-12] = np.nan
+            for t in thresholds:
+                if np.isnan(t):
+                    motars.append(0.0)
+                    continue
+                counts = clear_mot(gt, frames_of(preds, label, t), sim, 1e-12)
+                motars.append(_motar(counts) or 0.0)
+        else:
+            motars = [0.0] * TRACKING_THRESHOLDS
+        per_class[label] = {"amota": float(np.mean(motars)), "n_truth": n_gt}
+    amota = (sum(c["amota"] for c in per_class.values()) / len(per_class)
+             if per_class else None)
+    return {"amota": amota, "per_class": per_class}
+
+
 def boxes_by_frame(value: Any, scores: Sequence[Any] = ()) -> Dict[Any, List[Dict[str, Any]]]:
     """A stored spatial answer as boxes per frame: ``{None: [...]}`` for a
     single cloud, ``{frame: [...]}`` for a sequence (interpolated between
@@ -210,7 +290,9 @@ def boxes_by_frame(value: Any, scores: Sequence[Any] = ()) -> Dict[Any, List[Dic
                 s = track_scores.get(str(b.get("track_id")))
                 out.setdefault(frame, []).append({
                     "label": str(b.get("label")), "center": b["center"], "size": b["size"],
-                    "rotation": b["rotation"], "score": sum(s) / len(s) if s else None})
+                    "rotation": b["rotation"], "score": sum(s) / len(s) if s else None,
+                    "track_id": (str(b["track_id"]) if b.get("track_id") not in (None, "")
+                                 else None)})
         return out
     boxes = []
     for o, score in scored:

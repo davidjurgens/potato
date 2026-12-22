@@ -397,7 +397,16 @@ as the devkit's sort leaves them.
 
 A sequence is scored frame by frame: each track's boxes are interpolated
 between keyframes as the viewer shows them, and each box takes its track's
-mean confidence as its score. A single-cloud prediction cannot match a
+mean confidence as its score. Its tracks are also scored by **AMOTA**, the
+nuScenes tracking score: boxes match when their centres are closer than 2 m,
+tracks are followed from frame to frame, and the prediction scores give 40
+thresholds, one for each recall level from 10% to 100%. At each threshold,
+MOTAR = max(0, 1 - (ID switches + false positives + misses - (1 - r) P) /
+(r P)), where r is the recall reached and P the number of annotated boxes; a
+recall level no threshold reaches counts 0. AMOTA is the mean over the 40
+levels, averaged over classes. A box with no track id counts as a track of
+its own. Predictions with no score all score the same, so every threshold
+is the same and AMOTA is MOTAR at the recall the run reaches. A single-cloud prediction cannot match a
 sequence's frames, or the other way round, and the report counts the items
 where that happens.
 

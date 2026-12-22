@@ -62,7 +62,10 @@ TRACKING_KEYS = {"t": "new track", "<": "previous keyframe", ">": "next keyframe
 
 
 #: Shapes a tracking-mode scheme can draw (`tracking_options.tools`).
-TRACKING_TOOLS = ("bbox", "point")
+TRACKING_TOOLS = ("bbox", "rotated_bbox", "point")
+#: Added by tracking-ui.js when rotated boxes are drawn: turn the selected box.
+ROTATION_KEYS = {"q": "turn 5 degrees left (Shift: 1)",
+                 "e": "turn 5 degrees right (Shift: 1)"}
 #: Modes whose frame classifications or keyframes can carry a clicked point.
 POINT_MARK_MODES = ("frame", "keyframe", "combined")
 #: Modes that make segments, which the speech lane and the fit check work on.
@@ -205,6 +208,10 @@ def page_keys(annotation_scheme: Dict[str, Any]) -> List[str]:
     keys = list(VIEWER_KEYS)
     if annotation_scheme.get("mode", "segment") in ("tracking", "combined"):
         keys += list(TRACKING_KEYS)
+        options = annotation_scheme.get("tracking_options")
+        tools = options.get("tools") if isinstance(options, dict) else None
+        if "rotated_bbox" in (tools if isinstance(tools, list) else [tools]):
+            keys += list(ROTATION_KEYS)
     return keys
 
 
@@ -517,8 +524,10 @@ def _generate_html(
     tools = js_config.get('trackingTools') or ['bbox']
     tool_toggle_html = ""
     if mode in ['tracking', 'combined'] and len(tools) > 1:
-        names = {"bbox": "Box", "point": "Point"}
+        names = {"bbox": "Box", "rotated_bbox": "Rotated box", "point": "Point"}
         tips = {"bbox": "Draw boxes on the active track",
+                "rotated_bbox": "Draw rotated boxes on the active track: drag the round "
+                                "handle to turn one, or press Q and E",
                 "point": "Click points on the active track"}
         tool_toggle_html = (
             '<div class="tracking-tool-group" role="group" aria-label="Track shape">'

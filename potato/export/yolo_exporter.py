@@ -8,6 +8,7 @@ Exports image annotations to YOLO format:
 """
 
 from potato.export.option_safety import safe_user_part
+import json
 import os
 import logging
 from typing import Optional, Tuple
@@ -226,11 +227,13 @@ class YOLOExporter(BaseExporter):
         # Write data.yaml for Ultralytics
         data_yaml = os.path.join(output_path, "data.yaml")
         with open(data_yaml, "w") as f:
-            f.write(f"path: {output_path}\n")
+            # JSON strings are valid YAML; repr() is not (an apostrophe in a
+            # label, or a backslash, made data.yaml unreadable).
+            f.write(f"path: {json.dumps(output_path)}\n")
             f.write("train: images/train\n")
             f.write("val: images/val\n")
             f.write(f"nc: {len(sorted_labels)}\n")
-            f.write(f"names: [{', '.join(repr(n) for n, _ in sorted_labels)}]\n")
+            f.write(f"names: {json.dumps([n for n, _ in sorted_labels], ensure_ascii=False)}\n")
         files_written.append(data_yaml)
 
         # Items nobody marked produce no record at all, so they are

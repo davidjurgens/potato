@@ -130,6 +130,7 @@ def _register_builtin_exporters():
     from .pathology_exporter import AsapXmlExporter, QuPathGeoJSONExporter
     from .labelme_exporter import LabelMeExporter
     from .mot_exporter import MOTExporter
+    from .dota_exporter import DOTAExporter, YOLOOBBVideoExporter
     from .conll_2003_exporter import CoNLL2003Exporter
     from .conll_u_exporter import CoNLLUExporter
     from .mask_exporter import MaskExporter
@@ -208,7 +209,7 @@ def _register_builtin_exporters():
         # Pathology regions on whole-slide images, in slide pixels at level 0.
         QuPathGeoJSONExporter(),
         AsapXmlExporter(),
-        MOTExporter(),
+        MOTExporter(), DOTAExporter(), YOLOOBBVideoExporter(),
         CityscapesExporter(),
         DAVISExporter(),
         CoNLL2003Exporter(),

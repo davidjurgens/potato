@@ -624,6 +624,46 @@ A point keyframe is stored as fractions of the picture, with no pixel box:
 {"frame": 30, "time": 1.0, "type": "point", "xNorm": 0.44, "yNorm": 0.27}
 ```
 
+### Rotated boxes
+
+For objects seen from above, such as ships, planes and vehicles in drone or
+satellite footage, an upright box covers a lot of background. Add
+`rotated_bbox` to `tracking_options.tools`:
+
+```yaml
+    tracking_options:
+      tools: [rotated_bbox]        # or [bbox, rotated_bbox] for a Box / Rotated box switch
+```
+
+Draw a box as usual; it starts upright. Select a keyframe to see its handles:
+the square ones resize it along its own sides, keeping the opposite side in
+place, and the round one above its top edge turns it (hold Shift to turn in
+15-degree steps). **Q** and **E** turn the selected box 5 degrees left and
+right, or 1 degree with Shift. Between keyframes the angle turns the short way
+round, so a box at 350 degrees and one at 10 degrees meet at 0. A track holds
+one kind of box: an upright-box track refuses rotated boxes and the other way
+round.
+
+A rotated keyframe stores its angle, in degrees clockwise about the box
+centre, and the picture's aspect ratio (width over height) beside the usual
+fractions, so the corners can be rebuilt in pixels:
+
+```json
+{"frame": 30, "type": "rotated_bbox",
+ "bboxNorm": {"x": 0.41, "y": 0.22, "width": 0.18, "height": 0.07,
+              "angle": 32.5, "aspect": 1.778}}
+```
+
+Agreement compares rotated boxes as polygons. The `dota` export writes each
+frame's turned corners (`labelTxt/<video>/<frame>.txt`) and `yolo_obb_video`
+writes YOLO-OBB labels per frame; `mot` has no angle, so it writes the upright
+box enclosing each rotated box and says how many it changed. All three need
+the video's pixel size, from the item's `width` and `height`, the export's
+`--option width=... --option height=...`, or ffprobe. `yolo_obb_video` writes
+labels only: extract each frame's picture to `images/<video>/<frame>.jpg`
+before training. YOLO-OBB corners past the frame edge are clamped to it, with
+a warning; DOTA keeps them as they are, negative or not.
+
 ### Exporting points
 
 The `video_points` export writes every frame point, keyframe point and

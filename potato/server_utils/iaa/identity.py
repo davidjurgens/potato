@@ -59,11 +59,12 @@ def _transpose(scores: Dict[int, List[List[float]]], rows: Frames) -> Dict[int, 
 
 
 def clear_mot(reference: Frames, other: Frames, similarity: Similarity,
-              threshold: float, scores: Optional[Dict[int, List[List[float]]]] = None
-              ) -> Dict[str, int]:
+              threshold: float, scores: Optional[Dict[int, List[List[float]]]] = None,
+              matched_out: Optional[List[Any]] = None) -> Dict[str, int]:
     """Misses, extra objects and ID switches with ``reference`` as the truth.
 
     ``scores``: precomputed reference-by-other matrices (``_frame_scores``).
+    ``matched_out``: when given, each matched ``other`` object is appended.
     """
     from potato.server_utils.iaa.geometry import match_instances
 
@@ -96,6 +97,8 @@ def clear_mot(reference: Frames, other: Frames, similarity: Similarity,
             matched[i] = j
         counts["misses"] += len(ref_here) - len(matched)
         counts["extra"] += len(other_here) - len(matched)
+        if matched_out is not None:
+            matched_out.extend(other_here[j][1] for j in matched.values())
     return counts
 
 

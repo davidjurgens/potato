@@ -443,3 +443,56 @@
        the caption does not jitter as the number scrolls. */
     font-variant-numeric: tabular-nums;
 }
+
+/* Findings of the automatic track checks (spatial_checks.py). */
+.pointcloud-annotation-container .pc-checks:not([hidden]) {
+    margin-top: 8px;
+    font-size: var(--text-sm, 0.875rem);
+}
+
+.pointcloud-annotation-container .pc-checks-status {
+    margin: 0 0 4px;
+    color: light-dark(#495057, #c2c6c9);
+}
+
+.pointcloud-annotation-container .pc-checks-status:empty {
+    display: none;
+}
+
+.pointcloud-annotation-container .pc-checks-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 14em;
+    overflow-y: auto;
+}
+
+.pointcloud-annotation-container .pc-check {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    width: 100%;
+    padding: 4px 6px;
+    border: 0;
+    border-left: 3px solid light-dark(#b45309, #f2b36b);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.pointcloud-annotation-container .pc-check:hover {
+    background: light-dark(#f8f9fa, #2b2f33);
+}
+
+.pointcloud-annotation-container .pc-check:focus-visible {
+    outline: 3px solid var(--ring, #6e56cf);
+    outline-offset: 2px;
+}
+
+.pointcloud-annotation-container .pc-check-where {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+}

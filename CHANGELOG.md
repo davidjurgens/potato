@@ -51,6 +51,20 @@ All notable changes to the Potato annotation platform are documented in this fil
   classes ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-nuscenes)).
   nuScenes `.pcd.bin` scans are read, and LAZ is read with the new `lidar`
   extra (`pip install 'potato-annotation[lidar]'`).
+- **Rotated boxes on video tracks.** `tracking_options.tools: [rotated_bbox]`
+  draws boxes with a turn handle (Q and E turn the selected one), the angle
+  interpolated the short way round; agreement compares them as polygons. New
+  exports: `dota` (images and video tracks) and `yolo_obb_video`; `mot`
+  writes the enclosing upright box
+  ([video annotation](docs/annotation-types/multimedia/video_annotation.md#rotated-boxes)).
+- **AMOTA for point-cloud sequences in model validation.** A model's tracks
+  are scored with the nuScenes tracking score beside the detection measures
+  ([model review](docs/ai-intelligence/model_review.md#3d-boxes)).
+- **Automatic track checks for point-cloud sequences.** A "Check tracks"
+  button lists size drift, heading flips, jumps, split tracks and empty boxes
+  in the current answer, each linked to its frame; an admin endpoint runs the
+  same checks over every saved answer for review
+  ([point clouds](docs/annotation-types/spatial/point_cloud.md#checking-tracks)).
 - **ROS 2 recordings import from MCAP.** `potato import` reads a `.mcap`
   file or a ROS 2 bag folder: PointCloud2 messages become lidar sequences,
   `/tf`, `/tf_static` and an optional odometry topic give each sweep its
