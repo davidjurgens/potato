@@ -58,8 +58,8 @@ def _integer_masses(shares: Dict[str, float], labels: List[str],
 
 #: Shapes the vision widgets take, and a little slack past the image edge
 #: for a shape drawn up to it.
-_SHAPE_TYPES = ("bbox", "polygon", "landmark", "ellipse", "freeform", "mask", "polyline",
-                "keypoint_set", "cuboid_2d")
+_SHAPE_TYPES = ("bbox", "rotated_bbox", "polygon", "landmark", "ellipse", "freeform", "mask",
+                "polyline", "keypoint_set", "cuboid_2d")
 _EDGE = 0.01
 
 
@@ -98,6 +98,18 @@ def valid_shape(obj: Any, labels: Optional[List[str]] = None) -> bool:
         w, h = _number(coords.get("width")), _number(coords.get("height"))
         return (w is not None and h is not None and w > 0 and h > 0
                 and _inside(x, y) and _inside(x + w, y + h))
+    if kind == "rotated_bbox":
+        # The centre on the image, a positive size, and the image's aspect
+        # ratio: without it the corners cannot be rebuilt in pixels, and a
+        # prediction scored against a person's box on a 4:3 image loses a
+        # quarter of its overlap. The corners of a turned box may cross the
+        # edge, as a drawn one's can.
+        from potato.export.cv_utils import rotated_box_params
+        raw = coords.get("aspect") if isinstance(coords, dict) else None
+        aspect = None if isinstance(raw, bool) else _number(raw)
+        return (rotated_box_params(coords) is not None
+                and aspect is not None and aspect > 0
+                and _inside(_number(coords.get("cx")), _number(coords.get("cy"))))
     if kind == "landmark":
         return isinstance(coords, dict) and _inside(_number(coords.get("x")),
                                                     _number(coords.get("y")))

@@ -11832,15 +11832,16 @@ annotation_schemes:
 
 ### 9. Image Annotation (`image_annotation`)
 
-Allows annotators to draw bounding boxes, polygons, open polylines, ellipses and
-freeform shapes, place landmark points, and paint segmentation masks on images.
+Allows annotators to draw bounding boxes (axis-aligned or rotated), polygons,
+open polylines, ellipses and freeform shapes, place landmark points, and paint
+segmentation masks on images.
 
 **Required Fields:**
 - `labels` (list): Label categories. Entries may be plain strings, or objects
   with `name`, `color`, `key_value`, and (for COCO round-tripping) `label_id`.
 - `tools` (list): Which drawing tools to enable. One or more of
-  `bbox`, `polygon`, `polyline`, `ellipse`, `freeform`, `landmark`,
-  `keypoint_set`, `cuboid_2d`, `brush`, `eraser`, `fill`.
+  `bbox`, `rotated_bbox`, `polygon`, `polyline`, `ellipse`, `freeform`,
+  `landmark`, `keypoint_set`, `cuboid_2d`, `brush`, `eraser`, `fill`, `sam`.
 
 **Optional Fields:**
 - `source_field` (string): Instance field holding the image URL
@@ -18977,7 +18978,8 @@ Keys below are the default `v7` profile; see
 
 | Tool | Key (`v7`) | Key (`legacy`) | Description |
 |------|-----------|----------------|-------------|
-| `bbox` | `r` | `b` | Rectangular bounding boxes |
+| `bbox` | `r` | `b` | Rectangular bounding boxes, always axis-aligned |
+| `rotated_bbox` | `o` | `o` | Boxes that can be turned to any angle — ships, aircraft and vehicles in aerial images, text lines, documents photographed at an angle |
 | `polygon` | `p` | `p` | Multi-point closed polygons |
 | `polyline` | `n` | `n` | Multi-point **open** paths — lane markings, vessels, cracks, coastlines |
 | `ellipse` | `i` | `i` | Ellipses and circles — cells, nuclei, wheels, faces |
@@ -19039,6 +19041,40 @@ point cloud, use the `cuboid_3d` tool of `spatial_annotation`
 
 The reported `area` is the **front face**, not the 8-vertex hull, because that is
 the visible extent a detector would be scored against.
+
+#### Rotated boxes
+
+Draw a rotated box by dragging, as for a plain box, then turn it: drag the
+round handle above the selected box, or press `,` and `.` to turn it 1° at a
+time (15° with Shift). It is stored as `{cx, cy, width, height, angle,
+aspect}`: the centre and size as fractions of the image's width and height,
+the angle in degrees clockwise, and the image's width divided by its height,
+which lets agreement and grading code rebuild the true corners without
+loading the image.
+
+A plain `bbox` stays axis-aligned and has no rotation handle, because
+`{x, y, width, height}` has no angle.
+
+On export:
+
+| Format | What a rotated box becomes |
+|--------|----------------------------|
+| CVAT XML | `<box>` with `rotation`, CVAT's own rotated box; imports back as a rotated box, except that a box at exactly 0° comes back as a plain `bbox` (CVAT stores the two the same way) |
+| YOLO | YOLO-OBB (`class x1 y1 x2 y2 x3 y3 x4 y4`, normalized). Any rotated box makes the whole export YOLO-OBB, with plain boxes written as their four corners, since a YOLO dataset uses one line format. YOLO-OBB coordinates must lie in [0, 1], so a corner past the image edge is moved onto it, which changes that box's shape; the export warns with a count |
+| COCO | the four corners as the `segmentation` polygon and their axis-aligned extent as `bbox`; the exact box is under a `rotated_bbox` key, which the COCO importer reads back |
+| LabelMe, Cityscapes, V7 Darwin | the four corners as a polygon (a rotated box at a multiple of 90° is a LabelMe rectangle) |
+| Pascal VOC | the axis-aligned extent, with a warning: VOC has no rotated box |
+
+CVAT boxes with a `rotation` import as rotated boxes. Agreement, gold
+standards and training answers compare rotated boxes by the overlap of their
+corner polygons, measured in pixels.
+
+A rotated box written by hand, in a prediction file or from your own code
+needs all six values. Agreement and grading need `aspect` to measure in
+pixels, so a prediction without it is not shown as a pre-annotation. A box
+whose centre, size or angle is missing or not a number, or whose size is not
+positive, is skipped by every exporter (with a warning) and overlaps nothing
+in agreement. Angles are read modulo 360, so `-45` is `315`.
 
 #### Ellipse
 
@@ -19165,6 +19201,7 @@ Per type:
 | Type | Geometry key | Shape |
 |------|--------------|-------|
 | `bbox` | `coordinates` | `{x, y, width, height}`, normalized |
+| `rotated_bbox` | `coordinates` | `{cx, cy, width, height, angle, aspect}`: centre and size normalized, angle in degrees clockwise, `aspect` the image's width / height |
 | `polygon` | `coordinates` | list of `{x, y}`, normalized |
 | `landmark` | `coordinates` | `{x, y}`, normalized |
 | `freeform` | `coordinates` | `{path, left, top, scaleX, scaleY}` |
@@ -19376,6 +19413,7 @@ annotation_schemes:
 | Eraser | `e` | `e` |
 | Fill | `f` | `g` |
 | Bounding box | `r` (rectangle) | `b` |
+| Rotated box | `o` (oriented) | `o` |
 | Polygon | `p` | `p` |
 | Landmark point | `k` (keypoint) | `l` |
 | Freeform draw | `d` | `f` |
@@ -19388,6 +19426,7 @@ annotation_schemes:
 | `h` | Hide/show the currently selected label |
 | `Shift+H` | Show only the currently selected label (press again to restore) |
 | `[` / `]` | Decrease / increase brush size |
+| `,` / `.` | Turn the selected rotated box 1° anticlockwise / clockwise; with Shift, 15° (only with `rotated_bbox` among the tools) |
 | `Ctrl/Cmd+D` | Copy annotations from the previous image (when `carry_over` is enabled) |
 | `1-9` | Select label by number (whatever `key_value` you configure); relabels a selected shape |
 | `Escape` | Deselect, so a label key sets the label for the next shape |
@@ -21493,6 +21532,35 @@ instance_display:
 | `scroll_height` | `480px` | Height of the scrollable transcript pane. |
 | `show_timestamps` | `true` | Show `mm:ss–mm:ss` per turn. |
 | `playback_rates` | `[1, 1.25, 1.5, 2]` | Options in the speed selector. |
+| `highlight_low_confidence` | unset | A fraction such as `0.6`. Words and turns whose recogniser confidence is under it are marked; see [Low-confidence words](#low-confidence-words). Unset marks nothing. |
+
+### Low-confidence words
+
+When the transcript comes from a recogniser that reports confidence (Whisper,
+WhisperX, Deepgram, AssemblyAI, AWS Transcribe, or `potato transcripts
+--transcribe`), set `highlight_low_confidence` to show annotators where it was
+unsure:
+
+```yaml
+      display_options:
+        highlight_low_confidence: 0.6
+```
+
+- Each word under the threshold gets a wavy underline. Hovering it shows the
+  score.
+- A turn whose own `confidence` is under the threshold gets a small
+  `ASR 55%` badge next to its time.
+- A line above the transcript says how many words and turns are marked.
+
+Use it to send annotators to the words most likely to need correcting, or to
+check whether the errors they flag fall where the recogniser was unsure.
+
+Words are matched to the turn text in order, as whole words, ignoring case.
+A word that does not appear in the text is left unmarked, as is a word with
+no score. The score is read from `confidence`, `score`, `probability` or
+`conf`, and only a number from 0 to 1 counts: a sentinel such as `-1` or a
+percentage is treated as no score. Marking does not change the turn text, so span annotations on the
+same turns keep their offsets.
 
 ### Per-turn ratings
 
@@ -24916,7 +24984,7 @@ No parser exists for these. Convert them first.
 - Azure Speech, Google Speech-to-Text, Whisper API `verbose_json` with unusual wrappers
 - Speaker diarization files (RTTM) as a standalone input
 
-Word-level confidence is preserved where the source provides it, but Potato does not currently display it.
+Word-level confidence is preserved where the source provides it. The `audio_dialogue` display can mark words and turns under a threshold; see [Low-confidence words](audio_dialogue.md#low-confidence-words).
 
 ## The normalized turn model
 
@@ -35119,10 +35187,12 @@ gold_standards:
   # For mixed mode, how often to inject
   frequency: 20              # Insert one every 20 items
 
-  # Accuracy requirements (tracked in admin dashboard)
+  # Accuracy requirements
   accuracy:
     min_threshold: 0.7       # Minimum required accuracy (70%)
     evaluation_count: 10     # Evaluate after this many gold items
+    on_below_threshold: flag # flag (default) or block; see "Blocking on gold accuracy"
+    block_message: "Your answers on the quality-check items did not reach the accuracy this study requires."
   # Evaluated whether or not feedback is on. Annotators under the threshold
   # appear in `gold_standards.below_accuracy_threshold` in
   # /admin/api/quality_control, and are named in the server log the first time
@@ -35140,6 +35210,42 @@ gold_standards:
     min_annotators: 3          # Minimum annotators before checking
     agreement_threshold: 1.0   # 1.0 = unanimous, 0.8 = 80% agree
 ```
+
+### Blocking on gold accuracy
+
+With `on_below_threshold: flag` (the default), an annotator under
+`min_threshold` is listed for you and keeps annotating. With
+`on_below_threshold: block`, the gold item that takes them under the
+threshold also stops them, in the same way a failed attention check does:
+
+- the save answers `status: blocked`, and the page shows `block_message` and
+  ends the session
+- their unfinished assignments go back into the pool for other annotators
+- on Prolific or MTurk they get the failure completion code, not the success
+  code
+- a `quality.gold_accuracy_blocked` [webhook](../integrations/webhooks.md)
+  fires once, with their accuracy, the number of gold items graded and the
+  threshold
+
+No one is checked until they have answered `evaluation_count` gold items,
+so with the defaults the first check is at an annotator's tenth gold item. Set `evaluation_count`
+with `frequency` in mind: at `frequency: 20` and `evaluation_count: 10`, the
+first check comes after about 200 items.
+
+The block message does not say which item was missed or what the answer
+was, so a study with feedback off still tells the annotator nothing about
+individual gold items. Blocks are kept in
+`quality_control_results.json` next to the annotations and survive a restart.
+A block cannot be undone from the config. Setting `on_below_threshold` back
+to `flag`, or turning gold standards off, stops new blocks, but an annotator
+who was already blocked stays blocked: their task has ended, their items have
+gone to other annotators, and on a crowd platform they keep the failure code.
+Attention-check blocks work the same way when attention checks are turned
+off. `/admin/api/quality_control` lists annotators blocked on gold accuracy
+under `gold_standards.blocked_users`.
+
+`block_message` must be a non-empty string; it is all a blocked annotator is
+told.
 
 ### What each mode does
 
@@ -75996,6 +76102,7 @@ webhooks:
 | `task.completed` | User completes all assigned items |
 | `user.phase_completed` | User advances to next workflow phase |
 | `quality.attention_check_failed` | User fails an attention check (answered wrongly or skipped) and is blocked |
+| `quality.gold_accuracy_blocked` | User's gold-standard accuracy falls under `accuracy.min_threshold` with `on_below_threshold: block`, and they are blocked |
 | `memo.issue_assigned` | An issue in the Notes panel gets an assignee, when raised or later. The payload carries the memo id, item id, assignee, who assigned it and the status, never the note's text |
 | `webhook.test` | Sent via admin API test endpoint |
 
@@ -76038,6 +76145,13 @@ it again, so a receiver should de-duplicate on `user_id`.
 `quality.attention_check_failed` is sent when a failed attention check
 blocks the annotator, whether they answered it wrongly or moved past it
 without answering.
+
+`quality.gold_accuracy_blocked` is sent once per annotator, when a gold item
+takes their accuracy under the threshold and
+[`on_below_threshold: block`](../workflow/quality_control.md#blocking-on-gold-accuracy)
+is set. The payload has `user_id`, `instance_id` (the gold item that
+crossed the threshold), `accuracy`, `evaluated` and `threshold`. It carries
+no gold answers.
 
 ## HMAC Signature Verification
 

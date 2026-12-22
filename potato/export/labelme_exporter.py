@@ -168,6 +168,17 @@ class LabelMeExporter(BaseExporter):
                 f"LabelMe's circle type has a single radius.")
             return "polygon", canon["points"]
 
+        if obj_type == "rotated_bbox":
+            # LabelMe's rectangle is two corners and cannot turn; the four
+            # rotated corners as a polygon are the exact shape.
+            if canon["obb"]["angle"] % 90:
+                warnings.append(
+                    f"Rotated box in {instance_id} exported as a 4-point polygon: "
+                    f"LabelMe's rectangle cannot be rotated.")
+                return "polygon", canon["points"]
+            x, y, w, h = canon["bbox"]
+            return "rectangle", [[x, y], [x + w, y + h]]
+
         if obj_type == "polyline":
             return "linestrip", canon["points"]
 

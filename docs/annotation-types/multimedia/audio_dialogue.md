@@ -151,6 +151,35 @@ instance_display:
 | `scroll_height` | `480px` | Height of the scrollable transcript pane. |
 | `show_timestamps` | `true` | Show `mm:ss–mm:ss` per turn. |
 | `playback_rates` | `[1, 1.25, 1.5, 2]` | Options in the speed selector. |
+| `highlight_low_confidence` | unset | A fraction such as `0.6`. Words and turns whose recogniser confidence is under it are marked; see [Low-confidence words](#low-confidence-words). Unset marks nothing. |
+
+### Low-confidence words
+
+When the transcript comes from a recogniser that reports confidence (Whisper,
+WhisperX, Deepgram, AssemblyAI, AWS Transcribe, or `potato transcripts
+--transcribe`), set `highlight_low_confidence` to show annotators where it was
+unsure:
+
+```yaml
+      display_options:
+        highlight_low_confidence: 0.6
+```
+
+- Each word under the threshold gets a wavy underline. Hovering it shows the
+  score.
+- A turn whose own `confidence` is under the threshold gets a small
+  `ASR 55%` badge next to its time.
+- A line above the transcript says how many words and turns are marked.
+
+Use it to send annotators to the words most likely to need correcting, or to
+check whether the errors they flag fall where the recogniser was unsure.
+
+Words are matched to the turn text in order, as whole words, ignoring case.
+A word that does not appear in the text is left unmarked, as is a word with
+no score. The score is read from `confidence`, `score`, `probability` or
+`conf`, and only a number from 0 to 1 counts: a sentinel such as `-1` or a
+percentage is treated as no score. Marking does not change the turn text, so span annotations on the
+same turns keep their offsets.
 
 ### Per-turn ratings
 

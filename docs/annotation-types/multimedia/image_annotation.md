@@ -74,7 +74,8 @@ Keys below are the default `v7` profile; see
 
 | Tool | Key (`v7`) | Key (`legacy`) | Description |
 |------|-----------|----------------|-------------|
-| `bbox` | `r` | `b` | Rectangular bounding boxes |
+| `bbox` | `r` | `b` | Rectangular bounding boxes, always axis-aligned |
+| `rotated_bbox` | `o` | `o` | Boxes that can be turned to any angle — ships, aircraft and vehicles in aerial images, text lines, documents photographed at an angle |
 | `polygon` | `p` | `p` | Multi-point closed polygons |
 | `polyline` | `n` | `n` | Multi-point **open** paths — lane markings, vessels, cracks, coastlines |
 | `ellipse` | `i` | `i` | Ellipses and circles — cells, nuclei, wheels, faces |
@@ -136,6 +137,40 @@ point cloud, use the `cuboid_3d` tool of `spatial_annotation`
 
 The reported `area` is the **front face**, not the 8-vertex hull, because that is
 the visible extent a detector would be scored against.
+
+#### Rotated boxes
+
+Draw a rotated box by dragging, as for a plain box, then turn it: drag the
+round handle above the selected box, or press `,` and `.` to turn it 1° at a
+time (15° with Shift). It is stored as `{cx, cy, width, height, angle,
+aspect}`: the centre and size as fractions of the image's width and height,
+the angle in degrees clockwise, and the image's width divided by its height,
+which lets agreement and grading code rebuild the true corners without
+loading the image.
+
+A plain `bbox` stays axis-aligned and has no rotation handle, because
+`{x, y, width, height}` has no angle.
+
+On export:
+
+| Format | What a rotated box becomes |
+|--------|----------------------------|
+| CVAT XML | `<box>` with `rotation`, CVAT's own rotated box; imports back as a rotated box, except that a box at exactly 0° comes back as a plain `bbox` (CVAT stores the two the same way) |
+| YOLO | YOLO-OBB (`class x1 y1 x2 y2 x3 y3 x4 y4`, normalized). Any rotated box makes the whole export YOLO-OBB, with plain boxes written as their four corners, since a YOLO dataset uses one line format. YOLO-OBB coordinates must lie in [0, 1], so a corner past the image edge is moved onto it, which changes that box's shape; the export warns with a count |
+| COCO | the four corners as the `segmentation` polygon and their axis-aligned extent as `bbox`; the exact box is under a `rotated_bbox` key, which the COCO importer reads back |
+| LabelMe, Cityscapes, V7 Darwin | the four corners as a polygon (a rotated box at a multiple of 90° is a LabelMe rectangle) |
+| Pascal VOC | the axis-aligned extent, with a warning: VOC has no rotated box |
+
+CVAT boxes with a `rotation` import as rotated boxes. Agreement, gold
+standards and training answers compare rotated boxes by the overlap of their
+corner polygons, measured in pixels.
+
+A rotated box written by hand, in a prediction file or from your own code
+needs all six values. Agreement and grading need `aspect` to measure in
+pixels, so a prediction without it is not shown as a pre-annotation. A box
+whose centre, size or angle is missing or not a number, or whose size is not
+positive, is skipped by every exporter (with a warning) and overlaps nothing
+in agreement. Angles are read modulo 360, so `-45` is `315`.
 
 #### Ellipse
 
@@ -262,6 +297,7 @@ Per type:
 | Type | Geometry key | Shape |
 |------|--------------|-------|
 | `bbox` | `coordinates` | `{x, y, width, height}`, normalized |
+| `rotated_bbox` | `coordinates` | `{cx, cy, width, height, angle, aspect}`: centre and size normalized, angle in degrees clockwise, `aspect` the image's width / height |
 | `polygon` | `coordinates` | list of `{x, y}`, normalized |
 | `landmark` | `coordinates` | `{x, y}`, normalized |
 | `freeform` | `coordinates` | `{path, left, top, scaleX, scaleY}` |
@@ -473,6 +509,7 @@ annotation_schemes:
 | Eraser | `e` | `e` |
 | Fill | `f` | `g` |
 | Bounding box | `r` (rectangle) | `b` |
+| Rotated box | `o` (oriented) | `o` |
 | Polygon | `p` | `p` |
 | Landmark point | `k` (keypoint) | `l` |
 | Freeform draw | `d` | `f` |
@@ -485,6 +522,7 @@ annotation_schemes:
 | `h` | Hide/show the currently selected label |
 | `Shift+H` | Show only the currently selected label (press again to restore) |
 | `[` / `]` | Decrease / increase brush size |
+| `,` / `.` | Turn the selected rotated box 1° anticlockwise / clockwise; with Shift, 15° (only with `rotated_bbox` among the tools) |
 | `Ctrl/Cmd+D` | Copy annotations from the previous image (when `carry_over` is enabled) |
 | `1-9` | Select label by number (whatever `key_value` you configure); relabels a selected shape |
 | `Escape` | Deselect, so a label key sets the label for the next shape |

@@ -381,6 +381,13 @@
                 const y = Math.round(coordinates.y * 100);
                 return `Region ${index + 1}${label} — at ${x}%, ${y}%`;
             }
+            // Ellipses and rotated boxes are stored by their centre.
+            if (coordinates && !Array.isArray(coordinates)
+                && coordinates.cx !== undefined) {
+                const x = Math.round(coordinates.cx * 100);
+                const y = Math.round(coordinates.cy * 100);
+                return `Region ${index + 1}${label} — centred at ${x}%, ${y}%`;
+            }
             return `Region ${index + 1}${label} — ${region.type}`;
         }
 

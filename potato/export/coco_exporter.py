@@ -63,6 +63,7 @@ class COCOExporter(BaseExporter):
         image_id_counter = 1
         polyline_count = 0
         ellipse_count = 0
+        rotated_count = 0
 
         for ann in context.annotations:
             instance_id = ann.get("instance_id", "")
@@ -242,6 +243,17 @@ class COCOExporter(BaseExporter):
                         coco_ann["ellipse"] = canon["ellipse"]
                         ellipse_count += 1
 
+                    elif obj_type == "rotated_bbox":
+                        # COCO's bbox is axis-aligned, so it holds the tight
+                        # box round the corners; the four corners are the
+                        # segmentation, and the exact box is kept under an
+                        # extension key the importer reads back.
+                        coco_ann["segmentation"] = [
+                            flatten_polygon(canon["points"])
+                        ]
+                        coco_ann["rotated_bbox"] = canon["obb"]
+                        rotated_count += 1
+
                     elif obj_type == "polyline":
                         # An open path has no interior, so `segmentation` stays
                         # empty and `area` is 0 rather than the area of the
@@ -288,6 +300,13 @@ class COCOExporter(BaseExporter):
                 f"{ellipse_count} ellipse(s) were written as their 36-vertex "
                 f"polygon approximation, with the exact parametric form kept "
                 f"under a non-standard `ellipse` key.")
+
+        if rotated_count:
+            warnings.append(
+                f"{rotated_count} rotated box(es) were written with their "
+                f"axis-aligned extent as `bbox` and their four corners as the "
+                f"segmentation polygon. The exact box (centre, size, angle in "
+                f"degrees clockwise) is under a non-standard `rotated_bbox` key.")
 
         os.makedirs(output_path, exist_ok=True)
         out_file = os.path.join(output_path, "annotations.json")

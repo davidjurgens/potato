@@ -111,6 +111,8 @@ SHAPE_KINDS: List[str] = [
     "cuboid_2d",
     "freeform",
     "tubelet",
+    # Appended, never inserted: SHAPE_KINDS indices are the stored codes.
+    "rotated_bbox",
 ]
 
 _ACTION_CODE = {name: i for i, name in enumerate(ACTIONS)}

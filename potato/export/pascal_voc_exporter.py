@@ -111,7 +111,9 @@ class PascalVOCExporter(BaseExporter):
                     )
                     continue
 
-                if obj_type not in ("bbox", "polygon", "freeform", "mask"):
+                # VOC has no rotated box: a rotated box is written as its
+                # axis-aligned extent, with the warning below.
+                if obj_type not in ("bbox", "rotated_bbox", "polygon", "freeform", "mask"):
                     warnings.append(
                         f"Unknown type '{obj_type}' in {instance_id}"
                     )

@@ -83,7 +83,7 @@ def _iou(a: Dict[str, Any], b: Dict[str, Any]) -> float:
 #: Types whose similarity is an area overlap, which is 0 when the two
 #: shapes' extents do not intersect. Only these are skipped by the spatial
 #: index; an open path, a point or a mask is always compared.
-_AREA_TYPES = ("bbox", "polygon", "ellipse")
+_AREA_TYPES = ("bbox", "polygon", "ellipse", "rotated_bbox")
 
 
 class _Matcher:

@@ -294,6 +294,20 @@ class COCOImporter(BaseAnnotationImporter):
         objects: List[dict] = []
         multi_ring = False
 
+        # --- rotated box (Potato's own `rotated_bbox` extension key) -------
+        # Read before the corner polygon, which would otherwise import the
+        # box as a 4-point polygon that can no longer be rotated as a box.
+        obb = ann.get("rotated_bbox")
+        if isinstance(obb, dict):
+            obj = to_client_object(
+                "rotated_bbox", label, color, img_w=width, img_h=height,
+                obb=obb, iscrowd=1 if is_crowd else 0,
+                provenance=_provenance(ann),
+            )
+            if obj:
+                tools.add("rotated_bbox")
+                return [obj], multi_ring
+
         # --- polygon list -------------------------------------------------
         if isinstance(seg, list) and seg:
             rings = [r for r in seg if isinstance(r, (list, tuple)) and len(r) >= 6]

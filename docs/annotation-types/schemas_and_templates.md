@@ -425,15 +425,16 @@ annotation_schemes:
 
 ### 9. Image Annotation (`image_annotation`)
 
-Allows annotators to draw bounding boxes, polygons, open polylines, ellipses and
-freeform shapes, place landmark points, and paint segmentation masks on images.
+Allows annotators to draw bounding boxes (axis-aligned or rotated), polygons,
+open polylines, ellipses and freeform shapes, place landmark points, and paint
+segmentation masks on images.
 
 **Required Fields:**
 - `labels` (list): Label categories. Entries may be plain strings, or objects
   with `name`, `color`, `key_value`, and (for COCO round-tripping) `label_id`.
 - `tools` (list): Which drawing tools to enable. One or more of
-  `bbox`, `polygon`, `polyline`, `ellipse`, `freeform`, `landmark`,
-  `keypoint_set`, `cuboid_2d`, `brush`, `eraser`, `fill`.
+  `bbox`, `rotated_bbox`, `polygon`, `polyline`, `ellipse`, `freeform`,
+  `landmark`, `keypoint_set`, `cuboid_2d`, `brush`, `eraser`, `fill`, `sam`.
 
 **Optional Fields:**
 - `source_field` (string): Instance field holding the image URL

@@ -595,11 +595,29 @@ def submit_page(principal: Principal, args: dict) -> Dict[str, Any]:
     return out
 
 
+def _qc_block_message(machine: str) -> Optional[str]:
+    """The block message when quality control has blocked this machine."""
+    try:
+        from potato.quality_control import get_quality_control_manager
+        qc = get_quality_control_manager()
+        if qc is not None and qc.is_user_blocked(machine):
+            return qc.block_message(machine)
+    except Exception:  # noqa: BLE001 - quality control off
+        pass
+    return None
+
+
 def get_next_item(principal: Principal, args: dict) -> Dict[str, Any]:
     from potato.phase import UserPhase
 
     state = ensure_machine(principal)
     machine = principal.machine_id
+    # Before the phase branches: a blocked machine may already be DONE, and
+    # "has finished the study" would read as success.
+    blocked = _qc_block_message(machine)
+    if blocked is not None:
+        return {**_where(state), "item": None, "done": True, "blocked": True,
+                "next": blocked + " This machine annotator gets no more items."}
     if state.get_phase() != UserPhase.ANNOTATION:
         if state.get_phase() != UserPhase.DONE:
             return {**_where(state), "item": None,
@@ -930,7 +948,12 @@ def submit_annotation(principal: Principal, args: dict) -> Dict[str, Any]:
             if previous is not None:
                 reviews[iid] = previous
             message = (body or {}).get("message") or (body or {}).get("error") or ""
-            if status in (403, 409) or "assign" in message.lower():
+            if (body or {}).get("status") == "blocked":
+                # Not an ordering problem: quality control stopped this
+                # annotator, and "call get_next_item" sent it round again.
+                message += (" Quality control has stopped this machine "
+                            "annotator; it gets no more items.")
+            elif status in (403, 409) or "assign" in message.lower():
                 message += (" Items are answered in the order they are "
                             "assigned: call potato__get_next_item.")
             results.append({"instance_id": iid, "written": False,

@@ -121,6 +121,24 @@ def test_word_times_come_from_alignment_and_unplaced_words_are_left_out(monkeypa
         {"start": 0.0, "end": 0.5, "word": "hi", "probability": 0.9}]
 
 
+def test_a_word_without_a_score_has_no_probability(monkeypatch, media):
+    """A missing alignment score used to be written as probability 0.0, which
+    a confidence display reads as a word the recogniser was sure it got wrong."""
+    calls = []
+    fake_whisperx(monkeypatch, calls)
+    real_align = sys.modules["whisperx"].align
+
+    def align(segments, model, metadata, audio, device):
+        out = real_align(segments, model, metadata, audio, device)
+        for seg in out["segments"]:
+            seg["words"][0].pop("score")
+        return out
+
+    sys.modules["whisperx"].align = align
+    out = tx.transcribe_file(media, word_timestamps=True)
+    assert out["segments"][0]["words"] == [{"start": 0.0, "end": 0.5, "word": "hi"}]
+
+
 def test_a_failed_alignment_keeps_the_segments(monkeypatch, media, caplog):
     calls = []
     fake_whisperx(monkeypatch, calls, align_error=OSError("no alignment model offline"))

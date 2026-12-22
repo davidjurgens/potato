@@ -35,6 +35,12 @@ timestamp, play glyph) is rendered as **CSS pseudo-content from data attributes*
 alignment only (DOM order is never changed).  The sticky audio bar (whose time
 readout mutates during playback) lives *outside* ``.text-content``.
 
+**ASR confidence.**  With ``highlight_low_confidence: <fraction>``, words whose
+recogniser confidence is under the threshold are wrapped in ``<mark>`` (the
+text inside is unchanged, so span offsets are too), and a turn whose own
+``confidence`` is under it gets a badge drawn as pseudo-content, like the
+rest of the turn chrome.
+
 Client behavior (transport, per-turn play, auto-scroll, speaker assignment
 persistence) lives in ``potato/static/audio-dialogue.js`` / ``audio-dialogue.css``.
 """
@@ -42,6 +48,7 @@ persistence) lives in ``potato/static/audio-dialogue.js`` / ``audio-dialogue.css
 import logging
 import html
 import json
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseDisplay
@@ -92,6 +99,9 @@ class AudioDialogueDisplay(BaseDisplay):
         "scroll_height": "480px",
         "show_timestamps": True,
         "playback_rates": [1, 1.25, 1.5, 2],
+        # Mark words (and turns) whose ASR confidence is under this fraction.
+        # None, the default, marks nothing.
+        "highlight_low_confidence": None,
     }
     description = "Podcast / interview dialogue: speaker bubbles, per-turn audio playback, ratings, spans"
     supports_span_target = True
@@ -141,6 +151,14 @@ class AudioDialogueDisplay(BaseDisplay):
 
         if not turns:
             return '<div class="ad-placeholder">No dialogue turns provided</div>'
+
+        # Config validation refuses a bad value under display_options; a flat
+        # key is not validated there, so an unusable one is ignored here
+        # rather than marking every word (a threshold of 5 would).
+        threshold = options.get("highlight_low_confidence")
+        if (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+                or not 0 < threshold <= 1):
+            threshold = None
 
         roster = self._resolve_roster(options.get("speakers") or [], turns)
         allow_assignment = self._resolve_allow_assignment(
@@ -192,15 +210,19 @@ class AudioDialogueDisplay(BaseDisplay):
             audio_bar = self._render_audio_bar(esc_field, audio, options)
         legend = self._render_legend(roster)
 
-        bubbles = [
-            self._render_turn(
+        low_words = low_turns = 0
+        bubbles = []
+        for i, turn in enumerate(turns):
+            bubble, n_words, low_turn = self._render_turn(
                 turn, i, esc_field, roster, is_span_target,
                 turn_schemes, field_key, show_timestamps, allow_assignment,
-                playable=not per_turn_notice,
+                playable=not per_turn_notice, threshold=threshold,
             )
-            for i, turn in enumerate(turns)
-        ]
+            bubbles.append(bubble)
+            low_words += n_words
+            low_turns += int(low_turn)
         turns_html = "\n".join(bubbles)
+        confidence_note = self._render_confidence_note(threshold, low_words, low_turns)
 
         # Span-target contract: one .text-content wrapper, NO container-level
         # data-original-text (offsets fall back to normalized textContent, which
@@ -236,6 +258,7 @@ class AudioDialogueDisplay(BaseDisplay):
             {speaker_input}
             {speaker_menu}
             {legend}
+            {confidence_note}
             <div class="ad-scroll" id="ad-scroll-{esc_field}" style="{scroll_style}">
                 {turns_html}
             </div>
@@ -298,7 +321,10 @@ class AudioDialogueDisplay(BaseDisplay):
         show_timestamps: bool,
         allow_assignment: bool,
         playable: bool = True,
-    ) -> str:
+        threshold: Optional[float] = None,
+    ) -> Tuple[str, int, bool]:
+        """The bubble's HTML, how many of its words were marked, and whether
+        the turn itself is under the confidence threshold."""
         from ..turn_annotations import turn_id_for
 
         tid = turn_id_for(turn, index)
@@ -331,9 +357,20 @@ class AudioDialogueDisplay(BaseDisplay):
         if not assigned:
             classes.append("ad-unassigned")
 
-        # Chrome uses CSS pseudo-content (data-* attrs) so speaker assignment
-        # never mutates .text-content offsets. See module docstring.
-        esc_text = html.escape(text)
+        esc_text, n_low = mark_low_confidence_words(text, turn.get("words"), threshold)
+        turn_conf = _confidence(turn)
+        low_turn = threshold is not None and turn_conf is not None and turn_conf < threshold
+        conf_badge = ""
+        if low_turn:
+            classes.append("ad-lowconf-turn")
+            pct = f"{turn_conf:.0%}"
+            # Pseudo-content, not a text node: the header is inside
+            # .text-content when the field is a span target.
+            conf_badge = (
+                f'<span class="ad-conf-badge" data-label="ASR {pct}" role="img"'
+                f' aria-label="Low recogniser confidence for this turn: {pct}"'
+                f' title="Recogniser confidence for this turn: {pct}"></span>'
+            )
         text_attrs = ""
         if is_span_target:
             text_attrs = (
@@ -382,11 +419,33 @@ class AudioDialogueDisplay(BaseDisplay):
                 {play_button}
                 {speaker_control}
                 <span class="ad-time" data-time="{html.escape(time_label, quote=True)}" aria-hidden="true"></span>
+                {conf_badge}
             </div>
             <span class="ad-text"{text_attrs}>{esc_text}</span>
             {slot_html}
         </div>
-        '''
+        ''', n_low, low_turn
+
+    @staticmethod
+    def _render_confidence_note(threshold: Optional[float], low_words: int,
+                                low_turns: int) -> str:
+        """One line above the transcript saying what the marks mean. Outside
+        .text-content, so it is free to be ordinary text."""
+        if threshold is None or not (low_words or low_turns):
+            return ""
+        parts = []
+        if low_words:
+            parts.append(f"{low_words} word{'s' if low_words != 1 else ''}")
+        if low_turns:
+            parts.append(f"{low_turns} turn{'s' if low_turns != 1 else ''}")
+        what = " and ".join(parts)
+        verb = "is" if (low_words + low_turns) == 1 and not (low_words and low_turns) else "are"
+        return (
+            '<p class="ad-confidence-note" role="note">'
+            '<mark class="ad-lowconf ad-confidence-sample" aria-hidden="true">word</mark>'
+            f'<span>{what} below {threshold:.0%} recogniser confidence {verb} '
+            'marked. Hover one for its score.</span></p>'
+        )
 
     # -- roster / speakers --------------------------------------------------
 
@@ -479,3 +538,72 @@ class AudioDialogueDisplay(BaseDisplay):
         if field_config.get("span_target"):
             attrs["span-target"] = "true"
         return attrs
+
+
+#: The keys vendors put a word's score under; transcripts.core reads the same
+#: ones, so a caller that skips normalize_transcript still gets marks.
+_CONFIDENCE_KEYS = ("confidence", "score", "probability", "conf")
+
+
+def _confidence(entry: Any) -> Optional[float]:
+    """A word's or turn's recogniser confidence, or None.
+
+    Only a number in [0, 1] is a confidence. Anything else -- a sentinel -1,
+    a percentage, NaN, a string -- would be marked as certainly wrong (and
+    shown as "-100%"), so it is treated as no score at all.
+    """
+    if not isinstance(entry, dict):
+        return None
+    for key in _CONFIDENCE_KEYS:
+        value = entry.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return float(value) if 0.0 <= value <= 1.0 else None
+    return None
+
+
+def mark_low_confidence_words(text: str, words: Any,
+                              threshold: Optional[float]) -> Tuple[str, int]:
+    """Escape ``text``, wrapping each word under ``threshold`` in ``<mark>``.
+
+    Words are found in ``text`` in order, case-insensitively, from just past
+    the previous match. ASR word lists often differ from the display text
+    (Deepgram's ``word`` has no punctuation; Whisper's has a leading space),
+    so a word that cannot be found is skipped rather than guessed at. The
+    characters inside the marks are exactly the characters of ``text``, so
+    ``textContent`` -- what span offsets count -- does not change.
+
+    Returns the HTML and the number of words marked.
+    """
+    if threshold is None or not isinstance(words, list) or not text:
+        return html.escape(text), 0
+    pieces: List[str] = []
+    cursor = 0
+    marked = 0
+    for w in words:
+        if not isinstance(w, dict):
+            continue
+        token = str(w.get("word", "")).strip()
+        if not token:
+            continue
+        # Whole words only, so "I" does not match inside "think".
+        pattern = (("(?<!\\w)" if re.match(r"\w", token) else "")
+                   + re.escape(token)
+                   + ("(?!\\w)" if re.search(r"\w$", token) else ""))
+        match = re.compile(pattern, re.IGNORECASE).search(text, cursor)
+        if match is None:
+            continue
+        conf = _confidence(w)
+        low = conf is not None and conf < threshold
+        if low:
+            pieces.append(html.escape(text[cursor:match.start()]))
+            pct = f"{conf:.0%}"
+            pieces.append(
+                f'<mark class="ad-lowconf" data-confidence="{conf:.3f}"'
+                f' title="Recogniser confidence {pct}">'
+                f'{html.escape(match.group(0))}</mark>')
+            marked += 1
+        else:
+            pieces.append(html.escape(text[cursor:match.end()]))
+        cursor = match.end()
+    pieces.append(html.escape(text[cursor:]))
+    return "".join(pieces), marked

@@ -94,6 +94,14 @@ ENGINES = ("auto", "whisperx", "faster-whisper")
 _WHISPERX_HINT = "WhisperX is a separate install: pip install whisperx"
 
 
+
+def _word_entry(start, end, word, probability) -> Dict[str, Any]:
+    """One timed word; `probability` only when the engine gave one."""
+    entry: Dict[str, Any] = {"start": float(start), "end": float(end), "word": str(word)}
+    if isinstance(probability, (int, float)) and not isinstance(probability, bool):
+        entry["probability"] = float(probability)
+    return entry
+
 def _faster_whisper_available() -> bool:
     try:
         import faster_whisper  # noqa: F401
@@ -288,9 +296,10 @@ def _transcribe_whisperx(path: str, *, model: str, language: Optional[str], devi
         if aligned and segment.get("words"):
             # A word alignment could not place (a number, a symbol) has no
             # times; it is left out rather than given its neighbour's.
+            # A missing score stays missing: it used to be written as 0.0,
+            # which reads as "certainly wrong" wherever confidence is shown.
             entry["words"] = [
-                {"start": float(w["start"]), "end": float(w["end"]),
-                 "word": str(w.get("word", "")), "probability": float(w.get("score") or 0.0)}
+                _word_entry(w["start"], w["end"], w.get("word", ""), w.get("score"))
                 for w in segment["words"]
                 if w.get("start") is not None and w.get("end") is not None]
         out_segments.append(entry)
@@ -430,8 +439,7 @@ def transcribe_file(
         words = getattr(segment, "words", None)
         if word_timestamps and words:
             entry["words"] = [
-                {"start": float(w.start), "end": float(w.end),
-                 "word": w.word, "probability": float(getattr(w, "probability", 0.0))}
+                _word_entry(w.start, w.end, w.word, getattr(w, "probability", None))
                 for w in words
                 if w.start is not None and w.end is not None
             ]

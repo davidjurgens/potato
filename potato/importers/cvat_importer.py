@@ -31,7 +31,9 @@ Three things to know:
   express. Tracks are reported in a warning rather than silently flattened into
   their first frame.
 * **``rotation`` is degrees**, and CVAT applies it about the shape's centre —
-  the same convention as our ellipse type, so it passes through unchanged.
+  the same convention as our ellipse and rotated_bbox types, so it passes
+  through unchanged. A ``<box>`` with a non-zero rotation becomes a
+  ``rotated_bbox``.
 """
 
 from __future__ import annotations
@@ -158,7 +160,8 @@ class CVATImporter(BaseAnnotationImporter):
                     continue
                 self._attach_attributes(node, obj)
                 objects.append(obj)
-                tools.add(tool)
+                # A box with a rotation comes back as a rotated box.
+                tools.add(obj.get("type") or tool)
                 label = obj["label"]
                 used.setdefault(label, declared.get(label, {"name": label}))
 
@@ -218,6 +221,16 @@ class CVATImporter(BaseAnnotationImporter):
                 warnings.append(
                     f"{image_name}: degenerate box for '{label}'")
                 return None
+            # `rotation` turns the box about its centre. It used to be
+            # dropped, importing every rotated box as the axis-aligned box it
+            # started from.
+            rotation = _f(node, "rotation", 0.0) % 360
+            if rotation:
+                return to_client_object(
+                    "rotated_bbox", label, colour, img_w=width, img_h=height,
+                    obb={"cx": (xtl + xbr) / 2, "cy": (ytl + ybr) / 2,
+                         "width": xbr - xtl, "height": ybr - ytl,
+                         "angle": rotation})
             return to_client_object("bbox", label, colour, img_w=width,
                                     img_h=height,
                                     bbox=[xtl, ytl, xbr - xtl, ybr - ytl])

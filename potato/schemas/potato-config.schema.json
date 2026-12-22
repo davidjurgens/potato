@@ -6402,18 +6402,31 @@
       "description": "Items with known labels, used to score annotators",
       "properties": {
         "accuracy": {
-          "description": "Accuracy an annotator must hold to keep going. A bare fraction, or a mapping with `min_threshold` and `evaluation_count`",
-          "type": [
-            "number",
-            "object"
-          ]
+          "additionalProperties": true,
+          "description": "Gold accuracy an annotator should hold. A mapping with `min_threshold`, `evaluation_count`, `on_below_threshold` and `block_message`",
+          "properties": {
+            "block_message": {
+              "description": "Message shown to an annotator blocked by `on_below_threshold: block`",
+              "type": "string"
+            },
+            "evaluation_count": {
+              "description": "Gold items an annotator must answer before the threshold applies",
+              "type": "integer"
+            },
+            "min_threshold": {
+              "description": "Accuracy under which an annotator is flagged, as a fraction",
+              "type": "number"
+            },
+            "on_below_threshold": {
+              "description": "`flag` lists annotators under the threshold for the admin; `block` also stops them and gives them the failure completion code",
+              "type": "string"
+            }
+          },
+          "type": "object"
         },
         "auto_promote": {
-          "description": "Promote annotators who pass to the full task. A flag, or a mapping with `min_annotators` and `agreement_threshold`",
-          "type": [
-            "boolean",
-            "object"
-          ]
+          "description": "Make an item gold once enough annotators agree on it. A mapping with `enabled`, `min_annotators` and `agreement_threshold`",
+          "type": "object"
         },
         "enabled": {
           "description": "Turn gold standards on",

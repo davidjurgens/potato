@@ -274,6 +274,49 @@
 }
 .ad-time::before { content: attr(data-time); }
 
+/* Low ASR confidence (highlight_low_confidence). A wavy underline, not a
+ * fill: span highlights already own background colour on this text, and a
+ * second fill would hide which one is which. Shape, not hue alone, carries
+ * the meaning. No padding or weight change, so line boxes and span overlay
+ * rectangles are the same with or without the marks. */
+mark.ad-lowconf {
+    /* Bootstrap gives every <mark> 0.1875em padding, which opened a gap
+       between a marked word and the punctuation after it. */
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-style: wavy;
+    text-decoration-color: var(--warning-text, light-dark(#7d4407, #fcd34d));
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
+    cursor: help;
+}
+/* Turn-level confidence badge: pseudo-content, so no text node enters the
+ * span offset space (see .ad-time). */
+.ad-conf-badge {
+    font-size: 0.72em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--warning-tint, light-dark(#fdf3e2, #3a2a0c));
+    color: var(--warning-text, light-dark(#7d4407, #fcd34d));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: help;
+}
+.ad-conf-badge::before { content: attr(data-label); }
+.ad-confidence-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px 0;
+    font-size: 0.85em;
+    line-height: 1.45;
+    color: var(--foreground);
+}
+.ad-confidence-sample { flex: none; cursor: default; }
+
 /* Annotatable turn text — the ONLY meaningful text in the offset space. */
 .ad-text {
     display: block;

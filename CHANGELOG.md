@@ -4,6 +4,65 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+### Added
+
+- **Rotated bounding boxes.** A `rotated_bbox` image tool (key `o`): drag a
+  box, then turn it with the rotation handle or `,` / `.` (Shift for 15°).
+  Stored as `{cx, cy, width, height, angle, aspect}`. CVAT exports it as a
+  `<box>` with `rotation`, and CVAT boxes with a rotation import as rotated
+  boxes. An export with any rotated box writes YOLO-OBB labels. COCO, LabelMe,
+  Cityscapes and V7 Darwin write the four corners, and Pascal VOC writes
+  the axis-aligned extent. Agreement and gold grading compare the corner
+  polygons in pixels. A rotated box needs numbers for its centre, size and
+  angle (a missing `angle` is 0); a box with `angle: null` or `"30"` is
+  skipped with a warning rather than read as 0 or 30
+  ([image annotation](docs/annotation-types/multimedia/image_annotation.md#rotated-boxes)).
+- **Low-confidence ASR words.** `audio_dialogue` takes
+  `highlight_low_confidence: 0.6`. Words under the threshold get a wavy
+  underline with their score on hover, and turns under it get an `ASR 55%`
+  badge. Span offsets do not change
+  ([audio dialogue](docs/annotation-types/multimedia/audio_dialogue.md#low-confidence-words)).
+- **Block on gold-standard accuracy.**
+  `gold_standards.accuracy.on_below_threshold: block` stops an annotator
+  whose gold accuracy falls under `min_threshold`, the same way a failed
+  attention check does: the session ends, their assignments return to the
+  pool, crowd workers get the failure code, and a
+  `quality.gold_accuracy_blocked` webhook fires. `flag`, the default,
+  keeps the current behaviour. A block stands if the setting is later
+  turned off
+  ([quality control](docs/workflow/quality_control.md#blocking-on-gold-accuracy)).
+
+### Fixed
+
+- A plain bounding box showed a rotation handle. Turning it saved the
+  turned box's top-left corner with its unturned size, a different box
+  from the one on screen. Plain boxes can no longer be rotated.
+- The CVAT importer ignored `rotation` on `<box>` and imported rotated
+  boxes axis-aligned.
+- `potato transcripts --transcribe` with WhisperX wrote `probability: 0.0`
+  for words the aligner gave no score. Those words now have no
+  probability.
+- A span drawn across inline markup was outlined as several boxes, one per
+  element. Spans now get one box per line.
+- Outside a crowd platform, the page a blocked annotator saw on reload
+  was headed "Something went wrong", and an annotator blocked by gold
+  accuracy was given the attention-check message. The page is now headed
+  "Your part of this study has ended" and gives the message of the check
+  that blocked them.
+- Turning attention checks off after someone was blocked switched their
+  crowd completion code from the failure code to the success code, though
+  their task had ended and their items had been reassigned. A block now
+  stands.
+- A blocked annotator's 403s on `/submit_annotation`, `/api/spans` and the
+  Pocket batch route said "You have left this study"; they now give the
+  block message. Clearing spans (`/api/spans/<id>/clear`) was still allowed
+  after a block; it is now refused like the other saves. Over MCP, a
+  blocked machine annotator is told it gets no more items instead of being
+  sent back to `get_next_item`.
+- The config reference described `gold_standards.accuracy` as accepting a
+  bare fraction and `auto_promote` as promoting annotators. Both take a
+  mapping, and `auto_promote` promotes items.
+
 ## [2.16.5] - Coding Agent Resume, Publish and SSO Accounts
 
 ### Changed

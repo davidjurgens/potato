@@ -571,6 +571,19 @@ def _as_canonical(obj: dict) -> dict:
                     canonical[key] = full[key]
         return canonical
 
+    if obj_type == "rotated_bbox" and isinstance(coords, dict):
+        # Its corners, as a polygon, built in pixel proportions (not straight
+        # in normalized space, which would shear it on a non-square image).
+        from potato.export.cv_utils import (polygon_to_bbox,
+                                            rotated_box_normalized_corners)
+
+        # An unusable box (bad angle, size or centre) has no corners, and
+        # so overlaps nothing.
+        canonical["points"] = rotated_box_normalized_corners(coords)
+        if canonical["points"]:
+            canonical["bbox"] = list(polygon_to_bbox(canonical["points"]))
+        return canonical
+
     if obj_type == "ellipse" and isinstance(coords, dict):
         # Give the distance functions the polygon they expect. Without image
         # dimensions the approximation stays in normalized space, which is fine:
@@ -841,10 +854,12 @@ def display_summary(scheme: Any, stored: Any, max_labels: int = 4) -> str:
 
     plural = {"bbox": "boxes", "polygon": "polygons", "mask": "masks",
               "landmark": "points", "freeform": "freeform shapes",
-              "polyline": "polylines", "ellipse": "ellipses"}
+              "polyline": "polylines", "ellipse": "ellipses",
+              "rotated_bbox": "rotated boxes"}
     singular = {"bbox": "box", "polygon": "polygon", "mask": "mask",
                 "landmark": "point", "freeform": "freeform shape",
-                "polyline": "polyline", "ellipse": "ellipse"}
+                "polyline": "polyline", "ellipse": "ellipse",
+                "rotated_bbox": "rotated box"}
 
     counts: Dict[str, int] = {}
     labels: List[str] = []

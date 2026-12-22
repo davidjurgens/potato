@@ -149,7 +149,7 @@ def _text_prompt_config(annotation_scheme):
 #: larger than a browser can hold annotatable at all.
 VALID_VIEWERS = ["fabric", "deepzoom"]
 
-VALID_TOOLS = ["bbox", "polygon", "polyline", "ellipse", "freeform", "landmark",
+VALID_TOOLS = ["bbox", "rotated_bbox", "polygon", "polyline", "ellipse", "freeform", "landmark",
                "keypoint_set", "cuboid_2d", "fill", "eraser", "brush",
                # Interactive segmentation. Needs a downloaded model; the tool
                # renders regardless and reports what is missing, because a
@@ -180,6 +180,7 @@ KEYBINDING_PROFILES = {
         "keypoint_set": "s",  # s for skeleton; k is the single keypoint
         "cuboid_2d": "c",
         "sam": "w",        # w for wand; free in both profiles
+        "rotated_bbox": "o",  # o for oriented; free in both profiles
     },
     "legacy": {
         "bbox": "b",
@@ -194,6 +195,7 @@ KEYBINDING_PROFILES = {
         "keypoint_set": "s",
         "cuboid_2d": "c",
         "sam": "w",
+        "rotated_bbox": "o",
     },
 }
 
@@ -206,6 +208,11 @@ COMMON_KEYBINDINGS = {
     "brush_size_down": "[",
     "brush_size_up": "]",
 }
+
+
+#: Rotate the selected rotated box: 1 degree a press, 15 with Shift. Reserved
+#: only when `rotated_bbox` is among the tools, so no other scheme loses them.
+ROTATE_KEYBINDINGS = {"rotate_ccw": ",", "rotate_cw": "."}
 
 
 #: Keys image-annotation.js handles in every profile besides COMMON_KEYBINDINGS.
@@ -226,8 +233,9 @@ def page_keys(annotation_scheme) -> list:
     tool_keys = get_tool_keys(annotation_scheme.get(
         "keybinding_profile", DEFAULT_KEYBINDING_PROFILE))
     tools = annotation_scheme.get("tools") or []
+    rotate = list(ROTATE_KEYBINDINGS.values()) if "rotated_bbox" in tools else []
     return ([tool_keys[t] for t in tools if t in tool_keys]
-            + list(COMMON_KEYBINDINGS.values()) + list(VIEWER_KEYS))
+            + list(COMMON_KEYBINDINGS.values()) + rotate + list(VIEWER_KEYS))
 
 
 def generate_image_annotation_layout(annotation_scheme):
@@ -386,6 +394,7 @@ def _generate_image_annotation_layout_internal(annotation_scheme):
         "keybindingProfile": keybinding_profile,
         "toolKeys": tool_keys,
         "commonKeys": COMMON_KEYBINDINGS,
+        "rotateKeys": ROTATE_KEYBINDINGS,
         "carryOver": carry_over,
         "aiSupport": ai_enabled,
         "aiFeatures": ai_support.get("features", {}) if ai_enabled else {},
@@ -1107,6 +1116,7 @@ def _generate_ai_init_script(escaped_name):
 #: Human-readable names, used by tooltips and the generated keybinding table.
 TOOL_DESCRIPTIONS = {
     "bbox": "Bounding Box",
+    "rotated_bbox": "Rotated Bounding Box",
     "polygon": "Polygon",
     "polyline": "Polyline (open path)",
     "ellipse": "Ellipse",
@@ -1123,6 +1133,7 @@ TOOL_DESCRIPTIONS = {
 #: aria-hidden and carry no meaning.
 TOOL_ICONS = {
     "bbox": "□",
+    "rotated_bbox": "◇",
     "polygon": "⬡",
     "polyline": "⌇",
     "ellipse": "⬭",
@@ -1139,6 +1150,7 @@ TOOL_ICONS = {
 #: Short button labels.
 TOOL_LABELS = {
     "bbox": "Box",
+    "rotated_bbox": "Rotated box",
     "polygon": "Polygon",
     "polyline": "Polyline",
     "ellipse": "Ellipse",
@@ -1302,6 +1314,11 @@ def _generate_keybindings(labels, tools, tool_keys=None, schema_name="",
             continue
         keybindings.append((key, f"{TOOL_DESCRIPTIONS.get(tool, tool)} tool"))
         used[key] = f"{tool} tool"
+    # The rotate keys fire whenever a rotated box is selected, so a label on
+    # ',' or '.' would fire with them.
+    if "rotated_bbox" in tools:
+        for action, key in ROTATE_KEYBINDINGS.items():
+            used[key] = action.replace("_", " ")
 
     # Label shortcuts. A label whose key_value collides with a tool key would
     # fire both actions on one press. Warn and keep the label, per the project
@@ -1335,6 +1352,12 @@ def _generate_keybindings(labels, tools, tool_keys=None, schema_name="",
 
     if carry_over in ("prompt", "auto"):
         keybindings.append(("Ctrl+D", "Copy annotations from the previous image"))
+
+    if "rotated_bbox" in tools:
+        keybindings.append((
+            f'{ROTATE_KEYBINDINGS["rotate_ccw"]}/{ROTATE_KEYBINDINGS["rotate_cw"]}',
+            "Rotate the selected rotated box 1° (Shift: 15°)",
+        ))
 
     # Brush size only makes sense when a size-using tool is enabled.
     if any(t in tools for t in ("brush", "eraser")):

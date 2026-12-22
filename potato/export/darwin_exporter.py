@@ -202,9 +202,12 @@ class DarwinExporter(BaseExporter):
             shape = {"line": {"path": [{"x": round(p[0], 2), "y": round(p[1], 2)}
                                        for p in canon["points"]]}}
 
-        elif obj_type in ("polygon", "freeform"):
+        elif obj_type in ("polygon", "freeform", "rotated_bbox"):
+            # V7's bounding_box is axis-aligned; a rotated box goes as its
+            # four corners, which is the exact shape.
             canon = normalize_annotation_object(obj, width, height)
             if canon is None or len(canon.get("points") or []) < 3:
+                warnings.append(f"Unusable {obj_type} in {file_name}, skipping")
                 return None, False
             shape = {"polygon": {"paths": [
                 [{"x": round(p[0], 2), "y": round(p[1], 2)}

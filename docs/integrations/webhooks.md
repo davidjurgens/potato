@@ -49,6 +49,7 @@ webhooks:
 | `task.completed` | User completes all assigned items |
 | `user.phase_completed` | User advances to next workflow phase |
 | `quality.attention_check_failed` | User fails an attention check (answered wrongly or skipped) and is blocked |
+| `quality.gold_accuracy_blocked` | User's gold-standard accuracy falls under `accuracy.min_threshold` with `on_below_threshold: block`, and they are blocked |
 | `memo.issue_assigned` | An issue in the Notes panel gets an assignee, when raised or later. The payload carries the memo id, item id, assignee, who assigned it and the status, never the note's text |
 | `webhook.test` | Sent via admin API test endpoint |
 
@@ -91,6 +92,13 @@ it again, so a receiver should de-duplicate on `user_id`.
 `quality.attention_check_failed` is sent when a failed attention check
 blocks the annotator, whether they answered it wrongly or moved past it
 without answering.
+
+`quality.gold_accuracy_blocked` is sent once per annotator, when a gold item
+takes their accuracy under the threshold and
+[`on_below_threshold: block`](../workflow/quality_control.md#blocking-on-gold-accuracy)
+is set. The payload has `user_id`, `instance_id` (the gold item that
+crossed the threshold), `accuracy`, `evaluated` and `threshold`. It carries
+no gold answers.
 
 ## HMAC Signature Verification
 

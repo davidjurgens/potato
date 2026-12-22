@@ -119,7 +119,8 @@ class YOLOExporter(BaseExporter):
                         )
                         continue
 
-                    if obj_type not in ("bbox", "polygon", "freeform", "mask"):
+                    if obj_type not in ("bbox", "rotated_bbox", "polygon",
+                                        "freeform", "mask"):
                         warnings.append(
                             f"Unknown type '{obj_type}' in {instance_id}"
                         )
@@ -138,7 +139,7 @@ class YOLOExporter(BaseExporter):
                         f"{w} ({instance_id})" for w in canon["warnings"]
                     )
 
-                    if obj_type != "bbox":
+                    if obj_type not in ("bbox", "rotated_bbox"):
                         warnings.append(
                             f"{obj_type} in {instance_id} converted to enclosing bbox"
                         )
@@ -148,10 +149,52 @@ class YOLOExporter(BaseExporter):
                         warnings.append(
                             f"{obj_type} in {instance_id} lies outside the image, skipping")
                         continue
-                    cx, cy, nw, nh = normalize_bbox(bx, by, bw, bh, img_w, img_h)
+                    # Formatted after the loop: one rotated box anywhere makes
+                    # the whole export YOLO-OBB, which needs every line in it.
                     image_labels[stem].append(
-                        f"{class_id} {cx:.6f} {cy:.6f} {nw:.6f} {nh:.6f}"
-                    )
+                        (class_id, obj_type, canon, img_w, img_h))
+
+        # A YOLO dataset is either detection (`c cx cy w h`) or oriented
+        # (`c x1 y1 x2 y2 x3 y3 x4 y4`); Ultralytics reads one or the other.
+        # So rotated boxes turn the whole export into YOLO-OBB, writing each
+        # axis-aligned shape as its four box corners, rather than mixing
+        # line formats or flattening the rotated boxes to their extent.
+        obb_mode = any(entry[1] == "rotated_bbox"
+                       for entries in image_labels.values() for entry in entries)
+        clamped = 0
+        for stem, entries in image_labels.items():
+            lines = []
+            for class_id, obj_type, canon, img_w, img_h in entries:
+                if obb_mode:
+                    if obj_type == "rotated_bbox":
+                        corners = canon["points"]
+                    else:
+                        bx, by, bw, bh = canon["bbox"]
+                        corners = [[bx, by], [bx + bw, by], [bx + bw, by + bh],
+                                   [bx, by + bh]]
+                    if any(not (0 <= x <= img_w and 0 <= y <= img_h) for x, y in corners):
+                        clamped += 1
+                    coords = " ".join(
+                        f"{min(max(x / img_w, 0.0), 1.0):.6f} "
+                        f"{min(max(y / img_h, 0.0), 1.0):.6f}"
+                        for x, y in corners)
+                    lines.append(f"{class_id} {coords}")
+                else:
+                    bx, by, bw, bh = canon["bbox"]
+                    cx, cy, nw, nh = normalize_bbox(bx, by, bw, bh, img_w, img_h)
+                    lines.append(f"{class_id} {cx:.6f} {cy:.6f} {nw:.6f} {nh:.6f}")
+            image_labels[stem] = lines
+        if clamped:
+            warnings.append(
+                f"{clamped} rotated box(es) reach past the image edge. YOLO-OBB "
+                f"coordinates must lie in [0, 1], so their corners were clamped to "
+                f"the edge, which changes the shape and angle of those boxes.")
+        if obb_mode:
+            warnings.append(
+                "Rotated boxes found: wrote YOLO-OBB labels (class then four "
+                "corner points, normalized) for every shape, the format "
+                "Ultralytics OBB models train on. Axis-aligned shapes are "
+                "written as their four box corners.")
 
         if per_annotator:
             warnings.append(

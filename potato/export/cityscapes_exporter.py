@@ -160,9 +160,10 @@ class CityscapesExporter(BaseExporter):
                     "polygon": [[round(p[0], 2), round(p[1], 2)]
                                 for p in largest]}, True
 
-        if obj_type in ("polygon", "freeform", "bbox", "ellipse"):
+        if obj_type in ("polygon", "freeform", "bbox", "ellipse", "rotated_bbox"):
             canon = normalize_annotation_object(obj, width, height)
             if canon is None:
+                warnings.append(f"Unusable {obj_type} in {instance_id}, skipping")
                 return None, False
             if obj_type == "bbox":
                 x, y, w, h = canon["bbox"]

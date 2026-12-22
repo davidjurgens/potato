@@ -65,7 +65,7 @@ No parser exists for these. Convert them first.
 - Azure Speech, Google Speech-to-Text, Whisper API `verbose_json` with unusual wrappers
 - Speaker diarization files (RTTM) as a standalone input
 
-Word-level confidence is preserved where the source provides it, but Potato does not currently display it.
+Word-level confidence is preserved where the source provides it. The `audio_dialogue` display can mark words and turns under a threshold; see [Low-confidence words](audio_dialogue.md#low-confidence-words).
 
 ## The normalized turn model
 

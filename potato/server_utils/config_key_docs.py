@@ -785,15 +785,35 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
     "gold_standards.items_file": _D("File holding the gold items", type="string", category=QC),
     "gold_standards.mode": _D("How gold items are surfaced", type="string", category=QC),
     "gold_standards.frequency": _D("Insert a gold item every N items", type="integer", category=QC),
+    # Both said a bare value was accepted, and the validator refuses anything
+    # but a mapping. auto_promote also said it promoted ANNOTATORS; it
+    # promotes items to gold once enough annotators agree on them.
     "gold_standards.accuracy": _D(
-        "Accuracy an annotator must hold to keep going. A bare fraction, or a "
-        "mapping with `min_threshold` and `evaluation_count`",
-        type="number|object", category=QC,
+        "Gold accuracy an annotator should hold. A mapping with `min_threshold`, "
+        "`evaluation_count`, `on_below_threshold` and `block_message`",
+        type="object", category=QC,
+    ),
+    "gold_standards.accuracy.min_threshold": _D(
+        "Accuracy under which an annotator is flagged, as a fraction",
+        type="number", category=QC,
+    ),
+    "gold_standards.accuracy.evaluation_count": _D(
+        "Gold items an annotator must answer before the threshold applies",
+        type="integer", category=QC,
+    ),
+    "gold_standards.accuracy.on_below_threshold": _D(
+        "`flag` lists annotators under the threshold for the admin; `block` "
+        "also stops them and gives them the failure completion code",
+        type="string", category=QC,
+    ),
+    "gold_standards.accuracy.block_message": _D(
+        "Message shown to an annotator blocked by `on_below_threshold: block`",
+        type="string", category=QC,
     ),
     "gold_standards.auto_promote": _D(
-        "Promote annotators who pass to the full task. A flag, or a mapping with "
-        "`min_annotators` and `agreement_threshold`",
-        type="boolean|object", category=QC,
+        "Make an item gold once enough annotators agree on it. A mapping with "
+        "`enabled`, `min_annotators` and `agreement_threshold`",
+        type="object", category=QC,
     ),
     "ai_support.image_key": _D(
         "Item field holding the image, when the item also carries text. Without "

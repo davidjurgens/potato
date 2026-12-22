@@ -729,6 +729,19 @@ class ImageAnnotationManager {
                     e.preventDefault();
                 }
 
+                // Rotate the selected rotated box. Shift turns ',' into '<'
+                // and '.' into '>' on most layouts, so e.code is checked too.
+                // Not with Alt: Cmd/Ctrl are excluded by the enclosing test,
+                // and Alt+. is a character on some layouts, not a rotation.
+                if (this.config.tools.includes('rotated_bbox') && !e.altKey) {
+                    const rk = this.config.rotateKeys || {};
+                    const step = e.shiftKey ? 15 : 1;
+                    let turn = 0;
+                    if (e.key === (rk.rotate_cw || '.') || e.code === 'Period') turn = step;
+                    else if (e.key === (rk.rotate_ccw || ',') || e.code === 'Comma') turn = -step;
+                    if (turn && this.rotateSelected(turn)) e.preventDefault();
+                }
+
                 switch (pressed) {
                     case 'delete':
                     case 'backspace':
@@ -1910,6 +1923,7 @@ class ImageAnnotationManager {
         // Update cursor
         switch (tool) {
             case 'bbox':
+            case 'rotated_bbox':
             case 'polygon':
             case 'polyline':
             case 'ellipse':
@@ -2923,6 +2937,7 @@ class ImageAnnotationManager {
 
         switch (this.currentTool) {
             case 'bbox':
+            case 'rotated_bbox':
                 this._startBbox(pointer);
                 break;
             case 'polygon':
@@ -2996,6 +3011,7 @@ class ImageAnnotationManager {
     _continueDrawing(pointer) {
         switch (this.currentTool) {
             case 'bbox':
+            case 'rotated_bbox':
                 this._updateBbox(pointer);
                 break;
             case 'ellipse':
@@ -3015,6 +3031,9 @@ class ImageAnnotationManager {
         switch (this.currentTool) {
             case 'bbox':
                 this._finishBbox();
+                break;
+            case 'rotated_bbox':
+                this._finishRotatedBbox();
                 break;
             case 'ellipse':
                 this._finishEllipse();
@@ -3126,6 +3145,7 @@ class ImageAnnotationManager {
             // click on the new box missed it until something else refreshed
             // them.
             if (typeof this.drawingObject.setCoords === 'function') this.drawingObject.setCoords();
+            this._lockRotation(this.drawingObject);
             this.drawingObject.annotationData = {
                 type: 'bbox',
                 label: this.currentLabel,
@@ -3139,6 +3159,75 @@ class ImageAnnotationManager {
         }
 
         this.drawingObject = null;
+    }
+
+    /**
+     * An axis-aligned box cannot be rotated.
+     *
+     * fabric gives every object a rotation handle. A plain box stores
+     * {x, y, width, height} and no angle, so turning one saved its rotated
+     * top-left corner and unrotated size -- a different box from the one on
+     * screen, with nothing to say so. `rotated_bbox` is the tool for that.
+     */
+    _lockRotation(obj) {
+        obj.lockRotation = true;
+        if (typeof obj.setControlsVisibility === 'function') {
+            obj.setControlsVisibility({ mtr: false });
+        }
+    }
+
+    /**
+     * Finish a rotated box: drawn axis-aligned by dragging, then turned with
+     * the rotation handle or the rotate keys.
+     *
+     * The origin moves to the centre so rotation pivots there, and so the
+     * stored centre needs no trigonometry to place on reload.
+     */
+    _finishRotatedBbox() {
+        const obj = this.drawingObject;
+        if (!obj) return;
+        this.isDrawing = false;
+        if (obj.width > 5 && obj.height > 5) {
+            const centre = obj.getCenterPoint();
+            obj.set({ originX: 'center', originY: 'center',
+                      left: centre.x, top: centre.y });
+            if (typeof obj.setCoords === 'function') obj.setCoords();
+            obj.annotationData = {
+                type: 'rotated_bbox',
+                label: this.currentLabel,
+                color: this.currentColor,
+                source: 'human',
+            };
+            this._saveState();
+            this._updateAnnotationData();
+            this._announce(`Added ${this.currentLabel} rotated box. `
+                + 'Select it and press , or . to rotate.');
+        } else {
+            this.canvas.remove(obj);
+        }
+        this.drawingObject = null;
+    }
+
+    /**
+     * Rotate the selected rotated box by `degrees` (positive is clockwise,
+     * as on screen). Returns false when nothing rotatable is selected.
+     */
+    rotateSelected(degrees) {
+        const obj = this.canvas.getActiveObject();
+        if (!obj || !obj.annotationData || obj.annotationData.type !== 'rotated_bbox') {
+            return false;
+        }
+        const angle = (((obj.angle || 0) + degrees) % 360 + 360) % 360;
+        obj.rotate(angle);
+        obj.setCoords();
+        if (obj.annotationData.source && obj.annotationData.source !== 'human') {
+            obj.annotationData.edited = true;
+        }
+        this.canvas.requestRenderAll();
+        this._saveState();
+        this._updateAnnotationData();
+        this._announce(`Rotated to ${Math.round(angle)}°`);
+        return true;
     }
 
     /**
@@ -4734,6 +4823,25 @@ class ImageAnnotationManager {
                     height: (obj.height * obj.scaleY) / imgHeight,
                 };
 
+            case 'rotated_bbox': {
+                // {cx, cy, width, height, angle}, the ellipse convention:
+                // centre and size as fractions of the image's width and
+                // height, angle in degrees clockwise as drawn.
+                const centrePoint = obj.getCenterPoint();
+                const centre = normalize(centrePoint.x, centrePoint.y);
+                return {
+                    cx: centre.x,
+                    cy: centre.y,
+                    width: (obj.width * obj.scaleX) / imgWidth,
+                    height: (obj.height * obj.scaleY) / imgHeight,
+                    angle: (((obj.angle || 0) % 360) + 360) % 360,
+                    // The image's width over its height. The angle is a turn
+                    // in pixels, so code without the image's size needs this
+                    // to rebuild the corners from normalized values.
+                    aspect: this.image.height ? this.image.width / this.image.height : 1,
+                };
+            }
+
             case 'keypoint_set': {
                 // Read from annotationData, not from the fabric Group. A Group
                 // holds lines and circles in draw order and omits unlabelled
@@ -4888,7 +4996,28 @@ class ImageAnnotationManager {
                     selectable: true,
                     hasControls: true,
                 });
+                this._lockRotation(obj);
                 break;
+
+            case 'rotated_bbox': {
+                const c = ann.coordinates || {};
+                const centre = denormalize(c.cx || 0, c.cy || 0);
+                obj = new fabric.Rect({
+                    left: centre.x,
+                    top: centre.y,
+                    originX: 'center',
+                    originY: 'center',
+                    width: (c.width || 0) * imgWidth,
+                    height: (c.height || 0) * imgHeight,
+                    angle: c.angle || 0,
+                    fill: this._colorWithAlpha(ann.color, 0.2),
+                    stroke: ann.color,
+                    strokeWidth: 2,
+                    selectable: true,
+                    hasControls: true,
+                });
+                break;
+            }
 
             case 'polyline':
             case 'polygon': {

@@ -155,8 +155,10 @@ KNOWN_CONFIG_KEYS = {
         "min_response_time", "failure_handling", "geometry_iou_tolerance",
     },
     "gold_standards": {
-        "enabled", "items_file", "mode", "frequency",
-        "accuracy", "auto_promote", "feedback", "geometry_iou_tolerance",
+        "enabled": None, "items_file": None, "mode": None, "frequency": None,
+        "accuracy": {"min_threshold", "evaluation_count",
+                     "on_below_threshold", "block_message"},
+        "auto_promote": None, "feedback": None, "geometry_iou_tolerance": None,
     },
     "gold_standards_file": None,
     "pre_annotation": {
@@ -7853,6 +7855,20 @@ def validate_quality_control_config(config_data: Dict[str, Any]) -> None:
                     if not isinstance(count, int) or count < 1:
                         raise ConfigValidationError("gold_standards.accuracy.evaluation_count must be a positive integer")
 
+                if "on_below_threshold" in accuracy_config:
+                    action = accuracy_config["on_below_threshold"]
+                    if action not in ("flag", "block"):
+                        raise ConfigValidationError(
+                            "gold_standards.accuracy.on_below_threshold must be "
+                            f"'flag' or 'block', not {action!r}")
+
+                if "block_message" in accuracy_config and not (
+                        isinstance(accuracy_config["block_message"], str)
+                        and accuracy_config["block_message"].strip()):
+                    raise ConfigValidationError(
+                        "gold_standards.accuracy.block_message must be a non-empty "
+                        "string: it is all a blocked annotator is told")
+
             # Validate auto_promote config
             if "auto_promote" in gold_config:
                 auto_promote = gold_config["auto_promote"]
@@ -11669,6 +11685,14 @@ def _validate_display_options(field_type: str, options: Dict[str, Any], path: st
     if "resizable" in options:
         if not isinstance(options["resizable"], bool):
             raise ConfigValidationError(f"{path}.display_options.resizable must be a boolean")
+
+    if field_type == "audio_dialogue" and options.get("highlight_low_confidence") is not None:
+        threshold = options["highlight_low_confidence"]
+        if (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+                or not 0 < threshold <= 1):
+            raise ConfigValidationError(
+                f"{path}.display_options.highlight_low_confidence must be a "
+                f"fraction between 0 and 1 (e.g. 0.6), not {threshold!r}")
 
     # Text-specific options
     if field_type in ["text", "html"]:

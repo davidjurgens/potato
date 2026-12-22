@@ -59,6 +59,53 @@ function spanUtf16ToCodePoint(text, utf16Index) {
     return cp;
 }
 
+/**
+ * One rectangle per line of a span, not one per inline box.
+ *
+ * Range.getClientRects() returns a rect for every inline box the range
+ * touches: a span across a <mark> (low-confidence ASR words in
+ * audio_dialogue), a server-rendered span wrapper or any inline markup came
+ * back as three or four rects on one line, and the overlay drew each as its
+ * own padded pill with a seam between them. It also returns the element's
+ * own box alongside its text's, which drew twice.
+ *
+ * Rects are grouped into lines first and only then ordered left to right,
+ * so a box that sits to the left of one already seen on its line is still
+ * compared with its real neighbour. Boxes that touch or overlap are joined;
+ * a gap on a line, and separate lines, stay separate.
+ */
+function mergeLineRects(rects) {
+    const list = Array.from(rects)
+        .filter(r => r.width > 0 && r.height > 0)
+        .map(r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }))
+        .sort((a, b) => (a.top + a.bottom) - (b.top + b.bottom));
+    const lines = [];
+    for (const r of list) {
+        const mid = (r.top + r.bottom) / 2;
+        const line = lines.find(l => Math.abs(mid - l.mid)
+            < Math.min(r.bottom - r.top, l.height) / 2);
+        if (line) line.rects.push(r);
+        else lines.push({ mid, height: r.bottom - r.top, rects: [r] });
+    }
+    const merged = [];
+    for (const line of lines) {
+        line.rects.sort((a, b) => a.left - b.left);
+        let current = null;
+        for (const r of line.rects) {
+            if (current && r.left <= current.right + 1) {
+                current.right = Math.max(current.right, r.right);
+                current.top = Math.min(current.top, r.top);
+                current.bottom = Math.max(current.bottom, r.bottom);
+            } else {
+                current = Object.assign({}, r);
+                merged.push(current);
+            }
+        }
+    }
+    return merged.map(r => ({ left: r.left, top: r.top,
+                              width: r.right - r.left, height: r.bottom - r.top }));
+}
+
 /** Code point offset -> UTF-16 code unit offset, against `text`. */
 function spanCodePointToUtf16(text, cpIndex) {
     if (!(cpIndex > 0) || !spanTextHasAstral(text)) return cpIndex;
@@ -144,6 +191,7 @@ function spanSliceByCodePoints(text, start, end) {
 if (typeof window !== 'undefined') {
     window.spanUtf16ToCodePoint = spanUtf16ToCodePoint;
     window.spanCodePointToUtf16 = spanCodePointToUtf16;
+    window.mergeLineRects = mergeLineRects;
     window.spanCodePointLength = spanCodePointLength;
     window.spanSliceByCodePoints = spanSliceByCodePoints;
 }
@@ -658,7 +706,7 @@ class UnifiedPositioningStrategy {
             return null;
         }
 
-        const rects = range.getClientRects();
+        const rects = mergeLineRects(range.getClientRects());
         if (rects.length === 0) {
             return null;
         }
@@ -766,7 +814,7 @@ class UnifiedPositioningStrategy {
             return null;
         }
 
-        const rects = range.getClientRects();
+        const rects = mergeLineRects(range.getClientRects());
         if (rects.length === 0) {
             console.warn('[SpanCore] getPositionsFromOffsets: no client rects returned');
             return null;
@@ -3250,6 +3298,6 @@ setTimeout(() => {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         SpanManager, UnifiedPositioningStrategy, getFontMetrics,
-        spanFillColour, spanEdgeColour, SPAN_FILL_ALPHA,
+        spanFillColour, spanEdgeColour, SPAN_FILL_ALPHA, mergeLineRects,
     };
 }

@@ -150,10 +150,12 @@ gold_standards:
   # For mixed mode, how often to inject
   frequency: 20              # Insert one every 20 items
 
-  # Accuracy requirements (tracked in admin dashboard)
+  # Accuracy requirements
   accuracy:
     min_threshold: 0.7       # Minimum required accuracy (70%)
     evaluation_count: 10     # Evaluate after this many gold items
+    on_below_threshold: flag # flag (default) or block; see "Blocking on gold accuracy"
+    block_message: "Your answers on the quality-check items did not reach the accuracy this study requires."
   # Evaluated whether or not feedback is on. Annotators under the threshold
   # appear in `gold_standards.below_accuracy_threshold` in
   # /admin/api/quality_control, and are named in the server log the first time
@@ -171,6 +173,42 @@ gold_standards:
     min_annotators: 3          # Minimum annotators before checking
     agreement_threshold: 1.0   # 1.0 = unanimous, 0.8 = 80% agree
 ```
+
+### Blocking on gold accuracy
+
+With `on_below_threshold: flag` (the default), an annotator under
+`min_threshold` is listed for you and keeps annotating. With
+`on_below_threshold: block`, the gold item that takes them under the
+threshold also stops them, in the same way a failed attention check does:
+
+- the save answers `status: blocked`, and the page shows `block_message` and
+  ends the session
+- their unfinished assignments go back into the pool for other annotators
+- on Prolific or MTurk they get the failure completion code, not the success
+  code
+- a `quality.gold_accuracy_blocked` [webhook](../integrations/webhooks.md)
+  fires once, with their accuracy, the number of gold items graded and the
+  threshold
+
+No one is checked until they have answered `evaluation_count` gold items,
+so with the defaults the first check is at an annotator's tenth gold item. Set `evaluation_count`
+with `frequency` in mind: at `frequency: 20` and `evaluation_count: 10`, the
+first check comes after about 200 items.
+
+The block message does not say which item was missed or what the answer
+was, so a study with feedback off still tells the annotator nothing about
+individual gold items. Blocks are kept in
+`quality_control_results.json` next to the annotations and survive a restart.
+A block cannot be undone from the config. Setting `on_below_threshold` back
+to `flag`, or turning gold standards off, stops new blocks, but an annotator
+who was already blocked stays blocked: their task has ended, their items have
+gone to other annotators, and on a crowd platform they keep the failure code.
+Attention-check blocks work the same way when attention checks are turned
+off. `/admin/api/quality_control` lists annotators blocked on gold accuracy
+under `gold_standards.blocked_users`.
+
+`block_message` must be a non-empty string; it is all a blocked annotator is
+told.
 
 ### What each mode does
 

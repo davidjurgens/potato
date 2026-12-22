@@ -434,6 +434,13 @@ window.AdjudicationForms = (function () {
         if (Array.isArray(coords)) {
             return type + ' — ' + coords.length + ' points';
         }
+        if (type === 'rotated_bbox' && coords) {
+            return 'rotated box — centre x:' + Math.round((coords.cx || 0) * 100) +
+                '% y:' + Math.round((coords.cy || 0) * 100) +
+                '% w:' + Math.round((coords.width || 0) * 100) +
+                '% h:' + Math.round((coords.height || 0) * 100) +
+                '% ' + Math.round(coords.angle || 0) + '°';
+        }
         if (coords && coords.width !== undefined) {
             return 'box — x:' + Math.round(coords.x * 100) + '% y:' + Math.round(coords.y * 100) +
                 '% w:' + Math.round((coords.width || 0) * 100) +

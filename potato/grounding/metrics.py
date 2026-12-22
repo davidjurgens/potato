@@ -102,6 +102,10 @@ def region_center(region: Dict[str, Any]) -> Optional[Dict[str, float]]:
                      + float(coordinates.get("width", 0.0)) / 2.0,
                 "y": float(coordinates.get("y", 0.0))
                      + float(coordinates.get("height", 0.0)) / 2.0}
+    if kind == "rotated_bbox":
+        from potato.export.cv_utils import rotated_box_params
+        params = rotated_box_params(coordinates)
+        return {"x": params[0], "y": params[1]} if params else None
     if kind == "ellipse" and isinstance(coordinates, dict):
         return {"x": float(coordinates.get("cx", 0.0)),
                 "y": float(coordinates.get("cy", 0.0))}
@@ -174,6 +178,13 @@ def point_in_region(point: Dict[str, float], region: Dict[str, Any]) -> bool:
         dx = (x - float(coordinates.get("cx", 0.0))) / rx
         dy = (y - float(coordinates.get("cy", 0.0))) / ry
         return dx * dx + dy * dy <= 1.0
+
+    if kind == "rotated_bbox" and isinstance(coordinates, dict):
+        from potato.export.cv_utils import rotated_box_normalized_corners
+        from potato.server_utils.iaa.geometry import _point_in_polygon
+
+        corners = rotated_box_normalized_corners(coordinates)
+        return bool(corners) and _point_in_polygon(x, y, corners)
 
     if kind == "polygon" and isinstance(coordinates, list):
         from potato.server_utils.iaa.geometry import _point_in_polygon

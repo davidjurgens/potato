@@ -73,6 +73,22 @@ def excluded(user_state) -> bool:
     return False
 
 
+def exclusion_message(user_state) -> str:
+    """What an excluded participant is told: the quality-control block
+    message when a block excluded them, which says why, and otherwise that
+    they have left the study."""
+    try:
+        from potato.quality_control import get_quality_control_manager
+        qc = get_quality_control_manager()
+        user_id = getattr(user_state, "user_id", None)
+        if qc is not None and isinstance(user_id, str) and user_id \
+                and qc.is_user_blocked(user_id) is True:
+            return qc.block_message(user_id)
+    except Exception:  # noqa: BLE001 - quality control off
+        pass
+    return "You have left this study."
+
+
 def participant_problem(user_state, *, write: bool = False
                         ) -> Optional[Tuple[str, int]]:
     """``None`` when this participant has reached the items, else
@@ -85,7 +101,7 @@ def participant_problem(user_state, *, write: bool = False
     if user_state is None:
         return ("User state not found", 404)
     if excluded(user_state):
-        return ("You have left this study.", 403)
+        return (exclusion_message(user_state), 403)
     phase = user_state.get_phase()
     if phase in BEFORE_ITEMS:
         return ("Not in the annotation phase", 403)

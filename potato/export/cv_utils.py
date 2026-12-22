@@ -85,6 +85,75 @@ def ellipse_to_polygon(cx: float, cy: float, rx: float, ry: float,
     return points
 
 
+def rotated_box_corners(cx: float, cy: float, width: float, height: float,
+                        angle: float = 0.0) -> List[List[float]]:
+    """
+    The four corners of a rotated box, in the units of its arguments.
+
+    Order: the unrotated box's top-left, top-right, bottom-right, bottom-left,
+    each turned about the centre -- clockwise round the box on screen, which
+    is the order DOTA and YOLO-OBB use. ``angle`` is in degrees, clockwise
+    (fabric's convention, y pointing down), as for :func:`ellipse_to_polygon`.
+    """
+    theta = math.radians(angle)
+    cos_t, sin_t = math.cos(theta), math.sin(theta)
+    hw, hh = width / 2.0, height / 2.0
+    return [[cx + dx * cos_t - dy * sin_t, cy + dx * sin_t + dy * cos_t]
+            for dx, dy in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+
+
+def _finite(value: Any) -> Optional[float]:
+    """``value`` as a finite float, or None (bools, strings, NaN, inf)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    return value if math.isfinite(value) else None
+
+
+def rotated_box_params(coords: Any) -> Optional[Tuple[float, float, float, float, float]]:
+    """``(cx, cy, width, height, angle)`` of a stored rotated box, or None.
+
+    None when any part is missing or not a finite number, or the size is not
+    positive. Every reader goes through this, so an unusable box is skipped
+    by the exporters, scores nothing in agreement and contains no point in
+    grounding, rather than raising in some of them and scoring in others.
+    The angle comes back in [0, 360).
+    """
+    if not isinstance(coords, dict):
+        return None
+    cx, cy = _finite(coords.get("cx", coords.get("x"))), _finite(coords.get("cy", coords.get("y")))
+    w = _finite(coords.get("width", coords.get("w")))
+    h = _finite(coords.get("height", coords.get("h")))
+    angle = _finite(coords.get("angle", 0.0))
+    if None in (cx, cy, w, h, angle) or w <= 0 or h <= 0:
+        return None
+    return cx, cy, w, h, angle % 360
+
+
+def rotated_box_normalized_corners(coords: dict) -> List[List[float]]:
+    """
+    A stored rotated box's corners in NORMALIZED image coordinates; ``[]``
+    for an unusable box (see :func:`rotated_box_params`).
+
+    The angle is a rotation in pixels. Turning the normalized width and height
+    by it directly would shear the box on any image that is not square, so
+    the corners are found in a space scaled by the image's aspect ratio
+    (``aspect`` = width / height, which the browser stores with the box) and
+    scaled back. A box with no usable ``aspect`` is treated as on a square
+    image: the browser and the importers always write it, and a prediction
+    file must (see prelabel_values.valid_shape).
+    """
+    params = rotated_box_params(coords)
+    if params is None:
+        return []
+    cx, cy, w, h, angle = params
+    aspect = _finite(coords.get("aspect"))
+    if aspect is None or aspect <= 0:
+        aspect = 1.0
+    corners = rotated_box_corners(cx * aspect, cy, w * aspect, h, angle)
+    return [[x / aspect, y] for x, y in corners]
+
+
 def _coerce_keypoints(raw: Any) -> Tuple[List[List[float]], List[int]]:
     """
     Normalize a keypoint sequence to ``([[x, y], ...], [v, ...])``.
@@ -1062,6 +1131,8 @@ def rle_to_polygons(rle: dict, width: int, height: int) -> List[List[List[float]
 #   {"type": "polygon",  "label", "color", "coordinates": [{x, y}, ...]}
 #   {"type": "polyline", "label", "color", "coordinates": [{x, y}, ...]}
 #   {"type": "ellipse",  "label", "color", "coordinates": {cx, cy, rx, ry, angle}}
+#   {"type": "rotated_bbox", "label", "color",
+#                        "coordinates": {cx, cy, width, height, angle, aspect}}
 #   {"type": "landmark", "label", "color", "coordinates": {x, y}}
 #   {"type": "keypoint_set", "label", "color", "skeleton": "<name>",
 #                            "coordinates": [{x, y, v}, ...]}
@@ -1321,6 +1392,24 @@ def normalize_annotation_object(obj: dict, img_w: float,
         result["area"] = float(w * h)
         return result
 
+    if obj_type == "rotated_bbox":
+        # Centre, size and a clockwise angle in degrees. Like an ellipse, it
+        # also gets `points` (its four corners), so every consumer that reads
+        # polygons reads rotated boxes; `obb` keeps the exact parameters for
+        # the formats that have a rotated box of their own (CVAT, YOLO-OBB).
+        params = rotated_box_params(coords if normalized else obj)
+        if params is None:
+            return None
+        cx, cy, w, h, angle = params
+        if normalized:
+            cx, cy, w, h = cx * img_w, cy * img_h, w * img_w, h * img_h
+        result["obb"] = {"cx": cx, "cy": cy, "width": w, "height": h,
+                         "angle": angle}
+        result["points"] = rotated_box_corners(cx, cy, w, h, angle)
+        result["bbox"] = list(polygon_to_bbox(result["points"]))
+        result["area"] = float(w * h)
+        return result
+
     if obj_type == "polygon":
         raw = coords if normalized else obj.get("points")
         points = _coerce_points(raw)
@@ -1476,6 +1565,7 @@ def to_client_object(obj_type: str, label: str, color: str = "", *,
                      points: Optional[List[List[float]]] = None,
                      rle: Optional[dict] = None,
                      ellipse: Optional[dict] = None,
+                     obb: Optional[dict] = None,
                      keypoints: Optional[Any] = None,
                      skeleton: str = "",
                      cuboid: Optional[dict] = None,
@@ -1490,7 +1580,8 @@ def to_client_object(obj_type: str, label: str, color: str = "", *,
     that should synthesize annotations for the client.
 
     Args:
-        obj_type: One of bbox, polygon, polyline, ellipse, freeform, landmark, mask
+        obj_type: One of bbox, rotated_bbox, polygon, polyline, ellipse,
+            freeform, landmark, mask
         label: Label name (must match a label in the schema config)
         color: Display color
         img_w: Image width in pixels
@@ -1538,6 +1629,27 @@ def to_client_object(obj_type: str, label: str, color: str = "", *,
             "y": y / img_h,
             "width": w / img_w,
             "height": h / img_h,
+        }
+        return obj
+
+    if obj_type == "rotated_bbox":
+        # obb: {cx, cy, width, height, angle} in pixels, angle in degrees
+        # clockwise -- the `obb` that normalize_annotation_object returns.
+        if not obb:
+            return None
+        w = float(obb.get("width", 0) or 0)
+        h = float(obb.get("height", 0) or 0)
+        if w <= 0 or h <= 0:
+            return None
+        obj["coordinates"] = {
+            "cx": float(obb.get("cx", 0) or 0) / img_w,
+            "cy": float(obb.get("cy", 0) or 0) / img_h,
+            "width": w / img_w,
+            "height": h / img_h,
+            "angle": float(obb.get("angle", 0) or 0) % 360,
+            # Lets code without the image's size rebuild the true corners;
+            # see rotated_box_normalized_corners.
+            "aspect": img_w / img_h,
         }
         return obj
 

@@ -89,6 +89,13 @@ class QualityControlConfig:
     gold_frequency: Optional[int] = None
     gold_min_accuracy: float = 0.7
     gold_evaluation_count: int = 10
+    #: `accuracy.on_below_threshold`: what happens when an annotator's gold
+    #: accuracy falls under `min_threshold`. "flag" lists them for the admin
+    #: and nothing else; "block" also stops them, as attention checks do.
+    gold_on_below_threshold: str = "flag"
+    gold_block_message: str = ("Your answers on the quality-check items did not "
+                               "reach the accuracy this study requires, so no "
+                               "more items will be assigned to you.")
     gold_show_correct_answer: bool = False  # Default to silent (admin-only tracking)
     gold_show_explanation: bool = False     # Default to silent (admin-only tracking)
 
@@ -162,6 +169,10 @@ class QualityControlManager:
         #: Annotators already logged as under `accuracy.min_threshold`, so the
         #: warning fires on the crossing rather than on every later gold item.
         self._gold_below_threshold: Set[str] = set()
+        #: Annotators stopped by `accuracy.on_below_threshold: block`. Kept
+        #: apart from `blocked_users` (attention checks), so turning one
+        #: mechanism off in the config lifts only the blocks it made.
+        self.gold_blocked_users: Set[str] = set()
 
         # Pre-annotation data (stored per-item)
         self.pre_annotations: Dict[str, Dict[str, Any]] = {}  # item_id -> pre_annotation_data
@@ -246,6 +257,7 @@ class QualityControlManager:
                 "promoted_gold_items": list(self.promoted_gold_items),
                 "promoted_gold_labels": dict(self.promoted_gold_labels),
                 "blocked_users": sorted(self.blocked_users),
+                "gold_blocked_users": sorted(self.gold_blocked_users),
             }
 
         try:
@@ -315,6 +327,8 @@ class QualityControlManager:
                     self.promoted_gold_items.append(gold_item)
 
             self.blocked_users.update(str(u) for u in payload.get("blocked_users") or [])
+            self.gold_blocked_users.update(
+                str(u) for u in payload.get("gold_blocked_users") or [])
 
             for item_id, label in (payload.get("promoted_gold_labels") or {}).items():
                 # Earlier runs promoted consent and survey pages, which share
@@ -475,6 +489,8 @@ class QualityControlManager:
             accuracy_config = gold_config.get('accuracy', {})
             qc.gold_min_accuracy = accuracy_config.get('min_threshold', 0.7)
             qc.gold_evaluation_count = accuracy_config.get('evaluation_count', 10)
+            qc.gold_on_below_threshold = accuracy_config.get('on_below_threshold', 'flag')
+            qc.gold_block_message = accuracy_config.get('block_message', qc.gold_block_message)
 
             feedback_config = gold_config.get('feedback', {})
             qc.gold_show_correct_answer = feedback_config.get('show_correct_answer', False)
@@ -863,13 +879,48 @@ class QualityControlManager:
         Used by the completion flow to serve a failure/screen-out completion
         code instead of the success code.
         """
-        if not self.qc_config.attention_checks_enabled:
-            return False
+        if self.is_gold_blocked(user_id):
+            return True
+        # A recorded block stands whatever the config says now. The block
+        # already ended the user's task and gave their items to others;
+        # turning the check off afterwards changed nothing about that except
+        # their completion code, which flipped to success.
         with self._lock:
             if user_id in self.blocked_users:
                 return True
+        if not self.qc_config.attention_checks_enabled:
+            return False
+        with self._lock:
             failures = len([r for r in self.attention_results.get(user_id, []) if not r.passed])
         return failures >= self.qc_config.attention_block_threshold
+
+    def block_message(self, user_id: str) -> str:
+        """The message for whichever check blocked this user.
+
+        Pages shown after the block (a reload, the end of the task) used the
+        attention-check message for everyone, so an annotator stopped by gold
+        accuracy on a study with no attention checks was told they had failed
+        attention checks.
+        """
+        # An empty configured message would leave the page to say "An
+        # unexpected error occurred. Please try again." to someone who
+        # cannot try again.
+        if self.is_gold_blocked(user_id):
+            return (self.qc_config.gold_block_message or "").strip() \
+                or QualityControlConfig.gold_block_message
+        return (self.qc_config.attention_block_message or "").strip() \
+            or QualityControlConfig.attention_block_message
+
+    def is_gold_blocked(self, user_id: str) -> bool:
+        """True when gold accuracy under `min_threshold` stopped this user.
+
+        A recorded block stands after the config changes. Switching back to
+        `on_below_threshold: flag` stops new blocks; it does not reopen the
+        task of someone already stopped, whose items went to others, and it
+        must not turn their failure code into a success code.
+        """
+        with self._lock:
+            return user_id in self.gold_blocked_users
 
     def record_skipped_attention_check(self, user_id: str, item_id: str) -> Optional[Dict[str, Any]]:
         """Grade an attention check the user moved past without answering.
@@ -1078,6 +1129,27 @@ class QualityControlManager:
         # the mode gold standards are recommended for -- evaluated nothing at
         # all, and the admin dashboard had no way to learn who was under it.
         below_threshold = self._note_accuracy_threshold(user_id)
+
+        if below_threshold and self.qc_config.gold_on_below_threshold == "block":
+            # Stopping the annotator is not feedback on the item, so it applies
+            # to silent studies too; the message names no item and no answer.
+            with self._lock:
+                newly_blocked = user_id not in self.gold_blocked_users
+                self.gold_blocked_users.add(user_id)
+            if newly_blocked:
+                self._save_results()
+                accuracy_data = self.get_gold_accuracy(user_id)
+                self.logger.warning(
+                    "%s blocked: gold standard accuracy %.2f over %d items is "
+                    "under the threshold %.2f", user_id, accuracy_data["accuracy"],
+                    accuracy_data["total"], self.qc_config.gold_min_accuracy)
+            blocked = {"recorded": True, "blocked": True,
+                       "newly_blocked": newly_blocked,
+                       "reason": "gold_accuracy",
+                       "message": self.qc_config.gold_block_message}
+            if show_feedback:
+                blocked["correct"] = correct
+            return blocked
 
         if not show_feedback:
             # Silent recording - just indicate it was recorded, no user feedback
@@ -1897,6 +1969,8 @@ class QualityControlManager:
                 "promoted_items": len(self.promoted_gold_labels),
                 "mode": self.qc_config.gold_mode,
                 "below_accuracy_threshold": self.users_below_accuracy_threshold(),
+                "on_below_threshold": self.qc_config.gold_on_below_threshold,
+                "blocked_users": sorted(self.gold_blocked_users),
                 "total_evaluations": sum(len(r) for r in self.gold_results.values()),
                 "total_correct": sum(
                     len([x for x in r if x.correct])

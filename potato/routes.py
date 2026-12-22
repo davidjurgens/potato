@@ -2813,6 +2813,27 @@ def _emit_attention_block_webhook(username, instance_id, message) -> None:
         logger.exception("Could not emit quality.attention_check_failed")
 
 
+def _emit_gold_accuracy_block_webhook(username, instance_id, qc_manager, message) -> None:
+    """quality.gold_accuracy_blocked: the annotator's gold-standard accuracy
+    fell under `accuracy.min_threshold` and `on_below_threshold` is block."""
+    try:
+        from potato.webhooks import get_webhook_emitter
+        from potato.webhooks.events import (
+            QUALITY_GOLD_ACCURACY_BLOCKED, build_gold_accuracy_blocked_payload)
+        emitter = get_webhook_emitter()
+        if emitter:
+            accuracy = qc_manager.get_gold_accuracy(username)
+            emitter.emit(QUALITY_GOLD_ACCURACY_BLOCKED,
+                         build_gold_accuracy_blocked_payload(
+                             user_id=username, instance_id=instance_id,
+                             accuracy=accuracy["accuracy"],
+                             evaluated=accuracy["total"],
+                             threshold=qc_manager.qc_config.gold_min_accuracy,
+                             message=message))
+    except Exception:  # noqa: BLE001 - a webhook must not break navigation
+        logger.exception("Could not emit quality.gold_accuracy_blocked")
+
+
 def _webhook_annotation_body(username, instance_id):
     """What annotation.created/updated report: the annotator's stored answers
     on the item as ``{schema: {label: value}}`` (the documented shape), and
@@ -3193,12 +3214,12 @@ def annotate():
         # so POST data is preserved for phase processing
         return home()
 
-    # A user blocked by attention checks gets no more work. The block used to
-    # be only an overlay in the page: reloading handed out the next item and
-    # its saves were stored. They go to the end of the task, where a crowd
-    # participant gets the platform's failure code.
+    # A user blocked by attention checks or gold accuracy gets no more work.
+    # The block used to be only an overlay in the page: reloading handed out
+    # the next item and its saves were stored. They go to the end of the
+    # task, where a crowd participant gets the platform's failure code.
     if _qc_blocked(username):
-        logger.info("%s is blocked by attention checks; ending their task", username)
+        logger.info("%s is blocked by quality control; ending their task", username)
         user_state.advance_to_phase(UserPhase.DONE, None)
         get_user_state_manager().save_user_state(user_state)
         return redirect(url_for("done"))
@@ -8951,7 +8972,7 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
         from potato.quality_control import get_quality_control_manager as _qc_manager
         return jsonify({
             "status": "blocked",
-            "message": _qc_manager().qc_config.attention_block_message,
+            "message": _qc_manager().block_message(actor),
         }), 403
 
     # machine_annotators.require_declaration: refuse dataset writes from a
@@ -9840,6 +9861,21 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
             if gold_result is not None:
                 qc_result = {"type": "gold_standard", **gold_result}
 
+                # gold_standards.accuracy.on_below_threshold: block
+                if gold_result.get("blocked"):
+                    reclaimed = _reclaim_blocked_user_assignments(
+                        username, user_state, current_instance_id=instance_id)
+                    if gold_result.get("newly_blocked", True):
+                        _emit_gold_accuracy_block_webhook(
+                            username, instance_id, qc_manager,
+                            gold_result.get("message"))
+                    return jsonify({
+                        "status": "blocked",
+                        "message": gold_result.get("message", "You have been blocked."),
+                        "qc_result": qc_result,
+                        "reclaimed_assignments": reclaimed,
+                    })
+
         # Record regular item for attention check frequency tracking.
         # An auto-promoted item is served as ordinary work, so it counts
         # here; only the configured pool is injected and must not.
@@ -10474,7 +10510,8 @@ def done():
         from potato.quality_control import get_quality_control_manager as _qc_manager
         return render_template(
             "error.html",
-            message=_qc_manager().qc_config.attention_block_message,
+            title="Your part of this study has ended",
+            message=_qc_manager().block_message(username),
             url_prefix=request.script_root), 403
 
     if screen_out and provider is None:
@@ -12716,6 +12753,13 @@ def clear_span_annotations(instance_id):
         if not user_state:
             logger.error(f"User state not found for user: {username}")
             return jsonify({"error": "User state not found"}), 404
+
+        # A blocked or screened-out participant changes nothing, as on the
+        # other save routes; clearing was the one that still answered 200.
+        from potato.server_utils.item_access import participant_problem
+        problem = participant_problem(user_state, write=True)
+        if problem is not None:
+            return jsonify({"status": "error", "message": problem[0]}), problem[1]
 
         # Normalize instance_id to string
         instance_id = str(instance_id)

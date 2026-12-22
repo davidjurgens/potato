@@ -841,7 +841,7 @@ def similarity(obj_a: Dict[str, Any], obj_b: Dict[str, Any],
         # punish disagreement about something neither of them can observe.
         return iou_polygon(obj_a.get("front") or [], obj_b.get("front") or [])
 
-    if type_a in ("polygon", "freeform", "polyline", "ellipse"):
+    if type_a in ("polygon", "freeform", "polyline", "ellipse", "rotated_bbox"):
         points_a = obj_a.get("points") or []
         points_b = obj_b.get("points") or []
         if type_a in ("freeform", "polyline"):

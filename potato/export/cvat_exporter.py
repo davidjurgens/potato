@@ -12,6 +12,7 @@ exporter does not have to flatten anything into a bounding box:
     polygon      -> <polygon points="x,y;...">
     polyline     -> <polyline points="x,y;...">  stays open
     ellipse      -> <ellipse cx cy rx ry rotation>
+    rotated_bbox -> <box xtl ytl xbr ybr rotation>
     landmark     -> <points points="x,y">
     keypoint_set -> <points> with every visible point
 
@@ -157,6 +158,16 @@ class CVATExporter(BaseExporter):
             # every box the wrong size, which reads as an annotation error.
             attrs.update({"xtl": f"{x:.2f}", "ytl": f"{y:.2f}",
                           "xbr": f"{x + w:.2f}", "ybr": f"{y + h:.2f}"})
+            element = Element("box", attrs)
+
+        elif obj_type == "rotated_bbox":
+            # CVAT's own rotated box: the unrotated corners plus `rotation`,
+            # degrees clockwise about the centre -- the same convention.
+            o = canon["obb"]
+            hw, hh = o["width"] / 2.0, o["height"] / 2.0
+            attrs.update({"xtl": f"{o['cx'] - hw:.2f}", "ytl": f"{o['cy'] - hh:.2f}",
+                          "xbr": f"{o['cx'] + hw:.2f}", "ybr": f"{o['cy'] + hh:.2f}",
+                          "rotation": f"{o['angle']:.2f}"})
             element = Element("box", attrs)
 
         elif obj_type == "ellipse":

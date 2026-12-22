@@ -14,6 +14,7 @@ ITEM_FULLY_ANNOTATED = "item.fully_annotated"
 TASK_COMPLETED = "task.completed"
 USER_PHASE_COMPLETED = "user.phase_completed"
 QUALITY_ATTENTION_CHECK_FAILED = "quality.attention_check_failed"
+QUALITY_GOLD_ACCURACY_BLOCKED = "quality.gold_accuracy_blocked"
 MEMO_ISSUE_ASSIGNED = "memo.issue_assigned"
 
 ALL_EVENTS = [
@@ -23,6 +24,7 @@ ALL_EVENTS = [
     TASK_COMPLETED,
     USER_PHASE_COMPLETED,
     QUALITY_ATTENTION_CHECK_FAILED,
+    QUALITY_GOLD_ACCURACY_BLOCKED,
     MEMO_ISSUE_ASSIGNED,
 ]
 
@@ -99,6 +101,28 @@ def build_attention_check_failed_payload(user_id, instance_id, message=None,
             "instance_id": instance_id,
             "message": message,
             "blocked": blocked,
+        },
+    }
+
+
+def build_gold_accuracy_blocked_payload(user_id, instance_id, accuracy,
+                                        evaluated, threshold, message=None):
+    """Build payload for quality.gold_accuracy_blocked.
+
+    Counts only: no gold answers, which would let a webhook consumer that
+    relays the payload leak the answer key.
+    """
+    return {
+        "event": QUALITY_GOLD_ACCURACY_BLOCKED,
+        "timestamp": _now_iso(),
+        "data": {
+            "user_id": user_id,
+            "instance_id": instance_id,
+            "accuracy": accuracy,
+            "evaluated": evaluated,
+            "threshold": threshold,
+            "message": message,
+            "blocked": True,
         },
     }
 
