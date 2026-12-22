@@ -125,3 +125,39 @@ def test_right_gold_answers_are_not_blocked(gold_server):
     assert len(saves) >= 2, "precondition: the run reached two gold items"
     assert all(s.get("status") != "blocked" for s in saves)
     assert get_quality_control_manager().is_user_blocked("careful") is False
+
+
+def test_an_admin_can_unblock_and_the_annotator_works_again(gold_server):
+    """The block reclaimed the annotator's items and ended their task; the
+    unblock route reopens it and gives them items again."""
+    from potato.quality_control import get_quality_control_manager
+    from potato.user_state_management import get_user_state_manager
+    base = gold_server.base_url
+    _walk(gold_server, "wronglabel", gold_answer="nonword")
+    s = _login(base, "wronglabel")
+    s.get(f"{base}/annotate", timeout=5)          # the reload that ends the task
+    state = get_user_state_manager().get_user_state("wronglabel")
+    assert str(state.get_phase().value).lower() == "done"
+
+    refused = requests.post(f"{base}/admin/api/user/wronglabel/unblock", timeout=5)
+    assert refused.status_code == 403             # no admin key
+
+    r = requests.post(f"{base}/admin/api/user/wronglabel/unblock", timeout=5,
+                      headers={"X-API-Key": gold_server.admin_api_key})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["lifted"] == ["gold_standards"] and body["reopened"] is True
+    assert get_quality_control_manager().is_user_blocked("wronglabel") is False
+
+    page = s.get(f"{base}/annotate", timeout=5)
+    assert page.status_code == 200 and "Your part of this study has ended" not in page.text
+    cur = get_user_state_manager().get_user_state("wronglabel").get_current_instance()
+    assert cur is not None
+    saved = s.post(f"{base}/updateinstance", json={
+        "instance_id": cur.get_id(),
+        "annotations": {"decision:::word": "word"}}, timeout=5)
+    assert saved.status_code == 200 and saved.json().get("status") != "blocked"
+
+    again = requests.post(f"{base}/admin/api/user/wronglabel/unblock", timeout=5,
+                          headers={"X-API-Key": gold_server.admin_api_key})
+    assert again.json()["lifted"] == []

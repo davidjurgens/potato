@@ -3227,6 +3227,39 @@
         ]
       }
     },
+    "/admin/api/user/{username}/unblock": {
+      "post": {
+        "operationId": "post_admin_api_unblock_user",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "Lift a quality-control block (attention checks or gold accuracy).",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_api_key"
+        ]
+      }
+    },
     "/admin/api/webhooks": {
       "get": {
         "operationId": "get_admin_api_webhooks",

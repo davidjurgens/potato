@@ -199,13 +199,44 @@ The block message does not say which item was missed or what the answer
 was, so a study with feedback off still tells the annotator nothing about
 individual gold items. Blocks are kept in
 `quality_control_results.json` next to the annotations and survive a restart.
-A block cannot be undone from the config. Setting `on_below_threshold` back
+Changing the config does not undo a block. Setting `on_below_threshold` back
 to `flag`, or turning gold standards off, stops new blocks, but an annotator
 who was already blocked stays blocked: their task has ended, their items have
 gone to other annotators, and on a crowd platform they keep the failure code.
 Attention-check blocks work the same way when attention checks are turned
 off. `/admin/api/quality_control` lists annotators blocked on gold accuracy
 under `gold_standards.blocked_users`.
+
+### Lifting a block
+
+If a block was wrong (most often a gold item with the wrong label, which
+stops everyone who answered it correctly), fix the gold item first, then
+lift the block. In the admin dashboard's **Annotators** tab a blocked
+annotator's row says *blocked: gold accuracy* or *blocked: attention checks*
+and has an **Unblock** button; click it, then **Confirm unblock**. The same
+action is available as an API call for an admin with the `manage_users`
+permission:
+
+```bash
+curl -X POST -H "X-API-Key: $ADMIN_KEY" \
+  http://localhost:8000/admin/api/user/<username>/unblock
+```
+
+Lifting a block:
+
+- keeps the annotator's attention and gold results on record, and in the
+  reports
+- stops the attention failures recorded so far from counting toward
+  `block_threshold`, and measures gold accuracy for blocking from this point
+  on, so the next check does not block them straight back;
+  `evaluation_count` new gold items are needed before gold accuracy can block
+  them again
+- moves an annotator whose task the block had ended back to the annotation
+  phase and gives them items again; on a crowd platform they get the success
+  code if they then finish
+
+The response lists what was lifted (`attention_checks`, `gold_standards`)
+and whether the task was reopened.
 
 `block_message` must be a non-empty string; it is all a blocked annotator is
 told.

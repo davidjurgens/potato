@@ -5263,6 +5263,60 @@ def admin_api_set_user_instances(username):
     })
 
 
+@app.route("/admin/api/user/<username>/unblock", methods=["POST"])
+def admin_api_unblock_user(username):
+    """Lift a quality-control block (attention checks or gold accuracy).
+
+    For a block an admin finds was wrong, most often a gold item with the
+    wrong label. Before this, nothing could lift a block: it meant editing
+    quality_control_results.json and the user's state by hand. The recorded
+    results stay; see QualityControlManager.unblock for how counting
+    restarts. An annotator the block had sent to the end of the task goes
+    back to the annotation phase and is given items again; on a crowd
+    platform they get the success code if they then finish.
+    """
+    api_key = request.headers.get("X-API-Key")
+    if not validate_admin_api_key(api_key, permission="manage_users"):
+        return jsonify({"error": "Admin authentication required"}), 403
+
+    from potato.quality_control import get_quality_control_manager
+    qc = get_quality_control_manager()
+    if qc is None:
+        return jsonify({"error": "Quality control is not configured"}), 404
+    usm = get_user_state_manager()
+    user_state = usm.get_user_state(username)
+    if not user_state:
+        return jsonify({"error": f"User '{username}' not found"}), 404
+    if not qc.is_user_blocked(username):
+        return jsonify({"success": True, "username": username, "lifted": [],
+                        "reopened": False,
+                        "message": f"{username} is not blocked."})
+
+    result = qc.unblock(username)
+    reopened = False
+    phase = user_state.get_phase()
+    from potato.server_utils.item_access import excluded
+    if str(getattr(phase, "value", phase)).lower() == "done" and not excluded(user_state):
+        pages = list((getattr(usm, "phase_type_to_name_to_page", {}) or {})
+                     .get(UserPhase.ANNOTATION, {}).keys())
+        user_state.advance_to_phase(UserPhase.ANNOTATION, pages[0] if pages else None)
+        reopened = True
+    if reopened or str(getattr(user_state.get_phase(), "value", "")).lower() == "annotation":
+        # The block gave their unfinished items to others; give them work
+        # again and put them on the first item they have not done.
+        get_item_state_manager().assign_instances_to_user(user_state)
+        ordering = [str(i) for i in getattr(user_state, "instance_id_ordering", []) or []]
+        for index, iid in enumerate(ordering):
+            if not user_state.has_annotated(iid):
+                user_state.go_to_index(index)
+                break
+    usm.save_user_state(user_state)
+    logger.info("Admin unblocked %s (%s); reopened=%s",
+                username, ", ".join(result["lifted"]) or "nothing", reopened)
+    return jsonify({"success": True, "username": username,
+                    "lifted": result["lifted"], "reopened": reopened})
+
+
 @app.route("/admin/api/stale_assignments", methods=["GET"])
 def admin_api_stale_assignments():
     """
@@ -14349,6 +14403,7 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/admin/api/instances", "admin_api_instances", admin_api_instances, methods=["GET"])
     app.add_url_rule("/admin/api/config", "admin_api_config", admin_api_config, methods=["GET", "POST"])
     app.add_url_rule("/admin/api/user/<username>/set_instances", "admin_api_set_user_instances", admin_api_set_user_instances, methods=["POST"])
+    app.add_url_rule("/admin/api/user/<username>/unblock", "admin_api_unblock_user", admin_api_unblock_user, methods=["POST"])
     app.add_url_rule("/admin/api/stale_assignments", "admin_api_stale_assignments", admin_api_stale_assignments, methods=["GET"])
     app.add_url_rule("/admin/api/reclaim_instance", "admin_api_reclaim_instance", admin_api_reclaim_instance, methods=["POST"])
     # F-041 (F-024 class): debug-gated test-state reset. It existed only as a

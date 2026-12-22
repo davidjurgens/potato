@@ -121,6 +121,11 @@ class QualityControlConfig:
     pre_annotation_highlight_threshold: Optional[float] = None
 
 
+def _naive_local(when: datetime) -> datetime:
+    """``when`` as a naive local time, the form Potato records results in."""
+    return when.astimezone().replace(tzinfo=None) if when.tzinfo else when
+
+
 class QualityControlManager:
     """
     Manages quality control features including attention checks, gold standards,
@@ -173,6 +178,13 @@ class QualityControlManager:
         #: apart from `blocked_users` (attention checks), so turning one
         #: mechanism off in the config lifts only the blocks it made.
         self.gold_blocked_users: Set[str] = set()
+        #: Set by :meth:`unblock`: when an admin last lifted this user's block.
+        #: Only results recorded after it count toward a new block. A time,
+        #: not a list position or a count: re-answering an item replaces its
+        #: result and moves it to the end of the list, which shifted a
+        #: positional window, and a re-answered check could drive a count
+        #: below what had been forgiven.
+        self.unblocked_at: Dict[str, datetime] = {}
 
         # Pre-annotation data (stored per-item)
         self.pre_annotations: Dict[str, Dict[str, Any]] = {}  # item_id -> pre_annotation_data
@@ -258,6 +270,7 @@ class QualityControlManager:
                 "promoted_gold_labels": dict(self.promoted_gold_labels),
                 "blocked_users": sorted(self.blocked_users),
                 "gold_blocked_users": sorted(self.gold_blocked_users),
+                "unblocked_at": {u: t.isoformat() for u, t in self.unblocked_at.items()},
             }
 
         try:
@@ -327,6 +340,12 @@ class QualityControlManager:
                     self.promoted_gold_items.append(gold_item)
 
             self.blocked_users.update(str(u) for u in payload.get("blocked_users") or [])
+            for user_id, when in (payload.get("unblocked_at") or {}).items():
+                try:
+                    self.unblocked_at[str(user_id)] = _naive_local(
+                        datetime.fromisoformat(str(when).replace("Z", "+00:00")))
+                except ValueError:
+                    continue
             self.gold_blocked_users.update(
                 str(u) for u in payload.get("gold_blocked_users") or [])
 
@@ -373,12 +392,19 @@ class QualityControlManager:
 
     @staticmethod
     def _parse_timestamp(value: Any) -> datetime:
+        """A stored timestamp as a naive local time.
+
+        A missing or unreadable one is the earliest possible time, not now:
+        "now" made a result from before an unblock count as one after it on
+        every restart. An offset-aware one (a hand-edited file) is converted,
+        so it compares with the naive times Potato writes.
+        """
         if isinstance(value, str):
             try:
-                return datetime.fromisoformat(value)
+                return _naive_local(datetime.fromisoformat(value.replace("Z", "+00:00")))
             except ValueError:
                 pass
-        return datetime.now()
+        return datetime.min
 
     def _attention_result_from_dict(
         self, user_id: str, record: Any
@@ -796,7 +822,7 @@ class QualityControlManager:
 
         with self._lock:
             user_results = self.attention_results[user_id]
-            previous_failures = len([r for r in user_results if not r.passed])
+            previous_failures = self._counted_failures(user_id, user_results)
 
             # At most one result per (user, item) pair, merged rather than
             # replaced. The annotation page saves twice for one click -- on
@@ -836,13 +862,20 @@ class QualityControlManager:
                 response_time_seconds=response_time_seconds,
                 too_fast=too_fast
             )
+            # A failure that stood when an admin lifted the block stays
+            # forgiven when the same check is saved again: it keeps the time
+            # it was first recorded, before the unblock.
+            since = self.unblocked_at.get(user_id)
+            if failed_and_told and since is not None and prior.timestamp is not None \
+                    and prior.timestamp <= since:
+                result.timestamp = prior.timestamp
 
             self.attention_results[user_id] = [
                 r for r in user_results if r.item_id != item_id
             ]
             self.attention_results[user_id].append(result)
 
-            failures = len([r for r in self.attention_results[user_id] if not r.passed])
+            failures = self._counted_failures(user_id, self.attention_results[user_id])
 
         self._save_results()
 
@@ -891,8 +924,65 @@ class QualityControlManager:
         if not self.qc_config.attention_checks_enabled:
             return False
         with self._lock:
-            failures = len([r for r in self.attention_results.get(user_id, []) if not r.passed])
+            failures = self._counted_failures(user_id, self.attention_results.get(user_id, []))
         return failures >= self.qc_config.attention_block_threshold
+
+    def _since_unblock(self, user_id: str, results) -> list:
+        """The results recorded after an admin last lifted this user's block
+        (all of them if no block was ever lifted)."""
+        since = self.unblocked_at.get(user_id)
+        if since is None:
+            return list(results)
+        since = _naive_local(since)
+        return [r for r in results
+                if r.timestamp is not None and _naive_local(r.timestamp) > since]
+
+    def _counted_failures(self, user_id: str, results) -> int:
+        """Failed attention checks that count toward the threshold: those
+        recorded since the last unblock."""
+        return len([r for r in self._since_unblock(user_id, results) if not r.passed])
+
+    def _below_since_unblock(self, user_id: str) -> bool:
+        """Gold accuracy under `min_threshold` over the results recorded
+        since the last unblock, once there are `evaluation_count` of them.
+
+        The whole history still feeds the reports and the flag list; only the
+        decision to block starts again, or a lifted block would come straight
+        back at the next gold item.
+        """
+        with self._lock:
+            results = self._since_unblock(user_id, self.gold_results.get(user_id, []))
+            correct = len([r for r in results if r.correct])
+        if len(results) < self.qc_config.gold_evaluation_count:
+            return False
+        return correct / len(results) < self.qc_config.gold_min_accuracy
+
+    def unblock(self, user_id: str) -> Dict[str, Any]:
+        """Lift this user's attention and gold blocks.
+
+        For an admin who finds a block was wrong -- most often a gold item
+        with the wrong label, which stops every annotator who answered it
+        correctly. Recorded results are kept; failures so far stop counting
+        toward the attention threshold, and the gold accuracy that decides a
+        block is measured again from here. Returns what was lifted.
+        """
+        with self._lock:
+            lifted = []
+            if user_id in self.blocked_users or (
+                    self.qc_config.attention_checks_enabled
+                    and self._counted_failures(user_id, self.attention_results.get(user_id, []))
+                    >= self.qc_config.attention_block_threshold):
+                lifted.append("attention_checks")
+            if user_id in self.gold_blocked_users:
+                lifted.append("gold_standards")
+            self.blocked_users.discard(user_id)
+            self.gold_blocked_users.discard(user_id)
+            if lifted:
+                self.unblocked_at[user_id] = datetime.now()
+        if lifted:
+            self.logger.warning("Admin lifted the %s block on %s", " and ".join(lifted), user_id)
+        self._save_results()
+        return {"user_id": user_id, "lifted": lifted}
 
     def block_message(self, user_id: str) -> str:
         """The message for whichever check blocked this user.
@@ -1130,7 +1220,7 @@ class QualityControlManager:
         # all, and the admin dashboard had no way to learn who was under it.
         below_threshold = self._note_accuracy_threshold(user_id)
 
-        if below_threshold and self.qc_config.gold_on_below_threshold == "block":
+        if self.qc_config.gold_on_below_threshold == "block" and self._below_since_unblock(user_id):
             # Stopping the annotator is not feedback on the item, so it applies
             # to silent studies too; the message names no item and no answer.
             with self._lock:

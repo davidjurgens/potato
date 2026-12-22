@@ -1271,7 +1271,18 @@
                     }</td>
                     <td><span class="status-badge status-${escapeHtml(annotator.phase.toLowerCase())}">${
               escapeHtml(phaseLabel(annotator.phase))
-            }</span></td>
+            }</span>${
+              annotator.qc_blocked
+                ? ` <span class="status-badge status-blocked">${escapeHtml(
+                      annotator.qc_block_reason === "gold_accuracy"
+                        ? (L.admin_blocked_gold || "blocked: gold accuracy")
+                        : (L.admin_blocked_attention || "blocked: attention checks"))}</span>
+                    <button type="button" class="shadcn-button shadcn-button-outline admin-unblock"
+                            data-user="${escapeHtml(annotator.user_id)}"
+                            aria-label="${escapeHtml(fmt(L.admin_unblock_aria || "Lift the quality-control block on {user}", { user: annotator.user_id }))}"
+                            onclick="unblockUser(this)">${escapeHtml(L.admin_unblock || "Unblock")}</button>`
+                : ""
+            }</td>
                     <td>${annotator.total_annotations}</td>
                     <!-- /admin/api/annotators returns total_seconds and
                          average_seconds_per_annotation (admin.py:265). Reading
@@ -1313,6 +1324,39 @@
             `
           )
           .join("");
+      }
+
+      // Lift a quality-control block. Confirmed in the page, not with
+      // confirm(): reopening someone's task is not undone by clicking again.
+      async function unblockUser(button) {
+        const userId = button.dataset.user;
+        if (button.dataset.armed !== "1") {
+          button.dataset.armed = "1";
+          button.textContent = L.admin_unblock_confirm || "Confirm unblock";
+          // One timer per button: a stale one from an earlier arm cut the
+          // next confirm window short.
+          clearTimeout(button._disarm);
+          button._disarm = setTimeout(() => {
+            if (button.isConnected && button.dataset.armed === "1") {
+              button.dataset.armed = "";
+              button.textContent = L.admin_unblock || "Unblock";
+            }
+          }, 8000);
+          return;
+        }
+        clearTimeout(button._disarm);
+        button.disabled = true;
+        try {
+          const result = await makeApiRequest(
+            `/admin/api/user/${encodeURIComponent(userId)}/unblock`, { method: "POST" });
+          if (!result.success) throw new Error(result.error || "");
+          showSuccess(fmt(L.admin_unblock_done || "{user} can annotate again.", { user: userId }));
+          loadAnnotators();
+        } catch (error) {
+          button.disabled = false;
+          showError(fmt(L.admin_unblock_failed || "Could not unblock {user}: {error}",
+                        { user: userId, error: error.message || "" }));
+        }
       }
 
       async function postUserInstances(userId, value) {

@@ -31,6 +31,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   keeps the current behaviour. A block stands if the setting is later
   turned off
   ([quality control](docs/workflow/quality_control.md#blocking-on-gold-accuracy)).
+- **Unblock an annotator.** A blocked annotator's row in the admin
+  dashboard's Annotators tab has an Unblock button, also available as
+  `POST /admin/api/user/<username>/unblock` (`manage_users`). It lifts an
+  attention-check or gold-accuracy block, reopens the annotator's task, and
+  counts failures and gold accuracy for blocking from that point on,
+  keeping their results on record. Before this, nothing could lift a block, so a wrong gold label
+  permanently stopped everyone who answered it correctly
+  ([lifting a block](docs/workflow/quality_control.md#lifting-a-block)).
 
 ### Fixed
 

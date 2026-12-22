@@ -316,6 +316,18 @@
   color: var(--muted-foreground);
 }
 
+/* Stopped by quality control, beside the phase badge, with Unblock. */
+.status-blocked {
+  margin-left: var(--space-xs, 0.25rem);
+  background-color: var(--destructive-tint, var(--warning-tint));
+  color: var(--destructive-text, var(--warning-text));
+}
+.admin-unblock {
+  margin-left: var(--space-xs, 0.25rem);
+  padding: 0.125rem var(--space-sm);
+  font-size: var(--text-xs);
+}
+
 .status-active {
   background-color: var(--success-tint);
   color: var(--success-text);

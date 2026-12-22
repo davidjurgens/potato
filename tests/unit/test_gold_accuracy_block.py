@@ -231,3 +231,156 @@ def test_mcp_tells_a_blocked_machine_it_is_done(study_dir, monkeypatch):
     out = lh.get_next_item(SimpleNamespace(machine_id="machine_1"), {})
     assert out["item"] is None and out["done"] is True and out["blocked"] is True
     assert "Gold says no." in out["next"] and "get_next_item" not in out["next"]
+
+
+class TestUnblock:
+    """An admin can lift a block. Before, nothing could: a wrong gold label
+    permanently stopped everyone who answered that item correctly."""
+
+    def test_unblock_lifts_a_gold_block_and_survives_a_restart(self, study_dir):
+        config = make_config(study_dir, on_below_threshold="block")
+        qc = QualityControlManager(config, study_dir)
+        answer(qc, "pat", [WRONG] * 3)
+        assert qc.unblock("pat")["lifted"] == ["gold_standards"]
+        assert qc.is_user_blocked("pat") is False
+        assert QualityControlManager(config, study_dir).is_user_blocked("pat") is False
+
+    def test_the_next_gold_item_does_not_reblock_at_once(self, study_dir):
+        """Accuracy over all results is still 0/4; the block decision starts
+        again from the unblock and needs evaluation_count new results."""
+        qc = QualityControlManager(
+            make_config(study_dir, on_below_threshold="block"), study_dir)
+        answer(qc, "pat", [WRONG] * 3)
+        qc.unblock("pat")
+        result = qc.validate_gold_response("pat", "g4", WRONG)
+        assert not result.get("blocked")
+        assert qc.is_user_blocked("pat") is False
+        # ...but three more wrong answers block again.
+        qc.validate_gold_response("pat", "g5", WRONG)
+        qc.gold_items.append({"id": "g6"})
+        qc.gold_labels["g6"] = RIGHT
+        assert qc.validate_gold_response("pat", "g6", WRONG)["blocked"] is True
+
+    def test_the_history_is_kept(self, study_dir):
+        qc = QualityControlManager(
+            make_config(study_dir, on_below_threshold="block"), study_dir)
+        answer(qc, "pat", [WRONG] * 3)
+        qc.unblock("pat")
+        assert qc.get_gold_accuracy("pat")["total"] == 3
+        assert "pat" in qc.users_below_accuracy_threshold()
+
+    def test_unblock_lifts_an_attention_block(self, study_dir):
+        config = make_config(study_dir, attention=True)
+        qc = QualityControlManager(config, study_dir)
+        qc.qc_config.attention_block_threshold = 2
+        qc.validate_attention_response("pat", "a1", WRONG)
+        qc.attention_results["pat"].append(qc.attention_results["pat"][0])  # a second failure
+        qc.blocked_users.add("pat")
+        assert qc.is_user_blocked("pat") is True
+        assert qc.unblock("pat")["lifted"] == ["attention_checks"]
+        assert qc.is_user_blocked("pat") is False
+
+    def test_unblocking_someone_not_blocked_lifts_nothing(self, study_dir):
+        qc = QualityControlManager(
+            make_config(study_dir, on_below_threshold="block"), study_dir)
+        assert qc.unblock("nobody")["lifted"] == []
+
+
+class TestUnblockWindow:
+    """After an unblock, only answers given since count toward a new block,
+    however the result list is reordered."""
+
+    @pytest.mark.parametrize("g1_again", [RIGHT, WRONG])
+    def test_reanswering_a_gold_item_from_before_the_unblock(self, study_dir, g1_again):
+        """Re-answering g1 moved its result to the end of the list, so a
+        positional window held only g3 and never reached evaluation_count."""
+        qc = QualityControlManager(
+            make_config(study_dir, on_below_threshold="block",
+                        min_threshold=0.9, evaluation_count=2), study_dir)
+        answer(qc, "pat", [WRONG, WRONG])
+        assert qc.is_user_blocked("pat")
+        qc.unblock("pat")
+        qc.validate_gold_response("pat", "g1", g1_again)
+        result = qc.validate_gold_response("pat", "g3", WRONG)
+        assert result.get("blocked") is True     # 0.5 or 0.0 against 0.9
+
+    def test_a_reanswered_attention_check_does_not_shrink_the_count(self, study_dir):
+        """Forgiveness was a count subtracted from the raw failures, so a
+        forgiven failure re-answered as a pass let five failures through
+        where three should block."""
+        import os as _os
+        items = [{"id": f"a{i}", "text": "pick Sincere", "expected_answer": RIGHT}
+                 for i in range(1, 7)]
+        with open(_os.path.join(study_dir, "attn.json"), "w", encoding="utf-8") as fh:
+            json.dump(items, fh)
+        config = make_config(study_dir)
+        config["attention_checks"] = {"enabled": True, "items_file": "attn.json",
+                                      "frequency": 3,
+                                      "failure_handling": {"warn_threshold": 99,
+                                                           "block_threshold": 3}}
+        qc = QualityControlManager(config, study_dir)
+        for item in ("a1", "a2", "a3"):
+            qc.validate_attention_response("pat", item, WRONG)
+        assert qc.is_user_blocked("pat")
+        qc.unblock("pat")
+        assert qc.is_user_blocked("pat") is False
+        qc.validate_attention_response("pat", "a1", RIGHT)   # a forgiven check again
+        qc.validate_attention_response("pat", "a4", WRONG)
+        qc.validate_attention_response("pat", "a5", WRONG)
+        assert qc.is_user_blocked("pat") is False
+        qc.validate_attention_response("pat", "a6", WRONG)   # the third new failure
+        assert qc.is_user_blocked("pat") is True
+
+    def test_the_window_survives_a_restart(self, study_dir):
+        config = make_config(study_dir, on_below_threshold="block",
+                             min_threshold=0.9, evaluation_count=2)
+        qc = QualityControlManager(config, study_dir)
+        answer(qc, "pat", [WRONG, WRONG])
+        qc.unblock("pat")
+        again = QualityControlManager(config, study_dir)
+        assert again.is_user_blocked("pat") is False
+        again.validate_gold_response("pat", "g3", WRONG)
+        assert again.validate_gold_response("pat", "g4", WRONG)["blocked"] is True
+
+
+class TestStoredTimestamps:
+    def _edit_results(self, study_dir, fn):
+        path = os.path.join(study_dir, "annotation_output", "quality_control_results.json")
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        fn(data)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+
+    def test_an_offset_timestamp_compares(self, study_dir):
+        """A hand-edited '+00:00' or 'Z' raised TypeError comparing with
+        the naive times Potato writes."""
+        config = make_config(study_dir, on_below_threshold="block",
+                             min_threshold=0.9, evaluation_count=2)
+        qc = QualityControlManager(config, study_dir)
+        answer(qc, "pat", [WRONG, WRONG])
+        qc.unblock("pat")
+
+        def to_utc(data):
+            for record in data["gold_results"]["pat"]:
+                record["timestamp"] = "2001-01-01T00:00:00Z"
+        self._edit_results(study_dir, to_utc)
+        again = QualityControlManager(config, study_dir)
+        again.validate_gold_response("pat", "g3", WRONG)
+        assert again.validate_gold_response("pat", "g4", WRONG)["blocked"] is True
+
+    def test_a_missing_timestamp_is_before_the_unblock(self, study_dir):
+        """It was read as "now" on every load, so after a restart the
+        pre-unblock wrong answers counted again."""
+        config = make_config(study_dir, on_below_threshold="block",
+                             min_threshold=0.9, evaluation_count=2)
+        qc = QualityControlManager(config, study_dir)
+        answer(qc, "pat", [WRONG, WRONG])
+        qc.unblock("pat")
+
+        def drop(data):
+            for record in data["gold_results"]["pat"]:
+                record.pop("timestamp", None)
+        self._edit_results(study_dir, drop)
+        again = QualityControlManager(config, study_dir)
+        assert not again.validate_gold_response("pat", "g3", WRONG).get("blocked")

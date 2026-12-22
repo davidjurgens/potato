@@ -2097,6 +2097,34 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Confirmation toast after changing an annotator's max instances on the Annotators tab; {from} and {to} are the old and new limits",
         type="string", default='{user}: {from} → {to}.', category=UI,
     ),
+    "ui_language.admin_blocked_gold": _D(
+        "Badge on an annotator's row in the Annotators tab when gold accuracy blocked them",
+        type="string", default='blocked: gold accuracy', category=UI,
+    ),
+    "ui_language.admin_blocked_attention": _D(
+        "Badge on an annotator's row in the Annotators tab when attention checks blocked them",
+        type="string", default='blocked: attention checks', category=UI,
+    ),
+    "ui_language.admin_unblock": _D(
+        "Button that lifts a quality-control block on an annotator's row",
+        type="string", default='Unblock', category=UI,
+    ),
+    "ui_language.admin_unblock_confirm": _D(
+        "The Unblock button after one click, asking for a second to confirm",
+        type="string", default='Confirm unblock', category=UI,
+    ),
+    "ui_language.admin_unblock_aria": _D(
+        "Screen-reader label of the Unblock button; {user} is the annotator",
+        type="string", default='Lift the quality-control block on {user}', category=UI,
+    ),
+    "ui_language.admin_unblock_done": _D(
+        "Toast after an unblock; {user} is the annotator",
+        type="string", default='{user} can annotate again.', category=UI,
+    ),
+    "ui_language.admin_unblock_failed": _D(
+        "Error after a failed unblock; {user} is the annotator, {error} the reason",
+        type="string", default='Could not unblock {user}: {error}', category=UI,
+    ),
     "ui_language.admin_undo": _D(
         "Undo button in the confirmation toast after changing an annotator's max instances",
         type="string", default='Undo', category=UI,

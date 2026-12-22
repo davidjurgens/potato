@@ -348,6 +348,7 @@ class AdminDashboard:
             usm = get_user_state_manager()
             users = get_users()
             annotators_data = []
+            qc = get_quality_control_manager()
 
 
             for username in users:
@@ -362,6 +363,12 @@ class AdminDashboard:
                             # human, llm or tool. Without it a machine's row
                             # read as a person working at machine speed.
                             "origin_kind": origin.get("kind", "human"),
+                            # So the row can say so and offer to lift it.
+                            "qc_blocked": bool(qc and qc.is_user_blocked(username)),
+                            "qc_block_reason": (
+                                ("gold_accuracy" if qc.is_gold_blocked(username)
+                                 else "attention_checks")
+                                if qc and qc.is_user_blocked(username) else None),
                             "total_annotations": timing_data.total_annotations,
                             "completion_percentage": self._calculate_completion_percentage(timing_data.user_id),
                             "total_seconds": timing_data.total_seconds,

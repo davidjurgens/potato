@@ -52,6 +52,8 @@ WRITE_PERMISSIONS = {
     "eval_admin.control_assignment": Permission.MANAGE_ASSIGNMENT,
     # Accounts and participant contact details.
     "admin_reset_password": Permission.MANAGE_USERS,
+    # Lifting a quality-control block reopens a participant's task.
+    "admin_api_unblock_user": Permission.MANAGE_USERS,
     "admin_create_reset_token": Permission.MANAGE_USERS,
     "admin_api_schedule_contact_delete": Permission.MANAGE_USERS,
     "admin_api_schedule_close_round": Permission.MANAGE_USERS,

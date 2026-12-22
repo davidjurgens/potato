@@ -10007,6 +10007,16 @@
           "description": "Sub-line under the Behavioral user count",
           "type": "string"
         },
+        "admin_blocked_attention": {
+          "default": "blocked: attention checks",
+          "description": "Badge on an annotator's row in the Annotators tab when attention checks blocked them",
+          "type": "string"
+        },
+        "admin_blocked_gold": {
+          "default": "blocked: gold accuracy",
+          "description": "Badge on an annotator's row in the Annotators tab when gold accuracy blocked them",
+          "type": "string"
+        },
         "admin_btn_computing": {},
         "admin_btn_generate_scores": {},
         "admin_btn_refresh": {
@@ -12003,6 +12013,31 @@
         "admin_tp_trend_pending": {
           "default": "The trend charts appear once work has been saved on two or more days.",
           "description": "Placeholder for the Throughput trend charts before work has been saved on two days",
+          "type": "string"
+        },
+        "admin_unblock": {
+          "default": "Unblock",
+          "description": "Button that lifts a quality-control block on an annotator's row",
+          "type": "string"
+        },
+        "admin_unblock_aria": {
+          "default": "Lift the quality-control block on {user}",
+          "description": "Screen-reader label of the Unblock button; {user} is the annotator",
+          "type": "string"
+        },
+        "admin_unblock_confirm": {
+          "default": "Confirm unblock",
+          "description": "The Unblock button after one click, asking for a second to confirm",
+          "type": "string"
+        },
+        "admin_unblock_done": {
+          "default": "{user} can annotate again.",
+          "description": "Toast after an unblock; {user} is the annotator",
+          "type": "string"
+        },
+        "admin_unblock_failed": {
+          "default": "Could not unblock {user}: {error}",
+          "description": "Error after a failed unblock; {user} is the annotator, {error} the reason",
           "type": "string"
         },
         "admin_undo": {
