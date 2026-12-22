@@ -1115,6 +1115,20 @@ python -m potato.export --config config.yaml --format textgrid --output ./export
     Praat, be refined there, and come back in. See
     [Transcript Format Support](../annotation-types/multimedia/transcript_formats.md).
 
+### Model validation (model_validation)
+
+A model run scored against the annotators, with their agreement with each
+other as the ceiling: accuracy, per-class precision and recall, calibration,
+bootstrap intervals, slices and run comparison.
+
+```bash
+python -m potato.export --config config.yaml --format model_validation --output ./export/
+```
+
+Options: `run` (`field:<name>` or `training:<run id>`), `compare`, `slice`,
+`schemes`, `n_boot`, `seed`. See
+[Reviewing Model Output](../ai-intelligence/model_review.md#scoring-a-model-against-annotators).
+
 ### Music (jams, mirex_lab, music_eval)
 
 For a tiered scheme whose tiers have a `music_role` (beats, chords, key,

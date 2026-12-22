@@ -188,6 +188,64 @@ item, both verdicts count.
 
 ---
 
+## Scoring a model against annotators
+
+Review verdicts measure a model on the items reviewers were sent. To measure
+it on everything people labelled, open **Model validation** in the admin
+dashboard (`/admin/model-validation`, shown when pre-annotation or model
+training is enabled; JSON without a browser, with `run`, `compare`, `slice`,
+`scheme` and `n_boot` query parameters), or export the report:
+
+```bash
+python -m potato.export -c config.yaml -f model_validation -o out/
+python -m potato.export -c config.yaml -f model_validation -o out/ \
+    --option run=training:<run id> --option compare=field:predictions \
+    --option slice=genre
+```
+
+The run is `field:<name>`, the predictions in the items' data (the default,
+from the field the page pre-fills from), or `training:<run id>`, a training
+run's own predictions with the items it trained on left out. For every scheme
+the predictions cover, the report gives:
+
+- the model's accuracy against each person who labelled an item, each item
+  counted once and its people averaged;
+- the same between people on the same items: the ceiling, since a model is
+  not expected to agree with people more than they agree with each other;
+- the gap between the two, on the items with two or more people;
+- per-class precision, recall and F1 and the confusion matrix for
+  single-choice schemes, per-label counts for multi-label schemes, error for
+  numbers, average precision for scored boxes (against one person per item,
+  drawn at random and averaged over 20 draws, so each item counts once), and
+  the
+  [music measures](../annotation-types/multimedia/music_annotation.md#measures)
+  for music tiers;
+- coverage: how many of the items people answered the run predicted. A
+  prediction that is null, or that is not a value the scheme can hold (a
+  label it does not have), counts as wrong, and the report says how many;
+  an item the run has no prediction for is left out of the accuracy and
+  counted in coverage;
+- calibration (ECE over ten equal-width bins, [0, 0.1) up to [0.9, 1.0];
+  Brier score; the bins) when ten or more items carry a confidence, read
+  from the prediction, from an item-level `confidence` beside the schemes,
+  or from a training run's record;
+- 95% bootstrap intervals over items, for each figure once ten items count
+  towards it (the ceiling counts only items with two or more people), a
+  breakdown by an
+  item field (`slice`; numbers are split into quartiles), and a paired
+  comparison with a second run (`compare`).
+
+"Agrees" is the labelling engine's test for the scheme's family: the same
+label; for boxes and segments, a mean overlap (IoU) of at least 0.5 over the
+matched objects, with an unmatched object counting 0; for numbers, within 5%
+of the scale. A model is judged against a person exactly as two people are
+judged against each other. Machine raters, attention checks and gold items
+never count as people. The export writes `model_validation.json`,
+`model_validation.md` and `model_validation_items.csv` (one row per item,
+scheme and person).
+
+---
+
 ## Assignment behaviour
 
 `assignment_strategy: model_review` serves the queue. Items with no prediction

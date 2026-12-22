@@ -2330,6 +2330,29 @@
         ]
       }
     },
+    "/admin/api/model-validation/runs": {
+      "get": {
+        "operationId": "get_admin_model_validation_runs",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "The model runs this study has, for the model validation page.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_api_key"
+        ]
+      }
+    },
     "/admin/api/monai_label": {
       "get": {
         "operationId": "get_admin_api_monai_label",
@@ -4357,6 +4380,29 @@
           }
         },
         "summary": "The human-QC picture over model prelabels.",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:admin_api_key"
+        ]
+      }
+    },
+    "/admin/model-validation": {
+      "get": {
+        "operationId": "get_admin_model_validation",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin role required"
+          }
+        },
+        "summary": "A model run scored against the annotators, with the annotators'",
         "tags": [
           "core"
         ],

@@ -28,6 +28,8 @@ NON_CV_EXPORTERS = {
     "parquet", "quotation_report", "textgrid", "trajectory_correction", "tsv",
     # Music tiers (beats, chords, keys, sections), not CV.
     "jams", "mirex_lab", "music_eval",
+    # A model scored against annotators: a report, not a format.
+    "model_validation",
     # Behavioural streams about how an annotation was made, not the annotation
     # itself. It carries no geometry, so it has no row in the format matrix.
     "annotation_telemetry",

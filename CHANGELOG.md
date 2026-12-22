@@ -6,6 +6,18 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Model validation report.** The `model_validation` export scores a model
+  run (the predictions in the items' data, or a training run's predictions
+  with its training items left out) against every person who labelled the
+  same items, and the people against each other as the ceiling. It reports
+  accuracy and the gap to the ceiling, per-class precision, recall and F1
+  with the confusion matrix, average precision for scored boxes, the music
+  measures for music tiers, calibration (ECE, Brier, reliability bins), 95%
+  bootstrap intervals, slices by an item field, and a paired comparison of
+  two runs. The admin dashboard shows it as **Model validation**
+  (`/admin/model-validation`, and `/admin/api/model-validation/runs` for the
+  runs)
+  ([model review](docs/ai-intelligence/model_review.md#scoring-a-model-against-annotators)).
 - **Music annotation.** A tiered tier with `music_role: beat`, `chord`,
   `key` or `segment` becomes a beat, chord, key or section tier. On a beat
   tier, pressing `b` or `d` places a beat or downbeat at the playhead, a
@@ -63,6 +75,9 @@ All notable changes to the Potato annotation platform are documented in this fil
   microsecond.
 - Pre-annotations and imported tiers on a tiered timeline were drawn grey;
   they now take their label's colour, as drawn annotations do.
+- The `music_eval` export looked for model output only in
+  `pre_annotation.field`, so with training write-back publishing the
+  predictions it found none; it now reads the field the page pre-fills from.
 - **LangChain callback handler.** `PotatoCallbackHandler` was not a
   LangChain `BaseCallbackHandler`, so under real `langchain-core` the first
   chain call raised `AttributeError` out of the user's own `invoke` and no

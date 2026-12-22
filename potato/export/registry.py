@@ -135,6 +135,7 @@ def _register_builtin_exporters():
     from .eaf_exporter import EAFExporter
     from .textgrid_exporter import TextGridExporter
     from .music_exporter import JamsExporter, MirexLabExporter, MusicEvalExporter
+    from .model_validation_exporter import ModelValidationExporter
     from .agent_eval_exporter import AgentEvalExporter
     from .coding_eval_exporter import CodingEvalExporter
     from .trajectory_correction_exporter import TrajectoryCorrectionExporter
@@ -219,6 +220,9 @@ def _register_builtin_exporters():
         JamsExporter(),
         MirexLabExporter(),
         MusicEvalExporter(),
+        # A model run scored against annotators, with their agreement as
+        # the ceiling (potato/model_validation).
+        ModelValidationExporter(),
         AgentEvalExporter(),
         # Embodied episodes: a per-frame sidecar keyed by
         # (episode_id, frame_index), so the read-only source

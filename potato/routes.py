@@ -5824,6 +5824,91 @@ def admin_rater_accuracy():
     return jsonify(report)
 
 
+#: Bootstrap replicates the model validation page computes per request. The
+#: report's own default is 1000; a page load is kept cheaper, and ?n_boot
+#: may ask for more up to the cap.
+MODEL_VALIDATION_PAGE_BOOT = 400
+MODEL_VALIDATION_MAX_BOOT = 2000
+
+
+@app.route("/admin/model-validation", methods=["GET"])
+def admin_model_validation():
+    """A model run scored against the annotators, with the annotators'
+    agreement with each other as the ceiling (potato/model_validation).
+
+    ?run=<key> (default ``field:<the pre-annotation field>``), ?compare=<key>,
+    ?slice=<item field>, ?scheme=<name> (repeatable), ?n_boot=<n>. JSON by
+    default; a browser, or ?format=html, gets the page.
+    """
+    api_key = request.headers.get('X-API-Key')
+    if not validate_admin_api_key(api_key):
+        return jsonify({"error": "Admin API key required"}), 403
+    from potato.model_review import prediction_field
+    from potato.model_validation import build_report, list_runs
+    ism = get_item_state_manager()
+    run_key = (request.args.get("run") or "").strip() or f"field:{prediction_field(config)}"
+    try:
+        n_boot = int(request.args.get("n_boot", MODEL_VALIDATION_PAGE_BOOT))
+    except ValueError:
+        return jsonify({"error": "n_boot must be a whole number"}), 400
+    n_boot_used = max(0, min(n_boot, MODEL_VALIDATION_MAX_BOOT))
+    compare_key = (request.args.get("compare") or "").strip() or None
+    schemes = request.args.getlist("scheme") or None
+    known = {s.get("name") for s in config.get("annotation_schemes") or [] if isinstance(s, dict)}
+    runs, report, error, status = [], None, None, 200
+    try:
+        runs = list_runs(config, ism)
+    except Exception:
+        logger.exception("Failed to list model runs")
+    unknown = [s for s in (schemes or []) if s not in known]
+    malformed = [k for k in (run_key, compare_key) if k and not _model_run_key_ok(k)]
+    if unknown:
+        error, status = f"no scheme named {', '.join(map(repr, unknown))} in this config", 400
+    elif malformed:
+        error, status = (f"{malformed[0]!r} is not a run: use field:<name> or "
+                         f"training:<run id>"), 400
+    else:
+        try:
+            report = build_report(config, get_user_state_manager(), ism, run_key, schemes=schemes,
+                                  slice_field=(request.args.get("slice") or "").strip() or None,
+                                  compare_key=compare_key, n_boot=n_boot_used)
+            report["n_boot"] = n_boot_used
+            if n_boot_used != n_boot:
+                report["n_boot_note"] = (f"n_boot {n_boot} is outside 0-{MODEL_VALIDATION_MAX_BOOT}; "
+                                         f"{n_boot_used} was used")
+        except ValueError as exc:
+            error, status = str(exc), 404
+        except Exception:
+            logger.exception("Failed to build the model validation report")
+            return jsonify({"error": "Failed to build the model validation report; see the server log"}), 500
+    if _admin_wants_html():
+        return render_template("admin/model_validation.html", report=report, error=error,
+                               runs=runs, run_key=run_key, args=request.args,
+                               annotation_task_name=config.get("annotation_task_name", "")), status
+    if error:
+        return jsonify({"error": error, "runs": runs}), status
+    return jsonify(report)
+
+
+def _model_run_key_ok(key: str) -> bool:
+    kind, _, name = key.partition(":")
+    return (kind == "field") or (kind == "training" and bool(name))
+
+
+@app.route("/admin/api/model-validation/runs", methods=["GET"])
+def admin_model_validation_runs():
+    """The model runs this study has, for the model validation page."""
+    api_key = request.headers.get('X-API-Key')
+    if not validate_admin_api_key(api_key):
+        return jsonify({"error": "Admin API key required"}), 403
+    from potato.model_validation import list_runs
+    try:
+        return jsonify({"runs": list_runs(config, get_item_state_manager())})
+    except Exception:
+        logger.exception("Failed to list model runs")
+        return jsonify({"error": "Failed to list model runs; see the server log"}), 500
+
+
 @app.route("/admin/judge-alignment", methods=["GET"])
 def admin_judge_alignment():
     """LLM-judge ↔ human alignment report: Cohen's κ, confusion, disagreements.
@@ -10958,6 +11043,13 @@ def _admin_analysis_links():
     if (config.get("judge_alignment") or {}).get("enabled"):
         links.append({"href": "/admin/judge-alignment", "label": "Judge alignment",
                       "title": "LLM judge versus human labels"})
+    pre = config.get("pre_annotation") or {}
+    training = config.get("model_training") or {}
+    if (isinstance(pre, dict) and pre.get("enabled")) or (isinstance(training, dict)
+                                                          and training.get("enabled")):
+        links.append({"href": "/admin/model-validation", "label": "Model validation",
+                      "title": "A model scored against the annotators, with their agreement "
+                               "as the ceiling"})
     if (config.get("labeling_engine") or {}).get("enabled"):
         links.append({"href": "/admin/labeling-engine", "label": "Labeling engine",
                       "title": "Machine labels, the people who check them, and what is certified"})
@@ -14469,6 +14561,9 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/admin/api/iaa_summary", "admin_api_iaa_summary", admin_api_iaa_summary, methods=["GET"])
     app.add_url_rule("/admin/api/alt-test", "admin_api_alt_test", admin_api_alt_test, methods=["GET"])
     app.add_url_rule("/admin/rater-accuracy", "admin_rater_accuracy", admin_rater_accuracy, methods=["GET"])
+    app.add_url_rule("/admin/model-validation", "admin_model_validation", admin_model_validation, methods=["GET"])
+    app.add_url_rule("/admin/api/model-validation/runs", "admin_model_validation_runs",
+                     admin_model_validation_runs, methods=["GET"])
     app.add_url_rule("/admin/logout", "admin_logout", admin_logout, methods=["POST"])
     app.add_url_rule("/admin/iaa/drift", "admin_iaa_drift", admin_iaa_drift,
                      methods=["GET"])

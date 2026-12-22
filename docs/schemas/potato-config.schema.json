@@ -10942,6 +10942,16 @@
           "description": "Tooltip of the admin dashboard's Labeling engine navigation link",
           "type": "string"
         },
+        "admin_link_model_validation": {
+          "default": "Model validation",
+          "description": "Secondary-navigation link on the admin dashboard to the model validation page, shown when pre-annotation or model training is enabled",
+          "type": "string"
+        },
+        "admin_link_model_validation_title": {
+          "default": "A model scored against the annotators, with their agreement as the ceiling",
+          "description": "Tooltip of the admin dashboard's Model validation navigation link",
+          "type": "string"
+        },
         "admin_link_publish": {
           "default": "Publish Dataset",
           "description": "Admin dashboard navigation link to the dataset publishing page",

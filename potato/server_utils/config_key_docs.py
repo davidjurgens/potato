@@ -1529,6 +1529,14 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Tooltip of the admin dashboard's Rater accuracy navigation link",
         type="string", default='Each rater scored against the adjudicated labels', category=UI,
     ),
+    "ui_language.admin_link_model_validation": _D(
+        'Secondary-navigation link on the admin dashboard to the model validation page, shown when pre-annotation or model training is enabled',
+        type="string", default='Model validation', category=UI,
+    ),
+    "ui_language.admin_link_model_validation_title": _D(
+        "Tooltip of the admin dashboard's Model validation navigation link",
+        type="string", default='A model scored against the annotators, with their agreement as the ceiling', category=UI,
+    ),
     "ui_language.admin_link_labeling_engine": _D(
         'Secondary-navigation link on the admin dashboard to the labeling engine page, shown when labeling_engine is enabled',
         type="string", default='Labeling engine', category=UI,

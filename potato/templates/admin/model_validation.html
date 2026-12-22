@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="{{ ui_lang.html_lang|default('en') }}" dir="{{ ui_lang.html_dir|default('ltr') }}">
+<head>
+    <script type="text/javascript">{% include '_url_prefix.js' %}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model validation</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+<style>
+  /* Model validation report. Inherits the admin design system
+     (.dashboard-card, design tokens); only the layout here is local. */
+  .mv-title { font-size: 1.75rem; font-weight: 700; line-height: 1.2;
+              margin: 0 0 0.75rem 0; color: var(--heading-color); }
+  .mv-meta { color: var(--muted-foreground); font-size: 0.875rem;
+             margin: 0 0 1.5rem 0; max-width: 72ch; line-height: 1.6; }
+  .mv-card { margin-bottom: 1.5rem; }
+  .mv-card h2 { margin: 0 0 1rem 0; font-size: 1.125rem; font-weight: 600;
+                color: var(--heading-color); }
+  .mv-card h3 { font-size: 0.9375rem; margin: 1.25rem 0 0.5rem 0; }
+  .mv-form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+  .mv-form label { display: flex; flex-direction: column; gap: 0.25rem;
+                   font-size: 0.75rem; color: var(--muted-foreground); }
+  .mv-form select, .mv-form input { min-width: 14rem; max-width: 100%; }
+  .mv-metrics { display: flex; gap: 2rem; flex-wrap: wrap; }
+  .mv-metric { display: flex; flex-direction: column; min-width: 9rem; }
+  .mv-metric .label { font-size: 0.75rem; color: var(--muted-foreground);
+                      text-transform: uppercase; letter-spacing: 0.03em; }
+  .mv-metric .value { font-size: 1.5rem; font-weight: 700; color: var(--heading-color);
+                      font-variant-numeric: tabular-nums; }
+  .mv-metric .ci { font-size: 0.75rem; color: var(--muted-foreground);
+                   font-variant-numeric: tabular-nums; }
+  .mv-table-wrap { overflow-x: auto; }
+  table.mv-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+  .mv-table th, .mv-table td { text-align: left; padding: 0.5rem 0.75rem;
+                               border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .mv-table th { font-weight: 600; color: var(--muted-foreground); font-size: 0.75rem;
+                 text-transform: uppercase; letter-spacing: 0.03em; }
+  .mv-table th[scope="row"] { text-transform: none; letter-spacing: normal;
+                              font-size: 0.875rem; color: var(--foreground); }
+  .mv-table td.num, .mv-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mv-note { color: var(--muted-foreground); font-size: 0.875rem; }
+  .mv-error { color: var(--destructive, #b42318); }
+  .mv-family { display: inline-block; padding: 0 0.5rem; border-radius: 999px;
+               font-size: 0.75rem; font-weight: 600; background: var(--muted);
+               color: var(--muted-foreground); text-transform: uppercase; margin-left: 0.5rem; }
+</style>
+</head>
+<body>
+{% include 'admin/_page_header.html' %}
+{% macro pct(x) %}{% if x is none %}n/a{% else %}{{ '%.1f%%'|format(x * 100) }}{% endif %}{% endmacro %}
+{% macro interval(iv) %}{% if iv %}95% CI {{ pct(iv[0]) }} to {{ pct(iv[1]) }}{% endif %}{% endmacro %}
+{% macro pts_interval(iv) %}{% if iv %}95% CI {{ '%+.1f'|format(iv[0] * 100) }} to {{ '%+.1f'|format(iv[1] * 100) }} pts{% endif %}{% endmacro %}
+<main class="dashboard" role="main">
+  <h1 class="mv-title">Model validation</h1>
+  <p class="mv-meta">
+    A model's answers compared with each person who labelled the same items,
+    and the people compared with each other on those items. The people's
+    agreement is the ceiling: a model is not expected to agree with them more
+    than they agree with each other. Agreement uses the same test the
+    agreement report uses for each kind of question.
+  </p>
+
+  <section class="dashboard-card mv-card" aria-labelledby="mv-choose">
+    <h2 id="mv-choose">Run</h2>
+    <form class="mv-form" method="get">
+      <input type="hidden" name="format" value="html">
+      <label for="mv-run">Model run
+        <select id="mv-run" name="run">
+          {% for r in runs %}
+          <option value="{{ r.key }}" {% if r.key == run_key %}selected{% endif %}>{{ r.key }}{% if r.model %} ({{ r.model }}){% endif %}</option>
+          {% endfor %}
+          {% if run_key not in runs|map(attribute='key')|list %}
+          <option value="{{ run_key }}" selected>{{ run_key }}</option>
+          {% endif %}
+        </select>
+      </label>
+      <label for="mv-compare">Compare with
+        <select id="mv-compare" name="compare">
+          <option value="">(none)</option>
+          {% for r in runs %}{% if r.key != run_key %}
+          <option value="{{ r.key }}" {% if r.key == args.get('compare') %}selected{% endif %}>{{ r.key }}</option>
+          {% endif %}{% endfor %}
+        </select>
+      </label>
+      <label for="mv-slice">Break down by item field
+        <input id="mv-slice" name="slice" type="text" value="{{ args.get('slice', '') }}" placeholder="e.g. genre">
+      </label>
+      <button type="submit" class="shadcn-button shadcn-button-primary">Show</button>
+    </form>
+  </section>
+
+  {% if error %}
+  <section class="dashboard-card mv-card" role="alert">
+    <p class="mv-error">{{ error }}</p>
+    {% if not runs %}<p class="mv-note">No item holds model predictions yet, and no training
+      run has finished. Pre-annotate items, import predictions, or train a model first.</p>{% endif %}
+  </section>
+  {% elif report %}
+  <section class="dashboard-card mv-card" aria-labelledby="mv-card-run">
+    <h2 id="mv-card-run">{{ report.run.key }}</h2>
+    <p class="mv-note">Model: {{ report.run.model or 'not recorded' }} &middot; version {{ report.run.version or 'n/a' }}
+      &middot; {{ report.run.n_predictions }} prediction(s){% if report.run.n_excluded_items %}
+      &middot; {{ report.run.n_excluded_items }} training item(s) left out{% endif %}</p>
+    {% for note in report.run.notes %}<p class="mv-note">{{ note }}</p>{% endfor %}
+    {% if report.note %}<p class="mv-note">{{ report.note }}</p>{% endif %}
+    {% if report.n_boot_note %}<p class="mv-note">{{ report.n_boot_note }}.</p>{% endif %}
+  </section>
+
+  {% for name, s in report.schemes.items() %}
+  <section class="dashboard-card mv-card" aria-labelledby="mv-s-{{ loop.index }}">
+    <h2 id="mv-s-{{ loop.index }}">{{ name }}<span class="mv-family">{{ s.family }}</span></h2>
+    {% if s.family in ('unsupported', 'error') %}
+    <p class="mv-note">{{ s.note }}</p>
+    {% elif not s.n_items_with_people %}
+    <p class="mv-note">No one has labelled the {{ s.n_items }} item(s) this run predicted for. Scores
+      appear once people label some of them.</p>
+    {% else %}
+    <div class="mv-metrics">
+      <div class="mv-metric"><span class="label">Model vs each person</span>
+        <span class="value">{{ pct(s.model_accuracy) }}</span>
+        <span class="ci">{{ interval(s.intervals.get('model_accuracy')) }}</span></div>
+      <div class="mv-metric"><span class="label">People vs each other</span>
+        <span class="value">{{ pct(s.ceiling_accuracy) }}</span>
+        <span class="ci">{% if s.n_items_with_two_people %}{{ interval(s.intervals.get('ceiling_accuracy')) }}{% else %}needs items with 2+ people{% endif %}</span></div>
+      <div class="mv-metric"><span class="label">Model minus people</span>
+        <span class="value">{% if s.accuracy_gap_to_ceiling is not none %}{{ '%+.1f'|format(s.accuracy_gap_to_ceiling * 100) }} pts{% else %}n/a{% endif %}</span>
+        <span class="ci">{{ pts_interval(s.intervals.get('accuracy_gap_to_ceiling')) }}</span></div>
+      <div class="mv-metric"><span class="label">Items scored</span>
+        <span class="value">{{ s.n_items_with_people }}</span>
+        <span class="ci">{% if s.coverage and s.coverage.coverage is not none %}{{ pct(s.coverage.coverage) }} of the {{ s.coverage.items_people_answered }} items people answered{% endif %}</span></div>
+    </div>
+    <p class="mv-note">The model's figure is over the {{ s.n_items_with_people }} item(s) it predicted that
+      people answered; the ceiling and the difference, over the {{ s.n_items_with_two_people }} of them
+      with two or more people.</p>
+    {% for note in s.notes or [] %}<p class="mv-note">{{ note }}.</p>{% endfor %}
+
+    {% set cal = s.calibration %}
+    {% if cal.ece is defined and cal.ece is not none %}
+    <p class="mv-note">Calibration: ECE {{ '%.3f'|format(cal.ece) }}{% if cal.ece_ci %} (95% CI {{ '%.3f'|format(cal.ece_ci[0]) }} to {{ '%.3f'|format(cal.ece_ci[1]) }}){% endif %},
+      Brier {{ '%.3f'|format(cal.brier) }}, over {{ cal.n }} item(s) with a confidence.</p>
+    {% elif cal.note %}<p class="mv-note">Calibration: {{ cal.note }}.</p>{% endif %}
+
+    {% set d = s.detail %}
+    {% if d.per_class %}
+    <h3>Per class{% if d.macro_f1 is not none %} (macro F1 {{ pct(d.macro_f1) }}){% endif %}</h3>
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col">Class</th><th scope="col" class="num">Precision</th>
+        <th scope="col" class="num">Recall</th><th scope="col" class="num">F1</th>
+        <th scope="col" class="num">Support</th></tr></thead>
+      <tbody>{% for c, row in d.per_class.items() %}
+        <tr><th scope="row">{{ c }}</th><td class="num">{{ pct(row.precision) }}</td>
+          <td class="num">{{ pct(row.recall) }}</td><td class="num">{{ pct(row.f1) }}</td>
+          <td class="num">{{ '%g'|format(row.support) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    {% if d.per_label %}
+    <h3>Per label{% if d.macro_f1 is not none %} (macro F1 {{ pct(d.macro_f1) }}){% endif %}</h3>
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col">Label</th><th scope="col" class="num">Precision</th>
+        <th scope="col" class="num">Recall</th><th scope="col" class="num">F1</th></tr></thead>
+      <tbody>{% for c, row in d.per_label.items() %}
+        <tr><th scope="row">{{ c }}</th><td class="num">{{ pct(row.precision) }}</td>
+          <td class="num">{{ pct(row.recall) }}</td><td class="num">{{ pct(row.f1) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    {% if d.mean_absolute_error is defined %}<p class="mv-note">Mean absolute error {{ '%.3g'|format(d.mean_absolute_error) }}.</p>{% endif %}
+    {% if d.mean_absolute_error_steps is defined %}<p class="mv-note">Off by {{ '%.2f'|format(d.mean_absolute_error_steps) }} scale step(s) on average.</p>{% endif %}
+    {% if d.mAP_50 is defined %}
+    <p class="mv-note">Average precision at IoU 0.5: {{ pct(d.mAP_50) }}; averaged over IoU 0.5 to 0.95: {{ pct(d.mAP_50_95) }}.
+      Each item is scored against one of its people{% if d.reference_draws > 1 %}, drawn at random and averaged over {{ d.reference_draws }} draws (AP at 0.5 varies by {{ pct(d.mAP_50_draw_sd) }} between draws){% endif %}.
+      People give no scores, so there is no ceiling for AP.{% if d.note %} {{ d.note }}.{% endif %}</p>
+    {% endif %}
+    {% if d.music %}
+    <h3>Music measures</h3>
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col">Tier</th><th scope="col">Measure</th>
+        <th scope="col" class="num">Model vs people</th><th scope="col" class="num">People vs people</th></tr></thead>
+      <tbody>{% for tier, kinds in d.music.items() %}{% set mvh = kinds.get('model_vs_human', {}) %}{% set hvh = kinds.get('human_vs_human', {}) %}
+        {% for m in (mvh.keys()|list + hvh.keys()|list)|unique %}
+        <tr><th scope="row">{{ tier }}</th><td>{{ m }}</td>
+          <td class="num">{{ pct(mvh.get(m)) }}</td><td class="num">{{ pct(hvh.get(m)) }}</td></tr>
+        {% endfor %}{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+
+    {% if s.by_slice %}
+    <h3>By {{ s.by_slice.field }}{% if s.by_slice.quartiles %} (quartiles){% endif %}</h3>
+    {% if s.by_slice.note %}<p class="mv-note">{{ s.by_slice.note }}.</p>{% endif %}
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col">{{ s.by_slice.field }}</th><th scope="col" class="num">Items</th>
+        <th scope="col" class="num">Model vs people</th><th scope="col" class="num">People vs people</th></tr></thead>
+      <tbody>{% for k, row in s.by_slice.slices.items() %}
+        <tr><th scope="row">{{ k }}</th><td class="num">{{ row.n_items_with_people }}</td>
+          <td class="num">{{ pct(row.model_accuracy) }}</td><td class="num">{{ pct(row.ceiling_accuracy) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+
+    {% if s.comparison %}{% set c = s.comparison %}
+    <h3>Against {{ report.compare_with.key }}</h3>
+    {% if c.n_items %}
+    <p class="mv-note">On the {{ c.n_items }} item(s) both runs predicted and people labelled:
+      {{ pct(c.accuracy_a) }} for this run, {{ pct(c.accuracy_b) }} for {{ report.compare_with.key }}.
+      {{ report.compare_with.key }} minus this run: {{ '%+.1f'|format(c.difference * 100) }} points{% if c.difference_ci %}
+      (95% CI {{ '%+.1f'|format(c.difference_ci[0] * 100) }} to {{ '%+.1f'|format(c.difference_ci[1] * 100) }}){% endif %}.</p>
+    {% else %}<p class="mv-note">The two runs have no item in common that people answered.</p>{% endif %}
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endfor %}
+  {% endif %}
+</main>
+</body>
+</html>

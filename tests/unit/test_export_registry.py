@@ -175,6 +175,8 @@ class TestBuiltinExportersRegistered:
             "incentives",
             # Music tiers: JAMS, MIREX lab files, and model/annotator scores.
             "jams", "mirex_lab", "music_eval",
+            # A model run scored against annotators (potato/model_validation).
+            "model_validation",
             # Consensus across annotators (numpy only).
             "consensus",
             # One study's answers as the next study's pre_annotation file.
@@ -338,6 +340,8 @@ class TestTheFormatListIsPinned:
         "incentives",
         # music tiers (music_role): JAMS, lab files, mir_eval scores
         "jams", "mirex_lab", "music_eval",
+        # model run vs annotators, with their agreement as the ceiling
+        "model_validation",
     }
 
     def test_every_registered_format_is_accounted_for(self):

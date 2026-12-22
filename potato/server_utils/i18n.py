@@ -789,6 +789,8 @@ UI_LANG_DEFAULTS = {
     'admin_link_judge_alignment_title': 'LLM judge versus human labels',
     'admin_link_rater_accuracy': 'Rater accuracy',
     'admin_link_rater_accuracy_title': 'Each rater scored against the adjudicated labels',
+    'admin_link_model_validation': 'Model validation',
+    'admin_link_model_validation_title': 'A model scored against the annotators, with their agreement as the ceiling',
     'admin_link_labeling_engine': 'Labeling engine',
     'admin_link_labeling_engine_title': 'Machine labels, the people who check them, and what is certified',
     'admin_link_integrity': 'Annotation integrity',

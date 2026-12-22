@@ -13,8 +13,10 @@ These read ``tiered_annotation`` schemes whose tiers carry a ``music_role``
 - ``mirex_lab``: one tab-separated lab file per item, annotator and music tier,
   ``<id>_<user>_<tier>.lab``, in the layout MIREX and most MIR datasets use.
 - ``music_eval``: how the model and the annotators agree. For each item it
-  compares the model's pre-annotation (the item's ``predictions`` field, or
-  ``pre_annotation.field``) with each annotator's answer, and every pair of
+  compares the model's pre-annotation (the field the page pre-fills from:
+  ``pre_annotation.field``, or the training write-back field when write-back
+  publishes and no pre_annotation block is enabled) with each annotator's
+  answer, and every pair of
   annotators with each other, with the measures in
   :mod:`potato.music.metrics`. It writes ``music_eval.csv`` (one row per item,
   tier, pair and measure), ``music_edits.csv`` (what each annotator changed
@@ -207,7 +209,10 @@ class MusicEvalExporter(_MusicExporter):
                options: Optional[dict] = None) -> ExportResult:
         from potato.music.metrics import compare, edit_counts
         os.makedirs(output_path, exist_ok=True)
-        field = ((context.config.get("pre_annotation") or {}).get("field") or "predictions")
+        # Where the page reads pre-annotations from: pre_annotation.field, or
+        # model_training.writeback.field when write-back publishes them.
+        from potato.model_review import prediction_field
+        field = prediction_field(context.config)
         rows, edits = [], []
         skipped_empty = 0
         sums: Dict[Tuple[str, str, str, str], List[float]] = {}

@@ -552,3 +552,20 @@ def test_file_names_stay_distinct_when_a_suffix_is_taken():
     assert names(".jams", "A", "u").lower() != names(".jams", "a", "u").lower()
     # The same item and annotator keep their name.
     assert names(".jams", "a_b", "u") == first
+
+
+def test_music_eval_finds_write_back_predictions(out_dir):
+    """With write-back publishing predictions and no pre_annotation block,
+    the page reads model_training.writeback.field; music_eval read
+    pre_annotation.field and found no model output."""
+    import csv
+    from potato.export.music_exporter import MusicEvalExporter
+    model = {"annotations": {"beats": ANSWER["annotations"]["beats"]}}
+    config = {"task_dir": str(out_dir),
+              "model_training": {"enabled": True, "writeback": {"schemas": ["music"], "field": "model_out"}}}
+    ctx = _context(out_dir, [{"instance_id": "s1", "user_id": "a",
+                              "labels": {"music": json.dumps(ANSWER)}}],
+                   {"s1": {"audio_url": "x", "model_out": {"music": model}}}, config)
+    MusicEvalExporter().export(ctx, os.path.join(out_dir, "eval_wb"))
+    rows = list(csv.DictReader(open(os.path.join(out_dir, "eval_wb", "music_eval.csv"))))
+    assert any(r["comparison"] == "model_vs_human" for r in rows)
