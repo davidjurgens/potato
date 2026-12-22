@@ -51,6 +51,18 @@ All notable changes to the Potato annotation platform are documented in this fil
   classes ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-nuscenes)).
   nuScenes `.pcd.bin` scans are read, and LAZ is read with the new `lidar`
   extra (`pip install 'potato-annotation[lidar]'`).
+- **ROS 2 recordings import from MCAP.** `potato import` reads a `.mcap`
+  file or a ROS 2 bag folder: PointCloud2 messages become lidar sequences,
+  `/tf`, `/tf_static` and an optional odometry topic give each sweep its
+  ego pose, and image topics with a `CameraInfo` become per-frame camera
+  pictures with calibration
+  ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-ros-2-recordings-mcap)).
+  Needs the `lidar` extra.
+- **Argoverse 2 import.** `potato import` reads Argoverse 2 sensor logs from
+  their Feather tables: sweeps in place with city-frame ego poses, tracks
+  from `annotations.feather`, and the ring cameras with calibration. The
+  point-cloud viewer now reads Arrow/Feather tables with x, y, z columns
+  ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-argoverse-2)).
 - **Point-cloud sequences train 3D detectors, and predictions come back as
   tracks.** `external-3d` now trains on each frame of a sequence (the frames
   of a drive stay in one split; boxes go into each frame's sensor

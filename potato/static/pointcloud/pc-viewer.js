@@ -497,9 +497,9 @@
                 this._status(
                     present
                         ? `No point cloud for this item: "${field}" holds `
-                          + `"${String(present).slice(0, 80)}", which is not a `
-                          + `cloud path. Expected a .pcd, .ply, .bin, .las, `
-                          + `.laz, .xyz or .pts file, with no spaces in it.`
+                          + `"${(typeof present === 'object' ? JSON.stringify(present) : String(present)).slice(0, 80)}", `
+                          + `which is not a cloud path. Expected a .pcd, .ply, .bin, `
+                          + `.las, .laz, .xyz, .pts or .feather file, with no spaces in it.`
                         : `No point cloud for this item: it has no "${field}" `
                           + `field. Set source_field on this schema to the item `
                           + `key that holds the cloud path.`,
@@ -3501,7 +3501,7 @@
     function looksLikeCloud(value) {
         if (!value || typeof value !== 'string') return false;
         if (value.length > 512 || /\s/.test(value.trim())) return false;
-        return /\.(pcd|ply|bin|las|laz|xyz|pts)(\?|#|$)/i.test(value.trim());
+        return /\.(pcd|ply|bin|las|laz|xyz|pts|feather|arrow)(\?|#|$)/i.test(value.trim());
     }
 
     /** Unit quaternion (x, y, z, w), falling back to identity. */

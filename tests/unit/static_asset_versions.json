@@ -444,8 +444,8 @@
     "version": "9"
   },
   "pointcloud/pc-viewer.js": {
-    "sha256": "b74d780745317d2a",
-    "version": "22"
+    "sha256": "23b68018f5fff7f2",
+    "version": "23"
   },
   "pointcloud/pc-wire.js": {
     "sha256": "63b2cecee7f6dd3d",

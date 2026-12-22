@@ -100,6 +100,7 @@ import_registry = ImporterRegistry()
 
 def _register_builtin_importers():
     """Register built-in importers. Called on import."""
+    from .av2_importer import Argoverse2Importer
     from .cityscapes_importer import CityscapesImporter
     from .coco_importer import COCOImporter
     from .cvat_importer import CVATImporter
@@ -110,6 +111,7 @@ def _register_builtin_importers():
     from .kitti_tracking_importer import KITTITrackingImporter
     from .labelbox_importer import LabelboxImporter
     from .labelme_importer import LabelMeImporter
+    from .mcap_importer import MCAPImporter
     from .mot_importer import MOTImporter
     from .nuscenes_importer import NuScenesImporter
     from .openlabel_importer import OpenLABELImporter
@@ -128,7 +130,8 @@ def _register_builtin_importers():
     for importer in [COCOImporter(), OpenLABELImporter(), DarwinImporter(), LabelboxImporter(),
                      CityscapesImporter(), VIAImporter(), CVATImporter(),
                      VOCImporter(), YOLOImporter(), KITTIImporter(),
-                     KITTITrackingImporter(), NuScenesImporter(),
+                     KITTITrackingImporter(), NuScenesImporter(), MCAPImporter(),
+                     Argoverse2Importer(),
                      MOTImporter(), DAVISImporter(), OpenImagesImporter(),
                      WebDatasetImporter(), HuggingFaceImporter(),
                      LabelMeImporter()]:

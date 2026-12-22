@@ -205,6 +205,29 @@ def parse_args(args=None):
                      help="Full category names (default), or the ten detection classes")
     nus.add_argument("--nuscenes-cameras", metavar="CHANNELS",
                      help="Comma-separated camera channels, or none (default: all six)")
+    av = parser.add_argument_group("Argoverse 2")
+    av.add_argument("--av2-logs", metavar="IDS",
+                    help="Comma-separated log ids to import (default: all)")
+    av.add_argument("--av2-cameras", metavar="CAMERAS",
+                    help="Comma-separated cameras, or none (default: the seven ring cameras)")
+    av.add_argument("--av2-stride", type=int, default=1, metavar="N",
+                    help="Keep every Nth sweep (default 1: all)")
+    mc = parser.add_argument_group("MCAP (ROS 2 recordings)")
+    mc.add_argument("--mcap-lidar-topic", metavar="TOPIC",
+                    help="The PointCloud2 topic (default: the first one)")
+    mc.add_argument("--mcap-cameras", metavar="TOPICS",
+                    help="Comma-separated image topics, or none (default: every image topic)")
+    mc.add_argument("--mcap-world-frame", metavar="FRAME",
+                    help="The frame poses are given in (default: the root of the lidar "
+                         "frame's transform tree, when the chain to it moves)")
+    mc.add_argument("--mcap-odometry-topic", metavar="TOPIC",
+                    help="A nav_msgs/Odometry topic to use as transforms beside /tf")
+    mc.add_argument("--mcap-frames-per-item", type=int, default=50, metavar="N",
+                    help="Frames in each item (default 50)")
+    mc.add_argument("--mcap-stride", type=int, default=1, metavar="N",
+                    help="Keep every Nth cloud (default 1: all)")
+    mc.add_argument("--mcap-max-skew", type=float, default=0.05, metavar="SECONDS",
+                    help="How far from a sweep a picture may be (default 0.05)")
     zoo = parser.add_argument_group("Zooniverse")
     zoo.add_argument("--zooniverse-workflow",
                      help="Workflow export (CSV or API JSON) for a classification export")
@@ -462,6 +485,14 @@ def _detect_directory_format(root: str):
                                          "testing/label_02")):
         return "kitti_tracking"
 
+    # Argoverse 2: log folders with city_SE3_egovehicle.feather and sensors/lidar/.
+    if _is_av2_input(root):
+        return "argoverse2"
+
+    # A ROS 2 bag folder: MCAP files (metadata.yaml beside them).
+    if _is_mcap_input(root):
+        return "mcap"
+
     # nuScenes: a version folder of JSON tables (v1.0-mini/scene.json ...)
     # beside samples/.
     from .nuscenes_importer import version_dir
@@ -610,6 +641,22 @@ def _load_document(path: str):
                   f"{first_error}")
 
 
+def _is_av2_input(path: Optional[str]) -> bool:
+    from pathlib import Path as _Path
+    from .av2_importer import find_logs
+    if not path or not os.path.isdir(path):
+        return False
+    try:
+        return bool(find_logs(_Path(path)))
+    except OSError:
+        return False
+
+
+def _is_mcap_input(path: str) -> bool:
+    from .mcap_importer import mcap_files
+    return bool(mcap_files(path))
+
+
 def _container_format(path: str, explicit: Optional[str]):
     """
     Formats whose single-file input is not a JSON document.
@@ -622,8 +669,10 @@ def _container_format(path: str, explicit: Optional[str]):
     import csv as _csv
     import tarfile as _tarfile
 
-    if explicit in ("webdataset", "openimages"):
+    if explicit in ("webdataset", "openimages", "mcap"):
         return explicit
+    if _is_mcap_input(path):
+        return "mcap"
 
     try:
         if _tarfile.is_tarfile(path):
@@ -1030,7 +1079,19 @@ def main(args=None) -> int:
         "scenes": parsed.nuscenes_scenes,
         "labels": parsed.nuscenes_labels,
         "cameras": parsed.nuscenes_cameras,
+        "output_dir": parsed.output_dir,
     }
+    if parsed.input_format == "argoverse2" or _is_av2_input(parsed.input):
+        options.update({"logs": parsed.av2_logs, "cameras": parsed.av2_cameras,
+                        "stride": parsed.av2_stride})
+    if (parsed.input_format == "mcap" or (os.path.exists(parsed.input or "")
+                                          and _is_mcap_input(parsed.input))):
+        options.update({
+            "lidar_topic": parsed.mcap_lidar_topic, "cameras": parsed.mcap_cameras,
+            "world_frame": parsed.mcap_world_frame,
+            "odometry_topic": parsed.mcap_odometry_topic,
+            "frames_per_item": parsed.mcap_frames_per_item, "stride": parsed.mcap_stride,
+            "max_skew": parsed.mcap_max_skew})
 
     # Whole-project formats first: a Label Studio export is a JSON list, which
     # looser per-item detectors further down would otherwise try to claim.

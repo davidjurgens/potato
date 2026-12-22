@@ -27,3 +27,7 @@ opentelemetry-proto>=1.20
 # Music annotation scores (the `music` extra). Without it the mir_eval
 # measures skip in CI and only the native beat/boundary F-measures run.
 mir_eval>=0.8
+# ROS 2 recordings (the `lidar` extra's MCAP readers). Without them the MCAP
+# importer's tests skip in CI.
+mcap>=1.1
+mcap-ros2-support>=0.5

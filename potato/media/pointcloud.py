@@ -89,7 +89,8 @@ MAGIC = b"PNT1"
 DEFAULT_MAX_POINTS = 500_000
 
 #: Extensions we can read. LAZ needs the lidar extra (laspy with lazrs).
-SUPPORTED_SUFFIXES = (".pcd", ".ply", ".bin", ".las", ".laz", ".xyz", ".pts")
+SUPPORTED_SUFFIXES = (".pcd", ".ply", ".bin", ".las", ".laz", ".xyz", ".pts", ".feather",
+                      ".arrow")
 
 #: Typecode for a 4-byte unsigned int. ``array('I')`` is C ``unsigned int``,
 #: which is 4 bytes everywhere that matters but is not guaranteed to be — and
@@ -191,6 +192,14 @@ def detect_format(path: str | Path) -> str:
 
     if head.startswith(b"ply"):
         return "ply"
+    if head.startswith(b"FEA1"):
+        raise PointCloudError(
+            f"{p.name} is a Feather v1 file, which is not read; re-write it as "
+            "Feather v2 (pyarrow.feather.write_feather(..., version=2)).")
+    if head.startswith(b"ARROW1"):
+        # Arrow IPC (Feather v2): a table with x, y and z columns, as
+        # Argoverse 2 stores its sweeps.
+        return "arrow"
     if head.startswith(b"# .PCD") or head.startswith(b"VERSION"):
         return "pcd"
     if head.startswith(b"LASF"):
@@ -224,7 +233,8 @@ def detect_format(path: str | Path) -> str:
         return "laz"
     raise PointCloudError(
         f"unrecognised point cloud format for {p.name}. Supported: "
-        f"PCD, PLY, KITTI .bin, LAS, and whitespace-separated .xyz/.pts.")
+        f"PCD, PLY, KITTI .bin, LAS, LAZ, Arrow/Feather tables with x, y, z columns, "
+        f"and whitespace-separated .xyz/.pts.")
 
 
 def read_point_cloud(path: str | Path,
@@ -244,6 +254,7 @@ def read_point_cloud(path: str | Path,
         "nuscenes_bin": _read_nuscenes_bin,
         "las": _read_las,
         "xyz": _read_xyz,
+        "arrow": _read_arrow,
     }[fmt]
     cloud = reader(Path(path))
     cloud.source_format = fmt
@@ -444,6 +455,37 @@ def _read_laz(path: Path) -> PointCloud:
                 colors.append((channel[i] >> bits) & 0xff)
     return PointCloud(positions=positions, intensity=intensity, colors=colors,
                       origin=origin)
+
+
+def _read_arrow(path: Path) -> PointCloud:
+    """An Arrow IPC (Feather v2) table with ``x``, ``y`` and ``z`` columns and,
+    when present, ``intensity`` (Argoverse 2 sweeps). Other columns are left."""
+    try:
+        import pyarrow.feather as feather
+        import pyarrow as pa
+    except ImportError as err:          # pragma: no cover - pyarrow is a core dependency
+        raise PointCloudError("reading Arrow point clouds needs pyarrow") from err
+    import numpy as np
+    try:
+        table = feather.read_table(str(path))
+        names = {n.lower(): n for n in table.column_names}
+        if not all(k in names for k in ("x", "y", "z")):
+            raise PointCloudError(
+                f"{path.name} has no x, y and z columns (found: "
+                f"{', '.join(table.column_names) or 'none'})")
+        wanted = [names[k] for k in ("x", "y", "z", "intensity") if k in names]
+        cols = {name: table.column(name).cast(pa.float64()).fill_null(math.nan).to_numpy()
+                for name in wanted}
+    except PointCloudError:
+        raise
+    except (pa.ArrowException, OSError, TypeError, ValueError) as err:
+        raise PointCloudError(f"{path.name} is not a readable point table: {err}") from err
+    # A point with a missing or non-finite coordinate is not a point; it
+    # would also skew the origin chosen from the coordinates' range.
+    keep = np.isfinite(cols[names["x"]]) & np.isfinite(cols[names["y"]]) \
+        & np.isfinite(cols[names["z"]])
+    records = {name: values[keep].tolist() for name, values in cols.items()}
+    return _records_to_cloud(records, wanted)
 
 
 def _read_nuscenes_bin(path: Path) -> PointCloud:

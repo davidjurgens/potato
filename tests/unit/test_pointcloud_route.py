@@ -59,6 +59,23 @@ class TestServing:
         assert list(cloud.positions) == [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
         assert list(cloud.intensity) == [0.5, 0.25]
 
+    def test_an_argoverse_sweep_is_served_from_its_arrow_table(self, client):
+        pa = pytest.importorskip("pyarrow")
+        import pyarrow.feather as feather
+        c, media = client
+        (media / "lidar").mkdir()
+        feather.write_feather(pa.table({
+            "x": pa.array([1.0, 4.0], pa.float32()), "y": pa.array([2.0, 5.0], pa.float32()),
+            "z": pa.array([3.0, 6.0], pa.float32()), "intensity": pa.array([7, 9], pa.uint8()),
+            "laser_number": pa.array([0, 1], pa.uint8())}),
+            str(media / "lidar" / "315970000000000000.feather"))
+        resp = c.get("/media/pointcloud/lidar/315970000000000000.feather")
+        assert resp.status_code == 200, resp.data[:200]
+        header, cloud = from_wire(resp.data)
+        assert header["source_format"] == "arrow"
+        assert list(cloud.positions) == [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+        assert list(cloud.intensity) == [7.0, 9.0]
+
     def test_a_second_request_is_served_from_cache(self, client, tmp_path,
                                                    monkeypatch):
         c, media = client

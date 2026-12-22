@@ -36,10 +36,11 @@ re-parsing a two-million-point scan on every page load.
 | PLY | ✅ | `ascii`, `binary_little_endian`, `binary_big_endian` |
 | LAS | ✅ | 1.0–1.4, point record formats 0–3 and 6–8 |
 | `.xyz` / `.pts` | ✅ | `x y z [r g b]` per line |
+| Arrow / Feather | ✅ | A table with `x`, `y` and `z` columns, and `intensity` when there is one, as Argoverse 2 stores its sweeps. Recognised by its header |
 | LAZ | ✅ with `pip install 'potato-annotation[lidar]'` | Compressed LAS, read through laspy and lazrs. Recognised by its header, whatever the file is called. Without the extra, convert first: `laszip -i scan.laz -o scan.las` |
 
 Colour is read where a format carries it (PLY, LAS and LAZ formats 2/3/7/8, `.xyz`);
-intensity is read from KITTI, nuScenes, PCD, LAS and LAZ. LAS colour is 16-bit by the spec,
+intensity is read from KITTI, nuScenes, PCD, LAS, LAZ and Arrow tables. LAS colour is 16-bit by the spec,
 but some writers store 8-bit values; the depth is decided once for the whole
 file.
 
@@ -462,6 +463,102 @@ nuScenes devkit projects. A path in the tables that leaves the dataset folder
 `pedestrian`, `traffic_cone`, ...), leaving out the categories outside them.
 `--nuscenes-version` names the tables' folder when the dataset holds more
 than one.
+
+### Importing ROS 2 recordings (MCAP)
+
+`potato import` reads ROS 2 recordings in MCAP, a single `.mcap` file or a bag
+folder of them, and writes out the clouds and pictures it needs. A bag folder
+is one recording: the files ROS 2 split it into (`drive_0.mcap`,
+`drive_1.mcap`, ...) are read in order as one drive, named after the folder.
+When the folder has the bag's `metadata.yaml`, only the files it lists are
+read. It needs the
+`lidar` extra (`pip install 'potato-annotation[lidar]'`), which brings `mcap`
+and `mcap-ros2-support`. Only ROS 2 (CDR) messages are read; a ROS 1, Protobuf
+or JSON recording is not.
+
+```bash
+potato import -i drive.mcap -o drive-project
+potato import -i ./rosbag2_2026_12_01 -o drive-project \
+    --mcap-lidar-topic /sensing/lidar/top/points --mcap-cameras /camera/front/image/compressed \
+    --mcap-frames-per-item 100 --mcap-stride 2
+```
+
+- **Clouds.** Each `sensor_msgs/msg/PointCloud2` message on the lidar topic
+  (the first such topic unless `--mcap-lidar-topic` names one) becomes a
+  frame, written as a `.bin` scan (x, y, z and intensity; intensity also read
+  from a field named `i`, `reflectivity` or `reflectance`, and 0 when there
+  is none) under `<output>/media/<recording>/<topic>/`. Points with a
+  non-finite coordinate are left out. `--mcap-stride N` keeps every Nth
+  cloud, and the frames are cut into items of `--mcap-frames-per-item`
+  frames (50 by default).
+- **Ego poses.** The transforms on `/tf` and `/tf_static`, and on
+  `--mcap-odometry-topic` when one is given (`nav_msgs/msg/Odometry`), give
+  each cloud's frame (its `header.frame_id`) in the world frame at the
+  cloud's own time: translation interpolated linearly and rotation by slerp
+  between the two nearest transforms. A cloud more than 0.1 s outside the
+  transforms' time span is left out and counted. The world frame is
+  `--mcap-world-frame`, or else the top of the cloud frame's transform tree
+  when the chain up to it moves. A tree that never moves gives no poses,
+  and the clouds stay in the sensor frame. A transform published once
+  (a `map` to `odom` alignment, say) holds for the whole recording. A frame
+  has one parent: transforms that give it a second, or that would close a
+  loop, are not used, and the import says which. The odometry topic, when
+  given, replaces `/tf` for the frame it moves. A message whose header has no
+  stamp is placed at its log time, with a warning.
+- **Cameras.** Each image topic (`sensor_msgs/msg/CompressedImage`, or
+  `Image` in `rgb8`, `bgr8`, `rgba8`, `bgra8`, `mono8` or `mono16`; all of
+  them unless `--mcap-cameras` names some, or `none`) gives each frame the
+  picture closest in time, within `--mcap-max-skew` seconds (0.05 by
+  default). A camera with a `CameraInfo` in the same namespace and its frame
+  in the transform tree becomes part of the item's calibration: the
+  intrinsics and distortion from `CameraInfo`, and for each frame the
+  transform from that sweep's lidar to the camera at the picture's own time,
+  through the world frame. A camera without both is left out, with a
+  warning.
+
+  A rectified topic (`image_rect`, `image_rect_color`) is already
+  undistorted, so its model is the left 3x3 of `CameraInfo`'s `P`, with no
+  distortion. Distortion is read for `plumb_bob` (and `rational_polynomial`
+  whose extra terms are zero). Other models, such as `equidistant`, cannot
+  be expressed here: the pictures are taken as undistorted, with a warning,
+  so import the rectified topic instead. Without a world frame the transform
+  goes through the frames' common ancestor, so the vehicle's motion between
+  the sweep and the picture is not accounted for.
+
+A recording has no boxes, so the items start empty. The project's
+`media_directory` points at `<output>/media`. `--mcap-stride` and
+`--mcap-frames-per-item` must be at least 1, and `--mcap-max-skew` at
+least 0.
+
+### Importing Argoverse 2
+
+`potato import` reads Argoverse 2 sensor-dataset logs from their Feather
+tables; the av2 package is not needed. Point `--input` at one log folder, the
+folder holding the logs, or a split folder above them (`train/<log id>/`).
+
+```bash
+potato import -i ./av2/sensor/val -o av2-project
+potato import -i ./av2/sensor/val -o av2-project --av2-logs 02678d04-cc9f-3148-9f95-1ba66347dff9 \
+    --av2-cameras ring_front_center --av2-stride 2
+```
+
+Each log becomes one sequence item. Its sweeps (`sensors/lidar/<ns>.feather`,
+every `--av2-stride`-th) are read in place, since the viewer reads Arrow
+tables with `x`, `y` and `z` columns. Each sweep carries the vehicle's pose
+in the city frame at its timestamp, interpolated between the rows of
+`city_SE3_egovehicle.feather`, so the log is annotated in city coordinates.
+Every row of `annotations.feather` becomes a keyframe of its `track_uuid`'s
+track, moved from the vehicle frame into the city frame, with its
+`category` as the label and `num_interior_pts` as an attribute.
+
+The cameras (the seven ring cameras, those `--av2-cameras` names, or `none`)
+become the item's calibration: each sweep's nearest picture within 0.05 s,
+the intrinsics from `calibration/intrinsics.feather`, and for each sweep the
+transform from the vehicle at the sweep to the camera at the picture's own
+timestamp, through the city frame. The table's `k1`-`k3` columns are not
+applied: the av2 toolkit projects with the pinhole intrinsics alone, and so
+does the import. A log without `annotations.feather` (the test split)
+imports without boxes, with a warning.
 
 ## The slab views
 
