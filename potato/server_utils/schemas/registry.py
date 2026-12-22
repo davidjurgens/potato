@@ -464,6 +464,7 @@ def _register_builtin_schemas():
     from .peak_picking import generate_peak_picking_layout
     from .spectrogram_annotation import generate_spectrogram_annotation_layout
     from .geo_annotation import generate_geo_annotation_layout
+    from .gene_model import generate_gene_model_layout
     from .ego_network import generate_ego_network_layout
     from .free_list import generate_free_list_layout
     from .triad_test import generate_triad_test_layout
@@ -686,6 +687,18 @@ def _register_builtin_schemas():
                              "require_all_regions", "instructions", "label_requirement"],
             supports_keybindings=False,
             description="Maps: draw labelled points, lines and polygons, pin places, or label regions (OpenLayers)"
+        ),
+        SchemaDefinition(
+            name="gene_model",
+            generator=generate_gene_model_layout,
+            required_fields=["name", "description"],
+            optional_fields=["reference", "candidates_field", "candidate_files", "locus_field",
+                             "junction_files", "junctions_field",
+                             "sync_viewer", "allow_no_gene", "snap", "height", "instructions",
+                             "label_requirement"],
+            supports_keybindings=False,
+            description="Gene model curation: accept, edit or reject candidate gene models "
+                        "(exons, CDS, isoforms) with live splice-site and reading-frame checks"
         ),
         SchemaDefinition(
             name="free_list",

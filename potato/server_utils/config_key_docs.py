@@ -5241,6 +5241,190 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         'Point-cloud track checks: a keyframe box with no points inside. {n} is the number of points',
         type="string", default="The box holds {n} point(s) of this frame's cloud", category=UI,
     ),
+    "ui_language.gm_candidates": _D(
+        "Gene models: the label before the candidate models' buttons",
+        type="string", default="Candidate models", category=UI,
+    ),
+    "ui_language.gm_use": _D(
+        "Gene models: button that takes a candidate model as the answer (followed by its name)",
+        type="string", default="Use", category=UI,
+    ),
+    "ui_language.gm_your_model": _D(
+        "Gene models: the row and toolbar holding the annotator's model",
+        type="string", default="Your model", category=UI,
+    ),
+    "ui_language.gm_no_gene": _D(
+        "Gene models: button that answers that the locus has no gene",
+        type="string", default="No gene here", category=UI,
+    ),
+    "ui_language.gm_no_gene_set": _D(
+        "Gene models: shown after the annotator answers no gene",
+        type="string", default="Marked as no gene here", category=UI,
+    ),
+    "ui_language.gm_add_exon": _D(
+        "Gene models: toolbar button",
+        type="string", default="Add exon", category=UI,
+    ),
+    "ui_language.gm_delete_exon": _D(
+        "Gene models: toolbar button",
+        type="string", default="Delete exon", category=UI,
+    ),
+    "ui_language.gm_split_exon": _D(
+        "Gene models: toolbar button",
+        type="string", default="Split exon", category=UI,
+    ),
+    "ui_language.gm_join_exon": _D(
+        "Gene models: toolbar button that joins the selected exon with the next",
+        type="string", default="Join with next exon", category=UI,
+    ),
+    "ui_language.gm_find_cds": _D(
+        "Gene models: toolbar button that sets the coding region to the longest open reading frame",
+        type="string", default="Find CDS", category=UI,
+    ),
+    "ui_language.gm_clear_cds": _D(
+        "Gene models: toolbar button that removes the coding region",
+        type="string", default="Non-coding", category=UI,
+    ),
+    "ui_language.gm_add_isoform": _D(
+        "Gene models: toolbar button",
+        type="string", default="Add isoform", category=UI,
+    ),
+    "ui_language.gm_delete_isoform": _D(
+        "Gene models: toolbar button",
+        type="string", default="Delete isoform", category=UI,
+    ),
+    "ui_language.gm_flip_strand": _D(
+        "Gene models: toolbar button",
+        type="string", default="Flip strand", category=UI,
+    ),
+    "ui_language.gm_undo": _D(
+        "Gene models: toolbar button",
+        type="string", default="Undo", category=UI,
+    ),
+    "ui_language.gm_redo": _D(
+        "Gene models: toolbar button",
+        type="string", default="Redo", category=UI,
+    ),
+    "ui_language.gm_zoom_in": _D(
+        "Gene models: zoom button's accessible name",
+        type="string", default="Zoom in", category=UI,
+    ),
+    "ui_language.gm_zoom_out": _D(
+        "Gene models: zoom button's accessible name",
+        type="string", default="Zoom out", category=UI,
+    ),
+    "ui_language.gm_isoform": _D(
+        "Gene models: an isoform tab. {n} is its number",
+        type="string", default="Isoform {n}", category=UI,
+    ),
+    "ui_language.gm_exon_status": _D(
+        "Gene models: the selected exon. {n} is its number, {start} and {end} its coordinates, {length} its length",
+        type="string", default="Exon {n}: {start}-{end}, {length} bp", category=UI,
+    ),
+    "ui_language.gm_checks": _D(
+        "Gene models: heading of the checks panel",
+        type="string", default="Checks", category=UI,
+    ),
+    "ui_language.gm_checks_none": _D(
+        "Gene models: a transcript with no issues",
+        type="string", default="No problems found.", category=UI,
+    ),
+    "ui_language.gm_checks_failed": _D(
+        "Gene models: the checks request failed. {error} is the reason",
+        type="string", default="The checks could not run: {error}", category=UI,
+    ),
+    "ui_language.gm_protein": _D(
+        "Gene models: a transcript's protein. {n} is its length",
+        type="string", default="protein of {n} amino acids", category=UI,
+    ),
+    "ui_language.gm_loading": _D(
+        "Gene models: shown while the candidates load",
+        type="string", default="Loading gene models…", category=UI,
+    ),
+    "ui_language.gm_no_candidates": _D(
+        "Gene models: the item has no candidate models",
+        type="string", default="No candidate models for this locus. Drag along the Your model row to draw an exon.", category=UI,
+    ),
+    "ui_language.gm_help": _D(
+        "Gene models: the editor's accessible description of its keys",
+        type="string", default="Click an exon to select it and drag its edges. Tab moves between exons, [ and ] pick the start or end, the arrow keys move it (Shift: 10 bases, Alt: to the next splice site), Delete removes the exon, + and - zoom.", category=UI,
+    ),
+    "ui_language.gm_no_reference": _D(
+        "Gene models: no reference sequence is configured",
+        type="string", default="No reference sequence is configured, so splice sites and the reading frame are not checked.", category=UI,
+    ),
+    "ui_language.gm_orf_none": _D(
+        "Gene models: Find CDS found no reading frame",
+        type="string", default="No open reading frame of 30 codons or more in this transcript.", category=UI,
+    ),
+    "ui_language.gm_edge_start": _D(
+        "Gene models: after the selected exon's coordinates, when its start is the edge the keys move",
+        type="string", default="moving its start", category=UI,
+    ),
+    "ui_language.gm_edge_end": _D(
+        "Gene models: after the selected exon's coordinates, when its end is the edge the keys move",
+        type="string", default="moving its end", category=UI,
+    ),
+    "ui_language.gm_overlap_new": _D(
+        "Gene models: a drawn exon would overlap or touch another",
+        type="string", default="An exon cannot overlap or touch another; leave an intron between them.", category=UI,
+    ),
+    "ui_language.gm_issue_seqid": _D(
+        "Gene models check: the transcript is on another sequence than the locus. {seqid} is the transcript's, {locus} the locus's",
+        type="string", default="This transcript is on {seqid}, but the locus is on {locus}.", category=UI,
+    ),
+    "ui_language.gm_issue_cds_outside": _D(
+        "Gene models check: the coding region misses every exon",
+        type="string", default="The CDS lies outside every exon.", category=UI,
+    ),
+    "ui_language.gm_terminal_edge": _D(
+        "Gene models: Alt+arrow on the first exon's start or the last exon's end, which are not splice sites",
+        type="string", default="The ends of a transcript are not splice sites; move them with the arrow keys alone.", category=UI,
+    ),
+    "ui_language.gm_level_error": _D(
+        "Gene models: label before an error in the checks",
+        type="string", default="Error:", category=UI,
+    ),
+    "ui_language.gm_level_warning": _D(
+        "Gene models: label before a warning in the checks",
+        type="string", default="Warning:", category=UI,
+    ),
+    "ui_language.gm_level_info": _D(
+        "Gene models: label before a note in the checks",
+        type="string", default="Note:", category=UI,
+    ),
+    "ui_language.gm_issue_overlap": _D(
+        "Gene models check: two exons overlap. {a} and {b} are their numbers",
+        type="string", default="Exons {a} and {b} overlap or touch: join them or leave an intron between them.", category=UI,
+    ),
+    "ui_language.gm_issue_no_sequence": _D(
+        "Gene models check: the reference lacks the sequence. {seqid} is its name",
+        type="string", default="The reference has no sequence named {seqid}.", category=UI,
+    ),
+    "ui_language.gm_issue_splice": _D(
+        "Gene models check: a non-canonical intron. {n} is its number, {pair} its dinucleotides",
+        type="string", default="Intron {n} is {pair}, not GT-AG.", category=UI,
+    ),
+    "ui_language.gm_issue_minor": _D(
+        "Gene models check: a GC-AG or AT-AC intron. {n} is its number, {pair} its dinucleotides",
+        type="string", default="Intron {n} is {pair}, a minor splice-site form.", category=UI,
+    ),
+    "ui_language.gm_issue_start": _D(
+        "Gene models check: no start codon. {codon} is the first codon",
+        type="string", default="The CDS starts with {codon}, not ATG.", category=UI,
+    ),
+    "ui_language.gm_issue_no_stop": _D(
+        "Gene models check: no stop codon at the end",
+        type="string", default="The CDS does not end with a stop codon.", category=UI,
+    ),
+    "ui_language.gm_issue_internal_stop": _D(
+        "Gene models check: stops inside the CDS. {codons} lists their codon numbers",
+        type="string", default="Stop codon inside the CDS at codon {codons}.", category=UI,
+    ),
+    "ui_language.gm_issue_frame": _D(
+        "Gene models check: the CDS length is not whole codons. {n} is its length",
+        type="string", default="The CDS is {n} bases long, not a whole number of codons.", category=UI,
+    ),
     "ui_language.required_question_one": _D(
         'Start of the error when one required question has no answer',
         type="string", default='Please answer the required question:', category=UI,

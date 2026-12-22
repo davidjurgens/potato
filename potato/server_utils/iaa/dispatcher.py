@@ -38,6 +38,7 @@ class SchemaKind(str, Enum):
     VOLUME = "volume"        # 3D label masks on a medical volume: Dice per label
     SEGMENTS = "segments"    # time segments under non-audio/video types
     TRACE = "trace"          # one label per step of an agent trace
+    GENE_MODEL = "gene_model"  # gene structures, compared at gffcompare's levels
     GLOSS = "gloss"          # interlinear glossed text: one unit per word
     # Answers made of the spans of the scheme named by `span_schema`, read
     # from the link and event stores and scored in iaa/links.py.
@@ -124,6 +125,7 @@ _KIND_BY_TYPE = {
     # store {"segments": [...]} like audio/video, but under type names the
     # TEMPORAL reader does not recognize, so that path found nothing.
     "spatial_annotation": SchemaKind.SPATIAL,
+    "gene_model": SchemaKind.GENE_MODEL,
     "volume_annotation": SchemaKind.VOLUME,
     "temporal_grounding": SchemaKind.SEGMENTS,
     "tiered_annotation": SchemaKind.SEGMENTS,
@@ -214,6 +216,9 @@ def metrics_for_schema(scheme: Dict[str, Any],
         SchemaKind.VOLUME: ["mean_dice", "dice_by_label.<label>"],
         SchemaKind.SEGMENTS: ["mean_agreement", "mean_object_count_diff"],
         SchemaKind.TRACE: ["alpha_nominal", "cohen_kappa", "percent_agreement"],
+        # Mean pairwise F1 at each gffcompare level; transcript level is the
+        # headline, gene_presence the gene / no-gene question.
+        SchemaKind.GENE_MODEL: ["mean_agreement", "gene_presence", "<level>_f1"],
         # One group per line of the analysis: a low segmentation alpha and a
         # low gloss alpha are different problems.
         SchemaKind.GLOSS: [
@@ -1647,6 +1652,10 @@ def _schema_reports(overlap_items, user_states, schemes, item_state_manager):
             from potato.server_utils.iaa.volume_agreement import volume_report
             rows = _gather_raw(overlap_items, user_states, name)
             metrics = volume_report(rows, scheme)
+        elif kind == SchemaKind.GENE_MODEL:
+            from potato.server_utils.iaa.gene_models import gene_model_report
+            rows = _gather_raw(overlap_items, user_states, name)
+            metrics = gene_model_report(rows)
         elif kind in (SchemaKind.SPATIAL, SchemaKind.SEGMENTS, SchemaKind.TRACE):
             from potato.server_utils.iaa import structured
             rows = _gather_raw(overlap_items, user_states, name)

@@ -31,6 +31,8 @@ SPATIAL_TYPES = ("spatial_annotation",)
 SEGMENT_TYPES = ("temporal_grounding", "tiered_annotation")
 TRACE_TYPES = ("process_reward", "trajectory_eval", "tool_call_review",
                "failure_attribution", "gui_trajectory")
+#: Gene structures (potato/server_utils/iaa/gene_models.py).
+GENE_MODEL_TYPES = ("gene_model",)
 
 #: Match thresholds: two 3D boxes must overlap by a quarter of their union to
 #: be the same object (3D IoU is far stricter than 2D for the same miss);
@@ -282,4 +284,6 @@ def kind_note(atype: str) -> Optional[str]:
         return "time segments matched by temporal IoU"
     if atype in TRACE_TYPES:
         return "one label per step; each (item, step) is a unit"
+    if atype in GENE_MODEL_TYPES:
+        return "gene structures compared at the base, exon, intron, intron-chain, transcript and locus levels"
     return None

@@ -362,6 +362,8 @@ FRONTEND_ASSET_MARKERS: dict[str, tuple[str, ...]] = {
     "spectrogram_annotation": ('data-annotation-type="spectrogram_annotation"',),
     # Maps. OpenLayers is ~900 KB, so only a page with a map pays for it.
     "geo_annotation": ('data-annotation-type="geo_annotation"',),
+    # Gene model curation: an SVG editor, no library.
+    "gene_model": ('data-annotation-type="gene_model"',),
     "ego_network": ('data-annotation-type="ego_network"',),
     # Cultural domain analysis: free lists and triad tests share one gate.
     "cultural_domain": ('data-annotation-type="free_list"', 'data-annotation-type="triad_test"'),
@@ -7949,6 +7951,11 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'flight':
         from potato.media.flight import main as flight_main
         sys.exit(flight_main(sys.argv[2:]))
+    # ``gene-loci`` builds a gene-model curation project from a genome and its
+    # predictors. See potato/genomics/loci.py.
+    if len(sys.argv) > 1 and sys.argv[1] == 'gene-loci':
+        from potato.genomics.loci import main as gene_loci_main
+        sys.exit(gene_loci_main(sys.argv[2:]))
 
     # ``serve-model`` serves a finished training run. See potato/serve_model.py.
     if len(sys.argv) > 1 and sys.argv[1] == 'serve-model':

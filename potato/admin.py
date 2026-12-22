@@ -2021,8 +2021,9 @@ class AdminDashboard:
                 )
 
             from potato.server_utils.iaa.structured import (
-                SEGMENT_TYPES, SPATIAL_TYPES, TRACE_TYPES)
-            structured = set(SEGMENT_TYPES) | set(SPATIAL_TYPES) | set(TRACE_TYPES)
+                GENE_MODEL_TYPES, SEGMENT_TYPES, SPATIAL_TYPES, TRACE_TYPES)
+            structured = (set(SEGMENT_TYPES) | set(SPATIAL_TYPES) | set(TRACE_TYPES)
+                          | set(GENE_MODEL_TYPES))
             for scheme in annotation_schemes:
                 schema_name = scheme.get("name", "Unknown")
                 annotation_type = scheme.get("annotation_type", "unknown")

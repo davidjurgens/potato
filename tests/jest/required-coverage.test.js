@@ -41,6 +41,7 @@ const SERVER_JUDGED = {
     cloze: 'blanks are judged together on the server (all_blanks_filled)',
     coreference: 'chains live in the link store',
     episode_annotation: 'a JSON blob',
+    gene_model: 'a JSON blob: the model, or "no gene here"',
     event_annotation: 'events live in the event store',
     grounding_eval: 'a JSON blob',
     image_annotation: 'a JSON blob of shapes',

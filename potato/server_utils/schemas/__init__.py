@@ -17,6 +17,7 @@ from .chemical_structure import generate_chemical_structure_layout
 from .peak_picking import generate_peak_picking_layout
 from .spectrogram_annotation import generate_spectrogram_annotation_layout
 from .geo_annotation import generate_geo_annotation_layout
+from .gene_model import generate_gene_model_layout
 from .ego_network import generate_ego_network_layout
 from .free_list import generate_free_list_layout
 from .triad_test import generate_triad_test_layout

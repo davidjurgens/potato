@@ -1,6 +1,6 @@
 {
   "categories": {
-    "advanced": 82,
+    "advanced": 83,
     "agent-testing": 3,
     "agent-traces": 58,
     "ai-assisted": 9,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 274,
+  "count": 275,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -722,6 +722,29 @@
       "path": "examples/advanced/full-study-skeleton/config.yaml",
       "run": "potato start examples/advanced/full-study-skeleton/config.yaml -p 8000",
       "task_name": "Full Study Skeleton"
+    },
+    {
+      "annotation_types": [
+        "gene_model"
+      ],
+      "category": "advanced",
+      "config_keys": [],
+      "data_files": [
+        "data/loci.json"
+      ],
+      "description": "",
+      "dir": "examples/advanced/gene-model-curation",
+      "display_types": [
+        "genome_locus",
+        "text"
+      ],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "gene-model-curation",
+      "path": "examples/advanced/gene-model-curation/config.yaml",
+      "run": "potato start examples/advanced/gene-model-curation/config.yaml -p 8000",
+      "task_name": "Gene model curation"
     },
     {
       "annotation_types": [

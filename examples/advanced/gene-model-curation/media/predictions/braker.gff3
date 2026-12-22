@@ -1,0 +1,19 @@
+##gff-version 3
+chr1	braker	gene	1001	2030	.	+	.	ID=A
+chr1	braker	mRNA	1001	2030	.	+	.	ID=A.t1;Parent=A
+chr1	braker	exon	1001	1130	.	+	.	ID=A.t1.exon1;Parent=A.t1
+chr1	braker	exon	1311	1430	.	+	.	ID=A.t1.exon2;Parent=A.t1
+chr1	braker	exon	1671	1754	.	+	.	ID=A.t1.exon3;Parent=A.t1
+chr1	braker	exon	1905	2030	.	+	.	ID=A.t1.exon4;Parent=A.t1
+chr1	braker	CDS	1041	1130	.	+	0	ID=A.t1.cds;Parent=A.t1
+chr1	braker	CDS	1311	1430	.	+	0	ID=A.t1.cds;Parent=A.t1
+chr1	braker	CDS	1671	1754	.	+	0	ID=A.t1.cds;Parent=A.t1
+chr1	braker	CDS	1905	1970	.	+	0	ID=A.t1.cds;Parent=A.t1
+chr1	braker	gene	4801	5635	.	-	.	ID=B
+chr1	braker	mRNA	4801	5635	.	-	.	ID=B.t1;Parent=B
+chr1	braker	exon	4801	4965	.	-	.	ID=B.t1.exon1;Parent=B.t1
+chr1	braker	exon	5226	5306	.	-	.	ID=B.t1.exon2;Parent=B.t1
+chr1	braker	exon	5507	5635	.	-	.	ID=B.t1.exon3;Parent=B.t1
+chr1	braker	CDS	4846	4965	.	-	0	ID=B.t1.cds;Parent=B.t1
+chr1	braker	CDS	5226	5306	.	-	0	ID=B.t1.cds;Parent=B.t1
+chr1	braker	CDS	5507	5605	.	-	0	ID=B.t1.cds;Parent=B.t1

@@ -108,6 +108,7 @@ nav:
         - Scientific Viewers:
             - Protein Structures: annotation-types/science/protein_structures.md
             - Genome Loci: annotation-types/science/genome_loci.md
+            - Gene Models: annotation-types/science/gene_models.md
             - Chemical Structures: annotation-types/science/chemical_structures.md
             - Spectra and Peak Picking: annotation-types/science/spectra.md
             - Time Series and Signals: annotation-types/science/time_series.md

@@ -830,7 +830,64 @@ def span_matches(pred: List[Dict[str, Any]], human: List[Dict[str, Any]],
 #: The type lists live with the agreement measures, so the report and the
 #: engine cannot disagree about which family a type belongs to.
 from potato.server_utils.iaa.structured import (  # noqa: E402
-    SEGMENT_TYPES, SPATIAL_TYPES, TRACE_TYPES)
+    GENE_MODEL_TYPES, SEGMENT_TYPES, SPATIAL_TYPES, TRACE_TYPES)
+
+
+class GeneModel(Family):
+    """Gene structures (``gene_model``). A value is the list of transcripts
+    (``potato.genomics.gff.Transcript``); ``[]`` is "no gene here", an
+    answer of its own. The loss is 1 - transcript-level F1 against the
+    person (gffcompare's levels, ``genomics/gene_structure.py``), so a model
+    is correct on an item only when every transcript on each side matches
+    one on the other: a missing or an extra isoform is wrong.
+
+    A prediction payload may be an answer object (as a curator's), a list
+    of transcripts in that shape, or GFF3/GTF text."""
+    kind = "gene_model"
+    default_tolerance = 0.0
+    per_class_ok = False
+
+    def human_value(self, stored):
+        from potato.server_utils.iaa.gene_models import parse
+        return parse(stored)
+
+    def from_payload(self, payload):
+        value, problem = _gene_payload(payload)
+        return Predicted(value, _conf_of(payload) if isinstance(payload, dict) else None,
+                         problem=problem)
+
+    def loss(self, pred, human):
+        from potato.genomics.gene_structure import loss
+        return float(loss(human, pred))
+
+
+def _gene_payload(payload):
+    """A predictor's answer as transcripts, or ``(None, why)``."""
+    from potato.genomics.editor import AnswerError, answer_transcripts
+    from potato.server_utils.iaa.gene_models import parse, unwrap
+    if payload is None:
+        return None, None
+    if isinstance(payload, str) and "\t" in payload:
+        from potato.genomics.gff import GFFError, gene_models, read_gff
+        try:
+            txs = [t for g in gene_models(read_gff(payload)) for t in g.transcripts
+                   if t.start is not None]
+        except GFFError as exc:
+            return None, f"unreadable GFF: {exc}"
+        # GFF text is one item's genes; with no transcript in it, it is not
+        # a statement that there is no gene (that is {"decision": "no_gene"}).
+        return (txs, None) if txs else (None, "GFF text with no transcript features")
+    value = unwrap(payload)
+    if isinstance(value, list):
+        value = {"decision": "edited", "transcripts": value}
+    if isinstance(value, dict) and "decision" not in value and "transcripts" in value:
+        value = dict(value, decision="edited")
+    try:
+        return (answer_transcripts(value), None) if isinstance(value, dict) and \
+            value.get("decision") in ("accepted", "edited", "no_gene") else \
+            (parse(value), None if parse(value) is not None else "not a gene model answer")
+    except AnswerError as exc:
+        return None, str(exc)
 
 
 class Unsupported(Family):
@@ -855,6 +912,8 @@ def family_for(scheme: SchemeSpec, tolerance: Optional[float] = None) -> Family:
         return Segments(scheme, tolerance)
     if atype in SPAN_TYPES:
         return Span(scheme, tolerance)
+    if atype in GENE_MODEL_TYPES:
+        return GeneModel(scheme, tolerance)
     kind = classify_schema(scheme.raw)
     cls = {
         SchemaKind.NOMINAL: Nominal,

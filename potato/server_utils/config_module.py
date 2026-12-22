@@ -5519,6 +5519,9 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
     if scheme['annotation_type'] == 'geo_annotation':
         _validate_geo_annotation(scheme, path)
 
+    if scheme['annotation_type'] == 'gene_model':
+        _validate_gene_model(scheme, path)
+
     if scheme['annotation_type'] in ('free_list', 'triad_test'):
         _validate_cultural_domain_scheme(scheme, path)
 
@@ -6633,6 +6636,53 @@ def _validate_affect_grid(scheme: Dict[str, Any], path: str) -> None:
         validate_scheme(scheme)
     except ValueError as e:
         raise ConfigValidationError(f"{path} (affect_grid): {e}")
+
+
+def _validate_gene_model(scheme: Dict[str, Any], path: str) -> None:
+    """Gene model curation: where the candidates, the locus and the
+    reference come from. The files are read when an item is opened."""
+    ref = scheme.get('reference')
+    if ref is not None:
+        if isinstance(ref, dict):
+            unknown = set(ref) - {'fasta', 'index'}
+            if unknown:
+                raise ConfigValidationError(
+                    f"{path}.reference has unknown key(s) {sorted(unknown)}; it takes "
+                    f"fasta and index")
+            if not isinstance(ref.get('fasta'), str) or not ref['fasta'].strip():
+                raise ConfigValidationError(
+                    f"{path}.reference.fasta must name the genome's FASTA file (its .fai "
+                    f"index next to it)")
+            if 'index' in ref and (not isinstance(ref['index'], str) or not ref['index']):
+                raise ConfigValidationError(f"{path}.reference.index must be a file path")
+        elif not isinstance(ref, str) or not ref.strip():
+            raise ConfigValidationError(
+                f"{path}.reference must be a FASTA path or {{fasta: ..., index: ...}}")
+    files = scheme.get('candidate_files')
+    if files is not None:
+        if (not isinstance(files, dict) or not files
+                or not all(isinstance(k, str) and k and isinstance(v, str) and v.strip()
+                           for k, v in files.items())):
+            raise ConfigValidationError(
+                f"{path}.candidate_files must map each source's name to a GFF3 or GTF "
+                f"file, e.g. {{braker: annotations/braker.gff3}}")
+    junctions = scheme.get('junction_files')
+    if junctions is not None:
+        if (not isinstance(junctions, dict) or not junctions
+                or not all(isinstance(k, str) and k and isinstance(v, str) and v.strip()
+                           for k, v in junctions.items())):
+            raise ConfigValidationError(
+                f"{path}.junction_files must map a name to a BED or STAR SJ.out.tab file, "
+                f"e.g. {{rnaseq: evidence/junctions.bed}}")
+    for key in ('candidates_field', 'locus_field', 'sync_viewer', 'junctions_field'):
+        if key in scheme and (not isinstance(scheme[key], str) or not scheme[key].strip()):
+            raise ConfigValidationError(f"{path}.{key} must be a field name")
+    for key in ('allow_no_gene', 'snap'):
+        if key in scheme and not isinstance(scheme[key], bool):
+            raise ConfigValidationError(f"{path}.{key} must be true or false")
+    if 'height' in scheme and (not isinstance(scheme['height'], int)
+                               or isinstance(scheme['height'], bool) or scheme['height'] < 0):
+        raise ConfigValidationError(f"{path}.height must be a whole number of pixels")
 
 
 def _validate_geo_annotation(scheme: Dict[str, Any], path: str) -> None:

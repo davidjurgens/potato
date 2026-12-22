@@ -6929,6 +6929,46 @@
         ]
       }
     },
+    "/api/gene_model/check": {
+      "post": {
+        "operationId": "post_gene_model_check",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "Checks on the page's current (possibly unsaved) gene model: splice",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
+    "/api/gene_model/models": {
+      "get": {
+        "operationId": "get_gene_model_models",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "The candidate gene models for the current item, its locus, and the",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/api/get_ai_suggestion": {
       "get": {
         "operationId": "get_get_ai_suggestion",

@@ -1,0 +1,6 @@
+chr1	1130	1310	A_junction	50
+chr1	1430	1670	A_junction	50
+chr1	1754	1904	A_junction	50
+chr1	4965	5225	B_junction	50
+chr1	5306	5506	B_junction	50
+chr1	4965	5506	B.alt_junction	50

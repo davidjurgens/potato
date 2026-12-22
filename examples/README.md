@@ -216,10 +216,10 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 274 examples, generated from the configs themselves.
+All 275 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
-### advanced/ (82)
+### advanced/ (83)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -254,6 +254,7 @@ The `Types` column lists the annotation types each one uses.
 | [`experience-sampling/`](advanced/experience-sampling/) | Daily mood study | `likert`, `radio` |
 | [`external-task/`](advanced/external-task/) | Group game and ratings | `likert` |
 | [`full-study-skeleton/`](advanced/full-study-skeleton/) | Full Study Skeleton | `likert`, `radio`, `span`, `text` |
+| [`gene-model-curation/`](advanced/gene-model-curation/) | Gene model curation | `gene_model` |
 | [`grid-layout/`](advanced/grid-layout/) | Grid Layout Demo | `likert`, `multiselect`, `radio`, `text` |
 | [`heterogeneous-coverage/`](advanced/heterogeneous-coverage/) | Heterogeneous Coverage Example | `radio`, `span` |
 | [`hotkey-review/`](advanced/hotkey-review/) | Hotkey Trace Review | `radio` |

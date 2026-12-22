@@ -255,6 +255,14 @@
     "sha256": "9b4ba17c8c38b807",
     "version": "2"
   },
+  "gene-model.css": {
+    "sha256": "69d1117d9ba96e45",
+    "version": "1"
+  },
+  "gene-model.js": {
+    "sha256": "76d6f58906ef7cec",
+    "version": "1"
+  },
   "geo-annotation.css": {
     "sha256": "cbc22a29fb133a3b",
     "version": "1"

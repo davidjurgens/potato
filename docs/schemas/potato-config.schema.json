@@ -1329,6 +1329,7 @@
           "allow_manual": {},
           "allow_multiple": {},
           "allow_neutral": {},
+          "allow_no_gene": {},
           "allow_note": {},
           "allow_overlap": {},
           "allow_paste": {},
@@ -1453,6 +1454,10 @@
               {
                 "const": "free_list",
                 "description": "Free list: items typed one at a time, in order, with timings (cultural domain analysis)"
+              },
+              {
+                "const": "gene_model",
+                "description": "Gene model curation: accept, edit or reject candidate gene models (exons, CDS, isoforms) with live splice-site and reading-frame checks"
               },
               {
                 "const": "geo_annotation",
@@ -1716,6 +1721,8 @@
           "brush_size": {},
           "calibration_field": {},
           "calls_key": {},
+          "candidate_files": {},
+          "candidates_field": {},
           "caption_field": {},
           "carry_over": {},
           "cell_labels": {},
@@ -1821,6 +1828,8 @@
           "items": {},
           "items_field": {},
           "items_key": {},
+          "junction_files": {},
+          "junctions_field": {},
           "justification": {},
           "keybinding_profile": {},
           "keybinding_strategy": {},
@@ -1842,6 +1851,7 @@
           "link_zoom": {},
           "linked_acts": {},
           "lock_after_answer": {},
+          "locus_field": {},
           "lod": {},
           "loop": {},
           "manifest_field": {},
@@ -1965,6 +1975,7 @@
           "randomizer": {},
           "rating_scale": {},
           "rdkit": {},
+          "reference": {},
           "reference_field": {},
           "region_fields": {},
           "region_type": {},
@@ -2038,6 +2049,7 @@
           "skip_label": {},
           "slab_thickness": {},
           "slots": {},
+          "snap": {},
           "snapping": {},
           "source_field": {},
           "span_schema": {},
@@ -2056,6 +2068,7 @@
           "steps_key": {},
           "stimuli_field": {},
           "streams": {},
+          "sync_viewer": {},
           "tap_types": {},
           "target_field": {},
           "target_schema": {},
@@ -2845,6 +2858,30 @@
             "normalize": true
           },
           "source": "examples/advanced/cultural-domain/config.yaml"
+        },
+        "gene_model": {
+          "scheme": {
+            "annotation_type": "gene_model",
+            "candidate_files": {
+              "braker": "predictions/braker.gff3",
+              "helixer": "predictions/helixer.gff3"
+            },
+            "description": "What is the gene at this locus?",
+            "instructions": "Use the model that fits the evidence best, then fix what it gets wrong. Drag exon edges (they snap to splice sites and to the other model's exon ends) and watch the checks below. If nothing here is a gene, answer \"No gene here\".",
+            "junction_files": {
+              "RNA-seq junctions": "evidence/junctions.bed"
+            },
+            "label_requirement": {
+              "required": true
+            },
+            "locus_field": "locus",
+            "name": "gene_model",
+            "reference": {
+              "fasta": "genome/synthetic.fa"
+            },
+            "sync_viewer": "locus"
+          },
+          "source": "examples/advanced/gene-model-curation/config.yaml"
         },
         "geo_annotation": {
           "scheme": {
@@ -12888,6 +12925,236 @@
         "expcompare_sig_title": {},
         "expcompare_significant": {},
         "forgot_password": {},
+        "gm_add_exon": {
+          "default": "Add exon",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_add_isoform": {
+          "default": "Add isoform",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_candidates": {
+          "default": "Candidate models",
+          "description": "Gene models: the label before the candidate models' buttons",
+          "type": "string"
+        },
+        "gm_checks": {
+          "default": "Checks",
+          "description": "Gene models: heading of the checks panel",
+          "type": "string"
+        },
+        "gm_checks_failed": {
+          "default": "The checks could not run: {error}",
+          "description": "Gene models: the checks request failed. {error} is the reason",
+          "type": "string"
+        },
+        "gm_checks_none": {
+          "default": "No problems found.",
+          "description": "Gene models: a transcript with no issues",
+          "type": "string"
+        },
+        "gm_clear_cds": {
+          "default": "Non-coding",
+          "description": "Gene models: toolbar button that removes the coding region",
+          "type": "string"
+        },
+        "gm_delete_exon": {
+          "default": "Delete exon",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_delete_isoform": {
+          "default": "Delete isoform",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_edge_end": {
+          "default": "moving its end",
+          "description": "Gene models: after the selected exon's coordinates, when its end is the edge the keys move",
+          "type": "string"
+        },
+        "gm_edge_start": {
+          "default": "moving its start",
+          "description": "Gene models: after the selected exon's coordinates, when its start is the edge the keys move",
+          "type": "string"
+        },
+        "gm_exon_status": {
+          "default": "Exon {n}: {start}-{end}, {length} bp",
+          "description": "Gene models: the selected exon. {n} is its number, {start} and {end} its coordinates, {length} its length",
+          "type": "string"
+        },
+        "gm_find_cds": {
+          "default": "Find CDS",
+          "description": "Gene models: toolbar button that sets the coding region to the longest open reading frame",
+          "type": "string"
+        },
+        "gm_flip_strand": {
+          "default": "Flip strand",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_help": {
+          "default": "Click an exon to select it and drag its edges. Tab moves between exons, [ and ] pick the start or end, the arrow keys move it (Shift: 10 bases, Alt: to the next splice site), Delete removes the exon, + and - zoom.",
+          "description": "Gene models: the editor's accessible description of its keys",
+          "type": "string"
+        },
+        "gm_isoform": {
+          "default": "Isoform {n}",
+          "description": "Gene models: an isoform tab. {n} is its number",
+          "type": "string"
+        },
+        "gm_issue_cds_outside": {
+          "default": "The CDS lies outside every exon.",
+          "description": "Gene models check: the coding region misses every exon",
+          "type": "string"
+        },
+        "gm_issue_frame": {
+          "default": "The CDS is {n} bases long, not a whole number of codons.",
+          "description": "Gene models check: the CDS length is not whole codons. {n} is its length",
+          "type": "string"
+        },
+        "gm_issue_internal_stop": {
+          "default": "Stop codon inside the CDS at codon {codons}.",
+          "description": "Gene models check: stops inside the CDS. {codons} lists their codon numbers",
+          "type": "string"
+        },
+        "gm_issue_minor": {
+          "default": "Intron {n} is {pair}, a minor splice-site form.",
+          "description": "Gene models check: a GC-AG or AT-AC intron. {n} is its number, {pair} its dinucleotides",
+          "type": "string"
+        },
+        "gm_issue_no_sequence": {
+          "default": "The reference has no sequence named {seqid}.",
+          "description": "Gene models check: the reference lacks the sequence. {seqid} is its name",
+          "type": "string"
+        },
+        "gm_issue_no_stop": {
+          "default": "The CDS does not end with a stop codon.",
+          "description": "Gene models check: no stop codon at the end",
+          "type": "string"
+        },
+        "gm_issue_overlap": {
+          "default": "Exons {a} and {b} overlap or touch: join them or leave an intron between them.",
+          "description": "Gene models check: two exons overlap. {a} and {b} are their numbers",
+          "type": "string"
+        },
+        "gm_issue_seqid": {
+          "default": "This transcript is on {seqid}, but the locus is on {locus}.",
+          "description": "Gene models check: the transcript is on another sequence than the locus. {seqid} is the transcript's, {locus} the locus's",
+          "type": "string"
+        },
+        "gm_issue_splice": {
+          "default": "Intron {n} is {pair}, not GT-AG.",
+          "description": "Gene models check: a non-canonical intron. {n} is its number, {pair} its dinucleotides",
+          "type": "string"
+        },
+        "gm_issue_start": {
+          "default": "The CDS starts with {codon}, not ATG.",
+          "description": "Gene models check: no start codon. {codon} is the first codon",
+          "type": "string"
+        },
+        "gm_join_exon": {
+          "default": "Join with next exon",
+          "description": "Gene models: toolbar button that joins the selected exon with the next",
+          "type": "string"
+        },
+        "gm_level_error": {
+          "default": "Error:",
+          "description": "Gene models: label before an error in the checks",
+          "type": "string"
+        },
+        "gm_level_info": {
+          "default": "Note:",
+          "description": "Gene models: label before a note in the checks",
+          "type": "string"
+        },
+        "gm_level_warning": {
+          "default": "Warning:",
+          "description": "Gene models: label before a warning in the checks",
+          "type": "string"
+        },
+        "gm_loading": {
+          "default": "Loading gene models\u2026",
+          "description": "Gene models: shown while the candidates load",
+          "type": "string"
+        },
+        "gm_no_candidates": {
+          "default": "No candidate models for this locus. Drag along the Your model row to draw an exon.",
+          "description": "Gene models: the item has no candidate models",
+          "type": "string"
+        },
+        "gm_no_gene": {
+          "default": "No gene here",
+          "description": "Gene models: button that answers that the locus has no gene",
+          "type": "string"
+        },
+        "gm_no_gene_set": {
+          "default": "Marked as no gene here",
+          "description": "Gene models: shown after the annotator answers no gene",
+          "type": "string"
+        },
+        "gm_no_reference": {
+          "default": "No reference sequence is configured, so splice sites and the reading frame are not checked.",
+          "description": "Gene models: no reference sequence is configured",
+          "type": "string"
+        },
+        "gm_orf_none": {
+          "default": "No open reading frame of 30 codons or more in this transcript.",
+          "description": "Gene models: Find CDS found no reading frame",
+          "type": "string"
+        },
+        "gm_overlap_new": {
+          "default": "An exon cannot overlap or touch another; leave an intron between them.",
+          "description": "Gene models: a drawn exon would overlap or touch another",
+          "type": "string"
+        },
+        "gm_protein": {
+          "default": "protein of {n} amino acids",
+          "description": "Gene models: a transcript's protein. {n} is its length",
+          "type": "string"
+        },
+        "gm_redo": {
+          "default": "Redo",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_split_exon": {
+          "default": "Split exon",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_terminal_edge": {
+          "default": "The ends of a transcript are not splice sites; move them with the arrow keys alone.",
+          "description": "Gene models: Alt+arrow on the first exon's start or the last exon's end, which are not splice sites",
+          "type": "string"
+        },
+        "gm_undo": {
+          "default": "Undo",
+          "description": "Gene models: toolbar button",
+          "type": "string"
+        },
+        "gm_use": {
+          "default": "Use",
+          "description": "Gene models: button that takes a candidate model as the answer (followed by its name)",
+          "type": "string"
+        },
+        "gm_your_model": {
+          "default": "Your model",
+          "description": "Gene models: the row and toolbar holding the annotator's model",
+          "type": "string"
+        },
+        "gm_zoom_in": {
+          "default": "Zoom in",
+          "description": "Gene models: zoom button's accessible name",
+          "type": "string"
+        },
+        "gm_zoom_out": {
+          "default": "Zoom out",
+          "description": "Gene models: zoom button's accessible name",
+          "type": "string"
+        },
         "go_button": {},
         "html_dir": {},
         "html_lang": {},

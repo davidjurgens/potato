@@ -128,6 +128,8 @@ ANSWER_KEYS: dict = {
     # {display_field, sample_hz, trace: [], final: null}
     "affect_grid": ("trace", "final"),
     "region_caption": _region_caption_answered,
+    # {decision: accepted | edited | no_gene, transcripts: [...]}
+    "gene_model": lambda blob: blob.get("decision") in ("accepted", "edited", "no_gene"),
     "rollout_evaluation": _rollout_answered,
     "video_annotation": _video_answered,
 }

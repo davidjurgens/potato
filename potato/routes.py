@@ -5867,7 +5867,8 @@ def admin_model_validation():
         error, status = f"no scheme named {', '.join(map(repr, unknown))} in this config", 400
     elif malformed:
         error, status = (f"{malformed[0]!r} is not a run: use field:<name>, "
-                         f"training:<run id> or engine:<source version>"), 400
+                         f"training:<run id>, engine:<source version> or "
+                         f"gene_model:<scheme>:<source>"), 400
     else:
         try:
             report = build_report(config, get_user_state_manager(), ism, run_key, schemes=schemes,
@@ -5893,6 +5894,9 @@ def admin_model_validation():
 
 def _model_run_key_ok(key: str) -> bool:
     kind, _, name = key.partition(":")
+    if kind == "gene_model":
+        parts = name.split(":")
+        return len(parts) == 2 and all(parts)
     return (kind == "field") or (kind in ("training", "engine") and bool(name))
 
 
@@ -5984,6 +5988,84 @@ def spatial_checks_api():
     if findings is None:
         return jsonify({"error": "this item is not a sequence"}), 400
     return jsonify({"findings": findings})
+
+
+def _gene_model_scheme(name: str) -> Optional[dict]:
+    for scheme in config.get("annotation_schemes") or []:
+        if isinstance(scheme, dict) and scheme.get("name") == name \
+                and scheme.get("annotation_type") == "gene_model":
+            return scheme
+    return None
+
+
+def _gene_model_request(schema: str, instance_id: str):
+    """``(scheme, item data, None)`` for a gene_model request on one of the
+    annotator's own items, or ``(None, None, response)``."""
+    if 'username' not in session:
+        return None, None, (jsonify({"error": "Not authenticated"}), 401)
+    scheme = _gene_model_scheme(schema)
+    if scheme is None:
+        return None, None, (jsonify({"error": f"{schema!r} is not a gene_model scheme"}), 400)
+    user_state = get_user_state_manager().get_user_state(session['username'])
+    item = get_item_state_manager().find_item(instance_id) if instance_id else None
+    # The annotator's own items only: anything else would tell them which
+    # item ids exist.
+    if (user_state is None or item is None
+            or instance_id not in user_state.get_assigned_instance_ids()):
+        return None, None, (jsonify({"error": "unknown instance"}), 404)
+    return scheme, (item.get_data() or {}), None
+
+
+@app.route("/api/gene_model/models", methods=["GET"])
+def gene_model_models():
+    """The candidate gene models for the current item, its locus, and the
+    reference bases around it (for splice-site snapping)."""
+    scheme, data, refusal = _gene_model_request(str(request.args.get("schema") or ""),
+                                                str(request.args.get("instance_id") or ""))
+    if refusal is not None:
+        return refusal
+    from potato.genomics import editor
+    warnings: list = []
+    try:
+        found = editor.candidates(config, scheme, data, warnings)
+        fasta = editor.reference(config, scheme)
+    except Exception:
+        logger.exception("gene_model candidates failed")
+        return jsonify({"error": "The candidate models could not be read; see the server log"}), 500
+    found["sequence"] = editor.window_sequence(fasta, found.get("locus"))
+    try:
+        found["junctions"] = editor.junctions(config, scheme, data, found.get("locus"), warnings)
+    except Exception:
+        logger.exception("gene_model junctions failed")
+        found["junctions"] = []
+    found["reference"] = fasta is not None
+    found["warnings"] = warnings
+    return jsonify(found)
+
+
+@app.route("/api/gene_model/check", methods=["POST"])
+def gene_model_check():
+    """Checks on the page's current (possibly unsaved) gene model: splice
+    sites, start and stop codons, the reading frame, the protein."""
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+    scheme, data, refusal = _gene_model_request(str(body.get("schema") or ""),
+                                                str(body.get("instance_id") or ""))
+    if refusal is not None:
+        return refusal
+    from potato.genomics import editor
+    try:
+        fasta = editor.reference(config, scheme)
+        locus = editor.item_locus(scheme, data)
+        result = editor.check_answer(body.get("answer") or {}, fasta,
+                                     {"seqid": locus[0]} if locus else None)
+    except editor.AnswerError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        logger.exception("gene_model checks failed")
+        return jsonify({"error": "The checks failed; see the server log"}), 500
+    return jsonify(result)
 
 
 @app.route("/admin/api/spatial_checks", methods=["GET"])
@@ -14688,6 +14770,10 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/admin/api/model-validation/runs", "admin_model_validation_runs",
                      admin_model_validation_runs, methods=["GET"])
     app.add_url_rule("/api/spatial_checks", "spatial_checks_api", spatial_checks_api,
+                     methods=["POST"])
+    app.add_url_rule("/api/gene_model/models", "gene_model_models", gene_model_models,
+                     methods=["GET"])
+    app.add_url_rule("/api/gene_model/check", "gene_model_check", gene_model_check,
                      methods=["POST"])
     app.add_url_rule("/admin/api/spatial_checks", "admin_spatial_checks",
                      admin_spatial_checks, methods=["GET"])

@@ -1,0 +1,76 @@
+/* Gene model curation (annotation_type: gene_model). Tokens from the page theme. */
+.gene-model-container .gm-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.gene-model-container .gm-title { font-weight: 600; margin-bottom: 0.5rem; }
+.gene-model-container .gm-instructions { margin: 0 0 0.75rem; color: var(--muted-foreground); }
+
+.gene-model-container .gm-toolbar,
+.gene-model-container .gm-candidates,
+.gene-model-container .gm-isoforms { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center;
+    margin-bottom: 0.5rem; }
+/* Reserved even while empty, so the first isoform does not push the editor
+   down under the pointer right after the gesture that made it. */
+.gene-model-container .gm-isoforms { min-height: 2.25rem; }
+.gene-model-container .gm-sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 0.125rem; }
+.gene-model-container .gm-candidates-title { font-size: 0.9rem; color: var(--muted-foreground); }
+
+.gene-model-container .gm-btn,
+.gene-model-container .gm-tab { min-height: 2.25rem; padding: 0.3rem 0.65rem; border: 1px solid var(--border);
+    border-radius: 0.375rem; background: var(--card); color: var(--card-foreground, var(--foreground));
+    font: inherit; font-size: 0.875rem; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+.gene-model-container .gm-btn:hover,
+.gene-model-container .gm-tab:hover { background: var(--secondary, var(--muted)); }
+.gene-model-container .gm-btn:focus-visible,
+.gene-model-container .gm-tab:focus-visible,
+.gene-model-container .gm-stage:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.gene-model-container .gm-tab[aria-pressed="true"] { background: var(--primary); border-color: var(--primary);
+    color: var(--primary-foreground, #fff); }
+.gene-model-container [data-gm-action="no_gene"][aria-pressed="true"] { background: var(--primary);
+    border-color: var(--primary); color: var(--primary-foreground, #fff); }
+
+.gene-model-container .gm-stage { position: relative; width: 100%; overflow-x: hidden; overflow-y: auto;
+    max-height: 70vh; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--card);
+    touch-action: none; }
+.gene-model-container .gm-loading,
+.gene-model-container .gm-error { margin: 0.75rem; color: var(--muted-foreground); }
+.gene-model-container .gm-error { color: var(--destructive, #b91c1c); }
+.gene-model-container .gm-svg { display: block; user-select: none; -webkit-user-select: none; }
+
+.gene-model-container .gm-ruler-bg { fill: var(--muted); cursor: grab; }
+.gene-model-container .gm-tick { stroke: var(--muted-foreground); }
+.gene-model-container .gm-tick-label,
+.gene-model-container .gm-locus { font-size: 10px; fill: var(--muted-foreground); pointer-events: none; }
+.gene-model-container .gm-locus { font-weight: 600; fill: var(--foreground); }
+.gene-model-container .gm-base { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-anchor: middle; fill: var(--muted-foreground); }
+
+.gene-model-container .gm-row-label { font-size: 11px; fill: var(--muted-foreground); }
+.gene-model-container .gm-mine-label { font-weight: 600; fill: var(--foreground); }
+.gene-model-container .gm-row-bg { fill: transparent; cursor: crosshair; }
+.gene-model-container .gm-active .gm-row-bg { fill: var(--accent, var(--muted)); fill-opacity: 0.45; }
+
+.gene-model-container .gm-junction { fill: none; stroke: var(--muted-foreground); stroke-opacity: 0.8; }
+.gene-model-container .gm-intron { stroke: var(--muted-foreground); stroke-width: 1; }
+.gene-model-container .gm-strand { stroke: var(--muted-foreground); fill: none; stroke-width: 1; }
+.gene-model-container .gm-utr { fill: var(--card); stroke: var(--foreground); stroke-width: 1; }
+.gene-model-container .gm-cds { fill: var(--foreground); }
+.gene-model-container .gm-candidate .gm-utr { stroke: var(--muted-foreground); }
+.gene-model-container .gm-candidate .gm-cds { fill: var(--muted-foreground); }
+.gene-model-container .gm-mine .gm-cds { fill: var(--primary); }
+.gene-model-container .gm-mine .gm-utr { stroke: var(--primary); }
+.gene-model-container .gm-hit { fill: transparent; cursor: pointer; }
+.gene-model-container .gm-selection { fill: none; stroke: var(--ring); stroke-width: 2; stroke-dasharray: 3 2;
+    pointer-events: none; }
+.gene-model-container .gm-edge-mark { stroke: var(--ring); stroke-width: 3; pointer-events: none; }
+.gene-model-container .gm-ghost { fill: var(--primary); fill-opacity: 0.35; pointer-events: none; }
+
+.gene-model-container .gm-status { min-height: 1.25rem; margin: 0.375rem 0; font-size: 0.875rem;
+    color: var(--muted-foreground); }
+.gene-model-container .gm-checks { margin-top: 0.5rem; }
+.gene-model-container .gm-checks-title { margin: 0 0 0.25rem; font-size: 0.95rem; }
+.gene-model-container .gm-check { margin-bottom: 0.5rem; }
+.gene-model-container .gm-check-head { margin: 0; font-weight: 600; font-size: 0.875rem; }
+.gene-model-container .gm-check ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.gene-model-container .gm-issue { font-size: 0.875rem; }
+.gene-model-container .gm-level-error strong { color: var(--destructive, #b91c1c); }
+.gene-model-container .gm-ok,
+.gene-model-container .gm-note { margin: 0.125rem 0; font-size: 0.875rem; color: var(--muted-foreground); }

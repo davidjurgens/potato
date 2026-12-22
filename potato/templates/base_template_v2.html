@@ -241,6 +241,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='geo-annotation.css') }}?v=1">
     {% endif %}
 
+    <!-- Gene model curation (gene_model) -->
+    {% if frontend_assets.gene_model | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='gene-model.css') }}?v=1">
+    {% endif %}
+
     <!-- Math (top-level `math: {enabled: true}`): KaTeX, vendored -->
     {% if math_client_config | default(none) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/katex-0.18.11/katex.min.css') }}">
@@ -1346,6 +1351,11 @@
     {% if frontend_assets.geo_annotation | default(false) %}
     <script src="{{ url_for('static', filename='vendor/ol-10.9.0/ol.js') }}"></script>
     <script src="{{ url_for('static', filename='geo-annotation.js') }}?v=5"></script>
+    {% endif %}
+
+    <!-- Gene model curation (gene_model) -->
+    {% if frontend_assets.gene_model | default(false) %}
+    <script src="{{ url_for('static', filename='gene-model.js') }}?v=1"></script>
     {% endif %}
 
     <!-- Math (top-level `math: {enabled: true}`): KaTeX, vendored. The JSON

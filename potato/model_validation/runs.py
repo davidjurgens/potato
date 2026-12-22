@@ -232,6 +232,80 @@ def _engine_run(config: Dict[str, Any], version_id: str) -> Optional[Run]:
     return run
 
 
+def _gene_model_schemes(config) -> List[Dict[str, Any]]:
+    return [s for s in config.get("annotation_schemes") or []
+            if isinstance(s, dict) and s.get("annotation_type") == "gene_model" and s.get("name")]
+
+
+def _gene_model_sources(config, ism) -> List[Tuple[str, str, bool]]:
+    """``(scheme, source, genome_wide)`` for every gene-model predictor: the
+    scheme's ``candidate_files`` (genome-wide) and the sources items name."""
+    from potato.genomics.editor import item_sources
+    out: List[Tuple[str, str, bool]] = []
+    for scheme in _gene_model_schemes(config):
+        wide = set(map(str, (scheme.get("candidate_files") or {}).keys()))
+        names = {name: True for name in sorted(wide)}
+        field_only = {"candidates_field": scheme.get("candidates_field")}
+        for iid in ism.get_instance_ids():
+            for name, _value in item_sources(field_only, _item_data(ism, iid)):
+                names.setdefault(name, False)
+        out += [(scheme["name"], name, genome_wide) for name, genome_wide in names.items()]
+    return out
+
+
+def _gene_model_run(config, ism, scheme_name: str, source: str) -> Optional[Run]:
+    """One predictor's models as a run: per item, the genes it put in the
+    locus. A genome-wide predictor with no gene in a locus predicts "no gene
+    here"; an item-field source predicts only for the items that name it."""
+    from potato.genomics.editor import candidates, file_sequences, item_locus
+    scheme = next((s for s in _gene_model_schemes(config) if s["name"] == scheme_name), None)
+    if scheme is None:
+        return None
+    genome_wide = source in set(map(str, (scheme.get("candidate_files") or {}).keys()))
+    covered = file_sequences(config, scheme, source) if genome_wide else None
+    skipped_sequences: Set[str] = set()
+    no_locus = 0
+    only = dict(scheme, candidate_files={k: v for k, v in (scheme.get("candidate_files") or {}).items()
+                                         if str(k) == source})
+    run = Run(key=f"gene_model:{scheme_name}:{source}", origin=f"gene predictor {source}",
+              model=source)
+    digest = hashlib.sha256()
+    warnings: List[str] = []
+    for iid in ism.get_instance_ids():
+        data = _item_data(ism, iid)
+        found = candidates(config, only, data, warnings)
+        mine = [c for c in found["candidates"] if c["source"] == source]
+        if not mine and not genome_wide:
+            continue
+        locus = item_locus(scheme, data)
+        if genome_wide and (not locus or locus[1] is None):
+            # A genome-wide file has no locus to cut to: every gene in it would
+            # be this item's prediction.
+            no_locus += 1
+            continue
+        if not mine and covered is not None and locus[0] not in covered:
+            skipped_sequences.add(locus[0])
+            continue
+        transcripts = [t for c in mine for t in c["transcripts"]]
+        payload = {"decision": "edited" if transcripts else "no_gene", "transcripts": transcripts}
+        run.payloads[(str(iid), scheme_name)] = payload
+        digest.update(json.dumps([iid, payload], sort_keys=True).encode())
+    if warnings:
+        run.notes.append(f"{len(warnings)} candidate source(s) could not be read: {warnings[0]}")
+    if no_locus:
+        run.notes.append(f"{no_locus} item(s) have no locus range to cut {source}'s genes to "
+                         "and are not scored")
+    if skipped_sequences:
+        shown = ", ".join(sorted(skipped_sequences)[:5])
+        run.notes.append(f"not scored on loci on sequences {source} has no gene on at all "
+                         f"({shown}): a predictor that never looked there did not predict "
+                         "no gene")
+    if not run.payloads:
+        return None
+    run.version = digest.hexdigest()[:12]
+    return run
+
+
 def list_runs(config: Dict[str, Any], ism) -> List[Dict[str, Any]]:
     """The model runs this study has, newest training runs first."""
     out = []
@@ -242,6 +316,12 @@ def list_runs(config: Dict[str, Any], ism) -> List[Dict[str, Any]]:
         out.append({"key": f"training:{stored.run_id}", "origin": "training run",
                     "model": stored.trainer, "created_at": stored.created_at,
                     "schemes": list(stored.schema_names), "status": stored.status})
+    for scheme_name, source, genome_wide in _gene_model_sources(config, ism):
+        out.append({"key": f"gene_model:{scheme_name}:{source}",
+                    "origin": f"gene predictor {source}", "model": source,
+                    "schemes": [scheme_name],
+                    "notes": ["genome-wide: a locus with none of its genes counts as "
+                              "predicting no gene"] if genome_wide else []})
     for row in _engine_versions(config):
         out.append({"key": f"engine:{row['vid']}",
                     "origin": f"labelling engine source {row['source_id']}",
@@ -275,5 +355,11 @@ def load_run(config: Dict[str, Any], ism, key: str) -> Run:
             raise ValueError(f"the labelling engine has no predictions from source version "
                              f"{name!r}")
         return run
-    raise ValueError(f"unknown run {key!r}: use field:<name>, training:<run id> or "
-                     "engine:<source version>")
+    if kind == "gene_model" and name:
+        scheme_name, _, source = name.partition(":")
+        run = _gene_model_run(config, ism, scheme_name, source) if source else None
+        if run is None:
+            raise ValueError(f"no gene predictor {source!r} on scheme {scheme_name!r}")
+        return run
+    raise ValueError(f"unknown run {key!r}: use field:<name>, training:<run id>, "
+                     "engine:<source version> or gene_model:<scheme>:<source>")

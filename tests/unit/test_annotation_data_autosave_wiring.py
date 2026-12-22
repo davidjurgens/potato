@@ -48,6 +48,7 @@ OWNERS = {
     "volume_annotation.py": "volume-annotation.js",
     "spectrogram_annotation.py": "spectrogram-annotation.js",
     "affect_grid.py": "affect-grid.js",
+    "gene_model.py": "gene-model.js",
 }
 
 CHANGE_DISPATCH = re.compile(

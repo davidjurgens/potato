@@ -80,6 +80,7 @@ PERSISTENCE_TEST_MAP = {
     "belief_elicitation": "tests/playwright/test_incentive_elicitation_ui.py",
     "spectrogram_annotation": "tests/playwright/test_spectrogram_annotation_ui.py",
     "geo_annotation": "tests/playwright/test_geo_annotation_ui.py",
+    "gene_model": "tests/playwright/test_gene_model_ui.py",
     "viewer_selection": "tests/playwright/test_protein_structure_ui.py",
     "peak_picking": "tests/playwright/test_spectrum_peak_picking_ui.py",
     "chemical_structure": "tests/playwright/test_chemical_structure_ui.py",

@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+#
+# Curating gene models.
+#
+# Each item is a locus. Two predictors (one BRAKER-style, one Helixer-style
+# file for the whole genome) offer their models; the annotator takes one as
+# it stands, edits it (exon boundaries snap to splice sites), or answers
+# "no gene here". igv.js above the editor follows its view, with the
+# predictions and the RNA-seq junctions as tracks.
+#
+# Run from the repository root:
+#   python potato/flask_server.py start examples/advanced/gene-model-curation/config.yaml -p 8000
+#
+# The genome and predictions are synthetic. Regenerate them with:
+#   python examples/advanced/gene-model-curation/generate_data.py
+
+port: 8000
+annotation_task_name: "Gene model curation"
+task_dir: .
+media_directory: media
+output_annotation_dir: annotation_output
+export_annotation_format: jsonl
+
+data_files:
+  - data/loci.json
+
+item_properties:
+  id_key: id
+  text_key: note
+
+instance_display:
+  fields:
+    - key: note
+      type: text
+      label: "Locus"
+    - key: locus
+      type: genome_locus
+      label: "Evidence"
+      display_options:
+        reference:
+          fasta: genome/synthetic.fa
+          name: synthetic
+        select_features: false
+        tracks:
+          - name: "RNA-seq junctions"
+            url: evidence/junctions.bed
+          - name: "braker"
+            url: predictions/braker.gff3
+          - name: "helixer"
+            url: predictions/helixer.gff3
+
+user_config:
+  allow_all_users: true
+
+# Two curators per locus, so /admin/iaa can measure how far they agree.
+max_annotations_per_item: 2
+
+annotation_schemes:
+  - annotation_type: gene_model
+    name: gene_model
+    description: "What is the gene at this locus?"
+    instructions: >-
+      Use the model that fits the evidence best, then fix what it gets wrong.
+      Drag exon edges (they snap to splice sites and to the other model's
+      exon ends) and watch the checks below. If nothing here is a gene,
+      answer "No gene here".
+    reference:
+      fasta: genome/synthetic.fa
+    candidate_files:
+      braker: predictions/braker.gff3
+      helixer: predictions/helixer.gff3
+    # Exon edges snap to these introns first.
+    junction_files:
+      RNA-seq junctions: evidence/junctions.bed
+    locus_field: locus
+    sync_viewer: locus
+    label_requirement:
+      required: true

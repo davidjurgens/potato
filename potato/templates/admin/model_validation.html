@@ -240,6 +240,20 @@
     </table></div>
     {% endif %}
 
+    {% if d.people_levels %}
+    <h3>Gene structure</h3>
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col">Level</th><th scope="col" class="num">Sensitivity</th>
+        <th scope="col" class="num">Precision</th><th scope="col" class="num">F1</th>
+        <th scope="col" class="num">People F1</th></tr></thead>
+      <tbody>{% for level, title in (('base', 'Base'), ('exon', 'Exon'), ('intron', 'Intron'), ('intron_chain', 'Intron chain'), ('transcript', 'Transcript'), ('locus', 'Locus')) %}{% set row = d.levels[level] %}{% set ppl = d.people_levels[level] %}
+        <tr><th scope="row">{{ title }}</th><td class="num">{{ pct(row.sensitivity) }}</td>
+          <td class="num">{{ pct(row.precision) }}</td><td class="num">{{ pct(row.f1) }}</td>
+          <td class="num">{% if ppl.n_reference or ppl.n_predicted %}{{ pct(ppl.f1) }}{% else %}needs 2+ people{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="mv-note">gffcompare's levels, counted over every item: sensitivity is the share of the people's exons, introns and so on that the predictor also has, precision the share of the predictor's that the people have. A first or last exon may end up to 100 bases away and still match.{% if d.gene_presence is not none %} The predictor and a person agree on whether there is a gene at all on {{ pct(d.gene_presence) }} of their pairs.{% endif %}</p>
+    {% endif %}
+
     {% if s.by_slice %}
     <h3>By {{ s.by_slice.field }}{% if s.by_slice.quartiles %} (quartiles){% endif %}</h3>
     {% if s.by_slice.note %}<p class="mv-note">{{ s.by_slice.note }}.</p>{% endif %}

@@ -302,7 +302,58 @@ def _detail(fam, scheme, records, seed: int = 0) -> Dict[str, Any]:
         return _nuscenes(records, seed)
     if scheme.annotation_type == "tiered_annotation":
         return _music(scheme, records)
+    if kind == "gene_model":
+        return _gene_levels(records)
     return {}
+
+
+def _gene_levels(records) -> Dict[str, Any]:
+    """gffcompare's levels, pooled over items: the model against each person
+    (the person is the reference: sensitivity is the share of the person's
+    exons, introns, ... the model found), and people against each other
+    (F1, neither side being the reference). Each item weighs the same,
+    whatever its number of people: a pair's counts are weighted 1/k over the
+    item's k pairs, as the other families weigh people. ``gene_presence`` is
+    how often the model and a person agree on whether there is a gene."""
+    from potato.genomics.gene_structure import compare
+    from potato.server_utils.iaa.gene_models import LEVELS
+
+    def pool(pairs):
+        counts = {level: [0.0, 0.0, 0.0, 0.0] for level in LEVELS}
+        for ref, qry, w in pairs:
+            if not ref and not qry:
+                continue
+            out = compare(ref, qry)
+            for level in LEVELS:
+                c = counts[level]
+                c[0] += w * out[level]["matched_reference"]
+                c[1] += w * out[level]["n_reference"]
+                c[2] += w * out[level]["matched_query"]
+                c[3] += w * out[level]["n_query"]
+        res = {}
+        for level, (mr, nr, mq, nq) in counts.items():
+            sn = mr / nr if nr else None
+            pr = mq / nq if nq else None
+            f1 = 2 * sn * pr / (sn + pr) if sn and pr else (0.0 if sn is not None and pr is not None
+                                                             else None)
+            res[level] = {"sensitivity": sn, "precision": pr, "f1": f1,
+                          "n_reference": round(nr, 6), "n_predicted": round(nq, 6)}
+        return res
+
+    model_pairs, people_pairs, presence = [], [], []
+    for r in records:
+        pred = r["pred"].value
+        k = len(r["humans"])
+        for human in r["humans"].values():
+            if pred is not None:
+                model_pairs.append((human, pred, 1.0 / k))
+                presence.append((1.0 if bool(pred) == bool(human) else 0.0, 1.0 / k))
+        pairs = list(itertools.combinations(sorted(r["humans"].items()), 2))
+        for (_u1, h1), (_u2, h2) in pairs:
+            people_pairs.append((h1, h2, 1.0 / len(pairs)))
+    weight = sum(w for _p, w in presence)
+    return {"levels": pool(model_pairs), "people_levels": pool(people_pairs),
+            "gene_presence": sum(p * w for p, w in presence) / weight if weight else None}
 
 
 def _prf(tp: float, n_pred: float, n_ref: float) -> Dict[str, Any]:

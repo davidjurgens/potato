@@ -22,6 +22,7 @@ STAGE1_COMMANDS = {
     "label": "label a dataset with models, and certify the labels",
     "serve-model": "serve a trained model over HTTP, and keep a sample of requests to label",
     "flight": "add drone flight metadata (DJI SRT, photo EXIF/XMP) to a data file's items",
+    "gene-loci": "build a gene-model curation project from a genome and its predictors' GFF files",
     "snapshot": "freeze a project under an id you can cite, and compare snapshots",
     "plugins": "list installed plugins, or load one to check what it adds",
     "transcripts": "convert transcripts into annotation data",

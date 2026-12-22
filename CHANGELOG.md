@@ -56,6 +56,22 @@ All notable changes to the Potato annotation platform are documented in this fil
   EPSG:4326 through each picture's georeferencing tags, read without decoding
   the raster; a new `geo` extra installs pyproj for projected CRSs
   ([orthomosaics and aerial LiDAR](docs/annotation-types/spatial/orthomosaics.md)).
+- **Gene model curation.** A new `gene_model` scheme: each item is a
+  locus, and the annotator takes a predictor's model (from genome-wide GFF3
+  or GTF files, or the item), edits it (exon edges that snap to splice sites
+  and to the other models' exon ends, added, split and joined exons, the
+  coding region, the strand, isoforms) or answers "no gene here". The
+  server checks each isoform as it changes: splice-site dinucleotides,
+  start and stop codons, stops inside the coding region, the reading frame
+  and the protein's length. Exon edges snap to RNA-seq junctions (BED or
+  STAR), and each answer keeps the history of its edits. A `genome_locus`
+  display on the page follows the editor's view. `/admin/iaa` compares
+  curators' models at gffcompare's six levels, and each predictor is a run
+  in the model validation report, scored against the curators.
+  `potato gene-loci` builds a project from a genome and several predictors'
+  GFF files, queueing loci by how much the predictors disagree, AED and
+  BUSCO genes they missed
+  ([gene models](docs/annotation-types/science/gene_models.md)).
 - **Drone flight metadata.** `potato flight` reads DJI SRT sidecars and photo
   EXIF/XMP and adds each item's position, altitude and a GeoJSON of its flight
   path and camera footprints, which a `geo_annotation` scheme shows through

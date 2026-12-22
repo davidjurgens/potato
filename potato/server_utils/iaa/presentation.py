@@ -78,7 +78,11 @@ _RAW = {"percent_agreement", "mean_jaccard", "mean_agreement",
         "link_f1", "mention_f1", "conll_f1", "muc_f1", "b3_f1", "ceafe_f1",
         "trigger_f1", "argument_f1",
         # Relations between video tracks (iaa/relations.py).
-        "relation_f1", "relation_f1_ignoring_time", "mean_matched_temporal_iou"}
+        "relation_f1", "relation_f1_ignoring_time", "mean_matched_temporal_iou",
+        # Gene structures (iaa/gene_models.py): mean pairwise and pooled F1 per
+        # level, and the share of pairs agreeing on whether there is a gene.
+        "f1", "pooled_f1", "gene_presence", "base_f1", "exon_f1", "intron_f1",
+        "intron_chain_f1", "transcript_f1", "locus_f1"}
 _COVERAGE = {"reward_coverage", "answered_fraction"}
 _SPAN = {"span_f1_exact", "span_f1_partial", "token_level_kappa"}
 _LOWER = {"mae", "rmse", "spearman_footrule", "mean_offset", "median_offset",

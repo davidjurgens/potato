@@ -1,0 +1,17 @@
+[
+  {
+    "id": "locus_A",
+    "locus": "chr1:901-2130",
+    "note": "Locus A. The predictors disagree on exons 3 and 4."
+  },
+  {
+    "id": "locus_B",
+    "locus": "chr1:4701-5735",
+    "note": "Locus B, minus strand. Is there a second isoform, and where does the CDS start?"
+  },
+  {
+    "id": "locus_C",
+    "locus": "chr1:8801-9521",
+    "note": "Locus C. One predictor calls a gene here."
+  }
+]

@@ -307,9 +307,11 @@ python -m potato.export -c config.yaml -f model_validation -o out/ \
 
 The run is `field:<name>`, the predictions in the items' data (the default,
 from the field the page pre-fills from); `training:<run id>`, a training
-run's own predictions with the items it trained on left out; or
+run's own predictions with the items it trained on left out;
 `engine:<source version>`, a [labeling engine](../labeling-engine/overview.md)
-source's latest prediction per item. An engine abstention (the engine sending
+source's latest prediction per item; or `gene_model:<scheme>:<source>`, one
+gene predictor on a [gene model](../annotation-types/science/gene_models.md#scoring-the-predictors)
+scheme. An engine abstention (the engine sending
 the item to people) or error is not scored, and coverage counts it. For every
 scheme the predictions cover, the report gives:
 
