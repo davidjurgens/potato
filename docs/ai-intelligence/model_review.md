@@ -150,7 +150,109 @@ for it.
 
 ---
 
+## The audit: accuracy without the worst-first bias
+
+Reviewing least confident first finds the model's errors quickly, and for
+the same reason it cannot say how good the model is: the reviewed items are
+the ones the model doubted. Their accept rate understates the model's
+precision, and the items it said nothing about are never opened.
+
+So the `model_review` strategy also draws a random sample of both pools, the
+prelabelled items and the empty ones, and mixes it into the queue: one in
+four served items comes from the sample while any are left. Whether an item
+is in the sample is fixed by a seeded hash of its id, so it does not depend
+on the order anyone works in, and each item's chance of being sampled is
+known.
+
+```yaml
+assignment_strategy: model_review
+model_review:
+  audit_rate: 0.1     # share of prelabelled items sampled
+  empty_rate: 0.1     # share of items with no prediction sampled
+  audit_share: 0.25   # share of served items taken from the sample
+  seed: 0
+```
+
+The sample is scored from the answers reviewers save, so no verdict buttons
+are needed. A prelabelled item counts as right when the reviewer's answer
+agrees with the prelabel by the [labeling engine's test](#scoring-a-model-against-annotators)
+for the scheme (the same label; boxes and segments overlapping at IoU 0.5 or
+more; the same spans). An empty item counts as right when the reviewer found
+nothing either. That applies only where "nothing" is an answer: boxes,
+segments, spans, cuboids and label sets. A question that always has a label
+is not scored on items the model gave no answer for.
+
+`GET /admin/model-review` reports it under `audit`:
+
+```json
+"audit": {
+  "rates": {"prelabelled": 0.1, "empty": 0.1},
+  "pool_sizes": {"prelabelled": 900, "empty": 100},
+  "n_sampled": {"prelabelled": 92, "empty": 11},
+  "schemes": {
+    "objects": {
+      "family": "geometry",
+      "prelabelled": {"n_answered": 60, "accuracy": 0.82, "interval": [0.70, 0.90]},
+      "empty": {"n_answered": 9, "accuracy": 0.67, "interval": [0.35, 0.88]},
+      "accuracy": 0.80,
+      "objects": {"estimated_counts": {"kept": 1240.0, "relabelled": 60.0,
+                                       "deleted": 110.0, "added": 290.0},
+                  "precision": 0.88, "recall": 0.78}
+    }
+  },
+  "verdicts": {"precision": 0.85, "...": "..."},
+  "sample": {"prelabelled": ["r12", "..."], "empty": ["r03", "..."]}
+}
+```
+
+- `accuracy` per pool, over the sampled items someone answered, each item
+  once and its reviewers averaged, with a 95% Wilson interval. `population`
+  is the pool's size for the scheme: the items with a prediction for it, and
+  the items with no prediction at all where "nothing" is an answer. An item
+  the model prelabelled for other schemes only is in neither pool for this
+  one, so the model's silence there is not scored. The
+  project-wide `accuracy` weights the two pools by those sizes.
+- `objects`, for boxes, segments and spans: how reviewers treated the
+  model's objects. A matched object with the same label was kept; one
+  matched with another label was relabelled; the model's unmatched objects
+  were deleted, and the reviewer's unmatched ones were added (the model
+  missed them). The counts over the answered sampled items are scaled up to
+  the pool's population, so they are estimates for the whole project
+  however much of the sample has been answered, and `precision` and
+  `recall` are kept over the model's objects and over the reviewers'.
+- `verdicts`: the [precision and recall](#precision-and-recall) below,
+  from explicit verdicts on the sampled items only.
+
+The estimate covers the items people answered. A sampled item nobody has
+reached yet is not counted, so the figures firm up as the sample is worked
+through, and `n_answered` says how far that is.
+
+Items with no prediction are served only when they are in the sample. In a
+project where few items are prelabelled, the rest would never be served, so
+`audit.unserved_note` says how many there are: raise `empty_rate` (1.0
+serves them all) or review them through the `model-found-nothing` slice.
+
+## Disagreement
+
+`GET /admin/model-review` also lists, under `disagreement`, the prelabelled
+items where a reviewer's saved answer disagrees with the prelabel, or two
+reviewers disagree with each other, most disagreement first. Those are the
+items worth an adjudicator's time: either the model is wrong there, or the
+guidelines are unclear.
+
+```json
+"disagreement": [
+  {"instance_id": "r17", "scheme": "objects", "n_people": 2,
+   "disagree_with_model": ["ana", "ben"], "people_disagree": false}
+]
+```
+
 ## Precision and recall
+
+These come from explicit verdicts posted to the API, over every reviewed
+prelabel. `metrics.precision_note` says so: reviewers are served the least
+confident first, so `metrics.precision` understates the model's precision.
+Use the audit above for the model's accuracy on the project.
 
 **Precision** is the accepted share of reviewed prelabels. A *corrected*
 prelabel does not count as a true positive — it was partly wrong, and counting
@@ -204,9 +306,12 @@ python -m potato.export -c config.yaml -f model_validation -o out/ \
 ```
 
 The run is `field:<name>`, the predictions in the items' data (the default,
-from the field the page pre-fills from), or `training:<run id>`, a training
-run's own predictions with the items it trained on left out. For every scheme
-the predictions cover, the report gives:
+from the field the page pre-fills from); `training:<run id>`, a training
+run's own predictions with the items it trained on left out; or
+`engine:<source version>`, a [labeling engine](../labeling-engine/overview.md)
+source's latest prediction per item. An engine abstention (the engine sending
+the item to people) or error is not scored, and coverage counts it. For every
+scheme the predictions cover, the report gives:
 
 - the model's accuracy against each person who labelled an item, each item
   counted once and its people averaged;
@@ -227,6 +332,10 @@ the predictions cover, the report gives:
   label it does not have), counts as wrong, and the report says how many;
   an item the run has no prediction for is left out of the accuracy and
   counted in coverage;
+- for items kept by [`potato serve-model`](serve_model.md), a `served`
+  section per model revision: accuracy weighted by one over each item's
+  chance of having been kept, which estimates accuracy on all the requests
+  it answered;
 - calibration (ECE over ten equal-width bins, [0, 0.1) up to [0.9, 1.0];
   Brier score; the bins) when ten or more items carry a confidence, read
   from the prediction, from an item-level `confidence` beside the schemes,
@@ -258,8 +367,10 @@ scheme and person).
 
 ## Assignment behaviour
 
-`assignment_strategy: model_review` serves the queue. Items with no prediction
-are excluded from assignment; review those through the slice instead.
+`assignment_strategy: model_review` serves the queue least confident first,
+with the [audit](#the-audit-accuracy-without-the-worst-first-bias) sample
+mixed in (`serving_order` in the report). Items with no prediction are served
+only when they are in the sample; review the rest through the slice.
 
 The strategy is incompatible with `search.annotator_claim`, which lets
 annotators reorder a queue whose order is what makes it useful.

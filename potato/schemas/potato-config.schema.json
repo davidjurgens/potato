@@ -7981,6 +7981,39 @@
       "description": "DEPRECATED spelling of num_annotators_per_item, and read as it. It named a coverage floor that was parsed and never consulted, so a study asking for three annotators an item collected an unlimited number. Setting it alongside num_annotators_per_item or max_annotations_per_item with a different value is refused",
       "type": "integer"
     },
+    "model_review": {
+      "additionalProperties": true,
+      "description": "How the model_review assignment strategy samples items to measure the model: a random audit of the prelabelled and the empty items, mixed into the least-confident-first queue",
+      "properties": {
+        "audit_rate": {
+          "default": 0.1,
+          "description": "Share of the prelabelled items in the random audit sample (0 to 1). People's answers on these estimate the model's accuracy on the whole project, which worst-first review cannot",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "audit_share": {
+          "default": 0.25,
+          "description": "Share of the items served to reviewers that come from the audit sample while any are left (0 to 1); the rest are least confident first",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "empty_rate": {
+          "default": 0.1,
+          "description": "Share of the items the model predicted nothing on in the audit sample (0 to 1): what makes missed items countable",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "seed": {
+          "default": 0,
+          "description": "Seed for the audit sample. Changing it draws a different sample",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "model_training": {
       "additionalProperties": true,
       "description": "Train models on the study's annotations from the admin Training page, and optionally publish their predictions back as prelabels",

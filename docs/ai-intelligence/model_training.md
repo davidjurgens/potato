@@ -19,6 +19,8 @@ makes a finished run a labeler for any scheme it was trained on that the
 engine scores: classification, numbers, multi-label answers, boxes and masks,
 segments, cuboids, agent traces and text spans
 ([configuration](../labeling-engine/configuration.md#sources)).
+`potato serve-model` serves a finished run over HTTP and keeps a sample of
+its requests for people to label ([Serving a trained model](serve_model.md)).
 
 ---
 

@@ -154,6 +154,80 @@ def _read_predictions_file(path: str, run: Run) -> None:
                 run.confidences[key] = conf
 
 
+def _engine_store(config: Dict[str, Any]):
+    """The labelling engine's store, or None when the study has never used
+    the engine (no database is created just to look)."""
+    from potato.labeling_engine.store import EngineStore
+    from potato.labeling_engine.store.migrations import DATABASE
+    task_dir = config.get("task_dir", ".")
+    if not os.path.isfile(os.path.join(task_dir, f"{DATABASE}.sqlite")):
+        return None
+    return EngineStore(task_dir)
+
+
+def _engine_versions(config: Dict[str, Any],
+                     version_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """One row per engine source version with predictions (or the one named),
+    newest first."""
+    store = _engine_store(config)
+    if store is None:
+        return []
+    where, args = ("WHERE p.source_version_id = ?", [version_id]) if version_id else ("", [])
+    try:
+        rows = store.conn.execute(
+            "SELECT p.source_version_id AS vid, sv.source_id, sv.kind, sv.model,"
+            " sv.revision, MAX(p.created_at) AS last, COUNT(*) AS n,"
+            " GROUP_CONCAT(DISTINCT p.schema_name) AS schemes"
+            " FROM prediction p LEFT JOIN source_version sv"
+            "  ON sv.version_id = p.source_version_id "
+            + where + " GROUP BY p.source_version_id ORDER BY last DESC", args).fetchall()
+    except Exception:
+        logger.debug("Could not list engine source versions", exc_info=True)
+        return []
+    out = []
+    for r in rows:
+        row = dict(r)
+        # A prediction whose version was never registered still names one.
+        row["source_id"] = row["source_id"] or f"(unregistered version {row['vid'][:12]})"
+        out.append(row)
+    return out
+
+
+def _engine_run(config: Dict[str, Any], version_id: str) -> Optional[Run]:
+    """A labelling-engine source version's latest prediction per item and
+    scheme. An abstention (the engine sending the item to people) or an error
+    is not a prediction: it is not scored, and coverage counts it. Latest
+    means latest: an error after an earlier answer leaves the item
+    unscored, as the engine itself would treat it."""
+    rows = _engine_versions(config, version_id)
+    if not rows:
+        return None
+    row = rows[0]
+    store = _engine_store(config)
+    run = Run(key=f"engine:{version_id}", origin=f"labelling engine source {row['source_id']}",
+              model=row["model"] or row["kind"] or "", version=row["revision"] or version_id,
+              created_at=row["last"])
+    skipped = {"abstain": 0, "error": 0}
+    for scheme in sorted(set((row["schemes"] or "").split(","))):
+        if not scheme:
+            continue
+        for iid, pred in store.current_predictions(scheme, version_id).items():
+            if pred.status != "ok":
+                skipped["abstain" if pred.status == "abstain" else "error"] += 1
+                continue
+            key = (str(iid), scheme)
+            run.payloads[key] = pred.value
+            conf = pred.calibrated_conf if pred.calibrated_conf is not None else pred.raw_conf
+            from potato.labeling_engine.families import _conf
+            if _conf(conf) is not None:
+                run.confidences[key] = _conf(conf)
+    if any(skipped.values()):
+        run.notes.append(f"{skipped['abstain']} abstained and {skipped['error']} failed "
+                         "(latest prediction per item and scheme) are not scored; "
+                         "coverage counts them")
+    return run
+
+
 def list_runs(config: Dict[str, Any], ism) -> List[Dict[str, Any]]:
     """The model runs this study has, newest training runs first."""
     out = []
@@ -164,6 +238,12 @@ def list_runs(config: Dict[str, Any], ism) -> List[Dict[str, Any]]:
         out.append({"key": f"training:{stored.run_id}", "origin": "training run",
                     "model": stored.trainer, "created_at": stored.created_at,
                     "schemes": list(stored.schema_names), "status": stored.status})
+    for row in _engine_versions(config):
+        out.append({"key": f"engine:{row['vid']}",
+                    "origin": f"labelling engine source {row['source_id']}",
+                    "model": row["model"] or row["kind"] or "", "created_at": row["last"],
+                    "schemes": sorted(set((row["schemes"] or "").split(",")) - {""}),
+                    "n_predictions": row["n"]})
     return out
 
 
@@ -185,4 +265,11 @@ def load_run(config: Dict[str, Any], ism, key: str) -> Run:
         if run is None:
             raise ValueError(f"no training run {name!r}")
         return run
-    raise ValueError(f"unknown run {key!r}: use field:<name> or training:<run id>")
+    if kind == "engine" and name:
+        run = _engine_run(config, name)
+        if run is None:
+            raise ValueError(f"the labelling engine has no predictions from source version "
+                             f"{name!r}")
+        return run
+    raise ValueError(f"unknown run {key!r}: use field:<name>, training:<run id> or "
+                     "engine:<source version>")

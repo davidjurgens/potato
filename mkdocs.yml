@@ -16,6 +16,7 @@ nav:
         - Crowdsourcing Guide: guides/crowdsourcing-guide.md
         - Agent Evaluation Guide: guides/agent-evaluation-guide.md
         - AI-Assisted Annotation: guides/ai-assisted-annotation-guide.md
+        - Validating a Model: guides/validate-a-model.md
         - Working with Transcripts: guides/working_with_transcripts.md
         - Hotkey Review Mode: guides/hotkey_review_mode.md
         - Bringing a Project Into Potato: guides/migrating-into-potato.md
@@ -224,6 +225,7 @@ nav:
         - Judge Calibration: ai-intelligence/judge_calibration.md
         - Reviewing Model Output: ai-intelligence/model_review.md
         - Model Training: ai-intelligence/model_training.md
+        - Serving a Trained Model: ai-intelligence/serve_model.md
         - AI Costs and Spend Caps: ai-intelligence/ai_costs.md
     - Advanced Features:
         - MACE: advanced/mace.md

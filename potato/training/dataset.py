@@ -783,7 +783,12 @@ def _readable_media(source: str, task_dir: str, media_directory: str = "media",
     ``/media/`` reference: its other values are content, never paths
     (potato/server_utils/item_files.py). Bundles go to remote GPU hosts.
     """
-    from potato.server_utils.item_files import current_untrusted_source, is_sensitive_file
+    from potato.server_utils.item_files import (STRICT_UNTRUSTED_SOURCES,
+                                                current_untrusted_source, is_sensitive_file)
+    if current_untrusted_source() in STRICT_UNTRUSTED_SOURCES:
+        # A served request may name no file at all, /media/ included: every
+        # caller of this (media links, rasters, structures) is covered here.
+        return None
     if current_untrusted_source() and not str(reference).startswith("/media/"):
         return None
     real = os.path.realpath(source)
@@ -829,6 +834,15 @@ def _link_media(reference: str, task_dir: str, media_dir: str,
     otherwise duplicate the whole corpus per run, and retention keeps five.
     Falls back to copying where symlinks are unavailable.
     """
+    from potato.server_utils.item_files import (STRICT_UNTRUSTED_SOURCES,
+                                                current_untrusted_source)
+    if current_untrusted_source() in STRICT_UNTRUSTED_SOURCES \
+            and not reference.startswith("data:"):
+        # A served request's media are the bytes it sent: a /media/ file
+        # would be another caller's upload or the project's data, and a URL
+        # a fetch the trainer would make on the caller's behalf.
+        stats.n_media_missing += 1
+        return None
     if reference.startswith(("http://", "https://")):
         # A remote asset is the trainer's problem to fetch; record it as-is.
         return reference
@@ -1198,12 +1212,21 @@ def build_bundle(
     def attach_basemap(row, item_data):
         # A geo answer is drawn over the item's raster basemap. geo_rasters
         # reads it later, outside this item's trust, so an outside sender's
-        # basemap is kept only when it is a /media/ reference.
+        # basemap is kept only when it is a /media/ reference (or a URL,
+        # which geo_rasters skips), and a strict sender's not at all.
         if kinds.get(schema_names[0]) == "geo":
-            basemap = rasters.item_basemap(primary, item_data)
+            from potato.server_utils.item_files import (
+                STRICT_UNTRUSTED_SOURCES, current_untrusted_source)
+            strict = current_untrusted_source() in STRICT_UNTRUSTED_SOURCES
+            # A served request's own basemap is never read (geo_rasters reads
+            # it later, outside this check); the scheme's configured one is
+            # the admin's, and stays.
+            basemap = rasters.item_basemap(primary, {} if strict else item_data)
             if basemap:
-                from potato.server_utils.item_files import current_untrusted_source
                 ref = str(basemap.get("geotiff") or basemap.get("image") or "")
+                if strict:
+                    row["basemap"] = basemap
+                    return
                 if current_untrusted_source() and not ref.startswith(
                         ("/media/", "http://", "https://", "//")):
                     return

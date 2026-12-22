@@ -496,6 +496,8 @@ KNOWN_CONFIG_KEYS = {
                                           "margin", "refit_seconds")},
                                        "per_class": {"enabled", "scheme", "min_answers",
                                                      "confident"}}},
+    # The model_review strategy's audit sample (potato/model_review.py).
+    "model_review": {"audit_rate", "empty_rate", "audit_share", "seed"},
     # Informative pairs for pairwise ranking (potato/active_pairs.py).
     "active_pairs": {"scheme", "pairs_per_round", "max_rounds", "random_share", "audit_rate",
                      "confident", "seed", "prior_weight"},
@@ -2334,6 +2336,36 @@ def validate_evaluator_cache_config(config_data: Dict[str, Any]) -> None:
             "Invalid evaluators.cache configuration:\n  - " + "\n  - ".join(errors))
 
 
+def validate_model_review_config(config_data: Dict[str, Any]) -> None:
+    """``model_review``: rates and the audit share between 0 and 1, an
+    integer seed, and no other keys."""
+    block = config_data.get("model_review")
+    if block is None:
+        return
+    if not isinstance(block, dict):
+        raise ConfigValidationError("model_review must be a mapping (audit_rate, "
+                                    "empty_rate, audit_share, seed)")
+    errors = []
+    known = ("audit_rate", "empty_rate", "audit_share", "seed")
+    for key in block:
+        if key not in known:
+            errors.append(f"model_review.{key} is not a setting; the settings are "
+                          + ", ".join(known))
+    for key in ("audit_rate", "empty_rate", "audit_share"):
+        if key not in block:
+            continue
+        value = block[key]
+        if value is None or isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not 0 <= value <= 1:
+            errors.append(f"model_review.{key} must be a number from 0 to 1, got {value!r}")
+    seed = block.get("seed", 0)
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        errors.append(f"model_review.seed must be a whole number, got {seed!r}")
+    if errors:
+        raise ConfigValidationError(
+            "Invalid model_review configuration:\n  - " + "\n  - ".join(errors))
+
+
 def validate_judge_calibration_config(config_data: Dict[str, Any]) -> None:
     """Validate the ``judge_calibration`` block when enabled.
 
@@ -3553,6 +3585,7 @@ def validate_yaml_structure(config_data: Dict[str, Any], project_dir: str = None
     validate_dataset_agents_config(config_data)
     validate_tool_simulations_config(config_data)
     validate_evaluator_cache_config(config_data)
+    validate_model_review_config(config_data)
 
     validate_solo_mode_config(config_data)
 

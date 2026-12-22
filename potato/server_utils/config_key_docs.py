@@ -426,6 +426,33 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="number", category=ANNOT, minimum=0, maximum=1, example=0.7,
     ),
 
+    "model_review": _D(
+        "How the model_review assignment strategy samples items to measure "
+        "the model: a random audit of the prelabelled and the empty items, "
+        "mixed into the least-confident-first queue",
+        type="object", category=ANNOT,
+    ),
+    "model_review.audit_rate": _D(
+        "Share of the prelabelled items in the random audit sample (0 to 1). "
+        "People's answers on these estimate the model's accuracy on the whole "
+        "project, which worst-first review cannot",
+        type="number", default=0.1, category=ANNOT, minimum=0, maximum=1,
+    ),
+    "model_review.empty_rate": _D(
+        "Share of the items the model predicted nothing on in the audit sample "
+        "(0 to 1): what makes missed items countable",
+        type="number", default=0.1, category=ANNOT, minimum=0, maximum=1,
+    ),
+    "model_review.audit_share": _D(
+        "Share of the items served to reviewers that come from the audit "
+        "sample while any are left (0 to 1); the rest are least confident first",
+        type="number", default=0.25, category=ANNOT, minimum=0, maximum=1,
+    ),
+    "model_review.seed": _D(
+        "Seed for the audit sample. Changing it draws a different sample",
+        type="integer", default=0, category=ANNOT,
+    ),
+
     # ---------------------------------------------------------------- auth --
     "user_config": _D(
         "Who may log in", type="object", category=AUTH,

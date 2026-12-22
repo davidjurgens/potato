@@ -508,3 +508,89 @@ def test_a_label_only_the_model_used_lowers_macro_f1():
     d = build_report(config, usm, ISM(items), "field:predictions", n_boot=0)["schemes"]["ner"]["detail"]
     assert d["per_label"]["LOC"]["support"] == 0 and d["per_label"]["LOC"]["f1"] == 0.0
     assert d["macro_f1"] == pytest.approx(0.5)
+
+
+def test_served_requests_are_weighted_back_to_all_traffic():
+    """potato serve-model keeps every low-confidence answer and one in ten of
+    the rest. The model is wrong on every low-confidence one and right on
+    the rest; the weighted accuracy reflects the traffic, not the sample."""
+    items, people = {}, {}
+    for k in range(10):          # kept at random: right
+        iid = f"a{k}"
+        items[iid] = {"text": "t", "predictions": {"sentiment": "positive"},
+                      "_served": {"stratum": "audit", "inclusion_prob": 0.1,
+                                  "revision": "r1:v1"}}
+        people[iid] = radio("positive")
+    for k in range(10):          # every low-confidence answer: wrong
+        iid = f"l{k}"
+        items[iid] = {"text": "t", "predictions": {"sentiment": "positive"},
+                      "_served": {"stratum": "low_confidence", "inclusion_prob": 1.0,
+                                  "revision": "r1:v1"}}
+        people[iid] = radio("negative")
+    items["plain"] = {"text": "t", "predictions": {"sentiment": "positive"}}
+    people["plain"] = radio("positive")
+    config = {"annotation_schemes": [RADIO]}
+    s = build_report(config, USM([User("ann", people)]), ISM(items), "field:predictions",
+                     n_boot=0)["schemes"]["sentiment"]
+    served = s["served"]["r1:v1"]
+    assert served["n_items"] == 20
+    assert served["by_stratum"] == {"audit": 10, "low_confidence": 10}
+    assert served["unweighted_accuracy"] == 0.5
+    # 100 random requests stand behind the ten audited, 10 behind the rest.
+    assert served["estimated_requests"] == 110.0
+    assert served["weighted_accuracy"] == pytest.approx(100 / 110)
+    assert served["audit_accuracy"] == 1.0
+    from potato.export.model_validation_exporter import _md
+    md = _md({"run": {"key": "field:predictions"}, "schemes": {"sentiment": s}})
+    assert "| r1:v1 | 20 | 110 | 90.9% | 100.0% | 50.0% |" in md
+
+
+def test_items_that_were_not_served_have_no_served_section():
+    items = {"i": {"text": "t", "predictions": {"sentiment": "positive"}}}
+    s = build_report({"annotation_schemes": [RADIO]},
+                     USM([User("ann", {"i": radio("positive")})]), ISM(items),
+                     "field:predictions", n_boot=0)["schemes"]["sentiment"]
+    assert "served" not in s
+
+
+def test_a_labelling_engine_source_is_a_run(tmp_path):
+    """engine:<source version>: the engine's latest prediction per item; an
+    abstention is the engine sending the item to people, not a wrong answer."""
+    from potato.labeling_engine.model.records import Prediction, SourceVersion
+    from potato.labeling_engine.store import EngineStore
+    from potato.model_validation.runs import list_runs
+    from potato.persistence import clear_db_cache
+    clear_db_cache()
+    try:
+        store = EngineStore(str(tmp_path))
+        sv = SourceVersion(source_id="detector-v3", kind="endpoint", model="m",
+                           endpoint_type="endpoint", revision="r7")
+        store.register_source_version(sv)
+        store.add_predictions([
+            Prediction("i1", "sentiment", sv.version_id, "negative", raw_conf=0.4),
+            Prediction("i1", "sentiment", sv.version_id, "positive", raw_conf=0.9),  # newer
+            Prediction("i2", "sentiment", sv.version_id, "positive", raw_conf=0.8,
+                       calibrated_conf=0.6),
+            Prediction("i3", "sentiment", sv.version_id, None, status="abstain"),
+        ])
+        items = {i: {"text": "t"} for i in ("i1", "i2", "i3")}
+        people = {"i1": radio("positive"), "i2": radio("negative"), "i3": radio("positive")}
+        config = {"annotation_schemes": [RADIO], "task_dir": str(tmp_path)}
+        runs = list_runs(config, ISM(items))
+        assert [r["key"] for r in runs] == [f"engine:{sv.version_id}"]
+        report = build_report(config, USM([User("ann", people)]), ISM(items),
+                              f"engine:{sv.version_id}", n_boot=0)
+        s = report["schemes"]["sentiment"]
+        assert s["n_items"] == 2 and s["model_accuracy"] == 0.5
+        assert s["coverage"]["items_people_answered"] == 3
+        assert s["coverage"]["of_them_predicted"] == 2
+        assert "1 abstained and 0 failed" in report["run"]["notes"][0]
+        assert report["run"]["version"] == "r7"
+    finally:
+        clear_db_cache()
+
+
+def test_no_engine_database_is_made_just_to_list_runs(tmp_path):
+    from potato.model_validation.runs import list_runs
+    list_runs({"annotation_schemes": [RADIO], "task_dir": str(tmp_path)}, ISM({}))
+    assert not (tmp_path / "engine.sqlite").exists()

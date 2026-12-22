@@ -19,9 +19,12 @@
                 color: var(--heading-color); }
   .mv-card h3 { font-size: 0.9375rem; margin: 1.25rem 0 0.5rem 0; }
   .mv-form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
-  .mv-form label { display: flex; flex-direction: column; gap: 0.25rem;
-                   font-size: 0.75rem; color: var(--muted-foreground); }
-  .mv-form select, .mv-form input { min-width: 14rem; max-width: 100%; }
+  .mv-form label { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0;
+                   max-width: 100%; font-size: 0.75rem; color: var(--muted-foreground); }
+  /* An engine run's key is one 39-character word. */
+  .mv-card h2, .mv-card .mv-note { overflow-wrap: anywhere; }
+  /* The select shrinks to the card, not the page. */
+  .mv-form select, .mv-form input { min-width: min(14rem, 100%); max-width: 100%; }
   .mv-metrics { display: flex; gap: 2rem; flex-wrap: wrap; }
   .mv-metric { display: flex; flex-direction: column; min-width: 9rem; }
   .mv-metric .label { font-size: 0.75rem; color: var(--muted-foreground);
@@ -99,7 +102,7 @@
   {% elif report %}
   <section class="dashboard-card mv-card" aria-labelledby="mv-card-run">
     <h2 id="mv-card-run">{{ report.run.key }}</h2>
-    <p class="mv-note">Model: {{ report.run.model or 'not recorded' }} &middot; version {{ report.run.version or 'n/a' }}
+    <p class="mv-note">{% if report.run.origin %}{{ report.run.origin[:1]|upper }}{{ report.run.origin[1:] }} &middot; {% endif %}Model: {{ report.run.model or 'not recorded' }} &middot; version {{ report.run.version or 'n/a' }}
       &middot; {{ report.run.n_predictions }} prediction(s){% if report.run.n_excluded_items %}
       &middot; {{ report.run.n_excluded_items }} training item(s) left out{% endif %}</p>
     {% for note in report.run.notes %}<p class="mv-note">{{ note }}</p>{% endfor %}
@@ -134,6 +137,25 @@
       people answered; the ceiling and the difference, over the {{ s.n_items_with_two_people }} of them
       with two or more people.</p>
     {% for note in s.notes or [] %}<p class="mv-note">{{ note }}.</p>{% endfor %}
+
+    {% if s.served %}
+    <h3>Served traffic</h3>
+    <p class="mv-note">Requests <code>potato serve-model</code> kept for people to label, each
+      weighted by one over its chance of being kept, so the weighted figure estimates accuracy on
+      every request the model answered.</p>
+    <div class="mv-table-wrap"><table class="mv-table">
+      <thead><tr><th scope="col">Served by (revision)</th><th scope="col">Labelled</th>
+        <th scope="col">Requests they stand for</th><th scope="col">Weighted</th>
+        <th scope="col">Random draws only</th><th scope="col">Unweighted</th></tr></thead>
+      <tbody>
+      {% for rev, v in s.served.items() %}
+      <tr><th scope="row">{{ rev }}</th><td>{{ v.n_items }}</td><td>{{ '%.0f'|format(v.estimated_requests) }}</td>
+        <td>{{ pct(v.weighted_accuracy) }}</td><td>{{ pct(v.audit_accuracy) }}</td>
+        <td>{{ pct(v.unweighted_accuracy) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
 
     {% set cal = s.calibration %}
     {% if cal.ece is defined and cal.ece is not none %}

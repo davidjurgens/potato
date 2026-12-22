@@ -174,6 +174,16 @@ def _md(report: Dict[str, Any]) -> str:
             for c, row in per.items():
                 lines.append(f"| {c} | {pct(row['precision'])} | {pct(row['recall'])} | "
                              f"{pct(row['f1'])} | {row['support']:g} |")
+        served = s.get("served")
+        if served:
+            lines += ["", "Served traffic (requests potato serve-model kept; weighted by one over "
+                      "each one's chance of being kept):", "",
+                      "| Served by (revision) | Labelled | Requests they stand for | Weighted | "
+                      "Random draws only | Unweighted |", "|---|---|---|---|---|---|"]
+            for rev, row in served.items():
+                lines.append(f"| {rev} | {row['n_items']} | {row['estimated_requests']:.0f} | "
+                             f"{pct(row['weighted_accuracy'])} | {pct(row['audit_accuracy'])} | "
+                             f"{pct(row['unweighted_accuracy'])} |")
         sl = s.get("by_slice")
         if sl:
             lines += ["", f"By {sl['field']}{' (quartiles)' if sl.get('quartiles') else ''}:"

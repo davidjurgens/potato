@@ -20,6 +20,7 @@ STAGE1_COMMANDS = {
     "mcp": "run the MCP server for coding agents",
     "import": "build a project from an existing annotation file",
     "label": "label a dataset with models, and certify the labels",
+    "serve-model": "serve a trained model over HTTP, and keep a sample of requests to label",
     "snapshot": "freeze a project under an id you can cite, and compare snapshots",
     "plugins": "list installed plugins, or load one to check what it adds",
     "transcripts": "convert transcripts into annotation data",

@@ -2139,7 +2139,8 @@ class ItemStateManager:
 
     def _model_review_candidates(self, user_state: 'UserState') -> list:
         """
-        Prelabelled items this user has not seen, least confident first.
+        Prelabelled items this user has not seen, least confident first,
+        with the audit sample (prelabelled and empty items) mixed in.
 
         Shared by the assignment branch and by
         ``has_unlabeled_items_for_user`` on purpose: two implementations of
@@ -2166,10 +2167,42 @@ class ItemStateManager:
                 continue
             item = self._store.get(iid)
             data = item.get_data() if item is not None else {}
-            summaries.append(model_review.summarize_predictions(
-                iid, data, field_name, schema_names))
+            summaries.append(self._review_summary(model_review, iid, item, data,
+                                                  field_name, schema_names))
 
-        return model_review.review_order(summaries)
+        # Least confident first, with the audit's random sample of both the
+        # prelabelled and the empty items mixed in: the sample is what makes
+        # the model's accuracy measurable without the worst-first bias.
+        return model_review.serving_order(summaries, self.config)
+
+    def _review_summary(self, model_review, iid, item, data, field_name, schema_names):
+        """An item's prediction summary, kept while the item holds the same
+        data object. Every writer of item data (set_prediction,
+        clear_prediction, update_item, add_item) installs a new dict, so the
+        object's identity says whether the summary is current; the cache holds
+        the object, so its id cannot be reused by another. Assignment asks on
+        every request, and at 50,000 items summarising them all took most of
+        a second.
+
+        Not under a paging item store: holding the data object would keep
+        every payload resident, which is what paging is there to avoid.
+        update_item and add_item keep the caller's dict, so a caller that
+        edits that dict afterwards, in place, leaves this summary stale; every
+        writer in Potato passes a new one. Entries for removed items stay
+        until the cache is rebuilt (a new prediction field or scheme list)."""
+        if item is None or item.__dict__.get("_store") is not None:
+            return model_review.summarize_predictions(iid, data, field_name, schema_names)
+        cache = getattr(self, "_review_summaries", None)
+        key = (field_name, tuple(schema_names))
+        if cache is None or getattr(self, "_review_summaries_key", None) != key:
+            cache = self._review_summaries = {}
+            self._review_summaries_key = key
+        hit = cache.get(iid)
+        if hit is not None and hit[0] is data:
+            return hit[1]
+        summary = model_review.summarize_predictions(iid, data, field_name, schema_names)
+        cache[iid] = (data, summary)
+        return summary
 
     def _llm_confidence_candidates(self, user_state: 'UserState') -> list:
         """

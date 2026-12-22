@@ -29,6 +29,7 @@ items with none.
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import math
@@ -91,6 +92,8 @@ class PredictionSummary:
     #: core-set); higher means more worth a person's time.
     max_acquisition: Optional[float] = None
     schemes: List[str] = field(default_factory=list)
+    #: Schemes with a prediction key at all, an empty answer included.
+    present: List[str] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
@@ -214,6 +217,7 @@ def summarize_predictions(instance_id: str, item_data: Dict[str, Any],
         if wanted is not None and scheme not in wanted:
             continue
         count = _count_predictions(payload)
+        summary.present.append(str(scheme))
         summary.n_predictions += count
         if count:
             summary.schemes.append(str(scheme))
@@ -583,8 +587,8 @@ def prelabel_provenance(config: Dict[str, Any], instance_ids: Sequence[str]
     return out
 
 
-def summarize_project(item_state_manager, config: Dict[str, Any]
-                      ) -> Dict[str, Any]:
+def summarize_project(item_state_manager, config: Dict[str, Any],
+                      usm=None) -> Dict[str, Any]:
     """
     The whole review picture: queue, false-negative pool, and the metrics.
 
@@ -639,14 +643,356 @@ def summarize_project(item_state_manager, config: Dict[str, Any]
                              n_empty_total=len(set(empty_ids)),
                              n_prelabelled_total=sum(1 for s in summaries if not s.empty))
 
+    metrics["precision_note"] = (
+        "Over every reviewed prelabel. Reviewers are served the least confident "
+        "first, so this understates the model's precision; audit.schemes gives "
+        "the estimate from the random sample.")
+    try:
+        settings = review_settings(config)
+        sample = audit_sample(summaries, settings)
+        audit = audit_report(item_state_manager, config, summaries, usm=usm)
+        audit["sample"] = sample
+        audit["settings"] = settings
+        audit["verdicts"] = review_metrics(
+            [v for v in prelabelled if v.instance_id in set(sample["prelabelled"])],
+            sorted(set(reviewed_empty) & set(sample["empty"])),
+            sorted(set(found_in_empty) & set(sample["empty"])),
+            n_empty_total=len(set(empty_ids)),
+            n_prelabelled_total=sum(1 for s in summaries if not s.empty))
+        unserved = len(empty_ids) - len(sample["empty"])
+        if unserved:
+            # The strategy serves an item with no prediction only when it is
+            # sampled; a study with few prelabels can otherwise never finish.
+            audit["unserved_note"] = (
+                f"{unserved} item(s) with no prediction are not in the sample, and the "
+                "model_review strategy does not serve them. Raise model_review.empty_rate "
+                "(1.0 serves all), or review them through the model-found-nothing slice.")
+    except Exception as exc:
+        logger.exception("model review: the audit could not be scored")
+        audit = {"error": f"the audit could not be scored: {type(exc).__name__}"}
+    try:
+        disagreement: Any = disagreement_queue(item_state_manager, config, summaries, usm=usm)
+    except Exception as exc:
+        logger.exception("model review: the disagreement queue could not be built")
+        disagreement = {"error": "the disagreement queue could not be built: "
+                                 f"{type(exc).__name__}"}
+
     queue = review_order(summaries)
+    try:
+        order = serving_order(summaries, config)
+    except Exception:
+        logger.exception("model review: the serving order could not be built")
+        order = queue
     return {
         "n_items": len(summaries),
         "n_prelabelled": sum(1 for s in summaries if not s.empty),
         "queue": queue,
+        "serving_order": order,
         "provenance": prelabel_provenance(config, queue),
         "worst_first": worst_fraction(summaries),
         "empty_prediction_ids": empty_ids,
         "n_empty": len(empty_ids),
         "metrics": metrics,
+        "audit": audit,
+        "disagreement": disagreement,
     }
+
+
+# ------------------------------------------------------------ the audit
+#
+# Worst-first review measures the model where it is least sure, so its
+# accept rate understates precision, and it never opens an item the model
+# said nothing about. The audit is a random sample of both pools, fixed by a
+# seeded hash of each item's id, so every item's chance of being in it is
+# known: the audit rate. People reviewing the sampled items, whatever queue
+# served them, give an estimate of the model's accuracy on the whole project.
+
+#: Families where an empty answer says "there is nothing here".
+_NOTHING_IS_AN_ANSWER = ("geometry", "temporal", "span", "spatial", "multilabel")
+
+#: ``model_review`` settings and their defaults.
+REVIEW_DEFAULTS = {"audit_rate": 0.1, "empty_rate": 0.1, "audit_share": 0.25, "seed": 0}
+
+
+def review_settings(config: Dict[str, Any]) -> Dict[str, Any]:
+    """The settings, with the default for any that is missing, null or not a
+    number: assignment reads them on every request, and a bad value must not
+    stop annotators getting work (the config validator names it at boot)."""
+    block = config.get("model_review") if isinstance(config.get("model_review"), dict) else {}
+    out = dict(REVIEW_DEFAULTS)
+    for key, default in REVIEW_DEFAULTS.items():
+        value = block.get(key)
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not math.isfinite(value) or (key != "seed" and not 0 <= value <= 1):
+            logger.debug("model_review.%s = %r is not usable; using %r", key, value, default)
+            continue
+        out[key] = int(value) if key == "seed" else float(value)
+    return out
+
+
+def sample_fraction(instance_id: str, seed: Any, pool: str) -> float:
+    """A number in [0, 1) fixed by the item, the seed and the pool. An item
+    is in a pool's sample when it is under the pool's rate, so raising the
+    rate keeps every item already sampled."""
+    return _fraction(str(instance_id), str(seed), str(pool))
+
+
+@functools.lru_cache(maxsize=262144)
+def _fraction(instance_id: str, seed: str, pool: str) -> float:
+    import hashlib
+    digest = hashlib.sha256(f"{seed}\0{pool}\0{instance_id}".encode("utf-8")).digest()
+    # 53 bits, so the result is exactly representable and always under 1:
+    # a rate of 1.0 samples every item.
+    return (int.from_bytes(digest[:8], "big") >> 11) / 2 ** 53
+
+
+def audit_sample(summaries: Sequence[PredictionSummary],
+                 settings: Dict[str, Any]) -> Dict[str, List[str]]:
+    """``{"prelabelled": [...], "empty": [...]}``: the sampled items of each
+    pool, in their random order."""
+    out: Dict[str, List[Tuple[float, str]]] = {"prelabelled": [], "empty": []}
+    rates = {"prelabelled": float(settings["audit_rate"]),
+             "empty": float(settings["empty_rate"])}
+    for s in summaries:
+        pool = "empty" if s.empty else "prelabelled"
+        u = sample_fraction(s.instance_id, settings["seed"], pool)
+        if u < rates[pool]:
+            out[pool].append((u, s.instance_id))
+    return {pool: [iid for _u, iid in sorted(rows)] for pool, rows in out.items()}
+
+
+def interleave(first: Sequence[str], mixed_in: Sequence[str], share: float) -> List[str]:
+    """*first* with *mixed_in* spread through it at *share* of the positions
+    (one in four at 0.25), and whatever is left of either at the end."""
+    from collections import deque
+    share = max(0.0, min(1.0, float(share)))
+    a, b = deque(first), deque(mixed_in)
+    out: List[str] = []
+    k = 0
+    while a or b:
+        take_b = b and (not a or int((k + 1) * share) > int(k * share))
+        out.append(b.popleft() if take_b else a.popleft())
+        k += 1
+    return out
+
+
+def serving_order(summaries: Sequence[PredictionSummary],
+                  config: Dict[str, Any]) -> List[str]:
+    """What the ``model_review`` strategy serves: least confident first, with
+    the audit's sampled items (from both pools) mixed in at ``audit_share``."""
+    settings = review_settings(config)
+    sample = audit_sample(summaries, settings)
+    audited = set(sample["prelabelled"]) | set(sample["empty"])
+    worst = [iid for iid in review_order(summaries) if iid not in audited]
+    audit_order = interleave(sample["prelabelled"], sample["empty"],
+                             len(sample["empty"]) / max(1, len(audited)))
+    return interleave(worst, audit_order, float(settings["audit_share"]))
+
+
+def wilson(k: float, n: float, z: float = 1.96) -> Optional[Tuple[float, float]]:
+    """95% Wilson interval for k successes in n, or None when n is 0."""
+    if n <= 0:
+        return None
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def _object_counts(fam, pred: Any, human: Any) -> Optional[Dict[str, int]]:
+    """How a person's saved answer treated the model's objects: kept
+    (matched, same label), relabelled (matched, other label), deleted (the
+    model's, unmatched) and added (the person's, unmatched). None for a
+    family without objects."""
+    pred, human = list(pred or []), list(human or [])
+    if fam.kind == "span":
+        from potato.labeling_engine.families import span_key
+        left = [span_key(h) for h in human]
+        kept = 0
+        for p in pred:
+            key = span_key(p)
+            if key in left:
+                left.remove(key)
+                kept += 1
+        # A span the person kept with another label is a deletion and an
+        # addition: spans match only exactly.
+        return {"kept": kept, "relabelled": 0, "deleted": len(pred) - kept,
+                "added": len(left)}
+    if fam.kind not in ("geometry", "temporal"):
+        return None
+    from potato.server_utils.iaa.geometry import match_instances, temporal_similarity
+    matches, un_pred, un_human = match_instances(
+        pred, human, threshold=0.5,
+        sim_fn=temporal_similarity if fam.kind == "temporal" else None)
+    kept = sum(1 for i, j, _s in matches if pred[i].get("label") == human[j].get("label"))
+    return {"kept": kept, "relabelled": len(matches) - kept, "deleted": len(un_pred),
+            "added": len(un_human)}
+
+
+def _prelabel(fam, data: Dict[str, Any], field_name: str, scheme: str) -> Any:
+    blob = data.get(field_name)
+    if isinstance(blob, str):
+        try:
+            blob = json.loads(blob)
+        except ValueError:
+            return None
+    if not isinstance(blob, dict) or scheme not in blob:
+        return None
+    return fam.from_payload(blob[scheme]).value
+
+
+def audit_report(item_state_manager, config: Dict[str, Any],
+                 summaries: Sequence[PredictionSummary],
+                 usm=None) -> Dict[str, Any]:
+    """The model's accuracy on the audited items people answered, per scheme.
+
+    Each item counts once (its people averaged). A prelabelled item counts
+    as right when the person's saved answer agrees with the prelabel, by the
+    labelling engine's test for the scheme; an empty one when the person
+    found nothing either. The two pools are sampled at their own rates, so
+    the project-wide accuracy weights each pool by its size for the scheme
+    (the items with a prediction for it, and the items with none at all), and
+    object counts are expanded from the answered sampled items to that size:
+    an item nobody has answered yet stands neither for itself nor for others.
+    """
+    from potato.labeling_engine.families import SPAN_TYPES, family_for
+    from potato.labeling_engine.schemes import SchemeSpec
+    from potato.model_validation.report import _answer, _people
+    settings = review_settings(config)
+    sample = audit_sample(summaries, settings)
+    pools = {iid: pool for pool, ids in sample.items() for iid in ids}
+    sizes = {"prelabelled": sum(1 for s in summaries if not s.empty),
+             "empty": sum(1 for s in summaries if s.empty)}
+    n_empty = sizes["empty"]
+    rates = {"prelabelled": float(settings["audit_rate"]),
+             "empty": float(settings["empty_rate"])}
+    out: Dict[str, Any] = {"rates": rates, "pool_sizes": sizes,
+                           "n_sampled": {p: len(ids) for p, ids in sample.items()},
+                           "schemes": {}}
+    if not pools:
+        return out
+    if usm is None:
+        from potato.user_state_management import get_user_state_manager
+        usm = get_user_state_manager()
+    schemes = [s for s in config.get("annotation_schemes") or [] if isinstance(s, dict)]
+    people = _people(usm, list(pools), [str(s.get("name")) for s in schemes
+                                        if s.get("annotation_type") in SPAN_TYPES],
+                     only_question=len(schemes) == 1)
+    field_name = prediction_field(config)
+    for raw in schemes:
+        scheme = SchemeSpec.from_scheme(raw)
+        fam = family_for(scheme)
+        if fam.kind == "unsupported":
+            continue
+        right = {"prelabelled": [], "empty": []}
+        names = ("kept", "relabelled", "deleted", "added")
+        raw = {pool: dict.fromkeys(names, 0.0) for pool in right}
+        has_objects = False
+        # Who this scheme's figures stand for: the items with a prediction
+        # for it, and, where "nothing" is an answer, the items with none.
+        population = {"prelabelled": sum(1 for x in summaries
+                                         if not x.empty and scheme.name in x.present),
+                      "empty": n_empty if fam.kind in _NOTHING_IS_AN_ANSWER else 0}
+        for iid, pool in pools.items():
+            answers = [v for v in (_answer(fam, scheme, g)
+                                   for g in (people.get(iid) or {}).values()) if v is not None]
+            if not answers:
+                continue
+            item = item_state_manager.get_item(iid)
+            data = item.get_data() if item is not None and hasattr(item, "get_data") else {}
+            pred = _prelabel(fam, data or {}, field_name, scheme.name)
+            # No prediction is "the model found nothing" only where nothing is
+            # an answer (boxes, segments, spans, label sets). A question that
+            # always has a label was not answered by the model: not scored,
+            # as an item prelabelled for another scheme is not.
+            if pred is None and (pool == "prelabelled" or fam.kind not in _NOTHING_IS_AN_ANSWER):
+                continue
+            scores = []
+            for human in answers:
+                if pred is None:
+                    scores.append(1.0 if not human else 0.0)
+                else:
+                    scores.append(1.0 if fam.correct(pred, human) else 0.0)
+                counts = _object_counts(fam, pred, human)
+                if counts is not None:
+                    has_objects = True
+                    for k, v in counts.items():
+                        raw[pool][k] += v / len(answers)
+            right[pool].append(sum(scores) / len(scores))
+        if not right["prelabelled"] and not right["empty"]:
+            continue
+        entry: Dict[str, Any] = {"family": fam.kind}
+        acc = {}
+        for pool, xs in right.items():
+            n = len(xs)
+            acc[pool] = sum(xs) / n if n else None
+            entry[pool] = {"n_answered": n, "accuracy": acc[pool],
+                           "interval": wilson(sum(xs), n)}
+            entry[pool]["population"] = population[pool]
+        known = [p for p in acc if acc[p] is not None and population[p]]
+        if known:
+            total = sum(population[p] for p in known)
+            entry["accuracy"] = sum(acc[p] * population[p] for p in known) / total
+            entry["accuracy_covers"] = known
+        if has_objects:
+            objects = {x: sum(raw[p][x] * population[p] / len(right[p])
+                              for p in right if right[p]) for x in names}
+            k, rl, d, a = (objects[x] for x in names)
+            entry["objects"] = {
+                "estimated_counts": {x: round(v, 1) for x, v in objects.items()},
+                "precision": k / (k + rl + d) if k + rl + d else None,
+                "recall": k / (k + rl + a) if k + rl + a else None}
+        out["schemes"][scheme.name] = entry
+    return out
+
+
+def disagreement_queue(item_state_manager, config: Dict[str, Any],
+                       summaries: Sequence[PredictionSummary],
+                       usm=None) -> List[Dict[str, Any]]:
+    """Prelabelled items where a person's saved answer disagrees with the
+    prelabel, or two people disagree with each other: the items worth a
+    second look or an adjudicator. Most disagreement first."""
+    from potato.labeling_engine.families import SPAN_TYPES, family_for
+    from potato.labeling_engine.schemes import SchemeSpec
+    from potato.model_validation.report import _answer, _people
+    ids = [s.instance_id for s in summaries if not s.empty]
+    if not ids:
+        return []
+    if usm is None:
+        from potato.user_state_management import get_user_state_manager
+        usm = get_user_state_manager()
+    schemes = [s for s in config.get("annotation_schemes") or [] if isinstance(s, dict)]
+    people = _people(usm, ids, [str(s.get("name")) for s in schemes
+                                if s.get("annotation_type") in SPAN_TYPES],
+                     only_question=len(schemes) == 1)
+    field_name = prediction_field(config)
+    out = []
+    for raw in schemes:
+        scheme = SchemeSpec.from_scheme(raw)
+        fam = family_for(scheme)
+        if fam.kind == "unsupported":
+            continue
+        for iid in ids:
+            answers = {u: v for u, v in ((u, _answer(fam, scheme, g))
+                                         for u, g in (people.get(iid) or {}).items())
+                       if v is not None}
+            if not answers:
+                continue
+            item = item_state_manager.get_item(iid)
+            data = item.get_data() if item is not None and hasattr(item, "get_data") else {}
+            pred = _prelabel(fam, data or {}, field_name, scheme.name)
+            if pred is None:
+                continue
+            against = sorted(u for u, v in answers.items() if not fam.correct(pred, v))
+            vals = list(answers.values())
+            split = any(not fam.correct(vals[i], vals[j])
+                        for i in range(len(vals)) for j in range(i + 1, len(vals)))
+            if against or split:
+                out.append({"instance_id": iid, "scheme": scheme.name,
+                            "n_people": len(answers), "disagree_with_model": against,
+                            "people_disagree": split})
+    out.sort(key=lambda r: (-len(r["disagree_with_model"]) - r["people_disagree"],
+                            r["instance_id"], r["scheme"]))
+    return out

@@ -144,3 +144,29 @@ def test_spans_are_scored_with_span_f1(server):
     assert exact["model_vs_people"]["recall"] == pytest.approx(2 / 2.5)
     page = _get(server, "/admin/model-validation", format="html", n_boot=0, scheme="ner").text
     assert "Span F1" in page and "Overlapping" in page and "People F1" in page
+
+
+def test_a_labelling_engine_source_is_a_run(server):
+    """Runs last: it adds the engine database the earlier tests do without."""
+    import os
+    from potato.labeling_engine.model.records import Prediction, SourceVersion
+    from potato.labeling_engine.store import EngineStore
+    assert _get(server, "/admin/model-validation", run="engine:").status_code == 400
+    r = _get(server, "/admin/model-validation", run="engine:nope")
+    assert r.status_code == 404 and "nope" in r.json()["error"]
+    store = EngineStore(os.path.dirname(os.path.abspath(server.temp_config_file)))
+    sv = SourceVersion(source_id="served-model", kind="endpoint", model="m",
+                       endpoint_type="endpoint", revision="r1")
+    store.register_source_version(sv)
+    store.add_predictions([Prediction(iid, "sentiment", sv.version_id, "negative",
+                                      raw_conf=0.8) for iid in ("a1", "a2", "a3", "a4")])
+    runs = _get(server, "/admin/api/model-validation/runs").json()["runs"]
+    assert f"engine:{sv.version_id}" in [x["key"] for x in runs]
+    r = _get(server, "/admin/model-validation", run=f"engine:{sv.version_id}", n_boot=0)
+    assert r.status_code == 200, r.text
+    s = r.json()["schemes"]["sentiment"]
+    # Each person said negative on a2 and a3; u1 on a4 too: (1 + 1 + 0.5 + 0) / 4.
+    assert s["model_accuracy"] == pytest.approx(0.625)
+    page = _get(server, "/admin/model-validation", run=f"engine:{sv.version_id}",
+                format="html", n_boot=0)
+    assert page.status_code == 200 and "served-model" in page.text

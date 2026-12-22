@@ -34,6 +34,29 @@ All notable changes to the Potato annotation platform are documented in this fil
   model predicts on inputs built as its training inputs were, and its
   answers are scored the way people's answers are
   ([configuration](docs/labeling-engine/configuration.md#sources)).
+- **Validating a model, as a guide.** `docs/guides/validate-a-model.md`
+  walks through getting a model's answers into a study, having people label
+  the same items, and reading the validation report. The report also takes
+  `engine:<source version>`, a labelling-engine source's predictions, as a
+  run ([validating a model](docs/guides/validate-a-model.md)).
+- **`potato serve-model`.** Serves a finished training run over HTTP with a
+  bearer token, speaking the labelling engine's endpoint protocol, so any
+  program or another Potato study can call it. A random share of requests
+  (`--sample-rate`), and every answer under `--low-confidence`, is kept as an
+  annotation item with the model's answer as its prelabel and its chance of
+  having been kept. The validation report weights those items back to all
+  traffic (`served`, per model revision)
+  ([serving a trained model](docs/ai-intelligence/serve_model.md)).
+- **Model review audit.** The `model_review` strategy now mixes a random
+  sample of the prelabelled items and of the items with no prediction into
+  its least-confident-first queue (`model_review.audit_rate`, `empty_rate`,
+  `audit_share`, `seed`). `/admin/model-review` scores the sample from the
+  answers reviewers save: the model's accuracy on each pool with a 95%
+  interval, the project-wide accuracy, and for boxes, segments and spans how
+  many of the model's objects were kept, relabelled or deleted and how many
+  it missed, scaled to the whole project. It also lists the items where
+  reviewers disagree with the prelabel or with each other
+  ([model review](docs/ai-intelligence/model_review.md#the-audit-accuracy-without-the-worst-first-bias)).
 - **Models served elsewhere as labelling-engine sources.** A `kind:
   endpoint` source asks a model over HTTP: your own server, speaking a
   two-route JSON protocol (`/v1/info`, `/v1/predict`), or Roboflow, a Label

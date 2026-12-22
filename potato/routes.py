@@ -5865,8 +5865,8 @@ def admin_model_validation():
     if unknown:
         error, status = f"no scheme named {', '.join(map(repr, unknown))} in this config", 400
     elif malformed:
-        error, status = (f"{malformed[0]!r} is not a run: use field:<name> or "
-                         f"training:<run id>"), 400
+        error, status = (f"{malformed[0]!r} is not a run: use field:<name>, "
+                         f"training:<run id> or engine:<source version>"), 400
     else:
         try:
             report = build_report(config, get_user_state_manager(), ism, run_key, schemes=schemes,
@@ -5892,7 +5892,7 @@ def admin_model_validation():
 
 def _model_run_key_ok(key: str) -> bool:
     kind, _, name = key.partition(":")
-    return (kind == "field") or (kind == "training" and bool(name))
+    return (kind == "field") or (kind in ("training", "engine") and bool(name))
 
 
 @app.route("/admin/api/model-validation/runs", methods=["GET"])

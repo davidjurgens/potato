@@ -7944,6 +7944,11 @@ def main():
         from potato.labeling_engine.cli import main as label_main
         sys.exit(label_main(sys.argv[2:]))
 
+    # ``serve-model`` serves a finished training run. See potato/serve_model.py.
+    if len(sys.argv) > 1 and sys.argv[1] == 'serve-model':
+        from potato.serve_model import main as serve_model_main
+        sys.exit(serve_model_main(sys.argv[2:]))
+
     # ``plugins`` lists installed plugins, or loads one to check it.
     if len(sys.argv) > 1 and sys.argv[1] == 'plugins':
         from potato.plugins import main as plugins_main

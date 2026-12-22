@@ -36,6 +36,11 @@ logger = logging.getLogger(__name__)
 #: the sender's own keys, so a payload cannot set or clear it.
 UNTRUSTED_KEY = "_potato_untrusted_source"
 
+#: Outside senders whose items may name no media at all, not even a
+#: ``/media/`` file or a URL: only what they send inline (a ``data:`` image).
+#: A request to ``potato serve-model`` is from anyone holding its token.
+STRICT_UNTRUSTED_SOURCES = ("serve-model",)
+
 #: Runtime-item journal sources whose items are untrusted (see runtime_items).
 UNTRUSTED_JOURNAL_SOURCES = ("trace_ingestion",)
 UNTRUSTED_JOURNAL_PREFIXES = ("mcp:",)

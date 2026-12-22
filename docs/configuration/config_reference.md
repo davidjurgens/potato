@@ -63,6 +63,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
 | `annotation_schemes` |  | array |  | The questions annotators answer. Each entry needs an annotation_type from the schema registry plus a name and description |  |
+| `model_review` |  | object |  | How the model_review assignment strategy samples items to measure the model: a random audit of the prelabelled and the empty items, mixed into the least-confident-first queue | `audit_rate`, `audit_share`, `empty_rate`, `seed` |
 | `phases` |  | array or object |  | Per-phase configuration. Either a list of phase objects or a mapping with an `order` key. Page types: consent, prestudy, instructions, training, annotation and poststudy, plus the runtime pages jspsych, headphone_check and external (oTree, Empirica, hosted surveys). `counterbalance` (a list of {pages, method: random \| latin_square}) orders groups of pages per participant. Phase-level annotation_schemes replace the top-level list rather than adding to it |  |
 | `pre_annotation` |  | object |  | Seed annotations to show as a starting point for each item | `allow_modification`, `enabled`, `field`, `highlight_low_confidence`, `predictions_file`, `show_confidence` |
 | `surveyflow` |  | object |  | Potato 1.x survey pages. Not read in 2.x, and named at boot if set; survey pages go under `phases` |  |

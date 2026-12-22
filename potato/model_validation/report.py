@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import itertools
 import logging
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -602,6 +602,62 @@ def _scheme_specs(config, run, schemes):
     return out
 
 
+def _served_info(ism, iid) -> Optional[Dict[str, Any]]:
+    try:
+        data = ism.get_item(iid).get_data() or {}
+    except Exception:
+        return None
+    info = data.get("_served")
+    if not isinstance(info, dict):
+        return None
+    try:
+        prob = float(info.get("inclusion_prob"))
+    except (TypeError, ValueError):
+        return None
+    if not 0.0 < prob <= 1.0:
+        return None
+    return {"prob": prob, "stratum": str(info.get("stratum") or ""),
+            "revision": str(info.get("revision") or "")}
+
+
+def _served(records, ism) -> Optional[Dict[str, Any]]:
+    """Accuracy on the traffic a served model saw, from the requests
+    ``potato serve-model`` kept.
+
+    Every kept request carries the probability it had of being kept: the
+    audit rate for a random draw, 1 for a low-confidence answer. Weighting
+    each labelled item by one over that probability (the Hajek ratio
+    estimator) estimates accuracy over all requests, where the plain mean
+    would be pulled down by the doubtful answers that were kept every time.
+    Grouped by model revision, since a redeployed model is another model."""
+    by_rev: Dict[str, List[Tuple[float, float, str]]] = {}
+    for r in records:
+        if not r["model"]:
+            continue
+        info = _served_info(ism, r["id"])
+        if info is None:
+            continue
+        acc = _mean(c["correct"] for c in r["model"])
+        by_rev.setdefault(info["revision"], []).append((1.0 / info["prob"], acc,
+                                                        info["stratum"]))
+    if not by_rev:
+        return None
+    out = {}
+    for rev, rows in sorted(by_rev.items()):
+        weight = sum(w for w, _a, _s in rows)
+        audit = [a for _w, a, s in rows if s == "audit"]
+        strata: Dict[str, int] = {}
+        for _w, _a, s in rows:
+            strata[s] = strata.get(s, 0) + 1
+        out[rev or "unknown"] = {
+            "n_items": len(rows), "by_stratum": strata,
+            "estimated_requests": round(weight, 1),
+            "weighted_accuracy": sum(w * a for w, a, _s in rows) / weight,
+            "audit_accuracy": _mean(audit),
+            "unweighted_accuracy": _mean(a for _w, a, _s in rows)}
+    return out
+
+
 def _scheme_report(config, ism, scheme, run, people, items, *, slice_field, n_boot, seed):
     from potato.labeling_engine.families import family_for
     fam = family_for(scheme)
@@ -641,6 +697,9 @@ def _scheme_report(config, ism, scheme, run, people, items, *, slice_field, n_bo
         out["notes"] = notes
     if slice_field:
         out["by_slice"] = _slices(records, ism, slice_field)
+    served = _served(records, ism)
+    if served:
+        out["served"] = served
     out["_records"] = records
     return out
 
