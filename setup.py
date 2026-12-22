@@ -220,6 +220,9 @@ _DEPLOY_DEPS = [
 # pyteomics (Apache-2.0) reads mzML; from 5.0 it needs psims (Apache-2.0) for
 # PSI formats. JCAMP-DX and CSV spectra need neither.
 _SPECTRA_DEPS = ["pyteomics>=4.7", "psims>=1.3", "lxml>=4.9"]
+# Music annotation scores (beat, chord, key and section measures): mir_eval,
+# MIT. Chord/key checks, JAMS and lab files need no extra.
+_MUSIC_DEPS = ["mir_eval>=0.8"]
 # time_series display: WFDB records (wfdb, MIT), Parquet sensor tables (pyarrow,
 # Apache-2.0), DICOM ECG waveforms (pydicom, MIT; also in `volumes`) and MATLAB
 # v7.3 EEGLAB files (h5py, BSD-3-Clause). EDF/BDF, BrainVision, aECG and v5
@@ -326,6 +329,7 @@ setup(
         "decision": _DECISION_DEPS,
         "signals": _SIGNAL_DEPS,
         "spectra": _SPECTRA_DEPS,
+        "music": _MUSIC_DEPS,
         # `all` deliberately excludes `vision`: torch is a multi-gigabyte
         # install, and nothing in the default experience needs it.
         "all": _AI_DEPS + _FORMAT_DEPS + _TEXT_IMAGE_DEPS + _VIZ_DEPS + _EXPORT_DEPS + _HF_DEPS + _AUTH_DEPS + _LANGCHAIN_DEPS + _DB_DEPS + _MYSQL_DEPS + _DEPLOY_DEPS + _HOSTING_DEPS + _PREVIEW_DEPS + _MCP_DEPS + _TRANSCRIBE_DEPS + _OTEL_DEPS,

@@ -8,14 +8,16 @@ potato import --input instances_val2017.json --output-dir my-project
 python potato/flask_server.py start my-project/config.yaml -p 8000
 ```
 
-Forty-six formats are supported:
+Forty-nine formats are supported:
 
 - sixteen computer-vision dataset formats, the Hugging Face Hub among them;
 - six text and qualitative ones (brat, doccano, Prodigy, CoNLL, REFI-QDA, TEI);
-- seventeen whole-project formats, which bring questions, annotators and model
+- twenty whole-project formats, which bring questions, annotators and model
   suggestions across together: Label Studio, Argilla, Zooniverse, Ibex and
   PCIbex, TextGrid, ELAN, FLExText, Toolbox, MegaDetector, COCO Camera Traps,
-  Raven, Audacity labels, BirdNET, RTTM, IIIF, W3C Web Annotation and PAGE XML;
+  Raven, Audacity labels, BirdNET, RTTM, IIIF, W3C Web Annotation, PAGE XML,
+  QuPath GeoJSON, ASAP XML, and music annotations (JAMS, allin1 JSON,
+  `.beats`);
 - seven survey formats (see [Importing surveys](survey_import.md)), Network
   Canvas among them. See the
 [format matrix](../data-export/format_matrix.md) for what survives each
@@ -72,6 +74,13 @@ RTTM lines, and two speakers mapped to one name. The
 turns back as RTTM, one file per annotator with the item ids as file ids, so
 they go back into a scoring tool unchanged. The corrected turns train the
 [`diarization` trainer](../ai-intelligence/model_training.md#diarization).
+
+Music annotation files (`.jams`, the All-In-One structure analyzer's `.json`,
+and `.beats` files from Beat This! or madmom), one per recording with the
+audio beside it under the same name, become a tiered scheme with `beats`,
+`chords`, `key` and `sections` tiers and the files' annotations as
+pre-annotations to correct. See
+[Music Annotation](../annotation-types/multimedia/music_annotation.md#correcting-a-model).
 
 Their guides: [Coming from Ibex](../guides/coming-from-ibex.md),
 [Linguistic fieldwork](../guides/linguistic-fieldwork.md),

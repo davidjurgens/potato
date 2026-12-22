@@ -134,6 +134,7 @@ def _register_builtin_exporters():
     from .mask_exporter import MaskExporter
     from .eaf_exporter import EAFExporter
     from .textgrid_exporter import TextGridExporter
+    from .music_exporter import JamsExporter, MirexLabExporter, MusicEvalExporter
     from .agent_eval_exporter import AgentEvalExporter
     from .coding_eval_exporter import CodingEvalExporter
     from .trajectory_correction_exporter import TrajectoryCorrectionExporter
@@ -213,6 +214,11 @@ def _register_builtin_exporters():
         MaskExporter(),
         EAFExporter(),
         TextGridExporter(),
+        # Music tiers (music_role): JAMS and lab files for MIR tools, and
+        # model-vs-annotator scores with mir_eval's measures.
+        JamsExporter(),
+        MirexLabExporter(),
+        MusicEvalExporter(),
         AgentEvalExporter(),
         # Embodied episodes: a per-frame sidecar keyed by
         # (episode_id, frame_index), so the read-only source

@@ -4,7 +4,7 @@
     "agent-testing": 3,
     "agent-traces": 58,
     "ai-assisted": 9,
-    "audio": 13,
+    "audio": 14,
     "classification": 35,
     "conversation": 4,
     "crowdsourcing": 6,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 273,
+  "count": 274,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -3712,6 +3712,28 @@
       "path": "examples/audio/listening-test-p808/config.yaml",
       "run": "potato start examples/audio/listening-test-p808/config.yaml -p 8000",
       "task_name": "Speech quality (ACR)"
+    },
+    {
+      "annotation_types": [
+        "tiered_annotation"
+      ],
+      "category": "audio",
+      "config_keys": [
+        "pre_annotation"
+      ],
+      "data_files": [
+        "data/music-annotation-example.json"
+      ],
+      "description": "",
+      "dir": "examples/audio/music-annotation",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "music-annotation",
+      "path": "examples/audio/music-annotation/config.yaml",
+      "run": "potato start examples/audio/music-annotation/config.yaml -p 8000",
+      "task_name": "Music Annotation: Beats, Chords, Key and Sections"
     },
     {
       "annotation_types": [

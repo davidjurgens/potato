@@ -216,7 +216,7 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 273 examples, generated from the configs themselves.
+All 274 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
 ### advanced/ (82)
@@ -391,7 +391,7 @@ The `Types` column lists the annotation types each one uses.
 | [`ollama-ai-demo/`](ai-assisted/ollama-ai-demo/) | AI-Assisted Product Review Analysis | `radio` |
 | [`span-ai-keywords-demo/`](ai-assisted/span-ai-keywords-demo/) | Span Annotation with AI & Admin Keywords | `span` |
 
-### audio/ (13)
+### audio/ (14)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -403,6 +403,7 @@ The `Types` column lists the annotation types each one uses.
 | [`bioacoustics-boxes/`](audio/bioacoustics-boxes/) | Bioacoustics: call boxes | `spectrogram_annotation` |
 | [`listening-test-mushra/`](audio/listening-test-mushra/) | MUSHRA listening test | `listening_test` |
 | [`listening-test-p808/`](audio/listening-test-p808/) | Speech quality (ACR) | `listening_test` |
+| [`music-annotation/`](audio/music-annotation/) | Music Annotation: Beats, Chords, Key and Sections | `tiered_annotation` |
 | [`record-audio/`](audio/record-audio/) | Say it in context | `record_audio` |
 | [`segment-questions/`](audio/segment-questions/) | Interruptions in Consultations | `audio_annotation` |
 | [`tap-along/`](audio/tap-along/) | Tap along | `tap_along` |

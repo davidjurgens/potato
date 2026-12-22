@@ -273,7 +273,7 @@
 
     <!-- Tiered Annotation Styles (ELAN-style hierarchical annotation) -->
     {% if frontend_assets.tiered_annotation | default(false) %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tiered-annotation.css') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tiered-annotation.css') }}?v=4">
     {% endif %}
 
     {% if agent_proxy_enabled | default(false) %}
@@ -1383,7 +1383,7 @@
 
     <!-- Tiered annotation manager (ELAN-style hierarchical annotation) -->
     {% if frontend_assets.tiered_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=12"></script>
+    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=13"></script>
     {% endif %}
 
     <!-- Document bounding box annotation -->

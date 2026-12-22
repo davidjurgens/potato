@@ -1,0 +1,51 @@
+{
+ "chord_valid": [
+  "N",
+  "X",
+  "C",
+  "A:min7",
+  "G:maj(6)/5",
+  "Bb:(1,b3,5)",
+  "D:7(*5)",
+  "Eb:hdim7/b7",
+  "F#:min/b3",
+  "C:sus4",
+  "Ab:maj9",
+  "C#:min11",
+  "Cb:5"
+ ],
+ "chord_invalid": [
+  "",
+  "H",
+  "C:",
+  "C:foo",
+  "c:maj",
+  "C:maj/",
+  "C:(",
+  "C:maj(14)",
+  "Cmaj7",
+  "C:#9",
+  "C:aug7",
+  "C ",
+  " C:maj",
+  "C\n",
+  "\ufeffC",
+  "C\u0085",
+  "\u001cC"
+ ],
+ "key_valid": [
+  "C:major",
+  "F#:minor",
+  "A:min",
+  "D:dorian",
+  "Cb",
+  "N"
+ ],
+ "key_invalid": [
+  "H:major",
+  "C:blah",
+  "C:major:x",
+  " C:major",
+  "A:min\t"
+ ]
+}

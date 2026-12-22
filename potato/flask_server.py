@@ -5018,6 +5018,22 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
                             f"{len(dropped)} entr{'y' if len(dropped) == 1 else 'ies'} "
                             f"left out because they are not boxes with a start_s and "
                             f"end_s ({', '.join(dropped[:5])})")
+                if scheme['annotation_type'] == 'tiered_annotation':
+                    # A chord or key value the server would refuse (a model's
+                    # "Cmaj7") made every save of the item fail; it is emptied
+                    # here, so the span stays for the annotator to type.
+                    from potato.server_utils.schemas.tiered_annotation import clean_prefill
+                    parsed = predicted_value
+                    if isinstance(parsed, str):
+                        try:
+                            parsed = json.loads(parsed)
+                        except ValueError:
+                            parsed = None
+                    if isinstance(parsed, dict):
+                        predicted_value, notes = clean_prefill(scheme, parsed)
+                        for note in notes:
+                            logger.warning(f"Pre-annotation for tiered schema {schema_name}, "
+                                           f"item {item.get_id()}: {note}")
                 # An audio timeline is also one object, {"segments":
                 # [{start_time, end_time, label}]}, read back by
                 # AudioAnnotationManager._loadExistingAnnotations().

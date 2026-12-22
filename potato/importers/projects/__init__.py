@@ -1,5 +1,5 @@
 """
-Whole-project importers: Label Studio, Argilla, Zooniverse, tiered TextGrid / EAF files, RTTM, and more.
+Whole-project importers: Label Studio, Argilla, Zooniverse, tiered TextGrid / EAF files, RTTM, music (JAMS, allin1, .beats), and more.
 
 See :mod:`potato.importers.projects.base` for why these are separate from the
 CV and text importers.
@@ -23,8 +23,11 @@ from .page_xml import PageXMLImporter
 from .rttm import RTTMImporter
 from .pathology import ASAPImporter, QuPathImporter
 from .web_annotation import WebAnnotationImporter
+from .music import MusicImporter
 
 IMPORTERS = {
+    # First: it claims only .jams, .beats and allin1 JSON (a dict with beats).
+    "music": MusicImporter(),
     "label_studio": LabelStudioImporter(),
     "argilla": ArgillaImporter(),
     "textgrid": TextGridImporter(),
@@ -75,6 +78,10 @@ ALIASES = {
     "transkribus": "page_xml",
     "qupath": "qupath_geojson",
     "asap": "asap_xml",
+    "jams": "music",
+    "allin1": "music",
+    "beat_this": "music",
+    "beats": "music",
 }
 
 

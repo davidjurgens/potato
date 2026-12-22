@@ -1115,6 +1115,28 @@ python -m potato.export --config config.yaml --format textgrid --output ./export
     Praat, be refined there, and come back in. See
     [Transcript Format Support](../annotation-types/multimedia/transcript_formats.md).
 
+### Music (jams, mirex_lab, music_eval)
+
+For a tiered scheme whose tiers have a `music_role` (beats, chords, key,
+sections):
+
+```bash
+python -m potato.export --config config.yaml --format jams --output ./export/
+python -m potato.export --config config.yaml --format mirex_lab --output ./export/
+python -m potato.export --config config.yaml --format music_eval --output ./export/
+```
+
+- `jams`: one JAMS file per item and annotator, `<id>_<user>.jams`, with a
+  `beat`, `chord`, `key_mode` or `segment_open` annotation per music tier and
+  the audio file's SHA-256 when it is in the media directory.
+- `mirex_lab`: one lab file per item, annotator and music tier.
+- `music_eval`: the model's pre-annotation scored against each annotator, and
+  annotators against each other (`music_eval.csv`, `music_edits.csv`,
+  `music_eval_summary.json`). The chord, continuity and pairwise measures need
+  `pip install potato-annotation[music]`.
+
+See [Music Annotation](../annotation-types/multimedia/music_annotation.md#exporting).
+
 ### Timeline segments (segments)
 
 This format exports the segments of

@@ -164,8 +164,8 @@
     "version": "1"
   },
   "css/tiered-annotation.css": {
-    "sha256": "ff1d8cdb58619c62",
-    "version": "3"
+    "sha256": "5c78535346a2c02d",
+    "version": "4"
   },
   "css/tracking.css": {
     "sha256": "54510457266d1f9d",
@@ -596,8 +596,8 @@
     "version": "2"
   },
   "tiered-annotation.js": {
-    "sha256": "3b18d815235b298a",
-    "version": "12"
+    "sha256": "5efc41d6a9cbee58",
+    "version": "13"
   },
   "time-series.css": {
     "sha256": "9388df58cfa8a1ed",

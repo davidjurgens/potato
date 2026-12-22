@@ -79,6 +79,7 @@ over prose when writing a config or calling the API.
 - [Audio Dialogue](annotation-types/multimedia/audio_dialogue.md) - Podcast/interview turn annotation: speaker bubbles, per-turn audio playback, ratings, spans, and cross-turn linking
 - [Video Annotation](annotation-types/multimedia/video_annotation.md) - Frame-by-frame video labeling
 - [Tiered Annotation](annotation-types/multimedia/tiered_annotation.md) - ELAN-style hierarchical multi-tier annotation
+- [Music Annotation](annotation-types/multimedia/music_annotation.md) - Beats, downbeats, chords, keys and sections, tapped or corrected from a model, scored with mir_eval
 - [Transcript Formats](annotation-types/multimedia/transcript_formats.md) - Whisper, subtitles, cloud ASR, TextGrid, and EAF: what Potato reads and how
 - [Working with Transcripts](guides/working_with_transcripts.md) - From Whisper output or YouTube subtitles to a running annotation task
 - [Triage](annotation-types/triage.md) - Rapid accept/reject/skip data curation interface

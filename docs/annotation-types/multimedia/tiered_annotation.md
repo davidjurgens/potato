@@ -83,6 +83,8 @@ Each tier in the `tiers` list can have:
 | `value_type` | string | No | `label` (default) or `text`: each annotation's content is typed text. See [Text Tiers](#text-tiers) |
 | `suggestions` | list | No | Values offered as the annotator types, on a `text` tier |
 | `suggestions_only` | boolean | No | On a `text` tier, refuse a value that is not in `suggestions` (default: false) |
+| `music_role` | string | No | `beat`, `chord`, `key` or `segment`: sets the tier up for [music annotation](music_annotation.md) and checks its chord or key symbols |
+| `click` | boolean | No | On a point tier, play a click on each point during playback (default: false; true for a `beat` tier). See [Tap keys, click and shift](#tap-keys-click-and-shift) |
 
 ### Label Definition
 
@@ -94,6 +96,8 @@ Each label can have:
 | `color` | string | Hex color code (e.g., `"#4ECDC4"`) |
 | `tooltip` | string | Hover tooltip text |
 | `description` | string | Extended description |
+| `key` | string | On a point tier, one character that places a point with this label at the playhead. Not space, comma or period, and not shared with another label |
+| `accent` | boolean | On a point tier with `click`, play a louder, higher click on points with this label |
 
 ## Point Tiers
 
@@ -110,6 +114,30 @@ A point's `start_time` and `end_time` are the same. `potato import` turns a
 TextGrid point tier into a `point: true` tier, and the `textgrid` export writes
 it back as one. EAF has no point tiers, so the `eaf` export writes each point as
 an annotation that starts and ends on one time slot and says so in its warnings.
+
+## Tap Keys, Click and Shift
+
+A point tier can be filled in while the media plays. Give a label a `key`, and
+pressing it with the timeline focused places a point with that label at the
+playhead; paused, it marks the current position.
+
+```yaml
+tiers:
+  - name: beats
+    point: true
+    click: true
+    labels:
+      - {name: downbeat, key: d, accent: true}
+      - {name: beat, key: b}
+```
+
+With `click: true`, a click sounds on each point as the playhead passes it
+(louder and higher on an `accent` label), toggled by **Click on / Click off**.
+While a point tier is active, the **Shift points −10 ms / +10 ms** buttons
+move every point on it together, to line up a pass tapped with a consistent
+lag; the move stops when the first point reaches the start or the last the
+end. A tier with
+`music_role: beat` has these keys and the click by default.
 
 ## Text Tiers
 

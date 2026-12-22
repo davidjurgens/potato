@@ -140,6 +140,26 @@
     color: light-dark(#666, #c2c2c2);
 }
 
+/* Point tiers: the click toggle and the shift buttons, sized like Speed. */
+.tier-shift-control {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+}
+
+.tier-shift-control[hidden] {
+    display: none;
+}
+
+.tier-shift-label {
+    color: light-dark(#666, #c2c2c2);
+}
+
+.tier-click-toggle[aria-pressed="false"] {
+    opacity: 0.7;
+}
+
 .playback-rate-select {
     padding: 3px 6px;
     font-size: 12px;

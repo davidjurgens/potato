@@ -1,0 +1,413 @@
+[
+ {
+  "id": "groove_120",
+  "text": "Groove at 120 BPM in 4/4. The beats, chords and sections are a model's guesses: correct them.",
+  "audio_url": "groove_120.wav",
+  "predictions": {
+   "music": {
+    "annotations": {
+     "beats": [
+      {
+       "id": "model-beats-0",
+       "tier": "beats",
+       "start_time": 30.0,
+       "end_time": 30.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-1",
+       "tier": "beats",
+       "start_time": 530.0,
+       "end_time": 530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-2",
+       "tier": "beats",
+       "start_time": 1030.0,
+       "end_time": 1030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-3",
+       "tier": "beats",
+       "start_time": 1530.0,
+       "end_time": 1530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-4",
+       "tier": "beats",
+       "start_time": 2030.0,
+       "end_time": 2030.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-5",
+       "tier": "beats",
+       "start_time": 2530.0,
+       "end_time": 2530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-6",
+       "tier": "beats",
+       "start_time": 3030.0,
+       "end_time": 3030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-7",
+       "tier": "beats",
+       "start_time": 3530.0,
+       "end_time": 3530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-8",
+       "tier": "beats",
+       "start_time": 4030.0,
+       "end_time": 4030.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-9",
+       "tier": "beats",
+       "start_time": 4530.0,
+       "end_time": 4530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-10",
+       "tier": "beats",
+       "start_time": 5030.0,
+       "end_time": 5030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-11",
+       "tier": "beats",
+       "start_time": 5530.0,
+       "end_time": 5530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-12",
+       "tier": "beats",
+       "start_time": 6030.0,
+       "end_time": 6030.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-14",
+       "tier": "beats",
+       "start_time": 7030.0,
+       "end_time": 7030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-15",
+       "tier": "beats",
+       "start_time": 7530.0,
+       "end_time": 7530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-16",
+       "tier": "beats",
+       "start_time": 8030.0,
+       "end_time": 8030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-17",
+       "tier": "beats",
+       "start_time": 8530.0,
+       "end_time": 8530.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-18",
+       "tier": "beats",
+       "start_time": 9030.0,
+       "end_time": 9030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-19",
+       "tier": "beats",
+       "start_time": 9530.0,
+       "end_time": 9530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-20",
+       "tier": "beats",
+       "start_time": 10030.0,
+       "end_time": 10030.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-21",
+       "tier": "beats",
+       "start_time": 10530.0,
+       "end_time": 10530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-22",
+       "tier": "beats",
+       "start_time": 11030.0,
+       "end_time": 11030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-23",
+       "tier": "beats",
+       "start_time": 11530.0,
+       "end_time": 11530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-24",
+       "tier": "beats",
+       "start_time": 12030.0,
+       "end_time": 12030.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-25",
+       "tier": "beats",
+       "start_time": 12530.0,
+       "end_time": 12530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-26",
+       "tier": "beats",
+       "start_time": 13030.0,
+       "end_time": 13030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-27",
+       "tier": "beats",
+       "start_time": 13530.0,
+       "end_time": 13530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-28",
+       "tier": "beats",
+       "start_time": 14030.0,
+       "end_time": 14030.0,
+       "label": "downbeat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-29",
+       "tier": "beats",
+       "start_time": 14530.0,
+       "end_time": 14530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-30",
+       "tier": "beats",
+       "start_time": 15030.0,
+       "end_time": 15030.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-beats-31",
+       "tier": "beats",
+       "start_time": 15530.0,
+       "end_time": 15530.0,
+       "label": "beat",
+       "value": "",
+       "parent_id": null
+      }
+     ],
+     "chords": [
+      {
+       "id": "model-chords-0",
+       "tier": "chords",
+       "start_time": 0.0,
+       "end_time": 2000.0,
+       "label": "chords",
+       "value": "C:maj",
+       "parent_id": null
+      },
+      {
+       "id": "model-chords-1",
+       "tier": "chords",
+       "start_time": 2000.0,
+       "end_time": 4000.0,
+       "label": "chords",
+       "value": "C:maj",
+       "parent_id": null
+      },
+      {
+       "id": "model-chords-2",
+       "tier": "chords",
+       "start_time": 4000.0,
+       "end_time": 6000.0,
+       "label": "chords",
+       "value": "F:maj",
+       "parent_id": null
+      },
+      {
+       "id": "model-chords-3",
+       "tier": "chords",
+       "start_time": 6000.0,
+       "end_time": 8000.0,
+       "label": "chords",
+       "value": "G:maj",
+       "parent_id": null
+      },
+      {
+       "id": "model-chords-4",
+       "tier": "chords",
+       "start_time": 8000.0,
+       "end_time": 10000.0,
+       "label": "chords",
+       "value": "C:maj",
+       "parent_id": null
+      },
+      {
+       "id": "model-chords-5",
+       "tier": "chords",
+       "start_time": 10000.0,
+       "end_time": 12000.0,
+       "label": "chords",
+       "value": "C:maj",
+       "parent_id": null
+      },
+      {
+       "id": "model-chords-6",
+       "tier": "chords",
+       "start_time": 12000.0,
+       "end_time": 14000.0,
+       "label": "chords",
+       "value": "F:maj",
+       "parent_id": null
+      },
+      {
+       "id": "model-chords-7",
+       "tier": "chords",
+       "start_time": 14000.0,
+       "end_time": 16000.0,
+       "label": "chords",
+       "value": "G:maj",
+       "parent_id": null
+      }
+     ],
+     "key": [
+      {
+       "id": "model-key-0",
+       "tier": "key",
+       "start_time": 0,
+       "end_time": 16000,
+       "label": "key",
+       "value": "C:major",
+       "parent_id": null
+      }
+     ],
+     "sections": [
+      {
+       "id": "model-sections-0",
+       "tier": "sections",
+       "start_time": 0,
+       "end_time": 4000,
+       "label": "intro",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-sections-1",
+       "tier": "sections",
+       "start_time": 4000,
+       "end_time": 11000,
+       "label": "verse",
+       "value": "",
+       "parent_id": null
+      },
+      {
+       "id": "model-sections-2",
+       "tier": "sections",
+       "start_time": 11000,
+       "end_time": 16000,
+       "label": "chorus",
+       "value": "",
+       "parent_id": null
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "waltz_90",
+  "text": "Waltz at 90 BPM in 3/4. Tap the beats in as it plays, then add chords, key and sections.",
+  "audio_url": "waltz_90.wav"
+ }
+]

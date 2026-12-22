@@ -6123,10 +6123,11 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
                     f"{tier_path} is a point tier, so it must be independent: a point has "
                     f"no duration to fit inside a parent annotation")
 
-        # value_type / suggestions / suggestions_only: the generator's own checks.
-        from potato.server_utils.schemas.tiered_annotation import _process_tiers
+        # value_type / suggestions / suggestions_only, music_role, tap keys,
+        # click: the generator's own checks.
+        from potato.server_utils.schemas.tiered_annotation import _process_tiers, check_point_keys
         try:
-            _process_tiers([t for t in scheme['tiers'] if isinstance(t, dict)])
+            check_point_keys(_process_tiers([t for t in scheme['tiers'] if isinstance(t, dict)]))
         except ValueError as e:
             raise ConfigValidationError(f"{path}.tiers: {e}")
 

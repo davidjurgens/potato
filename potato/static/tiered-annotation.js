@@ -28,6 +28,56 @@ function tieredDebugLog(...args) {
 const themeColor = (colour, role) =>
     (window.potatoThemeColor ? window.potatoThemeColor(colour, role) : colour);
 
+/*
+ * Chord (Harte syntax) and key (JAMS key_mode) checks for a tier with
+ * `value_format: chord` or `key`, the same rules as potato/music/harte.py,
+ * so a bad symbol is refused as it is typed rather than when the page saves.
+ */
+const MUSIC_QUALITIES = ['maj', 'min', 'aug', 'dim', 'sus4', 'sus2', '7', 'maj7', 'min7',
+    'minmaj7', 'maj6', 'min6', 'dim7', 'hdim7', 'maj9', 'min9', '9', 'min11', '11',
+    'maj13', 'min13', '13', '1', '5'];
+const MUSIC_MODES = ['major', 'minor', 'ionian', 'dorian', 'phrygian', 'lydian',
+    'mixolydian', 'aeolian', 'locrian'];
+const _DEGREE = '(?:b+|#+)?(?:1[0-3]|[1-9])';
+const _CHORD_RE = new RegExp(
+    '^[A-G](?:b+|#+)?' +
+    '(?::(' + [...MUSIC_QUALITIES].sort((a, b) => b.length - a.length)
+        .join('|') + ')?' +
+    '(\\(\\*?' + _DEGREE + '(?:,\\*?' + _DEGREE + ')*\\))?)?' +
+    '(?:/' + _DEGREE + ')?$');
+
+function musicSymbolProblem(format, value) {
+    // Checked as given, like the server: the value box trims what is typed
+    // before it gets here, and anything else around a symbol is refused.
+    const text = String(value || '');
+    if ((format === 'chord' || format === 'key') && text !== text.trim()) {
+        return `"${text}" has spaces or other blank characters before or after it.`;
+    }
+    if (format === 'chord') {
+        if (text === 'N' || text === 'X') return null;
+        const m = _CHORD_RE.exec(text);
+        if (!m) {
+            return `"${text}" is not a chord in Harte syntax: a root A-G with b or #, then ` +
+                'optionally :quality, (degrees) and /bass, as in C, A:min7 or G:maj(6)/5. N is no chord.';
+        }
+        if (text.includes(':') && !m[1] && !m[2]) {
+            return `"${text}" has a colon with no quality or degrees after it.`;
+        }
+        return null;
+    }
+    if (format === 'key') {
+        if (text === 'N') return null;
+        const parts = text.split(':');
+        const mode = parts.length > 1 ? ({ maj: 'major', min: 'minor' }[parts[1]] || parts[1]) : null;
+        if (parts.length > 2 || !/^[A-G][b#]?$/.test(parts[0]) || (mode !== null && !MUSIC_MODES.includes(mode))) {
+            return `"${text}" is not a key: a tonic A-G with an optional b or #, then optionally ` +
+                ':major, :minor or a mode name, as in C:major or F#:minor. N is no key.';
+        }
+        return null;
+    }
+    return null;
+}
+
 class TieredAnnotationManager {
     /**
      * Create a TieredAnnotationManager instance.
@@ -446,6 +496,7 @@ class TieredAnnotationManager {
 
         this.mediaElement.addEventListener('play', () => {
             this.isPlaying = true;
+            this._startClickLoop();
             tieredDebugLog('Media playing');
         });
 
@@ -515,9 +566,12 @@ class TieredAnnotationManager {
      * Format time as MM:SS.mmm
      */
     _formatTime(seconds) {
-        const mins = Math.floor(seconds / 60);
-        const secs = Math.floor(seconds % 60);
-        const ms = Math.floor((seconds % 1) * 1000);
+        // Round to the millisecond first: flooring showed a stored 2030 ms
+        // (2.03 s, which is 2.0299999... in floating point) as 00:02.029.
+        const total = Math.max(0, Math.round((seconds || 0) * 1000));
+        const mins = Math.floor(total / 60000);
+        const secs = Math.floor((total % 60000) / 1000);
+        const ms = total % 1000;
         return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
     }
 
@@ -588,6 +642,7 @@ class TieredAnnotationManager {
      */
     _setupLabelButtons() {
         this._renderValueEditor();
+        this._renderPointControls();
         if (!this.labelsEl) return;
 
         const tier = this.config.tiers.find(t => t.name === this.activeTier);
@@ -667,6 +722,26 @@ class TieredAnnotationManager {
      * Set up playback controls
      */
     _setupPlaybackControls() {
+        // Click toggle: on by default when a tier clicks.
+        this.clickEnabled = this.config.tiers.some(t => t.point && t.click);
+        const clickBtn = document.getElementById(`click-${this.schemaName}`);
+        if (clickBtn) {
+            clickBtn.addEventListener('click', () => {
+                this.clickEnabled = !this.clickEnabled;
+                clickBtn.setAttribute('aria-pressed', String(this.clickEnabled));
+                clickBtn.textContent = this.clickEnabled ? 'Click on' : 'Click off';
+                if (this.clickEnabled && this.isPlaying) this._startClickLoop();
+            });
+        }
+        const shift = document.getElementById(`shift-${this.schemaName}`);
+        if (shift) {
+            shift.querySelectorAll('.tier-shift-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.shiftPointTier(this.activeTier, parseFloat(btn.dataset.shiftMs));
+                });
+            });
+        }
+
         // Playback rate
         if (this.rateSelectEl) {
             this.rateSelectEl.addEventListener('change', (e) => {
@@ -752,7 +827,155 @@ class TieredAnnotationManager {
                 e.preventDefault();
                 this.deselectAnnotation();
                 break;
+
+            default: {
+                if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break;
+                const tap = this._tapTarget(e.key);
+                if (tap) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.placePointAtPlayhead(tap.tier, tap.label);
+                }
+            }
         }
+    }
+
+    /** The point tier and label a key places, from the labels' `key`s. */
+    _tapTarget(key) {
+        if (!key || key.length !== 1) return null;
+        const wanted = key.toLowerCase();
+        for (const tier of this.config.tiers) {
+            if (!tier.point) continue;
+            for (const label of (tier.labels || [])) {
+                if (label.key && label.key.toLowerCase() === wanted) {
+                    return { tier: tier.name, label: label.name };
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Place a point at the playhead: a tapped beat. While the audio plays
+     * the annotator taps along; paused, the key marks the current position.
+     */
+    placePointAtPlayhead(tierName, label) {
+        if (!this.mediaElement) return null;
+        const t = Math.round(this.mediaElement.currentTime * 1000) / 1000;
+        // A second press at an unmoved playhead (paused) would stack a
+        // duplicate point on the first; select the one there instead.
+        const there = (this.annotations[tierName] || []).find(
+            a => Math.abs(a.start_time - t * 1000) < 1);
+        if (there) {
+            this.selectAnnotation(there.id);
+            return null;
+        }
+        const created = this.createAnnotation(tierName, t, t, label);
+        if (created && this.isPlaying) {
+            // Tapping must not move the view or the focus off the timeline.
+            this.container.focus({ preventScroll: true });
+        }
+        return created;
+    }
+
+    /**
+     * Move every point of a point tier by `deltaMs`, as a block: the move is
+     * cut short so the earliest point stops at 0 and the latest at the end,
+     * and the spacing between points never changes. (Clamping each point on
+     * its own piled the early beats onto 0, and moving back did not undo it.)
+     */
+    shiftPointTier(tierName, deltaMs) {
+        if (!this.isPointTier(tierName)) return 0;
+        const anns = this.annotations[tierName] || [];
+        if (!anns.length) return 0;
+        const duration = this.mediaMetadata && this.mediaMetadata.duration
+            ? this.mediaMetadata.duration * 1000 : Infinity;
+        const first = Math.min(...anns.map(a => a.start_time));
+        const last = Math.max(...anns.map(a => a.start_time));
+        // A point already outside the audio (an imported beat past the end)
+        // must not make the tier jump back by the overflow: the bound on
+        // that side stops at 0, so the tier simply does not move that way.
+        const lo = Math.min(-first, 0);
+        const hi = Math.max(duration - last, 0);
+        const delta = Math.min(Math.max(deltaMs, lo), hi);
+        if (!delta) return 0;
+        let moved = 0;
+        for (const ann of anns) {
+            // Kept on the microsecond grid new points are stored on.
+            const t = Math.round((ann.start_time + delta) * 1000) / 1000;
+            ann.start_time = t;
+            ann.end_time = t;
+            this._syncAnnotationTimeToPeaks(ann);
+            moved += 1;
+        }
+        if (moved) {
+            if (this.tierViews[tierName]) this.tierViews[tierName].render();
+            if (this.zoomedTimelineView) this.zoomedTimelineView.render();
+            this._renderAnnotationList();
+            this._saveData();
+        }
+        return moved;
+    }
+
+    /** Show the shift buttons while the active tier is a point tier. */
+    _renderPointControls() {
+        const shift = document.getElementById(`shift-${this.schemaName}`);
+        if (shift) shift.hidden = !this.isPointTier(this.activeTier);
+    }
+
+    /**
+     * Clicks on the points of `click: true` tiers as the playhead passes
+     * them, accented for a label with `accent: true`. Driven by animation
+     * frames, so a click lands within a frame (~16 ms) of its point: enough
+     * to hear whether tapped beats sit on the music, not a timing reference.
+     */
+    _startClickLoop() {
+        if (this._clickRaf || !this.clickEnabled) return;
+        const clickTiers = this.config.tiers.filter(t => t.point && t.click);
+        if (!clickTiers.length) return;
+        this._lastClickTime = this.mediaElement.currentTime;
+        this._lastClickWall = performance.now();
+        const step = () => {
+            this._clickRaf = null;
+            if (!this.isPlaying || !this.clickEnabled) return;
+            const now = this.mediaElement.currentTime;
+            const last = this._lastClickTime;
+            const wall = performance.now();
+            // How far playback could have moved since the last frame; more
+            // than that (plus slack for a slow frame) is a seek, which
+            // restarts from here rather than clicking the points it skipped.
+            const expected = (wall - this._lastClickWall) / 1000 * (this.mediaElement.playbackRate || 1);
+            this._lastClickWall = wall;
+            if (now > last && now - last <= expected + 0.1) {
+                for (const tier of clickTiers) {
+                    const accents = new Set((tier.labels || []).filter(l => l.accent).map(l => l.name));
+                    for (const ann of (this.annotations[tier.name] || [])) {
+                        const t = ann.start_time / 1000;
+                        if (t > last && t <= now) this._playClick(accents.has(ann.label));
+                    }
+                }
+            }
+            this._lastClickTime = now;
+            this._clickRaf = requestAnimationFrame(step);
+        };
+        this._clickRaf = requestAnimationFrame(step);
+    }
+
+    _playClick(accent) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!this._audioCtx) this._audioCtx = new Ctx();
+        const ctx = this._audioCtx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = accent ? 1760 : 1100;
+        const t0 = ctx.currentTime;
+        gain.gain.setValueAtTime(accent ? 0.5 : 0.3, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.04);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.05);
     }
 
     /**
@@ -1391,9 +1614,13 @@ class TieredAnnotationManager {
             if (data.annotations) {
                 for (const tierName in data.annotations) {
                     if (this.annotations.hasOwnProperty(tierName)) {
+                        // Imported and model-made annotations carry no colour;
+                        // they take their label's, as drawn ones do.
+                        const labels = (this.config.tiers.find(t => t.name === tierName) || {}).labels || [];
                         this.annotations[tierName] = data.annotations[tierName].map(ann => ({
                             ...ann,
-                            id: ann.id || this._generateId()
+                            id: ann.id || this._generateId(),
+                            color: ann.color || (labels.find(l => l.name === ann.label) || {}).color
                         }));
                     }
                 }
@@ -1620,8 +1847,10 @@ class TieredAnnotationManager {
         const annotation = {
             id: this._generateId(),
             tier: tierName,
-            start_time: startTime * 1000, // Convert to milliseconds
-            end_time: endTime * 1000,
+            // Milliseconds, rounded to the microsecond: 2.03 s * 1000 is
+            // 2029.9999999999998 in floating point.
+            start_time: Math.round(startTime * 1e6) / 1e3,
+            end_time: Math.round(endTime * 1e6) / 1e3,
             label: label,
             color: color,
             parent_id: parentAnnotation?.id || null,
@@ -1662,8 +1891,21 @@ class TieredAnnotationManager {
         return !!(tier && tier.value_type === 'text');
     }
 
-    /** What an annotation shows: its typed value on a text tier, else its label. */
+    /** What an annotation shows: its typed value on a text tier, else its
+     * label. On a beat tier a downbeat shows as "1" and a beat as a dot, since
+     * full words on beats half a second apart overlap into noise. */
     displayText(ann) {
+        if (this.isTextTier(ann.tier) && ann.value) return String(ann.value);
+        const tier = this.config.tiers.find(t => t.name === ann.tier);
+        if (tier && tier.music_role === 'beat') {
+            if (ann.label === 'downbeat') return '1';
+            if (ann.label === 'beat') return '·';
+        }
+        return ann.label || '';
+    }
+
+    /** The annotation list's text: the typed value, else the full label. */
+    listText(ann) {
         return (this.isTextTier(ann.tier) && ann.value) ? String(ann.value) : (ann.label || '');
     }
 
@@ -1705,6 +1947,12 @@ class TieredAnnotationManager {
                 if (value && activeTier.suggestions_only
                         && !(activeTier.suggestions || []).includes(value)) {
                     if (message) message.textContent = `"${value}" is not in the ${activeTier.name} list.`;
+                    input.value = current.value || '';
+                    return;
+                }
+                const symbolProblem = value ? musicSymbolProblem(activeTier.value_format, value) : null;
+                if (symbolProblem) {
+                    if (message) message.textContent = symbolProblem;
                     input.value = current.value || '';
                     return;
                 }
@@ -1927,7 +2175,7 @@ class TieredAnnotationManager {
 
                 item.innerHTML = `
                     <span class="annotation-color" style="background-color: ${ann.color}"></span>
-                    <span class="annotation-label">${this._escapeHtml(this.displayText(ann))}</span>
+                    <span class="annotation-label">${this._escapeHtml(this.listText(ann))}</span>
                     <span class="annotation-time">
                         ${tier.point
                             ? this._formatTime(ann.start_time / 1000)
@@ -2075,7 +2323,9 @@ function drawPointMarker(ctx, manager, ann, x, y, height, isSelected, isHovered)
 
     ctx.font = '11px sans-serif';
     ctx.textBaseline = 'middle';
-    const label = ann.label || '';
+    // A point's value on a text tier, its label otherwise ("1" for a
+    // downbeat on a beat tier: see displayText).
+    const label = manager.displayText(ann);
     const flagWidth = Math.min(ctx.measureText(label).width + 8, 120);
     const flagHeight = Math.min(16, height);
     ctx.fillStyle = color;

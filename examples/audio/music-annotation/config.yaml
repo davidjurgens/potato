@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+# Music annotation: beats, chords, key and sections on one timeline.
+#
+#   python potato/flask_server.py start examples/audio/music-annotation/config.yaml -p 8000
+#
+# The first item opens with a model's beats, chords and sections to correct;
+# the second is annotated from scratch (tap b for a beat and d for a downbeat
+# while it plays). Export the corrections and the model's score with:
+#
+#   python -m potato.export -c examples/audio/music-annotation/config.yaml -f music_eval -o out/
+#
+# The audio is synthesised by make_audio.py (CC0).
+
+annotation_task_name: "Music Annotation: Beats, Chords, Key and Sections"
+task_dir: .
+
+data_files:
+  - data/music-annotation-example.json
+
+item_properties:
+  id_key: id
+  text_key: text
+
+media_directory: media
+
+output_annotation_dir: annotation_output/
+
+user_config:
+  allow_all_users: true
+
+pre_annotation:
+  enabled: true
+  field: predictions
+  allow_modification: true
+
+annotation_schemes:
+  - annotation_type: tiered_annotation
+    name: music
+    description: "Check the beats, chords, key and sections against what you hear"
+    source_field: audio_url
+    media_type: audio
+    tiers:
+      - name: beats
+        music_role: beat          # point tier; b = beat, d = downbeat while playing
+      - name: chords
+        music_role: chord         # Harte syntax: C:maj, A:min7, G:7/3, N
+      - name: key
+        music_role: key           # C:major, F#:minor
+      - name: sections
+        music_role: segment       # intro, verse, chorus, ...
+

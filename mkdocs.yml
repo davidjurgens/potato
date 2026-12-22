@@ -87,6 +87,7 @@ nav:
             - Listening Tests: annotation-types/multimedia/listening_tests.md
             - Recording Audio: annotation-types/multimedia/record_audio.md
             - Tap-Along: annotation-types/multimedia/tap_along.md
+            - Music Annotation: annotation-types/multimedia/music_annotation.md
             - Spectrogram Annotation: annotation-types/multimedia/spectrogram_annotation.md
             - Audio Dialogue: annotation-types/multimedia/audio_dialogue.md
             - Video Annotation: annotation-types/multimedia/video_annotation.md

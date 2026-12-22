@@ -173,6 +173,8 @@ class TestBuiltinExportersRegistered:
             "labeling_engine",
             # Incentive payments (price_list / bdm / belief_elicitation).
             "incentives",
+            # Music tiers: JAMS, MIREX lab files, and model/annotator scores.
+            "jams", "mirex_lab", "music_eval",
             # Consensus across annotators (numpy only).
             "consensus",
             # One study's answers as the next study's pre_annotation file.
@@ -334,6 +336,8 @@ class TestTheFormatListIsPinned:
         "labeling_engine",
         # incentive payments
         "incentives",
+        # music tiers (music_role): JAMS, lab files, mir_eval scores
+        "jams", "mirex_lab", "music_eval",
     }
 
     def test_every_registered_format_is_accounted_for(self):

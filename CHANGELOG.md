@@ -6,6 +6,22 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Music annotation.** A tiered tier with `music_role: beat`, `chord`,
+  `key` or `segment` becomes a beat, chord, key or section tier. On a beat
+  tier, pressing `b` or `d` places a beat or downbeat at the playhead, a
+  click sounds on each beat as it plays, and Shift points −10 ms / +10 ms
+  moves the whole tier. Chord and key tiers check Harte and key symbols as
+  they are typed and on save. `potato import` reads JAMS, allin1 JSON and
+  `.beats` files as pre-annotations. The new `jams`, `mirex_lab` and
+  `music_eval` exports write JAMS files, lab files, and the model's scores
+  against each annotator and between annotators. Those scores are beat,
+  downbeat and boundary F-measures, plus mir_eval's chord, continuity and
+  pairwise measures with the new `music` extra
+  ([music annotation](docs/annotation-types/multimedia/music_annotation.md)).
+- **Tap keys and click on any point tier.** A point tier's labels take a
+  `key` that places a point at the playhead, and `click: true` plays a
+  click on each point during playback
+  ([tiered annotation](docs/annotation-types/multimedia/tiered_annotation.md#tap-keys-click-and-shift)).
 - **Rotated bounding boxes.** A `rotated_bbox` image tool (key `o`): drag a
   box, then turn it with the rotation handle or `,` / `.` (Shift for 15°).
   Stored as `{cx, cy, width, height, angle, aspect}`. CVAT exports it as a
@@ -42,6 +58,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- A tiered annotation drawn at some times was stored a hair off the time
+  shown (2.03 s as 2029.9999999999998 ms); times are now rounded to the
+  microsecond.
+- Pre-annotations and imported tiers on a tiered timeline were drawn grey;
+  they now take their label's colour, as drawn annotations do.
 - **LangChain callback handler.** `PotatoCallbackHandler` was not a
   LangChain `BaseCallbackHandler`, so under real `langchain-core` the first
   chain call raised `AttributeError` out of the user's own `invoke` and no

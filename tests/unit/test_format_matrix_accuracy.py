@@ -26,6 +26,8 @@ NON_CV_EXPORTERS = {
     "agent_eval", "codebook", "coding_eval", "conll_2003", "conll_u",
     "convokit", "csv", "eaf", "huggingface", "jsonl", "keystrokes",
     "parquet", "quotation_report", "textgrid", "trajectory_correction", "tsv",
+    # Music tiers (beats, chords, keys, sections), not CV.
+    "jams", "mirex_lab", "music_eval",
     # Behavioural streams about how an annotation was made, not the annotation
     # itself. It carries no geometry, so it has no row in the format matrix.
     "annotation_telemetry",

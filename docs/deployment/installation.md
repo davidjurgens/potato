@@ -87,6 +87,7 @@ extra, and import its libraries only when they are used. Several extras go in on
 | `astro` | FITS images |
 | `signals` | WFDB records, Parquet sensor tables, DICOM ECG waveforms and MATLAB v7.3 EEGLAB files for time series |
 | `spectra` | mzML mass spectra |
+| `music` | Music annotation scores (beat, chord, key and section measures from mir_eval) in the `music_eval` export |
 | `vision` | The server-side SAM endpoints, and HEIC and RAW images |
 | `decision` | Running the Laya decision model in the server process |
 | `embeddings` | `sentence-transformers`, for embedding vectorizers, diversity ordering and the `setfit` trainer |

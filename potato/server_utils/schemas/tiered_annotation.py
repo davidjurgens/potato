@@ -179,9 +179,8 @@ def _generate_tiered_annotation_layout_internal(
     media_element = _generate_media_element(schema_name, media_type)
 
     # Generate playback controls
-    playback_controls = _generate_playback_controls(
-        schema_name, playback_rate_control, zoom_enabled
-    )
+    playback_controls = _generate_point_controls(schema_name, processed_tiers) \
+        + _generate_playback_controls(schema_name, playback_rate_control, zoom_enabled)
 
     # Generate the complete HTML
     html = f'''
@@ -337,7 +336,8 @@ def _generate_tiered_annotation_layout_internal(
         (".", "Step forward 1 frame"),
         ("Delete/Backspace", "Delete selected annotation"),
         ("Esc", "Deselect annotation"),
-    ]
+    ] + [(label["key"], f"Place a '{label['name']}' point on {tier['name']} at the playhead")
+         for tier in processed_tiers for label in tier.get("labels") or [] if label.get("key")]
 
     return html, keybindings
 
@@ -415,7 +415,8 @@ def _process_tiers(tiers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         # annotation, with optional suggestions from a lexicon. Labels are
         # optional; a text tier without them gets one, named after the tier,
         # so the annotation still has a colour and a label to export.
-        value_type = tier.get("value_type", "label")
+        value_type = tier.get("value_type", "text" if tier.get("music_role") in ("chord", "key")
+                              else "label")
         if value_type not in ("label", "text"):
             raise ValueError(
                 f"Tier '{tier_data['name']}' has value_type: {value_type!r}; use label or text")
@@ -440,9 +441,130 @@ def _process_tiers(tiers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "color": DEFAULT_COLORS[color_index % len(DEFAULT_COLORS)]})
             color_index += 1
 
+        raw_labels = _apply_music_role(tier, tier_data, raw_labels)
+        _apply_point_keys(tier, tier_data, raw_labels)
+
         processed.append(tier_data)
 
     return processed
+
+
+#: Keys a point label may not take: the timeline's own shortcuts.
+_RESERVED_POINT_KEYS = {" ", ",", ".", "Delete", "Backspace", "Escape"}
+
+
+def _apply_music_role(tier: Dict[str, Any], tier_data: Dict[str, Any],
+                      raw_labels: List[Any]) -> List[Any]:
+    """Fill in and check a tier's ``music_role`` (see :mod:`potato.music`).
+
+    ``beat`` is a point tier labelled ``downbeat`` (key ``d``, accented click)
+    and ``beat`` (key ``b``) unless labels are given; ``chord`` and ``key`` are
+    text tiers whose values are checked as chord or key symbols, offered the
+    common symbols as suggestions; ``segment`` is an interval tier offered the
+    usual section names unless labels are given. Returns the tier's label
+    definitions, the defaults when a beat tier gives none."""
+    from potato.music import MUSIC_ROLES
+    from potato.music import harte
+    role = tier.get("music_role")
+    name = tier_data["name"]
+    if role is None:
+        return raw_labels
+    if role not in MUSIC_ROLES:
+        raise ValueError(f"Tier '{name}' has music_role: {role!r}; use one of "
+                         f"{', '.join(MUSIC_ROLES)}")
+    tier_data["music_role"] = role
+    if role == "beat":
+        if tier.get("point", True) is not True:
+            raise ValueError(f"Tier '{name}': a beat tier marks instants, so it needs point: true")
+        if tier_data["tier_type"] == "dependent":
+            raise ValueError(f"Tier '{name}': a beat tier must be independent")
+        tier_data["point"] = True
+        if not raw_labels:
+            raw_labels = [{"name": "downbeat", "key": "d", "accent": True, "color": "#C0392B"},
+                          {"name": "beat", "key": "b", "color": "#2E86C1"}]
+            tier_data["labels"] = [{"name": l["name"], "color": l["color"],
+                                    "description": "", "tooltip": ""} for l in raw_labels]
+        if "click" not in tier:
+            tier_data["click"] = True
+        return raw_labels
+    if tier_data.get("point"):
+        raise ValueError(f"Tier '{name}': a {role} tier holds intervals, so it cannot be a point tier")
+    if role in ("chord", "key"):
+        if tier.get("value_type", "text") != "text":
+            raise ValueError(f"Tier '{name}': a {role} tier's values are typed symbols, "
+                             f"so it needs value_type: text")
+        tier_data["value_type"] = "text"
+        tier_data["value_format"] = role
+        if "suggestions" not in tier:
+            tier_data["suggestions"] = list(harte.CHORD_SUGGESTIONS if role == "chord"
+                                            else harte.KEY_SUGGESTIONS)
+        if not tier_data["labels"]:
+            tier_data["labels"].append({"name": name, "color": "#7D3C98" if role == "chord"
+                                        else "#117A65"})
+        for value in tier_data.get("suggestions") or []:
+            problem = (harte.chord_problem if role == "chord" else harte.key_problem)(value)
+            if problem:
+                raise ValueError(f"Tier '{name}' suggests {value!r}: {problem}")
+        return raw_labels
+    # segment: section names, the usual ones unless the tier gives its own
+    if tier_data.get("value_type") == "label" and not raw_labels:
+        tier_data["labels"] = [{"name": n, "color": DEFAULT_COLORS[i % len(DEFAULT_COLORS)]}
+                               for i, n in enumerate(harte.SEGMENT_LABELS)]
+    return raw_labels
+
+
+def _apply_point_keys(tier: Dict[str, Any], tier_data: Dict[str, Any],
+                      raw_labels: List[Any]) -> None:
+    """Carry a point tier's tap keys, click and accents to the page.
+
+    On a point tier, a label may have a ``key``: pressing it while the
+    timeline has focus places a point with that label at the playhead, so
+    beats can be tapped in as the music plays. ``click: true`` plays a click
+    on each point during playback, louder on a label with ``accent: true``."""
+    name = tier_data["name"]
+    click = tier.get("click", tier_data.get("click", False))
+    if not isinstance(click, bool):
+        raise ValueError(f"Tier '{name}': click must be true or false")
+    if click and not tier_data.get("point"):
+        raise ValueError(f"Tier '{name}': click plays on points, so it needs a point tier")
+    tier_data["click"] = click
+    by_name = {str(l.get("name")): l for l in raw_labels if isinstance(l, dict)}
+    used = {}
+    for label in tier_data["labels"]:
+        raw = by_name.get(label["name"], {})
+        key, accent = raw.get("key"), raw.get("accent", False)
+        if not isinstance(accent, bool):
+            raise ValueError(f"Tier '{name}' label '{label['name']}': accent must be true or false")
+        if accent:
+            label["accent"] = True
+        if key is None:
+            continue
+        if not tier_data.get("point"):
+            raise ValueError(f"Tier '{name}' label '{label['name']}': a key places a point, "
+                             f"so it needs a point tier")
+        if not isinstance(key, str) or len(key) != 1 or key in _RESERVED_POINT_KEYS:
+            raise ValueError(f"Tier '{name}' label '{label['name']}': key must be one "
+                             f"character other than space, comma and period")
+        if key.lower() in used:
+            raise ValueError(f"Tier '{name}': labels '{used[key.lower()]}' and "
+                             f"'{label['name']}' share the key {key!r}")
+        used[key.lower()] = label["name"]
+        label["key"] = key
+
+
+def check_point_keys(tiers: List[Dict[str, Any]]) -> None:
+    """Refuse two processed tiers whose labels share a tap key: one key press
+    places one point."""
+    keys: Dict[str, str] = {}
+    for tier in tiers:
+        for label in tier.get("labels") or []:
+            key = label.get("key")
+            if key is None:
+                continue
+            if key.lower() in keys:
+                raise ValueError(f"The key {key!r} places points on both '{keys[key.lower()]}' "
+                                 f"and '{tier['name']}'; give each its own key")
+            keys[key.lower()] = tier["name"]
 
 
 def _validate_tier_structure(tiers: List[Dict[str, Any]]) -> None:
@@ -457,6 +579,7 @@ def _validate_tier_structure(tiers: List[Dict[str, Any]]) -> None:
     """
     tier_names = {t["name"] for t in tiers}
     point_tiers = {t["name"] for t in tiers if t.get("point")}
+    check_point_keys(tiers)
 
     for tier in tiers:
         if tier.get("point") and tier["tier_type"] == "dependent":
@@ -584,6 +707,34 @@ def _generate_media_element(schema_name: str, media_type: str) -> str:
 '''
 
 
+def _generate_point_controls(schema_name: str, tiers: List[Dict[str, Any]]) -> str:
+    """A click toggle when a point tier clicks, and buttons that move every
+    point of the active point tier earlier or later, to line tapped beats up
+    with the audio after the fact (tapping lags by the listener's reaction
+    and the output latency)."""
+    if not any(t.get("point") for t in tiers):
+        return ""
+    sid = escape_html_content(schema_name)
+    html = ""
+    if any(t.get("click") for t in tiers):
+        html += f'''
+        <button type="button" class="btn btn-sm btn-outline-secondary tier-click-toggle"
+                id="click-{sid}" aria-pressed="true" title="Play a click on each beat">
+            Click on
+        </button>
+'''
+    html += f'''
+        <div class="tier-shift-control" id="shift-{sid}" hidden>
+            <span class="tier-shift-label">Shift points</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary tier-shift-btn"
+                    data-shift-ms="-10" title="Move every point of the active tier 10 ms earlier">&minus;10 ms</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary tier-shift-btn"
+                    data-shift-ms="10" title="Move every point of the active tier 10 ms later">+10 ms</button>
+        </div>
+'''
+    return html
+
+
 def _generate_playback_controls(
     schema_name: str,
     playback_rate_control: bool,
@@ -676,7 +827,60 @@ def answer_problem(scheme: Dict[str, Any], value: Any) -> Optional[str]:
                 return f"a value on tier '{tier_name}' contains control characters"
             if tier.get("suggestions_only") and text not in tier.get("suggestions", []):
                 return f"'{text}' is not one of the values tier '{tier_name}' allows"
+            problem = _symbol_problem(tier, text)
+            if problem:
+                return f"tier '{tier_name}', the annotation at {_where(ann)}: {problem}"
     return _symbolic_association_problem(tiers, annotations)
+
+
+def _symbol_problem(tier: Dict[str, Any], text: str) -> Optional[str]:
+    """Why a chord or key tier's value is not a chord or key, or None."""
+    if tier.get("value_format") not in ("chord", "key"):
+        return None
+    from potato.music import harte
+    check = harte.chord_problem if tier["value_format"] == "chord" else harte.key_problem
+    return check(text)
+
+
+def _where(ann: Dict[str, Any]) -> str:
+    try:
+        start, end = float(ann.get("start_time")) / 1000, float(ann.get("end_time")) / 1000
+    except (TypeError, ValueError):
+        return "an unknown time"
+    return f"{start:.2f} s" if start == end else f"{start:.2f}-{end:.2f} s"
+
+
+def clean_prefill(scheme: Dict[str, Any], answer: Any) -> Tuple[Any, List[str]]:
+    """A pre-annotation with each chord or key value that is not a chord or
+    key emptied, and a note per value emptied.
+
+    A model or an imported file can carry a symbol the server would refuse
+    ("Cmaj7"). Left in, it made every save of the item fail, whatever the
+    annotator changed. Emptied, the span stays for the annotator to type."""
+    if not isinstance(answer, dict) or not isinstance(answer.get("annotations"), dict):
+        return answer, []
+    try:
+        tiers = {t["name"]: t for t in _process_tiers(
+            [t for t in scheme.get("tiers") or [] if isinstance(t, dict)])}
+    except ValueError:
+        return answer, []
+    notes: List[str] = []
+    cleaned = dict(answer, annotations={})
+    for tier_name, anns in answer["annotations"].items():
+        tier = tiers.get(tier_name, {})
+        out = []
+        for ann in anns if isinstance(anns, list) else []:
+            if isinstance(ann, dict) and isinstance(ann.get("value"), str) and ann["value"]:
+                value = ann["value"].strip()
+                if _symbol_problem(tier, value):
+                    notes.append(f"tier '{tier_name}' at {_where(ann)}: {ann['value']!r} is not a "
+                                 f"{tier.get('value_format')}; left for the annotator to type")
+                    ann = dict(ann, value="")
+                elif value != ann["value"]:
+                    ann = dict(ann, value=value)
+            out.append(ann)
+        cleaned["annotations"][tier_name] = out
+    return cleaned, notes
 
 
 def _symbolic_association_problem(tiers: Dict[str, Any], annotations: Dict[str, Any]) -> Optional[str]:
