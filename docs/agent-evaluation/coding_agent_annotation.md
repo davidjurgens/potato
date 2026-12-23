@@ -553,7 +553,11 @@ Checkpoints are commits on a `potato-agent-<session>` branch. In the
 `container` and `bubblewrap` modes the checkpoint repository lives in a
 separate directory outside the workspace, so nothing the agent writes
 (including a `.git` folder of its own) is read as git configuration or hooks.
-In `trusted` mode it is the workspace's repository: a workspace that is not
+A git repository the agent makes in a subfolder (any folder below the
+workspace that holds a `.git` entry) is left out of the checkpoints, because
+git would otherwise read that repository's own configuration when it checks
+it for changes. Its files are not in the diffs, and rollback does not restore
+them. In `trusted` mode it is the workspace's repository: a workspace that is not
 the top of a git repository (a plain directory, or a subdirectory of a larger
 repository) gets a repository of its own, and a repository that encloses it
 is not touched. In every mode Potato runs git with hooks, fsmonitor, external

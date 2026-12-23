@@ -105,7 +105,7 @@ class CheckpointManager:
                         self._run_git("config", "--get", key)
                     except subprocess.CalledProcessError:
                         self._run_git("config", key, value)
-                self._run_git("add", "-A")
+                self._git.stage_all()
                 self._run_git("commit", "--allow-empty", "-m", "[potato] init")
             except Exception as e:
                 logger.warning(f"Failed to init git repo: {e}")
@@ -140,7 +140,7 @@ class CheckpointManager:
 
         # Create initial checkpoint
         try:
-            self._run_git("add", "-A")
+            self._git.stage_all()
             self._run_git("commit", "--allow-empty", "-m",
                           f"[potato] session start {self._session_id[:8]}")
             commit_hash = self._get_head_hash()
@@ -169,12 +169,19 @@ class CheckpointManager:
                 return None
 
         try:
-            # Stage all changes
-            self._run_git("add", "-A")
+            # Stage all changes. Nested repositories are left out
+            # (GHSA-rx4j-cj5m-8hrr; see coding_agent_git): git would run their
+            # own config on the host.
+            self._git.stage_all()
 
-            # Check if there are changes to commit
-            status = self._run_git("status", "--porcelain")
-            if not status.strip():
+            # What is staged, index against HEAD. Not `status`: that compares
+            # the work tree too, and counted an untracked nested repository
+            # ("?? sub/") as a change with nothing staged, so the commit below
+            # failed and the step had no checkpoint.
+            staged = self._run_git("diff", "--cached", "--name-only", "-z",
+                                   *NO_PROGRAMS, "HEAD")
+            changed = [p for p in staged.split("\0") if p]
+            if not changed:
                 # No changes, but still record the checkpoint for rollback
                 commit_hash = self._get_head_hash()
                 self._checkpoints.append(Checkpoint(
@@ -185,13 +192,6 @@ class CheckpointManager:
                     timestamp=time.time(),
                 ))
                 return commit_hash
-
-            # Get list of changed files
-            changed = [
-                line.split(None, 1)[-1].strip()
-                for line in status.strip().split("\n")
-                if line.strip()
-            ]
 
             # Commit
             msg = f"[potato] step={step_index} tool={tool_name}"

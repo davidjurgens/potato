@@ -22,9 +22,16 @@ Two defences, both applied by :class:`GitRunner`:
   file asks for them. For the private repository, system and global config
   are not read either, and commits carry a fixed identity.
 
-What each defence covers: the private repository covers everything,
-filter drivers and attributes included, since no configuration the agent
-writes is read. The overrides cover hooks, fsmonitor, submodules and external
+What each defence covers: the private repository covers the workspace's own
+configuration, filter drivers and attributes included. It does not cover a
+repository *inside* the workspace (``<workspace>/sub/.git``): once one was
+staged, it sat in the index as a submodule entry (a gitlink), and the next
+``git add -A`` or ``git status`` started a git process inside it to see
+whether it had changed. That process read ``sub/.git/config`` and ran any
+clean filter it named, on the host, whatever ``-c`` values were passed
+(filter names are free). So :meth:`GitRunner.stage_all` keeps every nested
+repository out of the checkpoints: none of its paths, and no gitlink, is ever
+in the index when git compares the index with the work tree. The overrides cover hooks, fsmonitor, submodules and external
 diff programs in every mode; a filter driver defined in the workspace's own
 config still runs in ``trusted`` mode, where the agent's shell runs on the
 host anyway.
@@ -98,12 +105,69 @@ class GitRunner:
             env["GIT_ATTR_NOSYSTEM"] = "1"
         return env
 
-    def run(self, *args: str, timeout: int = 30) -> str:
+    def run(self, *args: str, timeout: int = 30, input: Optional[str] = None) -> str:
         cmd = self.command(*args)
-        result = subprocess.run(cmd, cwd=self.work_tree, env=self.env(),
+        result = subprocess.run(cmd, cwd=self.work_tree, env=self.env(), input=input,
                                 capture_output=True, text=True, timeout=timeout)
         if result.returncode != 0:
             raise subprocess.CalledProcessError(
                 result.returncode, ["git"] + list(args),
                 output=result.stdout, stderr=result.stderr)
         return result.stdout
+
+    # -- staging ---------------------------------------------------------
+
+    def nested_repositories(self) -> List[str]:
+        """Directories under the work tree (not the work tree itself) that
+        hold an entry named ``.git`` of any kind: a directory, a ``gitdir:``
+        file or a link. Case is ignored, as git ignores it on macOS and
+        Windows. Links are not followed. Paths are relative, with ``/``."""
+        found: List[str] = []
+        for dirpath, dirnames, filenames in os.walk(self.work_tree):
+            names = dirnames + filenames
+            if dirpath != self.work_tree and any(n.lower() == ".git" for n in names):
+                found.append(os.path.relpath(dirpath, self.work_tree).replace(os.sep, "/"))
+                dirnames[:] = []
+                continue
+            dirnames[:] = [d for d in dirnames if d.lower() != ".git"]
+        return sorted(found)
+
+    def _drop_from_index(self, nested: List[str]) -> None:
+        """Take gitlinks, and anything under a nested repository, out of the
+        index. Reads and writes the index only; nothing is started inside a
+        nested repository."""
+        listing = self.run("ls-files", "-s", "-z")
+        doomed = []
+        for entry in listing.split("\0"):
+            if not entry:
+                continue
+            meta, path = entry.split("\t", 1)
+            if meta.split(" ", 1)[0] == "160000" or any(
+                    path == n or path.startswith(n + "/") for n in nested):
+                doomed.append(path)
+        if doomed:
+            self.run("update-index", "-z", "--force-remove", "--stdin",
+                     input="".join(p + "\0" for p in doomed))
+
+    @staticmethod
+    def _outside(nested: List[str]) -> List[str]:
+        return ["--", "."] + [f":(top,literal,exclude){n}" for n in nested]
+
+    def stage_all(self) -> List[str]:
+        """``git add -A`` for the work tree minus any nested repository.
+
+        The second drop covers a repository made between the walk and the
+        add (a sandboxed process still running): add records it as a gitlink
+        without looking inside, and it is gone again before ``status`` or the
+        next add could compare it. Returns the nested repositories left out.
+        """
+        if not self.private:
+            # ``trusted``: the operator's own repository, whose submodules are
+            # theirs to keep, and an agent shell that already runs on the host.
+            self.run("add", "-A")
+            return []
+        nested = self.nested_repositories()
+        self._drop_from_index(nested)
+        self.run("add", "-A", *self._outside(nested))
+        self._drop_from_index(nested)
+        return nested
