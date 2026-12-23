@@ -144,6 +144,7 @@ nav:
             - Card Sorting: annotation-types/structured/card_sort.md
             - Ego Networks: annotation-types/structured/ego_network.md
             - Graph Annotation: annotation-types/structured/graph_annotation.md
+            - Vega-Lite Charts: annotation-types/structured/vega_charts.md
             - Free Lists: annotation-types/survey/free_list.md
             - Triad Tests: annotation-types/survey/triad_test.md
     - Workflow Phases:

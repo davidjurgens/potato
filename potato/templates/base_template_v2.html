@@ -256,6 +256,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='sequence-alignment.css') }}?v=2">
     {% endif %}
 
+    <!-- Vega-Lite charts (vega_chart display) -->
+    {% if frontend_assets.vega_chart | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='vega-chart.css') }}?v=1">
+    {% endif %}
+
     <!-- Music scores (music_score) -->
     {% if frontend_assets.music_score | default(false) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='music-score.css') }}?v=1">
@@ -1417,6 +1422,12 @@
          Nightingale MSA bundle (vendor/nightingale-msa-5.12.0) when needed. -->
     {% if frontend_assets.sequence_alignment | default(false) %}
     <script src="{{ url_for('static', filename='sequence-alignment.js') }}?v=1"></script>
+    {% endif %}
+
+    <!-- Vega-Lite charts (vega_chart display). Vega and Vega-Lite load in the
+         sandboxed /vega_chart/frame, not on this page. -->
+    {% if frontend_assets.vega_chart | default(false) %}
+    <script src="{{ url_for('static', filename='vega-chart.js') }}?v=1"></script>
     {% endif %}
 
     <!-- Music scores (music_score). The script loads Verovio, fetched with

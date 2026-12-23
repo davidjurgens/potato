@@ -11815,6 +11815,7 @@ def validate_instance_display_config(config_data: Dict[str, Any]) -> None:
             "depth_map", "image_region", "volume",
             "protein_structure", "genome_locus",
             "molecule",
+            "vega_chart",
             "spectrum",
             "fits_cutout",
             "time_series",

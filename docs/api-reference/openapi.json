@@ -17281,6 +17281,26 @@
         ]
       }
     },
+    "/vega_chart/frame": {
+      "get": {
+        "operationId": "get_vega_chart_frame",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "GET /vega_chart/frame: the drawing page, for a signed-in user. It",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/vendor-fetched/{dirname}/{path}": {
       "get": {
         "operationId": "get_vendor_fetched",

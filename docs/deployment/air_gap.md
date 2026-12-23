@@ -30,6 +30,7 @@ air-gap claim.
 | PDF.js | `vendor/pdfjs/` |
 | Plotly 2.27.0 (admin embedding plot) | `vendor/plotly-2.27.0.min.js` |
 | jsPsych 8.3.0, 15 plugins, the mouse-tracking extension | `vendor/jspsych-8.3.0/` |
+| Viewers for typed math, graphs, trees, session replays, alignments and charts | `vendor/mathlive-0.111.4/`, `vendor/cytoscape-3.35.1/`, `vendor/phylotree-2.7.0/`, `vendor/rrweb-player-2.4.1/`, `vendor/nightingale-msa-5.12.0/`, `vendor/vega-6.4.3/`, `vendor/vega-lite-6.5.0/` |
 | All of Potato's own CSS and JavaScript | `static/` |
 
 ### Large libraries: `potato vendor fetch`

@@ -417,6 +417,7 @@ def _register_builtin_displays():
     from .genome_locus_display import GenomeLocusDisplay
     from .time_series_display import TimeSeriesDisplay
     from .molecule_display import MoleculeDisplay
+    from .vega_chart_display import VegaChartDisplay
     from .spectrum_display import SpectrumDisplay
     from .image_region_display import ImageRegionDisplay
     from .fits_cutout_display import FitsCutoutDisplay
@@ -636,6 +637,13 @@ def _register_builtin_displays():
             required_fields=["key"],
             supports_span_target=False,
             description="Small molecule from SMILES or molfile (OpenChemLib or RDKit.js), with atom selection"
+        ),
+        DisplayDefinition(
+            name="vega_chart",
+            renderer=VegaChartDisplay(),
+            required_fields=["key"],
+            supports_span_target=False,
+            description="Vega-Lite or Vega chart specification, drawn in a sandboxed frame with no network access"
         ),
         DisplayDefinition(
             name="spectrum",

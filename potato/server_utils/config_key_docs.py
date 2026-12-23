@@ -5813,6 +5813,42 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Music score: tooltip prefix on a label button",
         type="string", default="Label the selection", category=UI,
     ),
+    "ui_language.vc_chart": _D(
+        "Vega-Lite chart: accessible name of the chart frame",
+        type="string", default="Chart", category=UI,
+    ),
+    "ui_language.vc_loading": _D(
+        "Vega-Lite chart: shown while the chart is drawn",
+        type="string", default="Loading the chart…", category=UI,
+    ),
+    "ui_language.vc_no_spec": _D(
+        "Vega-Lite chart: shown when the field is empty",
+        type="string", default="This item has no chart specification.", category=UI,
+    ),
+    "ui_language.vc_not_json": _D(
+        "Vega-Lite chart: shown when the field is not a JSON object",
+        type="string", default="This item's chart specification is not a JSON object, so it cannot be drawn.", category=UI,
+    ),
+    "ui_language.vc_too_large": _D(
+        "Vega-Lite chart: shown for a specification over the size limit",
+        type="string", default="This chart specification is larger than 2 MB, so it is not drawn.", category=UI,
+    ),
+    "ui_language.vc_failed": _D(
+        "Vega-Lite chart: prefix of the error Vega-Lite or Vega reported",
+        type="string", default="The chart could not be drawn:", category=UI,
+    ),
+    "ui_language.vc_url_data": _D(
+        "Vega-Lite chart: note naming data URLs the chart did not load",
+        type="string", default="Data from a URL is not loaded; the chart shows only data inside its specification. URL:", category=UI,
+    ),
+    "ui_language.vc_spec": _D(
+        "Vega-Lite chart: summary of the collapsible JSON specification",
+        type="string", default="Specification", category=UI,
+    ),
+    "ui_language.vc_warnings": _D(
+        "Vega-Lite chart: prefix of the warnings Vega-Lite or Vega reported",
+        type="string", default="Drawn, with warnings:", category=UI,
+    ),
     "ui_language.gm_no_candidates": _D(
         "Gene models: the item has no candidate models",
         type="string", default="No candidate models for this locus. Drag along the Your model row to draw an exon.", category=UI,

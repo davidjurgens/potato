@@ -14696,6 +14696,9 @@ def configure_routes(flask_app, app_config):
     # The web_replay player page, under its own Content-Security-Policy.
     from potato.server_utils.schemas.web_replay import replay_frame
     app.add_url_rule("/web_replay/frame", "web_replay_frame", replay_frame, methods=["GET"])
+    # The vega_chart drawing page, sandboxed and under its own policy.
+    from potato.server_utils.displays.vega_chart_display import chart_frame
+    app.add_url_rule("/vega_chart/frame", "vega_chart_frame", chart_frame, methods=["GET"])
     app.add_url_rule("/api/ai_assistant", "ai_assistant", ai_assistant, methods=["GET"])
     app.add_url_rule("/api/audio/proxy", "audio_proxy", audio_proxy, methods=["GET"])
     app.add_url_rule("/admin/user_state/<user_id>", "admin_user_state", admin_user_state, methods=["GET"])

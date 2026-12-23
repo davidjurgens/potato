@@ -32,13 +32,21 @@ pages that use it.
 | KaTeX | 0.18.11 | MIT | `math:` rendering |
 | OpenChemLib JS | 9.25.0 | BSD-3-Clause | `chemical_structure` editor, `molecule` display |
 | uPlot | 1.6.32 | MIT | `time_series` display |
+| MathLive | 0.111.4 | MIT | `math_input` |
+| Cytoscape.js | 3.35.1 | MIT | `graph_annotation` |
+| phylotree.js, with underscore | 2.7.0 (underscore 1.13.9) | MIT | `phylo_tree` |
+| rrweb-player | 2.4.1 | MIT | `web_replay` |
+| Nightingale MSA (esm.sh bundle) | 5.12.0 | MIT (bundled Lit: BSD-3-Clause; d3: ISC; lodash-es: MIT) | `sequence_alignment` |
+| Vega and Vega-Lite | 6.4.3 and 6.5.0 | BSD-3-Clause | `vega_chart` display, inside its sandboxed frame |
 
 The legacy `header.html` page and the Simple-Likert example template use older
 copies of Bootstrap 4 (4.1.3 and 4.4.1), slim jQuery 3.4.1 and Popper 1.16.0,
 all MIT.
 
 Libraries kept in their own directory have their licence file beside them:
-3Dmol.js, geotiff.js, igv.js, KaTeX, NiiVue, OpenChemLib, OpenLayers, PDF.js and uPlot.
+3Dmol.js, Cytoscape.js, geotiff.js, igv.js, KaTeX, MathLive, Nightingale MSA,
+NiiVue, OpenChemLib, OpenLayers, PDF.js, phylotree.js, rrweb-player,
+underscore, uPlot, Vega and Vega-Lite.
 
 ## Libraries fetched on request
 

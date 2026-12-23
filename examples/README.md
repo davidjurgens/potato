@@ -216,10 +216,10 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 280 examples, generated from the configs themselves.
+All 281 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
-### advanced/ (88)
+### advanced/ (89)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -235,6 +235,7 @@ The `Types` column lists the annotation types each one uses.
 | [`boundary-probing/`](advanced/boundary-probing/) | Boundary Lab — Politeness | `radio` |
 | [`boundary-probing-images/`](advanced/boundary-probing-images/) | Boundary Lab — Scene Setting | `radio` |
 | [`cases-example/`](advanced/cases-example/) | Cases Example | `radio` |
+| [`chart-review/`](advanced/chart-review/) | Chart Review | `multiselect`, `radio`, `text` |
 | [`chemical-structure-correction/`](advanced/chemical-structure-correction/) | Structure recognition check | `chemical_structure`, `radio`, `viewer_selection` |
 | [`code-annotation/`](advanced/code-annotation/) | Code Quality Review | `multiselect`, `radio`, `text` |
 | [`codebook-document-example/`](advanced/codebook-document-example/) | Codebook Document Example | `multiselect` |

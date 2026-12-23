@@ -703,6 +703,14 @@
     "sha256": "b280dd8f61d97c48",
     "version": "2"
   },
+  "vega-chart.css": {
+    "sha256": "9209a6b070dc9014",
+    "version": "1"
+  },
+  "vega-chart.js": {
+    "sha256": "e6f2298e3ac9616b",
+    "version": "1"
+  },
   "video-annotation.css": {
     "sha256": "4f94837f2b38002a",
     "version": "5"

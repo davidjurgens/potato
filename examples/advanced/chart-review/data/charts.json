@@ -1,0 +1,256 @@
+[
+ {
+  "id": "q1",
+  "question": "How did monthly sales change in each region over the first half of the year?",
+  "chart": {
+   "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+   "title": "Monthly sales by region",
+   "width": 420,
+   "height": 220,
+   "data": {
+    "values": [
+     {
+      "month": "Jan",
+      "region": "North",
+      "sales": 120
+     },
+     {
+      "month": "Jan",
+      "region": "South",
+      "sales": 90
+     },
+     {
+      "month": "Feb",
+      "region": "North",
+      "sales": 135
+     },
+     {
+      "month": "Feb",
+      "region": "South",
+      "sales": 95
+     },
+     {
+      "month": "Mar",
+      "region": "North",
+      "sales": 128
+     },
+     {
+      "month": "Mar",
+      "region": "South",
+      "sales": 110
+     },
+     {
+      "month": "Apr",
+      "region": "North",
+      "sales": 150
+     },
+     {
+      "month": "Apr",
+      "region": "South",
+      "sales": 104
+     },
+     {
+      "month": "May",
+      "region": "North",
+      "sales": 162
+     },
+     {
+      "month": "May",
+      "region": "South",
+      "sales": 121
+     },
+     {
+      "month": "Jun",
+      "region": "North",
+      "sales": 170
+     },
+     {
+      "month": "Jun",
+      "region": "South",
+      "sales": 130
+     }
+    ]
+   },
+   "mark": {
+    "type": "line",
+    "point": true
+   },
+   "encoding": {
+    "x": {
+     "field": "month",
+     "type": "ordinal",
+     "sort": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun"
+     ],
+     "title": "Month"
+    },
+    "y": {
+     "field": "sales",
+     "type": "quantitative",
+     "title": "Sales (units)"
+    },
+    "color": {
+     "field": "region",
+     "type": "nominal",
+     "title": "Region"
+    }
+   }
+  }
+ },
+ {
+  "id": "q2",
+  "question": "Which region sold more in total?",
+  "chart": {
+   "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+   "title": "Sales by month",
+   "width": 420,
+   "height": 220,
+   "data": {
+    "values": [
+     {
+      "month": "Jan",
+      "region": "North",
+      "sales": 120
+     },
+     {
+      "month": "Jan",
+      "region": "South",
+      "sales": 90
+     },
+     {
+      "month": "Feb",
+      "region": "North",
+      "sales": 135
+     },
+     {
+      "month": "Feb",
+      "region": "South",
+      "sales": 95
+     },
+     {
+      "month": "Mar",
+      "region": "North",
+      "sales": 128
+     },
+     {
+      "month": "Mar",
+      "region": "South",
+      "sales": 110
+     },
+     {
+      "month": "Apr",
+      "region": "North",
+      "sales": 150
+     },
+     {
+      "month": "Apr",
+      "region": "South",
+      "sales": 104
+     },
+     {
+      "month": "May",
+      "region": "North",
+      "sales": 162
+     },
+     {
+      "month": "May",
+      "region": "South",
+      "sales": 121
+     },
+     {
+      "month": "Jun",
+      "region": "North",
+      "sales": 170
+     },
+     {
+      "month": "Jun",
+      "region": "South",
+      "sales": 130
+     }
+    ]
+   },
+   "mark": "bar",
+   "encoding": {
+    "x": {
+     "field": "month",
+     "type": "nominal",
+     "sort": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun"
+     ]
+    },
+    "y": {
+     "field": "sales",
+     "type": "quantitative"
+    }
+   }
+  }
+ },
+ {
+  "id": "q3",
+  "question": "What share of total sales came from the South region?",
+  "chart": {
+   "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+   "title": "Share of sales",
+   "width": 260,
+   "height": 220,
+   "data": {
+    "values": [
+     {
+      "region": "North",
+      "sales": 865
+     },
+     {
+      "region": "South",
+      "sales": 650
+     }
+    ]
+   },
+   "mark": {
+    "type": "arc",
+    "innerRadius": 50
+   },
+   "encoding": {
+    "theta": {
+     "field": "sales",
+     "type": "quantitative"
+    },
+    "color": {
+     "field": "region",
+     "type": "nominal"
+    }
+   }
+  }
+ },
+ {
+  "id": "q4",
+  "question": "Plot the regional sales table from last quarter.",
+  "chart": {
+   "$schema": "https://vega.github.io/schema/vega-lite/v6.json",
+   "title": "Regional sales",
+   "data": {
+    "url": "data/regional_sales.csv"
+   },
+   "mark": "bar",
+   "encoding": {
+    "x": {
+     "field": "region",
+     "type": "nominal"
+    },
+    "y": {
+     "field": "sales",
+     "type": "quantitative"
+    }
+   }
+  }
+ }
+]

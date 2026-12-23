@@ -81,6 +81,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   answers in different languages score alike. A phase whose instrument lacks
   the language does not validate
   ([translations](docs/advanced/survey_instruments.md#translations)).
+- **Vega-Lite charts (`vega_chart` display).** Draws a Vega-Lite or Vega
+  specification held in an item, for judging generated charts with the
+  ordinary schemes. The chart runs in a frame sandboxed to scripts only,
+  under a policy that allows no network connections, so a specification can
+  reach neither the page nor the network; data must be inside it. Vega 6.4.3
+  and Vega-Lite 6.5.0 (BSD-3-Clause) are vendored. Example:
+  `examples/advanced/chart-review/`
+  ([Vega-Lite charts](docs/annotation-types/structured/vega_charts.md)).
 - **`layout: {columns: full}`** spans a question or display block across the
   whole row, however many columns the page has
   ([form layout](docs/configuration/form_layout.md#column-spanning)).

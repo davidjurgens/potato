@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+#
+# Reviewing generated charts: does each chart answer its question, and what is
+# wrong with it? The four Vega-Lite specifications were written for this
+# example; the last one loads its data from a URL, which the display does not
+# do, so it is drawn empty with a note.
+# Run from the repo root:
+#   python potato/flask_server.py start examples/advanced/chart-review/config.yaml -p 8000
+annotation_task_name: "Chart Review"
+
+data_files:
+  - data/charts.json
+
+item_properties:
+  id_key: id
+  text_key: question
+
+task_dir: .
+output_annotation_dir: annotation_output
+export_annotation_format: jsonl
+
+instance_display:
+  fields:
+    - key: question
+      type: text
+      label: "Question"
+    - key: chart
+      type: vega_chart
+      label: "Generated chart"
+      display_options:
+        height: 320
+
+annotation_schemes:
+  - annotation_type: radio
+    name: answers_question
+    description: "Does the chart answer the question?"
+    labels: ["yes", "partly", "no"]
+    label_requirement:
+      required: true
+  - annotation_type: multiselect
+    name: problems
+    description: "What is wrong with it?"
+    labels:
+      - wrong chart type
+      - missing grouping or colour
+      - wrong aggregation
+      - missing or unclear labels
+      - no data shown
+      - nothing wrong
+  - annotation_type: text
+    name: comment
+    description: "Anything else?"
+
+user_config:
+  allow_all_users: true
+  users: []

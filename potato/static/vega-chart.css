@@ -1,0 +1,59 @@
+/* vega_chart display: a sandboxed frame holding the chart, a status line
+   and the specification. */
+.vega-chart-display {
+  width: 100%;
+  min-width: 0;
+}
+
+.vega-chart-display .vc-frame {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.375rem);
+  background: #fff;   /* charts are drawn for a white ground in either theme */
+}
+
+.vega-chart-display .vc-status:empty {
+  display: none;
+}
+
+.vega-chart-display .vc-status,
+.vega-chart-display .vc-note {
+  margin: 0.4rem 0 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted-foreground);
+}
+
+.vega-chart-display.vc-has-error .vc-status {
+  color: var(--destructive, #b91c1c);
+}
+
+.vega-chart-display .vc-spec {
+  margin-top: 0.5rem;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.vega-chart-display .vc-spec summary {
+  cursor: pointer;
+  color: var(--muted-foreground);
+}
+
+.vega-chart-display .vc-spec summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.vega-chart-display .vc-spec pre {
+  max-height: 20rem;
+  overflow: auto;
+  margin: 0.35rem 0 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.375rem);
+  background: var(--muted, #f6f6f6);
+  font-size: 0.8rem;
+}
+
+.vega-chart-display.vc-empty {
+  color: var(--muted-foreground);
+}

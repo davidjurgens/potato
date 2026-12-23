@@ -374,6 +374,8 @@ FRONTEND_ASSET_MARKERS: dict[str, tuple[str, ...]] = {
     "web_replay": ('data-annotation-type="web_replay"',),
     # Alignments. The Nightingale bundle is imported when the first one boots.
     "sequence_alignment": ('data-annotation-type="sequence_alignment"',),
+    # Vega-Lite charts. The libraries load inside /vega_chart/frame only.
+    "vega_chart": ('class="vega-chart-display"',),
     # Music scores. Verovio (fetched) loads when the first score boots.
     "music_score": ('data-annotation-type="music_score"',),
     "ego_network": ('data-annotation-type="ego_network"',),

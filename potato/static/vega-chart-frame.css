@@ -1,0 +1,22 @@
+/* Inside the vega_chart frame. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #222;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#vc-chart {
+  padding: 8px;
+  overflow-x: auto;
+}
+
+#vc-message {
+  margin: 0 8px 8px;
+  color: #b91c1c;
+}
+
+#vc-message:empty {
+  display: none;
+}

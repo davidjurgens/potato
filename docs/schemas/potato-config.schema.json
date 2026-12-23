@@ -7177,6 +7177,10 @@
                     "description": "Multi-channel signal (EDF, WFDB, CSV, Parquet) in uPlot, with zoom, pan and labelled overlays"
                   },
                   {
+                    "const": "vega_chart",
+                    "description": "Vega-Lite or Vega chart specification, drawn in a sandboxed frame with no network access"
+                  },
+                  {
                     "const": "video",
                     "description": "Video player display"
                   },
@@ -16100,6 +16104,51 @@
         "triage_yes": {},
         "username_label": {},
         "username_placeholder": {},
+        "vc_chart": {
+          "default": "Chart",
+          "description": "Vega-Lite chart: accessible name of the chart frame",
+          "type": "string"
+        },
+        "vc_failed": {
+          "default": "The chart could not be drawn:",
+          "description": "Vega-Lite chart: prefix of the error Vega-Lite or Vega reported",
+          "type": "string"
+        },
+        "vc_loading": {
+          "default": "Loading the chart\u2026",
+          "description": "Vega-Lite chart: shown while the chart is drawn",
+          "type": "string"
+        },
+        "vc_no_spec": {
+          "default": "This item has no chart specification.",
+          "description": "Vega-Lite chart: shown when the field is empty",
+          "type": "string"
+        },
+        "vc_not_json": {
+          "default": "This item's chart specification is not a JSON object, so it cannot be drawn.",
+          "description": "Vega-Lite chart: shown when the field is not a JSON object",
+          "type": "string"
+        },
+        "vc_spec": {
+          "default": "Specification",
+          "description": "Vega-Lite chart: summary of the collapsible JSON specification",
+          "type": "string"
+        },
+        "vc_too_large": {
+          "default": "This chart specification is larger than 2 MB, so it is not drawn.",
+          "description": "Vega-Lite chart: shown for a specification over the size limit",
+          "type": "string"
+        },
+        "vc_url_data": {
+          "default": "Data from a URL is not loaded; the chart shows only data inside its specification. URL:",
+          "description": "Vega-Lite chart: note naming data URLs the chart did not load",
+          "type": "string"
+        },
+        "vc_warnings": {
+          "default": "Drawn, with warnings:",
+          "description": "Vega-Lite chart: prefix of the warnings Vega-Lite or Vega reported",
+          "type": "string"
+        },
         "video_to_annotate": {},
         "wr_cancel": {
           "default": "Cancel",
