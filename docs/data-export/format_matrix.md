@@ -27,6 +27,7 @@ direction. If you are deciding whether to migrate a dataset, this is the page.
 | `kitti_tracking` | `label_02/`, `velodyne/`, `calib/` | ✅ 3D cuboids on lidar sequences ¹⁴ | ❌ | ❌ | ❌ | ❌ |
 | `nuscenes` | `v1.0-*/` tables + `samples/` | ✅ 3D cuboids on lidar sequences, with ego poses and cameras | ❌ | ❌ | ❌ | ❌ |
 | `argoverse2` | Argoverse 2 sensor logs (Feather tables) | ✅ 3D cuboids on lidar sequences, with ego poses and cameras | ❌ | ❌ | ❌ | ❌ |
+| `waymo` | Waymo Open Dataset v2 segments (Parquet components) | ✅ 3D cuboids on lidar sequences, with ego poses and cameras | ❌ | ❌ | ❌ | ❌ |
 | `mcap` | ROS 2 recording (`.mcap`, or a bag folder) | ⚠️ lidar sequences with ego poses and cameras, no boxes | ❌ | ❌ | ❌ | ❌ |
 | `openlabel` | ASAM OpenLABEL 1.0 JSON, one per item | ✅ 3D cuboids, tracked, with ego poses when the frames carry them | ❌ | ❌ | ❌ | ❌ |
 | `mot` | `seqinfo.ini` + `gt/gt.txt` | ✅ ⁸ | ❌ | ❌ | ❌ | ❌ |
@@ -177,6 +178,7 @@ geometry.
 | DAVIS → Potato → DAVIS | ✅ for per-instance masks and stable object ids |
 | `nuscenes` → Potato | ⚠️ one-way — no nuScenes exporter; export the tracks as `openlabel` or `kitti_3d` |
 | `argoverse2` → Potato | ⚠️ one-way — no Argoverse exporter; export the tracks as `openlabel` or `kitti_3d` |
+| `waymo` → Potato | ⚠️ one-way — no Waymo exporter; export the tracks as `openlabel` or `kitti_3d` |
 | `visdrone` → Potato | ⚠️ one-way — no VisDrone exporter; export boxes as `coco`, `yolo` or `mot` |
 | `uavdt` → Potato | ⚠️ one-way — no UAVDT exporter; export boxes as `coco`, `yolo` or `mot` |
 | `mcap` → Potato | ⚠️ one-way — a recording has no labels; export the tracks as `openlabel` or `kitti_3d` |

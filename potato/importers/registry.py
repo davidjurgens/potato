@@ -119,6 +119,7 @@ def _register_builtin_importers():
     from .openimages_importer import OpenImagesImporter
     from .via_importer import VIAImporter
     from .voc_importer import VOCImporter
+    from .waymo_importer import WaymoImporter
     from .webdataset_importer import WebDatasetImporter
     from .yolo_importer import YOLOImporter
 
@@ -132,7 +133,7 @@ def _register_builtin_importers():
                      CityscapesImporter(), VIAImporter(), CVATImporter(),
                      VOCImporter(), YOLOImporter(), KITTIImporter(),
                      KITTITrackingImporter(), NuScenesImporter(), MCAPImporter(),
-                     Argoverse2Importer(), DOTAImporter(), VisDroneImporter(),
+                     Argoverse2Importer(), WaymoImporter(), DOTAImporter(), VisDroneImporter(),
                      UAVDTImporter(),
                      MOTImporter(), DAVISImporter(), OpenImagesImporter(),
                      WebDatasetImporter(), HuggingFaceImporter(),

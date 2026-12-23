@@ -592,6 +592,63 @@ applied: the av2 toolkit projects with the pinhole intrinsics alone, and so
 does the import. A log without `annotations.feather` (the test split)
 imports without boxes, with a warning.
 
+### Importing the Waymo Open Dataset
+
+`potato import` reads Waymo Open Dataset v2 perception segments from their
+Parquet files. Neither the Waymo toolkit nor TensorFlow is needed. Download
+the components below for the segments you want, keeping the bucket's layout
+(`<split>/<component>/<segment>.parquet`), and point `--input` at the split
+folder or the folder above it. The download needs a Google account that has
+accepted the dataset's licence at waymo.com/open.
+
+| Component | Needed | Used for |
+|---|---|---|
+| `lidar`, `lidar_calibration`, `lidar_pose`, `vehicle_pose` | yes | the point clouds and the ego poses |
+| `lidar_box` | no | the 3D boxes and their tracks |
+| `camera_image`, `camera_calibration` | no | the pictures beside the cloud |
+| `stats` | no | location, time of day and weather, in the item's notes |
+
+```bash
+potato import -i ./waymo/validation -o waymo-project
+potato import -i ./waymo/validation -o waymo-project \
+    --waymo-segments 10203656353524179475_7625_000_7645_000 \
+    --waymo-lidars TOP --waymo-cameras FRONT --waymo-stride 2
+```
+
+Each segment becomes one sequence item with one cloud per frame, every
+`--waymo-stride`-th. Waymo ships lidar as range images, so the import
+computes each frame's points and writes them under
+`<output>/media/<segment>/lidar/` as Feather tables (x, y, z, intensity) in
+the vehicle frame, with the vehicle's pose in the world frame for that frame.
+`--output-dir` is therefore required. The conversion is the toolkit's: beam
+angles from the calibration, the laser's mounting yaw, the extrinsic into the
+vehicle frame and, for the top laser, each pixel's own vehicle pose, which
+removes the vehicle's motion during the sweep. All five lidars are merged
+unless `--waymo-lidars` names some. Only the first return is used unless you
+pass `--waymo-returns both`.
+
+Every `lidar_box` row becomes a keyframe of its `laser_object_id`'s track,
+moved into the world frame. The label is the box type (`vehicle`,
+`pedestrian`, `sign`, `cyclist`), and `num_lidar_points_in_box` is kept as
+an attribute. A segment without `lidar_box` (the test split) imports without
+boxes, with a warning.
+
+The cameras (all five, those `--waymo-cameras` names, or `none`) become the
+item's calibration. Each frame's picture is written under
+`<output>/media/<segment>/<camera>/`. The intrinsics and the `k1`, `k2`,
+`p1`, `p2`, `k3` distortion are kept, and each frame gets a transform from
+the vehicle at the sweep to the camera at the picture's own vehicle pose,
+since the vehicle moves between the two. Rolling shutter is not modelled, so
+on a moving vehicle a box can land a few pixels off in the picture.
+
+The import was checked against the toolkit (waymo-open-dataset 1.6.7) on a
+synthetic segment the toolkit wrote, with four of the five lidars mounted facing
+forward, left and backwards. Points agreed to within 0.21 mm (the
+toolkit's float32 rounding), projected pixels to within 0.00001 px, and box
+corners to within 0.001 mm. `tests/unit/test_waymo_importer.py` fails if they
+drift past 1 mm, 0.001 px or 0.1 mm. The import has not yet been run on a real
+downloaded segment.
+
 ## The slab views
 
 Under the viewport are three orthographic panels — **top** (X-Y), **front**

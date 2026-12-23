@@ -216,6 +216,19 @@ def parse_args(args=None):
                     help="Comma-separated cameras, or none (default: the seven ring cameras)")
     av.add_argument("--av2-stride", type=int, default=1, metavar="N",
                     help="Keep every Nth sweep (default 1: all)")
+    wy = parser.add_argument_group("Waymo Open Dataset (v2, Parquet)")
+    wy.add_argument("--waymo-segments", metavar="NAMES",
+                    help="Comma-separated segment names to import (default: all)")
+    wy.add_argument("--waymo-lidars", metavar="LIDARS",
+                    help="Comma-separated lidars: TOP, FRONT, SIDE_LEFT, SIDE_RIGHT, REAR "
+                         "(default: all five)")
+    wy.add_argument("--waymo-returns", choices=["1", "both"], default="1",
+                    help="The first return only (default), or both returns")
+    wy.add_argument("--waymo-cameras", metavar="CAMERAS",
+                    help="Comma-separated cameras: FRONT, FRONT_LEFT, FRONT_RIGHT, "
+                         "SIDE_LEFT, SIDE_RIGHT, or none (default: all five)")
+    wy.add_argument("--waymo-stride", type=int, default=1, metavar="N",
+                    help="Keep every Nth frame (default 1: all)")
     mc = parser.add_argument_group("MCAP (ROS 2 recordings)")
     mc.add_argument("--mcap-lidar-topic", metavar="TOPIC",
                     help="The PointCloud2 topic (default: the first one)")
@@ -503,6 +516,11 @@ def _detect_directory_format(root: str):
     if _is_av2_input(root):
         return "argoverse2"
 
+    # Waymo Open Dataset v2: lidar/, lidar_calibration/, lidar_pose/ and
+    # vehicle_pose/ folders of <segment>.parquet, or a split folder of them.
+    if _is_waymo_input(root):
+        return "waymo"
+
     # A ROS 2 bag folder: MCAP files (metadata.yaml beside them).
     if _is_mcap_input(root):
         return "mcap"
@@ -664,6 +682,14 @@ def _is_av2_input(path: Optional[str]) -> bool:
         return bool(find_logs(_Path(path)))
     except OSError:
         return False
+
+
+def _is_waymo_input(path: Optional[str]) -> bool:
+    from pathlib import Path as _Path
+    from .waymo_importer import find_datasets
+    if not path or not os.path.isdir(path):
+        return False
+    return bool(find_datasets(_Path(path)))
 
 
 def _is_mcap_input(path: str) -> bool:
@@ -1101,6 +1127,10 @@ def main(args=None) -> int:
     if parsed.input_format == "argoverse2" or _is_av2_input(parsed.input):
         options.update({"logs": parsed.av2_logs, "cameras": parsed.av2_cameras,
                         "stride": parsed.av2_stride})
+    if parsed.input_format == "waymo" or _is_waymo_input(parsed.input):
+        options.update({"segments": parsed.waymo_segments, "lidars": parsed.waymo_lidars,
+                        "returns": parsed.waymo_returns, "cameras": parsed.waymo_cameras,
+                        "stride": parsed.waymo_stride})
     if (parsed.input_format == "mcap" or (os.path.exists(parsed.input or "")
                                           and _is_mcap_input(parsed.input))):
         options.update({

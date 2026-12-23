@@ -155,6 +155,7 @@ Point at the dataset root, not at a file inside it.
 | VisDrone (DET, VID, MOT) | `potato import -i ./VisDrone2019-DET-train -o proj` | lowercase `annotations/*.txt` (CSV) beside `images/` or `sequences/` |
 | UAVDT (MOT benchmark) | `potato import -i ./UAVDT -o proj` | `GT/<seq>_gt_whole.txt` |
 | Argoverse 2 (lidar, ego poses, cameras) | `potato import -i ./av2/sensor/val -o proj` | `city_SE3_egovehicle.feather` and `sensors/lidar/` in a log folder |
+| Waymo Open Dataset v2 (lidar, ego poses, boxes, cameras) | `potato import -i ./waymo/validation -o proj` | `lidar/`, `lidar_calibration/`, `lidar_pose/` and `vehicle_pose/` folders of `<segment>.parquet` |
 | ROS 2 recording (MCAP; lidar, ego poses, cameras) | `potato import -i drive.mcap -o proj` | the MCAP magic bytes, on a `.mcap` file or a bag folder's |
 | ASAM OpenLABEL (3D boxes, tracks) | `potato import -i ./openlabel -o proj --schema-name objects` | `*.json` with an `openlabel` root |
 | MOT | `potato import -i ./MOT17-02 -o proj` | `seqinfo.ini` or `gt/gt.txt` |

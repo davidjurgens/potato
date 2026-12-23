@@ -2690,6 +2690,21 @@
             return true;
         }
 
+        /**
+         * Stored objects with no colour of their own (every dataset importer
+         * writes `color: ''`) take their label's, as a box drawn here does;
+         * otherwise each one is drawn in the fallback red whatever its class.
+         */
+        _withLabelColors(list) {
+            for (const obj of list) {
+                if (!obj.color && obj.label !== undefined) {
+                    const color = this.colorForLabel(obj.label);
+                    if (color) obj.color = color;
+                }
+            }
+            return list;
+        }
+
         colorForLabel(name) {
             for (const label of (this.config.labels || [])) {
                 const n = (label && label.name !== undefined) ? label.name : label;
@@ -2811,8 +2826,9 @@
                 return;
             }
             if (!Array.isArray(parsed)) return;
+            parsed = this._withLabelColors(parsed.filter((obj) => obj && typeof obj === 'object'));
             if (this.frames) {
-                this.sequenceStore = parsed.filter((obj) => obj && typeof obj === 'object');
+                this.sequenceStore = parsed;
                 this._buildFrameView();
                 return;
             }
@@ -2841,7 +2857,7 @@
                 }
                 if (!Array.isArray(parsed)) return false;
             }
-            parsed = parsed.filter((obj) => obj && typeof obj === 'object');
+            parsed = this._withLabelColors(parsed.filter((obj) => obj && typeof obj === 'object'));
             const prev = this.annotations[this.selectedIndex];
             this._drag = null;
             this._slabDrag = null;

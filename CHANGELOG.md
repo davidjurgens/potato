@@ -79,6 +79,15 @@ All notable changes to the Potato annotation platform are documented in this fil
   path and camera footprints, which a `geo_annotation` scheme shows through
   `basemap_field` and model validation can slice by
   ([drone flight metadata](docs/tools/flight_metadata.md)).
+- **Waymo Open Dataset import.** `potato import` reads Waymo Open Dataset v2
+  perception segments from their Parquet files, without the Waymo toolkit or
+  TensorFlow. Each segment becomes a lidar sequence in world coordinates. The
+  range images are converted to points (all five lidars, first or both
+  returns, with the top lidar's per-pixel poses), boxes become tracks, and
+  the five cameras come with their distortion and a transform per frame. The
+  conversion, projection and boxes were checked against the toolkit's own
+  output on a synthetic segment, which is now a test fixture
+  ([point clouds](docs/annotation-types/spatial/point_cloud.md#importing-the-waymo-open-dataset)).
 - **Drone and aerial dataset import.** `potato import` reads DOTA (rectangles
   as rotated boxes, other shapes as polygons, `difficult` kept), VisDrone DET
   and VID/MOT, and UAVDT, with tracks kept per box as the MOT import keeps
@@ -212,6 +221,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- Imported 3D boxes (nuScenes, Argoverse 2, Waymo) were all drawn in the
+  fallback red in the point-cloud viewer. They now take their label's colour.
 - The span agreement report (`/admin/iaa`) counted spans on different
   display fields as the same span when their character offsets matched, so
   two annotators who marked different fields agreed perfectly. The field is
