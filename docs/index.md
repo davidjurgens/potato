@@ -157,7 +157,7 @@ over prose when writing a config or calling the API.
 - [Self-Paced Reading](workflow/self_paced_reading.md) - Self-paced reading and the Maze task, with reading times per region
 - **[Timed Trials](workflow/timed_trials.md)** - Fixation, stimulus duration, deadlines and key-to-label reaction times on annotation items
 - [Annotation Filtering](workflow/annotation_filtering.md) - Filter data based on prior annotations
-- [Survey Instruments](advanced/survey_instruments.md) - 55 pre-built validated psychological instruments
+- [Survey Instruments](advanced/survey_instruments.md) - 55 published questionnaires and demographic modules, each with its licence recorded
 - **[QDA Mode](advanced/qda.md)** - Qualitative data analysis workspace: composes codebook + memos + cases + search with single-coder defaults
 - [Memos](advanced/memos.md) - Universal annotator notes (instance/span-anchored, private/shared)
 - [Search](advanced/search.md) - Universal FTS5 search; admin search + guarded annotator search-and-claim

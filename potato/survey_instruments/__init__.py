@@ -108,6 +108,59 @@ def get_categories() -> Dict[str, List[str]]:
     return get_registry().get("categories", {})
 
 
+#: Terms under which reproducing an instrument needs the reader's attention.
+RESTRICTED_TERMS = {
+    "proprietary": "is proprietary",
+    "permission_required": "is usable only with its owner's permission",
+    "free_non_commercial": "is free for non-commercial use only",
+    # No statement of terms was found: not a reason to assume it is open.
+    "unknown": "has no established licence (no statement of terms was found)",
+}
+
+
+def config_instrument_ids(config: Dict) -> List[str]:
+    """The instrument ids a config's phases name (`instrument:` or
+    `instruments:`), in order, without duplicates."""
+    phases = (config or {}).get("phases") or {}
+    entries = phases if isinstance(phases, list) else [
+        v for k, v in phases.items() if k not in ("order", "counterbalance")]
+    out: List[str] = []
+    for phase in entries:
+        if not isinstance(phase, dict):
+            continue
+        ids = []
+        if isinstance(phase.get("instrument"), str):
+            ids.append(phase["instrument"])
+        if isinstance(phase.get("instruments"), list):
+            ids += [i for i in phase["instruments"] if isinstance(i, str)]
+        for i in ids:
+            if i not in out:
+                out.append(i)
+    return out
+
+
+def licence_notes(config: Dict) -> List[str]:
+    """One sentence per instrument the config uses whose licence restricts
+    reproducing it, naming the terms and where they are stated.
+
+    Advice, not an error: a study may already hold the permission. `potato
+    validate` reports these as notes, which never fail `--strict`.
+    """
+    registry = get_registry()["instruments"]
+    notes = []
+    for inst_id in config_instrument_ids(config):
+        if inst_id not in registry:
+            continue
+        inst = get_instrument(inst_id)
+        lic = inst.get("licence") or {}
+        terms = lic.get("terms")
+        if terms in RESTRICTED_TERMS:
+            notes.append(
+                f"Survey instrument '{inst_id}' ({inst.get('name', inst_id)}) "
+                f"{RESTRICTED_TERMS[terms]}: {lic.get('summary', '')} See {lic.get('source_url', '')}.")
+    return notes
+
+
 def clear_cache():
     """Clear caches (for testing)."""
     global _registry_cache, _instruments_cache

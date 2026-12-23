@@ -16,13 +16,15 @@
       "5-9": "Mild anxiety",
       "10-14": "Moderate anxiety",
       "15-21": "Severe anxiety"
-    }
+    },
+    "option_values": [0, 1, 2, 3],
+    "interpretation_source": "Spitzer et al. (2006): \"cut points of 5, 10, and 15 might be interpreted as representing mild, moderate, and severe\"."
   },
   "instructions": "Over the last 2 weeks, how often have you been bothered by the following problems?",
   "questions": [
     {
       "name": "gad7_1",
-      "description": "Feeling nervous, anxious, or on edge",
+      "description": "Feeling nervous, anxious or on edge",
       "annotation_type": "radio",
       "labels": [
         {"name": "not_at_all", "label": "Not at all"},
@@ -94,7 +96,7 @@
     },
     {
       "name": "gad7_7",
-      "description": "Feeling afraid, as if something awful might happen",
+      "description": "Feeling afraid as if something awful might happen",
       "annotation_type": "radio",
       "labels": [
         {"name": "not_at_all", "label": "Not at all"},
@@ -104,5 +106,18 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "Official forms: \"No permission required to reproduce, translate, display or distribute.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://www.phqscreeners.com/select-screener",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.phqscreeners.com/images/sites/g/files/g10060481/f/201412/GAD-7_English.pdf"
+  }
 }

@@ -3,7 +3,7 @@
   "name": "Brief Self-Control Scale",
   "short_name": "BSCS",
   "description": "A 13-item measure of dispositional self-control assessing the ability to override or change one's inner responses, as well as to interrupt undesired behavioral tendencies and refrain from acting on them.",
-  "url": "https://doi.org/10.1037/0022-3514.84.2.272",
+  "url": "https://doi.org/10.1111/j.0022-3506.2004.00263.x",
   "reference": "Tangney, J. P., Baumeister, R. F., & Boone, A. L. (2004). High self-control predicts good adjustment, less pathology, better grades, and interpersonal success. Journal of Personality, 72(2), 271-324.",
   "reference_url": "https://doi.org/10.1111/j.0022-3506.2004.00263.x",
   "items_count": 13,
@@ -12,11 +12,7 @@
     "method": "sum",
     "reverse_items": [2, 3, 4, 5, 7, 9, 10, 12, 13],
     "range": [13, 65],
-    "interpretation": {
-      "13-30": "Low self-control",
-      "31-47": "Moderate self-control",
-      "48-65": "High self-control"
-    }
+    "note": "The source publishes no interpretation bands; the score is used as a continuous measure. The earlier low/moderate/high bands had no source and were removed."
   },
   "instructions": "Using the scale provided, please indicate how much each of the following statements reflects how you typically are.",
   "questions": [
@@ -33,5 +29,19 @@
     {"name": "bscs_11", "description": "I am able to work effectively toward long-term goals.", "annotation_type": "likert", "size": 5, "min_label": "Not at all like me", "max_label": "Very much like me", "label_requirement": {"required": true}},
     {"name": "bscs_12", "description": "Sometimes I can't stop myself from doing something, even if I know it is wrong.", "annotation_type": "likert", "size": 5, "min_label": "Not at all like me", "max_label": "Very much like me", "label_requirement": {"required": true}},
     {"name": "bscs_13", "description": "I often act without thinking through all the alternatives.", "annotation_type": "likert", "size": 5, "min_label": "Not at all like me", "max_label": "Very much like me", "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://doi.org/10.1111/j.0022-3506.2004.00263.x",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://openbooks.library.baylor.edu/app/uploads/sites/38/2024/04/Full-Scale-Self-Control.pdf",
+    "notes": "Statements match a secondary copy; their order there differs and the original order is unverified. The reverse-keyed set covers the same statements."
+  }
 }

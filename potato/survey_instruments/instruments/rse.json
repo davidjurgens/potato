@@ -12,11 +12,9 @@
     "method": "sum",
     "reverse_items": [2, 5, 6, 8, 9],
     "range": [0, 30],
-    "interpretation": {
-      "0-15": "Low self-esteem",
-      "15-25": "Normal self-esteem",
-      "25-30": "High self-esteem"
-    }
+    "note": "The source publishes no interpretation bands; the score is used as a continuous measure. The earlier bands overlapped and are not from the scale's maintainers.",
+    "option_values": [3, 2, 1, 0],
+    "item_order_note": "Items follow the common Likert-sheet order, not UMD's; reverse_items refer to this file's order."
   },
   "instructions": "Below is a list of statements dealing with your general feelings about yourself. Please indicate how strongly you agree or disagree with each statement.",
   "questions": [
@@ -140,5 +138,18 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "public_domain",
+    "summary": "\"The Rosenberg Self-Esteem Scale is now in the public domain\" (UMD).",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://socy.umd.edu/about-us/rosenberg-self-esteem-scale",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://socy.umd.edu/about-us/using-rosenberg-self-esteem-scale"
+  }
 }

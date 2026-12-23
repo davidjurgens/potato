@@ -204,8 +204,8 @@
     "version": "1"
   },
   "display-logic.js": {
-    "sha256": "de0943b8dfc8f797",
-    "version": "8"
+    "sha256": "dd7b5628db0b37d4",
+    "version": "9"
   },
   "document-bbox.css": {
     "sha256": "d8710e81e67457ae",
@@ -592,8 +592,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "2fc12780b57546a5",
-    "version": "53"
+    "sha256": "2dcb6fc68e166663",
+    "version": "54"
   },
   "tap-along.js": {
     "sha256": "c7d0c7890fff7c38",

@@ -222,7 +222,7 @@ Potato supports interpretive qualitative research of the kind done in NVivo, ATL
 | **Experiment flow** | Assign participants to conditions, show or skip pages by condition, screen participants out, counterbalance page order, and randomize questions ([docs](docs/workflow/experiment_flow.md)) |
 | **Runtime phases** | Run a jsPsych timeline, a headphone check, or a task hosted elsewhere (oTree, Empirica, a survey platform) as one page of the study ([docs](docs/workflow/runtime_phases.md)) |
 | **Survey import** | `potato import` converts Qualtrics, SurveyJS, LimeSurvey, XLSForm, REDCap, Beiwe and Network Canvas questionnaires, including their show/hide logic ([docs](docs/tools/survey_import.md)) |
-| **Survey instruments** | A library of validated questionnaires (personality, mental health, affect, demographics) for pre- and post-study pages ([docs](docs/advanced/survey_instruments.md)) |
+| **Survey instruments** | A library of published questionnaires (personality, mental health, affect) and national-survey demographic modules, each with its licence recorded, for pre- and post-study pages ([docs](docs/advanced/survey_instruments.md)) |
 | **Self-paced reading** | Self-paced reading and the Maze task, with a reading time for each region ([docs](docs/workflow/self_paced_reading.md)) |
 | **Scheduled sessions** | Follow-up waves, experience sampling and Delphi rounds, with email, SMS or Prolific reminders ([docs](docs/workflow/scheduling.md)) |
 | **Writing process** | Content-blind keystroke timing that tells typed answers from pasted or transcribed ones ([docs](docs/advanced/keystroke_logging.md)) |

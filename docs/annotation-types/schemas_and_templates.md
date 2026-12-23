@@ -175,6 +175,30 @@ annotation_schemes:
       num_columns: 4
 ```
 
+Options can be pictures. When every label has an `image`, the options sit side
+by side with the picture above the label text, wrapping on a narrow screen.
+`image_alt` describes the picture for a screen reader; without it, the label
+text is used. The URL may be a path such as `/static/...` or `/media/...`, an
+`https://` URL, a `data:image/...` URI, or a path relative to the project's
+`media_directory` (served under `/media/`); anything else is refused and the
+option is shown as text. The stored value is still the label's `name`. Likert
+and slider labels accept `image` and `image_alt` too, since a labelled likert
+or slider is drawn as a radio.
+
+```yaml
+annotation_schemes:
+  - annotation_type: "radio"
+    name: "closeness"
+    description: "Which picture best describes your relationship?"
+    labels:
+      - name: "1"
+        image: /static/survey_assets/ios/ios-1.svg
+        image_alt: "Self and Other circles, no overlap"
+      - name: "7"
+        image: /static/survey_assets/ios/ios-7.svg
+        image_alt: "Self and Other circles, most overlap"
+```
+
 ### 2. Likert Scale (`likert`)
 
 Presents a rating scale with defined endpoints.
@@ -197,6 +221,19 @@ annotation_schemes:
     max_label: "Excellent"
     size: 5
     sequential_key_binding: true
+```
+
+To show a label on every point, give `labels` named `"1"` to `"<size>"` with
+the text as `displayed_label`. The scale is then drawn as a list of options,
+and the stored values are the same point numbers as an unlabelled scale's.
+
+```yaml
+    labels:
+      - {name: "1", displayed_label: "Strongly disagree"}
+      - {name: "2", displayed_label: "Disagree"}
+      - {name: "3", displayed_label: "Neither agree nor disagree"}
+      - {name: "4", displayed_label: "Agree"}
+      - {name: "5", displayed_label: "Strongly agree"}
 ```
 
 ### 3. Multiple Choice (`multiselect`)

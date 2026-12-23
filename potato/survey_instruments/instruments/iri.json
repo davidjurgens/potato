@@ -3,19 +3,15 @@
   "name": "Interpersonal Reactivity Index",
   "short_name": "IRI",
   "description": "A 28-item measure of dispositional empathy with four subscales: Perspective Taking, Fantasy, Empathic Concern, and Personal Distress. One of the most widely used empathy measures in psychology.",
-  "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/EMPATHY-InterpersonalReactivityIndex.pdf",
+  "url": "https://www.eckerd.edu/psychology/iri/",
   "reference": "Davis, M. H. (1983). Measuring individual differences in empathy: Evidence for a multidimensional approach. Journal of Personality and Social Psychology, 44(1), 113-126.",
   "reference_url": "https://doi.org/10.1037/0022-3514.44.1.113",
   "items_count": 28,
   "domains": ["empathy", "affect"],
   "scoring": {
     "method": "subscales",
-    "subscales": {
-      "perspective_taking": {"items": [3, 8, 11, 15, 21, 25, 28], "reverse": [3, 15]},
-      "fantasy": {"items": [1, 5, 7, 12, 16, 23, 26], "reverse": [7, 12]},
-      "empathic_concern": {"items": [2, 4, 9, 14, 18, 20, 22], "reverse": [4, 14, 18]},
-      "personal_distress": {"items": [6, 10, 13, 17, 19, 24, 27], "reverse": [13, 19]}
-    }
+    "subscales": {"perspective_taking": {"items": [3, 8, 11, 15, 21, 25, 28], "reverse": [3, 15]}, "fantasy": {"items": [1, 5, 7, 12, 16, 23, 26], "reverse": [7, 12]}, "empathic_concern": {"items": [2, 4, 9, 14, 18, 20, 22], "reverse": [4, 14, 18]}, "personal_distress": {"items": [6, 10, 13, 17, 19, 24, 27], "reverse": [13, 19]}},
+    "note": "Davis scores responses A-E as 0-4 (4-0 for reverse-keyed items); Potato stores 1-5."
   },
   "instructions": "The following statements inquire about your thoughts and feelings in a variety of situations. For each item, indicate how well it describes you.",
   "questions": [
@@ -47,5 +43,18 @@
     {"name": "iri_26", "description": "When I am reading an interesting story or novel, I imagine how I would feel if the events in the story were happening to me.", "annotation_type": "likert", "size": 5, "min_label": "Does not describe me well", "max_label": "Describes me very well", "label_requirement": {"required": true}},
     {"name": "iri_27", "description": "When I see someone who badly needs help in an emergency, I go to pieces.", "annotation_type": "likert", "size": 5, "min_label": "Does not describe me well", "max_label": "Describes me very well", "label_requirement": {"required": true}},
     {"name": "iri_28", "description": "Before criticizing somebody, I try to imagine how I would feel if I were in their place.", "annotation_type": "likert", "size": 5, "min_label": "Does not describe me well", "max_label": "Describes me very well", "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "permission_required",
+    "summary": "Eckerd College hosts a \"Permissions and Advice\" document that was not read; treat as permission-required until checked.",
+    "commercial_use": null,
+    "permission_required": true,
+    "source_url": "https://www.eckerd.edu/psychology/iri/",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://www.ucdenver.edu/docs/librariesprovider54/wellbeing-documents/interpersonalreactivityindex.pdf"
+  }
 }

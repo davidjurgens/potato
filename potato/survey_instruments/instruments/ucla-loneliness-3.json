@@ -2,20 +2,17 @@
   "id": "ucla-loneliness-3",
   "name": "UCLA Loneliness Scale (3-item)",
   "short_name": "UCLA-3",
-  "description": "A 3-item short form of the UCLA Loneliness Scale suitable for telephone surveys and brief assessments. Measures feelings of social isolation and loneliness.",
-  "url": "https://sparqtools.org/mobility-measure/ucla-loneliness-scale-version-3/",
+  "description": "A 3-item loneliness measure for large surveys. The items were selected from the Revised UCLA Loneliness Scale (1980), with one item reworded.",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2394670/",
   "reference": "Hughes, M. E., Waite, L. J., Hawkley, L. C., & Cacioppo, J. T. (2004). A short scale for measuring loneliness in large surveys: Results from two population-based studies. Research on Aging, 26(6), 655-672.",
-  "reference_url": "https://doi.org/10.1093/geronb/59.6.S331",
+  "reference_url": "https://doi.org/10.1177/0164027504268574",
   "items_count": 3,
   "domains": ["social", "loneliness"],
   "scoring": {
     "method": "sum",
     "range": [3, 9],
-    "interpretation": {
-      "3-4": "Low loneliness",
-      "5-6": "Moderate loneliness",
-      "7-9": "High loneliness"
-    }
+    "note": "Hughes et al. (2004) give no recommended cut-off and treat the score as continuous. The earlier bands were removed.",
+    "option_values": [1, 2, 3]
   },
   "instructions": "How often do you feel...",
   "questions": [
@@ -52,5 +49,18 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2394670/",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2394670/"
+  }
 }

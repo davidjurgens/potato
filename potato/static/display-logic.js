@@ -124,15 +124,29 @@ class DisplayLogicManager {
      * Called on page load and after annotation changes.
      */
     evaluateAll() {
-        const annotations = this.getCurrentAnnotations();
+        const base = this.getCurrentAnnotations();
 
         if (this.debug) {
-            console.log('[DisplayLogic] Evaluating all rules with annotations:', annotations);
+            console.log('[DisplayLogic] Evaluating all rules with annotations:', base);
         }
 
+        // A hidden question's answer does not count: a question gated on a
+        // hidden one hides too, however long the chain. Repeat until nothing
+        // changes; circular rules are refused at startup, so this settles.
+        let hidden = new Set();
+        for (let pass = 0; pass <= this.displayLogicRules.size; pass++) {
+            const annotations = Object.assign({}, base);
+            hidden.forEach(name => { delete annotations[name]; });
+            const next = new Set();
+            this.displayLogicRules.forEach((rule, schemaName) => {
+                if (!this.evaluateRule(rule, annotations)) next.add(schemaName);
+            });
+            const settled = next.size === hidden.size && [...next].every(n => hidden.has(n));
+            hidden = next;
+            if (settled) break;
+        }
         this.displayLogicRules.forEach((rule, schemaName) => {
-            const shouldBeVisible = this.evaluateRule(rule, annotations);
-            this.updateVisibility(schemaName, shouldBeVisible);
+            this.updateVisibility(schemaName, !hidden.has(schemaName));
         });
     }
 
@@ -149,19 +163,13 @@ class DisplayLogicManager {
             return;
         }
 
-        const annotations = this.getCurrentAnnotations();
-
         if (this.debug) {
             console.log('[DisplayLogic] Evaluating dependents of', changedSchema, ':', [...dependents]);
         }
 
-        dependents.forEach(schemaName => {
-            const rule = this.displayLogicRules.get(schemaName);
-            if (rule) {
-                const shouldBeVisible = this.evaluateRule(rule, annotations);
-                this.updateVisibility(schemaName, shouldBeVisible);
-            }
-        });
+        // Hiding a dependent can hide its own dependents, so the whole page is
+        // re-evaluated; see evaluateAll.
+        this.evaluateAll();
     }
 
     /**

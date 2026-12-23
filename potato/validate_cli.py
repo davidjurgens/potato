@@ -59,6 +59,9 @@ class ValidationReport:
     notes: List[str] = field(default_factory=list)
     #: Warnings matched by `validation.acknowledge`. Shown, never fatal.
     acknowledged: List[str] = field(default_factory=list)
+    #: Notes the CLI already printed to the terminal (deprecations), so the
+    #: text report does not repeat them. Not part of the JSON report.
+    printed_notes: List[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -207,9 +210,19 @@ def _validate_config_file(config_file: str, sealed: bool) -> ValidationReport:
     try:
         from potato.labeling_engine.config.translate import deprecation_warnings
         if isinstance(config_data, dict):
-            report.notes.extend(deprecation_warnings(config_data))
+            deprecations = deprecation_warnings(config_data)
+            report.notes.extend(deprecations)
+            report.printed_notes.extend(deprecations)
     except Exception as e:  # noqa: BLE001 - advice must not fail the run
-        report.notes = [f"Could not check for deprecated keys ({type(e).__name__}): {e}"]
+        report.notes.append(f"Could not check for deprecated keys ({type(e).__name__}): {e}")
+    # Survey instruments whose licence restricts reproducing them. Advice: the
+    # study may already hold the permission, so these never fail --strict.
+    try:
+        from potato.survey_instruments import licence_notes
+        if isinstance(config_data, dict):
+            report.notes.extend(licence_notes(config_data))
+    except Exception as e:  # noqa: BLE001 - advice must not fail the run
+        report.notes.append(f"Could not check survey instrument licences ({type(e).__name__}): {e}")
     # Optional files the server merely shrugs off. Not fatal here either --
     # but named, so `--strict` can refuse them and a human can see them.
     try:
@@ -325,6 +338,12 @@ def _format_human(report: ValidationReport, strict: bool = False) -> str:
         lines.append("OTHER WARNINGS:")
         for w in report.other_warnings:
             lines.append(f"  - {w}")
+    shown_notes = [n for n in report.notes if n not in report.printed_notes]
+    if shown_notes:
+        lines.append("")
+        lines.append("NOTES (advice; never fails --strict):")
+        for n in shown_notes:
+            lines.append(f"  - {n}")
     if report.acknowledged:
         lines.append("")
         lines.append("ACKNOWLEDGED (validation.acknowledge; not counted):")

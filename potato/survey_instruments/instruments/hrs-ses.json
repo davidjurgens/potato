@@ -2,179 +2,997 @@
   "id": "hrs-ses",
   "name": "Health and Retirement Study SES Module",
   "short_name": "HRS-SES",
-  "description": "Core socioeconomic and demographic questions from the Health and Retirement Study (HRS), a longitudinal study of Americans over age 50 conducted by the University of Michigan since 1992.",
+  "description": "Demographic and socioeconomic questions from the 2020 Health and Retirement Study (HRS) core questionnaire (sections A, B, H, J and N), worded and coded as in the questionnaire, web version where it prints one, with its skips as display logic.",
   "url": "https://hrs.isr.umich.edu",
-  "reference": "Sonnega, A., Faul, J. D., Ofstedal, M. B., Langa, K. M., Phillips, J. W., & Weir, D. R. (2014). Cohort Profile: the Health and Retirement Study (HRS). International Journal of Epidemiology, 43(2), 576-585.",
-  "reference_url": "https://doi.org/10.1093/ije/dyu067",
-  "items_count": 14,
-  "domains": ["demographics", "socioeconomic"],
+  "reference": "Health and Retirement Study, (2020 HRS Core questionnaire). Produced and distributed by the University of Michigan with funding from the National Institute on Aging (grant number NIA U01AG009740). Ann Arbor, MI.",
+  "reference_url": "https://hrs.isr.umich.edu/sites/default/files/meta/2020/core/qnaire/online/02hr20B.pdf",
+  "items_count": 34,
+  "domains": [
+    "demographics",
+    "socioeconomic"
+  ],
   "instructions": "Please answer the following questions about yourself and your household.",
+  "verbatim": true,
+  "source_documents": [
+    "https://hrs.isr.umich.edu/sites/default/files/meta/2020/core/qnaire/online/01hr20A.pdf",
+    "https://hrs.isr.umich.edu/sites/default/files/meta/2020/core/qnaire/online/02hr20B.pdf",
+    "https://hrs.isr.umich.edu/sites/default/files/meta/2020/core/qnaire/online/08hr20H.pdf",
+    "https://hrs.isr.umich.edu/sites/default/files/meta/2020/core/qnaire/online/10hr20J.pdf",
+    "https://hrs.isr.umich.edu/sites/default/files/meta/2020/core/qnaire/online/15hr20N.pdf"
+  ],
+  "adaptation_notes": [
+    "Response options keep the questionnaire's capitals. DK and RF codes, and interviewer-only volunteered codes, are left out; [INSTR: ...] text from the web version is kept without the brackets.",
+    "Left out: hrs_age and hrs_sex (preloaded from the screener, not asked), hrs_income_category and hrs_wealth_category (HRS asks income and wealth component by component in sections Q and R, with no single total question), and hrs_health_insurance (replaced by the section N items N001, N005, N006, N007; employer coverage N023 onward is not included).",
+    "Marital status uses A026/A027 and B061; the panel-update and spouse-confirmation items around them are not included.",
+    "Fills: B033 shows both '[fathered/given birth to]' and H004 keeps '[husband/wife/partner]' as printed; N005 and N006 drop the state Medicaid name. B091 (primary race, whose wording is built from the B089M answers) is left out.",
+    "The questionnaire PDFs on hrs.isr.umich.edu are behind a bot check; they were read from Internet Archive copies of those URLs."
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "HRS conditions of use cover registered access to its data files (no re-identification, no transfer, cite HRS); they do not address reusing questionnaire wording.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://hrsdata.isr.umich.edu/data-products/conditions-of-use",
+    "verified": false
+  },
   "questions": [
     {
-      "name": "hrs_age",
-      "description": "What is your age?",
-      "annotation_type": "text",
-      "label_requirement": {"required": true}
+      "name": "hrs_birth_month",
+      "description": "In what month, day and year were you born? MONTH",
+      "annotation_type": "number",
+      "min": 1,
+      "max": 12,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "X004",
+      "source_note": "Section A; preloaded from the screener for new respondents and confirmed here."
     },
     {
-      "name": "hrs_sex",
-      "description": "What is your sex?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "male", "label": "Male"},
-        {"name": "female", "label": "Female"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "hrs_birth_day",
+      "description": "DAY",
+      "annotation_type": "number",
+      "min": 1,
+      "max": 31,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "X005"
     },
     {
-      "name": "hrs_race",
-      "description": "What race do you consider yourself to be?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "white", "label": "White/Caucasian"},
-        {"name": "black", "label": "Black/African American"},
-        {"name": "other", "label": "Other"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "hrs_birth_year",
+      "description": "YEAR [YYYY]",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2000,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "X067"
     },
     {
-      "name": "hrs_hispanic",
-      "description": "Do you consider yourself Hispanic or Latino?",
+      "name": "hrs_married",
+      "description": "Are you married?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "A026",
+      "source_note": "Section A. A026 has panel-update wordings for reinterviewed respondents; this is the 'OTHERWISE' wording."
     },
     {
-      "name": "hrs_education",
-      "description": "What is the highest grade of school or year of college you completed?",
+      "name": "hrs_partnered",
+      "description": "Are you living with a partner as if married?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "less_than_hs", "label": "Less than high school"},
-        {"name": "ged", "label": "GED"},
-        {"name": "hs", "label": "High school diploma"},
-        {"name": "some_college", "label": "Some college"},
-        {"name": "college", "label": "College degree"},
-        {"name": "graduate", "label": "Graduate/Professional degree"}
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
       ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_marital",
-      "description": "What is your current marital status?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "married", "label": "Married"},
-        {"name": "partnered", "label": "Married, spouse absent / Partnered"},
-        {"name": "separated", "label": "Separated"},
-        {"name": "divorced", "label": "Divorced"},
-        {"name": "widowed", "label": "Widowed"},
-        {"name": "never_married", "label": "Never married"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_children",
-      "description": "How many living children do you have?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "0", "label": "None"},
-        {"name": "1", "label": "1"},
-        {"name": "2", "label": "2"},
-        {"name": "3", "label": "3"},
-        {"name": "4", "label": "4"},
-        {"name": "5plus", "label": "5 or more"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_labor_force",
-      "description": "Are you currently working for pay, unemployed or temporarily laid off, disabled, retired, or not in the labor force?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "working", "label": "Working for pay"},
-        {"name": "unemployed", "label": "Unemployed or temporarily laid off"},
-        {"name": "disabled", "label": "Disabled"},
-        {"name": "retired", "label": "Retired"},
-        {"name": "not_in_lf", "label": "Not in the labor force (homemaker, etc.)"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_income_category",
-      "description": "What is your total household income before taxes in the last year?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "under_10k", "label": "Less than $10,000"},
-        {"name": "10k_25k", "label": "$10,000 - $24,999"},
-        {"name": "25k_50k", "label": "$25,000 - $49,999"},
-        {"name": "50k_75k", "label": "$50,000 - $74,999"},
-        {"name": "75k_100k", "label": "$75,000 - $99,999"},
-        {"name": "100k_150k", "label": "$100,000 - $149,999"},
-        {"name": "150k_plus", "label": "$150,000 or more"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_wealth_category",
-      "description": "Approximately what is your total household wealth (assets minus debts)?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "negative", "label": "Negative (debts exceed assets)"},
-        {"name": "0_50k", "label": "$0 - $49,999"},
-        {"name": "50k_100k", "label": "$50,000 - $99,999"},
-        {"name": "100k_250k", "label": "$100,000 - $249,999"},
-        {"name": "250k_500k", "label": "$250,000 - $499,999"},
-        {"name": "500k_1m", "label": "$500,000 - $999,999"},
-        {"name": "1m_plus", "label": "$1,000,000 or more"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_homeowner",
-      "description": "Do you (or your spouse/partner) own your home, or do you rent?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "own", "label": "Own"},
-        {"name": "rent", "label": "Rent"},
-        {"name": "other", "label": "Other arrangement"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_health_insurance",
-      "description": "Are you currently covered by any type of health insurance?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes_employer", "label": "Yes, employer-provided"},
-        {"name": "yes_medicare", "label": "Yes, Medicare"},
-        {"name": "yes_medicaid", "label": "Yes, Medicaid"},
-        {"name": "yes_other", "label": "Yes, other coverage"},
-        {"name": "no", "label": "No coverage"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "hrs_veteran",
-      "description": "Have you ever served on active duty in the U.S. Armed Forces?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
-      ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_married",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "A027"
     },
     {
       "name": "hrs_born_us",
       "description": "Were you born in the United States?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B002"
+    },
+    {
+      "name": "hrs_citizen",
+      "description": "Are you a citizen of the United States?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_born_us",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "B085",
+      "source_note": "Asked of new respondents not born in the United States."
+    },
+    {
+      "name": "hrs_born_citizen",
+      "description": "Were you born a citizen of the United States?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_born_us",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "hrs_citizen",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "B086",
+      "source_note": "DEFINITION: By \"U.S. -born citizens\" we mean people born abroad of an American parent or parents, and those born in U.S. territories and possessions, including Puerto Rico, Guam, the U.S. Virgin Islands, or Northern Marianas."
+    },
+    {
+      "name": "hrs_citizen_year",
+      "description": "In what year did you become a United States citizen? YEAR",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2020,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_born_us",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "hrs_citizen",
+            "operator": "equals",
+            "value": "yes"
+          },
+          {
+            "schema": "hrs_born_citizen",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "B087"
+    },
+    {
+      "name": "hrs_education",
+      "description": "What is the highest grade of school or year of college you completed?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "1st_grade",
+          "label": "1ST GRADE"
+        },
+        {
+          "name": "2nd_grade",
+          "label": "2ND GRADE"
+        },
+        {
+          "name": "3rd_grade",
+          "label": "3RD GRADE"
+        },
+        {
+          "name": "4th_grade",
+          "label": "4TH GRADE"
+        },
+        {
+          "name": "5th_grade",
+          "label": "5TH GRADE"
+        },
+        {
+          "name": "6th_grade",
+          "label": "6TH GRADE"
+        },
+        {
+          "name": "7th_grade",
+          "label": "7TH GRADE"
+        },
+        {
+          "name": "8th_grade",
+          "label": "8TH GRADE"
+        },
+        {
+          "name": "9th_grade",
+          "label": "9TH GRADE"
+        },
+        {
+          "name": "10th_grade",
+          "label": "10TH GRADE"
+        },
+        {
+          "name": "11th_grade",
+          "label": "11TH GRADE"
+        },
+        {
+          "name": "12th_grade",
+          "label": "12TH GRADE"
+        },
+        {
+          "name": "1_year_college",
+          "label": "1 YEAR COLLEGE"
+        },
+        {
+          "name": "2_years_college",
+          "label": "2 YEARS COLLEGE"
+        },
+        {
+          "name": "3_years_college",
+          "label": "3 YEARS COLLEGE"
+        },
+        {
+          "name": "4_or_more_years_college",
+          "label": "4 OR MORE YEARS COLLEGE"
+        },
+        {
+          "name": "post_college_17_years",
+          "label": "POST COLLEGE (17+ YEARS)"
+        },
+        {
+          "name": "no_formal_education",
+          "label": "NO FORMAL EDUCATION"
+        },
+        {
+          "name": "other",
+          "label": "OTHER"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B014",
+      "source_note": "Asked of new respondents. Source codes: 1–12 grades, 13–17 college, 0 no formal education, 97 other."
+    },
+    {
+      "name": "hrs_diploma",
+      "description": "Did you get a high school diploma or pass a high school equivalency test?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes_diploma",
+          "label": "YES, DIPLOMA"
+        },
+        {
+          "name": "yes_equivalency_ged",
+          "label": "YES, EQUIVALENCY [GED]"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_education",
+            "operator": "equals",
+            "value": [
+              "1st_grade",
+              "2nd_grade",
+              "3rd_grade",
+              "4th_grade",
+              "5th_grade",
+              "6th_grade",
+              "7th_grade",
+              "8th_grade",
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade",
+              "no_formal_education",
+              "other"
+            ]
+          }
+        ]
+      },
+      "source_variable": "B015"
+    },
+    {
+      "name": "hrs_college_degree",
+      "description": "Did you get a college degree?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_education",
+            "operator": "equals",
+            "value": [
+              "1_year_college",
+              "2_years_college",
+              "3_years_college",
+              "4_or_more_years_college",
+              "post_college_17_years",
+              "other"
+            ]
+          }
+        ]
+      },
+      "source_variable": "B016",
+      "source_note": "Printed in parentheses in the questionnaire."
+    },
+    {
+      "name": "hrs_degree",
+      "description": "What is the highest degree you have earned?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "less_than_bachelors",
+          "label": "LESS THAN BACHELORS"
+        },
+        {
+          "name": "bachelors",
+          "label": "BACHELORS"
+        },
+        {
+          "name": "masters_mba",
+          "label": "MASTERS/MBA"
+        },
+        {
+          "name": "law",
+          "label": "LAW"
+        },
+        {
+          "name": "phd",
+          "label": "PHD"
+        },
+        {
+          "name": "md",
+          "label": "MD"
+        },
+        {
+          "name": "other_specify",
+          "label": "OTHER (SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_education",
+            "operator": "equals",
+            "value": [
+              "1_year_college",
+              "2_years_college",
+              "3_years_college",
+              "4_or_more_years_college",
+              "post_college_17_years",
+              "other"
+            ]
+          },
+          {
+            "schema": "hrs_college_degree",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "B017",
+      "source_note": "Printed in parentheses in the questionnaire."
+    },
+    {
+      "name": "hrs_degree_other",
+      "description": "OTHER (SPECIFY)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_college_degree",
+            "operator": "equals",
+            "value": "yes"
+          },
+          {
+            "schema": "hrs_degree",
+            "operator": "equals",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "B018S"
+    },
+    {
+      "name": "hrs_hispanic",
+      "description": "Do you consider yourself Hispanic or Latino?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B028"
+    },
+    {
+      "name": "hrs_hispanic_group",
+      "description": "Would you say you are Mexican American, Puerto Rican, Cuban American or something else? SELECT ALL THAT APPLY.",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "mexican_american_chicano",
+          "label": "MEXICAN AMERICAN/CHICANO"
+        },
+        {
+          "name": "puerto_rican",
+          "label": "PUERTO RICAN"
+        },
+        {
+          "name": "cuban_american",
+          "label": "CUBAN AMERICAN"
+        },
+        {
+          "name": "other_specify",
+          "label": "OTHER (SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_hispanic",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "B029M"
+    },
+    {
+      "name": "hrs_hispanic_other",
+      "description": "OTHER (SPECIFY)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_hispanic",
+            "operator": "equals",
+            "value": "yes"
+          },
+          {
+            "schema": "hrs_hispanic_group",
+            "operator": "contains",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "B030S"
+    },
+    {
+      "name": "hrs_race",
+      "description": "What race do you consider yourself to be: White, Black or African American, American Indian, Alaska Native, Asian, Native Hawaiian, Pacific Islander, or something else? SELECT ALL THAT APPLY.",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "white_caucasian",
+          "label": "WHITE/CAUCASIAN"
+        },
+        {
+          "name": "black_african_american",
+          "label": "BLACK/AFRICAN AMERICAN"
+        },
+        {
+          "name": "american_indian",
+          "label": "AMERICAN INDIAN"
+        },
+        {
+          "name": "alaska_native",
+          "label": "ALASKA NATIVE"
+        },
+        {
+          "name": "asian",
+          "label": "ASIAN"
+        },
+        {
+          "name": "native_hawaiian",
+          "label": "NATIVE HAWAIIAN"
+        },
+        {
+          "name": "pacific_islander",
+          "label": "PACIFIC ISLANDER"
+        },
+        {
+          "name": "other_specify",
+          "label": "OTHER (SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B089M"
+    },
+    {
+      "name": "hrs_race_other",
+      "description": "OTHER (SPECIFY)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_race",
+            "operator": "contains",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "B090S"
+    },
+    {
+      "name": "hrs_children",
+      "description": "We need to clarify some aspects of family history. How many children have you [fathered/given birth to]? Please don't count miscarriages or still-births, or adopted or step-children for this question. NUMBER OF CHILDREN",
+      "annotation_type": "number",
+      "min": 0,
+      "max": 30,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B033",
+      "source_note": "The questionnaire fills 'fathered' or 'given birth to' from the respondent's sex; both are shown here."
+    },
+    {
+      "name": "hrs_child_alive",
+      "description": "Is that child alive today?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_children",
+            "operator": "equals",
+            "value": 1
+          }
+        ]
+      },
+      "source_variable": "B034a"
+    },
+    {
+      "name": "hrs_children_living",
+      "description": "How many of them are still living? NUMBER LIVING CHILDREN",
+      "annotation_type": "number",
+      "min": 0,
+      "max": 30,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_children",
+            "operator": "gt",
+            "value": 1
+          }
+        ]
+      },
+      "source_variable": "B034"
+    },
+    {
+      "name": "hrs_veteran",
+      "description": "Have you ever served in the active military of the United States?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B035"
+    },
+    {
+      "name": "hrs_marital",
+      "description": "Just to clarify, are you currently separated, divorced, widowed, or have you never been married?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "separated",
+          "label": "SEPARATED"
+        },
+        {
+          "name": "divorced",
+          "label": "DIVORCED"
+        },
+        {
+          "name": "widowed",
+          "label": "WIDOWED"
+        },
+        {
+          "name": "never_married",
+          "label": "NEVER MARRIED"
+        },
+        {
+          "name": "other_specify",
+          "label": "OTHER (SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_married",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "B061",
+      "source_note": "Web version, which omits the volunteered codes MARRIED and ANNULLED. The questionnaire adds 'For this question, we are interested in knowing your legal marital status.' for partnered respondents."
+    },
+    {
+      "name": "hrs_marital_other",
+      "description": "OTHER (SPECIFY)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_married",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "hrs_marital",
+            "operator": "equals",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "B062S"
+    },
+    {
+      "name": "hrs_farm",
+      "description": "Do you live on a farm or ranch?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "H001",
+      "source_note": "Section H. A farm or ranch answer routes to H008 (farm ownership), which is not included."
+    },
+    {
+      "name": "hrs_homeowner",
+      "description": "Do you and your [husband/wife/partner] own your home, rent it, or what?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "own_or_buying",
+          "label": "OWN OR BUYING"
+        },
+        {
+          "name": "rent",
+          "label": "RENT"
+        },
+        {
+          "name": "live_rent_free_with_relative_employer_or_friend",
+          "label": "LIVE RENT-FREE WITH RELATIVE, EMPLOYER, OR FRIEND"
+        },
+        {
+          "name": "other_specify",
+          "label": "OTHER (SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_farm",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "H004",
+      "source_note": "Web version. The [husband/wife/partner] fill is shown only to respondents with a spouse or partner."
+    },
+    {
+      "name": "hrs_homeowner_other",
+      "description": "OTHER (SPECIFY)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_farm",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "hrs_homeowner",
+            "operator": "equals",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "H005S"
+    },
+    {
+      "name": "hrs_labor_force",
+      "description": "Now we're going to ask you some questions about your current employment situation. Are you working now, temporarily laid off, unemployed and looking for work, disabled and unable to work, retired, a homemaker, or what? SELECT ALL THAT APPLY. IF YOU SOMETIMES ENGAGE IN CASUAL WORK, FOR EXAMPLE, YOU WORK AT THE POLLS DURING ELECTION TIME, OCCASIONALLY DO ODD JOBS, OR WORK SOME WEEKS OUT OF THE YEAR BUT ARE NOT EMPLOYED AT THE TIME OF THE SURVEY, WE DO NOT CONSIDER THIS WORKING NOW",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "working_now",
+          "label": "WORKING NOW"
+        },
+        {
+          "name": "unemployed_and_looking_for_work",
+          "label": "UNEMPLOYED AND LOOKING FOR WORK"
+        },
+        {
+          "name": "temporarily_laid_off",
+          "label": "TEMPORARILY LAID OFF"
+        },
+        {
+          "name": "disabled",
+          "label": "DISABLED"
+        },
+        {
+          "name": "retired",
+          "label": "RETIRED"
+        },
+        {
+          "name": "homemaker",
+          "label": "HOMEMAKER"
+        },
+        {
+          "name": "other_specify",
+          "label": "OTHER (SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "J005",
+      "source_note": "Section J, web version (omits the volunteered code ON SICK OR OTHER LEAVE)."
+    },
+    {
+      "name": "hrs_labor_force_other",
+      "description": "OTHER (SPECIFY)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_labor_force",
+            "operator": "contains",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "J006"
+    },
+    {
+      "name": "hrs_medicare",
+      "description": "The next questions are about health insurance, both public and private. Medicare is a public health insurance program for people 65 or older and for disabled persons. Medicaid, which may be called something different in your state, is a public health insurance program for people with low incomes. Are you currently covered by Medicare health insurance?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "N001",
+      "source_note": "Section N."
+    },
+    {
+      "name": "hrs_medicaid_ever",
+      "description": "Have you been covered by health insurance through Medicaid or any other Medicaid program at any time in the last two years?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "N005",
+      "source_note": "The questionnaire inserts the state's name for Medicaid and, for reinterviewed respondents, the date of the last interview; this is the 'in the last two years' form without the state name. DEF: By Medcaid we mean the public health insurance program for people with low incomes."
+    },
+    {
+      "name": "hrs_medicaid",
+      "description": "Are you currently covered by Medicaid?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "hrs_medicaid_ever",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "N006",
+      "source_note": "The state's name for Medicaid is inserted in the questionnaire; it is left out here."
+    },
+    {
+      "name": "hrs_military_insurance",
+      "description": "Are you currently covered by TRI-CARE, CHAMPUS, CHAMP-VA, or any other military health care plan? IF YOU USE VA SERVICES, BUT DO NOT HAVE ANY OTHER FORM OF MILITARY HEALTH CARE COVERAGE, PLEASE ANSWER \"NO\" HERE. WE WILL ASK ABOUT USE OF VA SERVICES LATER IN THE SURVEY.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "N007",
+      "source_note": "Web version of the instruction. DEF: TRI-CARE is the name for the military's health insurance program. It includes what used to be known as CHAMPUS and CHAMP-VA."
     }
   ]
 }

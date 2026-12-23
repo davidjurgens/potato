@@ -1,25 +1,38 @@
 {
   "id": "political-efficacy",
-  "name": "Political Efficacy Scale (ANES)",
+  "name": "Political Efficacy (ANES)",
   "short_name": "PES",
-  "description": "A 4-item measure from the American National Election Studies assessing both internal efficacy (belief in one's ability to understand and participate in politics) and external efficacy (belief that the government is responsive to citizens).",
-  "url": "https://electionstudies.org/",
-  "reference": "American National Election Studies. (2020). ANES 2020 Time Series Study. Ann Arbor, MI: University of Michigan, Center for Political Studies.",
-  "reference_url": "https://electionstudies.org/data-center/",
+  "description": "The four ANES 2020 political efficacy questions: two on external efficacy (whether government responds to people like the respondent) and two on internal efficacy (whether the respondent can understand politics).",
+  "url": "https://electionstudies.org/data-center/2020-time-series-study/",
+  "reference": "American National Election Studies. 2021. ANES 2020 Time Series Study Pre-Election and Post-Election Survey Questionnaires, July 19, 2021 (post-election items V202212-V202215).",
+  "reference_url": "https://electionstudies.org/wp-content/uploads/2021/07/anes_timeseries_2020_questionnaire_20210719.pdf",
   "items_count": 4,
   "domains": ["attitudes", "political"],
   "scoring": {
     "method": "subscales",
-    "subscales": {
-      "internal_efficacy": {"items": [1, 3]},
-      "external_efficacy": {"items": [2, 4]}
-    }
+    "subscales": {"external_efficacy": {"items": [1, 2]}, "internal_efficacy": {"items": [3, 4], "reverse": [4]}},
+    "option_values": [1, 2, 3, 4, 5],
+    "note": "Stored values are ANES's codes 1-5. Higher means more efficacy for items 1-3; item 4 is reversed so that higher means more. ANES randomises forward or reverse option order; Potato shows the forward order."
   },
-  "instructions": "Please indicate how much you agree or disagree with each of the following statements.",
+  "instructions": "Please answer the following questions about politics and government.",
   "questions": [
-    {"name": "poleff_1", "description": "Sometimes politics and government seem so complicated that a person like me can't really understand what's going on.", "annotation_type": "likert", "size": 5, "min_label": "Strongly agree", "max_label": "Strongly disagree", "label_requirement": {"required": true}},
-    {"name": "poleff_2", "description": "I don't think public officials care much what people like me think.", "annotation_type": "likert", "size": 5, "min_label": "Strongly agree", "max_label": "Strongly disagree", "label_requirement": {"required": true}},
-    {"name": "poleff_3", "description": "People like me don't have any say about what the government does.", "annotation_type": "likert", "size": 5, "min_label": "Strongly agree", "max_label": "Strongly disagree", "label_requirement": {"required": true}},
-    {"name": "poleff_4", "description": "Public officials don't care much what people like me think.", "annotation_type": "likert", "size": 5, "min_label": "Strongly agree", "max_label": "Strongly disagree", "label_requirement": {"required": true}}
-  ]
+    {"name": "poleff_1", "description": "For the following statements, please tell us how strongly you agree or disagree: ‘Public officials don’t care much what people like me think.’", "annotation_type": "likert", "size": 5, "min_label": "Agree strongly", "max_label": "Disagree strongly", "labels": [{"name": "1", "displayed_label": "Agree strongly"}, {"name": "2", "displayed_label": "Agree somewhat"}, {"name": "3", "displayed_label": "Neither agree nor disagree"}, {"name": "4", "displayed_label": "Disagree somewhat"}, {"name": "5", "displayed_label": "Disagree strongly"}], "label_requirement": {"required": true}, "source_variable": "V202212"},
+    {"name": "poleff_2", "description": "‘People like me don’t have any say about what the government does.’", "annotation_type": "likert", "size": 5, "min_label": "Agree strongly", "max_label": "Disagree strongly", "labels": [{"name": "1", "displayed_label": "Agree strongly"}, {"name": "2", "displayed_label": "Agree somewhat"}, {"name": "3", "displayed_label": "Neither agree nor disagree"}, {"name": "4", "displayed_label": "Disagree somewhat"}, {"name": "5", "displayed_label": "Disagree strongly"}], "label_requirement": {"required": true}, "source_variable": "V202213"},
+    {"name": "poleff_3", "description": "How often do politics and government seem so complicated that you can’t really understand what’s going on?", "annotation_type": "likert", "size": 5, "min_label": "Always", "max_label": "Never", "labels": [{"name": "1", "displayed_label": "Always"}, {"name": "2", "displayed_label": "Most of the time"}, {"name": "3", "displayed_label": "About half the time"}, {"name": "4", "displayed_label": "Some of the time"}, {"name": "5", "displayed_label": "Never"}], "label_requirement": {"required": true}, "source_variable": "V202214"},
+    {"name": "poleff_4", "description": "How well do you understand the important political issues facing our country?", "annotation_type": "likert", "size": 5, "min_label": "Extremely well", "max_label": "Not well at all", "labels": [{"name": "1", "displayed_label": "Extremely well"}, {"name": "2", "displayed_label": "Very well"}, {"name": "3", "displayed_label": "Moderately well"}, {"name": "4", "displayed_label": "Slightly well"}, {"name": "5", "displayed_label": "Not well at all"}], "label_requirement": {"required": true}, "source_variable": "V202215"}
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "ANES's terms of use cover its datasets and do not address reusing question wording.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://electionstudies.org/data-center/",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://electionstudies.org/wp-content/uploads/2021/07/anes_timeseries_2020_questionnaire_20210719.pdf",
+    "notes": "Web wording (booklet references omitted, \"please tell us\"). The previous file counted the officials item twice in two wordings, lacked the understanding item, and swapped the subscales."
+  }
 }

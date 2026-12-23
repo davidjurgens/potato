@@ -253,7 +253,7 @@ CLAIMS = [
      r"Combined with (\d+) AI endpoint types",
      "ai_endpoint_types"),
     ("docs/comparison.md",
-     r"\*\*(\d+) validated survey instruments\*\*",
+     r"\*\*(\d+) survey instruments\*\*",
      "survey_instruments"),
     ("docs/comparison.md",
      r"Load data from (\d+) source types",

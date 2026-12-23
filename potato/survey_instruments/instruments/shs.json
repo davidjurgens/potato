@@ -3,7 +3,7 @@
   "name": "Subjective Happiness Scale",
   "short_name": "SHS",
   "description": "A 4-item global measure of subjective happiness. It assesses global subjective happiness through self-evaluation and comparison with others.",
-  "url": "https://eddiener.com/scales",
+  "url": "https://ppc.sas.upenn.edu/node/222",
   "reference": "Lyubomirsky, S., & Lepper, H. (1999). A measure of subjective happiness: Preliminary reliability and construct validation. Social Indicators Research, 46, 137-155.",
   "reference_url": "https://doi.org/10.1023/A:1006824100041",
   "items_count": 4,
@@ -12,11 +12,7 @@
     "method": "mean",
     "reverse_items": [4],
     "range": [1, 7],
-    "interpretation": {
-      "1.0-3.5": "Below average happiness",
-      "3.5-4.5": "Average happiness",
-      "4.5-7.0": "Above average happiness"
-    }
+    "note": "The source publishes no interpretation bands; the score is used as a continuous measure. The earlier bands overlapped and had no source."
   },
   "instructions": "For each of the following statements and/or questions, please select the point on the scale that you feel is most appropriate in describing you.",
   "questions": [
@@ -56,5 +52,18 @@
       "max_label": "A great deal",
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "free_non_commercial",
+    "summary": "Permission for non-commercial use with citation (secondary source); commercial use: contact the author.",
+    "commercial_use": false,
+    "permission_required": false,
+    "source_url": "https://ppc.sas.upenn.edu/node/222",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://ppc.sas.upenn.edu/sites/default/files/subjectivehappinessscale.pdf"
+  }
 }

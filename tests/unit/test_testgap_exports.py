@@ -303,8 +303,11 @@ class TestPublishedKeys:
             <= len(questions)
 
     def test_mos_ss_scores_every_item(self):
+        """RAND: four subscales cover 18 items; item 19 counts only in the
+        overall index (``additional_items``)."""
         scoring, questions = _scoring("mos-ss")
-        scored = sorted(i for sub in scoring["subscales"].values() for i in sub["items"])
+        scored = sorted([i for sub in scoring["subscales"].values() for i in sub["items"]]
+                        + scoring.get("additional_items", []))
         assert scored == list(range(1, len(questions) + 1))
 
 

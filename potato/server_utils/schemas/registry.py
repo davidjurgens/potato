@@ -108,11 +108,12 @@ _LABEL_DISPLAY_FIELDS = frozenset({"displayed_label", "text", "label"})
 #: if another type reads it (`key_value` does nothing on select, confidence,
 #: likert or microscopy, whose keys are positional or absent).
 LABEL_FIELDS = {
-    "radio": frozenset({"key_value", "tooltip_file"}) | _LABEL_DISPLAY_FIELDS,
+    "radio": frozenset({"key_value", "tooltip_file", "image", "image_alt"}) | _LABEL_DISPLAY_FIELDS,
     # A slider with labels renders as radio.
-    "slider": frozenset({"key_value", "tooltip_file"}) | _LABEL_DISPLAY_FIELDS,
+    "slider": frozenset({"key_value", "tooltip_file", "image", "image_alt"}) | _LABEL_DISPLAY_FIELDS,
     "multiselect": frozenset({"key_value", "tooltip_file", "videopath"}) | _LABEL_DISPLAY_FIELDS,
-    "likert": _LABEL_DISPLAY_FIELDS,
+    # A likert with labels renders as radio, so a label may carry an image.
+    "likert": frozenset({"image", "image_alt"}) | _LABEL_DISPLAY_FIELDS,
     "span": frozenset({"key_value", "tooltip_file", "abbreviation"}) | _LABEL_DISPLAY_FIELDS,
     # label_id and supercategory: export/cv_utils.py (COCO categories).
     "image_annotation": frozenset({"key_value", "label_id", "supercategory"}),

@@ -10,28 +10,311 @@
   "domains": ["attitudes", "social_dominance"],
   "scoring": {
     "method": "subscales",
-    "subscales": {
-      "dominance": {"items": [1, 2, 3, 4, 5, 6, 7, 8], "reverse": [5, 6, 7, 8]},
-      "anti_egalitarianism": {"items": [9, 10, 11, 12, 13, 14, 15, 16], "reverse": [13, 14, 15, 16]}
-    }
+    "subscales": {"dominance": {"items": [1, 2, 3, 4, 5, 6, 7, 8], "reverse": [5, 6, 7, 8]}, "anti_egalitarianism": {"items": [9, 10, 11, 12, 13, 14, 15, 16], "reverse": [13, 14, 15, 16]}},
+    "note": "Mean of the 16 items after reversing the con-trait items; range 1-7."
   },
   "instructions": "Show how much you favor or oppose each idea below. You can work quickly; your first feeling is generally best.",
   "questions": [
-    {"name": "sdo7_1", "description": "Some groups of people must be kept in their place.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_2", "description": "It's probably a good thing that certain groups are at the top and other groups are at the bottom.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_3", "description": "An ideal society requires some groups to be on top and others to be on the bottom.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_4", "description": "Some groups of people are simply inferior to other groups.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_5", "description": "Groups at the bottom are just as deserving as groups at the top.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_6", "description": "No one group should dominate in society.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_7", "description": "Groups at the bottom should not have to stay in their place.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_8", "description": "Group dominance is a poor principle.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_9", "description": "We should not push for group equality.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_10", "description": "We shouldn't try to guarantee that every group has the same quality of life.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_11", "description": "It is unjust to try to make groups equal.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_12", "description": "Group equality should not be our primary goal.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_13", "description": "We should work to give all groups an equal chance to succeed.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_14", "description": "We should do what we can to equalize conditions for different groups.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_15", "description": "No matter how much effort it takes, we ought to strive to ensure that all groups have the same chance in life.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}},
-    {"name": "sdo7_16", "description": "Group equality should be our ideal.", "annotation_type": "likert", "size": 7, "min_label": "Strongly oppose", "max_label": "Strongly favor", "label_requirement": {"required": true}}
-  ]
+    {
+      "name": "sdo7_1",
+      "description": "Some groups of people must be kept in their place.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_2",
+      "description": "It's probably a good thing that certain groups are at the top and other groups are at the bottom.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_3",
+      "description": "An ideal society requires some groups to be on top and others to be on the bottom.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_4",
+      "description": "Some groups of people are simply inferior to other groups.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_5",
+      "description": "Groups at the bottom are just as deserving as groups at the top.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_6",
+      "description": "No one group should dominate in society.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_7",
+      "description": "Groups at the bottom should not have to stay in their place.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_8",
+      "description": "Group dominance is a poor principle.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_9",
+      "description": "We should not push for group equality.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_10",
+      "description": "We shouldn't try to guarantee that every group has the same quality of life.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_11",
+      "description": "It is unjust to try to make groups equal.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_12",
+      "description": "Group equality should not be our primary goal.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_13",
+      "description": "We should work to give all groups an equal chance to succeed.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_14",
+      "description": "We should do what we can to equalize conditions for different groups.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_15",
+      "description": "No matter how much effort it takes, we ought to strive to ensure that all groups have the same chance in life.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    },
+    {
+      "name": "sdo7_16",
+      "description": "Group equality should be our ideal.",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Strongly oppose",
+      "max_label": "Strongly favor",
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Strongly Oppose"},
+        {"name": "2", "displayed_label": "Somewhat Oppose"},
+        {"name": "3", "displayed_label": "Slightly Oppose"},
+        {"name": "4", "displayed_label": "Neutral"},
+        {"name": "5", "displayed_label": "Slightly Favor"},
+        {"name": "6", "displayed_label": "Somewhat Favor"},
+        {"name": "7", "displayed_label": "Strongly Favor"}
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://sites.lsa.umich.edu/ho-lab/wp-content/uploads/sites/277/2016/01/SDO7-Scale-16-items.pdf",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://sites.lsa.umich.edu/ho-lab/wp-content/uploads/sites/277/2016/01/SDO7-Scale-16-items.pdf"
+  }
 }

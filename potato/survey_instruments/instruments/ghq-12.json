@@ -3,18 +3,18 @@
   "name": "General Health Questionnaire-12",
   "short_name": "GHQ-12",
   "description": "A 12-item screening instrument for detecting minor psychiatric disorders and assessing subjective quality of life. Widely used in clinical and research settings.",
-  "url": "https://www.gl-assessment.co.uk/products/general-health-questionnaire-ghq/",
+  "url": "https://www.gl-assessment.co.uk/products/general-health-questionnaire/",
   "reference": "Goldberg, D. P., & Williams, P. (1988). A user's guide to the General Health Questionnaire. Windsor: NFER-Nelson.",
-  "reference_url": "https://doi.org/10.1017/S0033291700048017",
+  "reference_url": "https://www.gl-assessment.co.uk/products/general-health-questionnaire/",
   "items_count": 12,
   "domains": ["mental_health", "general_health"],
   "scoring": {
     "method": "sum",
-    "range": [0, 12],
-    "interpretation": {
-      "0-3": "No psychological distress",
-      "4-12": "Possible psychological distress"
-    }
+    "methods": {
+      "ghq": {"option_values": [0, 0, 1, 1], "range": [0, 12]},
+      "likert": {"option_values": [0, 1, 2, 3], "range": [0, 36]}
+    },
+    "note": "GL Assessment lists several scoring methods (GHQ 0-0-1-1, which the author advocates; Likert 0-1-2-3; and others) and leaves the threshold to the user; published GHQ-12 thresholds vary. The earlier \"4-12 possible distress\" band had no verified source and was removed."
   },
   "instructions": "We would like to know if you have had any medical complaints, and how your health has been in general, over the last few weeks. Please answer ALL the questions simply by selecting the answer which you think most nearly applies to you.",
   "questions": [
@@ -162,5 +162,19 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "proprietary",
+    "summary": "Published by GL Assessment; permission must be obtained from GL Assessment before use.",
+    "commercial_use": false,
+    "permission_required": true,
+    "source_url": "https://www.gl-assessment.co.uk/products/general-health-questionnaire/",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "unverified",
+    "source_url": "https://www.gl-assessment.co.uk/products/general-health-questionnaire/",
+    "notes": "The items are copyrighted and their wording could not be checked."
+  }
 }

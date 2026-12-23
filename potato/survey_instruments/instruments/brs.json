@@ -3,8 +3,8 @@
   "name": "Brief Resilience Scale",
   "short_name": "BRS",
   "description": "A 6-item measure assessing the ability to bounce back or recover from stress. It is one of the few resilience measures that focuses specifically on the core concept of resilience.",
-  "url": "https://positivepsychology.com/brief-resilience-scale/",
-  "reference": "Smith, B. W., Dalen, J., Wiggins, K., Steger, M., & Lohr, J. M. (2008). The Brief Resilience Scale: Assessing the ability to bounce back. International Journal of Behavioral Medicine, 15, 194-200.",
+  "url": "https://doi.org/10.1080/10705500802222972",
+  "reference": "Smith, B. W., Dalen, J., Wiggins, K., Tooley, E., Christopher, P., & Bernard, J. (2008). The brief resilience scale: Assessing the ability to bounce back. International Journal of Behavioral Medicine, 15(3), 194-200.",
   "reference_url": "https://doi.org/10.1080/10705500802222972",
   "items_count": 6,
   "domains": ["mental_health", "resilience"],
@@ -16,7 +16,8 @@
       "1.00-2.99": "Low resilience",
       "3.00-4.30": "Normal resilience",
       "4.31-5.00": "High resilience"
-    }
+    },
+    "interpretation_source": "Smith et al. (2013), in Prince-Embury & Saklofske (Eds.), Resilience in Children, Adolescents, and Adults, pp. 176-177; described there as descriptive, not validated cut-offs. Secondary source."
   },
   "instructions": "Please indicate the extent to which you agree with each of the following statements.",
   "questions": [
@@ -74,5 +75,18 @@
       "max_label": "Strongly agree",
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://doi.org/10.1080/10705500802222972",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://www.testable.org/scale/brs-brief-resilience-scale"
+  }
 }

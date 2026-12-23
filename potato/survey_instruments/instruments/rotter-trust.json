@@ -3,15 +3,16 @@
   "name": "Interpersonal Trust Scale",
   "short_name": "ITS",
   "description": "A 25-item measure of generalized expectancy that the word, promise, or oral or written statement of another can be relied upon. One of the earliest measures of interpersonal trust.",
-  "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/TRUST-Rotter.pdf",
+  "url": "https://doi.org/10.1111/j.1467-6494.1967.tb01454.x",
   "reference": "Rotter, J. B. (1967). A new scale for the measurement of interpersonal trust. Journal of Personality, 35(4), 651-665.",
   "reference_url": "https://doi.org/10.1111/j.1467-6494.1967.tb01454.x",
   "items_count": 25,
   "domains": ["attitudes", "trust"],
   "scoring": {
     "method": "sum",
-    "reverse_items": [3, 4, 7, 8, 12, 14, 17, 18, 19, 20, 23, 25],
-    "range": [25, 125]
+    "reverse_items": [1, 2, 3, 4, 5, 7, 9, 10, 11, 13, 15, 19, 24],
+    "range": [25, 125],
+    "note": "Higher = more trust. The reverse-keyed items are those whose agreement signals distrust, derived from the item wording: Rotter's published key could not be checked. The previous key mixed trust- and distrust-worded items. Rotter's form also has 15 unscored filler items, not included."
   },
   "instructions": "Please indicate your agreement with each of the following statements using the scale provided.",
   "questions": [
@@ -40,5 +41,19 @@
     {"name": "rotter_23", "description": "Most repair people will not overcharge people who are ignorant of their specialty.", "annotation_type": "likert", "size": 5, "min_label": "Strongly disagree", "max_label": "Strongly agree", "label_requirement": {"required": true}},
     {"name": "rotter_24", "description": "A large share of accident claims filed against insurance companies are phony.", "annotation_type": "likert", "size": 5, "min_label": "Strongly disagree", "max_label": "Strongly agree", "label_requirement": {"required": true}},
     {"name": "rotter_25", "description": "Most people answer public opinion polls honestly.", "annotation_type": "likert", "size": 5, "min_label": "Strongly disagree", "max_label": "Strongly agree", "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://doi.org/10.1111/j.1467-6494.1967.tb01454.x",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://psytests.org/ipl/itsen-bl.html",
+    "notes": "Rotter (1967) could not be read. Items 14, 21 and 23 are modernised relative to the secondary copy."
+  }
 }

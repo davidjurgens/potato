@@ -1,169 +1,975 @@
 {
   "id": "ipums-demographics",
-  "name": "IPUMS Harmonized Demographics",
+  "name": "IPUMS USA Demographics (ACS 2023 questions)",
   "short_name": "IPUMS-Demo",
-  "description": "Harmonized demographic questions based on IPUMS (Integrated Public Use Microdata Series) standards, designed for cross-survey and cross-national comparability.",
-  "url": "https://ipums.org",
-  "reference": "Ruggles, S., Flood, S., Sobek, M., et al. (2023). IPUMS USA: Version 14.0 [dataset]. Minneapolis, MN: IPUMS.",
-  "reference_url": "https://doi.org/10.18128/D010.V14.0",
-  "items_count": 12,
-  "domains": ["demographics"],
-  "instructions": "Please answer the following questions about yourself.",
+  "description": "IPUMS USA asks no questions of its own: it harmonises census and ACS responses into variables. This module asks the 2023 American Community Survey questions behind the IPUMS USA variables it covers (AGE, SEX, MARST, RACE, HISPAN, EDUC, EMPSTAT, CLASSWKR, INCWAGE, BPL, CITIZEN), worded as on the ACS form; each question names its ACS question and its IPUMS variable.",
+  "url": "https://usa.ipums.org/usa/",
+  "reference": "U.S. Census Bureau. (2023). American Community Survey questionnaire, 2023 (Form ACS-1(INFO)(2023), informational copy). Washington, DC: U.S. Department of Commerce.",
+  "reference_url": "https://www2.census.gov/programs-surveys/acs/methodology/questionnaires/2023/quest23.pdf",
+  "items_count": 29,
+  "domains": [
+    "demographics"
+  ],
+  "instructions": "The questions are worded as printed on the ACS form, which asks about \"Person 1\" and \"this person\". Answer them about yourself.",
+  "verbatim": true,
+  "source_documents": [
+    "https://www2.census.gov/programs-surveys/acs/methodology/questionnaires/2023/quest23.pdf",
+    "https://usa.ipums.org/usa-action/variables/group"
+  ],
+  "adaptation_notes": [
+    "Wording and response options are the ACS 2023 form's; IPUMS variable names are given in ipums_variable. IPUMS codes (e.g. MARST's spouse present/absent, RACE's 'two major races') are derived from these answers and the household roster, not asked.",
+    "Write-in boxes are separate follow-up questions shown when their box is marked.",
+    "Dropped: ipums_nchild. NCHILD is built from the household roster (Q2 relationships), not from a question about the respondent.",
+    "Replaced: ipums_incwage_category (invented bands) by ipums_incwage_received and ipums_incwage (ACS Q43a, a dollar amount). ipums_bpl is now ACS Q7 with its write-ins.",
+    "EMPSTAT draws on Q30, Q36a–c, Q37 and Q38, which are all included with the form's skips; Q39 (WORKEDYR) routes Q42a (CLASSWKR)."
+  ],
+  "licence": {
+    "terms": "public_domain",
+    "summary": "The question text is the U.S. Census Bureau's ACS form, a federal government work (17 U.S.C. § 105); IPUMS's terms ask users to cite IPUMS when they use IPUMS data, which this module does not distribute.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://usa.ipums.org/usa/cite.shtml",
+    "verified": false
+  },
+  "ipums_reference": "Ruggles, S., Flood, S., Sobek, M., Backman, D., Cooper, G., Drew, J. A. R., Richards, S., Rodgers, R., Schroeder, J., & Williams, K. (2025). IPUMS USA: Version 16.0 [dataset]. Minneapolis, MN: IPUMS.",
+  "ipums_reference_url": "https://doi.org/10.18128/D010.V16.0",
   "questions": [
     {
       "name": "ipums_age",
-      "description": "What is your age in completed years?",
-      "annotation_type": "text",
-      "label_requirement": {"required": true}
+      "description": "What is Person 1’s age and what is Person 1’s date of birth? For babies less than 1 year old, do not write the age in months. Write 0 as the age. Print numbers in boxes. Age (in years)",
+      "annotation_type": "number",
+      "min": 0,
+      "max": 120,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q4",
+      "source_note": "Q4 asks age and date of birth together; this is the age box.",
+      "ipums_variable": "AGE"
     },
     {
       "name": "ipums_sex",
-      "description": "What is your sex?",
+      "description": "What is Person 1’s sex? Mark (X) ONE box.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "male", "label": "Male"},
-        {"name": "female", "label": "Female"}
+        {
+          "name": "male",
+          "label": "Male"
+        },
+        {
+          "name": "female",
+          "label": "Female"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q3",
+      "ipums_variable": "SEX"
     },
     {
       "name": "ipums_marst",
-      "description": "What is your current marital status?",
+      "description": "What is this person’s marital status?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "married_spouse_present", "label": "Married, spouse present"},
-        {"name": "married_spouse_absent", "label": "Married, spouse absent"},
-        {"name": "separated", "label": "Separated"},
-        {"name": "divorced", "label": "Divorced"},
-        {"name": "widowed", "label": "Widowed"},
-        {"name": "never_married", "label": "Never married/single"}
+        {
+          "name": "now_married",
+          "label": "Now married"
+        },
+        {
+          "name": "widowed",
+          "label": "Widowed"
+        },
+        {
+          "name": "divorced",
+          "label": "Divorced"
+        },
+        {
+          "name": "separated",
+          "label": "Separated"
+        },
+        {
+          "name": "never_married",
+          "label": "Never married"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q21",
+      "ipums_variable": "MARST"
     },
     {
       "name": "ipums_race",
-      "description": "What is your race? (Select the one that best describes you)",
-      "annotation_type": "radio",
+      "description": "What is Person 1’s race? Mark (X) one or more boxes AND print origins.",
+      "annotation_type": "multiselect",
       "labels": [
-        {"name": "white", "label": "White"},
-        {"name": "black", "label": "Black/African American"},
-        {"name": "american_indian", "label": "American Indian or Alaska Native"},
-        {"name": "chinese", "label": "Chinese"},
-        {"name": "japanese", "label": "Japanese"},
-        {"name": "other_asian", "label": "Other Asian or Pacific Islander"},
-        {"name": "other", "label": "Other race"},
-        {"name": "two_more", "label": "Two or more races"}
+        {
+          "name": "white",
+          "label": "White"
+        },
+        {
+          "name": "black_or_african_am",
+          "label": "Black or African Am."
+        },
+        {
+          "name": "american_indian_or_alaska_native",
+          "label": "American Indian or Alaska Native"
+        },
+        {
+          "name": "chinese",
+          "label": "Chinese"
+        },
+        {
+          "name": "filipino",
+          "label": "Filipino"
+        },
+        {
+          "name": "asian_indian",
+          "label": "Asian Indian"
+        },
+        {
+          "name": "vietnamese",
+          "label": "Vietnamese"
+        },
+        {
+          "name": "korean",
+          "label": "Korean"
+        },
+        {
+          "name": "japanese",
+          "label": "Japanese"
+        },
+        {
+          "name": "other_asian",
+          "label": "Other Asian"
+        },
+        {
+          "name": "native_hawaiian",
+          "label": "Native Hawaiian"
+        },
+        {
+          "name": "samoan",
+          "label": "Samoan"
+        },
+        {
+          "name": "chamorro",
+          "label": "Chamorro"
+        },
+        {
+          "name": "other_pacific_islander",
+          "label": "Other Pacific Islander"
+        },
+        {
+          "name": "some_other_race",
+          "label": "Some other race"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q6",
+      "source_note": "The form lays the Asian and Pacific Islander boxes out in three columns (Chinese, Filipino, Asian Indian, Other Asian | Vietnamese, Korean, Japanese | Native Hawaiian, Samoan, Chamorro, Other Pacific Islander); they are listed here in Census code order.",
+      "ipums_variable": "RACE"
     },
     {
-      "name": "ipums_hispan",
-      "description": "Are you of Hispanic, Latino, or Spanish origin?",
+      "name": "ipums_race_white_print",
+      "description": "White – Print, for example, German, Irish, English, Italian, Lebanese, Egyptian, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_race",
+            "operator": "contains",
+            "value": "white"
+          }
+        ]
+      },
+      "source_variable": "Q6",
+      "ipums_variable": "RACE"
+    },
+    {
+      "name": "ipums_race_black_print",
+      "description": "Black or African Am. – Print, for example, African American, Jamaican, Haitian, Nigerian, Ethiopian, Somali, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_race",
+            "operator": "contains",
+            "value": "black_or_african_am"
+          }
+        ]
+      },
+      "source_variable": "Q6",
+      "ipums_variable": "RACE"
+    },
+    {
+      "name": "ipums_race_aian_print",
+      "description": "American Indian or Alaska Native – Print name of enrolled or principal tribe(s), for example, Navajo Nation, Blackfeet Tribe, Mayan, Aztec, Native Village of Barrow Inupiat Traditional Government, Nome Eskimo Community, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_race",
+            "operator": "contains",
+            "value": "american_indian_or_alaska_native"
+          }
+        ]
+      },
+      "source_variable": "Q6",
+      "ipums_variable": "RACE"
+    },
+    {
+      "name": "ipums_race_other_asian_pi_print",
+      "description": "Other Asian – Print, for example, Pakistani, Cambodian, Hmong, etc. Other Pacific Islander – Print, for example, Tongan, Fijian, Marshallese, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_race",
+            "operator": "contains",
+            "value": "other_asian"
+          },
+          {
+            "schema": "ipums_race",
+            "operator": "contains",
+            "value": "other_pacific_islander"
+          }
+        ],
+        "logic": "any"
+      },
+      "source_variable": "Q6",
+      "source_note": "The form has one write-in box shared by Other Asian and Other Pacific Islander.",
+      "ipums_variable": "RACE"
+    },
+    {
+      "name": "ipums_race_other_print",
+      "description": "Some other race – Print race or origin.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_race",
+            "operator": "contains",
+            "value": "some_other_race"
+          }
+        ]
+      },
+      "source_variable": "Q6",
+      "ipums_variable": "RACE"
+    },
+    {
+      "name": "ipums_hispanic",
+      "description": "NOTE: Please answer BOTH Question 5 about Hispanic origin and Question 6 about race. For this survey, Hispanic origins are not races. Is Person 1 of Hispanic, Latino, or Spanish origin?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "not_hispanic", "label": "No, not of Hispanic origin"},
-        {"name": "mexican", "label": "Yes, Mexican"},
-        {"name": "puerto_rican", "label": "Yes, Puerto Rican"},
-        {"name": "cuban", "label": "Yes, Cuban"},
-        {"name": "other_hispanic", "label": "Yes, other Hispanic"}
+        {
+          "name": "no_not_of_hispanic_latino_or_spanish_origin",
+          "label": "No, not of Hispanic, Latino, or Spanish origin"
+        },
+        {
+          "name": "yes_mexican_mexican_am_chicano",
+          "label": "Yes, Mexican, Mexican Am., Chicano"
+        },
+        {
+          "name": "yes_puerto_rican",
+          "label": "Yes, Puerto Rican"
+        },
+        {
+          "name": "yes_cuban",
+          "label": "Yes, Cuban"
+        },
+        {
+          "name": "yes_another_hispanic_latino_or_spanish_origin",
+          "label": "Yes, another Hispanic, Latino, or Spanish origin"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q5",
+      "ipums_variable": "HISPAN"
+    },
+    {
+      "name": "ipums_hispanic_print",
+      "description": "Print, for example, Salvadoran, Dominican, Colombian, Guatemalan, Spaniard, Ecuadorian, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_hispanic",
+            "operator": "equals",
+            "value": "yes_another_hispanic_latino_or_spanish_origin"
+          }
+        ]
+      },
+      "source_variable": "Q5",
+      "source_note": "Write-in box attached to the last Q5 box.",
+      "ipums_variable": "HISPAN"
     },
     {
       "name": "ipums_educ",
-      "description": "What is the highest level of education you have completed?",
+      "description": "What is the highest degree or level of school this person has COMPLETED? Mark (X) ONE box. If currently enrolled, mark the previous grade or highest degree received.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "none_preschool", "label": "No schooling or preschool only"},
-        {"name": "grade_1_4", "label": "Grades 1-4"},
-        {"name": "grade_5_8", "label": "Grades 5-8"},
-        {"name": "grade_9", "label": "Grade 9"},
-        {"name": "grade_10", "label": "Grade 10"},
-        {"name": "grade_11", "label": "Grade 11"},
-        {"name": "grade_12", "label": "Grade 12 (high school diploma or GED)"},
-        {"name": "1_year_college", "label": "1 year of college"},
-        {"name": "2_years_college", "label": "2 years of college"},
-        {"name": "3_years_college", "label": "3 years of college"},
-        {"name": "4_years_college", "label": "4 years of college (Bachelor's degree)"},
-        {"name": "5_plus_college", "label": "5+ years of college (graduate degree)"}
+        {
+          "name": "no_schooling_completed",
+          "label": "No schooling completed"
+        },
+        {
+          "name": "nursery_school",
+          "label": "Nursery school"
+        },
+        {
+          "name": "kindergarten",
+          "label": "Kindergarten"
+        },
+        {
+          "name": "grade_1_through_11",
+          "label": "Grade 1 through 11"
+        },
+        {
+          "name": "12th_grade_no_diploma",
+          "label": "12th grade – NO DIPLOMA"
+        },
+        {
+          "name": "regular_high_school_diploma",
+          "label": "Regular high school diploma"
+        },
+        {
+          "name": "ged_or_alternative_credential",
+          "label": "GED or alternative credential"
+        },
+        {
+          "name": "some_college_credit_but_less_than_1_year_of_college_credit",
+          "label": "Some college credit, but less than 1 year of college credit"
+        },
+        {
+          "name": "1_or_more_years_of_college_credit_no_degree",
+          "label": "1 or more years of college credit, no degree"
+        },
+        {
+          "name": "associates_degree_for_example_aa_as",
+          "label": "Associate’s degree (for example: AA, AS)"
+        },
+        {
+          "name": "bachelors_degree_for_example_ba_bs",
+          "label": "Bachelor’s degree (for example: BA, BS)"
+        },
+        {
+          "name": "masters_degree_for_example_ma_ms_meng_med_msw_mba",
+          "label": "Master’s degree (for example: MA, MS, MEng, MEd, MSW, MBA)"
+        },
+        {
+          "name": "professional_degree_beyond_a_bachelors_degree_for_example_md",
+          "label": "Professional degree beyond a bachelor’s degree (for example: MD, DDS, DVM, LLB, JD)"
+        },
+        {
+          "name": "doctorate_degree_for_example_phd_edd",
+          "label": "Doctorate degree (for example: PhD, EdD)"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q11",
+      "source_note": "The form groups the boxes under headings: NO SCHOOLING COMPLETED; NURSERY OR PRESCHOOL THROUGH GRADE 12; HIGH SCHOOL GRADUATE; COLLEGE OR SOME COLLEGE; AFTER BACHELOR’S DEGREE.",
+      "ipums_variable": "EDUC"
+    },
+    {
+      "name": "ipums_educ_grade",
+      "description": "Specify grade 1 – 11",
+      "annotation_type": "number",
+      "min": 1,
+      "max": 11,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_educ",
+            "operator": "equals",
+            "value": "grade_1_through_11"
+          }
+        ]
+      },
+      "source_variable": "Q11",
+      "ipums_variable": "EDUC"
     },
     {
       "name": "ipums_empstat",
-      "description": "What is your current employment status?",
+      "description": "LAST WEEK, did this person work for pay at a job (or business)?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "employed", "label": "Employed"},
-        {"name": "unemployed", "label": "Unemployed"},
-        {"name": "not_in_labor_force", "label": "Not in labor force"}
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No – Did not work (or retired)"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q30a",
+      "ipums_variable": "EMPSTAT"
+    },
+    {
+      "name": "ipums_empstat_any",
+      "description": "LAST WEEK, did this person do ANY work for pay, even for as little as one hour?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_empstat",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q30b",
+      "ipums_variable": "EMPSTAT"
+    },
+    {
+      "name": "ipums_layoff",
+      "description": "LAST WEEK, was this person on layoff from a job?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_empstat",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_empstat_any",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q36a",
+      "ipums_variable": "EMPSTAT"
+    },
+    {
+      "name": "ipums_temp_absent",
+      "description": "LAST WEEK, was this person TEMPORARILY absent from a job or business?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes, on vacation, temporary illness, maternity leave, other family/personal reasons, bad weather, etc."
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_empstat",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_empstat_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_layoff",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q36b",
+      "ipums_variable": "EMPSTAT"
+    },
+    {
+      "name": "ipums_recall",
+      "description": "Has this person been informed that he or she will be recalled to work within the next 6 months OR been given a date to return to work?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_empstat",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_empstat_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_layoff",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "Q36c",
+      "ipums_variable": "EMPSTAT"
+    },
+    {
+      "name": "ipums_looking",
+      "description": "During the LAST 4 WEEKS, has this person been ACTIVELY looking for work?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_empstat",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_empstat_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  {
+                    "schema": "ipums_layoff",
+                    "operator": "equals",
+                    "value": "no"
+                  },
+                  {
+                    "schema": "ipums_temp_absent",
+                    "operator": "equals",
+                    "value": "no"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "schema": "ipums_layoff",
+                    "operator": "equals",
+                    "value": "yes"
+                  },
+                  {
+                    "schema": "ipums_recall",
+                    "operator": "equals",
+                    "value": "no"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "source_variable": "Q37",
+      "ipums_variable": "EMPSTAT"
+    },
+    {
+      "name": "ipums_available",
+      "description": "LAST WEEK, could this person have started a job if offered one, or returned to work if recalled?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes_could_have_gone_to_work",
+          "label": "Yes, could have gone to work"
+        },
+        {
+          "name": "no_because_of_own_temporary_illness",
+          "label": "No, because of own temporary illness"
+        },
+        {
+          "name": "no_because_of_all_other_reasons_in_school_etc",
+          "label": "No, because of all other reasons (in school, etc.)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_empstat",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_empstat_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  {
+                    "schema": "ipums_layoff",
+                    "operator": "equals",
+                    "value": "yes"
+                  },
+                  {
+                    "schema": "ipums_recall",
+                    "operator": "equals",
+                    "value": "yes"
+                  }
+                ]
+              },
+              {
+                "schema": "ipums_looking",
+                "operator": "equals",
+                "value": "yes"
+              }
+            ]
+          }
+        ]
+      },
+      "source_variable": "Q38",
+      "ipums_variable": "EMPSTAT"
+    },
+    {
+      "name": "ipums_last_worked",
+      "description": "When did this person last work, even for a few days?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "within_the_past_12_months",
+          "label": "Within the past 12 months"
+        },
+        {
+          "name": "1_to_5_years_ago",
+          "label": "1 to 5 years ago"
+        },
+        {
+          "name": "over_5_years_ago_or_never_worked",
+          "label": "Over 5 years ago or never worked"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_empstat",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "ipums_empstat_any",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q39",
+      "ipums_variable": "WORKEDYR"
     },
     {
       "name": "ipums_classwkr",
-      "description": "What is your class of worker?",
+      "description": "DESCRIPTION OF EMPLOYMENT The next series of questions is about the type of employment this person had last week. If this person had more than one job, describe the one at which the most hours were worked. If this person did not work last week, describe the most recent employment in the past five years. a. Which one of the following best describes this person’s employment last week or the most recent employment in the past 5 years? Mark (X) ONE box.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "self_employed", "label": "Self-employed"},
-        {"name": "works_for_wages", "label": "Works for wages or salary"},
-        {"name": "unpaid_family", "label": "Unpaid family worker"},
-        {"name": "not_applicable", "label": "Not applicable / Not in labor force"}
+        {
+          "name": "for_profit_company_or_organization",
+          "label": "For-profit company or organization"
+        },
+        {
+          "name": "non_profit_organization_including_tax_exempt_and_charitable",
+          "label": "Non-profit organization (including tax-exempt and charitable organizations)"
+        },
+        {
+          "name": "local_government_for_example_city_or_county_school_district",
+          "label": "Local government (for example: city or county school district)"
+        },
+        {
+          "name": "state_government_including_state_colleges_universities",
+          "label": "State government (including state colleges/universities)"
+        },
+        {
+          "name": "active_duty_u_s_armed_forces_or_commissioned_corps",
+          "label": "Active duty U.S. Armed Forces or Commissioned Corps"
+        },
+        {
+          "name": "federal_government_civilian_employee",
+          "label": "Federal government civilian employee"
+        },
+        {
+          "name": "owner_of_non_incorporated_business_professional_practice_or",
+          "label": "Owner of non-incorporated business, professional practice, or farm"
+        },
+        {
+          "name": "owner_of_incorporated_business_professional_practice_or_farm",
+          "label": "Owner of incorporated business, professional practice, or farm"
+        },
+        {
+          "name": "worked_without_pay_in_a_for_profit_family_business_or_farm_f",
+          "label": "Worked without pay in a for-profit family business or farm for 15 hours or more per week"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "any": [
+              {
+                "schema": "ipums_empstat",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "ipums_empstat_any",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "ipums_last_worked",
+                "operator": "equals",
+                "value": "within_the_past_12_months"
+              },
+              {
+                "schema": "ipums_last_worked",
+                "operator": "equals",
+                "value": "1_to_5_years_ago"
+              }
+            ]
+          }
+        ]
+      },
+      "source_variable": "Q42a",
+      "source_note": "The form groups the boxes under PRIVATE SECTOR EMPLOYEE, GOVERNMENT EMPLOYEE and SELF-EMPLOYED OR OTHER. The form asks Q42 if this person worked in the past 5 years.",
+      "ipums_variable": "CLASSWKR"
     },
     {
-      "name": "ipums_incwage_category",
-      "description": "What was your total wage and salary income in the past year?",
+      "name": "ipums_incwage_received",
+      "description": "INCOME IN THE PAST 12 MONTHS Mark (X) the \"Yes\" box for each type of income this person received, and give your best estimate of the TOTAL AMOUNT during the PAST 12 MONTHS. (NOTE: The \"past 12 months\" is the period from today’s date one year ago up through today.) Mark (X) the \"No\" box to show types of income NOT received. If net income was a loss, mark the \"Loss\" box to the right of the dollar amount. For income received jointly, report the appropriate share for each person – or, if that’s not possible, report the whole amount for only one person and mark the \"No\" box for the other person. a. Wages, salary, commissions, bonuses, or tips from all jobs. Report amount before deductions for taxes, bonds, dues, or other items.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "none", "label": "None"},
-        {"name": "under_10k", "label": "Under $10,000"},
-        {"name": "10k_25k", "label": "$10,000 - $24,999"},
-        {"name": "25k_50k", "label": "$25,000 - $49,999"},
-        {"name": "50k_75k", "label": "$50,000 - $74,999"},
-        {"name": "75k_100k", "label": "$75,000 - $99,999"},
-        {"name": "100k_plus", "label": "$100,000 or more"}
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q43a",
+      "ipums_variable": "INCWAGE"
+    },
+    {
+      "name": "ipums_incwage",
+      "description": "TOTAL AMOUNT for past 12 months",
+      "annotation_type": "number",
+      "min": 0,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_incwage_received",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "Q43a",
+      "ipums_variable": "INCWAGE"
     },
     {
       "name": "ipums_bpl",
-      "description": "Where were you born?",
+      "description": "Where was this person born?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "us_state", "label": "In a U.S. state"},
-        {"name": "us_territory", "label": "In a U.S. territory (Puerto Rico, Guam, etc.)"},
-        {"name": "abroad_us_parents", "label": "Abroad, of American parent(s)"},
-        {"name": "foreign", "label": "In a foreign country"}
+        {
+          "name": "in_the_united_states",
+          "label": "In the United States"
+        },
+        {
+          "name": "outside_the_united_states",
+          "label": "Outside the United States"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q7",
+      "ipums_variable": "BPL"
+    },
+    {
+      "name": "ipums_bpl_state",
+      "description": "Print name of state.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_bpl",
+            "operator": "equals",
+            "value": "in_the_united_states"
+          }
+        ]
+      },
+      "source_variable": "Q7",
+      "ipums_variable": "BPL"
+    },
+    {
+      "name": "ipums_bpl_country",
+      "description": "Print name of foreign country, or Puerto Rico, Guam, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_bpl",
+            "operator": "equals",
+            "value": "outside_the_united_states"
+          }
+        ]
+      },
+      "source_variable": "Q7",
+      "ipums_variable": "BPL"
     },
     {
       "name": "ipums_citizen",
-      "description": "What is your citizenship status?",
+      "description": "Is this person a citizen of the United States?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "born_us", "label": "Born in the U.S."},
-        {"name": "born_abroad_parents", "label": "Born abroad of American parents"},
-        {"name": "naturalized", "label": "Naturalized citizen"},
-        {"name": "not_citizen", "label": "Not a citizen"}
+        {
+          "name": "yes_born_in_the_united_states",
+          "label": "Yes, born in the United States"
+        },
+        {
+          "name": "yes_born_in_puerto_rico_guam_the_u_s_virgin_islands_or_north",
+          "label": "Yes, born in Puerto Rico, Guam, the U.S. Virgin Islands, or Northern Marianas"
+        },
+        {
+          "name": "yes_born_abroad_of_u_s_citizen_parent_or_parents",
+          "label": "Yes, born abroad of U.S. citizen parent or parents"
+        },
+        {
+          "name": "yes_u_s_citizen_by_naturalization",
+          "label": "Yes, U.S. citizen by naturalization"
+        },
+        {
+          "name": "no_not_a_u_s_citizen",
+          "label": "No, not a U.S. citizen"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q8",
+      "source_note": "'Yes, born in the United States' skips to question 10a on the form, so Q9 is not asked.",
+      "ipums_variable": "CITIZEN"
     },
     {
-      "name": "ipums_nchild",
-      "description": "How many of your own children live in your household?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "0", "label": "None"},
-        {"name": "1", "label": "1"},
-        {"name": "2", "label": "2"},
-        {"name": "3", "label": "3"},
-        {"name": "4", "label": "4"},
-        {"name": "5plus", "label": "5 or more"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "ipums_naturalization_year",
+      "description": "Print year of naturalization",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2023,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ipums_citizen",
+            "operator": "equals",
+            "value": "yes_u_s_citizen_by_naturalization"
+          }
+        ]
+      },
+      "source_variable": "Q8",
+      "ipums_variable": "YRNATUR"
     }
   ]
 }

@@ -1,31 +1,40 @@
 {
   "id": "rwa-short",
-  "name": "Right-Wing Authoritarianism Scale (Short Form)",
-  "short_name": "RWA-12",
-  "description": "A 12-item short form of the Right-Wing Authoritarianism Scale measuring authoritarian submission, authoritarian aggression, and conventionalism.",
-  "url": "https://doi.org/10.1177/0022022193442002",
-  "reference": "Altemeyer, B. (1996). The Authoritarian Specter. Cambridge, MA: Harvard University Press.",
-  "reference_url": "https://doi.org/10.4159/harvard.9780674061651",
-  "items_count": 12,
+  "name": "Very Short Authoritarianism Scale (VSA)",
+  "short_name": "VSA",
+  "description": "A 6-item measure of right-wing authoritarianism covering conservatism, traditionalism and authoritarianism. It replaces an earlier 12-item short form whose items could not be traced to a published source.",
+  "url": "https://jspp.psychopen.eu/index.php/jspp/article/view/5047",
+  "reference": "Bizumic, B., & Duckitt, J. (2018). Investigating right wing authoritarianism with a very short authoritarianism scale. Journal of Social and Political Psychology, 6(1), 129-150.",
+  "reference_url": "https://doi.org/10.5964/jspp.v6i1.835",
+  "items_count": 6,
   "domains": ["attitudes", "authoritarianism"],
   "scoring": {
-    "method": "sum",
-    "reverse_items": [2, 4, 6, 8, 10, 12],
-    "range": [12, 108]
+    "method": "mean",
+    "reverse_items": [1, 4, 5],
+    "range": [1, 9],
+    "note": "Stored values 1-9 are the paper's -4..+4; the paper reports means on the -4..+4 metric (subtract 5). The paper advises against subscale scores."
   },
   "instructions": "Please indicate how much you agree or disagree with each statement.",
   "questions": [
-    {"name": "rwas_1", "description": "Our country desperately needs a mighty leader who will do what has to be done to destroy the radical new ways and sinfulness that are ruining us.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_2", "description": "Gays and lesbians are just as healthy and moral as anybody else.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_3", "description": "It is always better to trust the judgment of the proper authorities in government and religion than to listen to the noisy rabble-rousers in our society.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_4", "description": "Atheists and others who have rebelled against established religions are no doubt every bit as good and virtuous as those who attend church regularly.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_5", "description": "The only way our country can get through the crisis ahead is to get back to our traditional values, put some tough leaders in power, and silence the troublemakers.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_6", "description": "There is absolutely nothing wrong with nudist camps.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_7", "description": "Our country will be destroyed someday if we do not smash the perversions eating away at our moral fiber and traditional beliefs.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_8", "description": "Everyone should have their own lifestyle, religious beliefs, and sexual preferences, even if it makes them different from everyone else.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_9", "description": "The 'old-fashioned ways' and 'old-fashioned values' still show the best way to live.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_10", "description": "You have to admire those who challenged the law and the majority's view by protesting for civil rights.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_11", "description": "What our country really needs is a strong, determined leader who will crush evil, and take us back to our true path.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}},
-    {"name": "rwas_12", "description": "Some of the best people in our country are those who are challenging our government, criticizing religion, and ignoring the 'normal way things are supposed to be done.'", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}}
-  ]
+    {"name": "rwas_1", "description": "It’s great that many young people today are prepared to defy authority.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}, "labels": [{"name": "1", "displayed_label": "Very strongly disagree"}, {"name": "2", "displayed_label": "Strongly disagree"}, {"name": "3", "displayed_label": "Somewhat disagree"}, {"name": "4", "displayed_label": "Slightly disagree"}, {"name": "5", "displayed_label": "Unsure or neutral"}, {"name": "6", "displayed_label": "Slightly agree"}, {"name": "7", "displayed_label": "Somewhat agree"}, {"name": "8", "displayed_label": "Strongly agree"}, {"name": "9", "displayed_label": "Very strongly agree"}]},
+    {"name": "rwas_2", "description": "What our country needs most is discipline, with everyone following our leaders in unity.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}, "labels": [{"name": "1", "displayed_label": "Very strongly disagree"}, {"name": "2", "displayed_label": "Strongly disagree"}, {"name": "3", "displayed_label": "Somewhat disagree"}, {"name": "4", "displayed_label": "Slightly disagree"}, {"name": "5", "displayed_label": "Unsure or neutral"}, {"name": "6", "displayed_label": "Slightly agree"}, {"name": "7", "displayed_label": "Somewhat agree"}, {"name": "8", "displayed_label": "Strongly agree"}, {"name": "9", "displayed_label": "Very strongly agree"}]},
+    {"name": "rwas_3", "description": "God’s laws about abortion, pornography, and marriage must be strictly followed before it is too late.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}, "labels": [{"name": "1", "displayed_label": "Very strongly disagree"}, {"name": "2", "displayed_label": "Strongly disagree"}, {"name": "3", "displayed_label": "Somewhat disagree"}, {"name": "4", "displayed_label": "Slightly disagree"}, {"name": "5", "displayed_label": "Unsure or neutral"}, {"name": "6", "displayed_label": "Slightly agree"}, {"name": "7", "displayed_label": "Somewhat agree"}, {"name": "8", "displayed_label": "Strongly agree"}, {"name": "9", "displayed_label": "Very strongly agree"}]},
+    {"name": "rwas_4", "description": "There is nothing wrong with premarital sexual intercourse.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}, "labels": [{"name": "1", "displayed_label": "Very strongly disagree"}, {"name": "2", "displayed_label": "Strongly disagree"}, {"name": "3", "displayed_label": "Somewhat disagree"}, {"name": "4", "displayed_label": "Slightly disagree"}, {"name": "5", "displayed_label": "Unsure or neutral"}, {"name": "6", "displayed_label": "Slightly agree"}, {"name": "7", "displayed_label": "Somewhat agree"}, {"name": "8", "displayed_label": "Strongly agree"}, {"name": "9", "displayed_label": "Very strongly agree"}]},
+    {"name": "rwas_5", "description": "Our society does NOT need tougher government and stricter laws.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}, "labels": [{"name": "1", "displayed_label": "Very strongly disagree"}, {"name": "2", "displayed_label": "Strongly disagree"}, {"name": "3", "displayed_label": "Somewhat disagree"}, {"name": "4", "displayed_label": "Slightly disagree"}, {"name": "5", "displayed_label": "Unsure or neutral"}, {"name": "6", "displayed_label": "Slightly agree"}, {"name": "7", "displayed_label": "Somewhat agree"}, {"name": "8", "displayed_label": "Strongly agree"}, {"name": "9", "displayed_label": "Very strongly agree"}]},
+    {"name": "rwas_6", "description": "The facts on crime and the recent public disorders show we have to crack down harder on troublemakers, if we are going preserve law and order.", "annotation_type": "likert", "size": 9, "min_label": "Very strongly disagree", "max_label": "Very strongly agree", "label_requirement": {"required": true}, "labels": [{"name": "1", "displayed_label": "Very strongly disagree"}, {"name": "2", "displayed_label": "Strongly disagree"}, {"name": "3", "displayed_label": "Somewhat disagree"}, {"name": "4", "displayed_label": "Slightly disagree"}, {"name": "5", "displayed_label": "Unsure or neutral"}, {"name": "6", "displayed_label": "Slightly agree"}, {"name": "7", "displayed_label": "Somewhat agree"}, {"name": "8", "displayed_label": "Strongly agree"}, {"name": "9", "displayed_label": "Very strongly agree"}]}
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "The article and its appendix are CC BY 3.0: use, distribution and reproduction with citation.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://jspp.psychopen.eu/index.php/jspp/article/view/5047",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://jspp.psychopen.eu/index.php/jspp/article/download/5047/5047.pdf",
+    "notes": "Items and keys from Appendix A, verbatim (item 6 reads \"going preserve\" in the source). The instruction sentence is Potato's; the paper gives none."
+  }
 }

@@ -30,7 +30,7 @@ Quality control is especially important with crowd workers:
 - **[Choosing Annotation Types](../annotation-types/choosing_annotation_types.md)** - Select appropriate schemas for non-expert annotators
 - **[Form Layout](../configuration/form_layout.md)** - Design clear, easy-to-use form layouts
 - **[Conditional Logic](../configuration/conditional_logic.md)** - Adaptive forms that simplify complex tasks
-- **[Survey Instruments](../advanced/survey_instruments.md)** - 55 pre-built validated instruments for demographic and psychological surveys
+- **[Survey Instruments](../advanced/survey_instruments.md)** - 55 published questionnaires and demographic modules for pre- and post-study surveys
 
 ## Multi-Phase Workflows
 

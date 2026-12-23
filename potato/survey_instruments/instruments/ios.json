@@ -3,7 +3,7 @@
   "name": "Inclusion of Other in Self Scale",
   "short_name": "IOS",
   "description": "A single-item pictorial measure of interpersonal closeness. Uses overlapping circles to represent the degree of interconnection between self and another person or group.",
-  "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/RELATIONSHIPS-InclusionofOther.pdf",
+  "url": "https://doi.org/10.1037/0022-3514.63.4.596",
   "reference": "Aron, A., Aron, E. N., & Smollan, D. (1992). Inclusion of Other in the Self Scale and the structure of interpersonal closeness. Journal of Personality and Social Psychology, 63(4), 596-612.",
   "reference_url": "https://doi.org/10.1037/0022-3514.63.4.596",
   "items_count": 1,
@@ -11,22 +11,41 @@
   "scoring": {
     "method": "single_item",
     "range": [1, 7],
-    "interpretation": {
-      "1-2": "Low closeness (little overlap)",
-      "3-5": "Moderate closeness",
-      "6-7": "High closeness (strong interconnection)"
-    }
+    "note": "Aron et al. give no cut-offs; the chosen picture's number is the score. The earlier bands were removed."
   },
-  "instructions": "Please select the picture below which best describes your relationship with the person or group specified. The circles represent you and the other person/group, with more overlap indicating closer connection.",
+  "instructions": "Please select the picture below that best describes your relationship.",
   "questions": [
     {
       "name": "ios_closeness",
-      "description": "Which picture best describes your relationship? (1 = separate circles, no overlap; 7 = almost completely overlapping circles)",
+      "description": "Which picture best describes your relationship?",
       "annotation_type": "likert",
       "size": 7,
       "min_label": "No overlap (distant)",
       "max_label": "Near complete overlap (very close)",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "1", "image": "/static/survey_assets/ios/ios-1.svg", "image_alt": "Picture 1: Self and Other circles, no overlap"},
+        {"name": "2", "displayed_label": "2", "image": "/static/survey_assets/ios/ios-2.svg", "image_alt": "Picture 2: Self and Other circles, a little overlap"},
+        {"name": "3", "displayed_label": "3", "image": "/static/survey_assets/ios/ios-3.svg", "image_alt": "Picture 3: Self and Other circles, some overlap"},
+        {"name": "4", "displayed_label": "4", "image": "/static/survey_assets/ios/ios-4.svg", "image_alt": "Picture 4: Self and Other circles, equal overlap"},
+        {"name": "5", "displayed_label": "5", "image": "/static/survey_assets/ios/ios-5.svg", "image_alt": "Picture 5: Self and Other circles, strong overlap"},
+        {"name": "6", "displayed_label": "6", "image": "/static/survey_assets/ios/ios-6.svg", "image_alt": "Picture 6: Self and Other circles, very strong overlap"},
+        {"name": "7", "displayed_label": "7", "image": "/static/survey_assets/ios/ios-7.svg", "image_alt": "Picture 7: Self and Other circles, most overlap"}
+      ]
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://doi.org/10.1037/0022-3514.63.4.596",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://sparqtools.org/wp-content/uploads/2022/10/Inclusion-of-Other-in-Self.pdf",
+    "notes": "Shown as the seven circle pictures (Potato's drawings after the original). \"Circle the picture\" becomes \"select\"; the overlap descriptions are SPARQ's."
+  }
 }

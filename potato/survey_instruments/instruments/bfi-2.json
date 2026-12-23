@@ -80,5 +80,19 @@
     {"name": "bfi2_58", "description": "I am someone who is responsible, dependable.", "annotation_type": "likert", "size": 5, "min_label": "Disagree strongly", "max_label": "Agree strongly", "label_requirement": {"required": true}},
     {"name": "bfi2_59", "description": "I am someone who is moody, has up and down mood swings.", "annotation_type": "likert", "size": 5, "min_label": "Disagree strongly", "max_label": "Agree strongly", "label_requirement": {"required": true}},
     {"name": "bfi2_60", "description": "I am someone who is inventive, finds clever ways to do things.", "annotation_type": "likert", "size": 5, "min_label": "Disagree strongly", "max_label": "Agree strongly", "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "free_non_commercial",
+    "summary": "Copyright John & Soto; free for non-commercial research; commercial use by request.",
+    "commercial_use": false,
+    "permission_required": false,
+    "source_url": "https://www.ocf.berkeley.edu/~johnlab/bfi.html",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "partial",
+    "source_url": "https://www.ocf.berkeley.edu/~johnlab/bfi.html",
+    "notes": "The official form is behind a request form; 29 of the 30 BFI-2-S items were matched from a secondary copy, the rest are unverified."
+  }
 }

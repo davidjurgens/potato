@@ -2491,6 +2491,15 @@ def load_phase_data(config: dict) -> None:
     if "phases" not in config or not config["phases"]:
         return
 
+    # Survey instruments whose licence restricts reproducing them: said once at
+    # startup, on the instruments' own logger.
+    try:
+        from potato.survey_instruments import licence_notes
+        for note in licence_notes(config):
+            logging.getLogger("potato.survey_instruments").warning(note)
+    except Exception as e:  # noqa: BLE001 - advice must not stop the server
+        logger.debug(f"Could not check survey instrument licences: {e}")
+
     phases = config["phases"]
 
     # Handle both list and dictionary formats for phases

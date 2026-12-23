@@ -22,7 +22,7 @@
       "category": "personality",
       "items": 21,
       "description": "Human values assessment from European Social Survey",
-      "url": "https://www.europeansocialsurvey.org/methodology/ess-methodology/source-questionnaire/human-values-scale"
+      "url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS_core_questionnaire_human_values.pdf"
     },
     "nfc": {
       "name": "Need for Cognition Scale",
@@ -30,7 +30,7 @@
       "category": "personality",
       "items": 18,
       "description": "Tendency to engage in and enjoy thinking",
-      "url": "https://www.richardepetty.com/research"
+      "url": "https://doi.org/10.1207/s15327752jpa4803_13"
     },
     "ztpi": {
       "name": "Zimbardo Time Perspective Inventory",
@@ -86,7 +86,7 @@
       "category": "mental_health",
       "items": 20,
       "description": "Depression symptom assessment for general population",
-      "url": "https://cesd-r.com/"
+      "url": "https://doi.org/10.1177/014662167700100306"
     },
     "pss-10": {
       "name": "Perceived Stress Scale",
@@ -94,7 +94,7 @@
       "category": "mental_health",
       "items": 10,
       "description": "Perception of stress in the last month",
-      "url": "https://www.mindgarden.com/132-perceived-stress-scale"
+      "url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html"
     },
     "brs": {
       "name": "Brief Resilience Scale",
@@ -102,7 +102,7 @@
       "category": "mental_health",
       "items": 6,
       "description": "Ability to bounce back from stress",
-      "url": "https://positivepsychology.com/brief-resilience-scale/"
+      "url": "https://doi.org/10.1080/10705500802222972"
     },
     "swls": {
       "name": "Satisfaction With Life Scale",
@@ -110,7 +110,7 @@
       "category": "mental_health",
       "items": 5,
       "description": "Global cognitive judgments of life satisfaction",
-      "url": "https://eddiener.com/scales/7"
+      "url": "https://eddiener.com/satisfaction-with-life-scale-swls/"
     },
     "shs": {
       "name": "Subjective Happiness Scale",
@@ -118,7 +118,7 @@
       "category": "mental_health",
       "items": 4,
       "description": "Global subjective happiness assessment",
-      "url": "https://eddiener.com/scales"
+      "url": "https://ppc.sas.upenn.edu/node/222"
     },
     "who-5": {
       "name": "WHO Well-Being Index",
@@ -126,7 +126,7 @@
       "category": "mental_health",
       "items": 5,
       "description": "Positive psychological well-being measure",
-      "url": "https://www.psykiatri-regionh.dk/who-5/Pages/default.aspx"
+      "url": "https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf"
     },
     "ghq-12": {
       "name": "General Health Questionnaire-12",
@@ -134,7 +134,7 @@
       "category": "mental_health",
       "items": 12,
       "description": "Psychiatric morbidity screening",
-      "url": "https://www.gl-assessment.co.uk/products/general-health-questionnaire-ghq/"
+      "url": "https://www.gl-assessment.co.uk/products/general-health-questionnaire/"
     },
     "sias": {
       "name": "Social Interaction Anxiety Scale",
@@ -142,7 +142,7 @@
       "category": "mental_health",
       "items": 20,
       "description": "Anxiety in social interaction situations",
-      "url": "https://www.psy.unsw.edu.au/research/clinical-research-unit-anxiety-and-depression"
+      "url": "https://doi.org/10.1016/S0005-7967(97)10031-6"
     },
     "panas": {
       "name": "Positive and Negative Affect Schedule",
@@ -150,7 +150,7 @@
       "category": "affect",
       "items": 20,
       "description": "Positive and negative emotional states",
-      "url": "https://www.sjdm.org/dmidi/PANAS.html"
+      "url": "https://doi.org/10.1037/0022-3514.54.6.1063"
     },
     "iri": {
       "name": "Interpersonal Reactivity Index",
@@ -158,7 +158,7 @@
       "category": "affect",
       "items": 28,
       "description": "Multidimensional empathy measure",
-      "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/EMPATHY-InterpersonalReactivityIndex.pdf"
+      "url": "https://www.eckerd.edu/psychology/iri/"
     },
     "rse": {
       "name": "Rosenberg Self-Esteem Scale",
@@ -182,7 +182,7 @@
       "category": "social",
       "items": 19,
       "description": "Perceived social support availability",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/1593914/"
+      "url": "https://pubmed.ncbi.nlm.nih.gov/2035047/"
     },
     "macarthur-ladder": {
       "name": "MacArthur Scale of Subjective Social Status",
@@ -190,7 +190,7 @@
       "category": "social",
       "items": 1,
       "description": "Perceived social status relative to others",
-      "url": "https://sparqtools.org/mobility-measure/macarthur-scale-of-subjective-social-status/"
+      "url": "https://sparqtools.org/wp-content/uploads/2022/10/MacArthur-Scale-of-Subjective-Social-Status-Adult-Version.pdf"
     },
     "ios": {
       "name": "Inclusion of Other in Self Scale",
@@ -198,7 +198,7 @@
       "category": "social",
       "items": 1,
       "description": "Interpersonal closeness and connectedness",
-      "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/RELATIONSHIPS-InclusionofOther.pdf"
+      "url": "https://doi.org/10.1037/0022-3514.63.4.596"
     },
     "cses": {
       "name": "Collective Self-Esteem Scale",
@@ -206,7 +206,7 @@
       "category": "social",
       "items": 16,
       "description": "Self-esteem derived from group memberships",
-      "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/SELFESTEEM-CollectiveSelf-Esteem.pdf"
+      "url": "https://www.asc.ohio-state.edu/psychology/crockerlab/cse.php"
     },
     "sdo-7": {
       "name": "Social Dominance Orientation Scale",
@@ -221,15 +221,15 @@
       "file": "rwa.json",
       "category": "attitudes",
       "items": 22,
-      "description": "Authoritarian submission, aggression, and conventionalism",
+      "description": "Authoritarian attitudes (20 scored items and 2 warm-ups)",
       "url": "https://theauthoritarians.org/"
     },
     "mfq": {
       "name": "Moral Foundations Questionnaire",
       "file": "mfq.json",
       "category": "attitudes",
-      "items": 30,
-      "description": "Moral reasoning across five foundations",
+      "items": 32,
+      "description": "Moral reasoning across five foundations (30 scored items and 2 catch items)",
       "url": "https://moralfoundations.org/questionnaires/"
     },
     "trust-ess": {
@@ -246,7 +246,7 @@
       "category": "attitudes",
       "items": 25,
       "description": "Generalized expectancy of trust in others",
-      "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/TRUST-Rotter.pdf"
+      "url": "https://doi.org/10.1111/j.1467-6494.1967.tb01454.x"
     },
     "eds": {
       "name": "Everyday Discrimination Scale",
@@ -257,12 +257,12 @@
       "url": "https://sparqtools.org/mobility-measure/everyday-discrimination-scale/"
     },
     "political-efficacy": {
-      "name": "Political Efficacy Scale (ANES)",
+      "name": "Political Efficacy (ANES)",
       "file": "political-efficacy.json",
       "category": "attitudes",
       "items": 4,
-      "description": "Belief in ability to influence political process",
-      "url": "https://electionstudies.org/"
+      "description": "Internal and external political efficacy",
+      "url": "https://electionstudies.org/data-center/2020-time-series-study/"
     },
     "rci-10": {
       "name": "Religious Commitment Inventory-10",
@@ -270,7 +270,7 @@
       "category": "attitudes",
       "items": 10,
       "description": "Intrapersonal and interpersonal religious commitment",
-      "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/RELIGIOUS-COMMITMENT-ReligiousCommitmentInventory.pdf"
+      "url": "https://pages.ucsd.edu/~memccullough/Papers/RCI_10.pdf"
     },
     "mc-sds": {
       "name": "Marlowe-Crowne Social Desirability Scale",
@@ -278,7 +278,7 @@
       "category": "response_style",
       "items": 33,
       "description": "Tendency to give socially desirable responses",
-      "url": "https://www.sjdm.org/dmidi/Marlowe_Crowne_Social_Desirability.html"
+      "url": "https://doi.org/10.1037/h0047358"
     },
     "bfi-10": {
       "name": "Big Five Inventory-10",
@@ -286,7 +286,7 @@
       "category": "short_forms",
       "items": 10,
       "description": "Ultra-brief 10-item Big Five personality measure",
-      "url": "https://www.ocf.berkeley.edu/~johnlab/bfi.htm"
+      "url": "https://www.ssoar.info/ssoar/bitstream/handle/document/31213/ssoar-2012-rammstedt_et_al-eine_kurze_skala_zur_messung.pdf"
     },
     "mini-ipip": {
       "name": "Mini-IPIP",
@@ -294,7 +294,7 @@
       "category": "short_forms",
       "items": 20,
       "description": "20-item short form of the 50-item IPIP-FFM",
-      "url": "https://ipip.ori.org/New_IPIP-50-item-scale.htm"
+      "url": "https://ipip.ori.org/MiniIPIPKey.htm"
     },
     "phq-2": {
       "name": "Patient Health Questionnaire-2",
@@ -318,7 +318,7 @@
       "category": "short_forms",
       "items": 4,
       "description": "Ultra-brief perceived stress measure",
-      "url": "https://www.mindgarden.com/132-perceived-stress-scale"
+      "url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html"
     },
     "ucla-loneliness-3": {
       "name": "UCLA Loneliness Scale-3",
@@ -326,22 +326,22 @@
       "category": "short_forms",
       "items": 3,
       "description": "Ultra-brief loneliness screening",
-      "url": "https://sparqtools.org/mobility-measure/three-item-loneliness-scale/"
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2394670/"
     },
     "grips": {
-      "name": "Gratitude Resentment and Appreciation Test (GRAT-Short)",
+      "name": "General Risk Propensity Scale (GRiPS)",
       "file": "grips.json",
       "category": "short_forms",
       "items": 8,
-      "description": "Short-form gratitude measure",
-      "url": "https://doi.org/10.1016/j.jrp.2019.103886"
+      "description": "General tendency to take risks",
+      "url": "https://dczhang1.github.io/randm-website/grips.html"
     },
     "mfq-20": {
       "name": "Moral Foundations Questionnaire-20",
       "file": "mfq-20.json",
       "category": "short_forms",
-      "items": 20,
-      "description": "Short form of the Moral Foundations Questionnaire",
+      "items": 22,
+      "description": "Short form of the MFQ (20 scored items and 2 catch items)",
       "url": "https://moralfoundations.org/questionnaires/"
     },
     "sdo-7-short": {
@@ -350,15 +350,15 @@
       "category": "short_forms",
       "items": 8,
       "description": "Brief measure of social dominance orientation",
-      "url": "https://osf.io/7w4uy/"
+      "url": "https://doi.org/10.1037/pspi0000033"
     },
     "rwa-short": {
-      "name": "RWA Short Scale",
+      "name": "Very Short Authoritarianism Scale (VSA)",
       "file": "rwa-short.json",
       "category": "short_forms",
-      "items": 12,
-      "description": "Short form of Right-Wing Authoritarianism",
-      "url": "https://theauthoritarians.org/"
+      "items": 6,
+      "description": "Very short right-wing authoritarianism measure",
+      "url": "https://jspp.psychopen.eu/index.php/jspp/article/view/5047"
     },
     "bscs": {
       "name": "Brief Self-Control Scale",
@@ -366,7 +366,7 @@
       "category": "short_forms",
       "items": 13,
       "description": "Brief measure of dispositional self-control",
-      "url": "https://doi.org/10.1037/0022-3514.84.2.272"
+      "url": "https://doi.org/10.1111/j.0022-3506.2004.00263.x"
     },
     "srh": {
       "name": "Single-Item Self-Rated Health",
@@ -374,70 +374,70 @@
       "category": "short_forms",
       "items": 1,
       "description": "Single-item global health status measure",
-      "url": "https://www.cdc.gov/hrqol/methods.htm"
+      "url": "https://www.rand.org/health-care/surveys_tools/mos/36-item-short-form/survey-instrument.html"
     },
     "anes-demographics": {
       "name": "ANES Demographic Battery",
       "file": "anes-demographics.json",
       "category": "demographics",
-      "items": 12,
-      "description": "Core demographics from American National Election Studies",
-      "url": "https://electionstudies.org/"
+      "items": 27,
+      "description": "Political identity and demographics, verbatim from the ANES 2020 Time Series questionnaire",
+      "url": "https://electionstudies.org/data-center/2020-time-series-study/"
     },
     "gss-demographics": {
       "name": "GSS Core Demographics",
       "file": "gss-demographics.json",
       "category": "demographics",
-      "items": 14,
-      "description": "Core demographics from General Social Survey",
-      "url": "https://gss.norc.org/"
+      "items": 32,
+      "description": "Core demographics, verbatim from the GSS 2024 Ballot 1 questionnaire",
+      "url": "https://gss.norc.org"
     },
     "ess-demographics": {
       "name": "ESS Core Demographics Module",
       "file": "ess-demographics.json",
       "category": "demographics",
       "items": 12,
-      "description": "Core demographics from European Social Survey",
-      "url": "https://www.europeansocialsurvey.org/"
+      "description": "Core demographics, verbatim from the ESS Round 10 source questionnaire (UK country-specific items)",
+      "url": "https://www.europeansocialsurvey.org"
     },
     "wvs-demographics": {
       "name": "World Values Survey Demographics",
       "file": "wvs-demographics.json",
       "category": "demographics",
       "items": 12,
-      "description": "Core demographics from World Values Survey",
-      "url": "https://www.worldvaluessurvey.org/"
+      "description": "Demographics, verbatim from the WVS Wave 7 master questionnaire",
+      "url": "https://www.worldvaluessurvey.org/WVSDocumentationWV7.jsp"
     },
     "hrs-ses": {
       "name": "Health and Retirement Study SES Module",
       "file": "hrs-ses.json",
       "category": "demographics",
-      "items": 14,
-      "description": "Socioeconomic demographics from Health and Retirement Study",
-      "url": "https://hrs.isr.umich.edu/"
+      "items": 34,
+      "description": "Demographic and socioeconomic items, verbatim from the HRS 2020 core questionnaire",
+      "url": "https://hrs.isr.umich.edu"
     },
     "midus-demographics": {
       "name": "MIDUS Core Demographics",
       "file": "midus-demographics.json",
       "category": "demographics",
-      "items": 13,
-      "description": "Core demographics from Midlife in the United States Study",
-      "url": "https://midus.wisc.edu/"
+      "items": 17,
+      "description": "Demographics, verbatim from the MIDUS 2 Project 1 phone interview and self-administered questionnaire",
+      "url": "https://midus.wisc.edu"
     },
     "ipums-demographics": {
-      "name": "IPUMS Harmonized Demographics",
+      "name": "IPUMS USA Demographics (ACS 2023 questions)",
       "file": "ipums-demographics.json",
       "category": "demographics",
-      "items": 12,
-      "description": "Harmonized demographics for cross-survey comparability",
-      "url": "https://ipums.org/"
+      "items": 29,
+      "description": "The ACS 2023 questions behind IPUMS USA variables, verbatim, with IPUMS variable names",
+      "url": "https://usa.ipums.org/usa/"
     },
     "acs-demographics": {
       "name": "American Community Survey Demographics",
       "file": "acs-demographics.json",
       "category": "demographics",
-      "items": 14,
-      "description": "Core demographics from U.S. Census ACS",
+      "items": 49,
+      "description": "Person and housing questions, verbatim from the 2023 ACS questionnaire",
       "url": "https://www.census.gov/programs-surveys/acs"
     }
   },

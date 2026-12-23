@@ -4,7 +4,7 @@
   "short_name": "K10",
   "description": "A 10-item self-report measure of psychological distress. The extended version of K6, providing more nuanced assessment of mental health status.",
   "url": "https://www.hcp.med.harvard.edu/ncs/k6_scales.php",
-  "reference": "Kessler, R. C., Andrews, G., Colpe, L. J., Hiripi, E., Mroczek, D. K., Normand, S. L., ... & Zaslavsky, A. M. (2002). Short screening scales to monitor population prevalences and trends in non-specific psychological distress. Psychological Medicine, 32(6), 959-976.",
+  "reference": "Kessler, R. C., Andrews, G., Colpe, L. J., Hiripi, E., Mroczek, D. K., Normand, S.-L. T., Walters, E. E., & Zaslavsky, A. M. (2002). Short screening scales to monitor population prevalences and trends in non-specific psychological distress. Psychological Medicine, 32(6), 959-976.",
   "reference_url": "https://doi.org/10.1017/S0033291702006074",
   "items_count": 10,
   "domains": ["mental_health", "distress"],
@@ -16,7 +16,9 @@
       "20-24": "Likely to have a mild disorder",
       "25-29": "Likely to have a moderate disorder",
       "30-50": "Likely to have a severe disorder"
-    }
+    },
+    "option_values": [1, 2, 3, 4, 5],
+    "interpretation_source": "CRUfAD/GPcare clinical categories as reproduced by the Australian Bureau of Statistics (https://www.abs.gov.au/ausstats/abs@.nsf/2f762f95845417aeca25706c00834efa/34333D54F054CE51CA2579D50015D786); not from Kessler et al. (2002). Secondary source."
   },
   "instructions": "During the past 30 days, about how often did you feel...",
   "questions": [
@@ -150,5 +152,19 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "© Ronald C. Kessler; terms of reuse not confirmed at the Harvard page.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://www.hcp.med.harvard.edu/ncs/k6_scales.php",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "unverified",
+    "source_url": "https://www.hcp.med.harvard.edu/ncs/k6_scales.php",
+    "notes": "Kessler's form could not be read. Published versions differ in item 9 (\"so sad\" or \"so depressed that nothing could cheer you up\") and in the order of items 8 and 9; this file follows one of them."
+  }
 }

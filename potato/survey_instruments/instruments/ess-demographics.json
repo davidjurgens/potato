@@ -2,154 +2,486 @@
   "id": "ess-demographics",
   "name": "ESS Core Demographics Module",
   "short_name": "ESS-Demo",
-  "description": "Core demographic questions from the European Social Survey (ESS), a cross-national survey conducted across Europe since 2001 measuring attitudes, beliefs, and behavior patterns.",
+  "description": "Core socio-demographic and orientation questions from the European Social Survey (ESS) Round 10 source questionnaire, worded as in the source, with the United Kingdom versions of the country-specific marital status, education and income questions.",
   "url": "https://www.europeansocialsurvey.org",
-  "reference": "European Social Survey ERIC. (2020). ESS Round 10 Source Questionnaire. London: ESS ERIC Headquarters.",
-  "reference_url": "https://doi.org/10.21338/NSD-ESS-CUMULATIVE",
+  "reference": "European Social Survey (2020). ESS Round 10 Source Questionnaire. London: ESS ERIC Headquarters c/o City, University of London.",
+  "reference_url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS-Round-10-Source-Questionnaire_FINAL_A.pdf",
   "items_count": 12,
-  "domains": ["demographics"],
+  "domains": [
+    "demographics"
+  ],
   "instructions": "Please answer the following questions about yourself.",
+  "verbatim": true,
+  "source_documents": [
+    "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS-Round-10-Source-Questionnaire_FINAL_A.pdf",
+    "https://stessrelpubprodwe.blob.core.windows.net/data/round10/survey/ESS10_appendix_a7_e03_2.pdf",
+    "https://stessrelpubprodwe.blob.core.windows.net/data/round10/survey/ESS10_appendix_a2_e03_0.pdf"
+  ],
+  "adaptation_notes": [
+    "Left out: F2 sex (coded by the interviewer, not asked), age (derived from F3, which is asked instead), and the partner item (derived from the household grid F4 and F6).",
+    "F11 is asked of everyone here; the source asks it only of respondents not living with a spouse or civil partner, who answer F6 instead.",
+    "Codes the source puts in brackets ((Refusal), (Don't know), (other)) are interviewer codes and are left out. CARD numbers are kept in source_note.",
+    "F11, F15 and F41 use the United Kingdom categories published by ESS (Appendix A7 codebook, Appendix A2 income); F15GB3 (age at end of full-time education) is left out.",
+    "[country] in C20 and C21 is the source's placeholder; replace it with the country name."
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "ESS states that its documentation is licensed CC BY-SA 4.0 (data CC BY-NC-SA 4.0); reuse needs attribution to ESS ERIC and share-alike.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://europeansocialsurvey.org/node/58",
+    "verified": true
+  },
   "questions": [
     {
-      "name": "ess_agea",
-      "description": "What is your age?",
-      "annotation_type": "text",
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_gndr",
-      "description": "What is your gender?",
+      "name": "ess_lrscale",
+      "description": "In politics people sometimes talk of “left” and “right”. Using this card, where would you place yourself on this scale, where 0 means the left and 10 means the right?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "male", "label": "Male"},
-        {"name": "female", "label": "Female"}
+        {
+          "name": "0",
+          "label": "00 Left"
+        },
+        {
+          "name": "1",
+          "label": "01"
+        },
+        {
+          "name": "2",
+          "label": "02"
+        },
+        {
+          "name": "3",
+          "label": "03"
+        },
+        {
+          "name": "4",
+          "label": "04"
+        },
+        {
+          "name": "5",
+          "label": "05"
+        },
+        {
+          "name": "6",
+          "label": "06"
+        },
+        {
+          "name": "7",
+          "label": "07"
+        },
+        {
+          "name": "8",
+          "label": "08"
+        },
+        {
+          "name": "9",
+          "label": "09"
+        },
+        {
+          "name": "10",
+          "label": "10 Right"
+        }
       ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_educlvl",
-      "description": "What is the highest level of education you have completed?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "less_lower_secondary", "label": "Less than lower secondary"},
-        {"name": "lower_secondary", "label": "Lower secondary completed"},
-        {"name": "upper_secondary", "label": "Upper secondary completed"},
-        {"name": "post_secondary", "label": "Post-secondary non-tertiary"},
-        {"name": "tertiary", "label": "Tertiary (university) completed"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_marital",
-      "description": "Which of these descriptions best describes your current situation?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "married", "label": "Legally married"},
-        {"name": "civil_union", "label": "In a legally registered civil union"},
-        {"name": "separated_married", "label": "Legally separated (still legally married)"},
-        {"name": "divorced", "label": "Legally divorced/civil union dissolved"},
-        {"name": "widowed", "label": "Widowed/civil partner died"},
-        {"name": "never_married", "label": "Never married/never in civil union"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_partner",
-      "description": "Are you currently living with a husband/wife/civil partner?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes", "label": "Yes, living with husband/wife/partner"},
-        {"name": "no", "label": "No"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_hhmmb",
-      "description": "Including yourself, how many people live regularly as members of your household?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "1", "label": "1 (just me)"},
-        {"name": "2", "label": "2"},
-        {"name": "3", "label": "3"},
-        {"name": "4", "label": "4"},
-        {"name": "5plus", "label": "5 or more"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_mainact",
-      "description": "Which of these descriptions best describes your main activity in the last 7 days?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "paid_work", "label": "In paid work"},
-        {"name": "education", "label": "In education"},
-        {"name": "unemployed_looking", "label": "Unemployed and actively looking for job"},
-        {"name": "unemployed_not_looking", "label": "Unemployed, not actively looking"},
-        {"name": "disabled", "label": "Permanently sick or disabled"},
-        {"name": "retired", "label": "Retired"},
-        {"name": "community_service", "label": "In community/military service"},
-        {"name": "housework", "label": "Doing housework, looking after children"},
-        {"name": "other", "label": "Other"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_hinctnta",
-      "description": "Which letter best describes your household's total income, after tax and compulsory deductions?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "decile_1", "label": "1st decile (lowest 10%)"},
-        {"name": "decile_2", "label": "2nd decile"},
-        {"name": "decile_3", "label": "3rd decile"},
-        {"name": "decile_4", "label": "4th decile"},
-        {"name": "decile_5", "label": "5th decile"},
-        {"name": "decile_6", "label": "6th decile"},
-        {"name": "decile_7", "label": "7th decile"},
-        {"name": "decile_8", "label": "8th decile"},
-        {"name": "decile_9", "label": "9th decile"},
-        {"name": "decile_10", "label": "10th decile (highest 10%)"}
-      ],
-      "label_requirement": {"required": true}
+      "horizontal": true,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B26",
+      "source_note": "CARD 11: 00 Left … 10 Right."
     },
     {
       "name": "ess_rlgdgr",
-      "description": "Regardless of whether you belong to a particular religion, how religious would you say you are?",
-      "annotation_type": "slider",
-      "min": 0,
-      "max": 10,
-      "min_label": "Not at all religious",
-      "max_label": "Very religious",
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_lrscale",
-      "description": "In politics people sometimes talk of 'left' and 'right'. Where would you place yourself on this scale?",
-      "annotation_type": "slider",
-      "min": 0,
-      "max": 10,
-      "min_label": "Left",
-      "max_label": "Right",
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "ess_brncntr",
-      "description": "Were you born in this country?",
+      "description": "Regardless of whether you belong to a particular religion, how religious would you say you are? Please use this card.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
+        {
+          "name": "0",
+          "label": "00 Not at all religious"
+        },
+        {
+          "name": "1",
+          "label": "01"
+        },
+        {
+          "name": "2",
+          "label": "02"
+        },
+        {
+          "name": "3",
+          "label": "03"
+        },
+        {
+          "name": "4",
+          "label": "04"
+        },
+        {
+          "name": "5",
+          "label": "05"
+        },
+        {
+          "name": "6",
+          "label": "06"
+        },
+        {
+          "name": "7",
+          "label": "07"
+        },
+        {
+          "name": "8",
+          "label": "08"
+        },
+        {
+          "name": "9",
+          "label": "09"
+        },
+        {
+          "name": "10",
+          "label": "10 Very religious"
+        }
       ],
-      "label_requirement": {"required": true}
+      "horizontal": true,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "C15",
+      "source_note": "CARD 27: 00 Not at all religious … 10 Very religious."
     },
     {
       "name": "ess_ctzcntr",
-      "description": "Are you a citizen of this country?",
+      "description": "Are you a citizen of [country]?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "C20",
+      "source_note": "[country] is the source questionnaire's placeholder for the country name."
+    },
+    {
+      "name": "ess_brncntr",
+      "description": "Were you born in [country]?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "C21",
+      "source_note": "[country] is the source questionnaire's placeholder for the country name."
+    },
+    {
+      "name": "ess_hhmmb",
+      "description": "Including yourself, how many people – including children – live here regularly as members of this household?",
+      "annotation_type": "number",
+      "min": 1,
+      "max": 50,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "F1"
+    },
+    {
+      "name": "ess_birth_year",
+      "description": "And in what year were you born?",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2006,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "F3",
+      "source_note": "F3 reads 'And in what year {were you/ was he/she} born?'; this is the respondent form."
+    },
+    {
+      "name": "ess_marital",
+      "description": "This question is about your legal marital status not about who you may or may not be living with. Which one of the descriptions on this card describes your legal marital status now?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "legally_married",
+          "label": "Legally married"
+        },
+        {
+          "name": "in_a_legally_registered_civil_partnership",
+          "label": "In a legally registered civil partnership"
+        },
+        {
+          "name": "legally_separated",
+          "label": "Legally separated"
+        },
+        {
+          "name": "legally_divorced_civil_partnership_dissolved",
+          "label": "Legally divorced / Civil partnership dissolved"
+        },
+        {
+          "name": "widowed_civil_partner_died",
+          "label": "Widowed / Civil partner died"
+        },
+        {
+          "name": "none_of_these_never_married_or_in_legally_registered_civil_p",
+          "label": "None of these (NEVER married or in legally registered civil partnership)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "F11 (marstgb)",
+      "source_note": "United Kingdom categories (variable marstgb, F11GB, CARD 37) from the ESS10 codebook, Appendix A7 ed. 3.2; the source questionnaire leaves F11 categories country-specific."
+    },
+    {
+      "name": "ess_educlvl",
+      "description": "What is the highest level of education you have successfully completed? Please use this card.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "2_or_more_a_levels_or_equivalent",
+          "label": "2 or more A-levels or equivalent"
+        },
+        {
+          "name": "gnvq_or_gsvq_intermediate",
+          "label": "GNVQ or GSVQ Intermediate"
+        },
+        {
+          "name": "vocational_gcse_or_equivalent",
+          "label": "Vocational GCSE or equivalent"
+        },
+        {
+          "name": "5_or_more_gcses_a_c_or_4_9_or_equivalent",
+          "label": "5 or more GCSEs A*-C or 4-9 or equivalent"
+        },
+        {
+          "name": "1_4_gcses_a_c_or_4_9_or_equivalent",
+          "label": "1-4 GCSEs A*-C or 4-9 or equivalent"
+        },
+        {
+          "name": "skills_for_life_including_basic_skills_key_skills_entry_leve",
+          "label": "Skills for Life (including Basic Skills, Key Skills, Entry Level Certificates)"
+        },
+        {
+          "name": "none_of_these",
+          "label": "None of these"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "F15 (educgb1)",
+      "source_note": "United Kingdom version, card 1 of 2 (variable educgb1, F15GB1, CARD 39a) from the ESS10 codebook, Appendix A7 ed. 3.2. The source questionnaire's F15 is a country-specific question."
+    },
+    {
+      "name": "ess_educlvl_gb2",
+      "description": "What is the highest level of education you have successfully completed? Please use this card.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "ph_d_d_phil_or_equivalent",
+          "label": "Ph.D, D.Phil or equivalent"
+        },
+        {
+          "name": "masters_degree_m_phil_post_graduate_diplomas_and_certificate",
+          "label": "Masters Degree, M.Phil, Post-Graduate Diplomas and Certificates"
+        },
+        {
+          "name": "5_year_university_cnaa_first_degree_mb_bds_bv_etc",
+          "label": "5 year University/CNAA first Degree (MB, BDS, BV etc)"
+        },
+        {
+          "name": "3_4_year_university_cnaa_first_degree_ba_bsc_bed_beng_etc",
+          "label": "3-4 year University/CNAA first Degree (BA, BSc., BEd., BEng. etc)"
+        },
+        {
+          "name": "nursing_certificate_teacher_training_he_diploma_edexcel_btec",
+          "label": "Nursing certificate, Teacher training, HE Diploma, Edexcel/BTEC/BEC/TEC - Higher National Diploma (HND), OCR/RSA"
+        },
+        {
+          "name": "foundation_degree_fda_fdsc_etc",
+          "label": "Foundation Degree (FdA, FdSc etc)"
+        },
+        {
+          "name": "edexcel_btec_bec_tec_higher_national_certificate_hnc_or_equi",
+          "label": "Edexcel/BTEC/BEC/TEC - Higher National Certificate (HNC) or equivalent, Certificate of Higher Education"
+        },
+        {
+          "name": "he_access",
+          "label": "HE Access"
+        },
+        {
+          "name": "vocational_a_level_avce_gce_applied_a_level_nvq_svq_level_3",
+          "label": "Vocational A-level (AVCE), GCE Applied A level, NVQ/SVQ Level 3, GNVQ/GSVQ Advanced, Edexcel/BTEC/BEC/TEC"
+        },
+        {
+          "name": "modern_apprenticeship_advanced_modern_apprenticeship_svq_nvq",
+          "label": "(Modern) Apprenticeship, Advanced (Modern) Apprenticeship, SVQ/NVQ/Key Skills Level 1 and 2, City and Guilds Craft/Intermediate"
+        },
+        {
+          "name": "none_of_these",
+          "label": "None of these"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "F15 (edubgb2)",
+      "source_note": "United Kingdom version, card 2 of 2 (variable edubgb2, F15GB2, CARD 39b) from the ESS10 codebook, Appendix A7 ed. 3.2. The codebook's interviewer code 5555 'Other' is left out."
+    },
+    {
+      "name": "ess_mainact",
+      "description": "Using this card, which of these descriptions applies to what you have been doing for the last 7 days? Select all that apply.",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "in_paid_work_or_away_temporarily_employee_self_employed_work",
+          "label": "in paid work (or away temporarily) (employee, self-employed, working for your family business)"
+        },
+        {
+          "name": "in_education_not_paid_for_by_employer_even_if_on_vacation",
+          "label": "in education, (not paid for by employer) even if on vacation"
+        },
+        {
+          "name": "unemployed_and_actively_looking_for_a_job",
+          "label": "unemployed and actively looking for a job"
+        },
+        {
+          "name": "unemployed_wanting_a_job_but_not_actively_looking_for_a_job",
+          "label": "unemployed, wanting a job but not actively looking for a job"
+        },
+        {
+          "name": "permanently_sick_or_disabled",
+          "label": "permanently sick or disabled"
+        },
+        {
+          "name": "retired",
+          "label": "retired"
+        },
+        {
+          "name": "doing_housework_looking_after_children_or_other_persons",
+          "label": "doing housework, looking after children or other persons"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "F17a",
+      "source_note": "CARD 47. 'in community or military service' is left out, as the source's footnote 106 directs for countries without compulsory service, such as the UK."
+    },
+    {
+      "name": "ess_mainact_main",
+      "description": "And which of these descriptions best describes your situation (in the last seven days)? Please select only one.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "in_paid_work_or_away_temporarily_employee_self_employed_work",
+          "label": "in paid work (or away temporarily) (employee, self-employed, working for your family business)"
+        },
+        {
+          "name": "in_education_not_paid_for_by_employer_even_if_on_vacation",
+          "label": "in education, (not paid for by employer) even if on vacation"
+        },
+        {
+          "name": "unemployed_and_actively_looking_for_a_job",
+          "label": "unemployed and actively looking for a job"
+        },
+        {
+          "name": "unemployed_wanting_a_job_but_not_actively_looking_for_a_job",
+          "label": "unemployed, wanting a job but not actively looking for a job"
+        },
+        {
+          "name": "permanently_sick_or_disabled",
+          "label": "permanently sick or disabled"
+        },
+        {
+          "name": "retired",
+          "label": "retired"
+        },
+        {
+          "name": "doing_housework_looking_after_children_or_other_persons",
+          "label": "doing housework, looking after children or other persons"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "ess_mainact",
+            "operator": "count_gt",
+            "value": 1
+          }
+        ]
+      },
+      "source_variable": "F17c",
+      "source_note": "STILL CARD 47. Asked if more than one description was chosen at F17a."
+    },
+    {
+      "name": "ess_hinctnta",
+      "description": "Using this card, please tell me which letter describes your household's total income, after tax and compulsory deductions, from all sources? If you don't know the exact figure, please give an estimate. Use the part of the card that you know best: weekly, monthly or annual income.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "j",
+          "label": "J  Less than £233"
+        },
+        {
+          "name": "r",
+          "label": "R  £233 to under £324"
+        },
+        {
+          "name": "c",
+          "label": "C  £324 to under £412"
+        },
+        {
+          "name": "m",
+          "label": "M  £412 to under £504"
+        },
+        {
+          "name": "f",
+          "label": "F  £504 to under £612"
+        },
+        {
+          "name": "s",
+          "label": "S  £612 to under £728"
+        },
+        {
+          "name": "k",
+          "label": "K  £728 to under £874"
+        },
+        {
+          "name": "p",
+          "label": "P  £874 to under £1,063"
+        },
+        {
+          "name": "d",
+          "label": "D  £1,063 to under £1,395"
+        },
+        {
+          "name": "h",
+          "label": "H  £1,395 or more"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "F41",
+      "source_note": "United Kingdom CARD 51 categories from ESS10 Appendix A2 Income ed. 3.0, X2.1; the appendix gives the weekly amounts only (X2.2: weekly), so the card's monthly and annual columns are not shown."
     }
   ]
 }

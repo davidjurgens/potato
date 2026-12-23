@@ -3,7 +3,7 @@
   "name": "Positive and Negative Affect Schedule",
   "short_name": "PANAS",
   "description": "A 20-item self-report measure of positive and negative affect. Includes 10 positive affect items (e.g., enthusiastic, interested) and 10 negative affect items (e.g., distressed, upset).",
-  "url": "https://www.sjdm.org/dmidi/PANAS.html",
+  "url": "https://doi.org/10.1037/0022-3514.54.6.1063",
   "reference": "Watson, D., Clark, L. A., & Tellegen, A. (1988). Development and validation of brief measures of positive and negative affect: The PANAS scales. Journal of Personality and Social Psychology, 54(6), 1063-1070.",
   "reference_url": "https://doi.org/10.1037/0022-3514.54.6.1063",
   "items_count": 20,
@@ -28,7 +28,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_2",
@@ -37,7 +44,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_3",
@@ -46,7 +60,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_4",
@@ -55,7 +76,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_5",
@@ -64,7 +92,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_6",
@@ -73,7 +108,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_7",
@@ -82,7 +124,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_8",
@@ -91,7 +140,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_9",
@@ -100,7 +156,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_10",
@@ -109,7 +172,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_11",
@@ -118,7 +188,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_12",
@@ -127,7 +204,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_13",
@@ -136,7 +220,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_14",
@@ -145,7 +236,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_15",
@@ -154,7 +252,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_16",
@@ -163,7 +268,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_17",
@@ -172,7 +284,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_18",
@@ -181,7 +300,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_19",
@@ -190,7 +316,14 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     },
     {
       "name": "panas_20",
@@ -199,7 +332,28 @@
       "size": 5,
       "min_label": "Very slightly or not at all",
       "max_label": "Extremely",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Very slightly or not at all"},
+        {"name": "2", "displayed_label": "A little"},
+        {"name": "3", "displayed_label": "Moderately"},
+        {"name": "4", "displayed_label": "Quite a bit"},
+        {"name": "5", "displayed_label": "Extremely"}
+      ]
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "© 1988 American Psychological Association; widely used free for research, but no explicit licence was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://doi.org/10.1037/0022-3514.54.6.1063",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://doi.org/10.1037/0022-3514.54.6.1063",
+    "notes": "The stem uses the paper's \"Moment\" time frame; the paper gives seven."
+  }
 }

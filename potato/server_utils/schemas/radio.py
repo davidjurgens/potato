@@ -80,6 +80,16 @@ def _generate_radio_layout_internal(annotation_scheme, horizontal=False):
     grid_attrs = (f' style="--radio-columns: {columns}"'
                   if columns > 1 and not horizontal else "")
     grid_class = " columns" if grid_attrs else ""
+    # Pictorial options (e.g. the IOS scale's circle pairs): every label names
+    # an `image`, so the options sit side by side with the picture above the
+    # text. A label's text is the picture's alt text.
+    from .triad_test import image_url
+    labels_list = annotation_scheme.get("labels") or []
+    pictorial = bool(labels_list) and all(
+        isinstance(l, Mapping) and l.get("image") and image_url(None, l["image"]) is not None
+        for l in labels_list)
+    if pictorial:
+        grid_class += " pictorial"
 
     # Initialize form wrapper
     schema_name = annotation_scheme["name"]
@@ -170,15 +180,31 @@ def _generate_radio_layout_internal(annotation_scheme, horizontal=False):
         label_content = escape_html_content(
             display_label_text(label_data, annotation_scheme)
         )
+        option_class = "shadcn-radio-option"
+        if isinstance(label_data, Mapping) and label_data.get("image"):
+            # A relative path names a file in the project's media directory.
+            src = image_url(config or None, label_data["image"])
+            if src:
+                option_class += " has-image"
+                alt = escape_html_content(str(label_data.get("image_alt") or "")) or label_content
+                # The number and its shortcut badge share one line under the picture.
+                label_content = (f'<img class="shadcn-radio-image" src="{escape_html_content(src)}" '
+                                 f'alt="{alt}" loading="lazy">'
+                                 f'<span class="shadcn-radio-image-text">{label_content}\x00badge\x00</span>')
+            else:
+                logger.warning(f"Radio '{schema_name}': label '{label}' image "
+                               f"{label_data['image']!r} is not an allowed URL; shown as text")
         data_key_attr = ""
         key_badge = ""
         if label in label2key:
             key_badge = f' <span class="keybinding-badge">{label2key[label].upper()}</span>'
             data_key_attr = f'data-key="{label2key[label]}"'
+        if "\x00badge\x00" in label_content:
+            label_content, key_badge = label_content.replace("\x00badge\x00", key_badge), ""
 
         # Generate radio input
         schematic += f"""
-            <div class="shadcn-radio-option">
+            <div class="{option_class}">
                 <input class="{identifiers['schema']} shadcn-radio-input annotation-input"
                        type="radio"
                        id="{identifiers['id']}"

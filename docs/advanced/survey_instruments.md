@@ -1,6 +1,8 @@
 # Standard Survey Instruments Library
 
-Potato includes a library of 55 validated survey instruments for use in prestudy and poststudy phases. These instruments cover personality assessment, mental health screening, affect measurement, social attitudes, demographic batteries, and more.
+Potato includes 55 survey instruments for prestudy and poststudy phases: 47 published scales (personality, mental health screening, affect, social attitudes, short forms) and 8 demographic modules taken from national surveys.
+
+Every instrument records its licence and how its wording was checked. In December 2026 each scale's items, response options, scoring and citation were compared against the developers' own form or paper. Errors found were corrected: wrong DOIs, score bands no source publishes, a scrambled reverse key, and items from an unpublished version. The columns below say, per instrument, what the wording was checked against and what its licence allows. Some instruments are proprietary or non-commercial; read [Licences](#licences) before you publish a study that uses them.
 
 ## Quick Start
 
@@ -23,102 +25,102 @@ phases:
 
 ### Personality (6 instruments)
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `bfi-2` | Big Five Inventory-2 | 60 | Comprehensive Big Five personality assessment |
-| `tipi` | Ten-Item Personality Inventory | 10 | Ultra-brief Big Five personality measure |
-| `pvq-ess` | Portrait Values Questionnaire (ESS) | 21 | Human values from European Social Survey |
-| `nfc` | Need for Cognition Scale | 18 | Tendency to engage in and enjoy thinking |
-| `ztpi` | Zimbardo Time Perspective Inventory | 56 | Time perspective and temporal orientation |
-| `gse` | General Self-Efficacy Scale | 10 | Perceived self-efficacy in coping |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `bfi-2` | Big Five Inventory-2 | 60 | Non-commercial only | Partly | Comprehensive Big Five personality assessment |
+| `tipi` | Ten-Item Personality Inventory | 10 | Free | Source | Ultra-brief Big Five personality measure |
+| `pvq-ess` | Portrait Values Questionnaire (ESS) | 21 | Not stated | Source | Human values assessment from European Social Survey |
+| `nfc` | Need for Cognition Scale | 18 | Non-commercial only | Not checked | Tendency to engage in and enjoy thinking |
+| `ztpi` | Zimbardo Time Perspective Inventory | 56 | Not stated | Secondary copy | Time perspective and temporal orientation |
+| `gse` | General Self-Efficacy Scale | 10 | Free | Partly | Perceived self-efficacy in coping with daily hassles |
 
 ### Mental Health & Well-being (12 instruments)
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `phq-9` | Patient Health Questionnaire-9 | 9 | Depression screening and severity |
-| `gad-7` | Generalized Anxiety Disorder-7 | 7 | Anxiety screening and severity |
-| `k6` | Kessler Psychological Distress (K6) | 6 | Brief psychological distress screening |
-| `k10` | Kessler Psychological Distress (K10) | 10 | Psychological distress screening |
-| `ces-d` | CES Depression Scale | 20 | Depression symptoms in general population |
-| `pss-10` | Perceived Stress Scale | 10 | Perception of stress in the last month |
-| `brs` | Brief Resilience Scale | 6 | Ability to bounce back from stress |
-| `swls` | Satisfaction With Life Scale | 5 | Global life satisfaction |
-| `shs` | Subjective Happiness Scale | 4 | Global subjective happiness |
-| `who-5` | WHO Well-Being Index | 5 | Positive psychological well-being |
-| `ghq-12` | General Health Questionnaire-12 | 12 | Psychiatric morbidity screening |
-| `sias` | Social Interaction Anxiety Scale | 20 | Anxiety in social situations |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `phq-9` | Patient Health Questionnaire-9 | 9 | Free | Source | Depression screening and severity measure |
+| `gad-7` | Generalized Anxiety Disorder-7 | 7 | Free | Source | Anxiety screening and severity measure |
+| `k6` | Kessler Psychological Distress Scale (K6) | 6 | Not stated | Secondary copy | Brief psychological distress screening |
+| `k10` | Kessler Psychological Distress Scale (K10) | 10 | Not stated | Not checked | Psychological distress screening |
+| `ces-d` | Center for Epidemiologic Studies Depression Scale | 20 | Not stated | Source | Depression symptom assessment for general population |
+| `pss-10` | Perceived Stress Scale | 10 | Permission needed | Source | Perception of stress in the last month |
+| `brs` | Brief Resilience Scale | 6 | Not stated | Secondary copy | Ability to bounce back from stress |
+| `swls` | Satisfaction With Life Scale | 5 | Non-commercial only | Source | Global cognitive judgments of life satisfaction |
+| `shs` | Subjective Happiness Scale | 4 | Non-commercial only | Source | Global subjective happiness assessment |
+| `who-5` | WHO Well-Being Index | 5 | Non-commercial only | Source | Positive psychological well-being measure |
+| `ghq-12` | General Health Questionnaire-12 | 12 | Proprietary | Not checked | Psychiatric morbidity screening |
+| `sias` | Social Interaction Anxiety Scale | 20 | Not stated | Secondary copy | Anxiety in social interaction situations |
 
 ### Affect & Emotion (2 instruments)
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `panas` | Positive and Negative Affect Schedule | 20 | Positive and negative emotional states |
-| `iri` | Interpersonal Reactivity Index | 28 | Multidimensional empathy measure |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `panas` | Positive and Negative Affect Schedule | 20 | Not stated | Source | Positive and negative emotional states |
+| `iri` | Interpersonal Reactivity Index | 28 | Not stated | Secondary copy | Multidimensional empathy measure |
 
 ### Self-Concept & Social (6 instruments)
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `rse` | Rosenberg Self-Esteem Scale | 10 | Global self-esteem |
-| `ucla-loneliness` | UCLA Loneliness Scale (v3) | 20 | Subjective feelings of loneliness |
-| `mos-ss` | MOS Social Support Survey | 19 | Perceived social support availability |
-| `macarthur-ladder` | MacArthur Subjective Social Status | 1 | Perceived social status |
-| `ios` | Inclusion of Other in Self Scale | 1 | Interpersonal closeness |
-| `cses` | Collective Self-Esteem Scale | 16 | Self-esteem from group memberships |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `rse` | Rosenberg Self-Esteem Scale | 10 | Public domain | Source | Global self-esteem measure |
+| `ucla-loneliness` | UCLA Loneliness Scale (Version 3) | 20 | Not stated | Secondary copy | Subjective feelings of loneliness |
+| `mos-ss` | MOS Social Support Survey | 19 | Non-commercial only | Source | Perceived social support availability |
+| `macarthur-ladder` | MacArthur Scale of Subjective Social Status | 1 | Not stated | Secondary copy | Perceived social status relative to others |
+| `ios` | Inclusion of Other in Self Scale | 1 | Not stated | Secondary copy | Interpersonal closeness and connectedness |
+| `cses` | Collective Self-Esteem Scale | 16 | Not stated | Source | Self-esteem derived from group memberships |
 
 ### Social/Political Attitudes (8 instruments)
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `sdo-7` | Social Dominance Orientation | 16 | Preference for group-based hierarchy |
-| `rwa` | Right-Wing Authoritarianism | 22 | Authoritarian attitudes |
-| `mfq` | Moral Foundations Questionnaire | 30 | Moral reasoning across five foundations |
-| `trust-ess` | Social Trust Scale (ESS) | 3 | Generalized social trust |
-| `rotter-trust` | Interpersonal Trust Scale | 25 | Trust in others |
-| `eds` | Everyday Discrimination Scale | 9 | Day-to-day discrimination experiences |
-| `political-efficacy` | Political Efficacy Scale (ANES) | 4 | Belief in political influence |
-| `rci-10` | Religious Commitment Inventory | 10 | Religious commitment |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `sdo-7` | Social Dominance Orientation Scale | 16 | Not stated | Source | Preference for group-based hierarchy |
+| `rwa` | Right-Wing Authoritarianism Scale | 22 | Not stated | Source | Authoritarian attitudes (20 scored items and 2 warm-ups) |
+| `mfq` | Moral Foundations Questionnaire | 32 | Not stated | Source | Moral reasoning across five foundations (30 scored items and 2 catch items) |
+| `trust-ess` | Social Trust Scale (ESS) | 3 | Not stated | Source | Generalized social trust from European Social Survey |
+| `rotter-trust` | Interpersonal Trust Scale | 25 | Not stated | Secondary copy | Generalized expectancy of trust in others |
+| `eds` | Everyday Discrimination Scale | 9 | Free | Source | Day-to-day experiences of discrimination |
+| `political-efficacy` | Political Efficacy (ANES) | 4 | Not stated | Source | Internal and external political efficacy |
+| `rci-10` | Religious Commitment Inventory-10 | 10 | Not stated | Source | Intrapersonal and interpersonal religious commitment |
 
 ### Response Style (1 instrument)
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `mc-sds` | Marlowe-Crowne Social Desirability | 33 | Socially desirable responding |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `mc-sds` | Marlowe-Crowne Social Desirability Scale | 33 | Not stated | Source | Tendency to give socially desirable responses |
 
 ### Short-Form Instruments (12 instruments)
 
 Ultra-brief versions of common instruments for time-constrained studies:
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `bfi-10` | Big Five Inventory-10 | 10 | Ultra-brief Big Five personality |
-| `mini-ipip` | Mini-IPIP | 20 | 20-item short form of IPIP-FFM |
-| `phq-2` | Patient Health Questionnaire-2 | 2 | Ultra-brief depression screening |
-| `gad-2` | Generalized Anxiety Disorder-2 | 2 | Ultra-brief anxiety screening |
-| `pss-4` | Perceived Stress Scale-4 | 4 | Ultra-brief perceived stress |
-| `ucla-loneliness-3` | UCLA Loneliness Scale-3 | 3 | Ultra-brief loneliness screening |
-| `grips` | GRAT-Short (Gratitude) | 8 | Short-form gratitude measure |
-| `mfq-20` | Moral Foundations Questionnaire-20 | 20 | Short form of MFQ |
-| `sdo-7-short` | SDO7(s) Short Form | 8 | Brief social dominance orientation |
-| `rwa-short` | RWA Short Scale | 12 | Short form right-wing authoritarianism |
-| `bscs` | Brief Self-Control Scale | 13 | Brief dispositional self-control |
-| `srh` | Single-Item Self-Rated Health | 1 | Global health status |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `bfi-10` | Big Five Inventory-10 | 10 | Not stated | Source | Ultra-brief 10-item Big Five personality measure |
+| `mini-ipip` | Mini-IPIP | 20 | Public domain | Source | 20-item short form of the 50-item IPIP-FFM |
+| `phq-2` | Patient Health Questionnaire-2 | 2 | Free | Source | Ultra-brief depression screening |
+| `gad-2` | Generalized Anxiety Disorder-2 | 2 | Free | Source | Ultra-brief anxiety screening |
+| `pss-4` | Perceived Stress Scale-4 | 4 | Permission needed | Source | Ultra-brief perceived stress measure |
+| `ucla-loneliness-3` | UCLA Loneliness Scale-3 | 3 | Not stated | Source | Ultra-brief loneliness screening |
+| `grips` | General Risk Propensity Scale (GRiPS) | 8 | Non-commercial only | Source | General tendency to take risks |
+| `mfq-20` | Moral Foundations Questionnaire-20 | 22 | Not stated | Source | Short form of the MFQ (20 scored items and 2 catch items) |
+| `sdo-7-short` | SDO7(s) Short Form | 8 | Not stated | Source | Brief measure of social dominance orientation |
+| `rwa-short` | Very Short Authoritarianism Scale (VSA) | 6 | Free | Source | Very short right-wing authoritarianism measure |
+| `bscs` | Brief Self-Control Scale | 13 | Not stated | Secondary copy | Brief measure of dispositional self-control |
+| `srh` | Single-Item Self-Rated Health | 1 | Not stated | Source | Single-item global health status measure |
 
 ### Demographic Batteries (8 instruments)
 
 Standard demographic question sets from major surveys:
 
-| ID | Name | Items | Description |
-|----|------|-------|-------------|
-| `anes-demographics` | ANES Demographic Battery | 12 | American National Election Studies |
-| `gss-demographics` | GSS Core Demographics | 14 | General Social Survey |
-| `ess-demographics` | ESS Core Demographics | 12 | European Social Survey |
-| `wvs-demographics` | WVS Demographics | 12 | World Values Survey |
-| `hrs-ses` | HRS SES Module | 14 | Health and Retirement Study |
-| `midus-demographics` | MIDUS Core Demographics | 13 | Midlife in the United States |
-| `ipums-demographics` | IPUMS Harmonized Demographics | 12 | Cross-survey compatible demographics |
-| `acs-demographics` | ACS Demographics | 14 | American Community Survey |
+| ID | Name | Items | Licence | Wording checked against | Description |
+|----|------|-------|---------|-------------------------|-------------|
+| `anes-demographics` | ANES Demographic Battery | 27 | Not stated | Source | Political identity and demographics, verbatim from the ANES 2020 Time Series questionnaire |
+| `gss-demographics` | GSS Core Demographics | 32 | Permission needed | Source | Core demographics, verbatim from the GSS 2024 Ballot 1 questionnaire |
+| `ess-demographics` | ESS Core Demographics Module | 12 | Free | Source | Core demographics, verbatim from the ESS Round 10 source questionnaire (UK country-specific items) |
+| `wvs-demographics` | World Values Survey Demographics | 12 | Not stated | Source | Demographics, verbatim from the WVS Wave 7 master questionnaire |
+| `hrs-ses` | Health and Retirement Study SES Module | 34 | Not stated | Source | Demographic and socioeconomic items, verbatim from the HRS 2020 core questionnaire |
+| `midus-demographics` | MIDUS Core Demographics | 17 | Not stated | Source | Demographics, verbatim from the MIDUS 2 Project 1 phone interview and self-administered questionnaire |
+| `ipums-demographics` | IPUMS USA Demographics (ACS 2023 questions) | 29 | Public domain | Source | The ACS 2023 questions behind IPUMS USA variables, verbatim, with IPUMS variable names |
+| `acs-demographics` | American Community Survey Demographics | 49 | Public domain | Source | Person and housing questions, verbatim from the 2023 ACS questionnaire |
 
 ## Using Multiple Instruments
 
@@ -159,14 +161,9 @@ phases:
       - "srh"               # Single health item
 ```
 
-Or use a compact battery for quick collection:
+Each demographic module asks its source survey's questions word for word, with the source's full category lists and its skip pattern (party identification strength, religious attendance follow-ups and so on), done with `display_logic`. Each question names its source variable or question number in `source_variable`. Items the source does not ask the respondent, because an interviewer codes them or the survey derives them, are left out, and the module's `adaptation_notes` lists them. `ipums-demographics` asks the 2023 ACS questions behind the IPUMS USA variables it covers, since IPUMS harmonises data and has no questionnaire of its own.
 
-```yaml
-phases:
-  prestudy:
-    type: prestudy
-    instrument: "ipums-demographics"  # Harmonized cross-survey format
-```
+The modules are long: the ACS module asks 49 questions. Use the one whose source your study compares against rather than several.
 
 ## Instrument File Format
 
@@ -178,14 +175,30 @@ Each instrument is stored as a JSON file with this structure:
   "name": "Patient Health Questionnaire-9",
   "short_name": "PHQ-9",
   "description": "A 9-item self-report measure...",
-  "url": "https://www.phqscreeners.com/",
-  "reference": "Kroenke, K. et al. (2001)...",
+  "url": "https://www.phqscreeners.com/select-screener",
+  "reference": "Kroenke, K., Spitzer, R. L., & Williams, J. B. (2001)...",
+  "reference_url": "https://doi.org/10.1046/j.1525-1497.2001.016009606.x",
   "items_count": 9,
   "domains": ["mental_health", "depression"],
   "scoring": {
     "method": "sum",
     "range": [0, 27],
-    "interpretation": {...}
+    "option_values": [0, 1, 2, 3],
+    "interpretation": {"0-4": "Minimal depression", ...},
+    "interpretation_source": "Kroenke, Spitzer & Williams (2001), Table 2."
+  },
+  "licence": {
+    "terms": "free",
+    "summary": "Official forms: \"No permission required to reproduce, translate, display or distribute.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://www.phqscreeners.com/select-screener",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.phqscreeners.com/.../PHQ-9_English.pdf"
   },
   "instructions": "Over the last 2 weeks...",
   "questions": [
@@ -236,25 +249,76 @@ categories = get_categories()
 
 To add a custom instrument:
 
-1. Create a JSON file following the format above in `potato/survey_instruments/instruments/`
-2. Register it in `potato/survey_instruments/registry.json`
+1. Create a JSON file following the format above in `potato/survey_instruments/instruments/`,
+   with its wording copied from the developers' form, a `licence` block and a
+   `verification` block.
+2. Register it in `potato/survey_instruments/registry.json`.
+
+`tests/unit/test_survey_instrument_integrity.py` checks every file: citation
+fields, the licence and verification blocks, item counts, scoring indices,
+that the score range follows from the option values, and that any
+interpretation bands name their source and neither overlap nor leave gaps.
 
 The questions use standard Potato annotation types:
-- `radio` - Single choice with labels
-- `likert` - Likert scale with min/max labels
+- `radio` - Single choice with labels. A label may carry an `image` (and an
+  `image_alt` description) for pictorial response formats; the IOS scale's
+  circle pictures use this.
+- `likert` - Likert scale with min/max labels. Give `labels` named `"1"` to
+  `"k"` with the source's anchors as `displayed_label` to show every anchor;
+  the stored values stay `"1"` to `"k"`.
 - `slider` - Numeric slider
 - `textbox` - Free text input
+- `pure_display` - A heading or instruction between questions, such as the
+  MFQ's Part 2 stem. It has no item number.
 
 ## Scoring Information
 
-Each instrument includes scoring metadata:
+Each published scale includes scoring metadata:
 
-- `method`: How to compute scores (sum, mean, subscales)
-- `reverse_items`: Items that need reverse coding
-- `range`: Expected score range
-- `interpretation`: Clinical/normative cutoffs
+- `method`: `sum`, `mean`, `subscales`, `single_item` or `sum_multiply` (the WHO-5's raw sum times four).
+- `reverse_items`, and `reverse` inside a subscale: items to reverse before scoring.
+- `unscored_items`: items shown but not scored, such as the MFQ's catch items and the RWA scale's two warm-ups.
+- `additional_items`: items scored only in an overall index (MOS-SS item 19).
+- `option_values`: the score of each option, in the order the options are listed, where the source gives them (the WHO-5 scores its options 5 to 0).
+- `methods`: alternatives where the source gives several (the GHQ-12's GHQ and Likert scoring).
+- `range`: the score range those values produce.
+- `interpretation`: score bands, only where a published source gives them, with `interpretation_source` naming it. Most scales have none: their developers treat the score as continuous, and some state that there is no cut-off.
+- `note`: anything else the source says about scoring.
 
-Note: Potato does not automatically compute scores. The scoring information is provided for researchers to implement their own scoring logic during data analysis.
+Item numbers count questions in order, starting at 1, and skip `pure_display` blocks.
+
+Potato does not compute scores. The scoring metadata is there for your own analysis.
+
+## Licences
+
+Each instrument's `licence` block records its terms and where they are stated:
+
+| `terms` | Meaning |
+|---|---|
+| `public_domain` | No copyright restriction (e.g. the RSE, the IPIP items) |
+| `free` | Copyrighted, but its owners allow reproduction without asking (e.g. the PHQ-9, TIPI) |
+| `free_non_commercial` | Free for non-commercial research only (e.g. the WHO-5, SWLS, BFI-2) |
+| `permission_required` | Ask the owner first, even if permission is free (e.g. the PSS, GSS question wording) |
+| `proprietary` | Sold or licensed by a publisher (the GHQ-12) |
+| `unknown` | No statement of terms was found |
+
+`verified: true` means the terms were read on the owner's own site.
+
+When a config uses a `free_non_commercial`, `permission_required` or
+`proprietary` instrument, the server logs a warning at startup and
+`potato validate` lists it under NOTES. Neither stops the study: you may
+already hold the permission.
+
+## Verification
+
+Each published scale's `verification` block says what its items were compared against:
+
+- `primary`: the developers' own form, page or paper.
+- `secondary`: a third-party copy, because the original could not be reached.
+- `partial`: some items checked against the source, the rest not.
+- `unverified`: no copy of the source wording could be read.
+
+`notes` records any difference from the source, such as "circle the number" becoming "select", or a pictorial format shown as a slider. Demographic modules carry `verbatim` and `adaptation_notes` instead.
 
 ## Citations
 

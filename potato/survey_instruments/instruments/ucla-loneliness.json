@@ -12,12 +12,8 @@
     "method": "sum",
     "reverse_items": [1, 5, 6, 9, 10, 15, 16, 19, 20],
     "range": [20, 80],
-    "interpretation": {
-      "20-34": "Low loneliness",
-      "35-49": "Moderate loneliness",
-      "50-64": "Moderately high loneliness",
-      "65-80": "High loneliness"
-    }
+    "note": "The source publishes no interpretation bands; the score is used as a continuous measure. The earlier four bands had no source and were removed.",
+    "option_values": [1, 2, 3, 4]
   },
   "instructions": "Indicate how often you feel the way described in each of the following statements.",
   "questions": [
@@ -41,5 +37,19 @@
     {"name": "ucla_18", "description": "How often do you feel that people are around you but not with you?", "annotation_type": "radio", "labels": [{"name": "never", "label": "Never"}, {"name": "rarely", "label": "Rarely"}, {"name": "sometimes", "label": "Sometimes"}, {"name": "always", "label": "Always"}], "label_requirement": {"required": true}},
     {"name": "ucla_19", "description": "How often do you feel that there are people you can talk to?", "annotation_type": "radio", "labels": [{"name": "never", "label": "Never"}, {"name": "rarely", "label": "Rarely"}, {"name": "sometimes", "label": "Sometimes"}, {"name": "always", "label": "Always"}], "label_requirement": {"required": true}},
     {"name": "ucla_20", "description": "How often do you feel that there are people you can turn to?", "annotation_type": "radio", "labels": [{"name": "never", "label": "Never"}, {"name": "rarely", "label": "Rarely"}, {"name": "sometimes", "label": "Sometimes"}, {"name": "always", "label": "Always"}], "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://sparqtools.org/mobility-measure/ucla-loneliness-scale-version-3/",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://sparqtools.org/mobility-measure/ucla-loneliness-scale-version-3/",
+    "notes": "Russell (1996) could not be read; item 15 reads \"feel that you can\" in the secondary copy."
+  }
 }

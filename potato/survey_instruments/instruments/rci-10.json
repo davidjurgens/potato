@@ -3,29 +3,133 @@
   "name": "Religious Commitment Inventory-10",
   "short_name": "RCI-10",
   "description": "A 10-item measure of religious commitment with two subscales: intrapersonal religious commitment (personal faith and relationship with God) and interpersonal religious commitment (involvement in religious community and activities).",
-  "url": "https://fetzer.org/sites/default/files/images/stories/pdf/selfmeasures/RELIGIOUS-COMMITMENT-ReligiousCommitmentInventory.pdf",
-  "reference": "Worthington, E. L., Jr., Wade, N. G., Hight, T. L., Ripley, J. S., McCullough, M. E., Berry, J. W., ... & O'Connor, L. (2003). The Religious Commitment Inventory-10: Development, refinement, and validation of a brief scale for research and counseling. Journal of Counseling Psychology, 50(1), 84-96.",
+  "url": "https://pages.ucsd.edu/~memccullough/Papers/RCI_10.pdf",
+  "reference": "Worthington, E. L., Jr., Wade, N. G., Hight, T. L., Ripley, J. S., McCullough, M. E., Berry, J. W., Schmitt, M. M., Berry, J. T., Bursley, K. H., & O'Connor, L. (2003). The Religious Commitment Inventory-10: Development, refinement, and validation of a brief scale for research and counseling. Journal of Counseling Psychology, 50(1), 84-96.",
   "reference_url": "https://doi.org/10.1037/0022-0167.50.1.84",
   "items_count": 10,
   "domains": ["attitudes", "religion"],
   "scoring": {
     "method": "subscales",
-    "subscales": {
-      "intrapersonal": {"items": [1, 3, 4, 5, 7, 8]},
-      "interpersonal": {"items": [2, 6, 9, 10]}
-    }
+    "subscales": {"intrapersonal": {"items": [1, 3, 4, 5, 7, 8]}, "interpersonal": {"items": [2, 6, 9, 10]}},
+    "total": {"items": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "range": [10, 50]},
+    "interpretation": {"10-37": "Below the authors' threshold", "38-50": "Highly religious"},
+    "interpretation_source": "Worthington et al. (2003), Discussion: \"a full-scale RCI-10 score of 38 or higher would justify considering a person to be highly religious\". The authors find a one-factor total most parsimonious."
   },
   "instructions": "Read each of the following statements. Using the scale, indicate the response that best describes how true each statement is for you.",
   "questions": [
-    {"name": "rci_1", "description": "I often read books and magazines about my faith.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_2", "description": "I make financial contributions to my religious organization.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_3", "description": "I spend time trying to grow in understanding of my faith.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_4", "description": "Religion is especially important to me because it answers many questions about the meaning of life.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_5", "description": "My religious beliefs lie behind my whole approach to life.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_6", "description": "I enjoy spending time with others of my religious affiliation.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_7", "description": "Religious beliefs influence all my dealings in life.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_8", "description": "It is important to me to spend periods of time in private religious thought and reflection.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_9", "description": "I enjoy working in the activities of my religious organization.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}},
-    {"name": "rci_10", "description": "I keep well informed about my local religious group and have some influence in its decisions.", "annotation_type": "likert", "size": 5, "min_label": "Not at all true of me", "max_label": "Totally true of me", "label_requirement": {"required": true}}
-  ]
+    {
+      "name": "rci_1",
+      "description": "I often read books and magazines about my faith.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_2",
+      "description": "I make financial contributions to my religious organization.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_3",
+      "description": "I spend time trying to grow in understanding of my faith.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_4",
+      "description": "Religion is especially important to me because it answers many questions about the meaning of life.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_5",
+      "description": "My religious beliefs lie behind my whole approach to life.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_6",
+      "description": "I enjoy spending time with others of my religious affiliation.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_7",
+      "description": "Religious beliefs influence all my dealings in life.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_8",
+      "description": "It is important to me to spend periods of time in private religious thought and reflection.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_9",
+      "description": "I enjoy working in the activities of my religious organization.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    },
+    {
+      "name": "rci_10",
+      "description": "I keep well informed about my local religious group and have some influence in its decisions.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Not at all true of me",
+      "max_label": "Totally true of me",
+      "label_requirement": {"required": true},
+      "labels": [{"name": "1", "displayed_label": "Not at all true of me"}, {"name": "2", "displayed_label": "Somewhat true of me"}, {"name": "3", "displayed_label": "Moderately true of me"}, {"name": "4", "displayed_label": "Mostly true of me"}, {"name": "5", "displayed_label": "Totally true of me"}]
+    }
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "© 2003 American Psychological Association; no scale-use terms found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://pages.ucsd.edu/~memccullough/Papers/RCI_10.pdf",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://pages.ucsd.edu/~memccullough/Papers/RCI_10.pdf",
+    "notes": "The instruction sentence could not be checked."
+  }
 }

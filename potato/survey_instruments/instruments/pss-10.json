@@ -3,7 +3,7 @@
   "name": "Perceived Stress Scale",
   "short_name": "PSS-10",
   "description": "A 10-item psychological instrument for measuring the perception of stress. Items ask about feelings and thoughts during the last month.",
-  "url": "https://www.mindgarden.com/132-perceived-stress-scale",
+  "url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html",
   "reference": "Cohen, S., Kamarck, T., & Mermelstein, R. (1983). A global measure of perceived stress. Journal of Health and Social Behavior, 24, 385-396.",
   "reference_url": "https://doi.org/10.2307/2136404",
   "items_count": 10,
@@ -12,11 +12,8 @@
     "method": "sum",
     "reverse_items": [4, 5, 7, 8],
     "range": [0, 40],
-    "interpretation": {
-      "0-13": "Low stress",
-      "14-26": "Moderate stress",
-      "27-40": "High stress"
-    }
+    "note": "Cohen's lab: \"The Perceived Stress Scale is not a diagnostic instrument; there are no score cut-offs.\" The earlier bands were removed. Cohen's lab gives Cohen & Williamson (1988) as the 10-item reference.",
+    "option_values": [0, 1, 2, 3, 4]
   },
   "instructions": "The questions in this scale ask you about your feelings and thoughts during the last month. In each case, please indicate how often you felt or thought a certain way.",
   "questions": [
@@ -48,7 +45,7 @@
     },
     {
       "name": "pss_3",
-      "description": "In the last month, how often have you felt nervous and stressed?",
+      "description": "In the last month, how often have you felt nervous and “stressed”?",
       "annotation_type": "radio",
       "labels": [
         {"name": "never", "label": "Never"},
@@ -126,7 +123,7 @@
     },
     {
       "name": "pss_9",
-      "description": "In the last month, how often have you been angered because of things that happened that were outside of your control?",
+      "description": "In the last month, how often have you been angered because of things that were outside your control?",
       "annotation_type": "radio",
       "labels": [
         {"name": "never", "label": "Never"},
@@ -150,5 +147,18 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "permission_required",
+    "summary": "Copyrighted; permission must be requested, free of charge, through MAPI Research Trust ePROVIDE (https://eprovide.mapi-trust.org/), as Cohen's lab page states.",
+    "commercial_use": null,
+    "permission_required": true,
+    "source_url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html"
+  }
 }

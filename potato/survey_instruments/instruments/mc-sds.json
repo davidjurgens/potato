@@ -3,7 +3,7 @@
   "name": "Marlowe-Crowne Social Desirability Scale",
   "short_name": "MC-SDS",
   "description": "A 33-item measure of the tendency to give socially desirable responses. Used to detect response bias and assess need for approval in research settings.",
-  "url": "https://www.sjdm.org/dmidi/Marlowe_Crowne_Social_Desirability.html",
+  "url": "https://doi.org/10.1037/h0047358",
   "reference": "Crowne, D. P., & Marlowe, D. (1960). A new scale of social desirability independent of psychopathology. Journal of Consulting Psychology, 24(4), 349-354.",
   "reference_url": "https://doi.org/10.1037/h0047358",
   "items_count": 33,
@@ -13,11 +13,7 @@
     "keyed_true": [1, 2, 4, 7, 8, 13, 16, 17, 18, 20, 21, 24, 25, 26, 27, 29, 31, 33],
     "keyed_false": [3, 5, 6, 9, 10, 11, 12, 14, 15, 19, 22, 23, 28, 30, 32],
     "range": [0, 33],
-    "interpretation": {
-      "0-8": "Low social desirability",
-      "9-19": "Moderate social desirability",
-      "20-33": "High social desirability"
-    }
+    "note": "Crowne & Marlowe (1960) report only a sample mean (13.72, SD 5.78). The earlier bands came from a textbook self-assessment, not the authors, and were removed."
   },
   "instructions": "Listed below are a number of statements concerning personal attitudes and traits. Read each item and decide whether the statement is true or false as it pertains to you personally.",
   "questions": [
@@ -38,7 +34,7 @@
     {"name": "mcsds_15", "description": "There have been occasions when I took advantage of someone.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
     {"name": "mcsds_16", "description": "I'm always willing to admit it when I make a mistake.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
     {"name": "mcsds_17", "description": "I always try to practice what I preach.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
-    {"name": "mcsds_18", "description": "I don't find it particularly difficult to get along with loudmouthed, obnoxious people.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
+    {"name": "mcsds_18", "description": "I don't find it particularly difficult to get along with loud mouthed, obnoxious people.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
     {"name": "mcsds_19", "description": "I sometimes try to get even rather than forgive and forget.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
     {"name": "mcsds_20", "description": "When I don't know something I don't at all mind admitting it.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
     {"name": "mcsds_21", "description": "I am always courteous, even to people who are disagreeable.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
@@ -54,5 +50,19 @@
     {"name": "mcsds_31", "description": "I have never felt that I was punished without cause.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
     {"name": "mcsds_32", "description": "I sometimes think when people have a misfortune they only got what they deserved.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}},
     {"name": "mcsds_33", "description": "I have never deliberately said something that hurt someone's feelings.", "annotation_type": "radio", "labels": [{"name": "true", "label": "True"}, {"name": "false", "label": "False"}], "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "© 1960 American Psychological Association; no free-use statement was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://doi.org/10.1037/h0047358",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://ctdr.nsysu.edu.tw/educationstudy2/files/Scale.pdf",
+    "notes": "Items, stem and keys checked against Table 1 of the 1960 article."
+  }
 }

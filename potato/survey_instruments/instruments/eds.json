@@ -10,12 +10,7 @@
   "domains": ["attitudes", "discrimination"],
   "scoring": {
     "method": "sum",
-    "range": [9, 54],
-    "interpretation": {
-      "9-18": "Low frequency of discrimination experiences",
-      "19-36": "Moderate frequency of discrimination experiences",
-      "37-54": "High frequency of discrimination experiences"
-    }
+    "note": "Williams' resource gives no summary score or bands; published uses vary (sums, means, dichotomising). The earlier bands and range were removed. Options are listed Never to Almost every day; Williams lists them in the reverse order."
   },
   "instructions": "In your day-to-day life, how often do any of the following things happen to you?",
   "questions": [
@@ -28,5 +23,19 @@
     {"name": "eds_7", "description": "People act as if they're better than you are.", "annotation_type": "radio", "labels": [{"name": "never", "label": "Never"}, {"name": "rarely", "label": "Less than once a year"}, {"name": "sometimes", "label": "A few times a year"}, {"name": "often", "label": "A few times a month"}, {"name": "frequently", "label": "At least once a week"}, {"name": "daily", "label": "Almost every day"}], "label_requirement": {"required": true}},
     {"name": "eds_8", "description": "You are called names or insulted.", "annotation_type": "radio", "labels": [{"name": "never", "label": "Never"}, {"name": "rarely", "label": "Less than once a year"}, {"name": "sometimes", "label": "A few times a year"}, {"name": "often", "label": "A few times a month"}, {"name": "frequently", "label": "At least once a week"}, {"name": "daily", "label": "Almost every day"}], "label_requirement": {"required": true}},
     {"name": "eds_9", "description": "You are threatened or harassed.", "annotation_type": "radio", "labels": [{"name": "never", "label": "Never"}, {"name": "rarely", "label": "Less than once a year"}, {"name": "sometimes", "label": "A few times a year"}, {"name": "often", "label": "A few times a month"}, {"name": "frequently", "label": "At least once a week"}, {"name": "daily", "label": "Almost every day"}], "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "\"The scale is publicly available. No Permission is necessary for its use.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://hsph.harvard.edu/wp-content/uploads/2025/07/discrimination_resource_feb._2023-13.docx",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://hsph.harvard.edu/wp-content/uploads/2025/07/discrimination_resource_feb._2023-13.docx",
+    "notes": "Williams' recommended follow-up question about the main reason is not included."
+  }
 }

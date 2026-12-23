@@ -11,11 +11,7 @@
   "scoring": {
     "method": "sum",
     "range": [10, 40],
-    "interpretation": {
-      "10-20": "Low self-efficacy",
-      "21-30": "Moderate self-efficacy",
-      "31-40": "High self-efficacy"
-    }
+    "note": "Schwarzer's FAQ: \"There is no cut-off score.\" The earlier bands were removed."
   },
   "instructions": "Please indicate how true each of the following statements is for you.",
   "questions": [
@@ -139,5 +135,19 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "\"We hereby grant you permission to use and reproduce the General Self-Efficacy Scale for your study, given that appropriate recognition of the source of the scale is made.\"",
+    "commercial_use": null,
+    "permission_required": false,
+    "source_url": "https://userpage.fu-berlin.de/~health/engscal.htm",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "partial",
+    "source_url": "https://userpage.fu-berlin.de/~health/engscal.htm",
+    "notes": "Scoring and citation are primary; items 5, 8 and 9 vary between English copies and are unverified."
+  }
 }

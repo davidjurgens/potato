@@ -2,192 +2,1372 @@
   "id": "acs-demographics",
   "name": "American Community Survey Demographics",
   "short_name": "ACS-Demo",
-  "description": "Core demographic questions based on the American Community Survey (ACS), conducted by the U.S. Census Bureau to provide detailed demographic, social, economic, and housing information.",
+  "description": "Person and housing questions from the 2023 American Community Survey (ACS) questionnaire of the U.S. Census Bureau, worded and coded as printed on Form ACS-1(INFO)(2023), with the form's skip instructions as display logic.",
   "url": "https://www.census.gov/programs-surveys/acs",
-  "reference": "U.S. Census Bureau. (2023). American Community Survey Information Guide. Washington, DC: U.S. Government Printing Office.",
-  "reference_url": "https://www.census.gov/programs-surveys/acs/about.html",
-  "items_count": 14,
-  "domains": ["demographics"],
-  "instructions": "Please answer the following questions about yourself.",
+  "reference": "U.S. Census Bureau. (2023). American Community Survey questionnaire, 2023 (Form ACS-1(INFO)(2023), informational copy). Washington, DC: U.S. Department of Commerce.",
+  "reference_url": "https://www2.census.gov/programs-surveys/acs/methodology/questionnaires/2023/quest23.pdf",
+  "items_count": 49,
+  "domains": [
+    "demographics"
+  ],
+  "instructions": "The questions are worded as printed on the ACS form, which asks about \"Person 1\" and \"this person\". Answer them about yourself.",
+  "verbatim": true,
+  "source_documents": [
+    "https://www2.census.gov/programs-surveys/acs/methodology/questionnaires/2023/quest23.pdf"
+  ],
+  "adaptation_notes": [
+    "Questions keep the form's wording for Person 1 (Q3–Q6) and 'this person' (Q7 onward); the respondent answers about themselves as Person 1.",
+    "Write-in boxes are separate follow-up questions shown when their box is marked. The text before the follow-up for the Q44 boxes is Potato's.",
+    "Housing Q17 is a household question; the form asks it once per household.",
+    "Left out: Q1–Q2 (name, relationship), Q7 (birthplace), Q10 (school enrolment), Q12–Q13, Q15, Q17–Q29 except those listed, Q31–Q35 (commute), Q42 (employer and occupation) and Q43 (income by source). Q44 still refers to 43a–43h, as on the form.",
+    "Ages for the Q19 (5+) and Q20 (15+) filters come from the Q4 age answer."
+  ],
+  "licence": {
+    "terms": "public_domain",
+    "summary": "The ACS form is a work of the U.S. federal government, which 17 U.S.C. § 105 places outside copyright; census.gov's citation page asks users to cite the Census Bureau but does not state the copyright status.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://www.census.gov/about/policies/citation.html",
+    "verified": false
+  },
   "questions": [
     {
-      "name": "acs_age",
-      "description": "What is your age?",
-      "annotation_type": "text",
-      "label_requirement": {"required": true}
-    },
-    {
       "name": "acs_sex",
-      "description": "What is your sex?",
+      "description": "What is Person 1’s sex? Mark (X) ONE box.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "male", "label": "Male"},
-        {"name": "female", "label": "Female"}
+        {
+          "name": "male",
+          "label": "Male"
+        },
+        {
+          "name": "female",
+          "label": "Female"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q3"
+    },
+    {
+      "name": "acs_age",
+      "description": "What is Person 1’s age and what is Person 1’s date of birth? For babies less than 1 year old, do not write the age in months. Write 0 as the age. Print numbers in boxes. Age (in years)",
+      "annotation_type": "number",
+      "min": 0,
+      "max": 120,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q4",
+      "source_note": "Q4 asks age and date of birth together; this is the age box."
+    },
+    {
+      "name": "acs_date_of_birth",
+      "description": "Month Day Year of birth",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q4",
+      "source_note": "Q4 (continued): the date-of-birth boxes."
     },
     {
       "name": "acs_hispanic",
-      "description": "Are you of Hispanic, Latino, or Spanish origin?",
+      "description": "NOTE: Please answer BOTH Question 5 about Hispanic origin and Question 6 about race. For this survey, Hispanic origins are not races. Is Person 1 of Hispanic, Latino, or Spanish origin?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "no", "label": "No, not of Hispanic, Latino, or Spanish origin"},
-        {"name": "mexican", "label": "Yes, Mexican, Mexican Am., Chicano"},
-        {"name": "puerto_rican", "label": "Yes, Puerto Rican"},
-        {"name": "cuban", "label": "Yes, Cuban"},
-        {"name": "other", "label": "Yes, another Hispanic, Latino, or Spanish origin"}
+        {
+          "name": "no_not_of_hispanic_latino_or_spanish_origin",
+          "label": "No, not of Hispanic, Latino, or Spanish origin"
+        },
+        {
+          "name": "yes_mexican_mexican_am_chicano",
+          "label": "Yes, Mexican, Mexican Am., Chicano"
+        },
+        {
+          "name": "yes_puerto_rican",
+          "label": "Yes, Puerto Rican"
+        },
+        {
+          "name": "yes_cuban",
+          "label": "Yes, Cuban"
+        },
+        {
+          "name": "yes_another_hispanic_latino_or_spanish_origin",
+          "label": "Yes, another Hispanic, Latino, or Spanish origin"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q5"
+    },
+    {
+      "name": "acs_hispanic_print",
+      "description": "Print, for example, Salvadoran, Dominican, Colombian, Guatemalan, Spaniard, Ecuadorian, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_hispanic",
+            "operator": "equals",
+            "value": "yes_another_hispanic_latino_or_spanish_origin"
+          }
+        ]
+      },
+      "source_variable": "Q5",
+      "source_note": "Write-in box attached to the last Q5 box."
     },
     {
       "name": "acs_race",
-      "description": "What is your race? (Select all that apply)",
-      "annotation_type": "radio",
+      "description": "What is Person 1’s race? Mark (X) one or more boxes AND print origins.",
+      "annotation_type": "multiselect",
       "labels": [
-        {"name": "white", "label": "White"},
-        {"name": "black", "label": "Black or African American"},
-        {"name": "american_indian", "label": "American Indian or Alaska Native"},
-        {"name": "asian_indian", "label": "Asian Indian"},
-        {"name": "chinese", "label": "Chinese"},
-        {"name": "filipino", "label": "Filipino"},
-        {"name": "other_asian", "label": "Other Asian"},
-        {"name": "pacific_islander", "label": "Native Hawaiian or Pacific Islander"},
-        {"name": "some_other", "label": "Some other race"}
+        {
+          "name": "white",
+          "label": "White"
+        },
+        {
+          "name": "black_or_african_am",
+          "label": "Black or African Am."
+        },
+        {
+          "name": "american_indian_or_alaska_native",
+          "label": "American Indian or Alaska Native"
+        },
+        {
+          "name": "chinese",
+          "label": "Chinese"
+        },
+        {
+          "name": "filipino",
+          "label": "Filipino"
+        },
+        {
+          "name": "asian_indian",
+          "label": "Asian Indian"
+        },
+        {
+          "name": "vietnamese",
+          "label": "Vietnamese"
+        },
+        {
+          "name": "korean",
+          "label": "Korean"
+        },
+        {
+          "name": "japanese",
+          "label": "Japanese"
+        },
+        {
+          "name": "other_asian",
+          "label": "Other Asian"
+        },
+        {
+          "name": "native_hawaiian",
+          "label": "Native Hawaiian"
+        },
+        {
+          "name": "samoan",
+          "label": "Samoan"
+        },
+        {
+          "name": "chamorro",
+          "label": "Chamorro"
+        },
+        {
+          "name": "other_pacific_islander",
+          "label": "Other Pacific Islander"
+        },
+        {
+          "name": "some_other_race",
+          "label": "Some other race"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q6",
+      "source_note": "The form lays the Asian and Pacific Islander boxes out in three columns (Chinese, Filipino, Asian Indian, Other Asian | Vietnamese, Korean, Japanese | Native Hawaiian, Samoan, Chamorro, Other Pacific Islander); they are listed here in Census code order."
     },
     {
-      "name": "acs_marital",
-      "description": "What is your marital status?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "now_married", "label": "Now married"},
-        {"name": "widowed", "label": "Widowed"},
-        {"name": "divorced", "label": "Divorced"},
-        {"name": "separated", "label": "Separated"},
-        {"name": "never_married", "label": "Never married"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "acs_race_white_print",
+      "description": "White – Print, for example, German, Irish, English, Italian, Lebanese, Egyptian, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_race",
+            "operator": "contains",
+            "value": "white"
+          }
+        ]
+      },
+      "source_variable": "Q6"
     },
     {
-      "name": "acs_education",
-      "description": "What is the highest degree or level of school you have completed?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "no_schooling", "label": "No schooling completed"},
-        {"name": "nursery_8th", "label": "Nursery school to 8th grade"},
-        {"name": "9th_12th_no_diploma", "label": "9th to 12th grade, no diploma"},
-        {"name": "hs_diploma", "label": "High school graduate (diploma or GED)"},
-        {"name": "some_college", "label": "Some college, no degree"},
-        {"name": "associates", "label": "Associate's degree"},
-        {"name": "bachelors", "label": "Bachelor's degree"},
-        {"name": "masters", "label": "Master's degree"},
-        {"name": "professional", "label": "Professional school degree (e.g., MD, JD)"},
-        {"name": "doctorate", "label": "Doctorate degree (e.g., PhD, EdD)"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "acs_race_black_print",
+      "description": "Black or African Am. – Print, for example, African American, Jamaican, Haitian, Nigerian, Ethiopian, Somali, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_race",
+            "operator": "contains",
+            "value": "black_or_african_am"
+          }
+        ]
+      },
+      "source_variable": "Q6"
     },
     {
-      "name": "acs_work_status",
-      "description": "During the past 12 months, did you work?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "acs_race_aian_print",
+      "description": "American Indian or Alaska Native – Print name of enrolled or principal tribe(s), for example, Navajo Nation, Blackfeet Tribe, Mayan, Aztec, Native Village of Barrow Inupiat Traditional Government, Nome Eskimo Community, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_race",
+            "operator": "contains",
+            "value": "american_indian_or_alaska_native"
+          }
+        ]
+      },
+      "source_variable": "Q6"
     },
     {
-      "name": "acs_hours_worked",
-      "description": "During the past 12 months, in the weeks worked, how many hours did you usually work each week?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "1_14", "label": "1-14 hours"},
-        {"name": "15_34", "label": "15-34 hours"},
-        {"name": "35_39", "label": "35-39 hours"},
-        {"name": "40", "label": "40 hours"},
-        {"name": "41_49", "label": "41-49 hours"},
-        {"name": "50_59", "label": "50-59 hours"},
-        {"name": "60_plus", "label": "60 or more hours"},
-        {"name": "did_not_work", "label": "Did not work"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "acs_race_other_asian_pi_print",
+      "description": "Other Asian – Print, for example, Pakistani, Cambodian, Hmong, etc. Other Pacific Islander – Print, for example, Tongan, Fijian, Marshallese, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_race",
+            "operator": "contains",
+            "value": "other_asian"
+          },
+          {
+            "schema": "acs_race",
+            "operator": "contains",
+            "value": "other_pacific_islander"
+          }
+        ],
+        "logic": "any"
+      },
+      "source_variable": "Q6",
+      "source_note": "The form has one write-in box shared by Other Asian and Other Pacific Islander."
     },
     {
-      "name": "acs_income",
-      "description": "What was your total income during the past 12 months?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "under_10k", "label": "Less than $10,000"},
-        {"name": "10k_15k", "label": "$10,000 to $14,999"},
-        {"name": "15k_25k", "label": "$15,000 to $24,999"},
-        {"name": "25k_35k", "label": "$25,000 to $34,999"},
-        {"name": "35k_50k", "label": "$35,000 to $49,999"},
-        {"name": "50k_75k", "label": "$50,000 to $74,999"},
-        {"name": "75k_100k", "label": "$75,000 to $99,999"},
-        {"name": "100k_150k", "label": "$100,000 to $149,999"},
-        {"name": "150k_200k", "label": "$150,000 to $199,999"},
-        {"name": "200k_plus", "label": "$200,000 or more"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "acs_health_insurance",
-      "description": "Are you currently covered by any type of health insurance or health coverage plan?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "acs_race_other_print",
+      "description": "Some other race – Print race or origin.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_race",
+            "operator": "contains",
+            "value": "some_other_race"
+          }
+        ]
+      },
+      "source_variable": "Q6"
     },
     {
       "name": "acs_citizenship",
-      "description": "Are you a citizen of the United States?",
+      "description": "Is this person a citizen of the United States?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "yes_born_us", "label": "Yes, born in the United States"},
-        {"name": "yes_born_territory", "label": "Yes, born in Puerto Rico, Guam, the U.S. Virgin Islands, or Northern Marianas"},
-        {"name": "yes_born_abroad", "label": "Yes, born abroad of U.S. citizen parent(s)"},
-        {"name": "yes_naturalized", "label": "Yes, U.S. citizen by naturalization"},
-        {"name": "no", "label": "No, not a U.S. citizen"}
+        {
+          "name": "yes_born_in_the_united_states",
+          "label": "Yes, born in the United States"
+        },
+        {
+          "name": "yes_born_in_puerto_rico_guam_the_u_s_virgin_islands_or_north",
+          "label": "Yes, born in Puerto Rico, Guam, the U.S. Virgin Islands, or Northern Marianas"
+        },
+        {
+          "name": "yes_born_abroad_of_u_s_citizen_parent_or_parents",
+          "label": "Yes, born abroad of U.S. citizen parent or parents"
+        },
+        {
+          "name": "yes_u_s_citizen_by_naturalization",
+          "label": "Yes, U.S. citizen by naturalization"
+        },
+        {
+          "name": "no_not_a_u_s_citizen",
+          "label": "No, not a U.S. citizen"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q8",
+      "source_note": "'Yes, born in the United States' skips to question 10a on the form, so Q9 is not asked."
+    },
+    {
+      "name": "acs_naturalization_year",
+      "description": "Print year of naturalization",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2023,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_citizenship",
+            "operator": "equals",
+            "value": "yes_u_s_citizen_by_naturalization"
+          }
+        ]
+      },
+      "source_variable": "Q8"
+    },
+    {
+      "name": "acs_year_came_to_us",
+      "description": "When did this person come to live in the United States? If this person came to live in the United States more than once, print latest year. Year",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2023,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_citizenship",
+            "operator": "not_empty"
+          },
+          {
+            "schema": "acs_citizenship",
+            "operator": "not_equals",
+            "value": "yes_born_in_the_united_states"
+          }
+        ]
+      },
+      "source_variable": "Q9"
+    },
+    {
+      "name": "acs_education",
+      "description": "What is the highest degree or level of school this person has COMPLETED? Mark (X) ONE box. If currently enrolled, mark the previous grade or highest degree received.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "no_schooling_completed",
+          "label": "No schooling completed"
+        },
+        {
+          "name": "nursery_school",
+          "label": "Nursery school"
+        },
+        {
+          "name": "kindergarten",
+          "label": "Kindergarten"
+        },
+        {
+          "name": "grade_1_through_11",
+          "label": "Grade 1 through 11"
+        },
+        {
+          "name": "12th_grade_no_diploma",
+          "label": "12th grade – NO DIPLOMA"
+        },
+        {
+          "name": "regular_high_school_diploma",
+          "label": "Regular high school diploma"
+        },
+        {
+          "name": "ged_or_alternative_credential",
+          "label": "GED or alternative credential"
+        },
+        {
+          "name": "some_college_credit_but_less_than_1_year_of_college_credit",
+          "label": "Some college credit, but less than 1 year of college credit"
+        },
+        {
+          "name": "1_or_more_years_of_college_credit_no_degree",
+          "label": "1 or more years of college credit, no degree"
+        },
+        {
+          "name": "associates_degree_for_example_aa_as",
+          "label": "Associate’s degree (for example: AA, AS)"
+        },
+        {
+          "name": "bachelors_degree_for_example_ba_bs",
+          "label": "Bachelor’s degree (for example: BA, BS)"
+        },
+        {
+          "name": "masters_degree_for_example_ma_ms_meng_med_msw_mba",
+          "label": "Master’s degree (for example: MA, MS, MEng, MEd, MSW, MBA)"
+        },
+        {
+          "name": "professional_degree_beyond_a_bachelors_degree_for_example_md",
+          "label": "Professional degree beyond a bachelor’s degree (for example: MD, DDS, DVM, LLB, JD)"
+        },
+        {
+          "name": "doctorate_degree_for_example_phd_edd",
+          "label": "Doctorate degree (for example: PhD, EdD)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q11",
+      "source_note": "The form groups the boxes under headings: NO SCHOOLING COMPLETED; NURSERY OR PRESCHOOL THROUGH GRADE 12; HIGH SCHOOL GRADUATE; COLLEGE OR SOME COLLEGE; AFTER BACHELOR’S DEGREE."
+    },
+    {
+      "name": "acs_education_grade",
+      "description": "Specify grade 1 – 11",
+      "annotation_type": "number",
+      "min": 1,
+      "max": 11,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_education",
+            "operator": "equals",
+            "value": "grade_1_through_11"
+          }
+        ]
+      },
+      "source_variable": "Q11"
+    },
+    {
+      "name": "acs_other_language",
+      "description": "Does this person speak a language other than English at home?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q14a",
+      "source_note": "'No' skips to question 15a on the form."
+    },
+    {
+      "name": "acs_language",
+      "description": "What is this language? For example: Korean, Italian, Spanish, Vietnamese",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_other_language",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "Q14b"
     },
     {
       "name": "acs_english_ability",
-      "description": "How well do you speak English?",
+      "description": "How well does this person speak English?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "only_english", "label": "Only speak English"},
-        {"name": "very_well", "label": "Very well"},
-        {"name": "well", "label": "Well"},
-        {"name": "not_well", "label": "Not well"},
-        {"name": "not_at_all", "label": "Not at all"}
+        {
+          "name": "very_well",
+          "label": "Very well"
+        },
+        {
+          "name": "well",
+          "label": "Well"
+        },
+        {
+          "name": "not_well",
+          "label": "Not well"
+        },
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_other_language",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "Q14c"
     },
     {
-      "name": "acs_disability",
-      "description": "Do you have serious difficulty with any of the following: hearing, vision, cognitive, ambulatory, self-care, or independent living?",
+      "name": "acs_health_insurance_a",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. a. Insurance through a current or former employer or union (of this person or another family member)",
       "annotation_type": "radio",
       "labels": [
-        {"name": "yes", "label": "Yes, have one or more difficulties"},
-        {"name": "no", "label": "No"}
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16a"
+    },
+    {
+      "name": "acs_health_insurance_b",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. b. Insurance purchased directly from an insurance company (by this person or another family member)",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16b"
+    },
+    {
+      "name": "acs_health_insurance_c",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. c. Medicare, for people 65 and older, or people with certain disabilities",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16c"
+    },
+    {
+      "name": "acs_health_insurance_d",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. d. Medicaid, Medical Assistance, or any kind of government-assistance plan for those with low incomes or a disability",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16d"
+    },
+    {
+      "name": "acs_health_insurance_e",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. e. TRICARE or other military health care",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16e"
+    },
+    {
+      "name": "acs_health_insurance_f",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. f. VA (enrolled for VA health care)",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16f"
+    },
+    {
+      "name": "acs_health_insurance_g",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. g. Indian Health Service",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16g"
+    },
+    {
+      "name": "acs_health_insurance_h",
+      "description": "Is this person CURRENTLY covered by any of the following types of health insurance or health coverage plans? Mark \"Yes\" or \"No\" for EACH type of coverage in items a – h. h. Any other type of health insurance or health coverage plan",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q16h"
+    },
+    {
+      "name": "acs_health_insurance_h_specify",
+      "description": "Specify",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_health_insurance_h",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "Q16h",
+      "source_note": "Write-in box for item h."
     },
     {
       "name": "acs_housing_tenure",
-      "description": "Do you own or rent your housing unit?",
+      "description": "Is this house, apartment, or mobile home – Mark (X) ONE box.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "own_mortgage", "label": "Owned with mortgage or loan"},
-        {"name": "own_free", "label": "Owned free and clear"},
-        {"name": "rent", "label": "Rented"},
-        {"name": "occupied_no_rent", "label": "Occupied without payment of rent"}
+        {
+          "name": "owned_mortgage",
+          "label": "Owned by you or someone in this household with a mortgage or loan? Include home equity loans."
+        },
+        {
+          "name": "owned_free",
+          "label": "Owned by you or someone in this household free and clear (without a mortgage or loan)?"
+        },
+        {
+          "name": "rented",
+          "label": "Rented?"
+        },
+        {
+          "name": "occupied_no_rent",
+          "label": "Occupied without payment of rent?"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Housing Q17",
+      "source_note": "A household question, answered once for the household on page 10 of the form."
+    },
+    {
+      "name": "acs_disability_hearing",
+      "description": "Is this person deaf or does he/she have serious difficulty hearing?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q18a"
+    },
+    {
+      "name": "acs_disability_seeing",
+      "description": "Is this person blind or does he/she have serious difficulty seeing even when wearing glasses?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q18b"
+    },
+    {
+      "name": "acs_disability_cognitive",
+      "description": "Because of a physical, mental, or emotional condition, does this person have serious difficulty concentrating, remembering, or making decisions?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_age",
+            "operator": "gte",
+            "value": 5
+          }
+        ]
+      },
+      "source_variable": "Q19a",
+      "source_note": "The form asks Q19a–c only if this person is 5 years old or over."
+    },
+    {
+      "name": "acs_disability_ambulatory",
+      "description": "Does this person have serious difficulty walking or climbing stairs?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_age",
+            "operator": "gte",
+            "value": 5
+          }
+        ]
+      },
+      "source_variable": "Q19b"
+    },
+    {
+      "name": "acs_disability_selfcare",
+      "description": "Does this person have difficulty dressing or bathing?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_age",
+            "operator": "gte",
+            "value": 5
+          }
+        ]
+      },
+      "source_variable": "Q19c"
+    },
+    {
+      "name": "acs_disability_independent_living",
+      "description": "Because of a physical, mental, or emotional condition, does this person have difficulty doing errands alone such as visiting a doctor’s office or shopping?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_age",
+            "operator": "gte",
+            "value": 15
+          }
+        ]
+      },
+      "source_variable": "Q20",
+      "source_note": "The form asks Q20 only if this person is 15 years old or over."
+    },
+    {
+      "name": "acs_marital",
+      "description": "What is this person’s marital status?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "now_married",
+          "label": "Now married"
+        },
+        {
+          "name": "widowed",
+          "label": "Widowed"
+        },
+        {
+          "name": "divorced",
+          "label": "Divorced"
+        },
+        {
+          "name": "separated",
+          "label": "Separated"
+        },
+        {
+          "name": "never_married",
+          "label": "Never married"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q21"
+    },
+    {
+      "name": "acs_work_status",
+      "description": "LAST WEEK, did this person work for pay at a job (or business)?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No – Did not work (or retired)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "Q30a"
+    },
+    {
+      "name": "acs_work_any",
+      "description": "LAST WEEK, did this person do ANY work for pay, even for as little as one hour?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_work_status",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q30b"
+    },
+    {
+      "name": "acs_layoff",
+      "description": "LAST WEEK, was this person on layoff from a job?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_work_status",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_work_any",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q36a"
+    },
+    {
+      "name": "acs_temp_absent",
+      "description": "LAST WEEK, was this person TEMPORARILY absent from a job or business?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes, on vacation, temporary illness, maternity leave, other family/personal reasons, bad weather, etc."
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_work_status",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_work_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_layoff",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q36b"
+    },
+    {
+      "name": "acs_recall",
+      "description": "Has this person been informed that he or she will be recalled to work within the next 6 months OR been given a date to return to work?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_work_status",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_work_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_layoff",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "Q36c"
+    },
+    {
+      "name": "acs_looking",
+      "description": "During the LAST 4 WEEKS, has this person been ACTIVELY looking for work?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_work_status",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_work_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  {
+                    "schema": "acs_layoff",
+                    "operator": "equals",
+                    "value": "no"
+                  },
+                  {
+                    "schema": "acs_temp_absent",
+                    "operator": "equals",
+                    "value": "no"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "schema": "acs_layoff",
+                    "operator": "equals",
+                    "value": "yes"
+                  },
+                  {
+                    "schema": "acs_recall",
+                    "operator": "equals",
+                    "value": "no"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "source_variable": "Q37"
+    },
+    {
+      "name": "acs_available",
+      "description": "LAST WEEK, could this person have started a job if offered one, or returned to work if recalled?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes_could_have_gone_to_work",
+          "label": "Yes, could have gone to work"
+        },
+        {
+          "name": "no_because_of_own_temporary_illness",
+          "label": "No, because of own temporary illness"
+        },
+        {
+          "name": "no_because_of_all_other_reasons_in_school_etc",
+          "label": "No, because of all other reasons (in school, etc.)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_work_status",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_work_any",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  {
+                    "schema": "acs_layoff",
+                    "operator": "equals",
+                    "value": "yes"
+                  },
+                  {
+                    "schema": "acs_recall",
+                    "operator": "equals",
+                    "value": "yes"
+                  }
+                ]
+              },
+              {
+                "schema": "acs_looking",
+                "operator": "equals",
+                "value": "yes"
+              }
+            ]
+          }
+        ]
+      },
+      "source_variable": "Q38"
+    },
+    {
+      "name": "acs_last_worked",
+      "description": "When did this person last work, even for a few days?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "within_the_past_12_months",
+          "label": "Within the past 12 months"
+        },
+        {
+          "name": "1_to_5_years_ago",
+          "label": "1 to 5 years ago"
+        },
+        {
+          "name": "over_5_years_ago_or_never_worked",
+          "label": "Over 5 years ago or never worked"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "acs_work_status",
+            "operator": "equals",
+            "value": "no"
+          },
+          {
+            "schema": "acs_work_any",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q39"
+    },
+    {
+      "name": "acs_worked_every_week",
+      "description": "During the PAST 12 MONTHS (52 weeks), did this person work EVERY week? Count paid vacation, paid sick leave, and military service as work.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "any": [
+              {
+                "schema": "acs_work_status",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "acs_work_any",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "acs_last_worked",
+                "operator": "equals",
+                "value": "within_the_past_12_months"
+              }
+            ]
+          }
+        ]
+      },
+      "source_variable": "Q40a"
+    },
+    {
+      "name": "acs_weeks_worked",
+      "description": "During the PAST 12 MONTHS (52 weeks), how many WEEKS did this person work? Include paid time off and include weeks when the person only worked for a few hours. Weeks",
+      "annotation_type": "number",
+      "min": 0,
+      "max": 52,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "any": [
+              {
+                "schema": "acs_work_status",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "acs_work_any",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "acs_last_worked",
+                "operator": "equals",
+                "value": "within_the_past_12_months"
+              }
+            ]
+          },
+          {
+            "schema": "acs_worked_every_week",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "Q40b"
+    },
+    {
+      "name": "acs_hours_worked",
+      "description": "During the PAST 12 MONTHS, in the WEEKS WORKED, how many hours did this person usually work each WEEK? Usual hours worked each WEEK",
+      "annotation_type": "number",
+      "min": 0,
+      "max": 99,
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "any": [
+              {
+                "schema": "acs_work_status",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "acs_work_any",
+                "operator": "equals",
+                "value": "yes"
+              },
+              {
+                "schema": "acs_last_worked",
+                "operator": "equals",
+                "value": "within_the_past_12_months"
+              }
+            ]
+          }
+        ]
+      },
+      "source_variable": "Q41"
+    },
+    {
+      "name": "acs_income",
+      "description": "What was this person’s total income during the PAST 12 MONTHS? Add entries in questions 43a to 43h; subtract any losses. If net income was a loss, enter the amount and mark (X) the \"Loss\" box next to the dollar amount. TOTAL AMOUNT for past 12 months",
+      "annotation_type": "number",
+      "min": 0,
+      "source_variable": "Q44",
+      "source_note": "Q44 is a dollar amount, OR the 'None' box; the 'Loss' box follows as a separate item here."
+    },
+    {
+      "name": "acs_income_none_loss",
+      "description": "Q44 (continued): mark the box that applies, if any.",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "none",
+          "label": "None"
+        },
+        {
+          "name": "loss",
+          "label": "Loss"
+        }
+      ],
+      "source_variable": "Q44",
+      "source_note": "The two check boxes next to the Q44 amount; the lead-in text is Potato's."
     }
   ]
 }

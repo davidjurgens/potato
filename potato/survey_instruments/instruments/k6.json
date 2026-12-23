@@ -4,7 +4,7 @@
   "short_name": "K6",
   "description": "A 6-item self-report measure of psychological distress designed to identify persons with serious mental illness. Used in epidemiological surveys worldwide.",
   "url": "https://www.hcp.med.harvard.edu/ncs/k6_scales.php",
-  "reference": "Kessler, R. C., Andrews, G., Colpe, L. J., Hiripi, E., Mroczek, D. K., Normand, S. L., ... & Zaslavsky, A. M. (2002). Short screening scales to monitor population prevalences and trends in non-specific psychological distress. Psychological Medicine, 32(6), 959-976.",
+  "reference": "Kessler, R. C., Andrews, G., Colpe, L. J., Hiripi, E., Mroczek, D. K., Normand, S.-L. T., Walters, E. E., & Zaslavsky, A. M. (2002). Short screening scales to monitor population prevalences and trends in non-specific psychological distress. Psychological Medicine, 32(6), 959-976.",
   "reference_url": "https://doi.org/10.1017/S0033291702006074",
   "items_count": 6,
   "domains": ["mental_health", "distress"],
@@ -12,10 +12,12 @@
     "method": "sum",
     "range": [0, 24],
     "interpretation": {
-      "0-4": "Low distress",
-      "5-12": "Moderate distress",
-      "13-24": "High distress (possible serious mental illness)"
-    }
+      "0-4": "Below the moderate-distress cut-off",
+      "5-12": "Moderate mental distress",
+      "13-24": "Probable serious mental illness"
+    },
+    "option_values": [0, 1, 2, 3, 4],
+    "interpretation_source": "13 or more: Kessler et al. (2003), Archives of General Psychiatry, 60(2), 184-189, https://doi.org/10.1001/archpsyc.60.2.184. 5-12: Prochaska et al. (2012), International Journal of Methods in Psychiatric Research, 21(2), 88-97, https://doi.org/10.1002/mpr.1349. Both from secondary reading."
   },
   "instructions": "During the past 30 days, about how often did you feel...",
   "questions": [
@@ -97,5 +99,19 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "© Ronald C. Kessler; terms of reuse not confirmed at the Harvard page.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://www.hcp.med.harvard.edu/ncs/k6_scales.php",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://www.abs.gov.au/ausstats/abs@.nsf/Lookup/1BF12FE00641EA89CA2579D50015D70F",
+    "notes": "Kessler's form could not be read; items checked against the ABS listing."
+  }
 }

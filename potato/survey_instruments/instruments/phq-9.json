@@ -17,7 +17,9 @@
       "10-14": "Moderate depression",
       "15-19": "Moderately severe depression",
       "20-27": "Severe depression"
-    }
+    },
+    "option_values": [0, 1, 2, 3],
+    "interpretation_source": "Kroenke, Spitzer & Williams (2001), Table 2."
   },
   "instructions": "Over the last 2 weeks, how often have you been bothered by any of the following problems?",
   "questions": [
@@ -83,7 +85,7 @@
     },
     {
       "name": "phq9_6",
-      "description": "Feeling bad about yourself - or that you are a failure or have let yourself or your family down",
+      "description": "Feeling bad about yourself — or that you are a failure or have let yourself or your family down",
       "annotation_type": "radio",
       "labels": [
         {"name": "not_at_all", "label": "Not at all", "tooltip": "0 points"},
@@ -107,7 +109,7 @@
     },
     {
       "name": "phq9_8",
-      "description": "Moving or speaking so slowly that other people could have noticed. Or the opposite - being so fidgety or restless that you have been moving around a lot more than usual",
+      "description": "Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual",
       "annotation_type": "radio",
       "labels": [
         {"name": "not_at_all", "label": "Not at all", "tooltip": "0 points"},
@@ -119,7 +121,7 @@
     },
     {
       "name": "phq9_9",
-      "description": "Thoughts that you would be better off dead, or of hurting yourself in some way",
+      "description": "Thoughts that you would be better off dead or of hurting yourself in some way",
       "annotation_type": "radio",
       "labels": [
         {"name": "not_at_all", "label": "Not at all", "tooltip": "0 points"},
@@ -129,5 +131,19 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "Official forms: \"No permission required to reproduce, translate, display or distribute.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://www.phqscreeners.com/select-screener",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.phqscreeners.com/images/sites/g/files/g10060481/f/201412/PHQ-9_English.pdf",
+    "notes": "The form's unscored functional-difficulty question is not included."
+  }
 }

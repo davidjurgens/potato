@@ -121,7 +121,7 @@ Potato is designed for research annotation studies with built-in support for:
 - **Multi-phase workflows**: consent, instructions, training (with feedback), annotation, post-study surveys
 - **Quality control**: attention checks, gold standards, MACE annotator competence estimation
 - **Adjudication**: dedicated interface for resolving inter-annotator disagreements
-- **55 validated survey instruments** (BFI-10, PHQ-9, GAD-7, PANAS, SWLS, and more) for post-study evaluation
+- **55 survey instruments** (BFI-10, PHQ-9, GAD-7, PANAS, SWLS, and more), each checked against its source and with its licence recorded, for post-study evaluation
 - **Behavioral tracking**: keystroke, mouse, and timing data for annotator behavior analysis
 - **Crowdsourcing**: nine crowd providers: Prolific, CloudResearch Connect, SONA, Microworkers, Clickworker, invite links for hired experts, a generic provider for any panel that passes a participant ID in the URL, the legacy `url_direct` login, and MTurk for archived studies (MTurk closed on September 30, 2026)
 

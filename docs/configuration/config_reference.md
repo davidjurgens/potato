@@ -473,13 +473,13 @@ read them for any scheme, even where the annotation page does not show them.
 | `confidence` | none |
 | `constant_sum` | `tooltip_file` |
 | `image_annotation` | `key_value`, `label_id`, `supercategory` |
-| `likert` | `displayed_label`, `label`, `text` |
+| `likert` | `displayed_label`, `image`, `image_alt`, `label`, `text` |
 | `microscopy` | none |
 | `multiselect` | `displayed_label`, `key_value`, `label`, `text`, `tooltip_file`, `videopath` |
-| `radio` | `displayed_label`, `key_value`, `label`, `text`, `tooltip_file` |
+| `radio` | `displayed_label`, `image`, `image_alt`, `key_value`, `label`, `text`, `tooltip_file` |
 | `ranking` | `tooltip_file` |
 | `select` | none |
-| `slider` | `displayed_label`, `key_value`, `label`, `text`, `tooltip_file` |
+| `slider` | `displayed_label`, `image`, `image_alt`, `key_value`, `label`, `text`, `tooltip_file` |
 | `soft_label` | `tooltip_file` |
 | `span` | `abbreviation`, `displayed_label`, `key_value`, `label`, `text`, `tooltip_file` |
 | `spatial_annotation` | `key_value` |

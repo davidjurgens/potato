@@ -27,7 +27,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_2",
@@ -36,7 +45,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_3",
@@ -45,7 +63,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_4",
@@ -54,7 +81,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_5",
@@ -63,7 +99,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_6",
@@ -72,7 +117,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_7",
@@ -81,7 +135,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_8",
@@ -90,7 +153,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_9",
@@ -99,7 +171,16 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     },
     {
       "name": "tipi_10",
@@ -108,7 +189,30 @@
       "size": 7,
       "min_label": "Disagree strongly",
       "max_label": "Agree strongly",
-      "label_requirement": {"required": true}
+      "label_requirement": {"required": true},
+      "labels": [
+        {"name": "1", "displayed_label": "Disagree strongly"},
+        {"name": "2", "displayed_label": "Disagree moderately"},
+        {"name": "3", "displayed_label": "Disagree a little"},
+        {"name": "4", "displayed_label": "Neither agree nor disagree"},
+        {"name": "5", "displayed_label": "Agree a little"},
+        {"name": "6", "displayed_label": "Agree moderately"},
+        {"name": "7", "displayed_label": "Agree strongly"}
+      ]
     }
-  ]
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "\"Anyone can use it for any purpose. No need to ask me for permission.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://gosling.psy.utexas.edu/scales-weve-developed/ten-item-personality-measure-tipi/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "http://gosling.psy.utexas.edu/wp-content/uploads/2014/09/tipi.pdf",
+    "notes": "The form's \"write a number next to each statement\" becomes \"indicate\"."
+  }
 }

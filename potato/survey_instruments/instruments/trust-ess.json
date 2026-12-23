@@ -5,19 +5,15 @@
   "description": "A 3-item measure of generalized social trust from the European Social Survey. Assesses trust in others, perceived fairness, and helpfulness of people in general.",
   "url": "https://www.europeansocialsurvey.org/",
   "reference": "European Social Survey. (2018). ESS Round 9 Source Questionnaire. London: ESS ERIC Headquarters c/o City, University of London.",
-  "reference_url": "https://www.europeansocialsurvey.org/methodology/",
+  "reference_url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS9_source_questionnaires.pdf",
   "items_count": 3,
   "domains": ["attitudes", "trust"],
   "scoring": {
     "method": "mean",
     "range": [0, 10],
-    "interpretation": {
-      "0-3": "Low social trust",
-      "4-6": "Moderate social trust",
-      "7-10": "High social trust"
-    }
+    "note": "ESS publishes no interpretation bands. The earlier bands had no source and left gaps for means."
   },
-  "instructions": "Using this card, please tell me how you feel about each statement.",
+  "instructions": "Please answer each question on a scale from 0 to 10.",
   "questions": [
     {
       "name": "trust_ess_1",
@@ -49,5 +45,19 @@
       "max_label": "People mostly try to be helpful",
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "ESS asks to be cited; no licence text for reusing the questions was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS9_source_questionnaires.pdf",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS9_source_questionnaires.pdf",
+    "notes": "Questions A4-A6. ESS's \"Using this card\" interviewer wording is dropped; the instruction sentence is Potato's."
+  }
 }

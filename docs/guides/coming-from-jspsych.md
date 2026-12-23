@@ -41,7 +41,7 @@ participant and exported with the rest.
 | Shuffled response options | `randomize_order` on a scheme | [Presentation order](../advanced/presentation_order.md). The order shown is recorded |
 | `jsPsych.randomization.factorial`, condition assignment | `conditions` | Balanced, random or round-robin assignment to cells; `condition.<factor>` in rules |
 | Counterbalanced block order, Latin square | `phases.counterbalance` with `method: latin_square` | Balanced (Williams) squares |
-| `survey-likert`, `survey-multi-choice`, `survey-multi-select`, `survey-text` | `likert`, `radio`, `multiselect`, `text` schemes | Plus 55 [validated instruments](../advanced/survey_instruments.md) by name |
+| `survey-likert`, `survey-multi-choice`, `survey-multi-select`, `survey-text` | `likert`, `radio`, `multiselect`, `text` schemes | Plus 55 [published instruments](../advanced/survey_instruments.md) by name |
 | `html-slider-response` | `slider`, `vas` | |
 | `maxdiff` | `bws` (best-worst scaling) | With scoring |
 | `free-sort` | `card_sort` | Closed or open sorting |

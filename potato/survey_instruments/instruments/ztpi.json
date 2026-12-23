@@ -76,5 +76,19 @@
     {"name": "ztpi_54", "description": "I think about the good things that I have missed out on in my life.", "annotation_type": "likert", "size": 5, "min_label": "Very untrue", "max_label": "Very true", "label_requirement": {"required": true}},
     {"name": "ztpi_55", "description": "I like my close relationships to be passionate.", "annotation_type": "likert", "size": 5, "min_label": "Very untrue", "max_label": "Very true", "label_requirement": {"required": true}},
     {"name": "ztpi_56", "description": "There will always be time to catch up on my work.", "annotation_type": "likert", "size": 5, "min_label": "Very untrue", "max_label": "Very true", "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing the scale was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://www.thetimeparadox.com/zimbardo-time-perspective-inventory/",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "secondary",
+    "source_url": "https://psytests.org/cbt/ztpien-bl.html",
+    "notes": "Items match an archival copy; the reverse-keyed items (25, 41, 9, 24, 56) are unverified."
+  }
 }

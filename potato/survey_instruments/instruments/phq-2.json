@@ -14,7 +14,9 @@
     "interpretation": {
       "0-2": "Negative screen",
       "3-6": "Positive screen (consider PHQ-9)"
-    }
+    },
+    "option_values": [0, 1, 2, 3],
+    "interpretation_source": "Kroenke, Spitzer & Williams (2003): a cut-point of 3."
   },
   "instructions": "Over the last 2 weeks, how often have you been bothered by the following problems?",
   "questions": [
@@ -42,5 +44,19 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "Official forms: \"No permission required to reproduce, translate, display or distribute.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://www.phqscreeners.com/select-screener",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.phqscreeners.com/select-screener",
+    "notes": "Items are PHQ-9 items 1 and 2; the PHQ-2 stem is unverified."
+  }
 }

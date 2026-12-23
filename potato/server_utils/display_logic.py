@@ -1005,15 +1005,18 @@ def compute_hidden_schemas(
     Returns:
         Set of hidden schema names.
     """
+    rules = [(s.get("name", ""), s.get("display_logic")) for s in schemes
+             if isinstance(s, dict) and s.get("display_logic")]
+    # A hidden question's answer does not count, so a question gated on a
+    # hidden one is hidden too, however long the chain: evaluate again without
+    # the hidden answers until nothing changes. Circular rules are refused at
+    # startup, so this settles within len(rules) + 1 passes.
     hidden: Set[str] = set()
-    for scheme in schemes:
-        if not isinstance(scheme, dict):
-            continue
-        dl = scheme.get("display_logic")
-        if not dl:
-            continue
-        name = scheme.get("name", "")
-        is_visible, _reason = DisplayLogicEvaluator.evaluate_visibility(name, dl, annotations)
-        if not is_visible:
-            hidden.add(name)
+    for _ in range(len(rules) + 1):
+        visible_answers = {k: v for k, v in annotations.items() if k not in hidden}
+        nxt = {name for name, dl in rules
+               if not DisplayLogicEvaluator.evaluate_visibility(name, dl, visible_answers)[0]}
+        if nxt == hidden:
+            break
+        hidden = nxt
     return hidden

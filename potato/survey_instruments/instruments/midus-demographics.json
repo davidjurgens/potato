@@ -2,177 +2,957 @@
   "id": "midus-demographics",
   "name": "MIDUS Core Demographics",
   "short_name": "MIDUS-Demo",
-  "description": "Core demographic questions from the Midlife in the United States Study (MIDUS), a national longitudinal study of health and well-being of Americans from young adulthood to old age.",
+  "description": "Demographic questions from MIDUS 2 (Midlife in the United States, 2004–2006) Project 1: the phone interview (education, work, marital status, children, ethnicity, race) and the self-administered questionnaire (finances, income, religion), worded and coded as printed.",
   "url": "https://midus.wisc.edu",
-  "reference": "Brim, O. G., Ryff, C. D., & Kessler, R. C. (2004). How Healthy Are We?: A National Study of Well-Being at Midlife. University of Chicago Press.",
-  "reference_url": "https://doi.org/10.7910/DVN/OSCXQH",
-  "items_count": 13,
-  "domains": ["demographics"],
+  "reference": "Ryff, C. D., Almeida, D. M., Ayanian, J. Z., Carr, D. S., Cleary, P. D., Coe, C., Davidson, R. J., Krueger, R. F., Lachman, M. E., Marks, N. F., Mroczek, D. K., Seeman, T. E., Seltzer, M. M., Singer, B. H., Sloan, R. P., Tun, P. A., Weinstein, M., & Williams, D. R. Midlife in the United States (MIDUS 2), 2004-2006 (ICPSR 4652, version 8). Inter-university Consortium for Political and Social Research [distributor].",
+  "reference_url": "https://doi.org/10.3886/ICPSR04652.v8",
+  "items_count": 17,
+  "domains": [
+    "demographics"
+  ],
   "instructions": "Please answer the following questions about yourself.",
+  "verbatim": true,
+  "source_documents": [
+    "https://midus.wisc.edu/Projects/M2P1/M2P1_Survey/Instruments/M2_P1_PhoneInstrument_20191209.pdf",
+    "https://midus.wisc.edu/Projects/M2P1/M2P1_Survey/Instruments/M2_P1_SelfAdministeredQuestionnaire_20201208.pdf"
+  ],
+  "adaptation_notes": [
+    "Phone-interview items are self-administered here, so the interviewer's coding frame (not read aloud for B1PB1 and B1PB3) is shown as the options, in the questionnaire's capitals. DON'T KNOW, REFUSED and INAPP codes and routing notes are left out.",
+    "Left out: midus_age and midus_sex (taken from the sample and screener, not asked in these instruments) and midus_born_us (not asked in the MIDUS 2 Project 1 instruments).",
+    "Changed source: midus_income is SAQ G8a (personal earnings, letter bands); midus_children is B1PC2 (living children); midus_religion is SAQ N1 with its full list.",
+    "Write-in boxes are follow-up text questions; the F8 and F8a 'OTHER (PLEASE SPECIFY)' options have no separate box here. Fills '(given birth to/fathered)' are shown as printed."
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No statement of terms for reusing MIDUS questionnaire wording was found; the data are distributed by ICPSR/NACDA under its conditions of use, which were not read.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://midus.wisc.edu",
+    "verified": false
+  },
   "questions": [
-    {
-      "name": "midus_age",
-      "description": "What is your age?",
-      "annotation_type": "text",
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "midus_sex",
-      "description": "What is your sex?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "male", "label": "Male"},
-        {"name": "female", "label": "Female"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "midus_race",
-      "description": "Which of the following best describes your racial background?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "white", "label": "White"},
-        {"name": "black", "label": "Black and/or African American"},
-        {"name": "native", "label": "Native American or Alaskan Native"},
-        {"name": "asian", "label": "Asian"},
-        {"name": "pacific", "label": "Native Hawaiian or Pacific Islander"},
-        {"name": "other", "label": "Other"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "midus_hispanic",
-      "description": "Are you of Hispanic, Latino, or Spanish origin?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
-      ],
-      "label_requirement": {"required": true}
-    },
     {
       "name": "midus_education",
       "description": "What is the highest grade of school or year of college you completed?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "no_school", "label": "No school/some grade school"},
-        {"name": "8th_grade", "label": "Eighth grade/junior high school"},
-        {"name": "some_hs", "label": "Some high school"},
-        {"name": "ged", "label": "GED"},
-        {"name": "hs_grad", "label": "High school graduate"},
-        {"name": "some_college", "label": "Some college (no degree)"},
-        {"name": "associates", "label": "Associate's degree (AA)"},
-        {"name": "bachelors", "label": "Bachelor's degree (BA, BS)"},
-        {"name": "some_graduate", "label": "Some graduate school"},
-        {"name": "masters", "label": "Master's degree (MA, MS, MBA)"},
-        {"name": "professional", "label": "Professional degree (MD, JD, DDS)"},
-        {"name": "doctorate", "label": "Doctoral degree (PhD, EdD)"}
+        {
+          "name": "no_school_some_grade_school_1_6",
+          "label": "NO SCHOOL/SOME GRADE SCHOOL (1-6)"
+        },
+        {
+          "name": "eighth_grade_junior_high_school_7_8",
+          "label": "EIGHTH GRADE/JUNIOR HIGH SCHOOL (7-8)"
+        },
+        {
+          "name": "some_high_school_9_12_no_diploma_no_ged",
+          "label": "SOME HIGH SCHOOL (9-12 NO DIPLOMA/NO GED)"
+        },
+        {
+          "name": "ged",
+          "label": "GED"
+        },
+        {
+          "name": "graduated_from_high_school",
+          "label": "GRADUATED FROM HIGH SCHOOL"
+        },
+        {
+          "name": "1_to_2_years_of_college_no_degree_yet",
+          "label": "1 TO 2 YEARS OF COLLEGE, NO DEGREE YET"
+        },
+        {
+          "name": "3_or_more_years_of_college_no_degree_yet",
+          "label": "3 OR MORE YEARS OF COLLEGE, NO DEGREE YET"
+        },
+        {
+          "name": "graduated_from_a_two_year_college_or_vocational_school_or_as",
+          "label": "GRADUATED FROM A TWO-YEAR COLLEGE OR VOCATIONAL SCHOOL, OR ASSOCIATE'S DEGREE"
+        },
+        {
+          "name": "graduated_from_a_four_or_five_year_college_or_bachelors_degr",
+          "label": "GRADUATED FROM A FOUR- OR FIVE-YEAR COLLEGE, OR BACHELOR'S DEGREE"
+        },
+        {
+          "name": "some_graduate_school",
+          "label": "SOME GRADUATE SCHOOL"
+        },
+        {
+          "name": "masters_degree",
+          "label": "MASTER'S DEGREE"
+        },
+        {
+          "name": "ph_d_ed_d_md_dds_llb_lld_jd_or_other_professional_degree",
+          "label": "PH.D., ED.D., MD, DDS, LLB, LLD, JD, OR OTHER PROFESSIONAL DEGREE"
+        }
       ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "midus_marital",
-      "description": "What is your current marital status?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "married", "label": "Married"},
-        {"name": "separated", "label": "Separated"},
-        {"name": "divorced", "label": "Divorced"},
-        {"name": "widowed", "label": "Widowed"},
-        {"name": "never_married", "label": "Never married"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "midus_living_with_partner",
-      "description": "Are you currently living with someone in a marriage-like relationship?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "midus_children",
-      "description": "How many children have you ever had (including any who have passed away)?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "0", "label": "None"},
-        {"name": "1", "label": "1"},
-        {"name": "2", "label": "2"},
-        {"name": "3", "label": "3"},
-        {"name": "4", "label": "4"},
-        {"name": "5plus", "label": "5 or more"}
-      ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B1PB1",
+      "source_note": "Phone interview B1; the interviewer did not read the list."
     },
     {
       "name": "midus_employment",
-      "description": "Which of the following best describes your current employment situation?",
-      "annotation_type": "radio",
+      "description": "What about your current employment situation -- are you working now for pay, self-employed, looking for work, temporarily laid off, retired, a homemaker, a full-time or part-time student, or something else?",
+      "annotation_type": "multiselect",
       "labels": [
-        {"name": "full_time", "label": "Working full-time"},
-        {"name": "part_time", "label": "Working part-time"},
-        {"name": "self_employed", "label": "Self-employed"},
-        {"name": "unemployed_looking", "label": "Unemployed and looking for work"},
-        {"name": "temporarily_laid_off", "label": "Temporarily laid off"},
-        {"name": "retired", "label": "Retired"},
-        {"name": "homemaker", "label": "Full-time homemaker"},
-        {"name": "student", "label": "Full-time student"},
-        {"name": "disabled", "label": "Permanently disabled"},
-        {"name": "other", "label": "Other"}
+        {
+          "name": "working_now",
+          "label": "WORKING NOW"
+        },
+        {
+          "name": "self_employed",
+          "label": "SELF-EMPLOYED"
+        },
+        {
+          "name": "looking_for_work_unemployed",
+          "label": "LOOKING FOR WORK; UNEMPLOYED"
+        },
+        {
+          "name": "temporarily_laid_off",
+          "label": "TEMPORARILY LAID OFF"
+        },
+        {
+          "name": "retired",
+          "label": "RETIRED"
+        },
+        {
+          "name": "homemaker",
+          "label": "HOMEMAKER"
+        },
+        {
+          "name": "full_time_student",
+          "label": "FULL-TIME STUDENT"
+        },
+        {
+          "name": "part_time_student",
+          "label": "PART-TIME STUDENT"
+        },
+        {
+          "name": "maternity_or_sick_leave_volunteered",
+          "label": "MATERNITY OR SICK LEAVE (VOLUNTEERED)"
+        },
+        {
+          "name": "permanently_disabled_volunteered",
+          "label": "PERMANENTLY DISABLED (VOLUNTEERED)"
+        },
+        {
+          "name": "other_specify",
+          "label": "OTHER (SPECIFY)"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B1PB3",
+      "source_note": "Phone interview B3; the interviewer did not read the list and selected all that applied."
     },
     {
-      "name": "midus_income",
-      "description": "What is your total personal income before taxes in the past 12 months?",
+      "name": "midus_employment_other",
+      "description": "OTHER (SPECIFY)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_employment",
+            "operator": "contains",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "B1PB3"
+    },
+    {
+      "name": "midus_marital",
+      "description": "Are you married, separated, divorced, widowed, or never married?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "under_10k", "label": "Less than $10,000"},
-        {"name": "10k_20k", "label": "$10,000 - $19,999"},
-        {"name": "20k_35k", "label": "$20,000 - $34,999"},
-        {"name": "35k_50k", "label": "$35,000 - $49,999"},
-        {"name": "50k_75k", "label": "$50,000 - $74,999"},
-        {"name": "75k_100k", "label": "$75,000 - $99,999"},
-        {"name": "100k_150k", "label": "$100,000 - $149,999"},
-        {"name": "150k_plus", "label": "$150,000 or more"}
+        {
+          "name": "married",
+          "label": "MARRIED"
+        },
+        {
+          "name": "separated",
+          "label": "SEPARATED"
+        },
+        {
+          "name": "divorced",
+          "label": "DIVORCED"
+        },
+        {
+          "name": "widowed",
+          "label": "WIDOWED"
+        },
+        {
+          "name": "never_married",
+          "label": "NEVER MARRIED"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B1PB19"
+    },
+    {
+      "name": "midus_living_with_partner",
+      "description": "Are you currently living with someone in a steady, marriage-like relationship?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "YES"
+        },
+        {
+          "name": "no",
+          "label": "NO"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_marital",
+            "operator": "equals",
+            "value": [
+              "separated",
+              "divorced",
+              "widowed",
+              "never_married"
+            ]
+          }
+        ]
+      },
+      "source_variable": "B1PB30"
+    },
+    {
+      "name": "midus_children",
+      "description": "How many children do you have? Include biological, adopted, step and foster children living with you or elsewhere. Also included all living children you have (given birth to/fathered). (Please only include living children.)",
+      "annotation_type": "number",
+      "min": 0,
+      "max": 30,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B1PC2",
+      "source_note": "0 = NONE. The questionnaire fills 'given birth to' or 'fathered' from the respondent's sex."
+    },
+    {
+      "name": "midus_hispanic",
+      "description": "Are you of Spanish, or Hispanic or Latino descent, that is, Mexican, Mexican American, Chicano, Puerto Rican, Cuban or some other Spanish origin?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_spanish_hispanic",
+          "label": "NOT SPANISH/ HISPANIC"
+        },
+        {
+          "name": "mexican",
+          "label": "MEXICAN"
+        },
+        {
+          "name": "mexican_american",
+          "label": "MEXICAN AMERICAN"
+        },
+        {
+          "name": "chicano",
+          "label": "CHICANO"
+        },
+        {
+          "name": "puerto_rican",
+          "label": "PUERTO RICAN"
+        },
+        {
+          "name": "cuban",
+          "label": "CUBAN"
+        },
+        {
+          "name": "other_spanish_please_specify",
+          "label": "OTHER SPANISH (Please specify)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B1PF1"
+    },
+    {
+      "name": "midus_hispanic_other",
+      "description": "Please specify:",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_hispanic",
+            "operator": "equals",
+            "value": "other_spanish_please_specify"
+          }
+        ]
+      },
+      "source_variable": "B1PF1"
+    },
+    {
+      "name": "midus_race",
+      "description": "What are your main racial origins -- that is, what race or races are your parents, grandparents, and other ancestors?",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "white",
+          "label": "WHITE"
+        },
+        {
+          "name": "black",
+          "label": "BLACK AND/OR AFRICAN AMERICAN"
+        },
+        {
+          "name": "native",
+          "label": "NATIVE AMERICAN OR ALASKA NATIVE ALEUTIAN ISLANDER/ESKIMO"
+        },
+        {
+          "name": "asian",
+          "label": "ASIAN"
+        },
+        {
+          "name": "nhpi",
+          "label": "NATIVE HAWAIIAN OR PACIFIC ISLANDER"
+        },
+        {
+          "name": "other",
+          "label": "OTHER (PLEASE SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "B1PF7A",
+      "source_note": "ENTER ALL THAT APPLY."
+    },
+    {
+      "name": "midus_race_other",
+      "description": "PLEASE SPECIFY:",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_race",
+            "operator": "contains",
+            "value": "other"
+          }
+        ]
+      },
+      "source_variable": "B1PF7A"
+    },
+    {
+      "name": "midus_race_best",
+      "description": "Which do you feel best describes your racial background? White, Black or African American, American Indian or Alaska Native, Asian, or Native Hawaiian or Pacific Islander?",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "white",
+          "label": "WHITE"
+        },
+        {
+          "name": "black",
+          "label": "BLACK AND/OR AFRICAN AMERICAN"
+        },
+        {
+          "name": "native",
+          "label": "NATIVE AMERICAN OR ALASKA NATIVE ALEUTIAN ISLANDER/ESKIMO"
+        },
+        {
+          "name": "asian",
+          "label": "ASIAN"
+        },
+        {
+          "name": "nhpi",
+          "label": "NATIVE HAWAIIAN OR PACIFIC ISLANDER"
+        },
+        {
+          "name": "other",
+          "label": "OTHER (PLEASE SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_race",
+            "operator": "count_gt",
+            "value": 1
+          }
+        ]
+      },
+      "source_variable": "B1PF8A",
+      "source_note": "Asked if more than one race was given at F7. ENTER ALL THAT APPLY."
+    },
+    {
+      "name": "midus_race_single",
+      "description": "Which best describes your race?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "white",
+          "label": "WHITE"
+        },
+        {
+          "name": "black",
+          "label": "BLACK AND/OR AFRICAN AMERICAN"
+        },
+        {
+          "name": "native",
+          "label": "NATIVE AMERICAN OR ALASKA NATIVE ALEUTIAN ISLANDER/ESKIMO"
+        },
+        {
+          "name": "asian",
+          "label": "ASIAN"
+        },
+        {
+          "name": "nhpi",
+          "label": "NATIVE HAWAIIAN OR PACIFIC ISLANDER"
+        },
+        {
+          "name": "other",
+          "label": "OTHER (PLEASE SPECIFY)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_race",
+            "operator": "count_gt",
+            "value": 1
+          },
+          {
+            "schema": "midus_race_best",
+            "operator": "count_gt",
+            "value": 1
+          }
+        ]
+      },
+      "source_variable": "B1PF8A1",
+      "source_note": "Asked if more than one race was given at F8."
     },
     {
       "name": "midus_financial_situation",
-      "description": "How would you rate your current financial situation?",
-      "annotation_type": "slider",
-      "min": 0,
-      "max": 10,
-      "min_label": "Worst possible",
-      "max_label": "Best possible",
-      "label_requirement": {"required": true}
+      "description": "Using a scale from 0 to 10 where 0 means \"the worst possible financial situation\" and 10 means \"the best possible financial situation,\" how would you rate your financial situation these days?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "0",
+          "label": "0 Worst"
+        },
+        {
+          "name": "1",
+          "label": "1"
+        },
+        {
+          "name": "2",
+          "label": "2"
+        },
+        {
+          "name": "3",
+          "label": "3"
+        },
+        {
+          "name": "4",
+          "label": "4"
+        },
+        {
+          "name": "5",
+          "label": "5"
+        },
+        {
+          "name": "6",
+          "label": "6"
+        },
+        {
+          "name": "7",
+          "label": "7"
+        },
+        {
+          "name": "8",
+          "label": "8"
+        },
+        {
+          "name": "9",
+          "label": "9"
+        },
+        {
+          "name": "10",
+          "label": "10 Best"
+        }
+      ],
+      "horizontal": true,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "SAQ G1",
+      "source_note": "Self-administered questionnaire, section G."
+    },
+    {
+      "name": "midus_income",
+      "description": "Please fill in the letter representing the amount of pre-tax income you earned in the last calendar year for each item listed below. If you have not earned any income in the following items, enter letter \"B\" in the space provided. a. Personal Earnings Income (Count only wages and other stipends from your own employment; Not pensions, investments, or any other financial assistance or income.)",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "a",
+          "label": "A. Less than $0 (Loss)"
+        },
+        {
+          "name": "b",
+          "label": "B. $0 (None)"
+        },
+        {
+          "name": "c",
+          "label": "C. $1 - $1,999"
+        },
+        {
+          "name": "d",
+          "label": "D. $2,000 - $3,999"
+        },
+        {
+          "name": "e",
+          "label": "E. $4,000 - $5,999"
+        },
+        {
+          "name": "f",
+          "label": "F. $6,000 - $7,999"
+        },
+        {
+          "name": "g",
+          "label": "G. $8,000 - $9,999"
+        },
+        {
+          "name": "h",
+          "label": "H. $10,000 - $11,999"
+        },
+        {
+          "name": "i",
+          "label": "I. $12,000 - $13,999"
+        },
+        {
+          "name": "j",
+          "label": "J. $14,000 - $15,999"
+        },
+        {
+          "name": "k",
+          "label": "K. $16,000 - $17,999"
+        },
+        {
+          "name": "l",
+          "label": "L. $18,000 - $19,999"
+        },
+        {
+          "name": "m",
+          "label": "M. $20,000 - $22,499"
+        },
+        {
+          "name": "n",
+          "label": "N. $22,500 - $24,999"
+        },
+        {
+          "name": "p",
+          "label": "P. $25,000 - $27,499"
+        },
+        {
+          "name": "q",
+          "label": "Q. $27,500 - $29,999"
+        },
+        {
+          "name": "r",
+          "label": "R. $30,000 - $32,499"
+        },
+        {
+          "name": "s",
+          "label": "S. $32,500 - $34,999"
+        },
+        {
+          "name": "t",
+          "label": "T. $35,000 - $37,499"
+        },
+        {
+          "name": "u",
+          "label": "U. $37,500 - $39,999"
+        },
+        {
+          "name": "v",
+          "label": "V. $40,000 - $42,499"
+        },
+        {
+          "name": "w",
+          "label": "W. $42,500 - $44,999"
+        },
+        {
+          "name": "x",
+          "label": "X. $45,000 - $47,499"
+        },
+        {
+          "name": "y",
+          "label": "Y. $47,500 - $49,999"
+        },
+        {
+          "name": "z",
+          "label": "Z. $50,000 - $54,999"
+        },
+        {
+          "name": "aa",
+          "label": "AA. $55,000 - $59,999"
+        },
+        {
+          "name": "bb",
+          "label": "BB. $60,000 - $64,999"
+        },
+        {
+          "name": "cc",
+          "label": "CC. $65,000 - $69,999"
+        },
+        {
+          "name": "dd",
+          "label": "DD. $70,000 - $74,999"
+        },
+        {
+          "name": "ee",
+          "label": "EE. $75,000 - $79,999"
+        },
+        {
+          "name": "ff",
+          "label": "FF. $80,000 - $84,999"
+        },
+        {
+          "name": "gg",
+          "label": "GG. $85,000 - $89,999"
+        },
+        {
+          "name": "hh",
+          "label": "HH. $90,000 - $94,999"
+        },
+        {
+          "name": "ii",
+          "label": "II. $95,000 - $99,999"
+        },
+        {
+          "name": "jj",
+          "label": "JJ. $100,000 - $109,999"
+        },
+        {
+          "name": "kk",
+          "label": "KK. $110,000 - $119,999"
+        },
+        {
+          "name": "ll",
+          "label": "LL. $120,000 - $129,999"
+        },
+        {
+          "name": "mm",
+          "label": "MM. $130,000 - $139,999"
+        },
+        {
+          "name": "nn",
+          "label": "NN. $140,000 - $149,999"
+        },
+        {
+          "name": "pp",
+          "label": "PP. $150,000 - $174,999"
+        },
+        {
+          "name": "qq",
+          "label": "QQ. $175,000 - $199,999"
+        },
+        {
+          "name": "rr",
+          "label": "RR. $200,000 - $249,999"
+        },
+        {
+          "name": "ss",
+          "label": "SS. $250,000 - $299,999"
+        },
+        {
+          "name": "tt",
+          "label": "TT. $300,000 - $399,999"
+        },
+        {
+          "name": "uu",
+          "label": "UU. $400,000 - $499,999"
+        },
+        {
+          "name": "vv",
+          "label": "VV. $500,000 - $999,999"
+        },
+        {
+          "name": "ww",
+          "label": "WW. $1,000,000 or more"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "SAQ G8a",
+      "source_note": "Self-administered questionnaire G8, item a, with the letter table printed below G8."
     },
     {
       "name": "midus_religion",
       "description": "What is your religious preference?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "protestant", "label": "Protestant"},
-        {"name": "catholic", "label": "Catholic"},
-        {"name": "jewish", "label": "Jewish"},
-        {"name": "other", "label": "Other religion"},
-        {"name": "none", "label": "No religious preference"}
+        {
+          "name": "no_religious_preference",
+          "label": "No religious preference"
+        },
+        {
+          "name": "agnostic",
+          "label": "Agnostic"
+        },
+        {
+          "name": "atheist",
+          "label": "Atheist"
+        },
+        {
+          "name": "protestant_interdenominational_if_you_go_to_two_or_more_prot",
+          "label": "Protestant, interdenominational (if you go to two or more Protestant churches)"
+        },
+        {
+          "name": "protestant_no_denomination",
+          "label": "Protestant, no denomination"
+        },
+        {
+          "name": "apostolic",
+          "label": "Apostolic"
+        },
+        {
+          "name": "assembly_of_god",
+          "label": "Assembly of God"
+        },
+        {
+          "name": "baptist_all_types",
+          "label": "Baptist (all types)"
+        },
+        {
+          "name": "born_again_christian",
+          "label": "Born-Again Christian"
+        },
+        {
+          "name": "brethren",
+          "label": "Brethren"
+        },
+        {
+          "name": "disciples_of_christ_christian_church",
+          "label": "Disciples of Christ/Christian Church"
+        },
+        {
+          "name": "christian_reformed",
+          "label": "Christian Reformed"
+        },
+        {
+          "name": "church_of_god",
+          "label": "Church of God"
+        },
+        {
+          "name": "congregational",
+          "label": "Congregational"
+        },
+        {
+          "name": "episcopalian_or_anglican_church_of_england",
+          "label": "Episcopalian or Anglican/Church of England"
+        },
+        {
+          "name": "evangelical",
+          "label": "Evangelical"
+        },
+        {
+          "name": "holiness",
+          "label": "Holiness"
+        },
+        {
+          "name": "jehovahs_witness",
+          "label": "Jehovah's Witness"
+        },
+        {
+          "name": "lutheran",
+          "label": "Lutheran"
+        },
+        {
+          "name": "mennonite",
+          "label": "Mennonite"
+        },
+        {
+          "name": "methodist_all_types_including_united_brethren",
+          "label": "Methodist (all types, including United Brethren)"
+        },
+        {
+          "name": "mormon_latter_day_saints",
+          "label": "Mormon, Latter Day Saints"
+        },
+        {
+          "name": "nazarene",
+          "label": "Nazarene"
+        },
+        {
+          "name": "pentecostal",
+          "label": "Pentecostal"
+        },
+        {
+          "name": "presbyterian",
+          "label": "Presbyterian"
+        },
+        {
+          "name": "quaker_society_of_friends",
+          "label": "Quaker, Society of Friends"
+        },
+        {
+          "name": "salvation_army",
+          "label": "Salvation Army"
+        },
+        {
+          "name": "sanctified",
+          "label": "Sanctified"
+        },
+        {
+          "name": "seventh_day_adventist",
+          "label": "Seventh Day Adventist"
+        },
+        {
+          "name": "spiritual",
+          "label": "Spiritual"
+        },
+        {
+          "name": "unitarian",
+          "label": "Unitarian"
+        },
+        {
+          "name": "united_church_of_christ",
+          "label": "United Church of Christ"
+        },
+        {
+          "name": "protestant_other_please_specify",
+          "label": "Protestant, other (Please specify:)"
+        },
+        {
+          "name": "catholic_roman",
+          "label": "Catholic, Roman"
+        },
+        {
+          "name": "catholic_ukrainian",
+          "label": "Catholic, Ukrainian"
+        },
+        {
+          "name": "orthodox_russian_greek_serbian",
+          "label": "Orthodox (Russian, Greek, Serbian)"
+        },
+        {
+          "name": "catholic_all_others",
+          "label": "Catholic (all others)"
+        },
+        {
+          "name": "jewish_orthodox",
+          "label": "Jewish Orthodox"
+        },
+        {
+          "name": "jewish_conservative",
+          "label": "Jewish Conservative"
+        },
+        {
+          "name": "jewish_reform",
+          "label": "Jewish Reform"
+        },
+        {
+          "name": "jewish_reconstructionist",
+          "label": "Jewish Reconstructionist"
+        },
+        {
+          "name": "jewish_all_others",
+          "label": "Jewish (all others)"
+        },
+        {
+          "name": "buddhist_all_types_including_zen",
+          "label": "Buddhist (all types, including Zen)"
+        },
+        {
+          "name": "hindu",
+          "label": "Hindu"
+        },
+        {
+          "name": "muslim",
+          "label": "Muslim"
+        },
+        {
+          "name": "rastafarian",
+          "label": "Rastafarian"
+        },
+        {
+          "name": "other_please_specify",
+          "label": "Other (Please specify:)"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "SAQ N1",
+      "source_note": "Self-administered questionnaire, section N. The form prints the list in two columns; this is left column then right column."
     },
     {
-      "name": "midus_born_us",
-      "description": "Were you born in the United States?",
+      "name": "midus_religion_other",
+      "description": "Please specify:",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_religion",
+            "operator": "equals",
+            "value": [
+              "protestant_other_please_specify",
+              "other_please_specify"
+            ]
+          }
+        ]
+      },
+      "source_variable": "SAQ N1"
+    },
+    {
+      "name": "midus_religion_christian",
+      "description": "Is this a Christian religion?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "midus_religion",
+            "operator": "equals",
+            "value": "other_please_specify"
+          }
+        ]
+      },
+      "source_variable": "SAQ N1a",
+      "source_note": "Printed beside 'Other'; the form gives no routing, so it is shown after 'Other'."
     }
   ]
 }

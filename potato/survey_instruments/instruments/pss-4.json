@@ -2,8 +2,8 @@
   "id": "pss-4",
   "name": "Perceived Stress Scale-4",
   "short_name": "PSS-4",
-  "description": "A 4-item short form of the Perceived Stress Scale measuring the degree to which situations in one's life are appraised as stressful. Suitable for telephone interviews and brief assessments.",
-  "url": "https://www.mindgarden.com/132-perceived-stress-scale",
+  "description": "A 4-item short form of the Perceived Stress Scale measuring the degree to which situations in one's life are appraised as stressful.",
+  "url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html",
   "reference": "Cohen, S., Kamarck, T., & Mermelstein, R. (1983). A global measure of perceived stress. Journal of Health and Social Behavior, 24, 385-396.",
   "reference_url": "https://doi.org/10.2307/2136404",
   "items_count": 4,
@@ -12,11 +12,8 @@
     "method": "sum",
     "reverse_items": [2, 3],
     "range": [0, 16],
-    "interpretation": {
-      "0-5": "Low stress",
-      "6-10": "Moderate stress",
-      "11-16": "High stress"
-    }
+    "note": "Cohen's lab: \"The Perceived Stress Scale is not a diagnostic instrument; there are no score cut-offs.\" The earlier bands were removed.",
+    "option_values": [0, 1, 2, 3, 4]
   },
   "instructions": "The questions in this scale ask you about your feelings and thoughts during the last month. In each case, please indicate how often you felt or thought a certain way.",
   "questions": [
@@ -72,5 +69,18 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "permission_required",
+    "summary": "Copyrighted; permission must be requested, free of charge, through MAPI Research Trust ePROVIDE (https://eprovide.mapi-trust.org/), as Cohen's lab page states.",
+    "commercial_use": null,
+    "permission_required": true,
+    "source_url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.cmu.edu/dietrich/psychology/stress-immunity-disease-lab/scales/index.html"
+  }
 }

@@ -2,194 +2,1206 @@
   "id": "gss-demographics",
   "name": "GSS Core Demographics",
   "short_name": "GSS-Demo",
-  "description": "Core demographic questions from the General Social Survey (GSS), the leading source of data on social trends in the United States since 1972.",
+  "description": "Core demographic and background questions from the 2024 General Social Survey (GSS), worded and coded as in the GSS 2024 Ballot 1 English questionnaire, with its follow-up routing as display logic.",
   "url": "https://gss.norc.org",
-  "reference": "Smith, T. W., Davern, M., Freese, J., & Morgan, S. L. (2019). General Social Surveys, 1972-2018. Chicago: NORC.",
-  "reference_url": "https://gss.norc.org/get-the-data",
-  "items_count": 14,
-  "domains": ["demographics"],
+  "reference": "Davern, M., Bautista, R., Freese, J., Herd, P., & Morgan, S. L. General Social Survey 1972-2024 [Machine-readable data file]. NORC ed. Chicago, 2026. 1 datafile and 1 codebook (2024 Release 3a). Questionnaire: GSS 2024 Ballot 1, English (GSS2024M_BALLOT1.MDD, 12/11/2024).",
+  "reference_url": "https://gss.norc.org/content/dam/gss/get-documentation/pdf/quex/GSS2024_Ballot1_English.pdf",
+  "items_count": 32,
+  "domains": [
+    "demographics"
+  ],
   "instructions": "Please answer the following questions about yourself and your background.",
+  "verbatim": true,
+  "source_documents": [
+    "https://gss.norc.org/content/dam/gss/get-documentation/pdf/quex/GSS2024_Ballot1_English.pdf"
+  ],
+  "adaptation_notes": [
+    "The 2024 GSS was multi-mode; question text is the questionnaire's, including the web-mode instruction at WRKSTAT. Questions are in questionnaire order.",
+    "Left out: SEX (interviewer-coded in interviewer modes), SEXNOW2 (its third option is redacted in the published questionnaire), and AGE (derived from date of birth); RYRBORN (year of birth) is asked instead.",
+    "Don't know, REFUSED and NA codes are left out.",
+    "Left out follow-ups: MARTYPE, HRS1/HRS2/EVWORK, AGEKDBRN, the denomination follow-ups after RELIG (including IVQRELIG for 'Some other religion'), and the college-major items asked of the area sample.",
+    "PRTYSTRG's '{response to PRTYPREF}' fill is written out as two questions, one for each party.",
+    "The questionnaire marks every item 'Categorical (Single)', including check-all-that-apply items; RACEACS ('race or races') is a multi-select here."
+  ],
+  "licence": {
+    "terms": "permission_required",
+    "summary": "NORC's terms state that the contents of NORC websites are under NORC copyright and may not be reproduced without NORC's written consent (commhelp@norc.org); questionnaire reuse is not addressed separately.",
+    "commercial_use": null,
+    "permission_required": true,
+    "source_url": "https://gss.norc.org/us/en/gss/terms-and-conditions.html",
+    "verified": true
+  },
   "questions": [
-    {
-      "name": "gss_age",
-      "description": "What is your age?",
-      "annotation_type": "text",
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "gss_sex",
-      "description": "What is your sex?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "male", "label": "Male"},
-        {"name": "female", "label": "Female"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "gss_race",
-      "description": "What race do you consider yourself?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "white", "label": "White"},
-        {"name": "black", "label": "Black"},
-        {"name": "other", "label": "Other"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "gss_hispanic",
-      "description": "Are you Spanish, Hispanic, or Latino/Latina?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "yes", "label": "Yes"},
-        {"name": "no", "label": "No"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "gss_educ",
-      "description": "What is the highest grade in school or year of college you completed?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "less_than_hs", "label": "Less than high school"},
-        {"name": "hs", "label": "High school diploma or GED"},
-        {"name": "some_college", "label": "Some college"},
-        {"name": "junior_college", "label": "Junior college / Associate degree"},
-        {"name": "bachelors", "label": "Bachelor's degree"},
-        {"name": "graduate", "label": "Graduate degree"}
-      ],
-      "label_requirement": {"required": true}
-    },
     {
       "name": "gss_marital",
       "description": "Are you currently married, widowed, divorced, separated, or have you never been married?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "married", "label": "Married"},
-        {"name": "widowed", "label": "Widowed"},
-        {"name": "divorced", "label": "Divorced"},
-        {"name": "separated", "label": "Separated"},
-        {"name": "never_married", "label": "Never married"}
+        {
+          "name": "married",
+          "label": "Married"
+        },
+        {
+          "name": "widowed",
+          "label": "Widowed"
+        },
+        {
+          "name": "divorced",
+          "label": "Divorced"
+        },
+        {
+          "name": "separated",
+          "label": "Separated"
+        },
+        {
+          "name": "never_married",
+          "label": "Never married"
+        }
       ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "gss_childs",
-      "description": "How many children have you ever had?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "0", "label": "None"},
-        {"name": "1", "label": "1"},
-        {"name": "2", "label": "2"},
-        {"name": "3", "label": "3"},
-        {"name": "4", "label": "4"},
-        {"name": "5plus", "label": "5 or more"}
-      ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "MARITAL"
     },
     {
       "name": "gss_wrkstat",
-      "description": "Last week were you working full time, part time, going to school, keeping house, or what?",
+      "description": "Last week were you working full time, part time, going to school, keeping house, or what? Please provide one response only. If you were doing more than one of these last week, select the one closest to the top of the list.",
       "annotation_type": "radio",
       "labels": [
-        {"name": "full_time", "label": "Working full time"},
-        {"name": "part_time", "label": "Working part time"},
-        {"name": "temp_not_working", "label": "Temporarily not working"},
-        {"name": "unemployed", "label": "Unemployed, laid off"},
-        {"name": "retired", "label": "Retired"},
-        {"name": "school", "label": "In school"},
-        {"name": "keeping_house", "label": "Keeping house"},
-        {"name": "other", "label": "Other"}
+        {
+          "name": "working_full_time",
+          "label": "Working full time"
+        },
+        {
+          "name": "working_part_time",
+          "label": "Working part time"
+        },
+        {
+          "name": "with_a_job_but_not_at_work_because_of_temporary_illness_vaca",
+          "label": "With a job, but not at work because of temporary illness, vacation, strike"
+        },
+        {
+          "name": "unemployed_laid_off_looking_for_work",
+          "label": "Unemployed, laid off, looking for work"
+        },
+        {
+          "name": "retired",
+          "label": "Retired"
+        },
+        {
+          "name": "in_school",
+          "label": "In school"
+        },
+        {
+          "name": "keeping_house",
+          "label": "Keeping house"
+        },
+        {
+          "name": "other",
+          "label": "Other"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "WRKSTAT"
     },
     {
-      "name": "gss_income",
-      "description": "In which of these groups did your total family income fall last year before taxes?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "under_15k", "label": "Under $15,000"},
-        {"name": "15k_25k", "label": "$15,000 - $24,999"},
-        {"name": "25k_50k", "label": "$25,000 - $49,999"},
-        {"name": "50k_75k", "label": "$50,000 - $74,999"},
-        {"name": "75k_100k", "label": "$75,000 - $99,999"},
-        {"name": "100k_150k", "label": "$100,000 - $149,999"},
-        {"name": "150k_plus", "label": "$150,000 or more"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "gss_wrkstat_other",
+      "description": "Please specify other activity.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_wrkstat",
+            "operator": "equals",
+            "value": "other"
+          }
+        ]
+      },
+      "source_variable": "WRKSPEC"
     },
     {
       "name": "gss_class",
-      "description": "If you were asked to use one of four names for your social class, which would you say you belong in?",
+      "description": "If you were asked to use one of four names for your social class, which would you say you belong in: the lower class, the working class, the middle class, or the upper class?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "lower", "label": "Lower class"},
-        {"name": "working", "label": "Working class"},
-        {"name": "middle", "label": "Middle class"},
-        {"name": "upper", "label": "Upper class"}
+        {
+          "name": "lower_class",
+          "label": "Lower class"
+        },
+        {
+          "name": "working_class",
+          "label": "Working class"
+        },
+        {
+          "name": "middle_class",
+          "label": "Middle class"
+        },
+        {
+          "name": "upper_class",
+          "label": "Upper class"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "CLASS"
     },
     {
-      "name": "gss_relig",
-      "description": "What is your religious preference? Is it Protestant, Catholic, Jewish, some other religion, or no religion?",
+      "name": "gss_hispanic",
+      "description": "Are you of Hispanic, Latino, or Spanish origin?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "protestant", "label": "Protestant"},
-        {"name": "catholic", "label": "Catholic"},
-        {"name": "jewish", "label": "Jewish"},
-        {"name": "none", "label": "None"},
-        {"name": "other", "label": "Other"}
+        {
+          "name": "no_not_of_hispanic_latino_or_spanish_origin",
+          "label": "No, not of Hispanic, Latino, or Spanish origin"
+        },
+        {
+          "name": "yes_mexican_mexican_american_chicano",
+          "label": "Yes, Mexican, Mexican American, Chicano"
+        },
+        {
+          "name": "yes_puerto_rican",
+          "label": "Yes, Puerto Rican"
+        },
+        {
+          "name": "yes_cuban",
+          "label": "Yes, Cuban"
+        },
+        {
+          "name": "yes_another_hispanic_latino_or_spanish_origin",
+          "label": "Yes, another Hispanic, Latino, or Spanish origin"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "HISPANIC"
     },
     {
-      "name": "gss_attend",
-      "description": "How often do you attend religious services?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "never", "label": "Never"},
-        {"name": "lt_yearly", "label": "Less than once a year"},
-        {"name": "yearly", "label": "Once a year"},
-        {"name": "several_year", "label": "Several times a year"},
-        {"name": "monthly", "label": "Once a month"},
-        {"name": "2_3_month", "label": "2-3 times a month"},
-        {"name": "weekly", "label": "Nearly every week"},
-        {"name": "weekly_plus", "label": "Every week or more"}
-      ],
-      "label_requirement": {"required": true}
+      "name": "gss_hispanic_origin",
+      "description": "Indicate origin, for example, Argentinean, Colombian, Dominican, Nicaraguan, Salvadoran, Spaniard, and so on.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_hispanic",
+            "operator": "equals",
+            "value": "yes_another_hispanic_latino_or_spanish_origin"
+          }
+        ]
+      },
+      "source_variable": "HIS2SPEC"
     },
     {
-      "name": "gss_polviews",
-      "description": "We hear a lot of talk these days about liberals and conservatives. Where would you place yourself on this scale?",
+      "name": "gss_race",
+      "description": "What is your race? Please indicate what race or races do you consider yourself to be.",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "white",
+          "label": "White"
+        },
+        {
+          "name": "black_or_african_american",
+          "label": "Black or African American"
+        },
+        {
+          "name": "american_indian_or_alaska_native",
+          "label": "American Indian or Alaska Native"
+        },
+        {
+          "name": "asian_indian",
+          "label": "Asian Indian"
+        },
+        {
+          "name": "chinese",
+          "label": "Chinese"
+        },
+        {
+          "name": "filipino",
+          "label": "Filipino"
+        },
+        {
+          "name": "japanese",
+          "label": "Japanese"
+        },
+        {
+          "name": "korean",
+          "label": "Korean"
+        },
+        {
+          "name": "vietnamese",
+          "label": "Vietnamese"
+        },
+        {
+          "name": "other_asian",
+          "label": "Other Asian"
+        },
+        {
+          "name": "native_hawaiian",
+          "label": "Native Hawaiian"
+        },
+        {
+          "name": "guamanian_or_chamorro",
+          "label": "Guamanian or Chamorro"
+        },
+        {
+          "name": "samoan",
+          "label": "Samoan"
+        },
+        {
+          "name": "other_pacific_islander",
+          "label": "Other Pacific Islander"
+        },
+        {
+          "name": "some_other_race",
+          "label": "Some other race"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "RACEACS",
+      "source_note": "Several races may be chosen ('race or races'; the follow-ups test each mention)."
+    },
+    {
+      "name": "gss_race_aian",
+      "description": "Please name enrolled or principal tribe, for example Navajo Nation, Blackfeet Tribe, Mayan, Aztec, Native Village of Barrow Inupiat Traditional Government, Nome Eskimo Community, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_race",
+            "operator": "contains",
+            "value": "american_indian_or_alaska_native"
+          }
+        ]
+      },
+      "source_variable": "AMINSPC"
+    },
+    {
+      "name": "gss_race_other_asian",
+      "description": "Please name other Asian, for example Pakistani, Cambodian, Hmong, etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_race",
+            "operator": "contains",
+            "value": "other_asian"
+          }
+        ]
+      },
+      "source_variable": "ASIASPC"
+    },
+    {
+      "name": "gss_race_other_pi",
+      "description": "Please name other Pacific Islander, for example Tongan, Fijian, Marshallese etc.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_race",
+            "operator": "contains",
+            "value": "other_pacific_islander"
+          }
+        ]
+      },
+      "source_variable": "PACFSPC"
+    },
+    {
+      "name": "gss_race_other",
+      "description": "Please give other race or origin.",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_race",
+            "operator": "contains",
+            "value": "some_other_race"
+          }
+        ]
+      },
+      "source_variable": "OTRCSPC"
+    },
+    {
+      "name": "gss_childs",
+      "description": "How many children have you ever had? Please count all that were born alive at any time (including any you had from a previous marriage).",
       "annotation_type": "radio",
       "labels": [
-        {"name": "extremely_liberal", "label": "Extremely liberal"},
-        {"name": "liberal", "label": "Liberal"},
-        {"name": "slightly_liberal", "label": "Slightly liberal"},
-        {"name": "moderate", "label": "Moderate, middle of the road"},
-        {"name": "slightly_conservative", "label": "Slightly conservative"},
-        {"name": "conservative", "label": "Conservative"},
-        {"name": "extremely_conservative", "label": "Extremely conservative"}
+        {
+          "name": "none",
+          "label": "None"
+        },
+        {
+          "name": "one",
+          "label": "One"
+        },
+        {
+          "name": "two",
+          "label": "Two"
+        },
+        {
+          "name": "three",
+          "label": "Three"
+        },
+        {
+          "name": "four",
+          "label": "Four"
+        },
+        {
+          "name": "five",
+          "label": "Five"
+        },
+        {
+          "name": "six",
+          "label": "Six"
+        },
+        {
+          "name": "seven",
+          "label": "Seven"
+        },
+        {
+          "name": "eight_or_more",
+          "label": "Eight or more"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "CHILDS"
     },
     {
       "name": "gss_partyid",
       "description": "Generally speaking, do you usually think of yourself as a Republican, Democrat, Independent, or what?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "strong_dem", "label": "Strong Democrat"},
-        {"name": "not_strong_dem", "label": "Not very strong Democrat"},
-        {"name": "ind_dem", "label": "Independent, near Democrat"},
-        {"name": "independent", "label": "Independent"},
-        {"name": "ind_rep", "label": "Independent, near Republican"},
-        {"name": "not_strong_rep", "label": "Not very strong Republican"},
-        {"name": "strong_rep", "label": "Strong Republican"},
-        {"name": "other", "label": "Other party"}
+        {
+          "name": "republican",
+          "label": "Republican"
+        },
+        {
+          "name": "democrat",
+          "label": "Democrat"
+        },
+        {
+          "name": "independent",
+          "label": "Independent"
+        },
+        {
+          "name": "other",
+          "label": "Other"
+        },
+        {
+          "name": "no_preference",
+          "label": "No preference"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "PRTYPREF",
+      "source_note": "The summary variable PARTYID is built from PRTYPREF, PRTYSTRG and PRTYIND."
+    },
+    {
+      "name": "gss_partyid_other",
+      "description": "Specify other party:",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_partyid",
+            "operator": "equals",
+            "value": "other"
+          }
+        ]
+      },
+      "source_variable": "PRTYSPEC"
+    },
+    {
+      "name": "gss_partystrength_rep",
+      "description": "Would you call yourself a strong Republican or not a very strong Republican?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "strong",
+          "label": "Strong"
+        },
+        {
+          "name": "not_very_strong",
+          "label": "Not very strong"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_partyid",
+            "operator": "equals",
+            "value": "republican"
+          }
+        ]
+      },
+      "source_variable": "PRTYSTRG",
+      "source_note": "PRTYSTRG fills in the party chosen at PRTYPREF."
+    },
+    {
+      "name": "gss_partystrength_dem",
+      "description": "Would you call yourself a strong Democrat or not a very strong Democrat?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "strong",
+          "label": "Strong"
+        },
+        {
+          "name": "not_very_strong",
+          "label": "Not very strong"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_partyid",
+            "operator": "equals",
+            "value": "democrat"
+          }
+        ]
+      },
+      "source_variable": "PRTYSTRG",
+      "source_note": "PRTYSTRG fills in the party chosen at PRTYPREF."
+    },
+    {
+      "name": "gss_partylean",
+      "description": "Do you think of yourself as closer to the Republican or Democratic Party?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "republican",
+          "label": "Republican"
+        },
+        {
+          "name": "democrat",
+          "label": "Democrat"
+        },
+        {
+          "name": "neither",
+          "label": "Neither"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_partyid",
+            "operator": "equals",
+            "value": [
+              "independent",
+              "other",
+              "no_preference"
+            ]
+          }
+        ]
+      },
+      "source_variable": "PRTYIND"
+    },
+    {
+      "name": "gss_polviews",
+      "description": "We hear a lot of talk these days about liberals and conservatives. Here is a seven-point scale on which the political views that people might hold are arranged from extremely liberal—point 1—to extremely conservative—point 7. Where would you place yourself on this scale?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "extremely_liberal",
+          "label": "Extremely liberal"
+        },
+        {
+          "name": "liberal",
+          "label": "Liberal"
+        },
+        {
+          "name": "slightly_liberal",
+          "label": "Slightly liberal"
+        },
+        {
+          "name": "moderate_middle_of_the_road",
+          "label": "Moderate, middle of the road"
+        },
+        {
+          "name": "slightly_conservative",
+          "label": "Slightly conservative"
+        },
+        {
+          "name": "conservative",
+          "label": "Conservative"
+        },
+        {
+          "name": "extremely_conservative",
+          "label": "Extremely conservative"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "POLVIEWS"
+    },
+    {
+      "name": "gss_relig",
+      "description": "What is your religious preference?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "protestant",
+          "label": "Protestant"
+        },
+        {
+          "name": "catholic",
+          "label": "Catholic"
+        },
+        {
+          "name": "eastern_orthodox_such_as_greek_or_russian_orthodox",
+          "label": "Eastern Orthodox, such as Greek or Russian Orthodox"
+        },
+        {
+          "name": "jewish",
+          "label": "Jewish"
+        },
+        {
+          "name": "buddhist",
+          "label": "Buddhist"
+        },
+        {
+          "name": "hindu",
+          "label": "Hindu"
+        },
+        {
+          "name": "muslim_islam_sufi_sunni_or_shia",
+          "label": "Muslim, Islam, Sufi, Sunni, or Shia"
+        },
+        {
+          "name": "some_other_religion",
+          "label": "Some other religion"
+        },
+        {
+          "name": "no_religion",
+          "label": "No religion"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "RELIG"
+    },
+    {
+      "name": "gss_relig_none",
+      "description": "Do you consider yourself to be atheist, agnostic, something else, or nothing in particular?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "atheist",
+          "label": "Atheist"
+        },
+        {
+          "name": "agnostic",
+          "label": "Agnostic"
+        },
+        {
+          "name": "something_else",
+          "label": "Something else"
+        },
+        {
+          "name": "nothing_in_particular",
+          "label": "Nothing in particular"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_relig",
+            "operator": "equals",
+            "value": "no_religion"
+          }
+        ]
+      },
+      "source_variable": "NORELGSP"
+    },
+    {
+      "name": "gss_attend",
+      "description": "How often do you attend religious services?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "never",
+          "label": "Never"
+        },
+        {
+          "name": "less_than_once_a_year",
+          "label": "Less than once a year"
+        },
+        {
+          "name": "about_once_or_twice_a_year",
+          "label": "About once or twice a year"
+        },
+        {
+          "name": "several_times_a_year",
+          "label": "Several times a year"
+        },
+        {
+          "name": "about_once_a_month",
+          "label": "About once a month"
+        },
+        {
+          "name": "2_3_times_a_month",
+          "label": "2-3 times a month"
+        },
+        {
+          "name": "nearly_every_week",
+          "label": "Nearly every week"
+        },
+        {
+          "name": "every_week",
+          "label": "Every week"
+        },
+        {
+          "name": "several_times_a_week",
+          "label": "Several times a week"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "ATTEND"
+    },
+    {
+      "name": "gss_educ",
+      "description": "What is the highest grade in elementary school or high school that you finished and got credit for?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "no_formal_school",
+          "label": "No formal school"
+        },
+        {
+          "name": "1st_grade",
+          "label": "1st grade"
+        },
+        {
+          "name": "2nd_grade",
+          "label": "2nd grade"
+        },
+        {
+          "name": "3rd_grade",
+          "label": "3rd grade"
+        },
+        {
+          "name": "4th_grade",
+          "label": "4th grade"
+        },
+        {
+          "name": "5th_grade",
+          "label": "5th grade"
+        },
+        {
+          "name": "6th_grade",
+          "label": "6th grade"
+        },
+        {
+          "name": "7th_grade",
+          "label": "7th grade"
+        },
+        {
+          "name": "8th_grade",
+          "label": "8th grade"
+        },
+        {
+          "name": "9th_grade",
+          "label": "9th grade"
+        },
+        {
+          "name": "10th_grade",
+          "label": "10th grade"
+        },
+        {
+          "name": "11th_grade",
+          "label": "11th grade"
+        },
+        {
+          "name": "12th_grade",
+          "label": "12th grade"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "RGRADE",
+      "source_note": "EDUC and DEGREE are derived from RGRADE, RDIPLMA, DIPGED, RCOL, RCCOLCOM, RCOLDEG and RDEGHI."
+    },
+    {
+      "name": "gss_diploma",
+      "description": "Did you ever get a high school diploma or a GED certificate?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_educ",
+            "operator": "equals",
+            "value": [
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade"
+            ]
+          }
+        ]
+      },
+      "source_variable": "RDIPLMA"
+    },
+    {
+      "name": "gss_dipged",
+      "description": "Was that a diploma awarded by your high school at graduation at the end of 12th grade, a GED awarded after you took a test, or something else?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "high_school_diploma",
+          "label": "High school diploma"
+        },
+        {
+          "name": "ged",
+          "label": "GED"
+        },
+        {
+          "name": "other_specify",
+          "label": "Other (Specify)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_educ",
+            "operator": "equals",
+            "value": [
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade"
+            ]
+          },
+          {
+            "schema": "gss_diploma",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "DIPGED"
+    },
+    {
+      "name": "gss_dipged_other",
+      "description": "Please specify",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_educ",
+            "operator": "equals",
+            "value": [
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade"
+            ]
+          },
+          {
+            "schema": "gss_diploma",
+            "operator": "equals",
+            "value": "yes"
+          },
+          {
+            "schema": "gss_dipged",
+            "operator": "equals",
+            "value": "other_specify"
+          }
+        ]
+      },
+      "source_variable": "DIPGEDSP"
+    },
+    {
+      "name": "gss_college",
+      "description": "Did you ever complete one or more years of college for credit--not including schooling such as business college, technical or vocational school?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_educ",
+            "operator": "equals",
+            "value": [
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade"
+            ]
+          }
+        ]
+      },
+      "source_variable": "RCOL"
+    },
+    {
+      "name": "gss_college_years",
+      "description": "How many years did you complete?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "1_year",
+          "label": "1 year"
+        },
+        {
+          "name": "2_years",
+          "label": "2 years"
+        },
+        {
+          "name": "3_years",
+          "label": "3 years"
+        },
+        {
+          "name": "4_years",
+          "label": "4 years"
+        },
+        {
+          "name": "5_years",
+          "label": "5 years"
+        },
+        {
+          "name": "6_years",
+          "label": "6 years"
+        },
+        {
+          "name": "7_years",
+          "label": "7 years"
+        },
+        {
+          "name": "8_or_more_years",
+          "label": "8 or more years"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_educ",
+            "operator": "equals",
+            "value": [
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade"
+            ]
+          },
+          {
+            "schema": "gss_college",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "RCCOLCOM"
+    },
+    {
+      "name": "gss_college_degree",
+      "description": "Do you have any college degrees?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_educ",
+            "operator": "equals",
+            "value": [
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade"
+            ]
+          },
+          {
+            "schema": "gss_college",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "RCOLDEG"
+    },
+    {
+      "name": "gss_degree",
+      "description": "What degree or degrees? If you have more than one, please select the highest degree that you have.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "associate_or_junior_college",
+          "label": "Associate or Junior College"
+        },
+        {
+          "name": "bachelors",
+          "label": "Bachelor's"
+        },
+        {
+          "name": "graduate",
+          "label": "Graduate"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "gss_educ",
+            "operator": "equals",
+            "value": [
+              "9th_grade",
+              "10th_grade",
+              "11th_grade",
+              "12th_grade"
+            ]
+          },
+          {
+            "schema": "gss_college",
+            "operator": "equals",
+            "value": "yes"
+          },
+          {
+            "schema": "gss_college_degree",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "RDEGHI"
+    },
+    {
+      "name": "gss_income",
+      "description": "In which of these groups did your total family income, from all sources, fall last year -- 2023 -- before taxes, that is. Your total income includes interest or dividends, rent, Social Security, other pensions, alimony or child support, unemployment compensation, public aid (welfare), armed forces or veteran's allotment.",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "under_1_000",
+          "label": "Under $1,000"
+        },
+        {
+          "name": "1_000_to_2_999",
+          "label": "$1,000 to 2,999"
+        },
+        {
+          "name": "3_000_to_3_999",
+          "label": "$3,000 to 3,999"
+        },
+        {
+          "name": "4_000_to_4_999",
+          "label": "$4,000 to 4,999"
+        },
+        {
+          "name": "5_000_to_5_999",
+          "label": "$5,000 to 5,999"
+        },
+        {
+          "name": "6_000_to_6_999",
+          "label": "$6,000 to 6,999"
+        },
+        {
+          "name": "7_000_to_7_999",
+          "label": "$7,000 to 7,999"
+        },
+        {
+          "name": "8_000_to_9_999",
+          "label": "$8,000 to 9,999"
+        },
+        {
+          "name": "10_000_to_12_499",
+          "label": "$10,000 to 12,499"
+        },
+        {
+          "name": "12_500_to_14_999",
+          "label": "$12,500 to 14,999"
+        },
+        {
+          "name": "15_000_to_17_499",
+          "label": "$15,000 to 17,499"
+        },
+        {
+          "name": "17_500_to_19_999",
+          "label": "$17,500 to 19,999"
+        },
+        {
+          "name": "20_000_to_22_499",
+          "label": "$20,000 to 22,499"
+        },
+        {
+          "name": "22_500_to_24_999",
+          "label": "$22,500 to 24,999"
+        },
+        {
+          "name": "25_000_to_29_999",
+          "label": "$25,000 to 29,999"
+        },
+        {
+          "name": "30_000_to_34_999",
+          "label": "$30,000 to 34,999"
+        },
+        {
+          "name": "35_000_to_39_999",
+          "label": "$35,000 to 39,999"
+        },
+        {
+          "name": "40_000_to_49_999",
+          "label": "$40,000 to 49,999"
+        },
+        {
+          "name": "50_000_to_59_999",
+          "label": "$50,000 to 59,999"
+        },
+        {
+          "name": "60_000_to_74_999",
+          "label": "$60,000 to 74,999"
+        },
+        {
+          "name": "75_000_to_89_999",
+          "label": "$75,000 to $89,999"
+        },
+        {
+          "name": "90_000_to_109_999",
+          "label": "$90,000 to $109,999"
+        },
+        {
+          "name": "110_000_to_129_999",
+          "label": "$110,000 to $129,999"
+        },
+        {
+          "name": "130_000_to_149_999",
+          "label": "$130,000 to $149,999"
+        },
+        {
+          "name": "150_000_to_169_999",
+          "label": "$150,000 to $169,999"
+        },
+        {
+          "name": "170_000_or_over",
+          "label": "$170,000 or over"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "INCOME16",
+      "source_note": "The year in the question is the GSS 2024 reference year (2023)."
+    },
+    {
+      "name": "gss_sex",
+      "description": "Was your sex recorded as male or female at birth?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "male",
+          "label": "Male"
+        },
+        {
+          "name": "female",
+          "label": "Female"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "SEXBIRTH1"
+    },
+    {
+      "name": "gss_birth_year",
+      "description": "In what year were you born?",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2006,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "RYRBORN",
+      "source_note": "GSS 2024 first asks for a full date of birth (BRTHMON, BRTHDY, BRTHYR), whose question text the published questionnaire does not print; RYRBORN is its year-of-birth question."
     }
   ]
 }

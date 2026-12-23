@@ -3,21 +3,16 @@
   "name": "Single-Item Self-Rated Health",
   "short_name": "SRH",
   "description": "A single-item measure of global self-rated health status. Widely used in epidemiological research and shown to predict mortality, morbidity, and healthcare utilization.",
-  "url": "https://www.cdc.gov/hrqol/methods.htm",
-  "reference": "Idler, E. L., & Benyamini, Y. (1997). Self-rated health and mortality: A review of twenty-seven community studies. Journal of Health and Social Behavior, 38(1), 21-37.",
-  "reference_url": "https://doi.org/10.2307/2955359",
+  "url": "https://www.rand.org/health-care/surveys_tools/mos/36-item-short-form/survey-instrument.html",
+  "reference": "Ware, J. E., Jr., & Sherbourne, C. D. (1992). The MOS 36-item short-form health survey (SF-36): I. Conceptual framework and item selection. Medical Care, 30(6), 473-483. Validity: Idler, E. L., & Benyamini, Y. (1997). Self-rated health and mortality: A review of twenty-seven community studies. Journal of Health and Social Behavior, 38(1), 21-37.",
+  "reference_url": "https://doi.org/10.1097/00005650-199206000-00002",
   "items_count": 1,
   "domains": ["health", "self_report"],
   "scoring": {
     "method": "single_item",
     "range": [1, 5],
-    "interpretation": {
-      "1": "Excellent health",
-      "2": "Very good health",
-      "3": "Good health",
-      "4": "Fair health",
-      "5": "Poor health"
-    }
+    "option_values": [1, 2, 3, 4, 5],
+    "note": "1 = Excellent ... 5 = Poor: lower is better."
   },
   "instructions": "Please answer the following question about your health.",
   "questions": [
@@ -34,5 +29,19 @@
       ],
       "label_requirement": {"required": true}
     }
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "RAND publishes terms for using the SF-36 that were not read.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://www.rand.org/health-care/surveys_tools/mos/36-item-short-form/survey-instrument.html",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.rand.org/health-care/surveys_tools/mos/36-item-short-form/survey-instrument.html",
+    "notes": "SF-36 item 1, verbatim."
+  }
 }

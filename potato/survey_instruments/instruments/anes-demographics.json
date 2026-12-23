@@ -2,176 +2,825 @@
   "id": "anes-demographics",
   "name": "ANES Demographic Battery",
   "short_name": "ANES-Demo",
-  "description": "Core demographic questions from the American National Election Studies (ANES), a leading academic survey of voters in the United States used to measure political attitudes and participation.",
-  "url": "https://electionstudies.org",
-  "reference": "American National Election Studies. (2020). ANES 2020 Time Series Study. Ann Arbor, MI: University of Michigan, Center for Political Studies.",
-  "reference_url": "https://doi.org/10.1177/1532673X09335682",
-  "items_count": 12,
-  "domains": ["demographics"],
+  "description": "Political identity and demographic questions from the ANES 2020 Time Series pre-election questionnaire, worded and coded as in the questionnaire (web versions where it gives one), with its branching for party identification, ideology and religious attendance.",
+  "url": "https://electionstudies.org/data-center/2020-time-series-study/",
+  "reference": "American National Election Studies. 2021. ANES 2020 Time Series Study Full Release [dataset and documentation]. February 10, 2022 version. www.electionstudies.org. Questionnaire: ANES 2020 Time Series Study Pre-Election and Post-Election Survey Questionnaires, July 19, 2021.",
+  "reference_url": "https://electionstudies.org/wp-content/uploads/2021/07/anes_timeseries_2020_questionnaire_20210719.pdf",
+  "items_count": 27,
+  "domains": [
+    "demographics"
+  ],
   "instructions": "Please answer the following questions about yourself.",
+  "verbatim": true,
+  "source_documents": [
+    "https://electionstudies.org/wp-content/uploads/2021/07/anes_timeseries_2020_questionnaire_20210719.pdf"
+  ],
+  "adaptation_notes": [
+    "Where the questionnaire gives a 'Web Spec', the web wording and options are used. Interviewer markers ({VOL}, {SPECIFY}, {DO NOT PROBE}) are left out; {SPECIFY} options get a text box.",
+    "Left out: anes_age (V201507x is computed from the birth date V201504–V201506, which is asked instead) and anes_region (not asked of respondents).",
+    "Party ID is asked as V201228 with the V201229/V201230 follow-ups; the 7-point V201231x is derived from them. Party order and attendance option order were randomised in ANES; one order is used here.",
+    "Left out: the denomination follow-ups after V201435, the employment sequence after V201518 (V201519–V201545), and the unfolding income brackets V201608–V201616 asked when the V201607 amount is skipped.",
+    "Responses Refused and Don't know are not offered."
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "ANES's terms of use cover its datasets (research or statistical use, cite ANES data and documentation) and do not address reusing question wording.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://electionstudies.org/data-center/",
+    "verified": false
+  },
   "questions": [
     {
-      "name": "anes_age",
-      "description": "What is your age?",
-      "annotation_type": "text",
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "anes_gender",
-      "description": "What is your gender?",
+      "name": "anes_ideology",
+      "description": "We hear a lot of talk these days about liberals and conservatives. Here is a seven-point scale on which the political views that people might hold are arranged from extremely liberal to extremely conservative. Where would you place yourself on this scale, or haven’t you thought much about this?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "male", "label": "Male"},
-        {"name": "female", "label": "Female"},
-        {"name": "other", "label": "Other"}
+        {
+          "name": "extremely_liberal",
+          "label": "Extremely liberal"
+        },
+        {
+          "name": "liberal",
+          "label": "Liberal"
+        },
+        {
+          "name": "slightly_liberal",
+          "label": "Slightly liberal"
+        },
+        {
+          "name": "moderate_middle_of_the_road",
+          "label": "Moderate; middle of the road"
+        },
+        {
+          "name": "slightly_conservative",
+          "label": "Slightly conservative"
+        },
+        {
+          "name": "conservative",
+          "label": "Conservative"
+        },
+        {
+          "name": "extremely_conservative",
+          "label": "Extremely conservative"
+        },
+        {
+          "name": "havent_thought_much_about_this",
+          "label": "Haven’t thought much about this"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201200",
+      "source_note": "Intro text LIBCPRE_LCINT and item LIBCPRE_LCSELF; the booklet reference is dropped, as in the web version."
     },
     {
-      "name": "anes_race",
-      "description": "What racial or ethnic group best describes you?",
+      "name": "anes_ideology_choose",
+      "description": "If you had to choose, would you consider yourself a liberal or a conservative?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "white", "label": "White"},
-        {"name": "black", "label": "Black or African-American"},
-        {"name": "hispanic", "label": "Hispanic or Latino"},
-        {"name": "asian", "label": "Asian or Asian-American"},
-        {"name": "native", "label": "Native American or Alaska Native"},
-        {"name": "mixed", "label": "Two or more races"},
-        {"name": "other", "label": "Other"}
+        {
+          "name": "liberal",
+          "label": "Liberal"
+        },
+        {
+          "name": "conservative",
+          "label": "Conservative"
+        }
       ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "anes_education",
-      "description": "What is the highest level of education you have completed?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "less_hs", "label": "Less than high school"},
-        {"name": "hs", "label": "High school graduate"},
-        {"name": "some_college", "label": "Some college, no degree"},
-        {"name": "associates", "label": "Associate's degree"},
-        {"name": "bachelors", "label": "Bachelor's degree"},
-        {"name": "graduate", "label": "Graduate or professional degree"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "anes_income",
-      "description": "What is your total annual household income before taxes?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "under_25k", "label": "Under $25,000"},
-        {"name": "25k_50k", "label": "$25,000 - $49,999"},
-        {"name": "50k_75k", "label": "$50,000 - $74,999"},
-        {"name": "75k_100k", "label": "$75,000 - $99,999"},
-        {"name": "100k_150k", "label": "$100,000 - $149,999"},
-        {"name": "150k_plus", "label": "$150,000 or more"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "anes_marital",
-      "description": "What is your current marital status?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "married", "label": "Married"},
-        {"name": "widowed", "label": "Widowed"},
-        {"name": "divorced", "label": "Divorced"},
-        {"name": "separated", "label": "Separated"},
-        {"name": "never_married", "label": "Never married"},
-        {"name": "domestic", "label": "Domestic partnership"}
-      ],
-      "label_requirement": {"required": true}
-    },
-    {
-      "name": "anes_employment",
-      "description": "Which of the following best describes your current employment status?",
-      "annotation_type": "radio",
-      "labels": [
-        {"name": "full_time", "label": "Working full-time"},
-        {"name": "part_time", "label": "Working part-time"},
-        {"name": "temp_layoff", "label": "Temporarily laid off"},
-        {"name": "unemployed", "label": "Unemployed"},
-        {"name": "retired", "label": "Retired"},
-        {"name": "disabled", "label": "Permanently disabled"},
-        {"name": "homemaker", "label": "Homemaker"},
-        {"name": "student", "label": "Student"}
-      ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_ideology",
+            "operator": "equals",
+            "value": [
+              "moderate_middle_of_the_road",
+              "havent_thought_much_about_this"
+            ]
+          }
+        ]
+      },
+      "source_variable": "V201201",
+      "source_note": "Web version: two options."
     },
     {
       "name": "anes_party",
-      "description": "Generally speaking, do you usually think of yourself as a Republican, a Democrat, an Independent, or what?",
+      "description": "Generally speaking, do you usually think of yourself as a Democrat, a Republican, an independent, or what?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "strong_dem", "label": "Strong Democrat"},
-        {"name": "not_strong_dem", "label": "Not very strong Democrat"},
-        {"name": "lean_dem", "label": "Independent, lean Democrat"},
-        {"name": "independent", "label": "Independent"},
-        {"name": "lean_rep", "label": "Independent, lean Republican"},
-        {"name": "not_strong_rep", "label": "Not very strong Republican"},
-        {"name": "strong_rep", "label": "Strong Republican"},
-        {"name": "other", "label": "Other party"}
+        {
+          "name": "democrat",
+          "label": "Democrat"
+        },
+        {
+          "name": "republican",
+          "label": "Republican"
+        },
+        {
+          "name": "independent",
+          "label": "Independent"
+        },
+        {
+          "name": "other_party",
+          "label": "Other party"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201228",
+      "source_note": "ANES randomised the order of the two parties in the question and options; this is the Democrat-first order. Web version: '0. No preference {VOL}' omitted. V201231x is the 7-point summary built from V201228–V201230."
     },
     {
-      "name": "anes_ideology",
-      "description": "When it comes to politics, do you usually think of yourself as liberal, conservative, moderate, or what?",
+      "name": "anes_party_other",
+      "description": "Other party",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_party",
+            "operator": "equals",
+            "value": "other_party"
+          }
+        ]
+      },
+      "source_variable": "V201228z",
+      "source_note": "{SPECIFY} box; the questionnaire prints no wording for it."
+    },
+    {
+      "name": "anes_party_strength_dem",
+      "description": "Would you call yourself a strong Democrat or a not very strong Democrat?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "very_liberal", "label": "Very liberal"},
-        {"name": "liberal", "label": "Liberal"},
-        {"name": "slightly_liberal", "label": "Slightly liberal"},
-        {"name": "moderate", "label": "Moderate"},
-        {"name": "slightly_conservative", "label": "Slightly conservative"},
-        {"name": "conservative", "label": "Conservative"},
-        {"name": "very_conservative", "label": "Very conservative"}
+        {
+          "name": "strong",
+          "label": "Strong"
+        },
+        {
+          "name": "not_very_strong",
+          "label": "Not very strong"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_party",
+            "operator": "equals",
+            "value": "democrat"
+          }
+        ]
+      },
+      "source_variable": "V201229"
+    },
+    {
+      "name": "anes_party_strength_rep",
+      "description": "Would you call yourself a strong Republican or a not very strong Republican?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "strong",
+          "label": "Strong"
+        },
+        {
+          "name": "not_very_strong",
+          "label": "Not very strong"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_party",
+            "operator": "equals",
+            "value": "republican"
+          }
+        ]
+      },
+      "source_variable": "V201229"
+    },
+    {
+      "name": "anes_party_lean",
+      "description": "Do you think of yourself as closer to the Republican Party or to the Democratic Party?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "closer_to_republican",
+          "label": "Closer to Republican"
+        },
+        {
+          "name": "neither",
+          "label": "Neither"
+        },
+        {
+          "name": "closer_to_democratic",
+          "label": "Closer to Democratic"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_party",
+            "operator": "equals",
+            "value": [
+              "independent",
+              "other_party"
+            ]
+          }
+        ]
+      },
+      "source_variable": "V201230",
+      "source_note": "Web version: 'Neither' shown without '{VOL}'."
     },
     {
       "name": "anes_religion",
-      "description": "What is your religious preference?",
+      "description": "What is your present religion, if any? Are you:",
       "annotation_type": "radio",
       "labels": [
-        {"name": "protestant", "label": "Protestant"},
-        {"name": "catholic", "label": "Catholic"},
-        {"name": "jewish", "label": "Jewish"},
-        {"name": "muslim", "label": "Muslim"},
-        {"name": "buddhist", "label": "Buddhist"},
-        {"name": "hindu", "label": "Hindu"},
-        {"name": "other", "label": "Other religion"},
-        {"name": "none", "label": "No religion / Atheist / Agnostic"}
+        {
+          "name": "protestant",
+          "label": "Protestant"
+        },
+        {
+          "name": "roman_catholic",
+          "label": "Roman Catholic"
+        },
+        {
+          "name": "orthodox_christian_such_as_greek_or_russian_orthodox",
+          "label": "Orthodox Christian (such as Greek or Russian Orthodox)"
+        },
+        {
+          "name": "latter_day_saints_lds",
+          "label": "Latter-Day Saints (LDS)"
+        },
+        {
+          "name": "jewish",
+          "label": "Jewish"
+        },
+        {
+          "name": "muslim",
+          "label": "Muslim"
+        },
+        {
+          "name": "buddhist",
+          "label": "Buddhist"
+        },
+        {
+          "name": "hindu",
+          "label": "Hindu"
+        },
+        {
+          "name": "atheist",
+          "label": "Atheist"
+        },
+        {
+          "name": "agnostic",
+          "label": "Agnostic"
+        },
+        {
+          "name": "something_else",
+          "label": "Something else"
+        },
+        {
+          "name": "nothing_in_particular",
+          "label": "Nothing in particular"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201435",
+      "source_note": "Web version adds 'Are you:' and drops the booklet reference."
+    },
+    {
+      "name": "anes_religion_nothing",
+      "description": "Would you say that is atheist, agnostic, Christian, or nothing in particular?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "atheist",
+          "label": "Atheist"
+        },
+        {
+          "name": "agnostic",
+          "label": "Agnostic"
+        },
+        {
+          "name": "christian",
+          "label": "Christian"
+        },
+        {
+          "name": "nothing_in_particular",
+          "label": "Nothing in particular"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_religion",
+            "operator": "equals",
+            "value": "nothing_in_particular"
+          }
+        ]
+      },
+      "source_variable": "V201436"
+    },
+    {
+      "name": "anes_attend_ever",
+      "description": "Lots of things come up that keep people from attending religious services even if they want to. Thinking about your life these days, do you ever attend religious services, apart from occasional weddings, baptisms or funerals?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201452"
     },
     {
       "name": "anes_attendance",
-      "description": "How often do you attend religious services?",
+      "description": "Do you go to religious services every week, almost every week, once or twice a month, a few times a year, or never?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "never", "label": "Never"},
-        {"name": "few_year", "label": "A few times a year"},
-        {"name": "once_twice_month", "label": "Once or twice a month"},
-        {"name": "almost_weekly", "label": "Almost every week"},
-        {"name": "weekly", "label": "Every week"},
-        {"name": "more_weekly", "label": "More than once a week"}
+        {
+          "name": "every_week",
+          "label": "Every week"
+        },
+        {
+          "name": "almost_every_week",
+          "label": "Almost every week"
+        },
+        {
+          "name": "once_or_twice_a_month",
+          "label": "Once or twice a month"
+        },
+        {
+          "name": "a_few_times_a_year",
+          "label": "A few times a year"
+        },
+        {
+          "name": "never",
+          "label": "Never"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_attend_ever",
+            "operator": "equals",
+            "value": "yes"
+          }
+        ]
+      },
+      "source_variable": "V201453",
+      "source_note": "ANES used forward or reverse order at random; this is the forward order."
     },
     {
-      "name": "anes_region",
-      "description": "In which region of the United States do you currently live?",
+      "name": "anes_attend_weekly",
+      "description": "Would you say you go to religious services once a week or more often than once a week?",
       "annotation_type": "radio",
       "labels": [
-        {"name": "northeast", "label": "Northeast"},
-        {"name": "midwest", "label": "Midwest"},
-        {"name": "south", "label": "South"},
-        {"name": "west", "label": "West"}
+        {
+          "name": "once_a_week",
+          "label": "Once a week"
+        },
+        {
+          "name": "more_often_than_once_a_week",
+          "label": "More often than once a week"
+        }
       ],
-      "label_requirement": {"required": true}
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_attend_ever",
+            "operator": "equals",
+            "value": "yes"
+          },
+          {
+            "schema": "anes_attendance",
+            "operator": "equals",
+            "value": "every_week"
+          }
+        ]
+      },
+      "source_variable": "V201454"
+    },
+    {
+      "name": "anes_birth_month",
+      "description": "What is the month, day and year of your birth? MONTH:",
+      "annotation_type": "select",
+      "labels": [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December"
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201504"
+    },
+    {
+      "name": "anes_birth_day",
+      "description": "DAY:",
+      "annotation_type": "number",
+      "min": 1,
+      "max": 31,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201505"
+    },
+    {
+      "name": "anes_birth_year",
+      "description": "YEAR:",
+      "annotation_type": "number",
+      "min": 1900,
+      "max": 2002,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201506"
+    },
+    {
+      "name": "anes_marital",
+      "description": "Are you now married, widowed, divorced, separated or never married?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "married",
+          "label": "Married"
+        },
+        {
+          "name": "widowed",
+          "label": "Widowed"
+        },
+        {
+          "name": "divorced",
+          "label": "Divorced"
+        },
+        {
+          "name": "separated",
+          "label": "Separated"
+        },
+        {
+          "name": "never_married",
+          "label": "Never married"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201508",
+      "source_note": "Web version: 'Married: spouse absent {VOL}' omitted and 'Married: spouse present' shown as 'Married'."
+    },
+    {
+      "name": "anes_partner",
+      "description": "Are you currently living with a partner, or not?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes_living_with_a_partner",
+          "label": "Yes, living with a partner"
+        },
+        {
+          "name": "no_not_living_with_a_partner",
+          "label": "No, not living with a partner"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_marital",
+            "operator": "equals",
+            "value": [
+              "widowed",
+              "divorced",
+              "separated",
+              "never_married"
+            ]
+          }
+        ]
+      },
+      "source_variable": "V201509"
+    },
+    {
+      "name": "anes_education",
+      "description": "What is the highest level of school you have completed or the highest degree you have received?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "less_than_1st_grade",
+          "label": "Less than 1st grade"
+        },
+        {
+          "name": "1st_2nd_3rd_or_4th_grade",
+          "label": "1st, 2nd, 3rd or 4th grade"
+        },
+        {
+          "name": "5th_or_6th_grade",
+          "label": "5th or 6th grade"
+        },
+        {
+          "name": "7th_or_8th_grade",
+          "label": "7th or 8th grade"
+        },
+        {
+          "name": "9th_grade",
+          "label": "9th grade"
+        },
+        {
+          "name": "10th_grade",
+          "label": "10th grade"
+        },
+        {
+          "name": "11th_grade",
+          "label": "11th grade"
+        },
+        {
+          "name": "12th_grade_no_diploma",
+          "label": "12th grade no diploma"
+        },
+        {
+          "name": "high_school_graduate_high_school_diploma_or_equivalent_for_e",
+          "label": "High school graduate - High school diploma or equivalent (for example: GED)"
+        },
+        {
+          "name": "some_college_but_no_degree",
+          "label": "Some college but no degree"
+        },
+        {
+          "name": "associate_degree_in_college_occupational_vocational_program",
+          "label": "Associate degree in college - Occupational/vocational program"
+        },
+        {
+          "name": "associate_degree_in_college_academic_program",
+          "label": "Associate degree in college - Academic program"
+        },
+        {
+          "name": "bachelors_degree_for_example_ba_ab_bs",
+          "label": "Bachelor’s degree (For example: BA, AB, BS)"
+        },
+        {
+          "name": "masters_degree_for_example_ma_ms_meng_med_msw_mba",
+          "label": "Master’s degree (For example: MA, MS, MEng, MEd, MSW, MBA)"
+        },
+        {
+          "name": "professional_school_degree_for_example_md_dds_dvm_llb_jd",
+          "label": "Professional school Degree (For example: MD,DDS,DVM,LLB,JD)"
+        },
+        {
+          "name": "doctorate_degree_for_example_phd_edd",
+          "label": "Doctorate degree (For example: PhD, EdD)"
+        },
+        {
+          "name": "other",
+          "label": "Other"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201510"
+    },
+    {
+      "name": "anes_education_other",
+      "description": "Other",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_education",
+            "operator": "equals",
+            "value": "other"
+          }
+        ]
+      },
+      "source_variable": "V201510z",
+      "source_note": "{SPECIFY} box; the questionnaire prints no wording for it."
+    },
+    {
+      "name": "anes_dipged",
+      "description": "People can get a high school diploma in a variety of ways, such as graduating from high school or by getting a GED or other equivalent. How did you get your high school diploma?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "graduation_from_high_school",
+          "label": "Graduation from High School"
+        },
+        {
+          "name": "ged_or_other_equivalent",
+          "label": "GED or other equivalent"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_education",
+            "operator": "equals",
+            "value": "high_school_graduate_high_school_diploma_or_equivalent_for_e"
+          }
+        ]
+      },
+      "source_variable": "V201512"
+    },
+    {
+      "name": "anes_employment",
+      "description": "Last week, did you work for pay at a job (or business)?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No, did not work (or retired)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201517"
+    },
+    {
+      "name": "anes_employment_any",
+      "description": "Last week, did you do any work for pay, even for as little as one hour?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_employment",
+            "operator": "equals",
+            "value": "no"
+          }
+        ]
+      },
+      "source_variable": "V201518"
+    },
+    {
+      "name": "anes_hispanic",
+      "description": "Are you of Hispanic, Latino, or Spanish origin?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "yes",
+          "label": "Yes"
+        },
+        {
+          "name": "no",
+          "label": "No"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201546"
+    },
+    {
+      "name": "anes_race",
+      "description": "Here is a list of five race categories. You may choose one or more races. For this survey, Hispanic origin is not a race. Are you: White; Black or African American; American Indian or Alaska Native; Asian; or Native Hawaiian or Other Pacific Islander? (Mark all that apply:)",
+      "annotation_type": "multiselect",
+      "labels": [
+        {
+          "name": "white",
+          "label": "White"
+        },
+        {
+          "name": "black_or_african_american",
+          "label": "Black or African-American"
+        },
+        {
+          "name": "american_indian_or_alaska_native",
+          "label": "American Indian or Alaska Native"
+        },
+        {
+          "name": "asian",
+          "label": "Asian"
+        },
+        {
+          "name": "native_hawaiian_or_other_pacific_islander",
+          "label": "Native Hawaiian or other Pacific Islander"
+        },
+        {
+          "name": "other_please_specify",
+          "label": "Other (please specify)"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201547a-e",
+      "source_note": "Web version of the stem; the web spec adds 'Other (please specify)' with a text box (V201547z). V201549x is a summary derived from V201546 and V201547."
+    },
+    {
+      "name": "anes_race_other",
+      "description": "Other (please specify)",
+      "annotation_type": "text",
+      "label_requirement": {
+        "required": true
+      },
+      "display_logic": {
+        "show_when": [
+          {
+            "schema": "anes_race",
+            "operator": "contains",
+            "value": "other_please_specify"
+          }
+        ]
+      },
+      "source_variable": "V201547z"
+    },
+    {
+      "name": "anes_gender",
+      "description": "What is your sex?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "male",
+          "label": "Male"
+        },
+        {
+          "name": "female",
+          "label": "Female"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201600",
+      "source_note": "Self-administered (CASI) item; the phone/video version adds 'I’m required to ask.'"
+    },
+    {
+      "name": "anes_income",
+      "description": "The next question is about the total combined income of all members of your family during the past 12 months. This includes money from jobs, net income from business, farm or rent, pensions, dividends, interest, Social Security payments, and any other money income received by members of your family who are 15 years of age or older. What was the total income of your family during the past 12 months? TYPE THE NUMBER. YOUR BEST GUESS IS FINE.",
+      "annotation_type": "number",
+      "min": 0,
+      "label_requirement": {
+        "required": true
+      },
+      "source_variable": "V201607",
+      "source_note": "The fill for respondents in multi-person families; one-person families see 'your total income'. V201617x is the summary in income categories."
     }
   ]
 }

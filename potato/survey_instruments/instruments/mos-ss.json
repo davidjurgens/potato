@@ -3,19 +3,17 @@
   "name": "MOS Social Support Survey",
   "short_name": "MOS-SS",
   "description": "A 19-item measure of perceived availability of social support. Includes four subscales: emotional/informational support, tangible support, affectionate support, and positive social interaction.",
-  "url": "https://pubmed.ncbi.nlm.nih.gov/1593914/",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/2035047/",
   "reference": "Sherbourne, C. D., & Stewart, A. L. (1991). The MOS social support survey. Social Science & Medicine, 32(6), 705-714.",
   "reference_url": "https://doi.org/10.1016/0277-9536(91)90150-B",
   "items_count": 19,
   "domains": ["social", "support"],
   "scoring": {
     "method": "subscales",
-    "subscales": {
-      "emotional_informational": {"items": [1, 2, 3, 4, 5, 6, 7, 8]},
-      "tangible": {"items": [9, 10, 11, 12]},
-      "affectionate": {"items": [13, 14, 15]},
-      "positive_interaction": {"items": [16, 17, 18, 19]}
-    }
+    "subscales": {"emotional_informational": {"items": [1, 2, 3, 4, 5, 6, 7, 8]}, "tangible": {"items": [9, 10, 11, 12]}, "affectionate": {"items": [13, 14, 15]}, "positive_interaction": {"items": [16, 17, 18]}},
+    "additional_items": [19],
+    "option_values": [1, 2, 3, 4, 5],
+    "note": "RAND: each subscale is the mean of its items; the overall index is the mean of the 18 subscale items and the additional item 19; an optional 0-100 transform is 100 x (observed - min) / (max - min)."
   },
   "instructions": "People sometimes look to others for companionship, assistance, or other types of support. How often is each of the following kinds of support available to you if you need it?",
   "questions": [
@@ -38,5 +36,18 @@
     {"name": "mos_17", "description": "Someone to get together with for relaxation", "annotation_type": "radio", "labels": [{"name": "none", "label": "None of the time"}, {"name": "little", "label": "A little of the time"}, {"name": "some", "label": "Some of the time"}, {"name": "most", "label": "Most of the time"}, {"name": "all", "label": "All of the time"}], "label_requirement": {"required": true}},
     {"name": "mos_18", "description": "Someone to do something enjoyable with", "annotation_type": "radio", "labels": [{"name": "none", "label": "None of the time"}, {"name": "little", "label": "A little of the time"}, {"name": "some", "label": "Some of the time"}, {"name": "most", "label": "Most of the time"}, {"name": "all", "label": "All of the time"}], "label_requirement": {"required": true}},
     {"name": "mos_19", "description": "Someone to do things with to help you get your mind off things", "annotation_type": "radio", "labels": [{"name": "none", "label": "None of the time"}, {"name": "little", "label": "A little of the time"}, {"name": "some", "label": "Some of the time"}, {"name": "most", "label": "Most of the time"}, {"name": "all", "label": "All of the time"}], "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "free_non_commercial",
+    "summary": "RAND does not charge or require permission for non-commercial use; commercial use: permissions@rand.org.",
+    "commercial_use": false,
+    "permission_required": false,
+    "source_url": "https://www.rand.org/health-care/surveys_tools/mos/social-support.html",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.rand.org/health-care/surveys_tools/mos/social-support/survey-instrument.html"
+  }
 }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 68" width="128" height="68" role="img" aria-labelledby="t">
+<title id="t">Picture 1 of 7: two circles labelled Self and Other, not overlapping</title>
+<rect x="0.5" y="0.5" width="127" height="67" rx="6" fill="#ffffff" stroke="#d4d4d8"/>
+<circle cx="34.0" cy="34" r="26" fill="none" stroke="#27272a" stroke-width="1.6"/>
+<circle cx="94.0" cy="34" r="26" fill="none" stroke="#27272a" stroke-width="1.6"/>
+<g font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" fill="#18181b" text-anchor="middle">
+<text x="34.0" y="37.0">Self</text>
+<text x="94.0" y="37.0">Other</text>
+</g>
+</svg>

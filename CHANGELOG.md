@@ -6,6 +6,18 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Survey instrument licences and provenance.** Every instrument in the
+  library records its licence (terms, commercial use, whether permission is
+  needed, and where that is stated) and what its wording was checked
+  against. When a study uses an instrument that is proprietary, needs
+  permission or is non-commercial only (e.g. GHQ-12, the PSS, the WHO-5,
+  GSS question wording), the server says so at startup and `potato
+  validate` lists it under NOTES, without failing `--strict`
+  ([survey instruments](docs/advanced/survey_instruments.md#licences)).
+- **Pictorial radio options.** A radio label can carry an `image` and an
+  `image_alt`, for response formats that are pictures; the IOS scale now
+  shows its seven circle pairs
+  ([radio](docs/annotation-types/schemas_and_templates.md)).
 - **Model validation report.** The `model_validation` export scores a model
   run (the predictions in the items' data, or a training run's predictions
   with its training items left out) against every person who labelled the
@@ -219,8 +231,50 @@ All notable changes to the Potato annotation platform are documented in this fil
   permanently stopped everyone who answered it correctly
   ([lifting a block](docs/workflow/quality_control.md#lifting-a-block)).
 
+### Changed
+
+- **Survey instruments corrected against their sources.** A check of all 55
+  instruments against the developers' forms, papers and the national
+  surveys' questionnaires changed several of them:
+  - The eight demographic modules (ACS, ANES, ESS, GSS, HRS, IPUMS, MIDUS,
+    WVS) now ask their source's questions word for word, with full category
+    lists and the source's skip patterns, and gain 131 questions between
+    them. Questions the source does not ask the respondent are gone:
+    `acs_disability`, `acs_health_insurance` (now the source's separate
+    items), `anes_age`, `anes_region`, `ess_agea`, `ess_gndr`, `ess_partner`,
+    `gss_age`, `hrs_age`, `hrs_health_insurance`, `hrs_income_category`,
+    `hrs_sex`, `hrs_wealth_category`, `ipums_hispan`, `ipums_incwage_category`,
+    `ipums_nchild`, `midus_age`, `midus_born_us`, `midus_sex`, `wvs_age`,
+    `wvs_sex` and `wvs_town_size`. ANES, ESS, GSS and HRS ask year of birth
+    instead of age; `acs_age` and `ipums_age` are now number fields. Most
+    questions that kept their names have new options or a new type (e.g.
+    `anes_education` 6 to 17 options, `gss_income` 7 to 26, `midus_income`
+    8 to 47; race is now a multiple choice in every module that asks it;
+    income, hours and children are typed numbers where the source asks for
+    one), so old and new answers do not share codes. Do not switch a study
+    that is collecting data to the new modules part way through. Each
+    module's `adaptation_notes` lists its differences from the source.
+  - `rwa` is Altemeyer's 2006 scale, with its two unscored warm-up items.
+    `rwa-short`, whose items traced to no published form, is now the 6-item
+    Very Short Authoritarianism scale (Bizumic & Duckitt, 2018).
+  - `political-efficacy` is the four ANES 2020 items; it had one item twice
+    and its subscales swapped.
+  - The MFQ's catch items no longer say "(catch trial)" to respondents, and
+    the MFQ-20's two catch items are restored.
+  - Score bands that no source publishes were removed (e.g. GSE and PSS,
+    whose developers say there is no cut-off). Every band kept names its
+    source.
+  - Many scales now show every response anchor the source labels, and a few
+    items were corrected word for word (PSS-10 item 9, SDO7(s) items 5 and 8,
+    GRiPS item 7). Stored values are unchanged.
+
 ### Fixed
 
+- Survey instrument citations: wrong DOIs (GRiPS, Mini-IPIP, GHQ-12, PVQ,
+  BFI-10, GAD-2, UCLA-3), wrong or truncated author lists (BRS, K10, K6,
+  RCI-10) and about 20 dead or wrong links. GRiPS was listed as a gratitude
+  measure. The Rotter trust scale's reverse key mixed trust- and
+  distrust-worded items.
 - Imported 3D boxes (nuScenes, Argoverse 2, Waymo) were all drawn in the
   fallback red in the point-cloud viewer. They now take their label's colour.
 - The span agreement report (`/admin/iaa`) counted spans on different

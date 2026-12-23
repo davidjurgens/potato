@@ -3,25 +3,16 @@
   "name": "Portrait Values Questionnaire (ESS)",
   "short_name": "PVQ-21",
   "description": "A 21-item measure of 10 basic human values from the European Social Survey. Based on Schwartz's theory of basic human values, assessing values like self-direction, stimulation, hedonism, achievement, power, security, conformity, tradition, benevolence, and universalism.",
-  "url": "https://www.europeansocialsurvey.org/methodology/ess-methodology/source-questionnaire/human-values-scale",
-  "reference": "Schwartz, S. H. (2003). A proposal for measuring value orientations across nations. In Questionnaire Package of the European Social Survey (pp. 259-319).",
-  "reference_url": "https://doi.org/10.1037/0022-3514.46.2.308",
+  "url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS_core_questionnaire_human_values.pdf",
+  "reference": "European Social Survey. (2018). ESS Round 9 Source Questionnaire. London: ESS ERIC Headquarters c/o City, University of London. Values and scoring: Schwartz, S. H. (2003). A proposal for measuring value orientations across nations. In Questionnaire Package of the European Social Survey (chapter 7, pp. 259-319).",
+  "reference_url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS9_source_questionnaires.pdf",
   "items_count": 21,
   "domains": ["personality", "values"],
   "scoring": {
     "method": "subscales",
-    "subscales": {
-      "self_direction": {"items": [1, 11]},
-      "stimulation": {"items": [6, 15]},
-      "hedonism": {"items": [10, 21]},
-      "achievement": {"items": [4, 13]},
-      "power": {"items": [2, 17]},
-      "security": {"items": [5, 14]},
-      "conformity": {"items": [7, 16]},
-      "tradition": {"items": [9, 20]},
-      "benevolence": {"items": [12, 18]},
-      "universalism": {"items": [3, 8, 19]}
-    }
+    "subscales": {"self_direction": {"items": [1, 11]}, "stimulation": {"items": [6, 15]}, "hedonism": {"items": [10, 21]}, "achievement": {"items": [4, 13]}, "power": {"items": [2, 17]}, "security": {"items": [5, 14]}, "conformity": {"items": [7, 16]}, "tradition": {"items": [9, 20]}, "benevolence": {"items": [12, 18]}, "universalism": {"items": [3, 8, 19]}},
+    "option_values": [1, 2, 3, 4, 5, 6],
+    "note": "1 = very much like me, so reverse before computing value scores. Schwartz: a value's score is the mean of its items, corrected for response style by centring each response on the respondent's mean over all 21 items."
   },
   "instructions": "Here we briefly describe different people. Please read each description and think about how much that person is or is not like you.",
   "questions": [
@@ -37,7 +28,7 @@
     {"name": "pvq_10", "description": "Having a good time is important to him/her. He/she likes to \"spoil\" himself/herself.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
     {"name": "pvq_11", "description": "It is important to him/her to make his/her own decisions about what he/she does. He/she likes to be free and not depend on others.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
     {"name": "pvq_12", "description": "It's very important to him/her to help the people around him/her. He/she wants to care for their well-being.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
-    {"name": "pvq_13", "description": "Being very successful is important to him/her. He/she hopes people will recognize his/her achievements.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
+    {"name": "pvq_13", "description": "Being very successful is important to him/her. He/she hopes people will recognise his/her achievements.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
     {"name": "pvq_14", "description": "It is important to him/her that the government ensures his/her safety against all threats. He/she wants the state to be strong so it can defend its citizens.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
     {"name": "pvq_15", "description": "He/she looks for adventures and likes to take risks. He/she wants to have an exciting life.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
     {"name": "pvq_16", "description": "It is important to him/her always to behave properly. He/she wants to avoid doing anything people would say is wrong.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
@@ -46,5 +37,19 @@
     {"name": "pvq_19", "description": "He/she strongly believes that people should care for nature. Looking after the environment is important to him/her.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
     {"name": "pvq_20", "description": "Tradition is important to him/her. He/she tries to follow the customs handed down by his/her religion or his/her family.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}},
     {"name": "pvq_21", "description": "He/she seeks every chance he/she can to have fun. It is important to him/her to do things that give him/her pleasure.", "annotation_type": "radio", "labels": [{"name": "very_much", "label": "Very much like me"}, {"name": "like", "label": "Like me"}, {"name": "somewhat", "label": "Somewhat like me"}, {"name": "little", "label": "A little like me"}, {"name": "not_like", "label": "Not like me"}, {"name": "not_at_all", "label": "Not like me at all"}], "label_requirement": {"required": true}}
-  ]
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "ESS asks to be cited; no licence text for reusing the questions was found.",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS9_source_questionnaires.pdf",
+    "verified": false
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS9_source_questionnaires.pdf",
+    "notes": "Section H. The male and female versions are merged as \"him/her\"."
+  }
 }
