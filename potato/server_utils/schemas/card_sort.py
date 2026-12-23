@@ -267,7 +267,8 @@ def _generate_card_sort_layout_internal(annotation_scheme):
 
             card.addEventListener('dragstart', function(e) {{
                 e.dataTransfer.setData('text/plain', text);
-                e.dataTransfer.setData('application/x-source-group', groupName);
+                // Where the card IS, not where it was made: see currentGroup.
+                e.dataTransfer.setData('application/x-source-group', currentGroup(card));
                 card.classList.add('card-sort-dragging');
             }});
             card.addEventListener('dragend', function() {{
@@ -306,6 +307,22 @@ def _generate_card_sort_layout_internal(annotation_scheme):
 
         function groupLabel(name) {{
             return name === '__source__' ? 'the unsorted list' : name;
+        }}
+
+        /**
+         * The group a card sits in, read from the drop zone around it.
+         *
+         * `data-card-group` records the group a card was CREATED for, and the
+         * restore in annotation.js moves the source list's cards into their
+         * saved groups without recreating them. So a restored card still said
+         * `__source__`: dragging it to another group removed a same-named card
+         * from the source list (there was none) and left it in its old group
+         * as well, and the next save stored it in both.
+         */
+        function currentGroup(card) {{
+            var zone = card.parentElement && card.parentElement.closest('[data-drop-group]');
+            return zone ? zone.getAttribute('data-drop-group')
+                        : (card.dataset.cardGroup || '__source__');
         }}
 
         function setCardLabel(card) {{
@@ -367,7 +384,7 @@ def _generate_card_sort_layout_internal(annotation_scheme):
             var card = heldCard(schemaName);
             if (!card || !zone) return false;
             var target = zone.getAttribute('data-drop-group');
-            if (card.dataset.cardGroup === target) {{
+            if (currentGroup(card) === target) {{
                 dropPickUp(schemaName);
                 return false;
             }}
@@ -419,6 +436,17 @@ def _generate_card_sort_layout_internal(annotation_scheme):
             groups.forEach(function(g) {{
                 var count = g.querySelectorAll('.card-sort-group-items .card-sort-card').length;
                 g.querySelector('.card-sort-group-count').textContent = count;
+            }});
+            // The restore calls this after moving cards, so bring each card's
+            // recorded group and spoken label up to date with where it now is.
+            var form = document.getElementById(schemaName);
+            if (!form) return;
+            form.querySelectorAll('.card-sort-card').forEach(function(card) {{
+                var where = currentGroup(card);
+                if (card.dataset.cardGroup !== where) {{
+                    card.dataset.cardGroup = where;
+                    setCardLabel(card);
+                }}
             }});
         }}
 

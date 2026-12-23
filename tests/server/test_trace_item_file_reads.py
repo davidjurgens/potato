@@ -30,9 +30,9 @@ def server():
     with open(os.path.join(test_dir, "probe.yaml"), "w") as f:
         f.write(f"probe: {PROBE}\n")
     port = find_free_port()
-    # FlaskTestServer runs from a copy of the config with this name; that copy
-    # is the config file the server loaded.
-    active_config = f"test_config_port_{port}.yaml"
+    # FlaskTestServer runs from a copy of the config with this name (it runs
+    # in this process); that copy is the config file the server loaded.
+    active_config = f"test_config_port_{port}_{os.getpid()}.yaml"
     rows = [
         {"id": "admin_ok", "text": "admin item", "patch": "probe.yaml"},
         {"id": "admin_config", "text": "admin item", "patch": active_config},

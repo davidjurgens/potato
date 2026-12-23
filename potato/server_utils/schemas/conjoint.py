@@ -162,6 +162,19 @@ def _generate_conjoint_layout_internal(annotation_scheme):
                 if (card) card.classList.add('conjoint-selected');
             }}
         }};
+
+        // The saved choice comes back by annotation.js checking the radio,
+        // which fires no click, so the card was never outlined: the radio
+        // under "Option 2" was checked while every card looked unchosen.
+        // Redraw from the checked radio once the item's answers are restored.
+        var SCHEMA = {json.dumps(schema_name)};
+        function syncFromRadios() {{
+            var form = document.getElementById(SCHEMA);
+            if (!form) return;
+            var checked = form.querySelector('.conjoint-radio:checked');
+            window.conjointSelect(SCHEMA, checked ? checked.value : 'none');
+        }}
+        document.addEventListener('potato:instance-ready', syncFromRadios);
     }})();
     </script>
     """

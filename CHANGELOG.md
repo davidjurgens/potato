@@ -333,6 +333,19 @@ All notable changes to the Potato annotation platform are documented in this fil
   the server kept the model (or the "no gene here") the curator had taken
   back. It now writes an empty answer, which counts as unanswered and is left
   out of the GFF3 export.
+- **A card sort answer can be changed after navigating back.** Restored
+  cards still recorded the unsorted list as their group. Dragging one to
+  another group left it in its old group too, and the save stored it twice.
+  The keyboard could not send it back to the unsorted list, and screen readers
+  announced it as unsorted.
+- **A conjoint choice is outlined again after navigating back.** The saved
+  profile's radio button was checked, but its card was not highlighted.
+- **A soft-label distribution keeps its numbers when restored.** Setting the
+  saved values one slider at a time rebalanced the others in between, so a
+  teammate's 20/30/50 showed as 19/31/50 in a shared room.
+- **A VAS with `show_value: true` shows "—" until the scale is marked.**
+  Before, it showed the starting position ("50") as if it were an answer, and
+  a marked value lost its `precision` formatting ("80" for 80.0).
 
 - Survey instrument citations: wrong DOIs (GRiPS, Mini-IPIP, GHQ-12, PVQ,
   BFI-10, GAD-2, UCLA-3), wrong or truncated author lists (BRS, K10, K6,

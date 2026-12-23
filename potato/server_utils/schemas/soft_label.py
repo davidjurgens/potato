@@ -155,13 +155,13 @@ def _generate_soft_label_layout_internal(annotation_scheme):
         const minPerLabel = {min_per_label};
         const sliders = document.querySelectorAll('[data-soft-label-group="' + schema + '"]');
 
-        function updateSoftLabel(changedSlider) {{
+        function updateSoftLabel(changedSlider, redrawOnly) {{
             const values = [];
             sliders.forEach(s => values.push(parseInt(s.value)));
             const currentSum = values.reduce((a, b) => a + b, 0);
             const diff = currentSum - total;
 
-            if (diff !== 0) {{
+            if (diff !== 0 && !redrawOnly) {{
                 // Proportionally adjust other sliders
                 const otherSliders = Array.from(sliders).filter(s => s !== changedSlider);
                 const otherSum = otherSliders.reduce((acc, s) => acc + parseInt(s.value), 0);
@@ -221,10 +221,34 @@ def _generate_soft_label_layout_internal(annotation_scheme):
         }}
 
         sliders.forEach(s => {{
-            s.addEventListener('input', function() {{
-                updateSoftLabel(this);
+            s.addEventListener('input', function(e) {{
+                // A restore (populateInputValues, a teammate's live change)
+                // sets the sliders one at a time and fires this for each.
+                // Rebalancing then rewrote the siblings from numbers about to
+                // be replaced, so a stored 20/30/50 came back as 19/31/50.
+                // Restored values already sum to the total: redraw only.
+                const restoring = !!(e && e.detail && e.detail.potatoRestore);
+                updateSoftLabel(this, restoring);
+                if (restoring) checkAfterRestore();
             }});
         }});
+
+        // A cleared answer is restored as '' on every slider, and an empty
+        // range input sits at its midpoint: 50/50/50 against a total of 100.
+        // Once the whole restore has run (it sets every slider in one go),
+        // anything that does not add up goes back to the starting split,
+        // as the page first drew it. No event, so nothing is saved.
+        let restoreCheck = null;
+        function checkAfterRestore() {{
+            if (restoreCheck) return;
+            restoreCheck = setTimeout(function() {{
+                restoreCheck = null;
+                const sum = Array.from(sliders).reduce((acc, s) => acc + parseInt(s.value), 0);
+                if (sum === total) return;
+                sliders.forEach(s => {{ s.value = s.defaultValue; }});
+                updateSoftLabel(sliders[0], true);
+            }}, 0);
+        }}
 
         // Initialize
         if (sliders.length > 0) updateSoftLabel(sliders[0]);

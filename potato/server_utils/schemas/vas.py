@@ -69,11 +69,19 @@ def _generate_vas_layout_internal(annotation_scheme):
     step_value = 10 ** -precision if precision > 0 else 1
     initial_value = round((min_value + max_value) / 2, precision)
 
+    # The readout's id must not be `<name>-value`: annotation.js writes the raw
+    # value into that element for plain sliders, when it resets the page and on
+    # every input. Here that put the starting position in front of an annotator
+    # who had not marked the scale yet ("50" where "—" belongs) and overwrote
+    # the `precision` formatting ("80" for 80.0). The script below owns it,
+    # restores included: populateInputValues fires an input event after
+    # setting a stored value.
+    readout_id = f"{identifiers['id']}-readout"
     value_display = ""
     if show_value:
         value_display = f"""
             <div class="vas-value-display" id="{identifiers['id']}-value-display">
-                <span id="{identifiers['name']}-value">—</span>
+                <span class="vas-readout" id="{readout_id}">—</span>
             </div>
         """
 
@@ -117,7 +125,7 @@ def _generate_vas_layout_internal(annotation_scheme):
     <script>
     (function() {{
         var input = document.getElementById("{identifiers['id']}");
-        var display = document.getElementById("{identifiers['name']}-value");
+        var display = document.getElementById("{readout_id}");
         var precision = {precision};
         function updateDisplay() {{
             if (display) display.textContent = parseFloat(input.value).toFixed(precision);

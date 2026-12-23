@@ -378,7 +378,11 @@ class TestSpanLinkPersistence:
         assert len(span_positions) >= 2, f"Need at least 2 span positions for arcs, got: {span_positions}"
 
         # 7. Take a screenshot for visual verification
-        screenshot_path = os.path.join(os.path.dirname(__file__), "arc_persistence_screenshot.png")
+        # Into tests/output (ignored), not beside this file: the copy here is
+        # tracked, and every run rewrote it.
+        out_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "output")
+        os.makedirs(out_dir, exist_ok=True)
+        screenshot_path = os.path.join(out_dir, "arc_persistence_screenshot.png")
         self.driver.save_screenshot(screenshot_path)
         print(f"\nScreenshot saved to: {screenshot_path}")
 

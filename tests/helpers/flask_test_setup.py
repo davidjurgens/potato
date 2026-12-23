@@ -4,6 +4,7 @@ Core test setup for Flask server integration tests.
 Provides a base class that can start a Flask server with a simple configuration.
 """
 
+import atexit
 import os
 import sys
 import time
@@ -174,6 +175,27 @@ def clear_all_global_state():
     except ImportError:
         pass
 
+
+# Port configs written next to a project's own config.yaml (an example folder,
+# usually). __del__ alone is not enough: Python does not promise to run it for
+# objects still alive at exit, and 367 of these had piled up in examples/ by
+# 2026-12-23. Not removed in stop_server(), because start_server() reads the
+# file again when a stopped server is restarted.
+_TEMP_CONFIGS: set = set()
+
+
+def _remove_at_exit(path):
+    _TEMP_CONFIGS.add(path)
+
+
+@atexit.register
+def _remove_temp_configs():
+    for path in list(_TEMP_CONFIGS):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
 class FlaskTestServer:
     """A test server that can be started and stopped for integration tests.
 
@@ -233,10 +255,14 @@ class FlaskTestServer:
 
             # Write updated config to a temp file in the same directory
             config_dir = os.path.dirname(os.path.abspath(config_file))
-            temp_config_path = os.path.join(config_dir, f'test_config_port_{self.port}.yaml')
+            # The pid keeps two test runs that drew the same port apart: each
+            # would otherwise remove the other's live config when it exits.
+            temp_config_path = os.path.join(
+                config_dir, f'test_config_port_{self.port}_{os.getpid()}.yaml')
             with open(temp_config_path, 'w') as f:
                 yaml.dump(config_data, f)
             self.temp_config_file = temp_config_path
+            _remove_at_exit(temp_config_path)
             self.config = temp_config_path
         elif config is not None:
             if isinstance(config, dict):
@@ -294,10 +320,12 @@ class FlaskTestServer:
 
                 # Write updated config back to the SAME directory to preserve data file paths
                 config_dir = os.path.dirname(os.path.abspath(config))
-                temp_config_path = os.path.join(config_dir, 'test_config_modified.yaml')
+                temp_config_path = os.path.join(
+                    config_dir, f'test_config_modified_{self.port}_{os.getpid()}.yaml')
                 with open(temp_config_path, 'w') as f:
                     yaml.dump(config_data, f)
                 self.temp_config_file = temp_config_path
+                _remove_at_exit(temp_config_path)
                 self.config = temp_config_path
             else:
                 raise ValueError('Config must be a dict or file path')
@@ -307,6 +335,7 @@ class FlaskTestServer:
     def __del__(self):
         if self.temp_config_file and os.path.exists(self.temp_config_file):
             os.remove(self.temp_config_file)
+        _TEMP_CONFIGS.discard(self.temp_config_file)
 
     def _get_available_port(self, requested_port=None):
         """Get an available port, using requested_port if available, otherwise find a free one.

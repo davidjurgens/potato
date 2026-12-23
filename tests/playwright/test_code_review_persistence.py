@@ -57,7 +57,15 @@ class TestCodeReviewPersistence(BasePlaywrightTest):
 
         # The server holds the answer before we look at the page again.
         stored = self.verify_server_annotations(page, cr_server, instance_id)
-        assert "request_changes" in json.dumps(stored), stored
+        value = json.loads(stored["label_values"]["review"]["review"])
+        # Each comment's id carries a per-page nonce; it only has to exist.
+        assert all(str(c.pop("id", "")).startswith("c_") for c in value["comments"]), value
+        assert value == {
+            "verdict": "request_changes",
+            "comments": [{"category": "security", "file": "src/auth/login.py",
+                          "line": 42, "text": "Password compared in plain text."}],
+            "file_ratings": {},
+        }, stored
 
         self.click_next(page)
         page.wait_for_function(
