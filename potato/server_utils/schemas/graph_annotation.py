@@ -34,7 +34,7 @@ from __future__ import annotations
 import html
 import json
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from .identifier_utils import (escape_html_content, generate_layout_attributes,
                                safe_generate_layout)
@@ -51,7 +51,7 @@ TEXT_KEYS = (
     "clear_label", "node_labels", "edge_labels", "list", "nodes", "edges", "node", "edge",
     "label", "unlabeled", "select_prompt", "pick_source", "pick_target", "edge_added",
     "added", "canvas", "from", "to", "add_row", "skipped", "skipped_dangling",
-    "skipped_dup_nodes", "skipped_dup_edges",
+    "skipped_dup_nodes", "skipped_dup_edges", "find", "not_found", "details", "bad_graph",
 )
 #: Colours for labels that do not name one: the project's categorical palette.
 PALETTE = ("#4e79a7", "#f28e2b", "#59a14f", "#e15759", "#76b7b2", "#edc948", "#b07aa1",
@@ -102,7 +102,9 @@ def _generate(annotation_scheme):
         "nodeLabels": label_list(annotation_scheme.get("node_labels")),
         "edgeLabels": label_list(annotation_scheme.get("edge_labels")),
         "allowAddEdges": bool(annotation_scheme.get("allow_add_edges", False)),
-        "directed": bool(annotation_scheme.get("directed", True)),
+        # Unset: the input's own direction (GraphML edgedefault, digraph, ...).
+        "directed": (bool(annotation_scheme["directed"]) if annotation_scheme.get("directed") is not None
+                     else None),
         "layout": layout if layout in LAYOUTS else "cose",
         "maxElements": MAX_ELEMENTS,
         "texts": texts,
@@ -124,12 +126,14 @@ def _generate(annotation_scheme):
         <div class="gr-toolbar" role="toolbar" aria-label="{t['label_mode']}">
             <button type="button" class="gr-btn" data-gr-action="fit">{t['fit']}</button>
             {add_edge}
+            <input type="search" class="gr-find" aria-label="{t['find']}" placeholder="{t['find']}">
         </div>
         <div class="gr-palette" role="group" aria-label="{t['label']}"></div>
         <div class="gr-stage" style="height: {height}px" role="img" aria-label="{t['canvas']}">
             <p class="gr-loading" role="status">{t['loading']}</p>
         </div>
         <p class="gr-status" role="status" aria-live="polite">{t['select_prompt']}</p>
+        <div class="gr-details" hidden></div>
         <details class="gr-list">
             <summary>{t['list']}</summary>
             <div class="gr-list-body"></div>
@@ -217,6 +221,78 @@ def graph_problems(raw: Any, caption_field: str = "label", preset: bool = False)
     return out
 
 
+#: Largest graph file an item may name: the same as inline graphs (parsing
+#: holds a graph in memory at many times its file size).
+from potato.graphs.formats import MAX_BYTES as MAX_FILE_BYTES  # noqa: E402
+
+
+def _graph_file(config: dict, record: dict, value: str) -> Optional[str]:
+    """The path an item's graph field names, when it names a readable graph
+    file inside the project; None when it is not a file reference."""
+    import os
+    from potato.graphs.formats import EXTENSIONS
+    if "\n" in value or len(value) > 1024 or value.lstrip()[:1] in "{[<":
+        return None
+    if os.path.splitext(value.strip().lower())[1] not in EXTENSIONS:
+        return None
+    from potato.server_utils.item_files import reading_item, resolve_item_file
+    with reading_item(record):
+        return resolve_item_file(config, value.strip(), context="graph") or ""
+
+
+def item_graph(config: Optional[dict], scheme: dict, record: dict) -> Optional[dict]:
+    """The item's graph as the page reads it: node-link JSON with each
+    edge's key as its id, from any format :mod:`potato.graphs` reads, given
+    inline or as a path to a file in the project. On failure, an empty graph
+    with ``error`` saying why. None when the item has no such field."""
+    import os
+    from potato.graphs.formats import EXTENSIONS, GraphFormatError, read_graph, to_node_link
+    field = str(scheme.get("graph_field", "graph"))
+    raw = record.get(field) if isinstance(record, dict) else None
+    if raw is None:
+        return None
+    fmt = scheme.get("graph_format", "auto")
+    if isinstance(raw, str):
+        path = _graph_file(config or {}, record, raw)
+        if path == "":
+            return {"nodes": [], "edges": [], "error": f"the graph file {raw.strip()!r} cannot be read here"}
+        if path:
+            if not os.path.isfile(path):
+                return {"nodes": [], "edges": [], "error": f"the graph file {raw.strip()!r} does not exist"}
+            try:
+                if os.path.getsize(path) > MAX_FILE_BYTES:
+                    return {"nodes": [], "edges": [],
+                            "error": f"the graph file is larger than {MAX_FILE_BYTES // (1024 * 1024)} MB"}
+                with open(path, encoding="utf-8-sig") as f:
+                    raw = f.read()
+            except (OSError, UnicodeDecodeError) as exc:
+                return {"nodes": [], "edges": [], "error": f"the graph file could not be read ({exc.__class__.__name__})"}
+            if fmt in (None, "", "auto"):
+                fmt = EXTENSIONS.get(os.path.splitext(path.lower())[1]) or "auto"
+    try:
+        g = read_graph(raw, fmt)
+    except GraphFormatError as exc:
+        return {"nodes": [], "edges": [], "error": str(exc)}
+    out = to_node_link(g)
+    out["format"] = g.get("format")
+    return out
+
+
+def convert_item_graphs(config: Optional[dict], record: dict) -> dict:
+    """``record`` with each graph_annotation field replaced by
+    :func:`item_graph`'s node-link JSON, for /api/instance_data."""
+    schemes = [s for s in (config or {}).get("annotation_schemes") or []
+               if isinstance(s, dict) and s.get("annotation_type") == "graph_annotation"]
+    if not schemes or not isinstance(record, dict):
+        return record
+    out = dict(record)
+    for s in schemes:
+        field = str(s.get("graph_field", "graph"))
+        if field in record:
+            out[field] = item_graph(config, s, record)
+    return out
+
+
 def check_items(config: dict, ism, limit: int = 5) -> List[str]:
     """Boot warnings for items whose graph the page cannot fully use."""
     schemes = [s for s in (config or {}).get("annotation_schemes") or []
@@ -235,7 +311,10 @@ def check_items(config: dict, ism, limit: int = 5) -> List[str]:
             if not isinstance(data, dict) or data.get(field) is None:
                 continue
             has_any = True
-            problems = graph_problems(data[field], caption, preset)
+            converted = item_graph(config, s, data)
+            problems = ([f"could not be read: {converted['error']}"] if converted and converted.get("error")
+                        else graph_problems(data[field] if isinstance(data[field], dict) and "nodes" in data[field]
+                                            else converted, caption, preset))
             if problems:
                 bad.append((iid, problems))
         name = s.get("name")

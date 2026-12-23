@@ -168,6 +168,7 @@ def _register_builtin_exporters():
     from .cultural_domain_exporter import CulturalDomainExporter
     from .affect_trace_exporter import AffectTraceExporter
     from .ego_network_exporter import EgoNetworkExporter
+    from .graph_exporter import GraphExporter
     from .incentives_exporter import IncentivesExporter
     from .interlinear_exporter import FlexTextExporter, ToolboxExporter, IGTExporter
     from .survey_experiment_exporter import SurveyExperimentExporter
@@ -269,6 +270,7 @@ def _register_builtin_exporters():
         CulturalDomainExporter(),
         AffectTraceExporter(),
         EgoNetworkExporter(),
+        GraphExporter(),
         IncentivesExporter(),
         FlexTextExporter(), ToolboxExporter(), IGTExporter(),
         SurveyExperimentExporter(),

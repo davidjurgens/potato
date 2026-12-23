@@ -720,7 +720,7 @@ def _register_builtin_schemas():
             name="graph_annotation",
             generator=generate_graph_annotation_layout,
             required_fields=["name", "description"],
-            optional_fields=["graph_field", "node_labels", "edge_labels", "allow_add_edges",
+            optional_fields=["graph_field", "graph_format", "node_labels", "edge_labels", "allow_add_edges",
                              "directed", "graph_layout", "node_caption_field", "height", "instructions",
                              "label_requirement"],
             supports_keybindings=False,

@@ -14,8 +14,8 @@ test('nodes and edges, with captions from the label field', () => {
         nodes: [{id: 'a', label: 'Alpha'}, {id: 'b'}],
         edges: [{id: 'r1', source: 'a', target: 'b', label: 'knows'}],
     }, 'label');
-    expect(g.nodes).toEqual([{id: 'a', caption: 'Alpha'}, {id: 'b', caption: 'b'}]);
-    expect(g.edges).toEqual([{key: 'r1', source: 'a', target: 'b', caption: 'knows'}]);
+    expect(g.nodes).toMatchObject([{id: 'a', caption: 'Alpha'}, {id: 'b', caption: 'b'}]);
+    expect(g.edges).toMatchObject([{key: 'r1', source: 'a', target: 'b', caption: 'knows'}]);
     expect(g.problems).toEqual({dangling: 0, dupNodes: 0, dupEdgeIds: 0});
 });
 
@@ -59,7 +59,7 @@ test('a JSON string is parsed; anything else is not a graph', () => {
 
 test('positions are kept for the preset layout', () => {
     const g = parseGraph({nodes: [{id: 'a', x: 10, y: 20}, {id: 'b', x: 'left'}]}, 'label');
-    expect(g.nodes[0]).toEqual({id: 'a', caption: 'a', x: 10, y: 20});
+    expect(g.nodes[0]).toMatchObject({id: 'a', caption: 'a', x: 10, y: 20});
     expect(g.nodes[1].x).toBeUndefined();
 });
 
@@ -69,4 +69,19 @@ test('node ids that are Object.prototype keys are ordinary ids', () => {
     expect(g.nodes.map(n => n.id)).toEqual(['constructor', '__proto__', 'toString']);
     expect(g.edges.length).toBe(1);
     expect(g.problems).toEqual({dangling: 0, dupNodes: 0, dupEdgeIds: 0});
+});
+
+test('the server\'s read error, the input\'s direction, and attributes come through', () => {
+    const bad = parseGraph({nodes: [], edges: [], error: 'DOT: a \'{\' is not closed'}, 'label');
+    expect(bad.nodes).toEqual([]);
+    expect(bad.error).toBe('DOT: a \'{\' is not closed');
+    const g = parseGraph({directed: false,
+        nodes: [{id: 'a', label: 'Ada', born: 1815, attrs: {born: 1815, kind: 'person'}}],
+        edges: []}, 'label');
+    expect(g.directed).toBe(false);
+    expect(g.nodes[0].attrs).toEqual([['label', 'Ada'], ['born', '1815'], ['kind', 'person']]);
+    // Without a server `attrs` object, the node's other scalar fields.
+    const plain = parseGraph({nodes: [{id: 'a', label: 'A', x: 1, y: 2, kind: 'k', nested: {z: 1}}]}, 'label');
+    expect(plain.nodes[0].attrs).toEqual([['label', 'A'], ['kind', 'k']]);
+    expect(plain.directed).toBeNull();
 });

@@ -6795,6 +6795,11 @@ def _validate_graph_annotation(scheme: Dict[str, Any], path: str) -> None:
         raise ConfigValidationError(
             f"{path}: give node_labels, edge_labels or allow_add_edges: true; otherwise there is "
             f"nothing to annotate")
+    from potato.graphs.formats import FORMATS
+    gfmt = scheme.get('graph_format', 'auto')
+    if gfmt != 'auto' and gfmt not in FORMATS:
+        raise ConfigValidationError(
+            f"{path}.graph_format must be 'auto' or one of {list(FORMATS)}, not {gfmt!r}")
     layout = scheme.get('graph_layout', 'cose')
     if layout not in LAYOUTS:
         raise ConfigValidationError(

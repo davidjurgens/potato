@@ -117,6 +117,8 @@ def _parse(answer: Any):
     from potato.genomics.editor import AnswerError, answer_transcripts
     if answer == "invalid" or not isinstance(answer, dict):
         return None, "not JSON"
+    if answer.get("decision") is None and not answer.get("transcripts"):
+        return None, "cleared"          # the curator removed everything: no answer
     if answer.get("decision") not in ("accepted", "edited", "no_gene"):
         return None, "no decision"
     if answer.get("based_on") is not None and not isinstance(answer.get("based_on"), str):
@@ -162,7 +164,8 @@ class GeneModelGFF3Exporter(BaseExporter):
                     continue
                 txs, decision = _parse(answer)
                 if txs is None:
-                    invalid[decision] = invalid.get(decision, 0) + 1
+                    if decision != "cleared":
+                        invalid[decision] = invalid.get(decision, 0) + 1
                     continue
                 answers.setdefault((scheme["name"], str(rec.get("instance_id"))), {})[
                     str(rec.get("user_id"))] = (txs, decision, answer)

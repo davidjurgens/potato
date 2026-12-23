@@ -1887,6 +1887,7 @@
           "gloss_field": {},
           "grades": {},
           "graph_field": {},
+          "graph_format": {},
           "graph_layout": {},
           "grid_lines": {},
           "groups": {},
@@ -13409,6 +13410,11 @@
           "description": "Graph annotation: marks an annotator-added edge in the list",
           "type": "string"
         },
+        "gr_bad_graph": {
+          "default": "This item's graph could not be read:",
+          "description": "Graph annotation: shown before the reason when the item's graph cannot be read",
+          "type": "string"
+        },
         "gr_canvas": {
           "default": "Graph drawing. To label with the keyboard, use the list below.",
           "description": "Graph annotation: accessible name of the drawing",
@@ -13422,6 +13428,11 @@
         "gr_delete_edge": {
           "default": "Delete added edge",
           "description": "Graph annotation: button that deletes the selected added edge",
+          "type": "string"
+        },
+        "gr_details": {
+          "default": "Details",
+          "description": "Graph annotation: heading of the selected element's attributes",
           "type": "string"
         },
         "gr_edge": {
@@ -13442,6 +13453,11 @@
         "gr_edges": {
           "default": "Edges",
           "description": "Graph annotation: heading of the edge list",
+          "type": "string"
+        },
+        "gr_find": {
+          "default": "Find a node",
+          "description": "Graph annotation: placeholder and name of the box that finds a node",
           "type": "string"
         },
         "gr_fit": {
@@ -13492,6 +13508,11 @@
         "gr_nodes": {
           "default": "Nodes",
           "description": "Graph annotation: heading of the node list",
+          "type": "string"
+        },
+        "gr_not_found": {
+          "default": "No node matches",
+          "description": "Graph annotation: status line when no node matches; the search follows",
           "type": "string"
         },
         "gr_pick_source": {

@@ -155,6 +155,11 @@ function currentInstanceResponseSeconds() {
 
 function collectAnnotationDataInputs(labelAnnotations) {
     document.querySelectorAll('.annotation-data-input').forEach(input => {
+        // The hidden input is the one source of a blob schema's answer.
+        // `currentAnnotations` can also hold `schema:_data` (the value the
+        // page arrived with); sent beside it, the stale copy was what the
+        // server kept whenever the live input was empty or came first.
+        if (input.name) delete labelAnnotations[`${input.name}:_data`];
         if (input.name && input.value) {
             // ::: is the separator the other annotation types use.
             labelAnnotations[`${input.name}:::_data`] = input.value;

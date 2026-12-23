@@ -180,3 +180,10 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
 }
+
+/* Touch screens: buttons a finger can hit (44 px, WCAG 2.5.5). */
+@media (pointer: coarse) {
+  .phylo-tree-container .pt-btn {
+    min-height: 44px;
+  }
+}

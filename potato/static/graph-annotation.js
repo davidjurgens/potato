@@ -70,6 +70,9 @@
         }
         if (!raw || typeof raw !== 'object' || !Array.isArray(raw.nodes)) { return null; }
         var problems = {dangling: 0, dupNodes: 0, dupEdgeIds: 0};
+        // The server converts every format to node-link JSON, and says why
+        // when it could not.
+        if (raw.error) { return {nodes: [], edges: [], problems: problems, error: String(raw.error)}; }
         // Prototype-free: an id such as "constructor" or "__proto__" is data.
         var ids = Object.create(null);
         var nodes = [];
@@ -78,7 +81,7 @@
             var id = str(n.id);
             if (ids[id]) { problems.dupNodes += 1; return; }
             ids[id] = true;
-            var node = {id: id, caption: caption(n[captionField], id)};
+            var node = {id: id, caption: caption(n[captionField], id), attrs: attrsOf(n, ['id', 'x', 'y'])};
             if (typeof n.x === 'number' && typeof n.y === 'number' && isFinite(n.x) && isFinite(n.y)) {
                 node.x = n.x;
                 node.y = n.y;
@@ -106,9 +109,25 @@
                 while (taken[key] || used[key]) { key += "'"; }
             }
             used[key] = true;
-            edges.push({key: key, source: s, target: t, caption: caption(e.label, '')});
+            edges.push({key: key, source: s, target: t, caption: caption(e.label, ''),
+                        attrs: attrsOf(e, ['id', 'source', 'target'])});
         });
-        return {nodes: nodes, edges: edges, problems: problems};
+        return {nodes: nodes, edges: edges, problems: problems,
+                directed: typeof raw.directed === 'boolean' ? raw.directed : null};
+    }
+
+    /* An element's attributes for the details panel: the server's `attrs`
+       object when there is one, else its other scalar fields. */
+    function attrsOf(rec, skip) {
+        var out = [];
+        var src = rec.attrs && typeof rec.attrs === 'object' && !Array.isArray(rec.attrs) ? rec.attrs : rec;
+        Object.keys(src).forEach(function (k) {
+            var v = src[k];
+            if (skip.indexOf(k) >= 0 || k === 'attrs' || v === null || typeof v === 'object') { return; }
+            out.push([k, String(v)]);
+        });
+        if (src !== rec && rec.label !== undefined && rec.label !== null) { out.unshift(['label', String(rec.label)]); }
+        return out;
     }
 
     function GraphAnnotation(root) {
@@ -199,6 +218,14 @@
     GraphAnnotation.prototype.init = function () {
         var self = this;
         this.restore();
+        var findBox = this.root.querySelector('.gr-find');
+        if (findBox) {
+            // Enter only: a `change` listener ran again when the box lost focus
+            // to a palette click, and rebuilt the palette under the click.
+            findBox.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); self.find(findBox.value); }
+            });
+        }
         this.root.addEventListener('click', function (e) {
             var btn = e.target.closest && e.target.closest('[data-gr-action], [data-gr-label]');
             if (!btn || !self.root.contains(btn)) { return; }
@@ -219,7 +246,10 @@
                 self.stage.textContent = '';
                 var p = document.createElement('p');
                 p.className = 'gr-loading';
-                p.textContent = self.t.no_graph || 'This item has no graph.';
+                p.textContent = graph && graph.error
+                    ? (self.t.bad_graph || "This item's graph could not be read:") + ' ' + graph.error
+                    : (self.t.no_graph || 'This item has no graph.');
+                self.say(p.textContent);
                 self.stage.appendChild(p);
                 self.markUnreadable();
                 return;
@@ -335,7 +365,9 @@
     GraphAnnotation.prototype.draw = function (cytoscape, graph) {
         var self = this;
         this.stage.textContent = '';
-        var directed = this.cfg.directed !== false;
+        // The scheme's setting, else the input's own direction.
+        var directed = typeof this.cfg.directed === 'boolean' ? this.cfg.directed
+            : (graph.directed !== null && graph.directed !== undefined ? graph.directed : true);
         // `preset` uses each node's x and y; without them for every node,
         // a grid is the only layout that cannot pile nodes on one spot.
         var preset = this.cfg.layout === 'preset';
@@ -498,6 +530,61 @@
         return el && el.length ? el : null;
     };
 
+    /* The selected element's attributes from the item, as a table. */
+    GraphAnnotation.prototype.renderDetails = function () {
+        var box = this.root.querySelector('.gr-details');
+        if (!box) { return; }
+        box.textContent = '';
+        var sel = this.selected, attrs = [];
+        if (sel && this.graph) {
+            if (sel.kind === 'node') {
+                this.graph.nodes.forEach(function (n) { if (n.id === sel.id) { attrs = [['id', n.id]].concat(n.attrs || []); } });
+            } else if (!sel.added) {
+                this.graph.edges.forEach(function (e) {
+                    if (e.key === sel.id) { attrs = [['source', e.source], ['target', e.target]].concat(e.attrs || []); }
+                });
+            }
+        }
+        box.hidden = !attrs.length;
+        if (!attrs.length) { return; }
+        var h = document.createElement('p');
+        h.className = 'gr-details-title';
+        h.textContent = this.t.details || 'Details';
+        box.appendChild(h);
+        var dl = document.createElement('dl');
+        attrs.forEach(function (kv) {
+            var dt = document.createElement('dt');
+            dt.textContent = kv[0];
+            var dd = document.createElement('dd');
+            dd.textContent = kv[1];
+            dl.appendChild(dt);
+            dl.appendChild(dd);
+        });
+        box.appendChild(dl);
+    };
+
+    /* Find a node by caption or id; select it and bring it into view. */
+    GraphAnnotation.prototype.find = function (text) {
+        var q = String(text || '').trim().toLowerCase();
+        if (!q || !this.graph) { return; }
+        var hit = null;
+        this.graph.nodes.forEach(function (n) {
+            if (hit) { return; }
+            if (n.id.toLowerCase() === q || n.caption.toLowerCase() === q) { hit = n; }
+        });
+        if (!hit) {
+            this.graph.nodes.forEach(function (n) {
+                if (!hit && (n.caption.toLowerCase().indexOf(q) >= 0 || n.id.toLowerCase().indexOf(q) >= 0)) { hit = n; }
+            });
+        }
+        if (!hit) { this.say((this.t.not_found || 'No node matches') + ': ' + text); return; }
+        this.select({kind: 'node', id: hit.id});
+        if (this.cy) {
+            var el = this.cy.getElementById('n:' + hit.id);
+            if (el && el.length) { this.cy.animate({center: {eles: el}, duration: 0}); }
+        }
+    };
+
     GraphAnnotation.prototype.select = function (sel) {
         this.selected = sel;
         if (this.cy) {
@@ -508,6 +595,7 @@
         var del = this.root.querySelector('[data-gr-action="delete_edge"]');
         if (del) { del.disabled = !(sel && sel.kind === 'edge' && sel.added); }
         this.renderPalette();
+        this.renderDetails();
         if (sel) {
             var what = sel.kind === 'node' ? (this.t.node || 'Node') : (this.t.edge || 'Edge');
             this.say(what + ' ' + this.describe(sel));

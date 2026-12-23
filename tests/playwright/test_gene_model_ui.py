@@ -216,6 +216,25 @@ def test_no_gene_here_survives_navigating_away_and_back(server):
         b.close()
 
 
+
+def test_an_answer_taken_back_is_forgotten_by_the_server(server):
+    """Undoing the only decision empties the answer. Written as "", an empty
+    hidden input was never sent, so the server kept the old "no_gene"."""
+    b = Browser(server.base_url, "gm_takeback")
+    try:
+        assert b.instance() == "locus_A"
+        b.page.click("[data-gm-action='no_gene']")
+        b.page.wait_for_timeout(1800)
+        assert b.stored("locus_A")["decision"] == "no_gene"
+        b.page.focus(".gm-stage")
+        b.page.keyboard.press("Control+z")
+        b.page.wait_for_timeout(1800)
+        assert b.answer() == {"decision": None, "transcripts": [], "edits": []}
+        stored = b.stored("locus_A")
+        assert stored is not None and stored.get("decision") is None
+    finally:
+        b.close()
+
 def test_drawing_an_exon_and_a_refused_overlap(server):
     b = Browser(server.base_url, "gm_draw")
     try:
@@ -309,10 +328,11 @@ def test_review_fixes_on_the_page(server):
     ed = "document.querySelector('.gene-model-container')._gmEditor"
     try:
         page = b.page
-        # An isoform added before any exon, then flipped: nothing to save.
+        # An isoform added before any exon, then flipped: no answer (stored as
+        # the explicit empty answer, which counts as unanswered).
         page.click("[data-gm-action='add_isoform']")
         page.click("[data-gm-action='flip_strand']")
-        assert b.answer() is None
+        assert b.answer() in (None, {"decision": None, "transcripts": [], "edits": []})
         # Zoom out until base 1 is on screen, then draw from base 400 to far
         # left of the drawing: the exon starts at 1, not below it.
         page.focus(".gm-stage")

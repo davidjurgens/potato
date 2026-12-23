@@ -160,3 +160,10 @@
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Touch screens: buttons a finger can hit (44 px, WCAG 2.5.5). */
+@media (pointer: coarse) {
+  .sequence-alignment-container .sa-btn {
+    min-height: 44px;
+  }
+}

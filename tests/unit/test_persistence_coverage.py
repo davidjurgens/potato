@@ -151,6 +151,43 @@ EXEMPT_FROM_FILE_CHECK = {
 }
 
 
+#: Mapped test files that do not exist (found 2026-12-23). These types have
+#: no persistence test at that path; most have none at all. Frozen: the list
+#: may only shrink, as tests are written and the map pointed at them.
+KNOWN_MISSING_FILES = frozenset({
+    "tests/selenium/test_annotation_persistence.py",
+    "tests/selenium/test_card_sort_ui.py",
+    "tests/selenium/test_code_review_ui.py",
+    "tests/selenium/test_confidence_ui.py",
+    "tests/selenium/test_conjoint_ui.py",
+    "tests/selenium/test_consensus_tracking_ui.py",
+    "tests/selenium/test_constant_sum_ui.py",
+    "tests/selenium/test_context_attribution_ui.py",
+    "tests/selenium/test_error_span_ui.py",
+    "tests/selenium/test_extractive_qa_ui.py",
+    "tests/selenium/test_hierarchical_ui.py",
+    "tests/selenium/test_process_reward_ui.py",
+    "tests/selenium/test_range_slider_ui.py",
+    "tests/selenium/test_rubric_eval_ui.py",
+    "tests/selenium/test_semantic_differential_ui.py",
+    "tests/selenium/test_soft_label_ui.py",
+    "tests/selenium/test_text_edit_ui.py",
+    "tests/selenium/test_vas_ui.py",
+})
+
+
+def test_mapped_persistence_tests_exist():
+    """A map entry is a claim that a navigate-away-and-back test exists.
+    The key-only check above passed with 18 named files missing."""
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    missing = {f for f in PERSISTENCE_TEST_MAP.values() if not os.path.exists(os.path.join(root, f))}
+    assert missing <= KNOWN_MISSING_FILES, (
+        f"persistence tests named in the map but not on disk: {sorted(missing - KNOWN_MISSING_FILES)}")
+    fixed = KNOWN_MISSING_FILES - missing
+    assert not fixed, f"these now exist or are no longer mapped; drop them from KNOWN_MISSING_FILES: {sorted(fixed)}"
+
+
 class TestPersistenceCoverage:
     """Ensure every schema type that stores annotations has persistence tests."""
 

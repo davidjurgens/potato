@@ -51,6 +51,8 @@ def server():
     with open(data_path) as f:
         items = json.load(f)
     items[0]["graph"]["edges"][3]["id"] = "added-1"
+    # Last, an item whose graph cannot be read.
+    items.append({"id": "broken-dot", "text": "x", "graph": "digraph { a -> }"})
     with open(data_path, "w") as f:
         json.dump(items, f)
     srv = FlaskTestServer(config_file=path)
@@ -110,7 +112,7 @@ class Browser:
         raw = (body.get("label_values") or {}).get("relations", {}).get("_data")
         return json.loads(raw) if raw else None
 
-    def go(self, button):
+    def go(self, button, ready=True):
         """Click Next or Previous and wait for the other item's graph: the
         old page can still answer `wait_ready` while the new one loads."""
         before = self.page.input_value("#instance_id")
@@ -119,7 +121,8 @@ class Browser:
             "(old) => { const i = document.getElementById('instance_id'); return i && i.value && i.value !== old; }",
             arg=before)
         self.page.wait_for_load_state("networkidle")
-        self.wait_ready()
+        if ready:
+            self.wait_ready()
 
     def close(self):
         self.browser.close()
@@ -283,6 +286,66 @@ def test_the_list_view_works_from_the_keyboard(server):
     finally:
         b.close()
 
+
+
+def test_graphml_file_and_inline_dot_items_annotate_like_the_rest(server):
+    """Item 4 names a GraphML file in the project; item 5 holds Graphviz DOT.
+    Both reach the page as node-link JSON, with their attributes."""
+    b = Browser(server.base_url, "gr_formats")
+    try:
+        for _ in range(3):
+            b.go("#next-btn")
+        assert b.page.input_value("#instance_id") == "curie-graphml"
+        ga = "document.querySelector('.graph-annotation-container')._grAnnotation"
+        assert b.page.evaluate(ga + ".graph.nodes.length") == 5
+        # Find, then the details panel shows the GraphML attributes.
+        b.page.fill(".gr-find", "becq")
+        b.page.keyboard.press("Enter")
+        assert b.page.evaluate(ga + ".selected") == {"kind": "node", "id": "becquerel"}
+        details = b.page.text_content(".gr-details")
+        assert "entity_type" in details and "PER" in details
+        b.page.click(".gr-palette [data-gr-label='person']")
+        assert b.hidden()["nodes"] == {"becquerel": "person"}
+        # An edge's attributes, from the file's <data> elements. Find centred
+        # the graph on Becquerel; fit it back into view first.
+        b.page.click("[data-gr-action='fit']")
+        b.page.wait_for_timeout(150)
+        b.click_at("e:c3")
+        assert "confidence" in b.page.text_content(".gr-details") and "0.42" in b.page.text_content(".gr-details")
+        b.page.click(".gr-palette [data-gr-label='incorrect']")
+        assert b.hidden()["edges"]["c3"] == {"label": "incorrect", "source": "pierre", "target": "chem1911"}
+        b.page.wait_for_timeout(1500)
+        b.go("#next-btn")
+        assert b.page.input_value("#instance_id") == "turing-dot"
+        assert b.page.evaluate(ga + ".graph.edges.map(e => e.caption)") == ["worked at", "designed", "founded"]
+        b.click_at("e:@2")
+        b.page.click(".gr-palette [data-gr-label='incorrect']")
+        assert b.hidden()["edges"]["@2"]["label"] == "incorrect"
+        b.page.fill(".gr-find", "nobody here")
+        b.page.keyboard.press("Enter")
+        assert "No node matches" in b.page.text_content(".gr-status")
+        b.page.wait_for_timeout(1500)
+        b.go("#prev-btn")
+        assert b.hidden()["nodes"] == {"becquerel": "person"}
+        assert not b.errors, b.errors
+    finally:
+        b.close()
+
+
+
+def test_an_unreadable_graph_says_why(server):
+    """The fixture's last item holds broken DOT: the page shows the reader's
+    own reason, and records it so a required item can be passed."""
+    b = Browser(server.base_url, "gr_badfmt")
+    try:
+        for _ in range(5):
+            b.go("#next-btn", ready=False)
+        assert b.page.input_value("#instance_id") == "broken-dot"
+        b.page.wait_for_function("() => document.querySelector('.gr-status').textContent.includes('could not be read')")
+        assert "needs a node after" in b.page.text_content(".gr-status")
+        assert b.hidden()["unreadable"] == "no_graph"
+    finally:
+        b.close()
 
 def test_fits_a_phone(server):
     with mobile_page("iPhone 13", server.base_url) as page:

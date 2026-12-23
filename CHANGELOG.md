@@ -24,6 +24,18 @@ All notable changes to the Potato annotation platform are documented in this fil
   labels and adds edges from the keyboard. Example: relation-extraction review in
   `examples/advanced/graph-annotation/`
   ([graph annotation](docs/annotation-types/structured/graph_annotation.md)).
+- **Graph formats for `graph_annotation`.** Items can hold a graph as
+  node-link JSON, Cytoscape.js JSON, JSON Graph Format, GraphML, GEXF, GML,
+  Graphviz DOT, Pajek or a CSV/TSV edge list, inline or as a path to a file in
+  the project (up to 5 MB); the format is detected, or set with
+  `graph_format`. A new
+  `graph` export writes each annotator's graph in GraphML, GEXF, GML, DOT,
+  node-link, Cytoscape and JGF JSON and CSV, with the labels and added edges
+  as attributes beside the input's own, plus `element_labels.csv` and
+  `element_votes.csv` (labels per element across annotators). The page gains
+  a node search and a details panel showing the selected element's
+  attributes, and arrows follow the input's own direction unless the scheme
+  sets `directed`.
 - **Phylogenetic trees (`phylo_tree`).** Draws the Newick tree in an item
   with phylotree.js (MIT, vendored with underscore, loaded only where the
   scheme is). Annotators label branches by clicking them or their tip
@@ -309,6 +321,18 @@ All notable changes to the Potato annotation platform are documented in this fil
     GRiPS item 7). Stored values are unchanged.
 
 ### Fixed
+
+- **A blob answer's stale copy is no longer sent with the live one.** The
+  page sent a schema's answer twice on save: the value it arrived with (as
+  `schema:_data`) and the live one (`schema:::_data`). When the live input was
+  empty, the stale copy was saved. Only the hidden input is sent now. This
+  affects every scheme that stores one JSON answer (image, audio and video
+  annotation, the viewers, and others).
+- **Undoing a gene model's last decision now clears it on the server.**
+  `gene_model` wrote an emptied answer as "", which the page never sends, so
+  the server kept the model (or the "no gene here") the curator had taken
+  back. It now writes an empty answer, which counts as unanswered and is left
+  out of the GFF3 export.
 
 - Survey instrument citations: wrong DOIs (GRiPS, Mini-IPIP, GHQ-12, PVQ,
   BFI-10, GAD-2, UCLA-3), wrong or truncated author lists (BRS, K10, K6,

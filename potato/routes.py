@@ -8884,6 +8884,10 @@ def get_current_instance():
         raw_data = resolve_item_images(config, raw_data)
         from potato.geo.scheme import screen_item_basemaps
         raw_data = screen_item_basemaps(config, raw_data)
+        # graph_annotation: any graph format, or a graph file in the project,
+        # as node-link JSON keyed the way the page keys edges.
+        from potato.server_utils.schemas.graph_annotation import convert_item_graphs
+        raw_data = convert_item_graphs(config, raw_data)
         # {condition.<factor>} filled as on the page.
         from potato.server_utils.phase_flow import conditions_for, fill_condition_data
         raw_data = fill_condition_data(raw_data, conditions_for(user_state))
@@ -8958,6 +8962,10 @@ def get_instance_data():
         raw_data = resolve_item_images(config, raw_data)
         from potato.geo.scheme import screen_item_basemaps
         raw_data = screen_item_basemaps(config, raw_data)
+        # graph_annotation: any graph format, or a graph file in the project,
+        # as node-link JSON keyed the way the page keys edges.
+        from potato.server_utils.schemas.graph_annotation import convert_item_graphs
+        raw_data = convert_item_graphs(config, raw_data)
         from potato.server_utils.phase_flow import conditions_for, fill_condition_data
         raw_data = fill_condition_data(raw_data, conditions_for(user_state))
         # private_keys and the pairwise order, as on the page.

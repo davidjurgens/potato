@@ -16,8 +16,8 @@
     "version": "7"
   },
   "annotation.js": {
-    "sha256": "4d7753685bd20373",
-    "version": "75"
+    "sha256": "3f18f3932dd95fff",
+    "version": "76"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -260,8 +260,8 @@
     "version": "1"
   },
   "gene-model.js": {
-    "sha256": "5d010ad28656bbc9",
-    "version": "2"
+    "sha256": "943586eefa0ee2d1",
+    "version": "3"
   },
   "geo-annotation.css": {
     "sha256": "cbc22a29fb133a3b",
@@ -272,12 +272,12 @@
     "version": "5"
   },
   "graph-annotation.css": {
-    "sha256": "9721d0d6b3848a32",
-    "version": "1"
+    "sha256": "860a1dd3d03fbcea",
+    "version": "2"
   },
   "graph-annotation.js": {
-    "sha256": "5a7ebdbe40a6e03c",
-    "version": "1"
+    "sha256": "dd096006ae9ae9f1",
+    "version": "2"
   },
   "grounding-eval.css": {
     "sha256": "6f947831b1b92db6",
@@ -444,8 +444,8 @@
     "version": "2"
   },
   "phylo-tree.css": {
-    "sha256": "0d96b61631e25c07",
-    "version": "1"
+    "sha256": "f2faadffcee1ba7a",
+    "version": "2"
   },
   "phylo-tree.js": {
     "sha256": "35d69675942dfb9e",
@@ -568,8 +568,8 @@
     "version": "1"
   },
   "sequence-alignment.css": {
-    "sha256": "d95d11a92c16ce93",
-    "version": "1"
+    "sha256": "0dc98bcc066b3c1e",
+    "version": "2"
   },
   "sequence-alignment.js": {
     "sha256": "df05774e1af9cc08",
@@ -776,8 +776,8 @@
     "version": "2"
   },
   "web-replay.css": {
-    "sha256": "b2a769dee396146e",
-    "version": "1"
+    "sha256": "8662f80d69ab1000",
+    "version": "2"
   },
   "web-replay.js": {
     "sha256": "64dedda1a944fcba",

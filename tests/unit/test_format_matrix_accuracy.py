@@ -50,7 +50,7 @@ NON_CV_EXPORTERS = {
     # Survey and fieldwork tables with no geometry: ego networks (GraphML),
     # cultural domain analysis, incentive payments, TEI text, Darwin Core
     # occurrences (one row per identification; the boxes go to camtrap_dp).
-    "ego_network", "cultural_domain", "incentives", "tei", "darwin_core",
+    "ego_network", "graph", "cultural_domain", "incentives", "tei", "darwin_core",
     # Interlinear glossed text (FLExText, Toolbox, Leipzig text/LaTeX); word
     # and morpheme alignment, no geometry.
     "flextext", "toolbox", "igt",

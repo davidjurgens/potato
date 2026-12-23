@@ -5473,6 +5473,22 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Graph annotation: follows a count: edge ids given twice",
         type="string", default="repeated edge ids", category=UI,
     ),
+    "ui_language.gr_find": _D(
+        "Graph annotation: placeholder and name of the box that finds a node",
+        type="string", default="Find a node", category=UI,
+    ),
+    "ui_language.gr_not_found": _D(
+        "Graph annotation: status line when no node matches; the search follows",
+        type="string", default="No node matches", category=UI,
+    ),
+    "ui_language.gr_details": _D(
+        "Graph annotation: heading of the selected element's attributes",
+        type="string", default="Details", category=UI,
+    ),
+    "ui_language.gr_bad_graph": _D(
+        "Graph annotation: shown before the reason when the item's graph cannot be read",
+        type="string", default="This item's graph could not be read:", category=UI,
+    ),
     "ui_language.pt_loading": _D(
         "Phylogenetic tree: shown while the tree loads",
         type="string", default="Loading the tree…", category=UI,

@@ -160,5 +160,15 @@
         }
       ]
     }
+  },
+  {
+    "id": "curie-graphml",
+    "text": "Marie Curie shared the 1903 Nobel Prize in Physics with Pierre Curie and Henri Becquerel. She won the 1911 Nobel Prize in Chemistry alone.",
+    "graph": "data/graphs/curie.graphml"
+  },
+  {
+    "id": "turing-dot",
+    "text": "Alan Turing worked at Bletchley Park, where he designed the Bombe.",
+    "graph": "digraph {\n  turing [label=\"Alan Turing\"];\n  bletchley [label=\"Bletchley Park\"];\n  bombe [label=\"Bombe\"];\n  manchester [label=\"University of Manchester\"];\n  turing -> bletchley [label=\"worked at\"];\n  turing -> bombe [label=\"designed\"];\n  turing -> manchester [label=\"founded\"];\n}\n"
   }
 ]

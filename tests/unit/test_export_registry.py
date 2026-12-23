@@ -201,7 +201,7 @@ class TestBuiltinExportersRegistered:
             # Trial data from runtime phase pages (project SQLite).
             "jspsych", "runtime",
             # Interchange: W3C Web Annotation, Frictionless, Psych-DS.
-            "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "cultural_domain", "affect_trace", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
+            "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "graph", "cultural_domain", "affect_trace", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
         }
         # HuggingFace exporter is optional (depends on datasets/huggingface_hub)
         optional = {"huggingface"}
@@ -321,7 +321,7 @@ class TestTheFormatListIsPinned:
         # behavioral experiments
         "jspsych", "runtime",
         # interchange and repository packaging
-        "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "cultural_domain", "affect_trace", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
+        "web_annotation", "data_package", "psych_ds", "listening_test", "survey_experiments", "reliability", "lextale", "flextext", "toolbox", "igt", "ego_network", "graph", "cultural_domain", "affect_trace", "megadetector", "camtrap_dp", "darwin_core", "raven", "audacity_labels", "geojson", "geo_overlap", "iiif_annotations", "page_xml", "tei",
         # consensus across annotators (Zooniverse-style aggregation)
         "consensus",
         # stage-1 answers as a stage-2 pre_annotation predictions_file

@@ -245,7 +245,10 @@
         var written = this.answer.transcripts.filter(function (t) { return t.exons.length; });
         var hasAnswer = this.answer.decision === 'no_gene' || written.length;
         if (!hasAnswer) { this.answer.decision = null; this.answer.edits = []; }
-        h.value = hasAnswer ? JSON.stringify(Object.assign({}, this.answer, {transcripts: written})) : '';
+        // Emptied: an explicit empty answer, not "". An empty hidden input is
+        // never sent, so the server kept the model the curator had removed.
+        h.value = JSON.stringify(hasAnswer ? Object.assign({}, this.answer, {transcripts: written})
+                                           : {decision: null, transcripts: [], edits: []});
         h.setAttribute('data-modified', 'true');
         h.dispatchEvent(new Event('change', {bubbles: true}));
         h.dispatchEvent(new Event('input', {bubbles: true}));

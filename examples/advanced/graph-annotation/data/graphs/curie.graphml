@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Curie passage's extracted relations, as GraphML (the item names this file). -->
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="label" for="node" attr.name="label" attr.type="string"/>
+  <key id="type" for="node" attr.name="entity_type" attr.type="string"/>
+  <key id="rel" for="edge" attr.name="label" attr.type="string"/>
+  <key id="conf" for="edge" attr.name="confidence" attr.type="double"/>
+  <graph id="curie" edgedefault="directed">
+    <node id="marie"><data key="label">Marie Curie</data><data key="type">PER</data></node>
+    <node id="pierre"><data key="label">Pierre Curie</data><data key="type">PER</data></node>
+    <node id="becquerel"><data key="label">Henri Becquerel</data><data key="type">PER</data></node>
+    <node id="physics1903"><data key="label">1903 Nobel Prize in Physics</data><data key="type">AWARD</data></node>
+    <node id="chem1911"><data key="label">1911 Nobel Prize in Chemistry</data><data key="type">AWARD</data></node>
+    <edge id="c1" source="marie" target="physics1903"><data key="rel">won</data><data key="conf">0.97</data></edge>
+    <edge id="c2" source="becquerel" target="physics1903"><data key="rel">won</data><data key="conf">0.91</data></edge>
+    <edge id="c3" source="pierre" target="chem1911"><data key="rel">won</data><data key="conf">0.42</data></edge>
+    <edge id="c4" source="marie" target="chem1911"><data key="rel">won</data><data key="conf">0.95</data></edge>
+  </graph>
+</graphml>
