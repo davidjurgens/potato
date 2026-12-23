@@ -130,9 +130,10 @@ class DisplayLogicManager {
             console.log('[DisplayLogic] Evaluating all rules with annotations:', base);
         }
 
-        // A hidden question's answer does not count: a question gated on a
-        // hidden one hides too, however long the chain. Repeat until nothing
-        // changes; circular rules are refused at startup, so this settles.
+        // A hidden question counts as unanswered, however long the chain, so
+        // a question shown when it is answered hides with it (one shown when
+        // it is empty can appear). Repeat until nothing changes; circular
+        // rules are refused at startup, so this settles.
         let hidden = new Set();
         for (let pass = 0; pass <= this.displayLogicRules.size; pass++) {
             const annotations = Object.assign({}, base);

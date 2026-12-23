@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+#
+# Checking relations a model extracted from a passage, drawn as a graph.
+# Run from the repo root:
+#   python potato/flask_server.py start examples/advanced/graph-annotation/config.yaml -p 8000
+annotation_task_name: "Relation Extraction Review"
+
+data_files:
+  - data/relations.json
+
+item_properties:
+  id_key: id
+  text_key: text
+
+task_dir: .
+output_annotation_dir: annotation_output
+export_annotation_format: jsonl
+
+instance_display:
+  fields:
+    - key: text
+      type: text
+      label: "Passage"
+
+annotation_schemes:
+  - annotation_type: graph_annotation
+    name: relations
+    description: "Check the relations extracted from the passage."
+    instructions: >-
+      Give each entity its type. Mark each relation correct if the passage
+      states it, incorrect if it does not, and add any relation the
+      extractor missed.
+    graph_field: graph
+    node_labels:
+      - {name: person, color: "#4e79a7"}
+      - {name: award, color: "#edc948"}
+      - {name: place, color: "#59a14f"}
+      - {name: artefact, color: "#b07aa1"}
+    edge_labels:
+      - {name: correct, color: "#59a14f"}
+      - {name: incorrect, color: "#e15759"}
+      - {name: unsure, color: "#bab0ac"}
+    allow_add_edges: true
+    directed: true
+    graph_layout: cose
+    label_requirement:
+      required: true
+
+user_config:
+  allow_all_users: true
+  users: []

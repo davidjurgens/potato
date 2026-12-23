@@ -5341,6 +5341,370 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Gene models: shown while the candidates load",
         type="string", default="Loading gene models…", category=UI,
     ),
+    "ui_language.mi_loading": _D(
+        "Typed math answers: shown while the math editor loads",
+        type="string", default='Loading the math editor…', category=UI,
+    ),
+    "ui_language.mi_fallback": _D(
+        "Typed math answers: label of the plain LaTeX box shown when the math editor cannot load",
+        type="string", default='The math editor could not load. Type your answer in LaTeX:', category=UI,
+    ),
+    "ui_language.mi_clear": _D(
+        "Typed math answers: button that empties the answer",
+        type="string", default='Clear', category=UI,
+    ),
+    "ui_language.gr_loading": _D(
+        "Graph annotation: shown while the graph loads",
+        type="string", default="Loading the graph…", category=UI,
+    ),
+    "ui_language.gr_no_graph": _D(
+        "Graph annotation: shown when the item has no node-link graph",
+        type="string", default="This item has no graph to show.", category=UI,
+    ),
+    "ui_language.gr_too_large": _D(
+        "Graph annotation: shown instead of a drawing for a very large graph",
+        type="string", default="This graph is too large to draw. Label it from the list below.", category=UI,
+    ),
+    "ui_language.gr_label_mode": _D(
+        "Graph annotation: accessible name of the tool bar",
+        type="string", default="Graph tools", category=UI,
+    ),
+    "ui_language.gr_add_edge": _D(
+        "Graph annotation: button that starts drawing a new edge",
+        type="string", default="Add edge", category=UI,
+    ),
+    "ui_language.gr_fit": _D(
+        "Graph annotation: button that fits the drawing to the view",
+        type="string", default="Fit to view", category=UI,
+    ),
+    "ui_language.gr_delete_edge": _D(
+        "Graph annotation: button that deletes the selected added edge",
+        type="string", default="Delete added edge", category=UI,
+    ),
+    "ui_language.gr_clear_label": _D(
+        "Graph annotation: button that removes the selected element's label",
+        type="string", default="Clear label", category=UI,
+    ),
+    "ui_language.gr_node_labels": _D(
+        "Graph annotation: title before the node label buttons",
+        type="string", default="Node label:", category=UI,
+    ),
+    "ui_language.gr_edge_labels": _D(
+        "Graph annotation: title before the edge label buttons",
+        type="string", default="Edge label:", category=UI,
+    ),
+    "ui_language.gr_list": _D(
+        "Graph annotation: summary of the list view",
+        type="string", default="Label from a list", category=UI,
+    ),
+    "ui_language.gr_nodes": _D(
+        "Graph annotation: heading of the node list",
+        type="string", default="Nodes", category=UI,
+    ),
+    "ui_language.gr_edges": _D(
+        "Graph annotation: heading of the edge list",
+        type="string", default="Edges", category=UI,
+    ),
+    "ui_language.gr_node": _D(
+        "Graph annotation: word for one node (status line, list)",
+        type="string", default="Node", category=UI,
+    ),
+    "ui_language.gr_edge": _D(
+        "Graph annotation: word for one edge (status line, list)",
+        type="string", default="Edge", category=UI,
+    ),
+    "ui_language.gr_label": _D(
+        "Graph annotation: accessible name of the label palette",
+        type="string", default="Labels", category=UI,
+    ),
+    "ui_language.gr_unlabeled": _D(
+        "Graph annotation: menu choice and status for no label",
+        type="string", default="No label", category=UI,
+    ),
+    "ui_language.gr_select_prompt": _D(
+        "Graph annotation: status line before anything is selected",
+        type="string", default="Select a node or an edge, then pick a label.", category=UI,
+    ),
+    "ui_language.gr_pick_source": _D(
+        "Graph annotation: status line when drawing an edge: pick its start",
+        type="string", default="Click the node the new edge starts from.", category=UI,
+    ),
+    "ui_language.gr_pick_target": _D(
+        "Graph annotation: status line when drawing an edge: pick its end",
+        type="string", default="Click the node it goes to.", category=UI,
+    ),
+    "ui_language.gr_edge_added": _D(
+        "Graph annotation: status line after an edge is drawn",
+        type="string", default="Edge added", category=UI,
+    ),
+    "ui_language.gr_added": _D(
+        "Graph annotation: marks an annotator-added edge in the list",
+        type="string", default="added", category=UI,
+    ),
+    "ui_language.gr_canvas": _D(
+        "Graph annotation: accessible name of the drawing",
+        type="string", default="Graph drawing. To label with the keyboard, use the list below.", category=UI,
+    ),
+    "ui_language.gr_from": _D(
+        "Graph annotation: list view: label of the start-node menu when adding an edge",
+        type="string", default="From", category=UI,
+    ),
+    "ui_language.gr_to": _D(
+        "Graph annotation: list view: label of the end-node menu when adding an edge",
+        type="string", default="To", category=UI,
+    ),
+    "ui_language.gr_add_row": _D(
+        "Graph annotation: list view: heading of the row that adds an edge",
+        type="string", default="Add an edge", category=UI,
+    ),
+    "ui_language.gr_skipped": _D(
+        "Graph annotation: status line before the counts of unusable parts of the item's graph",
+        type="string", default="Part of this graph could not be used:", category=UI,
+    ),
+    "ui_language.gr_skipped_dangling": _D(
+        "Graph annotation: follows a count: edges that name a node the graph lacks",
+        type="string", default="edges to missing nodes", category=UI,
+    ),
+    "ui_language.gr_skipped_dup_nodes": _D(
+        "Graph annotation: follows a count: node ids given twice",
+        type="string", default="repeated node ids", category=UI,
+    ),
+    "ui_language.gr_skipped_dup_edges": _D(
+        "Graph annotation: follows a count: edge ids given twice",
+        type="string", default="repeated edge ids", category=UI,
+    ),
+    "ui_language.pt_loading": _D(
+        "Phylogenetic tree: shown while the tree loads",
+        type="string", default="Loading the tree…", category=UI,
+    ),
+    "ui_language.pt_no_tree": _D(
+        "Phylogenetic tree: shown when the item has no Newick tree",
+        type="string", default="This item has no tree to show.", category=UI,
+    ),
+    "ui_language.pt_label": _D(
+        "Phylogenetic tree: accessible name of the label buttons",
+        type="string", default="Branch label", category=UI,
+    ),
+    "ui_language.pt_list": _D(
+        "Phylogenetic tree: summary of the list view",
+        type="string", default="Label from a list", category=UI,
+    ),
+    "ui_language.pt_tips": _D(
+        "Phylogenetic tree: heading of the tip list",
+        type="string", default="Tips", category=UI,
+    ),
+    "ui_language.pt_clades": _D(
+        "Phylogenetic tree: heading of the clade list",
+        type="string", default="Clades", category=UI,
+    ),
+    "ui_language.pt_tip": _D(
+        "Phylogenetic tree: word for one tip (list menus)",
+        type="string", default="Tip", category=UI,
+    ),
+    "ui_language.pt_clade": _D(
+        "Phylogenetic tree: word for one clade (list menus)",
+        type="string", default="Clade", category=UI,
+    ),
+    "ui_language.pt_unlabeled": _D(
+        "Phylogenetic tree: menu choice for no label",
+        type="string", default="No label", category=UI,
+    ),
+    "ui_language.pt_canvas": _D(
+        "Phylogenetic tree: accessible name of the drawing",
+        type="string", default="Tree drawing. To label with the keyboard, use the list below.", category=UI,
+    ),
+    "ui_language.pt_select_prompt": _D(
+        "Phylogenetic tree: status line after a label is picked; the label follows",
+        type="string", default="Click branches to label them:", category=UI,
+    ),
+    "ui_language.pt_labelled": _D(
+        "Phylogenetic tree: status line after a click; the label follows",
+        type="string", default="Labelled", category=UI,
+    ),
+    "ui_language.pt_unlabelled": _D(
+        "Phylogenetic tree: status line when a click removed the label",
+        type="string", default="No label", category=UI,
+    ),
+    "ui_language.pt_toggle_hint": _D(
+        "Phylogenetic tree: hint above the drawing",
+        type="string", default="Pick a label, then click a branch or a tip name. Click it again to remove the label.", category=UI,
+    ),
+    "ui_language.pt_unreadable": _D(
+        "Phylogenetic tree: shown when the item's Newick cannot be read",
+        type="string", default="This item's tree could not be read.", category=UI,
+    ),
+    "ui_language.pt_too_small": _D(
+        "Phylogenetic tree: shown when the tree has fewer than two tips",
+        type="string", default="This item's tree has fewer than two tips, so there is no branch to label.", category=UI,
+    ),
+    "ui_language.pt_filter": _D(
+        "Phylogenetic tree: placeholder and name of the list's filter box",
+        type="string", default="Filter tips and clades", category=UI,
+    ),
+    "ui_language.wr_loading": _D(
+        "Web session replay: shown while the recording loads",
+        type="string", default="Loading the recording…", category=UI,
+    ),
+    "ui_language.wr_no_recording": _D(
+        "Web session replay: shown when the item has no replayable recording",
+        type="string", default="This item has no recording that can be replayed.", category=UI,
+    ),
+    "ui_language.wr_label": _D(
+        "Web session replay: accessible name of the label buttons, and of each segment's menu",
+        type="string", default="Segment label", category=UI,
+    ),
+    "ui_language.wr_start": _D(
+        "Web session replay: button that starts a segment at the current time",
+        type="string", default="Start segment", category=UI,
+    ),
+    "ui_language.wr_end": _D(
+        "Web session replay: button that ends the started segment",
+        type="string", default="End segment", category=UI,
+    ),
+    "ui_language.wr_moment": _D(
+        "Web session replay: button that marks the current time",
+        type="string", default="Mark moment", category=UI,
+    ),
+    "ui_language.wr_cancel": _D(
+        "Web session replay: button that drops a started segment",
+        type="string", default="Cancel", category=UI,
+    ),
+    "ui_language.wr_segments": _D(
+        "Web session replay: heading of the segment list",
+        type="string", default="Marked segments", category=UI,
+    ),
+    "ui_language.wr_none_yet": _D(
+        "Web session replay: shown in the list before anything is marked",
+        type="string", default="Nothing marked yet.", category=UI,
+    ),
+    "ui_language.wr_delete": _D(
+        "Web session replay: button that deletes a segment",
+        type="string", default="Delete", category=UI,
+    ),
+    "ui_language.wr_play_from": _D(
+        "Web session replay: button that plays the recording from a segment's start",
+        type="string", default="Play from here", category=UI,
+    ),
+    "ui_language.wr_now": _D(
+        "Web session replay: before the current playback time",
+        type="string", default="At", category=UI,
+    ),
+    "ui_language.wr_pending": _D(
+        "Web session replay: status line after Start; the time follows",
+        type="string", default="Segment started at", category=UI,
+    ),
+    "ui_language.wr_select_label": _D(
+        "Web session replay: status line after a label is picked; the label follows",
+        type="string", default="Label for new segments:", category=UI,
+    ),
+    "ui_language.wr_player": _D(
+        "Web session replay: title of the replay frame",
+        type="string", default="Session replay", category=UI,
+    ),
+    "ui_language.wr_unlabeled": _D(
+        "Web session replay: segment menu choice for no label",
+        type="string", default="No label", category=UI,
+    ),
+    "ui_language.wr_position": _D(
+        "Web session replay: accessible name of the seek slider under the player",
+        type="string", default="Position in the recording", category=UI,
+    ),
+    "ui_language.wr_play": _D(
+        "Web session replay: button that plays the recording",
+        type="string", default="Play", category=UI,
+    ),
+    "ui_language.wr_pause": _D(
+        "Web session replay: the same button while it plays",
+        type="string", default="Pause", category=UI,
+    ),
+    "ui_language.sa_loading": _D(
+        "Sequence alignment: shown while the alignment loads",
+        type="string", default="Loading the alignment…", category=UI,
+    ),
+    "ui_language.sa_unreadable": _D(
+        "Sequence alignment: shown when the item's alignment cannot be read",
+        type="string", default="This item has no alignment that can be read.", category=UI,
+    ),
+    "ui_language.sa_label": _D(
+        "Sequence alignment: accessible name of the label buttons and the label menus",
+        type="string", default="Region label", category=UI,
+    ),
+    "ui_language.sa_pick_start": _D(
+        "Sequence alignment: status line before a region is started",
+        type="string", default="Pick a label, then click the residue at one corner of a region.", category=UI,
+    ),
+    "ui_language.sa_pick_end": _D(
+        "Sequence alignment: status line after the first corner is clicked",
+        type="string", default="Click the residue at the opposite corner. Escape cancels.", category=UI,
+    ),
+    "ui_language.sa_region_added": _D(
+        "Sequence alignment: status line after a region is added",
+        type="string", default="Region added", category=UI,
+    ),
+    "ui_language.sa_regions": _D(
+        "Sequence alignment: heading of the region list",
+        type="string", default="Regions", category=UI,
+    ),
+    "ui_language.sa_none_yet": _D(
+        "Sequence alignment: shown in the list before any region exists",
+        type="string", default="No regions yet.", category=UI,
+    ),
+    "ui_language.sa_delete": _D(
+        "Sequence alignment: button that deletes a region",
+        type="string", default="Delete", category=UI,
+    ),
+    "ui_language.sa_add_row": _D(
+        "Sequence alignment: heading of the keyboard add row",
+        type="string", default="Add a region", category=UI,
+    ),
+    "ui_language.sa_first_seq": _D(
+        "Sequence alignment: add row: first sequence menu",
+        type="string", default="First sequence", category=UI,
+    ),
+    "ui_language.sa_last_seq": _D(
+        "Sequence alignment: add row: last sequence menu",
+        type="string", default="Last sequence", category=UI,
+    ),
+    "ui_language.sa_first_col": _D(
+        "Sequence alignment: add row: first column box",
+        type="string", default="First column", category=UI,
+    ),
+    "ui_language.sa_last_col": _D(
+        "Sequence alignment: add row: last column box",
+        type="string", default="Last column", category=UI,
+    ),
+    "ui_language.sa_add": _D(
+        "Sequence alignment: add row: button",
+        type="string", default="Add region", category=UI,
+    ),
+    "ui_language.sa_columns_shown": _D(
+        "Sequence alignment: before the range of columns shown, and in region descriptions",
+        type="string", default="Columns", category=UI,
+    ),
+    "ui_language.sa_prev": _D(
+        "Sequence alignment: button showing the previous columns",
+        type="string", default="Previous columns", category=UI,
+    ),
+    "ui_language.sa_next": _D(
+        "Sequence alignment: button showing the next columns",
+        type="string", default="Next columns", category=UI,
+    ),
+    "ui_language.sa_canvas": _D(
+        "Sequence alignment: accessible name of the drawing",
+        type="string", default="Sequence alignment. To mark regions with the keyboard, use the menus below.", category=UI,
+    ),
+    "ui_language.sa_unlabeled": _D(
+        "Sequence alignment: region menu choice for no label",
+        type="string", default="No label", category=UI,
+    ),
+    "ui_language.sa_cancelled": _D(
+        "Sequence alignment: status line after Escape",
+        type="string", default="Region cancelled.", category=UI,
+    ),
+    "ui_language.sa_load_failed": _D(
+        "Sequence alignment: shown when the viewer or the item fails to load",
+        type="string", default="The alignment viewer could not load. Reload the page to try again.", category=UI,
+    ),
     "ui_language.gm_no_candidates": _D(
         "Gene models: the item has no candidate models",
         type="string", default="No candidate models for this locus. Drag along the Your model row to draw an exon.", category=UI,

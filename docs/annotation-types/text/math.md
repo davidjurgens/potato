@@ -143,6 +143,55 @@ strings and do not use these modes. For a gold-standard math item, ask for a
 choice (`radio`) between candidate answers, or score the cloze blank in the
 export.
 
+## Typed answers in a math field
+
+A `math_input` question gives the annotator a math field instead of a text
+box. Typing `x^2/3` gives a fraction with a superscript, and a touch screen
+shows a math keyboard. The field is [MathLive](https://mathlive.io) (MIT,
+vendored, loaded only on a page with the question), drawn with the KaTeX fonts
+above. If it cannot load, a plain text box takes LaTeX instead.
+
+```yaml
+annotation_schemes:
+  - annotation_type: math_input
+    name: exact_answer
+    description: "Write the correct value as an exact expression."
+    answer_field: answer_key      # item field holding the key; never sent to the page
+    scoring: numeric              # numeric | latex (default latex)
+    tolerance: 0                  # for numeric: the largest accepted difference
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `answer_field` | none | Item field holding the accepted answer, or a list of accepted answers. It must not be the item's text, id or a displayed field: the field is removed from what the page receives |
+| `answer` | none | The accepted answer for every item, or a list of them, used when the item has no `answer_field` |
+| `scoring` | `latex` | `numeric` compares values, so `\frac{1}{2}` matches `0.5`; `latex` compares normalised LaTeX (see below) |
+| `tolerance` | `0` | How far from the key an answer may be when both are numbers. It applies under `latex` scoring too, whenever the answer and the key both read as numbers |
+| `placeholder` | none | Shown in the empty field; MathLive reads it as LaTeX |
+| `virtual_keyboard` | `auto` | `auto` (on touch screens), `manual` (a toggle in the field) or `off` |
+| `instructions` | none | A line under the question |
+
+A string key is one answer, even when it contains `|`, since `|x|` and
+`\{x | x > 0\}` are LaTeX. Give several accepted answers as a list.
+
+`latex` scoring ignores spacing, `\left`/`\right` and optional braces, so
+`\frac12` matches `\frac{1}{2}` and `x^2` matches `x^{2}`. It reads `\le`,
+`\ge`, `\ne`, `\dfrac` and `\tfrac` as `\leq`, `\geq`, `\neq` and `\frac`.
+Inside `\text{...}`, `\mathrm{...}` and `\operatorname{...}` the words keep
+one space between them, so `\text{no solution}` does not match
+`\text{nosolution}`. It is not algebra: `x+1` and `1+x` differ, and so do
+`a\cdot b` and `a*b`. LaTeX nested more than 60 braces deep is compared as
+written, without adding braces, so there `\frac12` and `\frac{1}{2}` differ.
+
+The answer is stored as `{"latex": "...", "ascii_math": "..."}`, with the LaTeX
+as MathLive writes it (compact: `\frac12`, `x^2`). An emptied field is stored
+as an empty `latex` and counts as unanswered. With a key, the CSV, TSV and
+Parquet exports add a `<name>.correct` column (1 or 0), and each JSONL record
+gets a `scores` object holding the same value. An unanswered item has no
+score, so the cell is blank rather than 0. The key is read from the item when
+the export runs, so it never reaches the browser. If no item has the
+`answer_field`, the server logs a warning when it starts.
+
 ## Step-level proof grading
 
 [`process_reward`](../../agent-evaluation/process_supervision.md) shows each
@@ -190,8 +239,9 @@ trace field is rendered as a display field.
 python potato/flask_server.py start examples/text/math-proof-grading/config.yaml -p 8000
 ```
 
-Four worked solutions with step grading, an overall verdict, and a cloze blank
-for the correct final answer scored with `numeric`. One item uses `\$` for
+Four worked solutions with step grading, an overall verdict, a cloze blank
+for the correct final answer scored with `numeric`, and the same answer typed
+as an exact expression in a math field. One item uses `\$` for
 prices.
 
 ## Troubleshooting

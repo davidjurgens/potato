@@ -1007,10 +1007,12 @@ def compute_hidden_schemas(
     """
     rules = [(s.get("name", ""), s.get("display_logic")) for s in schemes
              if isinstance(s, dict) and s.get("display_logic")]
-    # A hidden question's answer does not count, so a question gated on a
-    # hidden one is hidden too, however long the chain: evaluate again without
-    # the hidden answers until nothing changes. Circular rules are refused at
-    # startup, so this settles within len(rules) + 1 passes.
+    # A hidden question counts as unanswered, however long the chain: evaluate
+    # again without the hidden answers until nothing changes. A question shown
+    # when another is answered (equals, contains, not_empty, ...) therefore
+    # hides with it; one shown when it is empty or not equal to something can
+    # appear. Circular rules are refused at startup, so this settles within
+    # len(rules) + 1 passes.
     hidden: Set[str] = set()
     for _ in range(len(rules) + 1):
         visible_answers = {k: v for k, v in annotations.items() if k not in hidden}

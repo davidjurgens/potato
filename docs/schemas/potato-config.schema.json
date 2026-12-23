@@ -1004,6 +1004,23 @@
             "if": {
               "properties": {
                 "annotation_type": {
+                  "const": "phylo_tree"
+                }
+              },
+              "required": [
+                "annotation_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "branch_labels"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "annotation_type": {
                   "const": "radio"
                 }
               },
@@ -1095,6 +1112,23 @@
             "then": {
               "required": [
                 "pairs"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "annotation_type": {
+                  "const": "sequence_alignment"
+                }
+              },
+              "required": [
+                "annotation_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "region_labels"
               ]
             }
           },
@@ -1302,6 +1336,23 @@
                 }
               ]
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "annotation_type": {
+                  "const": "web_replay"
+                }
+              },
+              "required": [
+                "annotation_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "segment_labels"
+              ]
+            }
           }
         ],
         "properties": {
@@ -1318,6 +1369,9 @@
           "agreement_distance": {},
           "ai_prelabel": {},
           "ai_support": {},
+          "align_tips": {},
+          "alignment_field": {},
+          "allow_add_edges": {},
           "allow_annotator_create": {},
           "allow_correction": {},
           "allow_discontinuous": {},
@@ -1464,6 +1518,10 @@
                 "description": "Maps: draw labelled points, lines and polygons, pin places, or label regions (OpenLayers)"
               },
               {
+                "const": "graph_annotation",
+                "description": "Networks and graphs: label nodes and edges, confirm or reject proposed edges, add missing ones (Cytoscape.js)"
+              },
+              {
                 "const": "grounding_eval",
                 "description": "Grounding evaluation: bind referring expressions to image regions or points, with an explicit not-present answer"
               },
@@ -1504,6 +1562,10 @@
                 "description": "Listening tests: MUSHRA, BS.1116, ACR, DCR, CCR, ABX and P.835, with blinded stimuli"
               },
               {
+                "const": "math_input",
+                "description": "Typed math answers in a MathLive math field (LaTeX), optionally scored against a key in the export"
+              },
+              {
                 "const": "microscopy",
                 "description": "Multichannel microscopy (OME-Zarr, OME-TIFF): channel contrast, z/t, ROIs and per-cell classes from a label image"
               },
@@ -1534,6 +1596,10 @@
               {
                 "const": "peak_picking",
                 "description": "Peaks and integrated regions picked on a spectrum display, with suggested peaks to accept or reject and per-peak fields"
+              },
+              {
+                "const": "phylo_tree",
+                "description": "Phylogenetic trees (Newick): label branches and clades, e.g. foreground branches for selection tests (phylotree.js)"
               },
               {
                 "const": "price_list",
@@ -1590,6 +1656,10 @@
               {
                 "const": "semantic_differential",
                 "description": "Bipolar adjective scales for measuring connotative meaning"
+              },
+              {
+                "const": "sequence_alignment",
+                "description": "Multiple sequence alignments (FASTA, Stockholm): mark and label regions of sequences by columns (Nightingale MSA)"
               },
               {
                 "const": "slider",
@@ -1694,9 +1764,14 @@
               {
                 "const": "volume_annotation",
                 "description": "3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export"
+              },
+              {
+                "const": "web_replay",
+                "description": "Web session replays (rrweb): mark and label time ranges and moments in a recorded browsing session"
               }
             ]
           },
+          "answer": {},
           "answer_field": {},
           "arrangement": {},
           "attributes": {},
@@ -1718,6 +1793,7 @@
           "blind": {},
           "blur": {},
           "branch_comparison": {},
+          "branch_labels": {},
           "brush_size": {},
           "calibration_field": {},
           "calls_key": {},
@@ -1735,6 +1811,7 @@
           "collapsed_tiers": {},
           "collapsible": {},
           "color_mode": {},
+          "color_scheme": {},
           "colormap": {},
           "cols": {},
           "cols_key": {},
@@ -1764,6 +1841,7 @@
           "description_fit": {},
           "design": {},
           "dimensions": {},
+          "directed": {},
           "display_config": {},
           "display_logic": {},
           "display_tags": {},
@@ -1771,6 +1849,7 @@
           "duration": {},
           "dynamic_options": {},
           "dynamic_options_field": {},
+          "edge_labels": {},
           "edit_final_answer": {},
           "editable_fields": {},
           "editor_height": {},
@@ -1782,10 +1861,12 @@
           "eraser_size": {},
           "error_types": {},
           "event_types": {},
+          "events_field": {},
           "events_key": {},
           "exclusive_labels": {},
           "expression_source": {},
           "expressions_field": {},
+          "external_resources": {},
           "failure_causes": {},
           "fallback_text": {},
           "feature_text": {},
@@ -1805,6 +1886,8 @@
           "freeform_simplify": {},
           "gloss_field": {},
           "grades": {},
+          "graph_field": {},
+          "graph_layout": {},
           "grid_lines": {},
           "groups": {},
           "grow_cut_margin": {},
@@ -1840,6 +1923,7 @@
           "label_max_side": {},
           "label_requirement": {},
           "label_source": {},
+          "label_width": {},
           "labels": {},
           "labels_key": {},
           "language": {},
@@ -1916,6 +2000,8 @@
             "type": "string"
           },
           "next_key": {},
+          "node_caption_field": {},
+          "node_labels": {},
           "node_scheme": {},
           "nonsensitive_prevalence": {},
           "nonsensitive_statement": {},
@@ -1978,6 +2064,7 @@
           "reference": {},
           "reference_field": {},
           "region_fields": {},
+          "region_labels": {},
           "region_type": {},
           "reject_key": {},
           "reject_label": {},
@@ -2010,6 +2097,7 @@
           "scale_type": {},
           "scoring": {},
           "screenshot_key": {},
+          "segment_labels": {},
           "segment_schemes": {},
           "segmentation": {},
           "segments_key": {},
@@ -2021,6 +2109,7 @@
           "session_level": {},
           "severities": {},
           "shape": {},
+          "show_branch_lengths": {},
           "show_char_count": {},
           "show_codes": {},
           "show_diff": {},
@@ -2085,6 +2174,7 @@
           "tie_label": {},
           "tier_height": {},
           "tiers": {},
+          "tile_height": {},
           "tile_size": {},
           "tiles": {},
           "time_limit_s": {},
@@ -2103,6 +2193,8 @@
           "transcript_tier": {},
           "translation_field": {},
           "treatment": {},
+          "tree_field": {},
+          "tree_layout": {},
           "tuple_size": {},
           "turn_binding": {},
           "turn_label": {},
@@ -2121,6 +2213,7 @@
           "viewer_field": {},
           "views": {},
           "violation_types": {},
+          "virtual_keyboard": {},
           "visual_display": {},
           "waveform": {},
           "window_presets": {},
@@ -2924,6 +3017,54 @@
           },
           "source": "examples/advanced/dialect-map/config.yaml"
         },
+        "graph_annotation": {
+          "scheme": {
+            "allow_add_edges": true,
+            "annotation_type": "graph_annotation",
+            "description": "Check the relations extracted from the passage.",
+            "directed": true,
+            "edge_labels": [
+              {
+                "color": "#59a14f",
+                "name": "correct"
+              },
+              {
+                "color": "#e15759",
+                "name": "incorrect"
+              },
+              {
+                "color": "#bab0ac",
+                "name": "unsure"
+              }
+            ],
+            "graph_field": "graph",
+            "graph_layout": "cose",
+            "instructions": "Give each entity its type. Mark each relation correct if the passage states it, incorrect if it does not, and add any relation the extractor missed.",
+            "label_requirement": {
+              "required": true
+            },
+            "name": "relations",
+            "node_labels": [
+              {
+                "color": "#4e79a7",
+                "name": "person"
+              },
+              {
+                "color": "#edc948",
+                "name": "award"
+              },
+              {
+                "color": "#59a14f",
+                "name": "place"
+              },
+              {
+                "color": "#b07aa1",
+                "name": "artefact"
+              }
+            ]
+          },
+          "source": "examples/advanced/graph-annotation/config.yaml"
+        },
         "grounding_eval": {
           "scheme": {
             "annotation_type": "grounding_eval",
@@ -3152,6 +3293,16 @@
           },
           "source": "examples/audio/listening-test-mushra/config.yaml"
         },
+        "math_input": {
+          "scheme": {
+            "annotation_type": "math_input",
+            "answer_field": "answer_key",
+            "description": "Write the correct value as an exact expression.",
+            "name": "exact_answer",
+            "scoring": "numeric"
+          },
+          "source": "examples/text/math-proof-grading/config.yaml"
+        },
         "microscopy": {
           "scheme": {
             "annotation_type": "microscopy",
@@ -3376,6 +3527,34 @@
             "viewer_field": "spectrum"
           },
           "source": "examples/advanced/spectrum-peak-picking/config.yaml"
+        },
+        "phylo_tree": {
+          "scheme": {
+            "annotation_type": "phylo_tree",
+            "branch_labels": [
+              {
+                "color": "#e15759",
+                "name": "Foreground"
+              },
+              {
+                "color": "#4e79a7",
+                "name": "Background"
+              },
+              {
+                "color": "#bab0ac",
+                "name": "Uncertain"
+              }
+            ],
+            "description": "Label the branches for the selection test.",
+            "label_requirement": {
+              "required": true
+            },
+            "name": "branches",
+            "show_branch_lengths": true,
+            "tree_field": "tree",
+            "tree_layout": "linear"
+          },
+          "source": "examples/advanced/phylo-tree-selection/config.yaml"
         },
         "price_list": {
           "scheme": {
@@ -3678,6 +3857,33 @@
             "scale_points": 7
           },
           "source": "examples/classification/semantic-differential/config.yaml"
+        },
+        "sequence_alignment": {
+          "scheme": {
+            "alignment_field": "alignment",
+            "annotation_type": "sequence_alignment",
+            "color_scheme": "clustal2",
+            "description": "Mark conserved motifs and misaligned blocks.",
+            "label_requirement": {
+              "required": true
+            },
+            "name": "regions",
+            "region_labels": [
+              {
+                "color": "#59a14f",
+                "name": "motif"
+              },
+              {
+                "color": "#e15759",
+                "name": "misaligned"
+              },
+              {
+                "color": "#bab0ac",
+                "name": "unsure"
+              }
+            ]
+          },
+          "source": "examples/advanced/sequence-alignment/config.yaml"
         },
         "slider": {
           "scheme": {
@@ -4420,6 +4626,33 @@
             ]
           },
           "source": "examples/image/ct-volume/config.yaml"
+        },
+        "web_replay": {
+          "scheme": {
+            "annotation_type": "web_replay",
+            "description": "Mark where the user had trouble.",
+            "events_field": "events",
+            "instructions": "Play the session. Pick a label, then press Start segment and End segment around the part it describes, or Mark moment for a single point.",
+            "label_requirement": {
+              "required": true
+            },
+            "name": "moments",
+            "segment_labels": [
+              {
+                "color": "#f28e2b",
+                "name": "hesitation"
+              },
+              {
+                "color": "#e15759",
+                "name": "error"
+              },
+              {
+                "color": "#59a14f",
+                "name": "recovery"
+              }
+            ]
+          },
+          "source": "examples/advanced/web-replay/config.yaml"
         }
       }
     },
@@ -13161,6 +13394,156 @@
           "type": "string"
         },
         "go_button": {},
+        "gr_add_edge": {
+          "default": "Add edge",
+          "description": "Graph annotation: button that starts drawing a new edge",
+          "type": "string"
+        },
+        "gr_add_row": {
+          "default": "Add an edge",
+          "description": "Graph annotation: list view: heading of the row that adds an edge",
+          "type": "string"
+        },
+        "gr_added": {
+          "default": "added",
+          "description": "Graph annotation: marks an annotator-added edge in the list",
+          "type": "string"
+        },
+        "gr_canvas": {
+          "default": "Graph drawing. To label with the keyboard, use the list below.",
+          "description": "Graph annotation: accessible name of the drawing",
+          "type": "string"
+        },
+        "gr_clear_label": {
+          "default": "Clear label",
+          "description": "Graph annotation: button that removes the selected element's label",
+          "type": "string"
+        },
+        "gr_delete_edge": {
+          "default": "Delete added edge",
+          "description": "Graph annotation: button that deletes the selected added edge",
+          "type": "string"
+        },
+        "gr_edge": {
+          "default": "Edge",
+          "description": "Graph annotation: word for one edge (status line, list)",
+          "type": "string"
+        },
+        "gr_edge_added": {
+          "default": "Edge added",
+          "description": "Graph annotation: status line after an edge is drawn",
+          "type": "string"
+        },
+        "gr_edge_labels": {
+          "default": "Edge label:",
+          "description": "Graph annotation: title before the edge label buttons",
+          "type": "string"
+        },
+        "gr_edges": {
+          "default": "Edges",
+          "description": "Graph annotation: heading of the edge list",
+          "type": "string"
+        },
+        "gr_fit": {
+          "default": "Fit to view",
+          "description": "Graph annotation: button that fits the drawing to the view",
+          "type": "string"
+        },
+        "gr_from": {
+          "default": "From",
+          "description": "Graph annotation: list view: label of the start-node menu when adding an edge",
+          "type": "string"
+        },
+        "gr_label": {
+          "default": "Labels",
+          "description": "Graph annotation: accessible name of the label palette",
+          "type": "string"
+        },
+        "gr_label_mode": {
+          "default": "Graph tools",
+          "description": "Graph annotation: accessible name of the tool bar",
+          "type": "string"
+        },
+        "gr_list": {
+          "default": "Label from a list",
+          "description": "Graph annotation: summary of the list view",
+          "type": "string"
+        },
+        "gr_loading": {
+          "default": "Loading the graph\u2026",
+          "description": "Graph annotation: shown while the graph loads",
+          "type": "string"
+        },
+        "gr_no_graph": {
+          "default": "This item has no graph to show.",
+          "description": "Graph annotation: shown when the item has no node-link graph",
+          "type": "string"
+        },
+        "gr_node": {
+          "default": "Node",
+          "description": "Graph annotation: word for one node (status line, list)",
+          "type": "string"
+        },
+        "gr_node_labels": {
+          "default": "Node label:",
+          "description": "Graph annotation: title before the node label buttons",
+          "type": "string"
+        },
+        "gr_nodes": {
+          "default": "Nodes",
+          "description": "Graph annotation: heading of the node list",
+          "type": "string"
+        },
+        "gr_pick_source": {
+          "default": "Click the node the new edge starts from.",
+          "description": "Graph annotation: status line when drawing an edge: pick its start",
+          "type": "string"
+        },
+        "gr_pick_target": {
+          "default": "Click the node it goes to.",
+          "description": "Graph annotation: status line when drawing an edge: pick its end",
+          "type": "string"
+        },
+        "gr_select_prompt": {
+          "default": "Select a node or an edge, then pick a label.",
+          "description": "Graph annotation: status line before anything is selected",
+          "type": "string"
+        },
+        "gr_skipped": {
+          "default": "Part of this graph could not be used:",
+          "description": "Graph annotation: status line before the counts of unusable parts of the item's graph",
+          "type": "string"
+        },
+        "gr_skipped_dangling": {
+          "default": "edges to missing nodes",
+          "description": "Graph annotation: follows a count: edges that name a node the graph lacks",
+          "type": "string"
+        },
+        "gr_skipped_dup_edges": {
+          "default": "repeated edge ids",
+          "description": "Graph annotation: follows a count: edge ids given twice",
+          "type": "string"
+        },
+        "gr_skipped_dup_nodes": {
+          "default": "repeated node ids",
+          "description": "Graph annotation: follows a count: node ids given twice",
+          "type": "string"
+        },
+        "gr_to": {
+          "default": "To",
+          "description": "Graph annotation: list view: label of the end-node menu when adding an edge",
+          "type": "string"
+        },
+        "gr_too_large": {
+          "default": "This graph is too large to draw. Label it from the list below.",
+          "description": "Graph annotation: shown instead of a drawing for a very large graph",
+          "type": "string"
+        },
+        "gr_unlabeled": {
+          "default": "No label",
+          "description": "Graph annotation: menu choice and status for no label",
+          "type": "string"
+        },
         "html_dir": {},
         "html_lang": {},
         "iaa_admin_dashboard": {},
@@ -14108,6 +14491,21 @@
         "login_subtitle_username": {},
         "login_title": {},
         "logout": {},
+        "mi_clear": {
+          "default": "Clear",
+          "description": "Typed math answers: button that empties the answer",
+          "type": "string"
+        },
+        "mi_fallback": {
+          "default": "The math editor could not load. Type your answer in LaTeX:",
+          "description": "Typed math answers: label of the plain LaTeX box shown when the math editor cannot load",
+          "type": "string"
+        },
+        "mi_loading": {
+          "default": "Loading the math editor\u2026",
+          "description": "Typed math answers: shown while the math editor loads",
+          "type": "string"
+        },
         "navigation_failed": {
           "default": "Navigation failed. Please try again.",
           "description": "Message when navigation to another item fails",
@@ -14190,6 +14588,91 @@
         "powered_by": {},
         "previous_button": {},
         "progress_label": {},
+        "pt_canvas": {
+          "default": "Tree drawing. To label with the keyboard, use the list below.",
+          "description": "Phylogenetic tree: accessible name of the drawing",
+          "type": "string"
+        },
+        "pt_clade": {
+          "default": "Clade",
+          "description": "Phylogenetic tree: word for one clade (list menus)",
+          "type": "string"
+        },
+        "pt_clades": {
+          "default": "Clades",
+          "description": "Phylogenetic tree: heading of the clade list",
+          "type": "string"
+        },
+        "pt_filter": {
+          "default": "Filter tips and clades",
+          "description": "Phylogenetic tree: placeholder and name of the list's filter box",
+          "type": "string"
+        },
+        "pt_label": {
+          "default": "Branch label",
+          "description": "Phylogenetic tree: accessible name of the label buttons",
+          "type": "string"
+        },
+        "pt_labelled": {
+          "default": "Labelled",
+          "description": "Phylogenetic tree: status line after a click; the label follows",
+          "type": "string"
+        },
+        "pt_list": {
+          "default": "Label from a list",
+          "description": "Phylogenetic tree: summary of the list view",
+          "type": "string"
+        },
+        "pt_loading": {
+          "default": "Loading the tree\u2026",
+          "description": "Phylogenetic tree: shown while the tree loads",
+          "type": "string"
+        },
+        "pt_no_tree": {
+          "default": "This item has no tree to show.",
+          "description": "Phylogenetic tree: shown when the item has no Newick tree",
+          "type": "string"
+        },
+        "pt_select_prompt": {
+          "default": "Click branches to label them:",
+          "description": "Phylogenetic tree: status line after a label is picked; the label follows",
+          "type": "string"
+        },
+        "pt_tip": {
+          "default": "Tip",
+          "description": "Phylogenetic tree: word for one tip (list menus)",
+          "type": "string"
+        },
+        "pt_tips": {
+          "default": "Tips",
+          "description": "Phylogenetic tree: heading of the tip list",
+          "type": "string"
+        },
+        "pt_toggle_hint": {
+          "default": "Pick a label, then click a branch or a tip name. Click it again to remove the label.",
+          "description": "Phylogenetic tree: hint above the drawing",
+          "type": "string"
+        },
+        "pt_too_small": {
+          "default": "This item's tree has fewer than two tips, so there is no branch to label.",
+          "description": "Phylogenetic tree: shown when the tree has fewer than two tips",
+          "type": "string"
+        },
+        "pt_unlabeled": {
+          "default": "No label",
+          "description": "Phylogenetic tree: menu choice for no label",
+          "type": "string"
+        },
+        "pt_unlabelled": {
+          "default": "No label",
+          "description": "Phylogenetic tree: status line when a click removed the label",
+          "type": "string"
+        },
+        "pt_unreadable": {
+          "default": "This item's tree could not be read.",
+          "description": "Phylogenetic tree: shown when the item's Newick cannot be read",
+          "type": "string"
+        },
         "publish_aggregation_label": {
           "default": "Aggregation",
           "description": "Label of the aggregation method dropdown on the Publish Dataset page",
@@ -15248,6 +15731,116 @@
           "description": "Empty choice in the assignee dropdown of a review board card",
           "type": "string"
         },
+        "sa_add": {
+          "default": "Add region",
+          "description": "Sequence alignment: add row: button",
+          "type": "string"
+        },
+        "sa_add_row": {
+          "default": "Add a region",
+          "description": "Sequence alignment: heading of the keyboard add row",
+          "type": "string"
+        },
+        "sa_cancelled": {
+          "default": "Region cancelled.",
+          "description": "Sequence alignment: status line after Escape",
+          "type": "string"
+        },
+        "sa_canvas": {
+          "default": "Sequence alignment. To mark regions with the keyboard, use the menus below.",
+          "description": "Sequence alignment: accessible name of the drawing",
+          "type": "string"
+        },
+        "sa_columns_shown": {
+          "default": "Columns",
+          "description": "Sequence alignment: before the range of columns shown, and in region descriptions",
+          "type": "string"
+        },
+        "sa_delete": {
+          "default": "Delete",
+          "description": "Sequence alignment: button that deletes a region",
+          "type": "string"
+        },
+        "sa_first_col": {
+          "default": "First column",
+          "description": "Sequence alignment: add row: first column box",
+          "type": "string"
+        },
+        "sa_first_seq": {
+          "default": "First sequence",
+          "description": "Sequence alignment: add row: first sequence menu",
+          "type": "string"
+        },
+        "sa_label": {
+          "default": "Region label",
+          "description": "Sequence alignment: accessible name of the label buttons and the label menus",
+          "type": "string"
+        },
+        "sa_last_col": {
+          "default": "Last column",
+          "description": "Sequence alignment: add row: last column box",
+          "type": "string"
+        },
+        "sa_last_seq": {
+          "default": "Last sequence",
+          "description": "Sequence alignment: add row: last sequence menu",
+          "type": "string"
+        },
+        "sa_load_failed": {
+          "default": "The alignment viewer could not load. Reload the page to try again.",
+          "description": "Sequence alignment: shown when the viewer or the item fails to load",
+          "type": "string"
+        },
+        "sa_loading": {
+          "default": "Loading the alignment\u2026",
+          "description": "Sequence alignment: shown while the alignment loads",
+          "type": "string"
+        },
+        "sa_next": {
+          "default": "Next columns",
+          "description": "Sequence alignment: button showing the next columns",
+          "type": "string"
+        },
+        "sa_none_yet": {
+          "default": "No regions yet.",
+          "description": "Sequence alignment: shown in the list before any region exists",
+          "type": "string"
+        },
+        "sa_pick_end": {
+          "default": "Click the residue at the opposite corner. Escape cancels.",
+          "description": "Sequence alignment: status line after the first corner is clicked",
+          "type": "string"
+        },
+        "sa_pick_start": {
+          "default": "Pick a label, then click the residue at one corner of a region.",
+          "description": "Sequence alignment: status line before a region is started",
+          "type": "string"
+        },
+        "sa_prev": {
+          "default": "Previous columns",
+          "description": "Sequence alignment: button showing the previous columns",
+          "type": "string"
+        },
+        "sa_region_added": {
+          "default": "Region added",
+          "description": "Sequence alignment: status line after a region is added",
+          "type": "string"
+        },
+        "sa_regions": {
+          "default": "Regions",
+          "description": "Sequence alignment: heading of the region list",
+          "type": "string"
+        },
+        "sa_unlabeled": {
+          "default": "No label",
+          "description": "Sequence alignment: region menu choice for no label",
+          "type": "string"
+        },
+        "sa_unreadable": {
+          "default": "This item has no alignment that can be read.",
+          "description": "Sequence alignment: shown when the item's alignment cannot be read",
+          "type": "string"
+        },
         "save_failed": {
           "default": "Failed to save annotations. Please try again.",
           "description": "Message when the page cannot save the annotations before navigation",
@@ -15311,7 +15904,102 @@
         "triage_yes": {},
         "username_label": {},
         "username_placeholder": {},
-        "video_to_annotate": {}
+        "video_to_annotate": {},
+        "wr_cancel": {
+          "default": "Cancel",
+          "description": "Web session replay: button that drops a started segment",
+          "type": "string"
+        },
+        "wr_delete": {
+          "default": "Delete",
+          "description": "Web session replay: button that deletes a segment",
+          "type": "string"
+        },
+        "wr_end": {
+          "default": "End segment",
+          "description": "Web session replay: button that ends the started segment",
+          "type": "string"
+        },
+        "wr_label": {
+          "default": "Segment label",
+          "description": "Web session replay: accessible name of the label buttons, and of each segment's menu",
+          "type": "string"
+        },
+        "wr_loading": {
+          "default": "Loading the recording\u2026",
+          "description": "Web session replay: shown while the recording loads",
+          "type": "string"
+        },
+        "wr_moment": {
+          "default": "Mark moment",
+          "description": "Web session replay: button that marks the current time",
+          "type": "string"
+        },
+        "wr_no_recording": {
+          "default": "This item has no recording that can be replayed.",
+          "description": "Web session replay: shown when the item has no replayable recording",
+          "type": "string"
+        },
+        "wr_none_yet": {
+          "default": "Nothing marked yet.",
+          "description": "Web session replay: shown in the list before anything is marked",
+          "type": "string"
+        },
+        "wr_now": {
+          "default": "At",
+          "description": "Web session replay: before the current playback time",
+          "type": "string"
+        },
+        "wr_pause": {
+          "default": "Pause",
+          "description": "Web session replay: the same button while it plays",
+          "type": "string"
+        },
+        "wr_pending": {
+          "default": "Segment started at",
+          "description": "Web session replay: status line after Start; the time follows",
+          "type": "string"
+        },
+        "wr_play": {
+          "default": "Play",
+          "description": "Web session replay: button that plays the recording",
+          "type": "string"
+        },
+        "wr_play_from": {
+          "default": "Play from here",
+          "description": "Web session replay: button that plays the recording from a segment's start",
+          "type": "string"
+        },
+        "wr_player": {
+          "default": "Session replay",
+          "description": "Web session replay: title of the replay frame",
+          "type": "string"
+        },
+        "wr_position": {
+          "default": "Position in the recording",
+          "description": "Web session replay: accessible name of the seek slider under the player",
+          "type": "string"
+        },
+        "wr_segments": {
+          "default": "Marked segments",
+          "description": "Web session replay: heading of the segment list",
+          "type": "string"
+        },
+        "wr_select_label": {
+          "default": "Label for new segments:",
+          "description": "Web session replay: status line after a label is picked; the label follows",
+          "type": "string"
+        },
+        "wr_start": {
+          "default": "Start segment",
+          "description": "Web session replay: button that starts a segment at the current time",
+          "type": "string"
+        },
+        "wr_unlabeled": {
+          "default": "No label",
+          "description": "Web session replay: segment menu choice for no label",
+          "type": "string"
+        }
       },
       "type": "object"
     },

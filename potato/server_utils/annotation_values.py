@@ -102,6 +102,13 @@ def _rollout_answered(blob: dict) -> bool:
             or _holds_content(counter.get("verdict") if isinstance(counter, dict) else None))
 
 
+def _graph_answered(blob: dict) -> bool:
+    # A node or edge label, or an added edge that is finished: labelled, or
+    # in a scheme with no edge labels.
+    from potato.server_utils.schemas.graph_annotation import answered
+    return answered(blob)
+
+
 def _video_answered(blob: dict) -> bool:
     # `video_metadata` is always present, and deleting every keyframe of a
     # track leaves the track entry with its id and label.
@@ -130,6 +137,18 @@ ANSWER_KEYS: dict = {
     "region_caption": _region_caption_answered,
     # {decision: accepted | edited | no_gene, transcripts: [...]}
     "gene_model": lambda blob: blob.get("decision") in ("accepted", "edited", "no_gene"),
+    # {latex, ascii_math}; "" is written for an empty field.
+    "math_input": lambda blob: bool(str(blob.get("latex") or "").strip()),
+    "graph_annotation": _graph_answered,
+    # {segments: [{id, start_ms, end_ms, label}], next_id}: a labelled segment.
+    # A labelled region, or an alignment the page could not read.
+    "sequence_alignment": lambda blob: bool(blob.get("unreadable")) or any(
+        isinstance(r, dict) and str(r.get("label") or "").strip() for r in blob.get("regions") or []),
+    # Or a recording the page could not replay (`unreadable`).
+    "web_replay": lambda blob: bool(blob.get("unreadable")) or any(
+        isinstance(s, dict) and str(s.get("label") or "").strip() for s in blob.get("segments") or []),
+    # A labelled branch, or a tree the page could not show (`unreadable`).
+    "phylo_tree": lambda blob: bool(blob.get("branches")) or bool(blob.get("unreadable")),
     "rollout_evaluation": _rollout_answered,
     "video_annotation": _video_answered,
 }

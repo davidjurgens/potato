@@ -216,10 +216,10 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 275 examples, generated from the configs themselves.
+All 279 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
-### advanced/ (83)
+### advanced/ (87)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -255,6 +255,7 @@ The `Types` column lists the annotation types each one uses.
 | [`external-task/`](advanced/external-task/) | Group game and ratings | `likert` |
 | [`full-study-skeleton/`](advanced/full-study-skeleton/) | Full Study Skeleton | `likert`, `radio`, `span`, `text` |
 | [`gene-model-curation/`](advanced/gene-model-curation/) | Gene model curation | `gene_model` |
+| [`graph-annotation/`](advanced/graph-annotation/) | Relation Extraction Review | `graph_annotation` |
 | [`grid-layout/`](advanced/grid-layout/) | Grid Layout Demo | `likert`, `multiselect`, `radio`, `text` |
 | [`heterogeneous-coverage/`](advanced/heterogeneous-coverage/) | Heterogeneous Coverage Example | `radio`, `span` |
 | [`hotkey-review/`](advanced/hotkey-review/) | Hotkey Trace Review | `radio` |
@@ -282,6 +283,7 @@ The `Types` column lists the annotation types each one uses.
 | [`pdf-link-paginated/`](advanced/pdf-link-paginated/) | PDF Linking — Paginated View | `radio` |
 | [`pdf-link-scroll/`](advanced/pdf-link-scroll/) | PDF Linking — Scroll View | `radio` |
 | [`per-cohort-schemas/`](advanced/per-cohort-schemas/) | Per-Cohort Schemas Example | `radio`, `text` |
+| [`phylo-tree-selection/`](advanced/phylo-tree-selection/) | Foreground Branch Selection | `phylo_tree` |
 | [`pocket-mode/`](advanced/pocket-mode/) | Pocket — Sentiment Triage | `radio` |
 | [`prior-answers/`](advanced/prior-answers/) | Prior Answers — Own Definition | `radio` |
 | [`protein-binding-site/`](advanced/protein-binding-site/) | Binding-site residues | `radio`, `viewer_selection` |
@@ -292,6 +294,7 @@ The `Types` column lists the annotation types each one uses.
 | [`search-example/`](advanced/search-example/) | Search Example | `radio` |
 | [`self-paced-reading/`](advanced/self-paced-reading/) | Self-paced reading | `radio` |
 | [`sensitive-questions/`](advanced/sensitive-questions/) | Sensitive questions | `radio` |
+| [`sequence-alignment/`](advanced/sequence-alignment/) | Alignment Review | `sequence_alignment` |
 | [`showcase/`](advanced/showcase/) | Potato Showcase — Politeness | `radio` |
 | [`solo-mode/`](advanced/solo-mode/) | sentiment-solo-demo | `radio` |
 | [`spectrum-peak-picking/`](advanced/spectrum-peak-picking/) | Spectrum peak picking | `peak_picking` |
@@ -306,6 +309,7 @@ The `Types` column lists the annotation types each one uses.
 | [`url-data/`](advanced/url-data/) | URL Data Source Demo | `radio` |
 | [`variant-review/`](advanced/variant-review/) | Variant call review | `multiselect`, `radio`, `viewer_selection` |
 | [`vocabulary-test/`](advanced/vocabulary-test/) | Vocabulary test | `radio` |
+| [`web-replay/`](advanced/web-replay/) | Session Replay Review | `web_replay` |
 
 ### agent-testing/ (3)
 
@@ -569,7 +573,7 @@ The `Types` column lists the annotation types each one uses.
 | Example | Task | Types |
 |---------|------|-------|
 | [`htr-line-correction/`](text/htr-line-correction/) | HTR line correction | `text_edit` |
-| [`math-proof-grading/`](text/math-proof-grading/) | Math Proof Grading | `cloze`, `process_reward`, `radio` |
+| [`math-proof-grading/`](text/math-proof-grading/) | Math Proof Grading | `cloze`, `math_input`, `process_reward`, `radio` |
 
 ### video/ (8)
 

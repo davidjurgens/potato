@@ -49,6 +49,11 @@ OWNERS = {
     "spectrogram_annotation.py": "spectrogram-annotation.js",
     "affect_grid.py": "affect-grid.js",
     "gene_model.py": "gene-model.js",
+    "math_input.py": "math-input.js",
+    "graph_annotation.py": "graph-annotation.js",
+    "phylo_tree.py": "phylo-tree.js",
+    "web_replay.py": "web-replay.js",
+    "sequence_alignment.py": "sequence-alignment.js",
 }
 
 CHANGE_DISPATCH = re.compile(

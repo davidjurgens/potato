@@ -5,7 +5,7 @@
 # Each item is a problem and a model's worked solution split into steps. The
 # grader marks the first wrong step (process_reward, first_error mode), gives
 # an overall verdict, and types the correct final answer, which the export
-# scores against a key the browser never receives (cloze, numeric scoring).
+# scores against a key the browser never receives (math_input, numeric scoring).
 #
 # Run from the repository root:
 #   python potato/flask_server.py start examples/text/math-proof-grading/config.yaml -p 8000
@@ -66,6 +66,15 @@ annotation_schemes:
     answer_field: answer_key
     scoring: numeric
     input_width: 8
+
+  # The same answer typed as an exact expression in a math field: \frac{1}{2}
+  # and 0.5 both match a key of 1/2 under `scoring: numeric`. The key stays on
+  # the server and the export adds `exact_answer.correct`.
+  - annotation_type: math_input
+    name: exact_answer
+    description: "Write the correct value as an exact expression."
+    answer_field: answer_key
+    scoring: numeric
 
 user_config:
   allow_all_users: true

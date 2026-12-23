@@ -14685,6 +14685,9 @@ def configure_routes(flask_app, app_config):
     # server (dynamic schemas — extractive_qa/error_span/text_edit/card_sort/
     # conjoint — then rely solely on annotation.js's embedded-JSON fallback).
     app.add_url_rule("/api/instance_data", "get_instance_data", get_instance_data, methods=["GET"])
+    # The web_replay player page, under its own Content-Security-Policy.
+    from potato.server_utils.schemas.web_replay import replay_frame
+    app.add_url_rule("/web_replay/frame", "web_replay_frame", replay_frame, methods=["GET"])
     app.add_url_rule("/api/ai_assistant", "ai_assistant", ai_assistant, methods=["GET"])
     app.add_url_rule("/api/audio/proxy", "audio_proxy", audio_proxy, methods=["GET"])
     app.add_url_rule("/admin/user_state/<user_id>", "admin_user_state", admin_user_state, methods=["GET"])

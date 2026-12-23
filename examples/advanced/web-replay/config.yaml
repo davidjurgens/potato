@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+#
+# Reviewing recorded web sessions (rrweb) of people signing up for a
+# library card on a made-up site. The annotator marks where each person
+# hesitated, made an error or recovered.
+# Run from the repo root:
+#   python potato/flask_server.py start examples/advanced/web-replay/config.yaml -p 8000
+annotation_task_name: "Session Replay Review"
+
+data_files:
+  - data/sessions.json
+
+item_properties:
+  id_key: id
+  text_key: task
+
+task_dir: .
+output_annotation_dir: annotation_output
+export_annotation_format: jsonl
+
+annotation_schemes:
+  - annotation_type: web_replay
+    name: moments
+    description: "Mark where the user had trouble."
+    instructions: >-
+      Play the session. Pick a label, then press Start segment and End
+      segment around the part it describes, or Mark moment for a single
+      point.
+    events_field: events
+    segment_labels:
+      - {name: hesitation, color: "#f28e2b"}
+      - {name: error, color: "#e15759"}
+      - {name: recovery, color: "#59a14f"}
+    label_requirement:
+      required: true
+
+user_config:
+  allow_all_users: true
+  users: []

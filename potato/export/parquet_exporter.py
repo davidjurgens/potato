@@ -90,7 +90,7 @@ class ParquetExporter(BaseExporter):
 
             # 1. Write annotations.parquet
             ann_path = os.path.join(output_path, "annotations.parquet")
-            ann_rows = self._build_annotation_rows(context.annotations, schema_map)
+            ann_rows = self._build_annotation_rows(context.annotations, schema_map, context)
             if ann_rows:
                 table = pa.Table.from_pylist(ann_rows)
                 write_kwargs = {"compression": compression}
@@ -170,8 +170,10 @@ class ParquetExporter(BaseExporter):
             )
 
     def _build_annotation_rows(self, annotations: List[dict],
-                                schema_map: Dict[str, dict]) -> List[dict]:
-        """Build flat row dicts for the annotations table."""
+                                schema_map: Dict[str, dict], context=None) -> List[dict]:
+        """Build flat row dicts for the annotations table, with the score
+        columns the CSV has (cloze blanks, math_input ``.correct``)."""
+        from potato.export.tabular_exporter import score_columns
         rows = []
         with_origin = origin_in_use(annotations)
         with_engine = engine_in_use(annotations)
@@ -198,6 +200,8 @@ class ParquetExporter(BaseExporter):
                                   else schema_name)
                         row[column] = sub_value
 
+            if context is not None:
+                row.update(score_columns(ann, context))
             rows.append(row)
 
         self._unify_mixed_columns(rows)

@@ -1,0 +1,13 @@
+/* The replay frame: the player fills it. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #fafafa;
+  overflow: hidden;
+}
+
+#wr-player .rr-player {
+  box-shadow: none;
+  border-radius: 0;
+  float: none;
+}

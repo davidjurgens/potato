@@ -1,0 +1,164 @@
+[
+  {
+    "id": "lovelace",
+    "text": "Ada Lovelace worked with Charles Babbage on the Analytical Engine, which Babbage designed in London.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "Ada Lovelace",
+          "label": "Ada Lovelace"
+        },
+        {
+          "id": "Charles Babbage",
+          "label": "Charles Babbage"
+        },
+        {
+          "id": "Analytical Engine",
+          "label": "Analytical Engine"
+        },
+        {
+          "id": "London",
+          "label": "London"
+        }
+      ],
+      "edges": [
+        {
+          "id": "r1",
+          "source": "Ada Lovelace",
+          "target": "Charles Babbage",
+          "label": "worked with"
+        },
+        {
+          "id": "r2",
+          "source": "Charles Babbage",
+          "target": "Analytical Engine",
+          "label": "designed"
+        },
+        {
+          "id": "r3",
+          "source": "Ada Lovelace",
+          "target": "London",
+          "label": "born in"
+        },
+        {
+          "id": "r4",
+          "source": "Ada Lovelace",
+          "target": "Analytical Engine",
+          "label": "designed"
+        }
+      ]
+    }
+  },
+  {
+    "id": "curie",
+    "text": "Marie Curie shared the 1903 Nobel Prize in Physics with Pierre Curie and Henri Becquerel. She won the 1911 Nobel Prize in Chemistry alone.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "Marie Curie",
+          "label": "Marie Curie"
+        },
+        {
+          "id": "Pierre Curie",
+          "label": "Pierre Curie"
+        },
+        {
+          "id": "Henri Becquerel",
+          "label": "Henri Becquerel"
+        },
+        {
+          "id": "1903 Nobel Prize in Physics",
+          "label": "1903 Nobel Prize in Physics"
+        },
+        {
+          "id": "1911 Nobel Prize in Chemistry",
+          "label": "1911 Nobel Prize in Chemistry"
+        }
+      ],
+      "edges": [
+        {
+          "id": "r1",
+          "source": "Marie Curie",
+          "target": "1903 Nobel Prize in Physics",
+          "label": "won"
+        },
+        {
+          "id": "r2",
+          "source": "Pierre Curie",
+          "target": "1903 Nobel Prize in Physics",
+          "label": "won"
+        },
+        {
+          "id": "r3",
+          "source": "Pierre Curie",
+          "target": "1911 Nobel Prize in Chemistry",
+          "label": "won"
+        },
+        {
+          "id": "r4",
+          "source": "Marie Curie",
+          "target": "1911 Nobel Prize in Chemistry",
+          "label": "won"
+        }
+      ]
+    }
+  },
+  {
+    "id": "danube",
+    "text": "The Danube flows through Vienna, Budapest and Belgrade before reaching the Black Sea.",
+    "graph": {
+      "nodes": [
+        {
+          "id": "Danube",
+          "label": "Danube"
+        },
+        {
+          "id": "Vienna",
+          "label": "Vienna"
+        },
+        {
+          "id": "Budapest",
+          "label": "Budapest"
+        },
+        {
+          "id": "Belgrade",
+          "label": "Belgrade"
+        },
+        {
+          "id": "Prague",
+          "label": "Prague"
+        },
+        {
+          "id": "Black Sea",
+          "label": "Black Sea"
+        }
+      ],
+      "edges": [
+        {
+          "id": "r1",
+          "source": "Danube",
+          "target": "Vienna",
+          "label": "flows through"
+        },
+        {
+          "id": "r2",
+          "source": "Danube",
+          "target": "Budapest",
+          "label": "flows through"
+        },
+        {
+          "id": "r3",
+          "source": "Danube",
+          "target": "Prague",
+          "label": "flows through"
+        },
+        {
+          "id": "r4",
+          "source": "Danube",
+          "target": "Black Sea",
+          "label": "flows into"
+        }
+      ]
+    }
+  }
+]

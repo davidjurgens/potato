@@ -18,6 +18,11 @@ from .peak_picking import generate_peak_picking_layout
 from .spectrogram_annotation import generate_spectrogram_annotation_layout
 from .geo_annotation import generate_geo_annotation_layout
 from .gene_model import generate_gene_model_layout
+from .math_input import generate_math_input_layout
+from .graph_annotation import generate_graph_annotation_layout
+from .phylo_tree import generate_phylo_tree_layout
+from .web_replay import generate_web_replay_layout
+from .sequence_alignment import generate_sequence_alignment_layout
 from .ego_network import generate_ego_network_layout
 from .free_list import generate_free_list_layout
 from .triad_test import generate_triad_test_layout

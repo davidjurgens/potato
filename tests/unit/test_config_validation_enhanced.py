@@ -133,6 +133,14 @@ class TestRegistryDrivenValidation:
                 scheme.update(min=0, max=10)
             if type_name == "price_list":
                 scheme["preset"] = "holt_laury"
+            if type_name == "sequence_alignment":
+                scheme["region_labels"] = ["motif"]
+            if type_name == "web_replay":
+                scheme["segment_labels"] = ["error"]
+            if type_name == "phylo_tree":
+                scheme["branch_labels"] = ["Foreground"]
+            if type_name == "graph_annotation":
+                scheme["edge_labels"] = ["correct", "incorrect"]
             if type_name == "ego_network":
                 scheme["stages"] = [{"type": "name_generator", "id": "people",
                                      "prompt": "Who do you talk to?"}]

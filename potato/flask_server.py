@@ -364,6 +364,16 @@ FRONTEND_ASSET_MARKERS: dict[str, tuple[str, ...]] = {
     "geo_annotation": ('data-annotation-type="geo_annotation"',),
     # Gene model curation: an SVG editor, no library.
     "gene_model": ('data-annotation-type="gene_model"',),
+    # Typed math answers. MathLive itself loads when the first field boots.
+    "math_input": ('data-annotation-type="math_input"',),
+    # Graphs. Cytoscape.js itself loads when the first graph boots.
+    "graph_annotation": ('data-annotation-type="graph_annotation"',),
+    # Phylogenetic trees. underscore and phylotree.js load when the first tree boots.
+    "phylo_tree": ('data-annotation-type="phylo_tree"',),
+    # Web session replays. rrweb-player loads inside /web_replay/frame only.
+    "web_replay": ('data-annotation-type="web_replay"',),
+    # Alignments. The Nightingale bundle is imported when the first one boots.
+    "sequence_alignment": ('data-annotation-type="sequence_alignment"',),
     "ego_network": ('data-annotation-type="ego_network"',),
     # Cultural domain analysis: free lists and triad tests share one gate.
     "cultural_domain": ('data-annotation-type="free_list"', 'data-annotation-type="triad_test"'),
@@ -2000,6 +2010,17 @@ def load_all_data(config: dict):
     # A listening test item that would lose its reference or slots.
     from potato.listening.checks import check_items as _check_listening_items
     _check_listening_items(config, get_item_state_manager())
+    # A math_input answer_field no item has (warned, not refused).
+    from potato.server_utils.schemas.math_input import check_items as _check_math_items
+    _check_math_items(config, get_item_state_manager())
+    from potato.server_utils.schemas.graph_annotation import check_items as _check_graph_items
+    _check_graph_items(config, get_item_state_manager())
+    from potato.server_utils.schemas.sequence_alignment import check_items as _check_msa_items
+    _check_msa_items(config, get_item_state_manager())
+    from potato.server_utils.schemas.web_replay import check_items as _check_replay_items
+    _check_replay_items(config, get_item_state_manager())
+    from potato.server_utils.schemas.phylo_tree import check_items as _check_phylo_items
+    _check_phylo_items(config, get_item_state_manager())
     # Replay model predictions from previous training runs back into item data.
     # They are not durable on their own: item_data["predictions"] is populated
     # from the input file at load time and nothing re-persists it, so without

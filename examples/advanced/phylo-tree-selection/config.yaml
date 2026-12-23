@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+#
+# Choosing the foreground branches of a branch-site selection test (as in
+# HyPhy's aBSREL or BUSTED) on small trees. The trees and branch lengths are
+# made up for the example. The export holds each annotator's labels and the
+# tree with them written in, in the {Foreground} form HyPhy reads.
+# Run from the repo root:
+#   python potato/flask_server.py start examples/advanced/phylo-tree-selection/config.yaml -p 8000
+annotation_task_name: "Foreground Branch Selection"
+
+data_files:
+  - data/trees.json
+
+item_properties:
+  id_key: id
+  text_key: question
+
+task_dir: .
+output_annotation_dir: annotation_output
+export_annotation_format: jsonl
+
+annotation_schemes:
+  - annotation_type: phylo_tree
+    name: branches
+    description: "Label the branches for the selection test."
+    tree_field: tree
+    branch_labels:
+      - {name: Foreground, color: "#e15759"}
+      - {name: Background, color: "#4e79a7"}
+      - {name: Uncertain, color: "#bab0ac"}
+    tree_layout: linear
+    show_branch_lengths: true
+    label_requirement:
+      required: true
+
+user_config:
+  allow_all_users: true
+  users: []

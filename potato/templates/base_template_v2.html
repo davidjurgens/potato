@@ -246,6 +246,32 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='gene-model.css') }}?v=1">
     {% endif %}
 
+    <!-- Typed math answers (math_input) -->
+    {% if frontend_assets.math_input | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='math-input.css') }}?v=1">
+    {% endif %}
+
+    <!-- Sequence alignments (sequence_alignment) -->
+    {% if frontend_assets.sequence_alignment | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='sequence-alignment.css') }}?v=1">
+    {% endif %}
+
+    <!-- Web session replays (web_replay) -->
+    {% if frontend_assets.web_replay | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='web-replay.css') }}?v=1">
+    {% endif %}
+
+    <!-- Phylogenetic trees (phylo_tree) -->
+    {% if frontend_assets.phylo_tree | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/phylotree-2.7.0/phylotree.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='phylo-tree.css') }}?v=1">
+    {% endif %}
+
+    <!-- Graphs (graph_annotation) -->
+    {% if frontend_assets.graph_annotation | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='graph-annotation.css') }}?v=1">
+    {% endif %}
+
     <!-- Math (top-level `math: {enabled: true}`): KaTeX, vendored -->
     {% if math_client_config | default(none) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/katex-0.18.11/katex.min.css') }}">
@@ -940,7 +966,7 @@
     <script src="{{ url_for('static', filename='span-touch.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=7"></script>
     <!-- Display Logic Manager (conditional schema branching) - must load before annotation.js -->
-    <script src="{{ url_for('static', filename='display-logic.js') }}?v=9"></script>
+    <script src="{{ url_for('static', filename='display-logic.js') }}?v=10"></script>
     <script src="{{ url_for('static', filename='answer-lock.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='record-audio.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='click-reveal.js') }}?v=1"></script>
@@ -950,7 +976,7 @@
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=7"></script>
     {% endif %}
-    <script src="{{ url_for('static', filename='annotation.js') }}?v=74"></script>
+    <script src="{{ url_for('static', filename='annotation.js') }}?v=75"></script>
     {% if trial_timing_client_config %}
     <!-- Timed trials: fixation, stimulus duration, deadline, key-to-label RT.
          After annotation.js, whose navigation and save it drives. -->
@@ -1356,6 +1382,36 @@
     <!-- Gene model curation (gene_model) -->
     {% if frontend_assets.gene_model | default(false) %}
     <script src="{{ url_for('static', filename='gene-model.js') }}?v=2"></script>
+    {% endif %}
+
+    <!-- Typed math answers (math_input). The script loads MathLive
+         (vendor/mathlive-0.111.4) when the first field boots. -->
+    {% if frontend_assets.math_input | default(false) %}
+    <script src="{{ url_for('static', filename='math-input.js') }}?v=1"></script>
+    {% endif %}
+
+    <!-- Graphs (graph_annotation). The script loads Cytoscape.js
+         (vendor/cytoscape-3.35.1) when the first graph boots. -->
+    {% if frontend_assets.graph_annotation | default(false) %}
+    <script src="{{ url_for('static', filename='graph-annotation.js') }}?v=1"></script>
+    {% endif %}
+
+    <!-- Phylogenetic trees (phylo_tree). The script loads underscore and
+         phylotree.js (vendor/) when the first tree boots. -->
+    {% if frontend_assets.phylo_tree | default(false) %}
+    <script src="{{ url_for('static', filename='phylo-tree.js') }}?v=1"></script>
+    {% endif %}
+
+    <!-- Web session replays (web_replay). The player runs in /web_replay/frame,
+         under a policy that blocks the recording's own resources. -->
+    {% if frontend_assets.web_replay | default(false) %}
+    <script src="{{ url_for('static', filename='web-replay.js') }}?v=1"></script>
+    {% endif %}
+
+    <!-- Sequence alignments (sequence_alignment). The script imports the
+         Nightingale MSA bundle (vendor/nightingale-msa-5.12.0) when needed. -->
+    {% if frontend_assets.sequence_alignment | default(false) %}
+    <script src="{{ url_for('static', filename='sequence-alignment.js') }}?v=1"></script>
     {% endif %}
 
     <!-- Math (top-level `math: {enabled: true}`): KaTeX, vendored. The JSON

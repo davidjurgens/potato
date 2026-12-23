@@ -1,0 +1,17 @@
+[
+  {
+    "id": "primates",
+    "question": "Mark the branch leading to the great apes, and the human tip, as Foreground.",
+    "tree": "((((Human:0.0067,Chimpanzee:0.0072):0.0024,Gorilla:0.0089):0.0096,Orangutan:0.0183):0.0040,(Macaque:0.0075,Baboon:0.0081):0.0262,Marmoset:0.0601);"
+  },
+  {
+    "id": "rodents",
+    "question": "Mark the mouse and rat branches as Foreground and leave the rest as Background.",
+    "tree": "(((Mouse:0.084,Rat:0.091)Murinae:0.062,Hamster:0.140):0.050,(Squirrel:0.120,Beaver:0.110):0.030,Rabbit:0.210);"
+  },
+  {
+    "id": "no-lengths",
+    "question": "This tree has no branch lengths. Mark any branch whose placement looks doubtful as Uncertain.",
+    "tree": "((A,B),(C,(D,E)),(F,G));"
+  }
+]

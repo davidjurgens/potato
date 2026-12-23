@@ -177,9 +177,23 @@ def _flatten_annotation(ann: dict, single_select: Optional[set] = None,
     # Cloze answers scored against the key in the config, which never went to
     # the browser: one 0/1 column per keyed blank and a total.
     if context is not None:
-        _add_cloze_scores(row, ann, context)
+        row.update(score_columns(ann, context))
 
     return row
+
+
+def score_columns(ann, context) -> dict:
+    """The score columns for one annotation (cloze blanks, math_input
+    ``.correct``), as CSV, TSV, JSONL and Parquet all write them. One answer
+    that cannot be scored leaves its cell out rather than stopping the export."""
+    out = {}
+    for add in (_add_cloze_scores, _add_math_input_scores):
+        try:
+            add(out, ann, context)
+        except Exception:
+            logger.warning("could not score %s for %s/%s", add.__name__, ann.get("user_id"),
+                           ann.get("instance_id"), exc_info=True)
+    return out
 
 
 def _add_cloze_scores(row, ann, context) -> None:
@@ -200,6 +214,30 @@ def _add_cloze_scores(row, ann, context) -> None:
             continue
         for key, value in scored.items():
             row[f"{scheme['name']}.{key}"] = value
+
+
+def _add_math_input_scores(row, ann, context) -> None:
+    """``<scheme>.correct`` (0/1) for each math_input scheme with a key. The
+    key may sit in an item field the page never receives."""
+    from potato.server_utils.schemas.math_input import math_schemes, score_answer
+    schemes = [s for s in (context.schemas or (context.config or {}).get("annotation_schemes") or [])
+               if isinstance(s, dict) and s.get("annotation_type") == "math_input"]
+    if not schemes:
+        return
+    labels = ann.get("labels") or {}
+    for scheme in schemes:
+        value = labels.get(scheme.get("name"))
+        if isinstance(value, dict):
+            value = value.get("_data", value)
+        item = (context.items or {}).get(ann.get("instance_id"))
+        try:
+            scored = score_answer(scheme, value, item)
+        except Exception:
+            logger.warning("math_input %s: could not score %s/%s", scheme.get("name"),
+                           ann.get("user_id"), ann.get("instance_id"), exc_info=True)
+            continue
+        if scored is not None:
+            row[f"{scheme['name']}.correct"] = scored
 
 
 def _ambiguity_warning(ambiguities: List[str], method_note: bool = True) -> Optional[str]:
@@ -313,6 +351,11 @@ class JSONLExporter(BaseExporter):
                     "links": ann.get("links", {}),
                     "events": ann.get("events", {}),
                 })
+                scores = score_columns(ann, context)
+                if scores:
+                    # The same columns the CSV adds: cloze blanks, math_input
+                    # .correct, scored against keys the page never received.
+                    record["scores"] = scores
                 if ann.get("_agent_chat"):
                     # This annotator's own finished interactive_chat.
                     record["agent_chat"] = ann["_agent_chat"]

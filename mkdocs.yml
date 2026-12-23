@@ -91,6 +91,7 @@ nav:
             - Music Annotation: annotation-types/multimedia/music_annotation.md
             - Spectrogram Annotation: annotation-types/multimedia/spectrogram_annotation.md
             - Audio Dialogue: annotation-types/multimedia/audio_dialogue.md
+            - Web Session Replays: annotation-types/multimedia/web_replay.md
             - Video Annotation: annotation-types/multimedia/video_annotation.md
             - Tiered Annotation: annotation-types/multimedia/tiered_annotation.md
             - Image Annotation Formats: annotation-types/multimedia/image_formats.md
@@ -109,6 +110,8 @@ nav:
             - Protein Structures: annotation-types/science/protein_structures.md
             - Genome Loci: annotation-types/science/genome_loci.md
             - Gene Models: annotation-types/science/gene_models.md
+            - Phylogenetic Trees: annotation-types/science/phylogenetic_trees.md
+            - Sequence Alignments: annotation-types/science/sequence_alignments.md
             - Chemical Structures: annotation-types/science/chemical_structures.md
             - Spectra and Peak Picking: annotation-types/science/spectra.md
             - Time Series and Signals: annotation-types/science/time_series.md
@@ -139,6 +142,7 @@ nav:
             - Hierarchical Multiselect: annotation-types/structured/hierarchical_multiselect.md
             - Card Sorting: annotation-types/structured/card_sort.md
             - Ego Networks: annotation-types/structured/ego_network.md
+            - Graph Annotation: annotation-types/structured/graph_annotation.md
             - Free Lists: annotation-types/survey/free_list.md
             - Triad Tests: annotation-types/survey/triad_test.md
     - Workflow Phases:

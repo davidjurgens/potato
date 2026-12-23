@@ -162,14 +162,43 @@ def parse_number(value: str) -> Optional[Fraction]:
         return None
 
 
+#: Commands whose braced argument is text: its spaces are words, not layout.
+TEXT_COMMANDS = ("text", "mbox", "textrm", "textit", "textbf", "mathrm", "operatorname")
+_TEXT_GROUP = re.compile(r"\\(?:%s)\s*\{" % "|".join(TEXT_COMMANDS))
+#: Spellings LaTeX treats as one symbol.
+_ALIASES = {"le": "leq", "ge": "geq", "ne": "neq", "dfrac": "frac", "tfrac": "frac"}
+_ALIAS_RE = re.compile(r"\\(%s)(?![A-Za-z])" % "|".join(_ALIASES))
+
+
+def _normalize_math(text: str) -> str:
+    text = _ALIAS_RE.sub(lambda m: "\\" + _ALIASES[m.group(1)], text)
+    text = _SPACING.sub("", text)
+    return re.sub(r"\s+", "", text)
+
+
 def normalize_latex(value: str) -> str:
     """LaTeX with delimiters, spacing commands, ``\\left``/``\\right`` and
-    whitespace removed, and ``\\dfrac``/``\\tfrac`` read as ``\\frac``."""
+    whitespace removed, ``\\dfrac``/``\\tfrac`` read as ``\\frac`` and
+    ``\\le``/``\\ge``/``\\ne`` as ``\\leq``/``\\geq``/``\\neq``. Inside
+    ``\\text{...}`` and its kin, runs of spaces become one space rather than
+    none, so ``\\text{no solution}`` stays two words."""
     text = _strip_math_delims(str(value))
-    text = re.sub(r"\\[dt]frac(?![A-Za-z])", r"\\frac", text)
-    text = _SPACING.sub("", text)
-    text = re.sub(r"\s+", "", text)
-    return text.rstrip(".")
+    out, pos = [], 0
+    for m in _TEXT_GROUP.finditer(text):
+        if m.start() < pos:
+            continue
+        depth, j = 0, m.end() - 1
+        while j < len(text):
+            depth += {"{": 1, "}": -1}.get(text[j], 0)
+            if depth == 0:
+                break
+            j += 1
+        out.append(_normalize_math(text[pos:m.start()]))
+        name = re.sub(r"\s+", "", text[m.start():m.end()])
+        out.append(name + " ".join(text[m.end():j].split()) + "}")
+        pos = j + 1
+    out.append(_normalize_math(text[pos:]))
+    return "".join(out).rstrip(".")
 
 
 def math_answer_matches(given: str, key: str, mode: str,
@@ -223,6 +252,9 @@ def answer_fields(config: dict) -> List[str]:
     # A chemical_structure scheme's answer key (graded in the export).
     from potato.chemistry.structures import private_item_fields as chemistry_fields
     fields.extend(f for f in chemistry_fields(config) if f not in fields)
+    # A math_input scheme's answer key (graded in the export).
+    from potato.server_utils.schemas.math_input import private_item_fields as math_fields
+    fields.extend(f for f in math_fields(config) if f not in fields)
     return fields
 
 

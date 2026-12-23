@@ -1,6 +1,6 @@
 {
   "categories": {
-    "advanced": 83,
+    "advanced": 87,
     "agent-testing": 3,
     "agent-traces": 58,
     "ai-assisted": 9,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 275,
+  "count": 279,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -748,6 +748,28 @@
     },
     {
       "annotation_types": [
+        "graph_annotation"
+      ],
+      "category": "advanced",
+      "config_keys": [],
+      "data_files": [
+        "data/relations.json"
+      ],
+      "description": "",
+      "dir": "examples/advanced/graph-annotation",
+      "display_types": [
+        "text"
+      ],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "graph-annotation",
+      "path": "examples/advanced/graph-annotation/config.yaml",
+      "run": "potato start examples/advanced/graph-annotation/config.yaml -p 8000",
+      "task_name": "Relation Extraction Review"
+    },
+    {
+      "annotation_types": [
         "likert",
         "multiselect",
         "radio",
@@ -1343,6 +1365,26 @@
     },
     {
       "annotation_types": [
+        "phylo_tree"
+      ],
+      "category": "advanced",
+      "config_keys": [],
+      "data_files": [
+        "data/trees.json"
+      ],
+      "description": "",
+      "dir": "examples/advanced/phylo-tree-selection",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "phylo-tree-selection",
+      "path": "examples/advanced/phylo-tree-selection/config.yaml",
+      "run": "potato start examples/advanced/phylo-tree-selection/config.yaml -p 8000",
+      "task_name": "Foreground Branch Selection"
+    },
+    {
+      "annotation_types": [
         "radio"
       ],
       "category": "advanced",
@@ -1563,6 +1605,26 @@
       "path": "examples/advanced/sensitive-questions/config.yaml",
       "run": "potato start examples/advanced/sensitive-questions/config.yaml -p 8000",
       "task_name": "Sensitive questions"
+    },
+    {
+      "annotation_types": [
+        "sequence_alignment"
+      ],
+      "category": "advanced",
+      "config_keys": [],
+      "data_files": [
+        "data/alignments.json"
+      ],
+      "description": "",
+      "dir": "examples/advanced/sequence-alignment",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "sequence-alignment",
+      "path": "examples/advanced/sequence-alignment/config.yaml",
+      "run": "potato start examples/advanced/sequence-alignment/config.yaml -p 8000",
+      "task_name": "Alignment Review"
     },
     {
       "annotation_types": [
@@ -1873,6 +1935,26 @@
       "path": "examples/advanced/vocabulary-test/config.yaml",
       "run": "potato start examples/advanced/vocabulary-test/config.yaml -p 8000",
       "task_name": "Vocabulary test"
+    },
+    {
+      "annotation_types": [
+        "web_replay"
+      ],
+      "category": "advanced",
+      "config_keys": [],
+      "data_files": [
+        "data/sessions.json"
+      ],
+      "description": "",
+      "dir": "examples/advanced/web-replay",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "web-replay",
+      "path": "examples/advanced/web-replay/config.yaml",
+      "run": "potato start examples/advanced/web-replay/config.yaml -p 8000",
+      "task_name": "Session Replay Review"
     },
     {
       "annotation_types": [
@@ -6008,6 +6090,7 @@
     {
       "annotation_types": [
         "cloze",
+        "math_input",
         "process_reward",
         "radio"
       ],

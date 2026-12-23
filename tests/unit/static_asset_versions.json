@@ -16,8 +16,8 @@
     "version": "7"
   },
   "annotation.js": {
-    "sha256": "f26b5bd1b7dce1e7",
-    "version": "74"
+    "sha256": "4d7753685bd20373",
+    "version": "75"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -204,8 +204,8 @@
     "version": "1"
   },
   "display-logic.js": {
-    "sha256": "dd7b5628db0b37d4",
-    "version": "9"
+    "sha256": "3e8c1d40e42cfd92",
+    "version": "10"
   },
   "document-bbox.css": {
     "sha256": "d8710e81e67457ae",
@@ -270,6 +270,14 @@
   "geo-annotation.js": {
     "sha256": "0cc88793e45bb2f7",
     "version": "5"
+  },
+  "graph-annotation.css": {
+    "sha256": "9721d0d6b3848a32",
+    "version": "1"
+  },
+  "graph-annotation.js": {
+    "sha256": "5a7ebdbe40a6e03c",
+    "version": "1"
   },
   "grounding-eval.css": {
     "sha256": "6f947831b1b92db6",
@@ -359,6 +367,14 @@
     "sha256": "707a6ff7071fa865",
     "version": "1"
   },
+  "math-input.css": {
+    "sha256": "e61db309518a1067",
+    "version": "1"
+  },
+  "math-input.js": {
+    "sha256": "a74012ac547b83d5",
+    "version": "1"
+  },
   "memos.js": {
     "sha256": "0d3f8b705565126b",
     "version": "10"
@@ -426,6 +442,14 @@
   "peaks-range-select.js": {
     "sha256": "a24dae28e18fe906",
     "version": "2"
+  },
+  "phylo-tree.css": {
+    "sha256": "0d96b61631e25c07",
+    "version": "1"
+  },
+  "phylo-tree.js": {
+    "sha256": "35d69675942dfb9e",
+    "version": "1"
   },
   "pointcloud/pc-calibration.js": {
     "sha256": "c592330881d09edc",
@@ -541,6 +565,14 @@
   },
   "segmentation/wordpiece.js": {
     "sha256": "3c1799186e9d88fd",
+    "version": "1"
+  },
+  "sequence-alignment.css": {
+    "sha256": "d95d11a92c16ce93",
+    "version": "1"
+  },
+  "sequence-alignment.js": {
+    "sha256": "df05774e1af9cc08",
     "version": "1"
   },
   "span-attributes.js": {
@@ -742,6 +774,14 @@
   "web-agent-viewer.js": {
     "sha256": "ff6c36b304093aa5",
     "version": "2"
+  },
+  "web-replay.css": {
+    "sha256": "b2a769dee396146e",
+    "version": "1"
+  },
+  "web-replay.js": {
+    "sha256": "64dedda1a944fcba",
+    "version": "1"
   },
   "where-to-look.js": {
     "sha256": "fedd08b7a43fc48e",

@@ -896,6 +896,9 @@ function isEditableElement(el) {
         return true;
     }
     if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+    // A MathLive field (math_input) is an editor whose keys arrive retargeted
+    // to the <math-field> host: typing "1" in it is not a label shortcut.
+    if (el.tagName === 'MATH-FIELD' || (el.closest && el.closest('math-field'))) return true;
     if (el.tagName === 'INPUT') {
         const type = (el.getAttribute('type') || 'text').toLowerCase();
         return type !== 'radio' && type !== 'checkbox';

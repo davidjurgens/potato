@@ -17313,6 +17313,26 @@
         ]
       }
     },
+    "/web_replay/frame": {
+      "get": {
+        "operationId": "get_web_replay_frame",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        },
+        "summary": "GET /web_replay/frame?schema=<name>: the player page, for a signed-in",
+        "tags": [
+          "core"
+        ],
+        "x-potato-auth": [
+          "inline:session_username"
+        ]
+      }
+    },
     "/webhooks/prolific": {
       "post": {
         "operationId": "post_crowd_webhooks_prolific_webhook",

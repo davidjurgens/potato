@@ -466,6 +466,11 @@ def _register_builtin_schemas():
     from .spectrogram_annotation import generate_spectrogram_annotation_layout
     from .geo_annotation import generate_geo_annotation_layout
     from .gene_model import generate_gene_model_layout
+    from .math_input import generate_math_input_layout
+    from .graph_annotation import generate_graph_annotation_layout
+    from .phylo_tree import generate_phylo_tree_layout
+    from .web_replay import generate_web_replay_layout
+    from .sequence_alignment import generate_sequence_alignment_layout
     from .ego_network import generate_ego_network_layout
     from .free_list import generate_free_list_layout
     from .triad_test import generate_triad_test_layout
@@ -700,6 +705,57 @@ def _register_builtin_schemas():
             supports_keybindings=False,
             description="Gene model curation: accept, edit or reject candidate gene models "
                         "(exons, CDS, isoforms) with live splice-site and reading-frame checks"
+        ),
+        SchemaDefinition(
+            name="math_input",
+            generator=generate_math_input_layout,
+            required_fields=["name", "description"],
+            optional_fields=["answer_field", "answer", "scoring", "tolerance", "placeholder",
+                             "virtual_keyboard", "instructions", "label_requirement"],
+            supports_keybindings=False,
+            description="Typed math answers in a MathLive math field (LaTeX), optionally "
+                        "scored against a key in the export"
+        ),
+        SchemaDefinition(
+            name="graph_annotation",
+            generator=generate_graph_annotation_layout,
+            required_fields=["name", "description"],
+            optional_fields=["graph_field", "node_labels", "edge_labels", "allow_add_edges",
+                             "directed", "graph_layout", "node_caption_field", "height", "instructions",
+                             "label_requirement"],
+            supports_keybindings=False,
+            description="Networks and graphs: label nodes and edges, confirm or reject "
+                        "proposed edges, add missing ones (Cytoscape.js)"
+        ),
+        SchemaDefinition(
+            name="phylo_tree",
+            generator=generate_phylo_tree_layout,
+            required_fields=["name", "description", "branch_labels"],
+            optional_fields=["tree_field", "tree_layout", "align_tips", "show_branch_lengths",
+                             "height", "instructions", "label_requirement"],
+            supports_keybindings=False,
+            description="Phylogenetic trees (Newick): label branches and clades, e.g. "
+                        "foreground branches for selection tests (phylotree.js)"
+        ),
+        SchemaDefinition(
+            name="web_replay",
+            generator=generate_web_replay_layout,
+            required_fields=["name", "description", "segment_labels"],
+            optional_fields=["events_field", "external_resources", "height", "instructions",
+                             "label_requirement"],
+            supports_keybindings=False,
+            description="Web session replays (rrweb): mark and label time ranges and moments "
+                        "in a recorded browsing session"
+        ),
+        SchemaDefinition(
+            name="sequence_alignment",
+            generator=generate_sequence_alignment_layout,
+            required_fields=["name", "description", "region_labels"],
+            optional_fields=["alignment_field", "color_scheme", "tile_height", "label_width",
+                             "instructions", "label_requirement"],
+            supports_keybindings=False,
+            description="Multiple sequence alignments (FASTA, Stockholm): mark and label "
+                        "regions of sequences by columns (Nightingale MSA)"
         ),
         SchemaDefinition(
             name="free_list",

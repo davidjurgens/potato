@@ -6,6 +6,46 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Added
 
+- **Typed math answers (`math_input`).** A math field (MathLive, MIT,
+  vendored and loaded only where the question is) in which `x^2/3` becomes a
+  fraction with a power as you type, with an on-screen keyboard on touch
+  screens. The answer is stored as LaTeX. Given a key in an item field or
+  the scheme, which the page never receives, the CSV, TSV, Parquet and
+  JSONL exports score each answer 1 or 0 (`<name>.correct`; blank when
+  unanswered), comparing by value (`numeric`) or as normalised LaTeX in
+  which `\frac12` matches `\frac{1}{2}`. If MathLive cannot load, a plain
+  LaTeX box takes its place
+  ([math](docs/annotation-types/text/math.md#typed-answers-in-a-math-field)).
+- **Graph annotation (`graph_annotation`).** Shows the graph stored in an
+  item (node-link JSON, as NetworkX writes it) with Cytoscape.js (MIT,
+  vendored, loaded only where the scheme is). Annotators label nodes and
+  edges from configured label sets and can add the edges a graph is missing.
+  A list of every node and edge, with a menu of labels each, sets the same
+  labels and adds edges from the keyboard. Example: relation-extraction review in
+  `examples/advanced/graph-annotation/`
+  ([graph annotation](docs/annotation-types/structured/graph_annotation.md)).
+- **Phylogenetic trees (`phylo_tree`).** Draws the Newick tree in an item
+  with phylotree.js (MIT, vendored with underscore, loaded only where the
+  scheme is). Annotators label branches by clicking them or their tip
+  names, or from a list of tips and clades. The answer holds the labels and
+  the tree with them written in as `{label}`, the form HyPhy's `--branches`
+  reads. Example: foreground branches for a selection test in
+  `examples/advanced/phylo-tree-selection/`
+  ([phylogenetic trees](docs/annotation-types/science/phylogenetic_trees.md)).
+- **Web session replays (`web_replay`).** Replays an rrweb recording of a
+  browsing session with rrweb-player (MIT, vendored) and lets annotators
+  mark stretches and moments with labels, for usability coding or web agent
+  review. The recorded page is rebuilt without its scripts, in a frame whose
+  policy keeps it from fetching anything from the recorded site unless the
+  scheme allows it. Example: `examples/advanced/web-replay/`
+  ([web session replays](docs/annotation-types/multimedia/web_replay.md)).
+- **Sequence alignments (`sequence_alignment`).** Shows a multiple sequence
+  alignment (FASTA or Stockholm) with EMBL-EBI's Nightingale MSA component
+  (MIT, vendored) and lets annotators mark labelled regions, a range of
+  sequences by a range of columns, with two clicks or from menus. Long
+  alignments are shown a window of columns at a time. Example:
+  `examples/advanced/sequence-alignment/`
+  ([sequence alignments](docs/annotation-types/science/sequence_alignments.md)).
 - **Survey instrument licences and provenance.** Every instrument in the
   library records its licence (terms, commercial use, whether permission is
   needed, and where that is stated) and what its wording was checked
@@ -245,7 +285,7 @@ All notable changes to the Potato annotation platform are documented in this fil
     `gss_age`, `hrs_age`, `hrs_health_insurance`, `hrs_income_category`,
     `hrs_sex`, `hrs_wealth_category`, `ipums_hispan`, `ipums_incwage_category`,
     `ipums_nchild`, `midus_age`, `midus_born_us`, `midus_sex`, `wvs_age`,
-    `wvs_sex` and `wvs_town_size`. ANES, ESS, GSS and HRS ask year of birth
+    `wvs_sex` and `wvs_town_size`. ANES, ESS, GSS, HRS and WVS ask year of birth
     instead of age; `acs_age` and `ipums_age` are now number fields. Most
     questions that kept their names have new options or a new type (e.g.
     `anes_education` 6 to 17 options, `gss_income` 7 to 26, `midus_income`

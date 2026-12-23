@@ -1,0 +1,113 @@
+/* math_input: a MathLive field with a clear button, and a text fallback. */
+
+/* The scheme sits in a flex row (.annotation_schema); without this it is
+   only as wide as its content, and the empty field is a sliver that grows
+   as you type. */
+.math-input-container {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+.math-input-container .mi-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.math-input-container .mi-title {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.math-input-container .mi-instructions {
+  color: var(--muted-foreground);
+  margin: 0 0 0.5rem;
+}
+
+.math-input-container .mi-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.math-input-container .mi-host {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.math-input-container math-field.mi-field {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 1.25rem;
+  border: 1px solid var(--muted-foreground);
+  border-radius: var(--radius, 0.375rem);
+  background: var(--background);
+  color: var(--foreground);
+  --caret-color: var(--primary);
+  --selection-background-color: color-mix(in srgb, var(--primary) 25%, transparent);
+  --contains-highlight-background-color: transparent;
+}
+
+.math-input-container math-field.mi-field:focus-within {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+
+/* virtual_keyboard: off hides the keyboard toggle; the menu stays. */
+.math-input-container math-field.mi-no-keyboard::part(virtual-keyboard-toggle) {
+  display: none;
+}
+
+.math-input-container .mi-btn {
+  flex: 0 0 auto;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.375rem);
+  background: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.math-input-container .mi-btn:hover {
+  border-color: var(--primary);
+}
+
+.math-input-container .mi-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+
+.math-input-container .mi-loading {
+  margin: 0;
+  padding: 0.6rem 0;
+  color: var(--muted-foreground);
+}
+
+.math-input-container .mi-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.math-input-container .mi-fallback[hidden] {
+  display: none;
+}
+
+.math-input-container .mi-fallback-label {
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted-foreground);
+}
+
+.math-input-container .mi-fallback-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--muted-foreground);
+  border-radius: var(--radius, 0.375rem);
+  background: var(--background);
+  color: var(--foreground);
+}

@@ -3,6 +3,7 @@ Config module with enhanced security validation and error handling.
 """
 
 import yaml
+import math
 import os
 import shlex
 import sys
@@ -4335,6 +4336,7 @@ def validate_annotation_schemes(config_data: Dict[str, Any]) -> None:
         _reject_second_tracking_video_scheme(schemes, "annotation_schemes")
         for i, scheme in enumerate(schemes):
             validate_single_annotation_scheme(scheme, f"annotation_schemes[{i}]")
+        _reject_shown_answer_fields(config_data, schemes)
 
     elif 'phases' in config_data and config_data['phases']:
         phases = config_data['phases']
@@ -5521,6 +5523,16 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
 
     if scheme['annotation_type'] == 'gene_model':
         _validate_gene_model(scheme, path)
+    if scheme['annotation_type'] == 'math_input':
+        _validate_math_input(scheme, path)
+    if scheme['annotation_type'] == 'graph_annotation':
+        _validate_graph_annotation(scheme, path)
+    if scheme['annotation_type'] == 'phylo_tree':
+        _validate_phylo_tree(scheme, path)
+    if scheme['annotation_type'] == 'web_replay':
+        _validate_web_replay(scheme, path)
+    if scheme['annotation_type'] == 'sequence_alignment':
+        _validate_sequence_alignment(scheme, path)
 
     if scheme['annotation_type'] in ('free_list', 'triad_test'):
         _validate_cultural_domain_scheme(scheme, path)
@@ -6636,6 +6648,226 @@ def _validate_affect_grid(scheme: Dict[str, Any], path: str) -> None:
         validate_scheme(scheme)
     except ValueError as e:
         raise ConfigValidationError(f"{path} (affect_grid): {e}")
+
+
+_HEX_COLOUR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
+
+
+def _check_label_colour(entry: Dict[str, Any], path: str) -> None:
+    """A label's colour goes into a style attribute: a hex colour only."""
+    colour = entry.get('color')
+    if colour is not None and not (isinstance(colour, str) and _HEX_COLOUR.fullmatch(colour)):
+        raise ConfigValidationError(f"{path}.color must be a hex colour such as \"#4e79a7\", not {colour!r}")
+
+
+def _validate_sequence_alignment(scheme: Dict[str, Any], path: str) -> None:
+    """Alignments: region labels, colour scheme and sizes."""
+    from potato.server_utils.schemas.sequence_alignment import COLOR_SCHEMES
+    labels = scheme.get('region_labels')
+    if not isinstance(labels, list) or not labels:
+        raise ConfigValidationError(f"{path}.region_labels must be a non-empty list of labels")
+    names = []
+    for i, entry in enumerate(labels):
+        name = entry.get('name') if isinstance(entry, dict) else entry
+        if not isinstance(name, str) or not name.strip():
+            raise ConfigValidationError(
+                f"{path}.region_labels[{i}] must be a label name, or {{name: ..., color: ...}}")
+        if isinstance(entry, dict):
+            if set(entry) - {'name', 'color'}:
+                raise ConfigValidationError(
+                    f"{path}.region_labels[{i}] has unknown key(s) {sorted(set(entry) - {'name', 'color'})}; "
+                    f"a label takes name and color")
+            _check_label_colour(entry, f"{path}.region_labels[{i}]")
+        names.append(name.strip())
+    if len(set(names)) != len(names):
+        raise ConfigValidationError(f"{path}.region_labels names a label twice")
+    colour = scheme.get('color_scheme', 'clustal2')
+    if colour not in COLOR_SCHEMES:
+        raise ConfigValidationError(f"{path}.color_scheme must be one of {list(COLOR_SCHEMES)}, not {colour!r}")
+    if 'alignment_field' in scheme and (not isinstance(scheme['alignment_field'], str)
+                                        or not scheme['alignment_field'].strip()):
+        raise ConfigValidationError(f"{path}.alignment_field must be a field name")
+    for key, lo, hi in (('tile_height', 10, 60), ('label_width', 0, 600)):
+        v = scheme.get(key)
+        if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi):
+            raise ConfigValidationError(f"{path}.{key} must be a number of pixels from {lo} to {hi}")
+
+
+def _validate_web_replay(scheme: Dict[str, Any], path: str) -> None:
+    """Web session replay: segment labels, where the recording is, and
+    whether the replay may fetch the recorded site's resources."""
+    labels = scheme.get('segment_labels')
+    if not isinstance(labels, list) or not labels:
+        raise ConfigValidationError(f"{path}.segment_labels must be a non-empty list of labels")
+    names = []
+    for i, entry in enumerate(labels):
+        name = entry.get('name') if isinstance(entry, dict) else entry
+        if not isinstance(name, str) or not name.strip():
+            raise ConfigValidationError(
+                f"{path}.segment_labels[{i}] must be a label name, or {{name: ..., color: ...}}")
+        if isinstance(entry, dict):
+            if set(entry) - {'name', 'color'}:
+                raise ConfigValidationError(
+                    f"{path}.segment_labels[{i}] has unknown key(s) {sorted(set(entry) - {'name', 'color'})}; "
+                    f"a label takes name and color")
+            _check_label_colour(entry, f"{path}.segment_labels[{i}]")
+        names.append(name.strip())
+    if len(set(names)) != len(names):
+        raise ConfigValidationError(f"{path}.segment_labels names a label twice")
+    if 'external_resources' in scheme and not isinstance(scheme['external_resources'], bool):
+        raise ConfigValidationError(f"{path}.external_resources must be true or false")
+    if 'events_field' in scheme and (not isinstance(scheme['events_field'], str)
+                                     or not scheme['events_field'].strip()):
+        raise ConfigValidationError(f"{path}.events_field must be a field name")
+    height = scheme.get('height')
+    if height is not None and (isinstance(height, bool) or not isinstance(height, int)
+                               or not 200 <= height <= 2000):
+        raise ConfigValidationError(f"{path}.height must be a number of pixels from 200 to 2000")
+
+
+def _validate_phylo_tree(scheme: Dict[str, Any], path: str) -> None:
+    """Phylogenetic trees: the branch labels, which end up inside Newick."""
+    from potato.server_utils.schemas.phylo_tree import NEWICK_RESERVED, TREE_LAYOUTS
+    labels = scheme.get('branch_labels')
+    if not isinstance(labels, list) or not labels:
+        raise ConfigValidationError(f"{path}.branch_labels must be a non-empty list of labels")
+    names = []
+    for i, entry in enumerate(labels):
+        name = entry.get('name') if isinstance(entry, dict) else entry
+        if not isinstance(name, str) or not name.strip():
+            raise ConfigValidationError(
+                f"{path}.branch_labels[{i}] must be a label name, or {{name: ..., color: ...}}")
+        if isinstance(entry, dict) and set(entry) - {'name', 'color'}:
+            raise ConfigValidationError(
+                f"{path}.branch_labels[{i}] has unknown key(s) {sorted(set(entry) - {'name', 'color'})}; "
+                f"a label takes name and color")
+        if isinstance(entry, dict):
+            _check_label_colour(entry, f"{path}.branch_labels[{i}]")
+        bad = sorted(set(name) & NEWICK_RESERVED)
+        if bad or any(c.isspace() for c in name):
+            raise ConfigValidationError(
+                f"{path}.branch_labels[{i}] '{name}': a label is written into the tagged Newick, "
+                f"so it cannot contain spaces or any of {''.join(sorted(NEWICK_RESERVED))}")
+        names.append(name)
+    if len(set(names)) != len(names):
+        raise ConfigValidationError(f"{path}.branch_labels names a label twice")
+    layout = scheme.get('tree_layout', 'linear')
+    if layout not in TREE_LAYOUTS:
+        raise ConfigValidationError(f"{path}.tree_layout must be one of {list(TREE_LAYOUTS)}, not {layout!r}")
+    for key in ('align_tips', 'show_branch_lengths'):
+        if key in scheme and not isinstance(scheme[key], bool):
+            raise ConfigValidationError(f"{path}.{key} must be true or false")
+    if 'tree_field' in scheme and (not isinstance(scheme['tree_field'], str)
+                                   or not scheme['tree_field'].strip()):
+        raise ConfigValidationError(f"{path}.tree_field must be a field name")
+    height = scheme.get('height')
+    if height is not None and (isinstance(height, bool) or not isinstance(height, int)
+                               or not 150 <= height <= 3000):
+        raise ConfigValidationError(f"{path}.height must be a number of pixels from 150 to 3000")
+
+
+def _validate_graph_annotation(scheme: Dict[str, Any], path: str) -> None:
+    """Graph annotation: the label sets, the layout and where the graph is."""
+    from potato.server_utils.schemas.graph_annotation import LAYOUTS
+    for key in ('node_labels', 'edge_labels'):
+        labels = scheme.get(key)
+        if labels is None:
+            continue
+        if not isinstance(labels, list) or not labels:
+            raise ConfigValidationError(f"{path}.{key} must be a non-empty list of labels")
+        names = []
+        for i, entry in enumerate(labels):
+            name = entry.get('name') if isinstance(entry, dict) else entry
+            if not isinstance(name, str) or not name.strip():
+                raise ConfigValidationError(
+                    f"{path}.{key}[{i}] must be a label name, or {{name: ..., color: ...}}")
+            if isinstance(entry, dict):
+                unknown = set(entry) - {'name', 'color'}
+                if unknown:
+                    raise ConfigValidationError(
+                        f"{path}.{key}[{i}] has unknown key(s) {sorted(unknown)}; a label takes "
+                        f"name and color")
+                _check_label_colour(entry, f"{path}.{key}[{i}]")
+            names.append(name.strip())
+        if len(set(names)) != len(names):
+            raise ConfigValidationError(f"{path}.{key} names a label twice")
+    if not (scheme.get('node_labels') or scheme.get('edge_labels') or scheme.get('allow_add_edges')):
+        raise ConfigValidationError(
+            f"{path}: give node_labels, edge_labels or allow_add_edges: true; otherwise there is "
+            f"nothing to annotate")
+    layout = scheme.get('graph_layout', 'cose')
+    if layout not in LAYOUTS:
+        raise ConfigValidationError(
+            f"{path}.graph_layout must be one of {list(LAYOUTS)}, not {layout!r}")
+    for key in ('allow_add_edges', 'directed'):
+        if key in scheme and not isinstance(scheme[key], bool):
+            raise ConfigValidationError(f"{path}.{key} must be true or false")
+    for key in ('graph_field', 'node_caption_field'):
+        if key in scheme and (not isinstance(scheme[key], str) or not scheme[key].strip()):
+            raise ConfigValidationError(f"{path}.{key} must be a field name")
+    height = scheme.get('height')
+    if height is not None and (isinstance(height, bool) or not isinstance(height, int)
+                               or not 150 <= height <= 2000):
+        raise ConfigValidationError(f"{path}.height must be a number of pixels from 150 to 2000")
+
+
+def _reject_shown_answer_fields(config_data: Dict[str, Any], schemes: List[Any]) -> None:
+    """A math_input answer_field is taken out of every item the page receives.
+    Naming the item's text, its id, or a displayed field would hide that from
+    the annotator instead of the key."""
+    props = config_data.get('item_properties') or {}
+    shown = {str(props[k]): f"item_properties.{k}" for k in ('text_key', 'id_key') if props.get(k)}
+    display = config_data.get('instance_display')
+    for f in (display.get('fields') or []) if isinstance(display, dict) else []:
+        if isinstance(f, dict) and f.get('key'):
+            shown.setdefault(str(f['key']), "an instance_display field")
+    for i, scheme in enumerate(schemes):
+        if not (isinstance(scheme, dict) and scheme.get('annotation_type') == 'math_input'):
+            continue
+        field = scheme.get('answer_field')
+        if isinstance(field, str) and field in shown:
+            raise ConfigValidationError(
+                f"annotation_schemes[{i}].answer_field '{field}' is {shown[field]}. The answer "
+                f"field is removed from what the page receives, so annotators would not see it; "
+                f"put the key in a field of its own")
+
+
+def _validate_math_input(scheme: Dict[str, Any], path: str) -> None:
+    """Typed math answers: the key, how it is compared, and the keyboard."""
+    from potato.server_utils.schemas.math_input import KEYBOARD_MODES, SCORING_MODES
+    scoring = scheme.get('scoring', 'latex')
+    if scoring not in SCORING_MODES:
+        raise ConfigValidationError(
+            f"{path}.scoring must be one of {list(SCORING_MODES)}, not {scoring!r}")
+    tol = scheme.get('tolerance')
+    if tol is not None and (isinstance(tol, bool) or not isinstance(tol, (int, float))
+                            or not math.isfinite(tol) or tol < 0):
+        raise ConfigValidationError(f"{path}.tolerance must be a finite number of 0 or more")
+    keyboard = scheme.get('virtual_keyboard', 'auto')
+    if keyboard not in KEYBOARD_MODES:
+        raise ConfigValidationError(
+            f"{path}.virtual_keyboard must be one of {list(KEYBOARD_MODES)}, not {keyboard!r}")
+    if 'answer_field' in scheme and (not isinstance(scheme['answer_field'], str)
+                                     or not scheme['answer_field'].strip()):
+        raise ConfigValidationError(f"{path}.answer_field must be an item field name")
+    answer = scheme.get('answer')
+    if answer is not None and not (isinstance(answer, (str, int, float)) and not isinstance(answer, bool)
+                                   or (isinstance(answer, list) and answer
+                                       and all(isinstance(a, (str, int, float)) and not isinstance(a, bool)
+                                               for a in answer))):
+        raise ConfigValidationError(
+            f"{path}.answer must be an accepted answer (text or a number), or a list of them")
+    if answer is not None:
+        from potato.server_utils.schemas.cloze import parse_number
+        answers = answer if isinstance(answer, list) else [answer]
+        if any(not str(a).strip() for a in answers):
+            raise ConfigValidationError(f"{path}.answer has an empty answer")
+        if scoring == 'numeric' and all(parse_number(str(a)) is None for a in answers):
+            raise ConfigValidationError(
+                f"{path}.answer: scoring: numeric needs an answer with a value "
+                f"(3, 0.5, \\frac{{1}}{{2}}); none of {answers!r} has one")
+    if 'placeholder' in scheme and not isinstance(scheme['placeholder'], str):
+        raise ConfigValidationError(f"{path}.placeholder must be text")
 
 
 def _validate_gene_model(scheme: Dict[str, Any], path: str) -> None:

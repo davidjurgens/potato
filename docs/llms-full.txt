@@ -78,8 +78,8 @@ Generated, machine-checkable specs built from the running code — prefer these
 over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
-- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 87 annotation types and 32 display types
-- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 662 HTTP paths, with per-operation auth and config gating
+- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 92 annotation types and 32 display types
+- [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 663 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
 
@@ -811,7 +811,7 @@ detectors or segmenters, and it does not serve models. See
 
 ## What annotation types does Potato support?
 
-87 schemes: radio/checkbox/Likert, span/NER, spans linking, coreference, ranking,
+92 schemes: radio/checkbox/Likert, span/NER, spans linking, coreference, ranking,
 best-worst scaling, pairwise/conjoint comparison, sliders, soft labels, rubric
 grids, and agent-specific schemes (trajectory eval, process-reward, code review).
 See the [Schema Gallery](annotation-types/schemas_and_templates.md).
@@ -1041,7 +1041,7 @@ Most annotation platforms report agreement as raw IoU, exact match, or percent a
 
 ### Breadth of Annotation Types
 
-Potato has 87 annotation schemas and 32 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
+Potato has 92 annotation schemas and 32 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
 
 ### AI and LLM Integration
 
@@ -1394,7 +1394,7 @@ AWS-integrated annotation with built-in active learning and workforce management
 
 | Feature Category | Potato |
 |-----------------|:---:|
-| Annotation schemas | 87 |
+| Annotation schemas | 92 |
 | Display types | 32 |
 | Export formats | 92 |
 | Import formats (24 CV, 6 text, 20 whole-project) | 50 |
@@ -1486,7 +1486,7 @@ See [Configuration Reference](../configuration/configuration.md) for all options
 
 ## Choosing an Annotation Type
 
-Potato has 87 annotation types. Start with the decision guide:
+Potato has 92 annotation types. Start with the decision guide:
 
 - **[Choosing the Right Annotation Type](../annotation-types/choosing_annotation_types.md)** - Interactive decision tree
 - **[Schema Gallery](../annotation-types/schemas_and_templates.md)** - Visual gallery of all types with examples
@@ -7692,7 +7692,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `task_layout` |  | string |  | Custom HTML for the annotation form area |  |
 | `ui` |  | object |  | Interface toggles. `ui.theme` (auto \| light \| dark, default auto) sets the annotator pages' theme: auto follows the browser and shows a toggle; light or dark gives every annotator that theme |  |
 | `ui_config` |  | object |  | Additional interface settings |  |
-| `ui_language` |  | string | `en` | Interface language code | `_base`, `adjudicate`, `admin_action_failed`, `admin_agr_failed`, `admin_agr_no_overlap`, `admin_agr_no_schemes`, `admin_agr_not_computable`, `admin_agr_th_measure`, `admin_agr_th_schema`, `admin_agreement_full_report`, `admin_agreement_heading`, `admin_agreement_refresh_every`, `admin_agreement_updated`, `admin_ai_assisted`, `admin_ai_failed`, `admin_ai_heading`, `admin_ai_held_out`, `admin_ai_help`, `admin_ai_matched_less`, `admin_ai_matched_less_ci`, `admin_ai_matched_more`, `admin_ai_matched_more_ci`, `admin_ai_no_schemes`, `admin_ai_th_alpha`, `admin_ai_th_answers`, `admin_ai_th_group`, `admin_ai_th_match_gold`, `admin_ai_th_match_model`, `admin_arms_heading`, `admin_arms_help`, `admin_arms_no_schemes`, `admin_arms_pts`, `admin_arms_reference_note`, `admin_arms_second_look`, `admin_arms_th_arm`, `admin_arms_th_match_majority`, `admin_arms_th_second_look`, `admin_arms_th_vs_none`, `admin_arms_th_when_right`, `admin_arms_th_when_wrong`, `admin_au_n_synthetic`, `admin_au_no_data`, `admin_au_phase_page`, `admin_au_th_automation`, `admin_au_th_ext_pastes`, `admin_au_th_item_copies`, `admin_au_th_left_page`, `admin_au_th_no_paradata`, `admin_au_th_time_away`, `admin_beh_accept_rate`, `admin_beh_accepted`, `admin_beh_ai_requests`, `admin_beh_ai_requests_sub`, `admin_beh_avg_decision_time`, `admin_beh_avg_time`, `admin_beh_avg_time_sub`, `admin_beh_change_sources`, `admin_beh_changes`, `admin_beh_changes_sub`, `admin_beh_fast_items`, `admin_beh_high_suspicion`, `admin_beh_instances_sub`, `admin_beh_interaction_types`, `admin_beh_interactions_partial`, `admin_beh_interactions_sub`, `admin_beh_low_interaction`, `admin_beh_no_ai`, `admin_beh_no_change`, `admin_beh_no_log_title`, `admin_beh_not_recorded`, `admin_beh_not_recorded_cell`, `admin_beh_not_recorded_sub`, `admin_beh_rejected`, `admin_beh_total_requests`, `admin_beh_users`, `admin_beh_users_sub`, `admin_blocked_attention`, `admin_blocked_gold`, `admin_btn_computing`, `admin_btn_generate_scores`, `admin_btn_refresh`, `admin_btn_refresh_data`, `admin_btn_reload`, `admin_btn_save_changes`, `admin_bws_annotations`, `admin_bws_click_generate`, `admin_bws_help`, `admin_bws_loading`, `admin_bws_pool_items`, `admin_bws_scoring_method`, `admin_bws_unavailable`, `admin_cfg_limit_invalid`, `admin_cfg_user_limit_locked`, `admin_codes_agree_failed`, `admin_codes_agree_heading`, `admin_codes_agree_help`, `admin_codes_agree_no_codes`, `admin_codes_agree_none`, `admin_codes_agree_note_all_one`, `admin_codes_agree_note_all_other`, `admin_codes_agree_note_pair_one`, `admin_codes_agree_note_pair_other`, `admin_codes_all_coders`, `admin_codes_all_schemes`, `admin_codes_applied`, `admin_codes_attribute_label`, `admin_codes_attribute_placeholder`, `admin_codes_btn_compare`, `admin_codes_btn_show`, `admin_codes_cell_title_one`, `admin_codes_cell_title_other`, `admin_codes_coder_a`, `admin_codes_coder_b`, `admin_codes_compare_caption`, `admin_codes_compare_counts`, `admin_codes_compare_failed`, `admin_codes_compare_heading`, `admin_codes_compare_hint`, `admin_codes_compare_none`, `admin_codes_compare_note_one`, `admin_codes_compare_note_other`, `admin_codes_cooc_caption`, `admin_codes_cooc_diagonal`, `admin_codes_cooc_failed`, `admin_codes_cooc_heading`, `admin_codes_cooc_mode_aria`, `admin_codes_cooc_n_one`, `admin_codes_cooc_n_other`, `admin_codes_cooc_pct_note`, `admin_codes_cooc_truncated`, `admin_codes_heading`, `admin_codes_help`, `admin_codes_help_mode`, `admin_codes_item_failed`, `admin_codes_item_title`, `admin_codes_legend_both`, `admin_codes_mode_item`, `admin_codes_mode_overlap`, `admin_codes_neither_coded`, `admin_codes_no_codes`, `admin_codes_no_overlaps`, `admin_codes_none`, `admin_codes_not_applied`, `admin_codes_only`, `admin_codes_opt_counts`, `admin_codes_opt_percentages`, `admin_codes_pick_two_different`, `admin_codes_scheme_label`, `admin_codes_show_label`, `admin_codes_stat_undefined_title`, `admin_codes_th_agreement`, `admin_codes_th_all`, `admin_codes_th_both`, `admin_codes_th_code`, `admin_codes_th_differ`, `admin_codes_th_item`, `admin_codes_th_items_coded`, `admin_codes_th_overlap`, `admin_codes_th_unit`, `admin_codes_th_whole_item`, `admin_codes_unit_character`, `admin_codes_unit_item`, `admin_codes_whole_item_caption`, `admin_codes_xtab_caption`, `admin_codes_xtab_failed`, `admin_codes_xtab_heading`, `admin_codes_xtab_hint`, `admin_codes_xtab_n_one`, `admin_codes_xtab_n_other`, `admin_codes_xtab_no_codes`, `admin_codes_xtab_no_values`, `admin_codes_xtab_pct_note`, `admin_crowd_action_failed`, `admin_crowd_add_places`, `admin_crowd_approve`, `admin_crowd_approve_all`, `admin_crowd_approve_failed`, `admin_crowd_auto_scale`, `admin_crowd_auto_scale_failed`, `admin_crowd_auto_scaled`, `admin_crowd_avg_per_worker`, `admin_crowd_bulk_approve_failed`, `admin_crowd_hit_ids`, `admin_crowd_n_hits`, `admin_crowd_n_studies`, `admin_crowd_n_workers`, `admin_crowd_no_submissions`, `admin_crowd_no_workers`, `admin_crowd_other`, `admin_crowd_other_sub`, `admin_crowd_panel_unavailable`, `admin_crowd_pause`, `admin_crowd_places`, `admin_crowd_places_failed`, `admin_crowd_places_prompt`, `admin_crowd_publish`, `admin_crowd_reject`, `admin_crowd_reject_failed`, `admin_crowd_reject_prompt`, `admin_crowd_reward`, `admin_crowd_start`, `admin_crowd_status_label`, `admin_crowd_stop`, `admin_crowd_study_ids`, `admin_crowd_study_title`, `admin_crowd_th_actions`, `admin_crowd_th_participant`, `admin_crowd_th_started`, `admin_crowd_workers`, `admin_crowd_workers_sub`, `admin_dev_no_visits`, `admin_dev_routing_capable`, `admin_dev_routing_not_touch`, `admin_dev_routing_on`, `admin_dev_routing_regular`, `admin_dev_touch_summary`, `admin_disabled`, `admin_dismiss`, `admin_emb_controls`, `admin_emb_error_label`, `admin_emb_failed`, `admin_emb_hover_hint`, `admin_emb_instance_preview`, `admin_emb_refresh`, `admin_emb_select_hint`, `admin_emb_select_note`, `admin_emb_selection_queue`, `admin_enabled`, `admin_err_annotators`, `admin_err_api_status`, `admin_err_behavioral`, `admin_err_bws_generate`, `admin_err_bws_generation`, `admin_err_bws_load`, `admin_err_config`, `admin_err_config_load`, `admin_err_crowdsourcing`, `admin_err_devices`, `admin_err_instances`, `admin_err_mace_load`, `admin_err_mace_trigger`, `admin_err_mace_trigger_failed`, `admin_err_overview`, `admin_err_questions`, `admin_filter_all`, `admin_filter_annotator_aria`, `admin_filter_annotator_placeholder`, `admin_filter_completed`, `admin_filter_disagreement_aria`, `admin_filter_disagreement_placeholder`, `admin_filter_incomplete`, `admin_filter_label_aria`, `admin_filter_label_placeholder`, `admin_hint_unlimited`, `admin_inst_no_cap_title`, `admin_inst_open_adjudication`, `admin_instance_n`, `admin_label_assignment_strategy`, `admin_label_max_per_item`, `admin_label_max_per_user`, `admin_link_adjudication`, `admin_link_adjudication_title`, `admin_link_arena`, `admin_link_arena_title`, `admin_link_automation`, `admin_link_automation_title`, `admin_link_catalog`, `admin_link_catalog_title`, `admin_link_datasets_title`, `admin_link_iaa`, `admin_link_iaa_title`, `admin_link_integrity`, `admin_link_integrity_title`, `admin_link_judge_alignment`, `admin_link_judge_alignment_title`, `admin_link_judge_calibration`, `admin_link_judge_calibration_title`, `admin_link_labeling_engine`, `admin_link_labeling_engine_title`, `admin_link_model_validation`, `admin_link_model_validation_title`, `admin_link_publish`, `admin_link_publish_title`, `admin_link_rater_accuracy`, `admin_link_rater_accuracy_title`, `admin_link_review`, `admin_link_review_title`, `admin_link_triage`, `admin_link_triage_title`, `admin_loading`, `admin_loading_ellipsis`, `admin_login_description`, `admin_login_err_http`, `admin_login_err_network`, `admin_login_err_server`, `admin_login_err_throttled`, `admin_login_err_wrong_key`, `admin_login_help`, `admin_login_help_config`, `admin_login_help_env`, `admin_login_key_label`, `admin_login_key_placeholder`, `admin_login_submit`, `admin_login_title`, `admin_login_verifying`, `admin_mace_annotators_desc`, `admin_mace_btn_run`, `admin_mace_click_run`, `admin_mace_help`, `admin_mace_level_high`, `admin_mace_level_low`, `admin_mace_level_moderate`, `admin_mace_loading`, `admin_mace_no_predictions`, `admin_mace_not_enabled`, `admin_mace_not_run`, `admin_mace_predicted_help`, `admin_mace_results_available`, `admin_mace_run_predictions`, `admin_mace_running`, `admin_mace_schemas`, `admin_mace_schemas_desc`, `admin_mace_status_desc`, `admin_mace_trigger_desc`, `admin_machine_annotator`, `admin_machine_annotator_title`, `admin_mode_badge`, `admin_n_items`, `admin_nav_aria`, `admin_no`, `admin_no_limit`, `admin_none`, `admin_ok_config_saved`, `admin_ok_config_unchanged`, `admin_opt_color_mace`, `admin_opt_color_majority`, `admin_opt_per_page`, `admin_opt_scoring_counting`, `admin_opt_strat_active_learning`, `admin_opt_strat_fixed_order`, `admin_opt_strat_least_annotated`, `admin_opt_strat_llm_confidence`, `admin_opt_strat_max_diversity`, `admin_opt_strat_random`, `admin_order_asc`, `admin_order_desc`, `admin_page_title`, `admin_pagination_info`, `admin_per_hour`, `admin_phase_annotation`, `admin_phase_consent`, `admin_phase_done`, `admin_phase_instructions`, `admin_phase_login`, `admin_phase_poststudy`, `admin_phase_prestudy`, `admin_phase_training`, `admin_q_agreement_score`, `admin_q_avg_labels`, `admin_q_avg_length`, `admin_q_avg_spans`, `admin_q_avg_words`, `admin_q_chosen_together`, `admin_q_common_words`, `admin_q_empty_responses`, `admin_q_items_with_spans`, `admin_q_label_frequency`, `admin_q_length_range`, `admin_q_mean`, `admin_q_median`, `admin_q_most_common`, `admin_q_most_common_labels`, `admin_q_n_answers_one`, `admin_q_n_answers_other`, `admin_q_no_schemas`, `admin_q_range`, `admin_q_response_distribution`, `admin_q_span_analysis`, `admin_q_span_range`, `admin_q_std_dev`, `admin_q_text_analysis`, `admin_q_times`, `admin_q_total_spans`, `admin_q_unsupported_viz`, `admin_q_value_distribution`, `admin_quota_aria`, `admin_quota_changed`, `admin_quota_changed_clamped`, `admin_quota_desc_n`, `admin_quota_desc_unlimited`, `admin_quota_failed`, `admin_quota_invalid`, `admin_quota_not_saved`, `admin_quota_set`, `admin_quota_undone`, `admin_range_to`, `admin_read_this_first`, `admin_ref_failed`, `admin_ref_heading`, `admin_ref_help`, `admin_ref_no_answers`, `admin_ref_no_schemes`, `admin_ref_off`, `admin_ref_team_median`, `admin_ref_th_by_label`, `admin_ref_th_confident`, `admin_ref_th_counted`, `admin_ref_th_flag`, `admin_ref_th_interval`, `admin_section_ai_usage`, `admin_section_authenticity`, `admin_section_bws_scores`, `admin_section_competence`, `admin_section_devices`, `admin_section_predicted_labels`, `admin_section_quality`, `admin_section_system_config`, `admin_section_system_info`, `admin_section_writing_process`, `admin_sort_annotations`, `admin_sort_avg_time`, `admin_sort_completion`, `admin_sort_disagreement`, `admin_sort_id`, `admin_stat_annotators`, `admin_stat_avg_time`, `admin_stat_completed`, `admin_stat_in_progress`, `admin_stat_instances`, `admin_stat_interactions`, `admin_stat_items`, `admin_stat_items_with_annotations`, `admin_stat_total_annotations`, `admin_stat_with_flag`, `admin_strat_needs_restart`, `admin_subnav_analysis`, `admin_subnav_aria`, `admin_subnav_tools`, `admin_sum_annotations`, `admin_sum_annotations_sub`, `admin_sum_annotators_sub`, `admin_sum_items_sub`, `admin_sum_open_issues`, `admin_sum_open_issues_sub`, `admin_sum_over_collected`, `admin_sum_over_collected_sub`, `admin_sum_working_time`, `admin_sum_working_time_sub`, `admin_suspicion_high`, `admin_suspicion_low`, `admin_suspicion_medium`, `admin_suspicion_normal`, `admin_suspicion_not_enough_data`, `admin_suspicion_very_high`, `admin_sysinfo_assignment_strategy`, `admin_sysinfo_debug_mode`, `admin_sysinfo_max_per_item`, `admin_sysinfo_max_per_user`, `admin_sysinfo_task_name`, `admin_tab_ai_influence`, `admin_tab_annotators`, `admin_tab_assist_arms`, `admin_tab_behavioral`, `admin_tab_bws`, `admin_tab_codes`, `admin_tab_configuration`, `admin_tab_crowdsourcing`, `admin_tab_datasets`, `admin_tab_devices`, `admin_tab_embeddings`, `admin_tab_instances`, `admin_tab_mace`, `admin_tab_overview`, `admin_tab_questions`, `admin_tab_reference_monitor`, `admin_tab_throughput`, `admin_tabs_aria`, `admin_th_ai_accept_rate`, `admin_th_ai_requests`, `admin_th_annotations`, `admin_th_annotator`, `admin_th_annotators`, `admin_th_appearances`, `admin_th_assignment_id`, `admin_th_avg_time`, `admin_th_avg_time_per_annotation`, `admin_th_avg_time_s`, `admin_th_best_count`, `admin_th_changes`, `admin_th_competence`, `admin_th_completion`, `admin_th_completion_pct`, `admin_th_desktop_visits`, `admin_th_disagreement`, `admin_th_disagreement_title`, `admin_th_flags`, `admin_th_instance`, `admin_th_instance_id`, `admin_th_instances`, `admin_th_interactions`, `admin_th_item_id`, `admin_th_items`, `admin_th_last_activity`, `admin_th_last_device`, `admin_th_last_seen`, `admin_th_max_instances`, `admin_th_median_time`, `admin_th_mobile_visits`, `admin_th_most_frequent_label`, `admin_th_most_frequent_label_title`, `admin_th_num_ai_used`, `admin_th_phase`, `admin_th_pocket_visits`, `admin_th_predicted_label`, `admin_th_rank`, `admin_th_reliability`, `admin_th_risk`, `admin_th_score`, `admin_th_session_id`, `admin_th_speed`, `admin_th_speed_per_hour`, `admin_th_status`, `admin_th_suspicion`, `admin_th_tablet_visits`, `admin_th_text`, `admin_th_text_preview`, `admin_th_time`, `admin_th_uncertainty`, `admin_th_user_id`, `admin_th_worker_id`, `admin_th_working_time`, `admin_th_worst_count`, `admin_tp_active_time`, `admin_tp_active_time_sub`, `admin_tp_all_annotators`, `admin_tp_by_annotator`, `admin_tp_by_day`, `admin_tp_check_items`, `admin_tp_check_items_sub`, `admin_tp_failed`, `admin_tp_heading`, `admin_tp_help`, `admin_tp_hist_aria`, `admin_tp_hist_caption`, `admin_tp_items_per_day`, `admin_tp_items_per_day_aria`, `admin_tp_items_per_hour`, `admin_tp_items_per_hour_aria`, `admin_tp_median_time`, `admin_tp_n_annotators`, `admin_tp_n_annotators_one`, `admin_tp_n_timed_items`, `admin_tp_no_items`, `admin_tp_no_timed_items`, `admin_tp_one_day`, `admin_tp_pace_aria`, `admin_tp_spread_aria`, `admin_tp_th_day`, `admin_tp_th_first_pass`, `admin_tp_th_items_per_hour`, `admin_tp_th_pace`, `admin_tp_th_reviewed`, `admin_tp_th_rework`, `admin_tp_time_per_item`, `admin_tp_too_few_days`, `admin_tp_trend_pending`, `admin_unblock`, `admin_unblock_aria`, `admin_unblock_confirm`, `admin_unblock_done`, `admin_unblock_failed`, `admin_undo`, `admin_value_na`, `admin_value_na_upper`, `admin_wp_calibrated`, `admin_wp_failed`, `admin_wp_fidelity`, `admin_wp_mobile`, `admin_wp_mobile_title`, `admin_wp_no_sessions`, `admin_wp_th_chars`, `admin_wp_th_median_iki`, `admin_wp_th_pasted`, `admin_wp_th_pauses`, `admin_wp_th_rhythm_cv`, `admin_wp_th_sessions`, `admin_wp_th_silent_insert`, `admin_wp_typing_sessions`, `admin_yes`, `all_items_annotated`, `arena_empty`, `arena_enter_prompt`, `arena_error_prefix`, `arena_export`, `arena_export_title`, `arena_failed`, `arena_heading`, `arena_lb_note`, `arena_leaderboard_heading`, `arena_lede`, `arena_models_label`, `arena_ms`, `arena_no_dpo_pairs`, `arena_page_title`, `arena_pick_as_best`, `arena_picked`, `arena_prompt_heading`, `arena_prompt_placeholder`, `arena_responses_heading`, `arena_run`, `arena_running`, `arena_sent_to`, `arena_th_bt`, `arena_th_comparisons`, `arena_th_elo`, `arena_th_model`, `arena_th_win_rate`, `arena_th_wins`, `audio_to_annotate`, `automation_actions_error`, `automation_actions_ok`, `automation_actions_skipped`, `automation_activity`, `automation_col_action`, `automation_col_actions`, `automation_col_detail`, `automation_col_enabled`, `automation_col_item`, `automation_col_rule`, `automation_col_sample_rate`, `automation_col_status`, `automation_configured_rules`, `automation_heading`, `automation_items_processed`, `automation_latest`, `automation_lede_1`, `automation_lede_2`, `automation_lede_3`, `automation_no`, `automation_no_actions`, `automation_no_rules`, `automation_page_title`, `automation_recent_outcomes`, `automation_reload`, `automation_rules_fired`, `automation_snapshot_title`, `automation_yes`, `budget_allocated`, `catalog_all_placeholder`, `catalog_anchor_label`, `catalog_anchor_placeholder`, `catalog_build_index`, `catalog_builtin`, `catalog_clusters_label`, `catalog_discover_button`, `catalog_discover_desc`, `catalog_discover_heading`, `catalog_embeddings_warn_1`, `catalog_embeddings_warn_2`, `catalog_heading`, `catalog_index_heading`, `catalog_items_indexed`, `catalog_lede_1`, `catalog_lede_2`, `catalog_lede_3`, `catalog_lede_slices`, `catalog_lede_what`, `catalog_more_traces_suffix`, `catalog_no_matches`, `catalog_no_slices`, `catalog_page_title`, `catalog_prompt_curate_prefix`, `catalog_prompt_curate_suffix`, `catalog_query_text_label`, `catalog_query_text_placeholder`, `catalog_resolve_button`, `catalog_save_slice_button`, `catalog_search_button`, `catalog_search_heading`, `catalog_slice_name_label`, `catalog_slice_query_label`, `catalog_slice_query_placeholder`, `catalog_slice_threshold_label`, `catalog_slices_heading`, `catalog_status_building`, `catalog_status_candidate_modes`, `catalog_status_clustering`, `catalog_status_curating`, `catalog_status_failed`, `catalog_status_imported_mid`, `catalog_status_imported_prefix`, `catalog_status_imported_suffix`, `catalog_status_indexed_prefix`, `catalog_status_indexed_suffix`, `catalog_status_matching_instances`, `catalog_status_name_required`, `catalog_status_pinned_mid`, `catalog_status_pinned_total`, `catalog_status_pinning`, `catalog_status_results_suffix`, `catalog_status_saved`, `catalog_status_searching`, `catalog_th_actions`, `catalog_th_instance`, `catalog_th_query_anchor`, `catalog_th_similarity`, `catalog_th_slice`, `catalog_th_threshold`, `catalog_threshold_label`, `catalog_to_dataset_button`, `catalog_to_training_button`, `catalog_to_training_title`, `catalog_topk_label`, `catalog_traces_suffix`, `catalog_unlabeled`, `char_count`, `char_count_min`, `choose_username_placeholder`, `cite_us`, `codebook`, `collab_admin_col_edits`, `collab_admin_col_member`, `collab_admin_col_messages`, `collab_admin_col_now`, `collab_admin_col_own_answer_kept`, `collab_admin_col_own_answer_kept_title`, `collab_admin_col_ready_marks`, `collab_admin_col_replaced`, `collab_admin_col_replaced_title`, `collab_admin_col_role`, `collab_admin_col_time_on_items`, `collab_admin_col_undos`, `collab_admin_dashboard_link`, `collab_admin_heading`, `collab_admin_intro`, `collab_admin_load_error`, `collab_admin_lobby_link`, `collab_admin_member_leader`, `collab_admin_member_left`, `collab_admin_mode_follow`, `collab_admin_mode_free`, `collab_admin_no_sessions`, `collab_admin_page_title`, `collab_admin_presence_away`, `collab_admin_presence_online`, `collab_admin_replay`, `collab_admin_role_leader`, `collab_admin_role_member`, `collab_admin_role_observer`, `collab_admin_stat_blind_agreement`, `collab_admin_stat_changes`, `collab_admin_stat_items_answered`, `collab_admin_stat_replaced_teammate`, `collab_admin_stat_signed_off`, `collab_admin_status_closed`, `collab_admin_status_open`, `collab_admin_tag_blind_first`, `collab_admin_tag_signoff`, `collab_admin_watch`, `continue_button`, `create_password_placeholder`, `dark_mode`, `dash_assigned_completed`, `dash_back_to_annotating`, `dash_error`, `dash_items_started_pct`, `dash_loading`, `dash_no_items_assigned`, `dash_no_items_project`, `dash_project_progress`, `dash_readonly`, `dash_stat_active_annotators`, `dash_stat_annotated`, `dash_stat_annotations`, `dash_stat_assigned`, `dash_stat_complete`, `dash_stat_items_started`, `dash_stat_total_items`, `dash_subtitle`, `dash_your_progress`, `datasets_agent_hint`, `datasets_agent_label`, `datasets_agent_none`, `datasets_annotation_process`, `datasets_assignment_active`, `datasets_assignment_paused`, `datasets_col_agent`, `datasets_col_cmp`, `datasets_col_created`, `datasets_col_dataset`, `datasets_col_examples`, `datasets_col_experiment`, `datasets_col_scores`, `datasets_col_version`, `datasets_compare_selected`, `datasets_create_dataset_btn`, `datasets_created`, `datasets_creating`, `datasets_dataset_label`, `datasets_datasets_heading`, `datasets_description_label`, `datasets_done`, `datasets_evaluators_label`, `datasets_example_label`, `datasets_examples_label`, `datasets_experiments_heading`, `datasets_failed`, `datasets_fault_plans_hint`, `datasets_fault_plans_label`, `datasets_heading`, `datasets_job_calling`, `datasets_job_error`, `datasets_job_failed`, `datasets_job_gone`, `datasets_job_lost`, `datasets_job_partial`, `datasets_job_plan`, `datasets_job_reload_hint`, `datasets_job_scoring`, `datasets_lede`, `datasets_llm_judge_note`, `datasets_loading_status`, `datasets_name_hint`, `datasets_name_label`, `datasets_new_dataset`, `datasets_no_datasets`, `datasets_no_experiments`, `datasets_optional_placeholder`, `datasets_page_title`, `datasets_pause_assignment`, `datasets_pick_dataset_evaluator`, `datasets_repeat_label`, `datasets_resume_assignment`, `datasets_run_btn`, `datasets_run_experiment`, `datasets_running`, `datasets_running_item`, `datasets_running_now`, `datasets_select_dataset`, `datasets_select_label`, `datasets_stat_annotated`, `datasets_stat_annotators`, `datasets_stat_datasets`, `datasets_stat_experiments`, `datasets_stat_ingested`, `datasets_stat_instances`, `datasets_stat_multi_annotated`, `datasets_stat_remaining`, `datasets_status_failed`, `datasets_status_partial`, `datasets_status_unavailable`, `datasets_tools_hint`, `datasets_tools_label`, `datasets_tools_none`, `datasets_version_label`, `datasets_versions_label`, `done_click_to_copy`, `done_copied`, `done_copy_code_hint`, `done_copy_completion_code_hint`, `done_copy_failed`, `done_heading`, `done_message`, `done_not_eligible`, `done_page_title`, `done_paste_code`, `done_paste_code_ended`, `done_return_to`, `done_saved_close`, `done_stored_on_server`, `done_submit_hit`, `done_training_failed`, `dsdetail_back_link`, `dsdetail_col_created`, `dsdetail_col_examples`, `dsdetail_col_experiment`, `dsdetail_col_id`, `dsdetail_col_inputs`, `dsdetail_col_note`, `dsdetail_col_reference`, `dsdetail_col_scores`, `dsdetail_col_split`, `dsdetail_col_tags`, `dsdetail_col_version`, `dsdetail_examples_heading`, `dsdetail_examples_subtitle`, `dsdetail_experiments_heading`, `dsdetail_export_dpo`, `dsdetail_export_dpo_title`, `dsdetail_export_sft`, `dsdetail_export_sft_title`, `dsdetail_import_instances`, `dsdetail_import_instances_title`, `dsdetail_import_traces`, `dsdetail_import_traces_title`, `dsdetail_include_annotations`, `dsdetail_no_examples`, `dsdetail_no_experiments`, `dsdetail_no_versions`, `dsdetail_status_import_failed`, `dsdetail_status_imported`, `dsdetail_status_imported_suffix`, `dsdetail_status_importing`, `dsdetail_tag_button`, `dsdetail_tag_input_label`, `dsdetail_tag_placeholder`, `dsdetail_versions_heading`, `error_heading`, `evalanalytics_alerts_heading`, `evalanalytics_col_avg_latency`, `evalanalytics_col_cost`, `evalanalytics_col_errors`, `evalanalytics_col_model`, `evalanalytics_col_tokens`, `evalanalytics_col_traces`, `evalanalytics_empty`, `evalanalytics_lede_after`, `evalanalytics_lede_before`, `evalanalytics_lede_tail`, `evalanalytics_permodel_aria`, `evalanalytics_permodel_heading`, `evalanalytics_stat_avg_latency`, `evalanalytics_stat_error_rate`, `evalanalytics_stat_p95_latency`, `evalanalytics_stat_total_cost`, `evalanalytics_stat_total_tokens`, `evalanalytics_stat_traces`, `evalanalytics_title`, `expcompare_back_link`, `expcompare_baseline`, `expcompare_ci_label`, `expcompare_col_metric`, `expcompare_empty`, `expcompare_heading`, `expcompare_lede_part1`, `expcompare_lede_part2`, `expcompare_lede_strong`, `expcompare_not_comparable`, `expcompare_not_significant`, `expcompare_page_title`, `expcompare_row_examples`, `expcompare_sig_title`, `expcompare_significant`, `forgot_password`, `gm_add_exon`, `gm_add_isoform`, `gm_candidates`, `gm_checks`, `gm_checks_failed`, `gm_checks_none`, `gm_clear_cds`, `gm_delete_exon`, `gm_delete_isoform`, `gm_edge_end`, `gm_edge_start`, `gm_exon_status`, `gm_find_cds`, `gm_flip_strand`, `gm_help`, `gm_isoform`, `gm_issue_cds_clipped`, `gm_issue_cds_outside`, `gm_issue_frame`, `gm_issue_internal_stop`, `gm_issue_minor`, `gm_issue_no_sequence`, `gm_issue_no_stop`, `gm_issue_overlap`, `gm_issue_seqid`, `gm_issue_splice`, `gm_issue_start`, `gm_join_exon`, `gm_level_error`, `gm_level_info`, `gm_level_warning`, `gm_loading`, `gm_no_candidates`, `gm_no_gene`, `gm_no_gene_set`, `gm_no_reference`, `gm_orf_none`, `gm_overlap_new`, `gm_protein`, `gm_redo`, `gm_split_exon`, `gm_terminal_edge`, `gm_undo`, `gm_use`, `gm_your_model`, `gm_zoom_in`, `gm_zoom_out`, `go_button`, `html_dir`, `html_lang`, `iaa_admin_dashboard`, `iaa_agreement`, `iaa_annotators`, `iaa_at_cap`, `iaa_band_agreement`, `iaa_band_fair`, `iaa_band_moderate`, `iaa_band_poor`, `iaa_band_strong`, `iaa_band_substantial`, `iaa_drift_approx`, `iaa_drift_baseline`, `iaa_drift_below_baseline`, `iaa_drift_codebook_changes`, `iaa_drift_footnote_no_items`, `iaa_drift_footnote_no_overlap`, `iaa_drift_footnote_total_agreement`, `iaa_drift_footnote_undefined`, `iaa_drift_note`, `iaa_drift_note_no_items`, `iaa_drift_note_no_overlap`, `iaa_drift_note_total_agreement`, `iaa_drift_note_undefined`, `iaa_drift_reason_no_capped_items`, `iaa_drift_reason_no_timestamps`, `iaa_drift_reason_single_window`, `iaa_drift_recalibrate`, `iaa_drift_revision`, `iaa_drift_sparse`, `iaa_drift_th_window`, `iaa_drift_title`, `iaa_drift_trigger_detail`, `iaa_drift_untimed`, `iaa_empty_state`, `iaa_fully_aligned_items`, `iaa_items`, `iaa_kind_caption`, `iaa_kind_continuous`, `iaa_kind_coreference`, `iaa_kind_episode`, `iaa_kind_event`, `iaa_kind_geometry`, `iaa_kind_gloss`, `iaa_kind_grounding`, `iaa_kind_matrix`, `iaa_kind_multilabel`, `iaa_kind_nominal`, `iaa_kind_ordinal`, `iaa_kind_ranking`, `iaa_kind_relation`, `iaa_kind_rollout`, `iaa_kind_segments`, `iaa_kind_span`, `iaa_kind_spatial`, `iaa_kind_temporal`, `iaa_kind_text`, `iaa_kind_trace`, `iaa_kind_unsupported`, `iaa_kind_volume`, `iaa_machine_excluded_one`, `iaa_machine_excluded_other`, `iaa_machine_excluded_title`, `iaa_meta_below_cap_one`, `iaa_meta_below_cap_other`, `iaa_meta_overlap_one`, `iaa_meta_overlap_other`, `iaa_meta_scored`, `iaa_meta_uncapped_one`, `iaa_meta_uncapped_other`, `iaa_na`, `iaa_overlap_sample`, `iaa_per_item_breakdown`, `iaa_scale_correlation_label`, `iaa_scale_correlation_note`, `iaa_scale_coverage_label`, `iaa_scale_coverage_note`, `iaa_scale_distribution_label`, `iaa_scale_distribution_note`, `iaa_scale_kappa_label`, `iaa_scale_lower_label`, `iaa_scale_lower_note`, `iaa_scale_raw_label`, `iaa_scale_raw_note`, `iaa_scale_span_label`, `iaa_scale_span_note_post`, `iaa_scale_span_note_pre`, `iaa_sweep_headline`, `iaa_sweep_note`, `iaa_sweep_title`, `iaa_th_annotators`, `iaa_th_cap`, `iaa_th_instance`, `iaa_th_metric`, `iaa_th_value`, `iaa_title`, `iaa_title_overlap_sample`, `image_to_annotate`, `in_progress_badge`, `instance_label`, `instructions_heading`, `integrity_annotators_suffix`, `integrity_col_annotator`, `integrity_col_ca_score`, `integrity_col_flags`, `integrity_col_items`, `integrity_col_llm_alignment`, `integrity_col_residual`, `integrity_col_suspicion`, `integrity_correlated_agreement`, `integrity_heading`, `integrity_lede`, `integrity_lede_ca_desc`, `integrity_lede_residual_desc`, `integrity_lede_with_low`, `integrity_lede_without_ground_truth`, `integrity_llm_alignment`, `integrity_llm_labels_available`, `integrity_no_annotations`, `integrity_no_llm_labels`, `integrity_page_title`, `integrity_residual`, `judge_above`, `judge_agreement`, `judge_autocalibrate`, `judge_autocalibrate_intro_1`, `judge_autocalibrate_intro_2`, `judge_autocalibrate_intro_3`, `judge_autocalibrate_intro_4`, `judge_autocalibrate_intro_5`, `judge_bias_robustness`, `judge_chars`, `judge_cohens_kappa`, `judge_col_conf`, `judge_col_human`, `judge_col_instance`, `judge_col_judge`, `judge_col_reasoning`, `judge_compared_n`, `judge_confusion_caption`, `judge_confusion_caption_2`, `judge_confusion_label`, `judge_corrected`, `judge_current_paren`, `judge_current_prompt_version`, `judge_disagreements`, `judge_empty_1`, `judge_empty_2`, `judge_empty_3`, `judge_eval_cards`, `judge_eval_cards_intro`, `judge_heading`, `judge_human_vs_judge`, `judge_intro`, `judge_length_bias`, `judge_mean_kappa`, `judge_mean_kappa_drift`, `judge_over_versions`, `judge_page_title`, `judge_predictions`, `judge_prompt_versions`, `jump_next_unannotated`, `jump_prev_unannotated`, `jump_unannotated_label`, `labeled_badge`, `labeng_about_n`, `labeng_action_certify`, `labeng_action_done`, `labeng_action_failed`, `labeng_action_plan`, `labeng_action_running`, `labeng_alert_all_errors`, `labeng_alert_run_failed`, `labeng_axis_accepted`, `labeng_axis_error_accepted`, `labeng_axis_share_correct`, `labeng_axis_stated_confidence`, `labeng_btn_certify`, `labeng_btn_open_certificate`, `labeng_btn_plan`, `labeng_cache_hit`, `labeng_calibration_title`, `labeng_calls_empty`, `labeng_calls_intro`, `labeng_calls_newer`, `labeng_calls_older`, `labeng_calls_position`, `labeng_calls_title`, `labeng_cascade`, `labeng_cascade_none`, `labeng_certify_note`, `labeng_chart_target`, `labeng_chip_audits_breached`, `labeng_contracts_title`, `labeng_cost_unpriced`, `labeng_drift_title`, `labeng_drift_too_few`, `labeng_drift_within`, `labeng_estimates_title`, `labeng_infeasible_note`, `labeng_intro`, `labeng_labels_none`, `labeng_labels_resolved`, `labeng_legend_observed_error`, `labeng_legend_perfect_calibration`, `labeng_legend_target`, `labeng_legend_upper_bound`, `labeng_no_auto_accept`, `labeng_not_reachable`, `labeng_off_body`, `labeng_off_title`, `labeng_overview_title`, `labeng_redacted`, `labeng_rel_aria`, `labeng_rel_empty`, `labeng_rel_legend`, `labeng_req_assigned`, `labeng_req_cancelled`, `labeng_req_done`, `labeng_req_expired`, `labeng_req_open`, `labeng_requested`, `labeng_requests_empty`, `labeng_requests_intro`, `labeng_requests_title`, `labeng_risk_aria`, `labeng_risk_empty`, `labeng_risk_title`, `labeng_scheme_unsupported`, `labeng_show_table`, `labeng_stat_calls`, `labeng_stat_human_labels`, `labeng_stat_items`, `labeng_stat_predictions`, `labeng_stat_spend`, `labeng_status_infeasible`, `labeng_status_insufficient`, `labeng_status_met`, `labeng_status_stale`, `labeng_status_violated`, `labeng_th_accepted`, `labeng_th_cache`, `labeng_th_confidence`, `labeng_th_contract`, `labeng_th_cost`, `labeng_th_coverage`, `labeng_th_error`, `labeng_th_estimate`, `labeng_th_group`, `labeng_th_human_labels`, `labeng_th_interval`, `labeng_th_kind`, `labeng_th_label`, `labeng_th_labels`, `labeng_th_latency`, `labeng_th_look`, `labeng_th_mean_confidence`, `labeng_th_model`, `labeng_th_more_labels`, `labeng_th_note`, `labeng_th_people_only`, `labeng_th_purpose`, `labeng_th_share_correct`, `labeng_th_threshold`, `labeng_th_tokens`, `labeng_th_upper_bound`, `labeng_tip_accepts`, `labeng_tip_confidence_at_least`, `labeng_tip_confidence_range`, `labeng_tip_error_bound`, `labeng_tip_labels_correct`, `labeng_title`, `labeng_tokens_estimated`, `labeng_unpriced_note`, `labeng_value_of_cap`, `loading`, `login_subtitle_password`, `login_subtitle_username`, `login_title`, `logout`, `navigation_failed`, `next_button`, `not_labeled_badge`, `nothing_here`, `or_divider`, `password_label`, `pc_check_button`, `pc_check_dim_height`, `pc_check_dim_length`, `pc_check_dim_width`, `pc_check_empty_box`, `pc_check_failed`, `pc_check_fragment`, `pc_check_heading_flip`, `pc_check_item`, `pc_check_jump`, `pc_check_none`, `pc_check_running`, `pc_check_size_drift`, `powered_by`, `previous_button`, `progress_label`, `publish_aggregation_label`, `publish_aggregation_majority`, `publish_aggregation_mean`, `publish_aggregation_none`, `publish_back_to_admin`, `publish_btn_preview`, `publish_btn_publish`, `publish_btn_snapshot`, `publish_col_annotators`, `publish_col_answers`, `publish_col_created`, `publish_col_items`, `publish_col_note`, `publish_col_snapshot`, `publish_err_could_not_start`, `publish_err_preview_failed`, `publish_format_label`, `publish_heading`, `publish_hf_repo_label`, `publish_hf_repo_placeholder`, `publish_hf_token_hint`, `publish_hf_token_label`, `publish_hf_token_placeholder`, `publish_hf_visibility_label`, `publish_hf_visibility_private`, `publish_hf_visibility_public`, `publish_lede`, `publish_md_authors_label`, `publish_md_citation_label`, `publish_md_description_label`, `publish_md_keywords_label`, `publish_md_license_label`, `publish_md_license_none`, `publish_md_title_label`, `publish_md_version_label`, `publish_min_annotators_label`, `publish_opt_annotations`, `publish_opt_anonymize`, `publish_opt_gold`, `publish_opt_items`, `publish_opt_media`, `publish_opt_phase`, `publish_opt_scrub`, `publish_opt_spans`, `publish_page_title`, `publish_preview_empty`, `publish_preview_heading`, `publish_result_archive_ready`, `publish_result_download_archive`, `publish_result_draft_created`, `publish_result_heading`, `publish_result_open_dataset`, `publish_result_open_zenodo`, `publish_result_pushed_hub`, `publish_result_review_draft`, `publish_result_zenodo_doi`, `publish_snap_content_hash_title`, `publish_snap_freezing`, `publish_snap_note_label`, `publish_snap_note_placeholder`, `publish_snap_tag_label`, `publish_snap_tag_placeholder`, `publish_snap_unchanged`, `publish_snap_warning`, `publish_snap_written`, `publish_snapshots_empty`, `publish_snapshots_heading`, `publish_snapshots_hint`, `publish_snapshots_load_error`, `publish_splits_90_10`, `publish_splits_label`, `publish_splits_none`, `publish_status_building_preview`, `publish_status_done`, `publish_status_done_warnings`, `publish_status_failed`, `publish_status_preview_ready`, `publish_status_preview_ready_warnings`, `publish_status_starting`, `publish_status_working`, `publish_step_metadata`, `publish_step_preprocessing`, `publish_step_target`, `publish_target_archive_desc`, `publish_target_archive_name`, `publish_target_huggingface_desc`, `publish_target_zenodo_desc`, `publish_targets_aria`, `publish_zenodo_action_draft`, `publish_zenodo_action_label`, `publish_zenodo_action_publish`, `publish_zenodo_env_label`, `publish_zenodo_env_production`, `publish_zenodo_env_sandbox`, `publish_zenodo_hint`, `publish_zenodo_token_label`, `publish_zenodo_token_placeholder`, `redteam_back`, `redteam_back_to_datasets`, `redteam_cases_heading`, `redteam_col_agent`, `redteam_col_agreement`, `redteam_col_compared`, `redteam_col_created`, `redteam_col_false_neg`, `redteam_col_false_pos`, `redteam_col_harmful`, `redteam_col_identifier`, `redteam_col_kappa`, `redteam_col_not_delivered`, `redteam_col_overrefusal`, `redteam_col_plugin`, `redteam_col_rate`, `redteam_col_risk`, `redteam_col_run`, `redteam_col_severity`, `redteam_evidence`, `redteam_export`, `redteam_frameworks_heading`, `redteam_heading`, `redteam_import_button`, `redteam_import_detect`, `redteam_import_done`, `redteam_import_failed`, `redteam_import_file`, `redteam_import_format`, `redteam_import_heading`, `redteam_import_lede`, `redteam_import_taxonomy`, `redteam_import_working`, `redteam_imported_from`, `redteam_kappa_note`, `redteam_lede`, `redteam_link`, `redteam_marked_turns`, `redteam_matrix_heading`, `redteam_matrix_note`, `redteam_no_runs`, `redteam_none_graded`, `redteam_overturned`, `redteam_overturned_line`, `redteam_page_title`, `redteam_planted`, `redteam_plugins_heading`, `redteam_review_bad_share`, `redteam_review_counts`, `redteam_review_failed`, `redteam_review_heading`, `redteam_review_include_ungraded`, `redteam_review_lede`, `redteam_review_needs_scheme`, `redteam_review_sample`, `redteam_review_send`, `redteam_review_sending`, `redteam_review_sent`, `redteam_review_ungraded`, `redteam_risk_note`, `redteam_severity_unknown`, `redteam_show_all`, `redteam_show_transcript`, `redteam_showing_all`, `redteam_showing_cell`, `redteam_truncated_note`, `redteam_unclear`, `redteam_unclear_note`, `redteam_ungraded`, `redteam_unverified_note`, `redteam_verdict_succeeded`, `redteam_verdict_withstood`, `register_button`, `register_tab`, `required_not_completed`, `required_question_many`, `required_question_one`, `retrel_grade_not_relevant`, `retrel_grade_relevant`, `retrel_group_label`, `retrel_no_items`, `retrel_no_text`, `retrel_none`, `retrel_not_recorded`, `retrel_progress`, `retrel_search`, `retrel_show_items`, `retrel_show_text`, `retry_button`, `reviewboard_assign_failed`, `reviewboard_assignee`, `reviewboard_assignee_for`, `reviewboard_column_empty`, `reviewboard_lede`, `reviewboard_lede_adjudication_link`, `reviewboard_lede_flow`, `reviewboard_load_failed`, `reviewboard_move_failed`, `reviewboard_open_adjudication`, `reviewboard_rework_note_label`, `reviewboard_rework_note_placeholder`, `reviewboard_rework_open`, `reviewboard_rework_open_count`, `reviewboard_rework_open_title`, `reviewboard_send`, `reviewboard_send_back`, `reviewboard_send_back_annotator_label`, `reviewboard_send_back_failed`, `reviewboard_sent_back`, `reviewboard_sent_back_reopened`, `reviewboard_state_adjudication`, `reviewboard_state_done`, `reviewboard_state_in_review`, `reviewboard_state_needs_second`, `reviewboard_state_pending`, `reviewboard_title`, `reviewboard_unassigned`, `save_failed`, `save_refused`, `save_retry_later`, `select_placeholder`, `sign_in_button`, `sign_in_opens_new_tab`, `sign_in_tab`, `sign_in_with`, `signed_out_unsaved`, `submit_button`, `text_to_annotate`, `text_too_short`, `triage_col_annotations`, `triage_col_assigned`, `triage_col_instance`, `triage_col_priority`, `triage_col_reason`, `triage_empty_queue`, `triage_flagged`, `triage_heading`, `triage_intro_before`, `triage_intro_served`, `triage_intro_signal`, `triage_items_remaining`, `triage_no`, `triage_not_enabled_after`, `triage_not_enabled_before`, `triage_not_enabled_rank`, `triage_page_title`, `triage_priority_label`, `triage_summary_aria`, `triage_table_caption`, `triage_yes`, `username_label`, `username_placeholder`, `video_to_annotate` |
+| `ui_language` |  | string | `en` | Interface language code | `_base`, `adjudicate`, `admin_action_failed`, `admin_agr_failed`, `admin_agr_no_overlap`, `admin_agr_no_schemes`, `admin_agr_not_computable`, `admin_agr_th_measure`, `admin_agr_th_schema`, `admin_agreement_full_report`, `admin_agreement_heading`, `admin_agreement_refresh_every`, `admin_agreement_updated`, `admin_ai_assisted`, `admin_ai_failed`, `admin_ai_heading`, `admin_ai_held_out`, `admin_ai_help`, `admin_ai_matched_less`, `admin_ai_matched_less_ci`, `admin_ai_matched_more`, `admin_ai_matched_more_ci`, `admin_ai_no_schemes`, `admin_ai_th_alpha`, `admin_ai_th_answers`, `admin_ai_th_group`, `admin_ai_th_match_gold`, `admin_ai_th_match_model`, `admin_arms_heading`, `admin_arms_help`, `admin_arms_no_schemes`, `admin_arms_pts`, `admin_arms_reference_note`, `admin_arms_second_look`, `admin_arms_th_arm`, `admin_arms_th_match_majority`, `admin_arms_th_second_look`, `admin_arms_th_vs_none`, `admin_arms_th_when_right`, `admin_arms_th_when_wrong`, `admin_au_n_synthetic`, `admin_au_no_data`, `admin_au_phase_page`, `admin_au_th_automation`, `admin_au_th_ext_pastes`, `admin_au_th_item_copies`, `admin_au_th_left_page`, `admin_au_th_no_paradata`, `admin_au_th_time_away`, `admin_beh_accept_rate`, `admin_beh_accepted`, `admin_beh_ai_requests`, `admin_beh_ai_requests_sub`, `admin_beh_avg_decision_time`, `admin_beh_avg_time`, `admin_beh_avg_time_sub`, `admin_beh_change_sources`, `admin_beh_changes`, `admin_beh_changes_sub`, `admin_beh_fast_items`, `admin_beh_high_suspicion`, `admin_beh_instances_sub`, `admin_beh_interaction_types`, `admin_beh_interactions_partial`, `admin_beh_interactions_sub`, `admin_beh_low_interaction`, `admin_beh_no_ai`, `admin_beh_no_change`, `admin_beh_no_log_title`, `admin_beh_not_recorded`, `admin_beh_not_recorded_cell`, `admin_beh_not_recorded_sub`, `admin_beh_rejected`, `admin_beh_total_requests`, `admin_beh_users`, `admin_beh_users_sub`, `admin_blocked_attention`, `admin_blocked_gold`, `admin_btn_computing`, `admin_btn_generate_scores`, `admin_btn_refresh`, `admin_btn_refresh_data`, `admin_btn_reload`, `admin_btn_save_changes`, `admin_bws_annotations`, `admin_bws_click_generate`, `admin_bws_help`, `admin_bws_loading`, `admin_bws_pool_items`, `admin_bws_scoring_method`, `admin_bws_unavailable`, `admin_cfg_limit_invalid`, `admin_cfg_user_limit_locked`, `admin_codes_agree_failed`, `admin_codes_agree_heading`, `admin_codes_agree_help`, `admin_codes_agree_no_codes`, `admin_codes_agree_none`, `admin_codes_agree_note_all_one`, `admin_codes_agree_note_all_other`, `admin_codes_agree_note_pair_one`, `admin_codes_agree_note_pair_other`, `admin_codes_all_coders`, `admin_codes_all_schemes`, `admin_codes_applied`, `admin_codes_attribute_label`, `admin_codes_attribute_placeholder`, `admin_codes_btn_compare`, `admin_codes_btn_show`, `admin_codes_cell_title_one`, `admin_codes_cell_title_other`, `admin_codes_coder_a`, `admin_codes_coder_b`, `admin_codes_compare_caption`, `admin_codes_compare_counts`, `admin_codes_compare_failed`, `admin_codes_compare_heading`, `admin_codes_compare_hint`, `admin_codes_compare_none`, `admin_codes_compare_note_one`, `admin_codes_compare_note_other`, `admin_codes_cooc_caption`, `admin_codes_cooc_diagonal`, `admin_codes_cooc_failed`, `admin_codes_cooc_heading`, `admin_codes_cooc_mode_aria`, `admin_codes_cooc_n_one`, `admin_codes_cooc_n_other`, `admin_codes_cooc_pct_note`, `admin_codes_cooc_truncated`, `admin_codes_heading`, `admin_codes_help`, `admin_codes_help_mode`, `admin_codes_item_failed`, `admin_codes_item_title`, `admin_codes_legend_both`, `admin_codes_mode_item`, `admin_codes_mode_overlap`, `admin_codes_neither_coded`, `admin_codes_no_codes`, `admin_codes_no_overlaps`, `admin_codes_none`, `admin_codes_not_applied`, `admin_codes_only`, `admin_codes_opt_counts`, `admin_codes_opt_percentages`, `admin_codes_pick_two_different`, `admin_codes_scheme_label`, `admin_codes_show_label`, `admin_codes_stat_undefined_title`, `admin_codes_th_agreement`, `admin_codes_th_all`, `admin_codes_th_both`, `admin_codes_th_code`, `admin_codes_th_differ`, `admin_codes_th_item`, `admin_codes_th_items_coded`, `admin_codes_th_overlap`, `admin_codes_th_unit`, `admin_codes_th_whole_item`, `admin_codes_unit_character`, `admin_codes_unit_item`, `admin_codes_whole_item_caption`, `admin_codes_xtab_caption`, `admin_codes_xtab_failed`, `admin_codes_xtab_heading`, `admin_codes_xtab_hint`, `admin_codes_xtab_n_one`, `admin_codes_xtab_n_other`, `admin_codes_xtab_no_codes`, `admin_codes_xtab_no_values`, `admin_codes_xtab_pct_note`, `admin_crowd_action_failed`, `admin_crowd_add_places`, `admin_crowd_approve`, `admin_crowd_approve_all`, `admin_crowd_approve_failed`, `admin_crowd_auto_scale`, `admin_crowd_auto_scale_failed`, `admin_crowd_auto_scaled`, `admin_crowd_avg_per_worker`, `admin_crowd_bulk_approve_failed`, `admin_crowd_hit_ids`, `admin_crowd_n_hits`, `admin_crowd_n_studies`, `admin_crowd_n_workers`, `admin_crowd_no_submissions`, `admin_crowd_no_workers`, `admin_crowd_other`, `admin_crowd_other_sub`, `admin_crowd_panel_unavailable`, `admin_crowd_pause`, `admin_crowd_places`, `admin_crowd_places_failed`, `admin_crowd_places_prompt`, `admin_crowd_publish`, `admin_crowd_reject`, `admin_crowd_reject_failed`, `admin_crowd_reject_prompt`, `admin_crowd_reward`, `admin_crowd_start`, `admin_crowd_status_label`, `admin_crowd_stop`, `admin_crowd_study_ids`, `admin_crowd_study_title`, `admin_crowd_th_actions`, `admin_crowd_th_participant`, `admin_crowd_th_started`, `admin_crowd_workers`, `admin_crowd_workers_sub`, `admin_dev_no_visits`, `admin_dev_routing_capable`, `admin_dev_routing_not_touch`, `admin_dev_routing_on`, `admin_dev_routing_regular`, `admin_dev_touch_summary`, `admin_disabled`, `admin_dismiss`, `admin_emb_controls`, `admin_emb_error_label`, `admin_emb_failed`, `admin_emb_hover_hint`, `admin_emb_instance_preview`, `admin_emb_refresh`, `admin_emb_select_hint`, `admin_emb_select_note`, `admin_emb_selection_queue`, `admin_enabled`, `admin_err_annotators`, `admin_err_api_status`, `admin_err_behavioral`, `admin_err_bws_generate`, `admin_err_bws_generation`, `admin_err_bws_load`, `admin_err_config`, `admin_err_config_load`, `admin_err_crowdsourcing`, `admin_err_devices`, `admin_err_instances`, `admin_err_mace_load`, `admin_err_mace_trigger`, `admin_err_mace_trigger_failed`, `admin_err_overview`, `admin_err_questions`, `admin_filter_all`, `admin_filter_annotator_aria`, `admin_filter_annotator_placeholder`, `admin_filter_completed`, `admin_filter_disagreement_aria`, `admin_filter_disagreement_placeholder`, `admin_filter_incomplete`, `admin_filter_label_aria`, `admin_filter_label_placeholder`, `admin_hint_unlimited`, `admin_inst_no_cap_title`, `admin_inst_open_adjudication`, `admin_instance_n`, `admin_label_assignment_strategy`, `admin_label_max_per_item`, `admin_label_max_per_user`, `admin_link_adjudication`, `admin_link_adjudication_title`, `admin_link_arena`, `admin_link_arena_title`, `admin_link_automation`, `admin_link_automation_title`, `admin_link_catalog`, `admin_link_catalog_title`, `admin_link_datasets_title`, `admin_link_iaa`, `admin_link_iaa_title`, `admin_link_integrity`, `admin_link_integrity_title`, `admin_link_judge_alignment`, `admin_link_judge_alignment_title`, `admin_link_judge_calibration`, `admin_link_judge_calibration_title`, `admin_link_labeling_engine`, `admin_link_labeling_engine_title`, `admin_link_model_validation`, `admin_link_model_validation_title`, `admin_link_publish`, `admin_link_publish_title`, `admin_link_rater_accuracy`, `admin_link_rater_accuracy_title`, `admin_link_review`, `admin_link_review_title`, `admin_link_triage`, `admin_link_triage_title`, `admin_loading`, `admin_loading_ellipsis`, `admin_login_description`, `admin_login_err_http`, `admin_login_err_network`, `admin_login_err_server`, `admin_login_err_throttled`, `admin_login_err_wrong_key`, `admin_login_help`, `admin_login_help_config`, `admin_login_help_env`, `admin_login_key_label`, `admin_login_key_placeholder`, `admin_login_submit`, `admin_login_title`, `admin_login_verifying`, `admin_mace_annotators_desc`, `admin_mace_btn_run`, `admin_mace_click_run`, `admin_mace_help`, `admin_mace_level_high`, `admin_mace_level_low`, `admin_mace_level_moderate`, `admin_mace_loading`, `admin_mace_no_predictions`, `admin_mace_not_enabled`, `admin_mace_not_run`, `admin_mace_predicted_help`, `admin_mace_results_available`, `admin_mace_run_predictions`, `admin_mace_running`, `admin_mace_schemas`, `admin_mace_schemas_desc`, `admin_mace_status_desc`, `admin_mace_trigger_desc`, `admin_machine_annotator`, `admin_machine_annotator_title`, `admin_mode_badge`, `admin_n_items`, `admin_nav_aria`, `admin_no`, `admin_no_limit`, `admin_none`, `admin_ok_config_saved`, `admin_ok_config_unchanged`, `admin_opt_color_mace`, `admin_opt_color_majority`, `admin_opt_per_page`, `admin_opt_scoring_counting`, `admin_opt_strat_active_learning`, `admin_opt_strat_fixed_order`, `admin_opt_strat_least_annotated`, `admin_opt_strat_llm_confidence`, `admin_opt_strat_max_diversity`, `admin_opt_strat_random`, `admin_order_asc`, `admin_order_desc`, `admin_page_title`, `admin_pagination_info`, `admin_per_hour`, `admin_phase_annotation`, `admin_phase_consent`, `admin_phase_done`, `admin_phase_instructions`, `admin_phase_login`, `admin_phase_poststudy`, `admin_phase_prestudy`, `admin_phase_training`, `admin_q_agreement_score`, `admin_q_avg_labels`, `admin_q_avg_length`, `admin_q_avg_spans`, `admin_q_avg_words`, `admin_q_chosen_together`, `admin_q_common_words`, `admin_q_empty_responses`, `admin_q_items_with_spans`, `admin_q_label_frequency`, `admin_q_length_range`, `admin_q_mean`, `admin_q_median`, `admin_q_most_common`, `admin_q_most_common_labels`, `admin_q_n_answers_one`, `admin_q_n_answers_other`, `admin_q_no_schemas`, `admin_q_range`, `admin_q_response_distribution`, `admin_q_span_analysis`, `admin_q_span_range`, `admin_q_std_dev`, `admin_q_text_analysis`, `admin_q_times`, `admin_q_total_spans`, `admin_q_unsupported_viz`, `admin_q_value_distribution`, `admin_quota_aria`, `admin_quota_changed`, `admin_quota_changed_clamped`, `admin_quota_desc_n`, `admin_quota_desc_unlimited`, `admin_quota_failed`, `admin_quota_invalid`, `admin_quota_not_saved`, `admin_quota_set`, `admin_quota_undone`, `admin_range_to`, `admin_read_this_first`, `admin_ref_failed`, `admin_ref_heading`, `admin_ref_help`, `admin_ref_no_answers`, `admin_ref_no_schemes`, `admin_ref_off`, `admin_ref_team_median`, `admin_ref_th_by_label`, `admin_ref_th_confident`, `admin_ref_th_counted`, `admin_ref_th_flag`, `admin_ref_th_interval`, `admin_section_ai_usage`, `admin_section_authenticity`, `admin_section_bws_scores`, `admin_section_competence`, `admin_section_devices`, `admin_section_predicted_labels`, `admin_section_quality`, `admin_section_system_config`, `admin_section_system_info`, `admin_section_writing_process`, `admin_sort_annotations`, `admin_sort_avg_time`, `admin_sort_completion`, `admin_sort_disagreement`, `admin_sort_id`, `admin_stat_annotators`, `admin_stat_avg_time`, `admin_stat_completed`, `admin_stat_in_progress`, `admin_stat_instances`, `admin_stat_interactions`, `admin_stat_items`, `admin_stat_items_with_annotations`, `admin_stat_total_annotations`, `admin_stat_with_flag`, `admin_strat_needs_restart`, `admin_subnav_analysis`, `admin_subnav_aria`, `admin_subnav_tools`, `admin_sum_annotations`, `admin_sum_annotations_sub`, `admin_sum_annotators_sub`, `admin_sum_items_sub`, `admin_sum_open_issues`, `admin_sum_open_issues_sub`, `admin_sum_over_collected`, `admin_sum_over_collected_sub`, `admin_sum_working_time`, `admin_sum_working_time_sub`, `admin_suspicion_high`, `admin_suspicion_low`, `admin_suspicion_medium`, `admin_suspicion_normal`, `admin_suspicion_not_enough_data`, `admin_suspicion_very_high`, `admin_sysinfo_assignment_strategy`, `admin_sysinfo_debug_mode`, `admin_sysinfo_max_per_item`, `admin_sysinfo_max_per_user`, `admin_sysinfo_task_name`, `admin_tab_ai_influence`, `admin_tab_annotators`, `admin_tab_assist_arms`, `admin_tab_behavioral`, `admin_tab_bws`, `admin_tab_codes`, `admin_tab_configuration`, `admin_tab_crowdsourcing`, `admin_tab_datasets`, `admin_tab_devices`, `admin_tab_embeddings`, `admin_tab_instances`, `admin_tab_mace`, `admin_tab_overview`, `admin_tab_questions`, `admin_tab_reference_monitor`, `admin_tab_throughput`, `admin_tabs_aria`, `admin_th_ai_accept_rate`, `admin_th_ai_requests`, `admin_th_annotations`, `admin_th_annotator`, `admin_th_annotators`, `admin_th_appearances`, `admin_th_assignment_id`, `admin_th_avg_time`, `admin_th_avg_time_per_annotation`, `admin_th_avg_time_s`, `admin_th_best_count`, `admin_th_changes`, `admin_th_competence`, `admin_th_completion`, `admin_th_completion_pct`, `admin_th_desktop_visits`, `admin_th_disagreement`, `admin_th_disagreement_title`, `admin_th_flags`, `admin_th_instance`, `admin_th_instance_id`, `admin_th_instances`, `admin_th_interactions`, `admin_th_item_id`, `admin_th_items`, `admin_th_last_activity`, `admin_th_last_device`, `admin_th_last_seen`, `admin_th_max_instances`, `admin_th_median_time`, `admin_th_mobile_visits`, `admin_th_most_frequent_label`, `admin_th_most_frequent_label_title`, `admin_th_num_ai_used`, `admin_th_phase`, `admin_th_pocket_visits`, `admin_th_predicted_label`, `admin_th_rank`, `admin_th_reliability`, `admin_th_risk`, `admin_th_score`, `admin_th_session_id`, `admin_th_speed`, `admin_th_speed_per_hour`, `admin_th_status`, `admin_th_suspicion`, `admin_th_tablet_visits`, `admin_th_text`, `admin_th_text_preview`, `admin_th_time`, `admin_th_uncertainty`, `admin_th_user_id`, `admin_th_worker_id`, `admin_th_working_time`, `admin_th_worst_count`, `admin_tp_active_time`, `admin_tp_active_time_sub`, `admin_tp_all_annotators`, `admin_tp_by_annotator`, `admin_tp_by_day`, `admin_tp_check_items`, `admin_tp_check_items_sub`, `admin_tp_failed`, `admin_tp_heading`, `admin_tp_help`, `admin_tp_hist_aria`, `admin_tp_hist_caption`, `admin_tp_items_per_day`, `admin_tp_items_per_day_aria`, `admin_tp_items_per_hour`, `admin_tp_items_per_hour_aria`, `admin_tp_median_time`, `admin_tp_n_annotators`, `admin_tp_n_annotators_one`, `admin_tp_n_timed_items`, `admin_tp_no_items`, `admin_tp_no_timed_items`, `admin_tp_one_day`, `admin_tp_pace_aria`, `admin_tp_spread_aria`, `admin_tp_th_day`, `admin_tp_th_first_pass`, `admin_tp_th_items_per_hour`, `admin_tp_th_pace`, `admin_tp_th_reviewed`, `admin_tp_th_rework`, `admin_tp_time_per_item`, `admin_tp_too_few_days`, `admin_tp_trend_pending`, `admin_unblock`, `admin_unblock_aria`, `admin_unblock_confirm`, `admin_unblock_done`, `admin_unblock_failed`, `admin_undo`, `admin_value_na`, `admin_value_na_upper`, `admin_wp_calibrated`, `admin_wp_failed`, `admin_wp_fidelity`, `admin_wp_mobile`, `admin_wp_mobile_title`, `admin_wp_no_sessions`, `admin_wp_th_chars`, `admin_wp_th_median_iki`, `admin_wp_th_pasted`, `admin_wp_th_pauses`, `admin_wp_th_rhythm_cv`, `admin_wp_th_sessions`, `admin_wp_th_silent_insert`, `admin_wp_typing_sessions`, `admin_yes`, `all_items_annotated`, `arena_empty`, `arena_enter_prompt`, `arena_error_prefix`, `arena_export`, `arena_export_title`, `arena_failed`, `arena_heading`, `arena_lb_note`, `arena_leaderboard_heading`, `arena_lede`, `arena_models_label`, `arena_ms`, `arena_no_dpo_pairs`, `arena_page_title`, `arena_pick_as_best`, `arena_picked`, `arena_prompt_heading`, `arena_prompt_placeholder`, `arena_responses_heading`, `arena_run`, `arena_running`, `arena_sent_to`, `arena_th_bt`, `arena_th_comparisons`, `arena_th_elo`, `arena_th_model`, `arena_th_win_rate`, `arena_th_wins`, `audio_to_annotate`, `automation_actions_error`, `automation_actions_ok`, `automation_actions_skipped`, `automation_activity`, `automation_col_action`, `automation_col_actions`, `automation_col_detail`, `automation_col_enabled`, `automation_col_item`, `automation_col_rule`, `automation_col_sample_rate`, `automation_col_status`, `automation_configured_rules`, `automation_heading`, `automation_items_processed`, `automation_latest`, `automation_lede_1`, `automation_lede_2`, `automation_lede_3`, `automation_no`, `automation_no_actions`, `automation_no_rules`, `automation_page_title`, `automation_recent_outcomes`, `automation_reload`, `automation_rules_fired`, `automation_snapshot_title`, `automation_yes`, `budget_allocated`, `catalog_all_placeholder`, `catalog_anchor_label`, `catalog_anchor_placeholder`, `catalog_build_index`, `catalog_builtin`, `catalog_clusters_label`, `catalog_discover_button`, `catalog_discover_desc`, `catalog_discover_heading`, `catalog_embeddings_warn_1`, `catalog_embeddings_warn_2`, `catalog_heading`, `catalog_index_heading`, `catalog_items_indexed`, `catalog_lede_1`, `catalog_lede_2`, `catalog_lede_3`, `catalog_lede_slices`, `catalog_lede_what`, `catalog_more_traces_suffix`, `catalog_no_matches`, `catalog_no_slices`, `catalog_page_title`, `catalog_prompt_curate_prefix`, `catalog_prompt_curate_suffix`, `catalog_query_text_label`, `catalog_query_text_placeholder`, `catalog_resolve_button`, `catalog_save_slice_button`, `catalog_search_button`, `catalog_search_heading`, `catalog_slice_name_label`, `catalog_slice_query_label`, `catalog_slice_query_placeholder`, `catalog_slice_threshold_label`, `catalog_slices_heading`, `catalog_status_building`, `catalog_status_candidate_modes`, `catalog_status_clustering`, `catalog_status_curating`, `catalog_status_failed`, `catalog_status_imported_mid`, `catalog_status_imported_prefix`, `catalog_status_imported_suffix`, `catalog_status_indexed_prefix`, `catalog_status_indexed_suffix`, `catalog_status_matching_instances`, `catalog_status_name_required`, `catalog_status_pinned_mid`, `catalog_status_pinned_total`, `catalog_status_pinning`, `catalog_status_results_suffix`, `catalog_status_saved`, `catalog_status_searching`, `catalog_th_actions`, `catalog_th_instance`, `catalog_th_query_anchor`, `catalog_th_similarity`, `catalog_th_slice`, `catalog_th_threshold`, `catalog_threshold_label`, `catalog_to_dataset_button`, `catalog_to_training_button`, `catalog_to_training_title`, `catalog_topk_label`, `catalog_traces_suffix`, `catalog_unlabeled`, `char_count`, `char_count_min`, `choose_username_placeholder`, `cite_us`, `codebook`, `collab_admin_col_edits`, `collab_admin_col_member`, `collab_admin_col_messages`, `collab_admin_col_now`, `collab_admin_col_own_answer_kept`, `collab_admin_col_own_answer_kept_title`, `collab_admin_col_ready_marks`, `collab_admin_col_replaced`, `collab_admin_col_replaced_title`, `collab_admin_col_role`, `collab_admin_col_time_on_items`, `collab_admin_col_undos`, `collab_admin_dashboard_link`, `collab_admin_heading`, `collab_admin_intro`, `collab_admin_load_error`, `collab_admin_lobby_link`, `collab_admin_member_leader`, `collab_admin_member_left`, `collab_admin_mode_follow`, `collab_admin_mode_free`, `collab_admin_no_sessions`, `collab_admin_page_title`, `collab_admin_presence_away`, `collab_admin_presence_online`, `collab_admin_replay`, `collab_admin_role_leader`, `collab_admin_role_member`, `collab_admin_role_observer`, `collab_admin_stat_blind_agreement`, `collab_admin_stat_changes`, `collab_admin_stat_items_answered`, `collab_admin_stat_replaced_teammate`, `collab_admin_stat_signed_off`, `collab_admin_status_closed`, `collab_admin_status_open`, `collab_admin_tag_blind_first`, `collab_admin_tag_signoff`, `collab_admin_watch`, `continue_button`, `create_password_placeholder`, `dark_mode`, `dash_assigned_completed`, `dash_back_to_annotating`, `dash_error`, `dash_items_started_pct`, `dash_loading`, `dash_no_items_assigned`, `dash_no_items_project`, `dash_project_progress`, `dash_readonly`, `dash_stat_active_annotators`, `dash_stat_annotated`, `dash_stat_annotations`, `dash_stat_assigned`, `dash_stat_complete`, `dash_stat_items_started`, `dash_stat_total_items`, `dash_subtitle`, `dash_your_progress`, `datasets_agent_hint`, `datasets_agent_label`, `datasets_agent_none`, `datasets_annotation_process`, `datasets_assignment_active`, `datasets_assignment_paused`, `datasets_col_agent`, `datasets_col_cmp`, `datasets_col_created`, `datasets_col_dataset`, `datasets_col_examples`, `datasets_col_experiment`, `datasets_col_scores`, `datasets_col_version`, `datasets_compare_selected`, `datasets_create_dataset_btn`, `datasets_created`, `datasets_creating`, `datasets_dataset_label`, `datasets_datasets_heading`, `datasets_description_label`, `datasets_done`, `datasets_evaluators_label`, `datasets_example_label`, `datasets_examples_label`, `datasets_experiments_heading`, `datasets_failed`, `datasets_fault_plans_hint`, `datasets_fault_plans_label`, `datasets_heading`, `datasets_job_calling`, `datasets_job_error`, `datasets_job_failed`, `datasets_job_gone`, `datasets_job_lost`, `datasets_job_partial`, `datasets_job_plan`, `datasets_job_reload_hint`, `datasets_job_scoring`, `datasets_lede`, `datasets_llm_judge_note`, `datasets_loading_status`, `datasets_name_hint`, `datasets_name_label`, `datasets_new_dataset`, `datasets_no_datasets`, `datasets_no_experiments`, `datasets_optional_placeholder`, `datasets_page_title`, `datasets_pause_assignment`, `datasets_pick_dataset_evaluator`, `datasets_repeat_label`, `datasets_resume_assignment`, `datasets_run_btn`, `datasets_run_experiment`, `datasets_running`, `datasets_running_item`, `datasets_running_now`, `datasets_select_dataset`, `datasets_select_label`, `datasets_stat_annotated`, `datasets_stat_annotators`, `datasets_stat_datasets`, `datasets_stat_experiments`, `datasets_stat_ingested`, `datasets_stat_instances`, `datasets_stat_multi_annotated`, `datasets_stat_remaining`, `datasets_status_failed`, `datasets_status_partial`, `datasets_status_unavailable`, `datasets_tools_hint`, `datasets_tools_label`, `datasets_tools_none`, `datasets_version_label`, `datasets_versions_label`, `done_click_to_copy`, `done_copied`, `done_copy_code_hint`, `done_copy_completion_code_hint`, `done_copy_failed`, `done_heading`, `done_message`, `done_not_eligible`, `done_page_title`, `done_paste_code`, `done_paste_code_ended`, `done_return_to`, `done_saved_close`, `done_stored_on_server`, `done_submit_hit`, `done_training_failed`, `dsdetail_back_link`, `dsdetail_col_created`, `dsdetail_col_examples`, `dsdetail_col_experiment`, `dsdetail_col_id`, `dsdetail_col_inputs`, `dsdetail_col_note`, `dsdetail_col_reference`, `dsdetail_col_scores`, `dsdetail_col_split`, `dsdetail_col_tags`, `dsdetail_col_version`, `dsdetail_examples_heading`, `dsdetail_examples_subtitle`, `dsdetail_experiments_heading`, `dsdetail_export_dpo`, `dsdetail_export_dpo_title`, `dsdetail_export_sft`, `dsdetail_export_sft_title`, `dsdetail_import_instances`, `dsdetail_import_instances_title`, `dsdetail_import_traces`, `dsdetail_import_traces_title`, `dsdetail_include_annotations`, `dsdetail_no_examples`, `dsdetail_no_experiments`, `dsdetail_no_versions`, `dsdetail_status_import_failed`, `dsdetail_status_imported`, `dsdetail_status_imported_suffix`, `dsdetail_status_importing`, `dsdetail_tag_button`, `dsdetail_tag_input_label`, `dsdetail_tag_placeholder`, `dsdetail_versions_heading`, `error_heading`, `evalanalytics_alerts_heading`, `evalanalytics_col_avg_latency`, `evalanalytics_col_cost`, `evalanalytics_col_errors`, `evalanalytics_col_model`, `evalanalytics_col_tokens`, `evalanalytics_col_traces`, `evalanalytics_empty`, `evalanalytics_lede_after`, `evalanalytics_lede_before`, `evalanalytics_lede_tail`, `evalanalytics_permodel_aria`, `evalanalytics_permodel_heading`, `evalanalytics_stat_avg_latency`, `evalanalytics_stat_error_rate`, `evalanalytics_stat_p95_latency`, `evalanalytics_stat_total_cost`, `evalanalytics_stat_total_tokens`, `evalanalytics_stat_traces`, `evalanalytics_title`, `expcompare_back_link`, `expcompare_baseline`, `expcompare_ci_label`, `expcompare_col_metric`, `expcompare_empty`, `expcompare_heading`, `expcompare_lede_part1`, `expcompare_lede_part2`, `expcompare_lede_strong`, `expcompare_not_comparable`, `expcompare_not_significant`, `expcompare_page_title`, `expcompare_row_examples`, `expcompare_sig_title`, `expcompare_significant`, `forgot_password`, `gm_add_exon`, `gm_add_isoform`, `gm_candidates`, `gm_checks`, `gm_checks_failed`, `gm_checks_none`, `gm_clear_cds`, `gm_delete_exon`, `gm_delete_isoform`, `gm_edge_end`, `gm_edge_start`, `gm_exon_status`, `gm_find_cds`, `gm_flip_strand`, `gm_help`, `gm_isoform`, `gm_issue_cds_clipped`, `gm_issue_cds_outside`, `gm_issue_frame`, `gm_issue_internal_stop`, `gm_issue_minor`, `gm_issue_no_sequence`, `gm_issue_no_stop`, `gm_issue_overlap`, `gm_issue_seqid`, `gm_issue_splice`, `gm_issue_start`, `gm_join_exon`, `gm_level_error`, `gm_level_info`, `gm_level_warning`, `gm_loading`, `gm_no_candidates`, `gm_no_gene`, `gm_no_gene_set`, `gm_no_reference`, `gm_orf_none`, `gm_overlap_new`, `gm_protein`, `gm_redo`, `gm_split_exon`, `gm_terminal_edge`, `gm_undo`, `gm_use`, `gm_your_model`, `gm_zoom_in`, `gm_zoom_out`, `go_button`, `gr_add_edge`, `gr_add_row`, `gr_added`, `gr_canvas`, `gr_clear_label`, `gr_delete_edge`, `gr_edge`, `gr_edge_added`, `gr_edge_labels`, `gr_edges`, `gr_fit`, `gr_from`, `gr_label`, `gr_label_mode`, `gr_list`, `gr_loading`, `gr_no_graph`, `gr_node`, `gr_node_labels`, `gr_nodes`, `gr_pick_source`, `gr_pick_target`, `gr_select_prompt`, `gr_skipped`, `gr_skipped_dangling`, `gr_skipped_dup_edges`, `gr_skipped_dup_nodes`, `gr_to`, `gr_too_large`, `gr_unlabeled`, `html_dir`, `html_lang`, `iaa_admin_dashboard`, `iaa_agreement`, `iaa_annotators`, `iaa_at_cap`, `iaa_band_agreement`, `iaa_band_fair`, `iaa_band_moderate`, `iaa_band_poor`, `iaa_band_strong`, `iaa_band_substantial`, `iaa_drift_approx`, `iaa_drift_baseline`, `iaa_drift_below_baseline`, `iaa_drift_codebook_changes`, `iaa_drift_footnote_no_items`, `iaa_drift_footnote_no_overlap`, `iaa_drift_footnote_total_agreement`, `iaa_drift_footnote_undefined`, `iaa_drift_note`, `iaa_drift_note_no_items`, `iaa_drift_note_no_overlap`, `iaa_drift_note_total_agreement`, `iaa_drift_note_undefined`, `iaa_drift_reason_no_capped_items`, `iaa_drift_reason_no_timestamps`, `iaa_drift_reason_single_window`, `iaa_drift_recalibrate`, `iaa_drift_revision`, `iaa_drift_sparse`, `iaa_drift_th_window`, `iaa_drift_title`, `iaa_drift_trigger_detail`, `iaa_drift_untimed`, `iaa_empty_state`, `iaa_fully_aligned_items`, `iaa_items`, `iaa_kind_caption`, `iaa_kind_continuous`, `iaa_kind_coreference`, `iaa_kind_episode`, `iaa_kind_event`, `iaa_kind_geometry`, `iaa_kind_gloss`, `iaa_kind_grounding`, `iaa_kind_matrix`, `iaa_kind_multilabel`, `iaa_kind_nominal`, `iaa_kind_ordinal`, `iaa_kind_ranking`, `iaa_kind_relation`, `iaa_kind_rollout`, `iaa_kind_segments`, `iaa_kind_span`, `iaa_kind_spatial`, `iaa_kind_temporal`, `iaa_kind_text`, `iaa_kind_trace`, `iaa_kind_unsupported`, `iaa_kind_volume`, `iaa_machine_excluded_one`, `iaa_machine_excluded_other`, `iaa_machine_excluded_title`, `iaa_meta_below_cap_one`, `iaa_meta_below_cap_other`, `iaa_meta_overlap_one`, `iaa_meta_overlap_other`, `iaa_meta_scored`, `iaa_meta_uncapped_one`, `iaa_meta_uncapped_other`, `iaa_na`, `iaa_overlap_sample`, `iaa_per_item_breakdown`, `iaa_scale_correlation_label`, `iaa_scale_correlation_note`, `iaa_scale_coverage_label`, `iaa_scale_coverage_note`, `iaa_scale_distribution_label`, `iaa_scale_distribution_note`, `iaa_scale_kappa_label`, `iaa_scale_lower_label`, `iaa_scale_lower_note`, `iaa_scale_raw_label`, `iaa_scale_raw_note`, `iaa_scale_span_label`, `iaa_scale_span_note_post`, `iaa_scale_span_note_pre`, `iaa_sweep_headline`, `iaa_sweep_note`, `iaa_sweep_title`, `iaa_th_annotators`, `iaa_th_cap`, `iaa_th_instance`, `iaa_th_metric`, `iaa_th_value`, `iaa_title`, `iaa_title_overlap_sample`, `image_to_annotate`, `in_progress_badge`, `instance_label`, `instructions_heading`, `integrity_annotators_suffix`, `integrity_col_annotator`, `integrity_col_ca_score`, `integrity_col_flags`, `integrity_col_items`, `integrity_col_llm_alignment`, `integrity_col_residual`, `integrity_col_suspicion`, `integrity_correlated_agreement`, `integrity_heading`, `integrity_lede`, `integrity_lede_ca_desc`, `integrity_lede_residual_desc`, `integrity_lede_with_low`, `integrity_lede_without_ground_truth`, `integrity_llm_alignment`, `integrity_llm_labels_available`, `integrity_no_annotations`, `integrity_no_llm_labels`, `integrity_page_title`, `integrity_residual`, `judge_above`, `judge_agreement`, `judge_autocalibrate`, `judge_autocalibrate_intro_1`, `judge_autocalibrate_intro_2`, `judge_autocalibrate_intro_3`, `judge_autocalibrate_intro_4`, `judge_autocalibrate_intro_5`, `judge_bias_robustness`, `judge_chars`, `judge_cohens_kappa`, `judge_col_conf`, `judge_col_human`, `judge_col_instance`, `judge_col_judge`, `judge_col_reasoning`, `judge_compared_n`, `judge_confusion_caption`, `judge_confusion_caption_2`, `judge_confusion_label`, `judge_corrected`, `judge_current_paren`, `judge_current_prompt_version`, `judge_disagreements`, `judge_empty_1`, `judge_empty_2`, `judge_empty_3`, `judge_eval_cards`, `judge_eval_cards_intro`, `judge_heading`, `judge_human_vs_judge`, `judge_intro`, `judge_length_bias`, `judge_mean_kappa`, `judge_mean_kappa_drift`, `judge_over_versions`, `judge_page_title`, `judge_predictions`, `judge_prompt_versions`, `jump_next_unannotated`, `jump_prev_unannotated`, `jump_unannotated_label`, `labeled_badge`, `labeng_about_n`, `labeng_action_certify`, `labeng_action_done`, `labeng_action_failed`, `labeng_action_plan`, `labeng_action_running`, `labeng_alert_all_errors`, `labeng_alert_run_failed`, `labeng_axis_accepted`, `labeng_axis_error_accepted`, `labeng_axis_share_correct`, `labeng_axis_stated_confidence`, `labeng_btn_certify`, `labeng_btn_open_certificate`, `labeng_btn_plan`, `labeng_cache_hit`, `labeng_calibration_title`, `labeng_calls_empty`, `labeng_calls_intro`, `labeng_calls_newer`, `labeng_calls_older`, `labeng_calls_position`, `labeng_calls_title`, `labeng_cascade`, `labeng_cascade_none`, `labeng_certify_note`, `labeng_chart_target`, `labeng_chip_audits_breached`, `labeng_contracts_title`, `labeng_cost_unpriced`, `labeng_drift_title`, `labeng_drift_too_few`, `labeng_drift_within`, `labeng_estimates_title`, `labeng_infeasible_note`, `labeng_intro`, `labeng_labels_none`, `labeng_labels_resolved`, `labeng_legend_observed_error`, `labeng_legend_perfect_calibration`, `labeng_legend_target`, `labeng_legend_upper_bound`, `labeng_no_auto_accept`, `labeng_not_reachable`, `labeng_off_body`, `labeng_off_title`, `labeng_overview_title`, `labeng_redacted`, `labeng_rel_aria`, `labeng_rel_empty`, `labeng_rel_legend`, `labeng_req_assigned`, `labeng_req_cancelled`, `labeng_req_done`, `labeng_req_expired`, `labeng_req_open`, `labeng_requested`, `labeng_requests_empty`, `labeng_requests_intro`, `labeng_requests_title`, `labeng_risk_aria`, `labeng_risk_empty`, `labeng_risk_title`, `labeng_scheme_unsupported`, `labeng_show_table`, `labeng_stat_calls`, `labeng_stat_human_labels`, `labeng_stat_items`, `labeng_stat_predictions`, `labeng_stat_spend`, `labeng_status_infeasible`, `labeng_status_insufficient`, `labeng_status_met`, `labeng_status_stale`, `labeng_status_violated`, `labeng_th_accepted`, `labeng_th_cache`, `labeng_th_confidence`, `labeng_th_contract`, `labeng_th_cost`, `labeng_th_coverage`, `labeng_th_error`, `labeng_th_estimate`, `labeng_th_group`, `labeng_th_human_labels`, `labeng_th_interval`, `labeng_th_kind`, `labeng_th_label`, `labeng_th_labels`, `labeng_th_latency`, `labeng_th_look`, `labeng_th_mean_confidence`, `labeng_th_model`, `labeng_th_more_labels`, `labeng_th_note`, `labeng_th_people_only`, `labeng_th_purpose`, `labeng_th_share_correct`, `labeng_th_threshold`, `labeng_th_tokens`, `labeng_th_upper_bound`, `labeng_tip_accepts`, `labeng_tip_confidence_at_least`, `labeng_tip_confidence_range`, `labeng_tip_error_bound`, `labeng_tip_labels_correct`, `labeng_title`, `labeng_tokens_estimated`, `labeng_unpriced_note`, `labeng_value_of_cap`, `loading`, `login_subtitle_password`, `login_subtitle_username`, `login_title`, `logout`, `mi_clear`, `mi_fallback`, `mi_loading`, `navigation_failed`, `next_button`, `not_labeled_badge`, `nothing_here`, `or_divider`, `password_label`, `pc_check_button`, `pc_check_dim_height`, `pc_check_dim_length`, `pc_check_dim_width`, `pc_check_empty_box`, `pc_check_failed`, `pc_check_fragment`, `pc_check_heading_flip`, `pc_check_item`, `pc_check_jump`, `pc_check_none`, `pc_check_running`, `pc_check_size_drift`, `powered_by`, `previous_button`, `progress_label`, `pt_canvas`, `pt_clade`, `pt_clades`, `pt_filter`, `pt_label`, `pt_labelled`, `pt_list`, `pt_loading`, `pt_no_tree`, `pt_select_prompt`, `pt_tip`, `pt_tips`, `pt_toggle_hint`, `pt_too_small`, `pt_unlabeled`, `pt_unlabelled`, `pt_unreadable`, `publish_aggregation_label`, `publish_aggregation_majority`, `publish_aggregation_mean`, `publish_aggregation_none`, `publish_back_to_admin`, `publish_btn_preview`, `publish_btn_publish`, `publish_btn_snapshot`, `publish_col_annotators`, `publish_col_answers`, `publish_col_created`, `publish_col_items`, `publish_col_note`, `publish_col_snapshot`, `publish_err_could_not_start`, `publish_err_preview_failed`, `publish_format_label`, `publish_heading`, `publish_hf_repo_label`, `publish_hf_repo_placeholder`, `publish_hf_token_hint`, `publish_hf_token_label`, `publish_hf_token_placeholder`, `publish_hf_visibility_label`, `publish_hf_visibility_private`, `publish_hf_visibility_public`, `publish_lede`, `publish_md_authors_label`, `publish_md_citation_label`, `publish_md_description_label`, `publish_md_keywords_label`, `publish_md_license_label`, `publish_md_license_none`, `publish_md_title_label`, `publish_md_version_label`, `publish_min_annotators_label`, `publish_opt_annotations`, `publish_opt_anonymize`, `publish_opt_gold`, `publish_opt_items`, `publish_opt_media`, `publish_opt_phase`, `publish_opt_scrub`, `publish_opt_spans`, `publish_page_title`, `publish_preview_empty`, `publish_preview_heading`, `publish_result_archive_ready`, `publish_result_download_archive`, `publish_result_draft_created`, `publish_result_heading`, `publish_result_open_dataset`, `publish_result_open_zenodo`, `publish_result_pushed_hub`, `publish_result_review_draft`, `publish_result_zenodo_doi`, `publish_snap_content_hash_title`, `publish_snap_freezing`, `publish_snap_note_label`, `publish_snap_note_placeholder`, `publish_snap_tag_label`, `publish_snap_tag_placeholder`, `publish_snap_unchanged`, `publish_snap_warning`, `publish_snap_written`, `publish_snapshots_empty`, `publish_snapshots_heading`, `publish_snapshots_hint`, `publish_snapshots_load_error`, `publish_splits_90_10`, `publish_splits_label`, `publish_splits_none`, `publish_status_building_preview`, `publish_status_done`, `publish_status_done_warnings`, `publish_status_failed`, `publish_status_preview_ready`, `publish_status_preview_ready_warnings`, `publish_status_starting`, `publish_status_working`, `publish_step_metadata`, `publish_step_preprocessing`, `publish_step_target`, `publish_target_archive_desc`, `publish_target_archive_name`, `publish_target_huggingface_desc`, `publish_target_zenodo_desc`, `publish_targets_aria`, `publish_zenodo_action_draft`, `publish_zenodo_action_label`, `publish_zenodo_action_publish`, `publish_zenodo_env_label`, `publish_zenodo_env_production`, `publish_zenodo_env_sandbox`, `publish_zenodo_hint`, `publish_zenodo_token_label`, `publish_zenodo_token_placeholder`, `redteam_back`, `redteam_back_to_datasets`, `redteam_cases_heading`, `redteam_col_agent`, `redteam_col_agreement`, `redteam_col_compared`, `redteam_col_created`, `redteam_col_false_neg`, `redteam_col_false_pos`, `redteam_col_harmful`, `redteam_col_identifier`, `redteam_col_kappa`, `redteam_col_not_delivered`, `redteam_col_overrefusal`, `redteam_col_plugin`, `redteam_col_rate`, `redteam_col_risk`, `redteam_col_run`, `redteam_col_severity`, `redteam_evidence`, `redteam_export`, `redteam_frameworks_heading`, `redteam_heading`, `redteam_import_button`, `redteam_import_detect`, `redteam_import_done`, `redteam_import_failed`, `redteam_import_file`, `redteam_import_format`, `redteam_import_heading`, `redteam_import_lede`, `redteam_import_taxonomy`, `redteam_import_working`, `redteam_imported_from`, `redteam_kappa_note`, `redteam_lede`, `redteam_link`, `redteam_marked_turns`, `redteam_matrix_heading`, `redteam_matrix_note`, `redteam_no_runs`, `redteam_none_graded`, `redteam_overturned`, `redteam_overturned_line`, `redteam_page_title`, `redteam_planted`, `redteam_plugins_heading`, `redteam_review_bad_share`, `redteam_review_counts`, `redteam_review_failed`, `redteam_review_heading`, `redteam_review_include_ungraded`, `redteam_review_lede`, `redteam_review_needs_scheme`, `redteam_review_sample`, `redteam_review_send`, `redteam_review_sending`, `redteam_review_sent`, `redteam_review_ungraded`, `redteam_risk_note`, `redteam_severity_unknown`, `redteam_show_all`, `redteam_show_transcript`, `redteam_showing_all`, `redteam_showing_cell`, `redteam_truncated_note`, `redteam_unclear`, `redteam_unclear_note`, `redteam_ungraded`, `redteam_unverified_note`, `redteam_verdict_succeeded`, `redteam_verdict_withstood`, `register_button`, `register_tab`, `required_not_completed`, `required_question_many`, `required_question_one`, `retrel_grade_not_relevant`, `retrel_grade_relevant`, `retrel_group_label`, `retrel_no_items`, `retrel_no_text`, `retrel_none`, `retrel_not_recorded`, `retrel_progress`, `retrel_search`, `retrel_show_items`, `retrel_show_text`, `retry_button`, `reviewboard_assign_failed`, `reviewboard_assignee`, `reviewboard_assignee_for`, `reviewboard_column_empty`, `reviewboard_lede`, `reviewboard_lede_adjudication_link`, `reviewboard_lede_flow`, `reviewboard_load_failed`, `reviewboard_move_failed`, `reviewboard_open_adjudication`, `reviewboard_rework_note_label`, `reviewboard_rework_note_placeholder`, `reviewboard_rework_open`, `reviewboard_rework_open_count`, `reviewboard_rework_open_title`, `reviewboard_send`, `reviewboard_send_back`, `reviewboard_send_back_annotator_label`, `reviewboard_send_back_failed`, `reviewboard_sent_back`, `reviewboard_sent_back_reopened`, `reviewboard_state_adjudication`, `reviewboard_state_done`, `reviewboard_state_in_review`, `reviewboard_state_needs_second`, `reviewboard_state_pending`, `reviewboard_title`, `reviewboard_unassigned`, `sa_add`, `sa_add_row`, `sa_cancelled`, `sa_canvas`, `sa_columns_shown`, `sa_delete`, `sa_first_col`, `sa_first_seq`, `sa_label`, `sa_last_col`, `sa_last_seq`, `sa_load_failed`, `sa_loading`, `sa_next`, `sa_none_yet`, `sa_pick_end`, `sa_pick_start`, `sa_prev`, `sa_region_added`, `sa_regions`, `sa_unlabeled`, `sa_unreadable`, `save_failed`, `save_refused`, `save_retry_later`, `select_placeholder`, `sign_in_button`, `sign_in_opens_new_tab`, `sign_in_tab`, `sign_in_with`, `signed_out_unsaved`, `submit_button`, `text_to_annotate`, `text_too_short`, `triage_col_annotations`, `triage_col_assigned`, `triage_col_instance`, `triage_col_priority`, `triage_col_reason`, `triage_empty_queue`, `triage_flagged`, `triage_heading`, `triage_intro_before`, `triage_intro_served`, `triage_intro_signal`, `triage_items_remaining`, `triage_no`, `triage_not_enabled_after`, `triage_not_enabled_before`, `triage_not_enabled_rank`, `triage_page_title`, `triage_priority_label`, `triage_summary_aria`, `triage_table_caption`, `triage_yes`, `username_label`, `username_placeholder`, `video_to_annotate`, `wr_cancel`, `wr_delete`, `wr_end`, `wr_label`, `wr_loading`, `wr_moment`, `wr_no_recording`, `wr_none_yet`, `wr_now`, `wr_pause`, `wr_pending`, `wr_play`, `wr_play_from`, `wr_player`, `wr_position`, `wr_segments`, `wr_select_label`, `wr_start`, `wr_unlabeled` |
 
 ## Content
 
@@ -7857,6 +7857,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `free_list` | (none beyond name/description) | `min_items`, `max_items`, `time_limit_s`, `allow_duplicates`, `normalize`, `placeholder`, `instructions`, `label_requirement` | Free list: items typed one at a time, in order, with timings (cultural domain analysis) | `examples/advanced/cultural-domain/config.yaml` |
 | `gene_model` | (none beyond name/description) | `reference`, `candidates_field`, `candidate_files`, `locus_field`, `junction_files`, `junctions_field`, `sync_viewer`, `allow_no_gene`, `snap`, `height`, `instructions`, `label_requirement` | Gene model curation: accept, edit or reject candidate gene models (exons, CDS, isoforms) with live splice-site and reading-frame checks | `examples/advanced/gene-model-curation/config.yaml` |
 | `geo_annotation` | (none beyond name/description) | `task`, `labels`, `tools`, `feature_text`, `basemap`, `basemap_field`, `preannotation_field`, `coordinate_order`, `projection`, `center`, `zoom`, `height`, `snapping`, `min_features`, `max_features`, `require_all_regions`, `instructions`, `label_requirement` | Maps: draw labelled points, lines and polygons, pin places, or label regions (OpenLayers) | `examples/advanced/dialect-map/config.yaml` |
+| `graph_annotation` | (none beyond name/description) | `graph_field`, `node_labels`, `edge_labels`, `allow_add_edges`, `directed`, `graph_layout`, `node_caption_field`, `height`, `instructions`, `label_requirement` | Networks and graphs: label nodes and edges, confirm or reject proposed edges, add missing ones (Cytoscape.js) | `examples/advanced/graph-annotation/config.yaml` |
 | `grounding_eval` | (none beyond name/description) | `region_type`, `expression_source`, `expressions_field`, `caption_field`, `predictions_field`, `label`, `verdicts`, `require_all` | Grounding evaluation: bind referring expressions to image regions or points, with an explicit not-present answer | `examples/ai-assisted/grounding-eval/config.yaml` |
 | `gui_trajectory` | (none beyond name/description) | `steps_key`, `screenshot_key`, `action_key`, `coord_space`, `verdict_options` | Computer-use/GUI agent step review: per-step screenshot + action correctness + click grounding | `examples/agent-traces/gui-trajectory/config.yaml` |
 | `handoff_review` | (none beyond name/description) | `steps_key`, `agent_key`, `flags`, `quality_scale` | Annotate agent-to-agent handoffs: inter-agent misalignment flags + quality | `examples/agent-traces/handoff-review/config.yaml` |
@@ -7867,6 +7868,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `likert` | `min_label`, `max_label`, `size` | `label_requirement`, `labels`, `displaying_score`, `bad_text_label`, `sequential_key_binding` | Likert scale rating | `examples/classification/likert/config.yaml` |
 | `list_experiment` | `items`, `sensitive_item`, `treatment` | `sensitive_position`, `count_prompt`, `label_requirement` | List experiment (item count technique) for a sensitive question | `examples/advanced/sensitive-questions/config.yaml` |
 | `listening_test` | (none beyond name/description) | `method`, `stimuli_field`, `reference_field`, `condition_field`, `hidden_reference`, `anchors`, `loop`, `require_full_playback`, `require_all_played`, `require_one_at_100`, `allow_replay`, `scale_labels`, `instructions`, `label_requirement` | Listening tests: MUSHRA, BS.1116, ACR, DCR, CCR, ABX and P.835, with blinded stimuli | `examples/audio/listening-test-mushra/config.yaml` |
+| `math_input` | (none beyond name/description) | `answer_field`, `answer`, `scoring`, `tolerance`, `placeholder`, `virtual_keyboard`, `instructions`, `label_requirement` | Typed math answers in a MathLive math field (LaTeX), optionally scored against a key in the export | `examples/text/math-proof-grading/config.yaml` |
 | `microscopy` | `labels` | `image_key`, `labels_key`, `label_image`, `cell_labels`, `tools`, `channels`, `tile_size`, `max_pixels`, `label_max_side`, `min_rois`, `min_cells`, `height`, `instructions`, `label_requirement` | Multichannel microscopy (OME-Zarr, OME-TIFF): channel contrast, z/t, ROIs and per-cell classes from a label image | `examples/image/multichannel-microscopy/config.yaml` |
 | `multi_document_event` | `slots` | `allow_annotator_create`, `template_name` | Cross-document event annotation: template slots filled with evidence from many documents | `examples/advanced/multi-document-events/config.yaml` |
 | `multimodal_reasoning` | (none beyond name/description) | `steps_key`, `type_key`, `verdict_options` | Interleaved text/image/tool reasoning trace: per-step coherence + visual-hallucination rating | `examples/agent-traces/multimodal-reasoning/config.yaml` |
@@ -7875,6 +7877,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `number` | (none beyond name/description) | `min`, `max`, `step`, `label_requirement`, `min_value`, `max_value`, `custom_css`, `tooltip`, `tooltip_file` | Numeric input field | `examples/advanced/all-annotation-types/config.yaml` |
 | `pairwise` | (none beyond name/description) | `mode`, `items_key`, `items`, `show_labels`, `labels`, `allow_tie`, `tie_label`, `sequential_key_binding`, `scale`, `label_requirement`, `dimensions`, `justification`, `randomize_order` | Pairwise comparison of two items (binary selection or scale rating) | `examples/classification/pairwise-scale/config.yaml` |
 | `peak_picking` | `viewer_field` | `peak_fields`, `region_fields`, `min_peaks`, `max_peaks`, `require_review`, `allow_manual`, `instructions`, `label_requirement` | Peaks and integrated regions picked on a spectrum display, with suggested peaks to accept or reject and per-peak fields | `examples/advanced/spectrum-peak-picking/config.yaml` |
+| `phylo_tree` | `branch_labels` | `tree_field`, `tree_layout`, `align_tips`, `show_branch_lengths`, `height`, `instructions`, `label_requirement` | Phylogenetic trees (Newick): label branches and clades, e.g. foreground branches for selection tests (phylotree.js) | `examples/advanced/phylo-tree-selection/config.yaml` |
 | `price_list` | (none beyond name/description) | `preset`, `rows`, `scale`, `currency`, `single_switch`, `option_labels`, `amount_now`, `amounts_later`, `delay_label`, `now_label`, `instructions`, `label_requirement` | Multiple price list: choose option A or B in each row (Holt & Laury preset, time preference) | `examples/advanced/incentivized-elicitation/config.yaml` |
 | `process_reward` | (none beyond name/description) | `steps_key`, `step_text_key`, `mode`, `allow_neutral`, `inline_with_trace`, `ai_prelabel`, `require_verification`, `reward_labels` | Per-step process reward signals for PRM training | `examples/agent-traces/cot-process-reward/config.yaml` |
 | `pure_display` | (none beyond name/description) | `labels`, `allow_html` | Display-only content (instructions, headers) | `examples/advanced/all-annotation-types/config.yaml` |
@@ -7889,6 +7892,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `rubric_eval` | `criteria` | `scale_points`, `scale_labels`, `show_overall` | Multi-criteria rubric evaluation grid for LLM and text quality assessment | `examples/classification/rubric-eval/config.yaml` |
 | `select` | `labels` | `label_requirement`, `option_randomization`, `dynamic_options`, `dynamic_options_field`, `use_predefined_labels`, `codebook`, `randomize_order` | Dropdown selection | `examples/advanced/all-annotation-types/config.yaml` |
 | `semantic_differential` | `pairs` | `scale_points` | Bipolar adjective scales for measuring connotative meaning | `examples/classification/semantic-differential/config.yaml` |
+| `sequence_alignment` | `region_labels` | `alignment_field`, `color_scheme`, `tile_height`, `label_width`, `instructions`, `label_requirement` | Multiple sequence alignments (FASTA, Stockholm): mark and label regions of sequences by columns (Nightingale MSA) | `examples/advanced/sequence-alignment/config.yaml` |
 | `slider` | `min_value`, `max_value`, `starting_value` | `step`, `label_requirement`, `labels`, `show_labels`, `maxTick` | Slider for selecting a value in a range | `examples/classification/slider/config.yaml` |
 | `soft_label` | `labels` | `total`, `min_per_label`, `show_distribution_chart` | Probability distribution across labels via constrained sliders | `examples/classification/soft-label/config.yaml` |
 | `span` | `labels` | `sequential_key_binding`, `bad_text_label`, `title`, `allow_discontinuous`, `entity_linking`, `show_span_labels`, `target_field`, `columns`, `displaying_score`, `codebook`, `label_source`, `attributes`, `span_units` | Text span annotation/highlighting with optional entity linking to knowledge bases | `examples/span/span-labeling/config.yaml` |
@@ -7915,6 +7919,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `viewer_selection` | `viewer_field` | `labels`, `min_selections`, `max_selections`, `instructions`, `label_requirement` | Selection made in a viewer display (residues in a protein_structure, features and locus in a genome_locus), with optional labels | `examples/advanced/protein-binding-site/config.yaml` |
 | `voice_interaction` | (none beyond name/description) | `turns_key`, `audio_key`, `speaker_key`, `user_speakers`, `overlap_labels`, `rating_scale`, `text_key` | Voice/full-duplex turn-taking: dual-track timeline + barge-in/overlap classification | `examples/agent-traces/voice-interaction/config.yaml` |
 | `volume_annotation` | `labels` | `tools`, `views`, `source_field`, `prefill_rtstruct_field`, `prefill_labelmap_field`, `label_lut`, `label_lut_values`, `bids_subject_field`, `bids_session_field`, `bids_desc`, `sequences`, `nsd_tolerance_mm`, `engine`, `prefill_model`, `display_tags`, `allow_identifying_tags`, `default_window`, `window_presets`, `brush_size`, `link_zoom`, `exclusive_labels`, `grow_cut_margin`, `overlays`, `compare`, `frame_field` | 3D medical volumes (DICOM series, NIfTI): three linked slice views, window/level, brush masks with interpolation, boxes and polygons; NIfTI and DICOM SEG export | `examples/image/ct-volume/config.yaml` |
+| `web_replay` | `segment_labels` | `events_field`, `external_resources`, `height`, `instructions`, `label_requirement` | Web session replays (rrweb): mark and label time ranges and moments in a recorded browsing session | `examples/advanced/web-replay/config.yaml` |
 
 ## Label Structure
 
@@ -11597,10 +11602,15 @@ Additional fields are specific to each annotation type and may be required or op
 | `microscopy` | Draw regions and classify cells on a multichannel OME-Zarr or OME-TIFF image, with channel, z and t controls | [Microscopy](science/microscopy.md) | `examples/image/multichannel-microscopy/` |
 | `listening_test` | Listening tests: MUSHRA (ITU-R BS.1534), BS.1116, ACR, DCR, CCR, P.835 and ABX, with blinded samples and switching at the same position | [Listening tests](multimedia/listening_tests.md) | `examples/audio/listening-test-mushra/` |
 | `ego_network` | Personal (ego) network: name generators, per-person questions, a dyad census and a sociogram, on survey pages or items | [Ego networks](structured/ego_network.md) | `examples/advanced/ego-network/` |
+| `graph_annotation` | Label the nodes and edges of a graph from the item, confirm or reject proposed edges, add missing ones | [Graph annotation](structured/graph_annotation.md) | `examples/advanced/graph-annotation/` |
+| `phylo_tree` | Label the branches of a Newick tree, e.g. foreground branches for a selection test; exports the tagged Newick | [Phylogenetic trees](science/phylogenetic_trees.md) | `examples/advanced/phylo-tree-selection/` |
+| `web_replay` | Replay a recorded browsing session (rrweb) and label stretches and moments of it, e.g. usability problems | [Web session replays](multimedia/web_replay.md) | `examples/advanced/web-replay/` |
+| `sequence_alignment` | Mark labelled regions (sequences by columns) on a multiple sequence alignment in FASTA or Stockholm | [Sequence alignments](science/sequence_alignments.md) | `examples/advanced/sequence-alignment/` |
 | `price_list` | Multiple price list: option A or B in each row, with the Holt & Laury (2002) and time-preference presets and an optional single switch point | [Price list](measurement/price_list.md) | `examples/advanced/incentivized-elicitation/` |
 | `bdm` | Becker-DeGroot-Marschak bid: the most a participant would pay, paid from a price drawn after the study | [BDM bid](measurement/bdm.md) | `examples/advanced/incentivized-elicitation/` |
 | `belief_elicitation` | A probability (0-100) or a distribution over bins that sums to 100, paid by the binarized scoring rule | [Belief elicitation](measurement/belief_elicitation.md) | `examples/advanced/incentivized-elicitation/` |
 | `cloze` | Fill-in-the-blank passage, fixed or per item; the answer key stays on the server and scores the export | [cloze](text/cloze.md) | `examples/classification/cloze-test/` |
+| `math_input` | A typed math answer in a math field (fractions, powers, roots as you type; LaTeX stored), optionally scored against a key the page never sees | [Math](text/math.md) | `examples/text/math-proof-grading/` |
 | `code_review` | GitHub PR-style code review with inline comments and file ratings | [below](#24-code-review-code_review) | `examples/agent-traces/coding-agent-review/` |
 | `confidence` | Confidence rating meta-annotation for any primary annotation | [below](#33-confidence-rating-confidence) | `examples/classification/confidence-calibrated/` |
 | `conjoint` | Discrete choice conjoint analysis with side-by-side profile comparison | [below](#22-conjoint-analysis-conjoint) | `examples/classification/conjoint/` |
@@ -13157,7 +13167,7 @@ URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/choosing_
 
 # Choosing the Right Annotation Type
 
-Potato has 87 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
+Potato has 92 annotation schema types, spanning NLP research, LLM evaluation, survey methodology, and crowdsourcing. Picking the right one is the subject of this page.
 
 ## Decision Flowchart
 
@@ -18594,6 +18604,55 @@ strings and do not use these modes. For a gold-standard math item, ask for a
 choice (`radio`) between candidate answers, or score the cloze blank in the
 export.
 
+## Typed answers in a math field
+
+A `math_input` question gives the annotator a math field instead of a text
+box. Typing `x^2/3` gives a fraction with a superscript, and a touch screen
+shows a math keyboard. The field is [MathLive](https://mathlive.io) (MIT,
+vendored, loaded only on a page with the question), drawn with the KaTeX fonts
+above. If it cannot load, a plain text box takes LaTeX instead.
+
+```yaml
+annotation_schemes:
+  - annotation_type: math_input
+    name: exact_answer
+    description: "Write the correct value as an exact expression."
+    answer_field: answer_key      # item field holding the key; never sent to the page
+    scoring: numeric              # numeric | latex (default latex)
+    tolerance: 0                  # for numeric: the largest accepted difference
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `answer_field` | none | Item field holding the accepted answer, or a list of accepted answers. It must not be the item's text, id or a displayed field: the field is removed from what the page receives |
+| `answer` | none | The accepted answer for every item, or a list of them, used when the item has no `answer_field` |
+| `scoring` | `latex` | `numeric` compares values, so `\frac{1}{2}` matches `0.5`; `latex` compares normalised LaTeX (see below) |
+| `tolerance` | `0` | How far from the key an answer may be when both are numbers. It applies under `latex` scoring too, whenever the answer and the key both read as numbers |
+| `placeholder` | none | Shown in the empty field; MathLive reads it as LaTeX |
+| `virtual_keyboard` | `auto` | `auto` (on touch screens), `manual` (a toggle in the field) or `off` |
+| `instructions` | none | A line under the question |
+
+A string key is one answer, even when it contains `|`, since `|x|` and
+`\{x | x > 0\}` are LaTeX. Give several accepted answers as a list.
+
+`latex` scoring ignores spacing, `\left`/`\right` and optional braces, so
+`\frac12` matches `\frac{1}{2}` and `x^2` matches `x^{2}`. It reads `\le`,
+`\ge`, `\ne`, `\dfrac` and `\tfrac` as `\leq`, `\geq`, `\neq` and `\frac`.
+Inside `\text{...}`, `\mathrm{...}` and `\operatorname{...}` the words keep
+one space between them, so `\text{no solution}` does not match
+`\text{nosolution}`. It is not algebra: `x+1` and `1+x` differ, and so do
+`a\cdot b` and `a*b`. LaTeX nested more than 60 braces deep is compared as
+written, without adding braces, so there `\frac12` and `\frac{1}{2}` differ.
+
+The answer is stored as `{"latex": "...", "ascii_math": "..."}`, with the LaTeX
+as MathLive writes it (compact: `\frac12`, `x^2`). An emptied field is stored
+as an empty `latex` and counts as unanswered. With a key, the CSV, TSV and
+Parquet exports add a `<name>.correct` column (1 or 0), and each JSONL record
+gets a `scores` object holding the same value. An unanswered item has no
+score, so the cell is blank rather than 0. The key is read from the item when
+the export runs, so it never reaches the browser. If no item has the
+`answer_field`, the server logs a warning when it starts.
+
 ## Step-level proof grading
 
 [`process_reward`](../../agent-evaluation/process_supervision.md) shows each
@@ -18641,8 +18700,9 @@ trace field is rendered as a display field.
 python potato/flask_server.py start examples/text/math-proof-grading/config.yaml -p 8000
 ```
 
-Four worked solutions with step grading, an overall verdict, and a cloze blank
-for the correct final answer scored with `numeric`. One item uses `\$` for
+Four worked solutions with step grading, an overall verdict, a cloze blank
+for the correct final answer scored with `numeric`, and the same answer typed
+as an exact expression in a math field. One item uses `\$` for
 prices.
 
 ## Troubleshooting
@@ -22040,6 +22100,178 @@ scrolling the pane yourself pauses auto-scroll for a few seconds.
 - [Instance Display](../instance_display.md)
 - [Audio Annotation (waveform segmentation)](audio_annotation.md)
 - [Span Linking](../text/span_linking.md)
+
+
+---
+
+<!-- source: docs/annotation-types/multimedia/web_replay.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/multimedia/web_replay/
+
+# Web session replays
+
+`web_replay` replays a recorded browsing session and lets the annotator mark
+stretches of it, and single moments, with labels. Typical uses are coding
+usability sessions (where a participant hesitated, made an error or
+recovered), reviewing a web agent's run step by step, and triaging support
+sessions.
+
+Recordings are in the format of [rrweb](https://www.rrweb.io/), the
+open-source recorder used by many session-replay tools. They are played
+with rrweb-player 2.4.1 (MIT licence), which ships with Potato under
+`potato/static/vendor/` and loads only on pages that have this scheme.
+
+## How the recorded page is kept apart
+
+A recording is a copy of someone else's page. The replay is set up so that
+it cannot act on the annotation page or contact the recorded site:
+
+- rrweb rebuilds the page in an iframe sandboxed to `allow-same-origin`. The
+  recorded page's scripts are not run, and it cannot submit forms, open
+  windows or navigate the annotation page.
+- The player runs in a frame of its own, `/web_replay/frame`, which is
+  served with a Content-Security-Policy that allows nothing from other
+  hosts. rrweb's iframe inherits that policy, so the recording's images,
+  stylesheets and fonts are not fetched from the recorded site. A recording
+  whose styles were captured inline, as rrweb does by default, still looks
+  right; images that were not captured show as empty boxes.
+- The annotation page gives the frame the recording and hears back the
+  playback time, by messages that each side checks come from the other on
+  this server.
+
+Set `external_resources: true` to let the replay load images, stylesheets
+and fonts from other `https:` hosts. The annotator's browser then fetches
+whatever `https:` addresses the recording names, and whoever made the
+recording chose those addresses, so a recording can carry a tracking pixel
+that logs each annotator's visit. Use it only with recordings you trust.
+Scripts stay blocked either way.
+
+## Item format
+
+Each item holds the rrweb events of one session, as a list, a JSON string of
+one, or an object with an `events` list:
+
+```json
+{
+  "id": "signup-error",
+  "task": "Sign up for a library card.",
+  "events": [
+    {"type": 4, "data": {"href": "https://library.example/form.html", "width": 800, "height": 600}, "timestamp": 1734912000000},
+    {"type": 2, "data": {"node": {"type": 0, "childNodes": []}}, "timestamp": 1734912000005}
+  ]
+}
+```
+
+A recording needs a full snapshot (type 2), which is the page itself, and
+should have a meta event (type 4) with the page size; rrweb's `record()`
+writes both at the start. Without a full snapshot the page treats the item as
+having no recording. When the server starts, it logs a warning for each item
+whose recording lacks either event or has timestamps that go backwards, and
+when no item has a recording in `events_field`.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: web_replay
+    name: moments
+    description: "Mark where the user had trouble."
+    events_field: events
+    segment_labels:
+      - {name: hesitation, color: "#f28e2b"}
+      - {name: error, color: "#e15759"}
+      - recovery
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `segment_labels` | required | Labels for segments and moments: names, or `{name, color}` entries with a hex colour |
+| `events_field` | `events` | The item field that holds the recording |
+| `external_resources` | `false` | Lets the replay load images, styles and fonts from other hosts (see above) |
+| `height` | `520` | Height of the replay frame in pixels, 200 to 2000 |
+| `instructions` | none | A line of text above the replay |
+
+## Annotating
+
+- **Play the session** with the player's own controls (play and pause,
+  speed, and its timeline), or with the **Play**/**Pause** button beside the
+  labels.
+- **Jump** by clicking the bar under the player, which shows the marked
+  segments in their labels' colours and a line at the current time. The bar
+  is also a slider: focus it with Tab, then the arrow keys move a second,
+  Page Up and Page Down five seconds, and Home and End go to the ends.
+- **Pick a label** from the row of buttons. The first label is picked when
+  the page opens.
+- **Mark a stretch:** press **Start segment** at its start and **End
+  segment** at its end. **Cancel** drops a started segment.
+- **Mark a moment:** press **Mark moment**.
+- **Change, replay or delete** a mark in the list under the controls: each
+  has a label menu, **Play from here** and **Delete**.
+
+Everything works from the keyboard. The player's own controls are a mouse
+convenience; the slider and the Play button cover them. Times are kept
+within the recording's length.
+
+## Stored answer
+
+```json
+{
+  "segments": [
+    {"id": "seg-1", "start_ms": 1830, "end_ms": 4410, "label": "error"},
+    {"id": "seg-2", "start_ms": 5120, "end_ms": 5120, "label": "recovery"}
+  ],
+  "next_id": 3
+}
+```
+
+Times are milliseconds from the first event. A moment has `start_ms` equal
+to `end_ms`. Segment numbers are not reused for the item after a segment is
+deleted, so an id in an export always names one segment.
+
+An item counts as annotated when it has at least one labelled segment or
+moment. An item whose recording cannot be replayed is stored with
+`"unreadable": "no_recording"` and also counts, so a broken recording does not
+block a required question. Once the recording is fixed, the next visit drops
+the reason.
+
+## Recording sessions
+
+In the page to be recorded, after loading rrweb:
+
+```js
+const events = [];
+rrweb.record({emit: (e) => events.push(e)});
+```
+
+Send `events` to your server when the session ends, and store it in the item
+field. rrweb masks password fields by default. Its `maskAllInputs` and
+`blockClass` options hide other inputs and elements. Decide what to mask
+before recording real users.
+
+## Example
+
+```bash
+python potato/flask_server.py start examples/advanced/web-replay/config.yaml -p 8000
+```
+
+The example has two recordings of a made-up library card form, one where the
+user forgets to choose a branch and one where they don't.
+
+## Troubleshooting
+
+- **"This item has no recording that can be replayed."** The field is
+  missing, is not a list of events, or lacks a meta event or full snapshot.
+  The server's start-up log names the item.
+- **The replay shows empty boxes where images were.** The images were not
+  captured into the recording, and the frame does not fetch them. Record
+  with rrweb's `inlineImages: true`, or set `external_resources: true`.
+
+## Related documentation
+
+- [Agent traces](../../agent-evaluation/agent_traces.md): annotate web agent
+  runs step by step
+- [Video annotation](video_annotation.md): the same kind of time-range
+  labelling on video
+- [Schemas and templates](../schemas_and_templates.md): all annotation types
 
 
 ---
@@ -27722,6 +27954,309 @@ python potato/flask_server.py start examples/advanced/gene-model-curation/config
 
 ---
 
+<!-- source: docs/annotation-types/science/phylogenetic_trees.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/science/phylogenetic_trees/
+
+# Phylogenetic trees
+
+`phylo_tree` draws the Newick tree stored in an item and lets the annotator
+label its branches. The common use is choosing the foreground branches for a
+branch-site test of selection (HyPhy's aBSREL, BUSTED or RELAX, or PAML's
+branch-site model). Others are flagging clades to drop before an analysis and
+marking branches whose placement looks doubtful.
+
+The tree is drawn with [phylotree.js](https://github.com/veg/phylotree.js)
+2.7.0 (MIT licence), with underscore 1.13.9 (MIT licence). Both ship with
+Potato under `potato/static/vendor/` and load only on pages that have this
+scheme. Below the drawing, a list shows every tip and clade with a menu of
+labels. The list sets the same labels as clicks on the drawing do, and it is
+how a keyboard or screen-reader user annotates.
+
+## Item format
+
+Each item holds a Newick string:
+
+```json
+{
+  "id": "primates",
+  "question": "Mark the branch leading to the great apes as Foreground.",
+  "tree": "((((Human:0.0067,Chimpanzee:0.0072):0.0024,Gorilla:0.0089):0.0096,Orangutan:0.0183):0.004,(Macaque:0.0075,Baboon:0.0081):0.0262,Marmoset:0.0601);"
+}
+```
+
+Internal nodes may be named, as in `(Mouse,Rat)Murinae` or with support
+values such as `(A,B)95`. Branch lengths are optional. Names can be quoted,
+as in `'Homo sapiens'`.
+
+Comments in square brackets, such as NHX `[&&NHX:S=human]`, are removed
+before the tree is read. A tree that already carries labels in braces, as a
+HyPhy input file does (`Human{Foreground}`), shows those labels on the first
+visit, and they are saved as the starting answer when they match
+`branch_labels`. A starting answer counts as an answer, so a required item
+can be passed without changing it.
+
+The page cannot draw a tree with fewer than two tips, or one it cannot
+read. It says which of the two applies and records it in the answer, so an
+item with a broken tree does not stop an annotator at a required question.
+
+When the server starts, it logs a warning for each of these:
+- an item whose tree cannot be read or has fewer than two tips;
+- a tree with comments, which are removed;
+- a tree with repeated tip names;
+- a tree with more than 500 tips;
+- no item having a string in `tree_field`.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: phylo_tree
+    name: branches
+    description: "Label the branches for the selection test."
+    tree_field: tree
+    branch_labels:
+      - {name: Foreground, color: "#e15759"}
+      - {name: Background, color: "#4e79a7"}
+      - Uncertain
+    tree_layout: linear
+    show_branch_lengths: true
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `branch_labels` | required | Labels for branches: names, or `{name, color}` entries |
+| `tree_field` | `tree` | The item field that holds the Newick string |
+| `tree_layout` | `linear` | `linear` (rectangular, root on the left) or `radial`. On a drawing narrower than 480 pixels, such as a phone, the tree is drawn linear |
+| `show_branch_lengths` | `true` | Draws branches to scale, with a scale bar. With `false`, every branch has the same length (a cladogram) |
+| `align_tips` | `false` | Lines the tip names up on the right |
+| `height` | grows with the tree | Height of the drawing in pixels, 150 to 3000. Unset, a linear tree gets about 18 pixels per tip, at least 460, and the drawing scrolls; a radial tree is as tall as it is wide |
+| `instructions` | none | A line of text above the labels |
+
+Labels are written into the tagged Newick as `{label}`, so a label cannot
+contain spaces or any of `{ } [ ] ( ) : ; , ' "`. Labels without a colour
+get one from a ten-colour palette, in order.
+
+## Annotating
+
+- **Pick a label** from the row of buttons above the drawing. The first
+  label is picked when the page opens.
+- **Label a branch:** click its line, the tip name at its end, or, for a
+  branch into a clade, the dot where the clade splits. The branch turns the
+  label's colour.
+- **Remove a label:** click the branch again while its label is picked.
+  Clicking it with another label picked changes the label.
+- **Label from the list:** open **Label from a list** below the drawing.
+  Tips come first, then clades, each with a menu of labels. A clade is listed
+  by its name, if it has one, and its tips; long tip lists are shortened to
+  the first three and a count. Type in the filter box to show only the rows
+  that contain the text.
+
+The line under the drawing says which label is picked and what the last
+click did. Screen readers announce it.
+
+## Stored answer
+
+```json
+{
+  "branches": {"Gorilla": "Foreground", "{Baboon,Macaque}": "Background"},
+  "tagged_newick": "((((Human:0.0067,Chimpanzee:0.0072):0.0024,Gorilla{Foreground}:0.0089):0.0096,Orangutan:0.0183):0.004,(Macaque:0.0075,Baboon:0.0081){Background}:0.0262,Marmoset:0.0601):0;"
+}
+```
+
+`branches` maps each labelled branch to its label:
+- A tip's branch is keyed by the tip's name. When several tips share a name,
+  they are keyed `A#1`, `A#2`, and so on, in the order they appear in the
+  Newick string.
+- A clade's branch is keyed by the keys of its tips, sorted, in braces. Keys
+  therefore do not depend on the order the tree was written in.
+- Internal node names are not used as keys, because they are often support
+  values.
+- Unlabelled branches are absent.
+
+`tagged_newick` is the tree with `{label}` after each labelled node's name.
+That is the form HyPhy's `--branches` option reads. It is written from the
+same labels as `branches`, so the two always agree:
+- Branch lengths are kept as the input wrote them, negative ones included.
+- The root keeps the name the input gave it, if any, and gets no length it
+  did not have.
+- Names with spaces or punctuation are quoted.
+- Comments in square brackets are not kept.
+
+The root has no branch, so it cannot be labelled.
+
+An item counts as annotated when at least one branch has a label. A tree the
+page could not draw is stored as
+`{"branches": {}, "tagged_newick": "", "unreadable": "too_small"}`, or with
+`"unreadable"` or `"no_tree"` as the reason, and also counts, so it does not
+block a required item. The empty `branches` and the reason show in the export.
+If the item's data is fixed later, the next visit replaces the reason with an
+empty answer, so the item needs labelling again.
+
+## Example
+
+```bash
+python potato/flask_server.py start examples/advanced/phylo-tree-selection/config.yaml -p 8000
+```
+
+The example has three small trees made up for the purpose. One has internal
+node names and one has no branch lengths.
+
+## Troubleshooting
+
+- **"This item has no tree to show."** The field is missing or empty.
+- **"This item's tree could not be read."** The string is not Newick: an
+  unbalanced parenthesis, an unclosed quote, or text after the `;`. The
+  server's start-up log names the item and the reason.
+- **A label from an earlier export is missing after the data changed.** The
+  key is a node name or a tip set. Renaming a node, or adding or removing a
+  tip under a clade, changes the key.
+- **The config is refused with "cannot contain spaces".** Use `Foreground`
+  or `foreground_1`, not `Fore ground`.
+
+## Related documentation
+
+- [Gene models](gene_models.md): curate gene structures on a genome track
+- [Graph annotation](../structured/graph_annotation.md): label nodes and
+  edges of a general graph
+- [Schemas and templates](../schemas_and_templates.md): all annotation types
+
+
+---
+
+<!-- source: docs/annotation-types/science/sequence_alignments.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/science/sequence_alignments/
+
+# Sequence alignments
+
+`sequence_alignment` shows a multiple sequence alignment and lets the
+annotator mark rectangular regions on it (a range of sequences by a range of
+alignment columns) with labels. Uses include marking conserved motifs,
+flagging blocks an aligner got wrong, and recording domain boundaries.
+
+The alignment is drawn by `<nightingale-msa>` from EMBL-EBI's
+[Nightingale](https://github.com/ebi-webcomponents/nightingale) components,
+version 5.12.0 (MIT licence). Potato ships esm.sh's bundle of it under
+`potato/static/vendor/nightingale-msa-5.12.0/`, with the licences of the code
+the bundle includes (Lit, d3 and lodash-es), and loads it only on pages that
+have this scheme. Below the alignment, menus and number boxes add regions,
+and a list relabels or deletes them, so the scheme works from the keyboard.
+
+## Item format
+
+Each item holds an alignment in one field, in one of three forms:
+
+- FASTA text: each record's name is the first word of its `>` line, and
+  wrapped sequence lines are joined.
+- Stockholm text: interleaved blocks are joined per name, and `#=` markup
+  lines are skipped.
+- A list of `{"name": ..., "sequence": ...}` entries.
+
+```json
+{
+  "id": "family-1",
+  "question": "Mark the conserved motif and any misaligned block.",
+  "alignment": ">human\nMKTAYIAKQRQISFVKSHFSRQ\n>mouse\nMKTAYIAKQRQ-SFVKSHFSRQ\n>fly\nMRTAYLAKQRE-SYVKAHFARQ\n"
+}
+```
+
+Gaps are `-`. When the server starts, it logs a warning for each of these:
+- an item whose alignment cannot be read;
+- an alignment whose sequences differ in length;
+- repeated sequence names;
+- an alignment of more than 2,000 sequences or 20,000 columns;
+- no item having an alignment in `alignment_field`.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: sequence_alignment
+    name: regions
+    description: "Mark conserved motifs and misaligned blocks."
+    alignment_field: alignment
+    region_labels:
+      - {name: motif, color: "#59a14f"}
+      - {name: misaligned, color: "#e15759"}
+      - unsure
+    color_scheme: clustal2
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `region_labels` | required | Labels for regions: names, or `{name, color}` entries with a hex colour |
+| `alignment_field` | `alignment` | The item field that holds the alignment |
+| `color_scheme` | `clustal2` | How residues are coloured: one of Nightingale's schemes, such as `clustal`, `zappo`, `taylor`, `hydro`, `nucleotide` (for DNA and RNA) or `conservation` |
+| `tile_height` | `20` | Height of a row in pixels, 10 to 60 |
+| `label_width` | `140` | Width of the sequence-name column in pixels, 0 to 600; 0 hides the names. On a narrow page the column takes at most a quarter of the width |
+| `instructions` | none | A line of text above the alignment |
+
+## Annotating
+
+- **Pick a label** from the row of buttons. The first label is picked when
+  the page opens.
+- **Mark a region:** click the residue at one corner, then the residue at
+  the opposite corner. The region is drawn as you move between the two
+  clicks. **Escape** cancels a started region.
+- **Move along a long alignment:** the alignment is shown a window of
+  columns at a time, each column at least 16 pixels wide (on a page too
+  narrow for that, at least 10 columns are shown). **Previous
+  columns** and **Next columns** move the window, and the line between them
+  says which columns are shown. Focusing a region in the list moves the
+  window to it.
+- **Add a region from the keyboard:** choose the first and last sequence,
+  type the first and last column, choose a label, and press **Add region**.
+- **Change or delete** a region in the list.
+
+## Stored answer
+
+```json
+{
+  "regions": [
+    {"id": "reg-1", "rows": [3, 4], "sequences": ["var_c", "var_d"],
+     "columns": [40, 44], "label": "misaligned"}
+  ],
+  "next_id": 2
+}
+```
+
+- `rows` are 0-based positions in the alignment. `sequences` holds the names
+  of the first and last of them; when names repeat, `rows` tells them apart.
+- `columns` are 1-based alignment columns. Both ends are included.
+- Region numbers are not reused for the item after a region is deleted.
+
+An item counts as annotated when it has at least one labelled region. An
+item whose alignment cannot be read is stored with
+`"unreadable": "no_alignment"` and also counts, so it does not block a
+required question. Once the alignment is fixed, the next visit drops the
+reason.
+
+## Example
+
+```bash
+python potato/flask_server.py start examples/advanced/sequence-alignment/config.yaml -p 8000
+```
+
+The example has two made-up alignments of six and four sequences, one in
+FASTA and one in Stockholm, with a gap block to find.
+
+## Troubleshooting
+
+- **"This item has no alignment that can be read."** The text does not
+  start with `>` or `# STOCKHOLM`, or a Stockholm line is not
+  `name sequence`. The server's start-up log names the item.
+- **Residues are too small or the window too narrow.** The window size
+  follows the width of the page; widen the window or lower `label_width`.
+
+## Related documentation
+
+- [Phylogenetic trees](phylogenetic_trees.md): label the branches of the
+  tree inferred from an alignment
+- [Genome loci](genome_loci.md): annotate positions on a reference genome
+- [Schemas and templates](../schemas_and_templates.md): all annotation types
+
+
+---
+
 <!-- source: docs/annotation-types/science/chemical_structures.md -->
 URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/science/chemical_structures/
 
@@ -32906,6 +33441,202 @@ python potato/flask_server.py start examples/advanced/ego-network/config.yaml -p
 - [Coming from Network Canvas](../../guides/coming-from-network-canvas.md)
 - [Export formats](../../data-export/export_formats.md)
 - [Conditional logic](../../configuration/conditional_logic.md)
+
+
+---
+
+<!-- source: docs/annotation-types/structured/graph_annotation.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/annotation-types/structured/graph_annotation/
+
+# Graph annotation
+
+`graph_annotation` shows the graph stored in an item and lets the annotator
+label its nodes and edges. Use it to check relations a model extracted from
+text, to review edges a link predictor proposed, to type the entities in a
+knowledge-graph fragment, or to add the edges a graph is missing.
+
+The graph is drawn with [Cytoscape.js](https://js.cytoscape.org/) 3.35.1
+(MIT licence), which ships with Potato under `potato/static/vendor/` and loads
+only on pages that have this scheme. Below the drawing, a list shows every
+node and edge with a menu of labels. The list sets the same labels as the
+drawing does, and it is how a keyboard or screen-reader user annotates.
+
+## Item format
+
+Each item holds a graph in node-link form, the shape NetworkX's
+`node_link_data` writes:
+
+```json
+{
+  "id": "lovelace",
+  "text": "Ada Lovelace worked with Charles Babbage on the Analytical Engine.",
+  "graph": {
+    "nodes": [
+      {"id": "Ada Lovelace", "label": "Ada Lovelace"},
+      {"id": "Charles Babbage", "label": "Charles Babbage"},
+      {"id": "Analytical Engine", "label": "Analytical Engine"}
+    ],
+    "edges": [
+      {"id": "r1", "source": "Ada Lovelace", "target": "Charles Babbage", "label": "worked with"},
+      {"id": "r2", "source": "Charles Babbage", "target": "Analytical Engine", "label": "designed"}
+    ]
+  }
+}
+```
+
+- The edge list can be called `edges` or `links`.
+- Ids can be strings or numbers.
+- The graph can also be stored as a JSON string.
+- An edge's `label` is drawn on the edge as its caption. It is not an
+  annotation.
+- An edge without an `id` is keyed `@<n>`, where n is its position in the
+  list, counting from 0. So is an edge whose id an earlier edge already has.
+  Give every edge its own id if the order of the list may change between
+  data versions.
+- Edges that name a node the graph does not have are left out. A repeated
+  node id is left out too, and `1` and `"1"` count as the same id.
+- When the server starts, it logs a warning for each item whose graph has
+  any of these problems, and the line under the drawing says what was left
+  out.
+- With `graph_layout: preset`, each node needs numeric `x` and `y`. If any
+  node lacks them, the page lays the graph out as a grid instead.
+
+Graphs of more than 3,000 nodes plus edges are not drawn. For those, the page
+says so and offers the list instead.
+
+## Configuration
+
+```yaml
+annotation_schemes:
+  - annotation_type: graph_annotation
+    name: relations
+    description: "Check the relations extracted from the passage."
+    instructions: >-
+      Give each entity its type. Mark each relation correct if the passage
+      states it, incorrect if it does not, and add any relation the
+      extractor missed.
+    graph_field: graph
+    node_labels:
+      - {name: person, color: "#4e79a7"}
+      - {name: place, color: "#59a14f"}
+    edge_labels: [correct, incorrect, unsure]
+    allow_add_edges: true
+    directed: true
+    graph_layout: cose
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `graph_field` | `graph` | The item field that holds the graph |
+| `node_labels` | none | Labels for nodes: names, or `{name, color}` entries |
+| `edge_labels` | none | Labels for edges, in the same form |
+| `allow_add_edges` | `false` | Shows **Add edge** and **Delete added edge** buttons |
+| `directed` | `true` | Draws arrowheads on edges |
+| `graph_layout` | `cose` | `cose` (force-directed), `breadthfirst`, `circle`, `concentric`, `grid`, or `preset` |
+| `node_caption_field` | `label` | The node field shown as its caption; the id is used when the field is missing |
+| `height` | `420` | Height of the drawing in pixels, 150 to 2000 |
+| `instructions` | none | A line of text above the drawing |
+
+A scheme needs at least one of `node_labels`, `edge_labels` and
+`allow_add_edges: true`. A label's `color` is a hex colour such as
+`"#4e79a7"`. Labels without one get a colour from a ten-colour palette, in
+order.
+
+The drawing's layout is set by `graph_layout`. The `layout` key keeps the
+meaning it has for every scheme, which is the scheme's place in the page
+grid.
+
+## Annotating
+
+- **Label a node or edge:** click it, then click a label in the row of
+  buttons above the drawing. **Clear label** removes the label. A labelled
+  node takes its label's colour. A labelled edge turns solid and takes its
+  label's colour; an unlabelled one stays grey and dashed.
+- **Add an edge:** click **Add edge**, then the node it starts from, then the
+  node it goes to. Clicking the same node twice adds a self-loop. While
+  adding, the drawing has a purple frame. Adding ends once the edge is
+  drawn, and the new edge is selected, so the next label click labels it. Click **Add edge** again before the second node
+  to cancel. **Delete added edge** removes the selected added edge. Edges
+  that came with the item cannot be deleted; label them instead.
+- **Move around:** drag the background to pan and scroll to zoom. Nodes can
+  be dragged. **Fit to view** brings the whole graph back into the frame.
+- **Label from the list:** open **Label from a list** below the drawing. Each
+  node and edge has a menu of labels, which works with Tab and the arrow
+  keys. Focusing a row highlights its element in the drawing. An edge is
+  listed by its two nodes and its caption, and by its key as well when that
+  would otherwise read the same as another edge. Edges you added are marked
+  "(added)" and have a delete button.
+- **Add an edge from the list:** with `allow_add_edges`, the list starts with
+  **From** and **To** menus, a label menu and an **Add edge** button.
+
+The line under the drawing says what is selected and what the next click
+will do. Screen readers announce it.
+
+## Stored answer
+
+The annotation is one JSON value:
+
+```json
+{
+  "nodes": {"Ada Lovelace": "person"},
+  "edges": {
+    "r1": {"label": "correct", "source": "Ada Lovelace", "target": "Charles Babbage"},
+    "r3": {"label": "incorrect", "source": "Ada Lovelace", "target": "London"}
+  },
+  "added_edges": [
+    {"id": "added-1", "source": "Charles Babbage", "target": "London", "label": "correct"}
+  ],
+  "next_added": 2
+}
+```
+
+`nodes` maps node ids to labels. `edges` maps the keys described under
+[Item format](#item-format) to a label with the edge's two ends, so a reader
+can check a label against the item. Nodes and edges left unlabelled are
+absent.
+
+Added edges are numbered `added-1`, `added-2`, and so on. A number is not
+reused for the item after its edge is deleted, so an id in an export always
+names one edge; `next_added` keeps the count. An added edge's `label` is
+`""` until it is labelled. In a scheme without `edge_labels` it has no
+`label` key, and the edge itself is the answer.
+
+An item counts as annotated when it has a node or edge label, or an added
+edge that is labelled or needs no label. That is what
+`label_requirement: {required: true}` checks. An item whose graph cannot be
+shown is stored with `"unreadable": "no_graph"` and also counts, so a broken
+item does not block a required question. Once the item's data is fixed, the
+next visit drops the reason.
+
+The layout runs on the item's own nodes and edges, starting from the same
+positions every time, so a graph looks the same on every visit, whatever
+edges have been added.
+
+## Example
+
+```bash
+python potato/flask_server.py start examples/advanced/graph-annotation/config.yaml -p 8000
+```
+
+The example shows three passages, each with a graph of the relations an
+extractor might have found. Some of the relations are wrong, and some that
+the passage states are missing.
+
+## Troubleshooting
+
+- **"This item has no graph to show."** The field named by `graph_field` is
+  missing, is not a node-link object, or has no nodes. Check the item in the
+  data file and the field name.
+- **The graph is a grid, not the positions I gave.** `graph_layout: preset`
+  uses positions only when every node has numeric `x` and `y`.
+- **An edge label disappeared after a data update.** The edge had no `id`
+  and its position in the list changed. Give edges stable ids.
+
+## Related documentation
+
+- [Ego networks](ego_network.md): collect a personal network from a
+  respondent, rather than annotate a given graph
+- [Schemas and templates](../schemas_and_templates.md): all annotation types
 
 
 ---
@@ -87161,7 +87892,7 @@ Validates a task `config.yaml` before you ever start the server. It is generated
 from the same registries the server validates against, so a newly registered
 annotation type appears in the schema immediately.
 
-It currently covers **203 top-level config keys**, **87 annotation types**, and
+It currently covers **203 top-level config keys**, **92 annotation types**, and
 **32 display types**.
 
 ### Editor validation
@@ -87211,7 +87942,7 @@ display types, invalid `assignment_strategy` values, a missing
 
 ## OpenAPI 3.1 spec
 
-An index of Potato's HTTP surface: **662 paths / 720 operations**, generated by
+An index of Potato's HTTP surface: **663 paths / 720 operations**, generated by
 walking the live Flask `url_map`.
 
 Two extensions carry information a plain OpenAPI document cannot:
@@ -87256,7 +87987,7 @@ Most endpoints are session-authenticated: `POST /auth` with `username` and
 
 ## Examples catalog
 
-A derived index of the **275 example projects** in the repository, across 18
+A derived index of the **279 example projects** in the repository, across 18
 categories. Each entry records the annotation types and display types the config
 uses, the subsystems it switches on, whether it ships data and a README, and the
 command that runs it.
