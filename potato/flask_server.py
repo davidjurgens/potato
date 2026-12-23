@@ -374,6 +374,8 @@ FRONTEND_ASSET_MARKERS: dict[str, tuple[str, ...]] = {
     "web_replay": ('data-annotation-type="web_replay"',),
     # Alignments. The Nightingale bundle is imported when the first one boots.
     "sequence_alignment": ('data-annotation-type="sequence_alignment"',),
+    # Music scores. Verovio (fetched) loads when the first score boots.
+    "music_score": ('data-annotation-type="music_score"',),
     "ego_network": ('data-annotation-type="ego_network"',),
     # Cultural domain analysis: free lists and triad tests share one gate.
     "cultural_domain": ('data-annotation-type="free_list"', 'data-annotation-type="triad_test"'),
@@ -2017,6 +2019,8 @@ def load_all_data(config: dict):
     _check_graph_items(config, get_item_state_manager())
     from potato.server_utils.schemas.sequence_alignment import check_items as _check_msa_items
     _check_msa_items(config, get_item_state_manager())
+    from potato.server_utils.schemas.music_score import check_items as _check_score_items
+    _check_score_items(config, get_item_state_manager())
     from potato.server_utils.schemas.web_replay import check_items as _check_replay_items
     _check_replay_items(config, get_item_state_manager())
     from potato.server_utils.schemas.phylo_tree import check_items as _check_phylo_items
@@ -2516,7 +2520,8 @@ def load_phase_data(config: dict) -> None:
     # startup, on the instruments' own logger.
     try:
         from potato.survey_instruments import licence_notes
-        for note in licence_notes(config):
+        from potato.server_utils.config_module import instrument_language_notes
+        for note in licence_notes(config) + instrument_language_notes(config):
             logging.getLogger("potato.survey_instruments").warning(note)
     except Exception as e:  # noqa: BLE001 - advice must not stop the server
         logger.debug(f"Could not check survey instrument licences: {e}")
@@ -2713,17 +2718,19 @@ def load_phase_data(config: dict) -> None:
 
                     # Handle single instrument reference
                     if "instrument" in phase:
-                        from potato.survey_instruments import get_instrument_questions
+                        from potato.survey_instruments import instrument_page_schemes
                         inst_id = phase["instrument"]
                         logger.debug(f"Phase {phase_name} loading instrument: {inst_id}")
-                        phase_labeling_schemes = get_instrument_questions(inst_id)
+                        phase_labeling_schemes = instrument_page_schemes(
+                            inst_id, phase.get("instrument_language"))
 
                     # Handle multiple instruments
                     elif "instruments" in phase:
-                        from potato.survey_instruments import get_instrument_questions
+                        from potato.survey_instruments import instrument_page_schemes
                         for inst_id in phase["instruments"]:
                             logger.debug(f"Phase {phase_name} loading instrument: {inst_id}")
-                            phase_labeling_schemes.extend(get_instrument_questions(inst_id))
+                            phase_labeling_schemes.extend(instrument_page_schemes(
+                                inst_id, phase.get("instrument_language")))
 
                     # Handle file reference (can be combined with instrument)
                     if "file" in phase and phase['file']:

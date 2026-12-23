@@ -58,6 +58,32 @@ All notable changes to the Potato annotation platform are documented in this fil
   alignments are shown a window of columns at a time. Example:
   `examples/advanced/sequence-alignment/`
   ([sequence alignments](docs/annotation-types/science/sequence_alignments.md)).
+- **Music scores (`music_score`).** Engraves a score held in an item (MEI,
+  MusicXML, ABC or Plaine & Easie) with Verovio and lets annotators select
+  notes, a range across staves, or a measure, and label the selection, with an
+  optional comment such as Roman numerals. A recording can play under the
+  score, and the notes sounding at each moment are marked. Verovio (LGPL-3.0, 8 MB) is not
+  shipped: `potato vendor fetch verovio` installs it, and a config that needs
+  it names that command until it is installed. Example:
+  `examples/advanced/music-score/`
+  ([music scores](docs/annotation-types/multimedia/music_scores.md)).
+- **Three survey instruments: MFQ-2, PCL-5 and IPIP-NEO-120.** The MFQ-2 is
+  the six-foundation successor to the MFQ, under CC BY 4.0. The PCL-5 and the
+  IPIP-NEO-120 are public domain; the IPIP-NEO-120 records its 30 facets
+  beside the five domains. Wording, keys and citations come from the
+  developers' own forms and papers
+  ([survey instruments](docs/advanced/survey_instruments.md)).
+- **Published translations of survey instruments.** `instrument_language`
+  on a phase shows the TIPI (de, it, ja, pt-PT, ru), the WHO-5 (de, it, ja,
+  pt-PT, ru, zh-Hans) or the MFQ-2 (ar, es, fr, ja, ru, zh-Hans) in that
+  language. Each translation records its own licence, translators and
+  validation paper, and keeps the original's question and option names, so
+  answers in different languages score alike. A phase whose instrument lacks
+  the language does not validate
+  ([translations](docs/advanced/survey_instruments.md#translations)).
+- **`layout: {columns: full}`** spans a question or display block across the
+  whole row, however many columns the page has
+  ([form layout](docs/configuration/form_layout.md#column-spanning)).
 - **Survey instrument licences and provenance.** Every instrument in the
   library records its licence (terms, commercial use, whether permission is
   needed, and where that is stated) and what its wording was checked
@@ -322,6 +348,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Survey instruments show their instructions.** A phase using `instrument:`
+  showed only the questions, so participants never read the instrument's own
+  instructions, such as the TIPI's request to rate each pair of traits even
+  when one fits better than the other, or the WHO-5's two-week time frame.
+  The instructions now open each instrument, across the full width.
 - **A blob answer's stale copy is no longer sent with the live one.** The
   page sent a schema's answer twice on save: the value it arrived with (as
   `schema:_data`) and the live one (`schema:::_data`). When the live input was

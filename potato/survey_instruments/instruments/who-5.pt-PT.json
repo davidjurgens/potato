@@ -1,0 +1,226 @@
+{
+  "id": "who-5",
+  "name": "Índice de bem-estar OMS (cinco) (WHO-5)",
+  "short_name": "WHO-5",
+  "description": "A 5-item short self-report measure of current positive psychological well-being. Developed by the World Health Organization and widely used in clinical and research settings.",
+  "url": "https://cdn.who.int/media/docs/default-source/mental-health/ndice-de-bem-estar-oms-(cinco)-(who-5).pdf?sfvrsn=ed43f352_11&download=true",
+  "reference": "Topp, C. W., Ostergaard, S. D., Sondergaard, S., & Bech, P. (2015). The WHO-5 Well-Being Index: A systematic review of the literature. Psychotherapy and Psychosomatics, 84(3), 167-176.",
+  "reference_url": "https://doi.org/10.1159/000376585",
+  "items_count": 5,
+  "domains": [
+    "well_being",
+    "mental_health"
+  ],
+  "scoring": {
+    "method": "sum_multiply",
+    "multiplier": 4,
+    "range": [
+      0,
+      100
+    ],
+    "interpretation": {
+      "0-49": "Below 50 (raw score below 13): suggested cut-off for poor mental well-being and an indication for further assessment",
+      "50-100": "50 or above"
+    },
+    "option_values": [
+      5,
+      4,
+      3,
+      2,
+      1,
+      0
+    ],
+    "interpretation_source": "WHO (2024), WHO-5 form, scoring section."
+  },
+  "instructions": "Indique, por favor, para cada uma das cinco afirmações, a que se aproxima mais do modo como se tem sentido nas últimas duas semanas.",
+  "questions": [
+    {
+      "name": "who5_1",
+      "description": "Durante as últimas duas semanas Senti-me alegre e bem disposto/a",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "Todo o tempo"
+        },
+        {
+          "name": "most_time",
+          "label": "A maior parte do tempo"
+        },
+        {
+          "name": "more_than_half",
+          "label": "Mais de metade do tempo"
+        },
+        {
+          "name": "less_than_half",
+          "label": "Menos de metade do tempo"
+        },
+        {
+          "name": "some_time",
+          "label": "Algumas vezes"
+        },
+        {
+          "name": "no_time",
+          "label": "Nunca"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_2",
+      "description": "Durante as últimas duas semanas Senti-me calmo/a e tranquilo/a",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "Todo o tempo"
+        },
+        {
+          "name": "most_time",
+          "label": "A maior parte do tempo"
+        },
+        {
+          "name": "more_than_half",
+          "label": "Mais de metade do tempo"
+        },
+        {
+          "name": "less_than_half",
+          "label": "Menos de metade do tempo"
+        },
+        {
+          "name": "some_time",
+          "label": "Algumas vezes"
+        },
+        {
+          "name": "no_time",
+          "label": "Nunca"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_3",
+      "description": "Durante as últimas duas semanas Senti-me activo/a e enérgico/a",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "Todo o tempo"
+        },
+        {
+          "name": "most_time",
+          "label": "A maior parte do tempo"
+        },
+        {
+          "name": "more_than_half",
+          "label": "Mais de metade do tempo"
+        },
+        {
+          "name": "less_than_half",
+          "label": "Menos de metade do tempo"
+        },
+        {
+          "name": "some_time",
+          "label": "Algumas vezes"
+        },
+        {
+          "name": "no_time",
+          "label": "Nunca"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_4",
+      "description": "Durante as últimas duas semanas Acordei a sentir-me fresco/a e repousado/a",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "Todo o tempo"
+        },
+        {
+          "name": "most_time",
+          "label": "A maior parte do tempo"
+        },
+        {
+          "name": "more_than_half",
+          "label": "Mais de metade do tempo"
+        },
+        {
+          "name": "less_than_half",
+          "label": "Menos de metade do tempo"
+        },
+        {
+          "name": "some_time",
+          "label": "Algumas vezes"
+        },
+        {
+          "name": "no_time",
+          "label": "Nunca"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_5",
+      "description": "Durante as últimas duas semanas O meu dia-a-dia tem sido preenchido com coisas que me interessam",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "Todo o tempo"
+        },
+        {
+          "name": "most_time",
+          "label": "A maior parte do tempo"
+        },
+        {
+          "name": "more_than_half",
+          "label": "Mais de metade do tempo"
+        },
+        {
+          "name": "less_than_half",
+          "label": "Menos de metade do tempo"
+        },
+        {
+          "name": "some_time",
+          "label": "Algumas vezes"
+        },
+        {
+          "name": "no_time",
+          "label": "Nunca"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    }
+  ],
+  "licence": {
+    "terms": "free_non_commercial",
+    "summary": "WHO publication page (Copyright field): \"CC-BY-NC-SA 3.0\"; the English form states CC BY-NC-SA 3.0 IGO (https://creativecommons.org/licenses/by-nc-sa/3.0/igo). The translation file itself ends with \"© Psychiatric Research Unit, WHO Collaborating Center for Mental Health, Frederiksborg General Hospital, DK-3400 Hillerød\" and carries no licence text of its own, so whether that holder licensed the pre-2024 translation under CC BY-NC-SA is not stated in the file. Cover page of each file: \"The translation displayed on the next page was completed before WHO accepted copyright of the English version in 2024. The translation was published on the website of the Psychiatric Centre North Zealand (Copenhagen, Denmark). WHO is not responsible for the content or accuracy of this translation. In the event of any inconsistency between the English and the translated version, the English version shall be the binding and authentic version.\"",
+    "commercial_use": false,
+    "permission_required": false,
+    "source_url": "https://www.who.int/publications/m/item/WHO-UCN-MSD-MHE-2024.01",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://cdn.who.int/media/docs/default-source/mental-health/ndice-de-bem-estar-oms-(cinco)-(who-5).pdf?sfvrsn=ed43f352_11&download=true",
+    "notes": "Form titled \"Índice de bem-estar OMS (cinco) (WHO-5), versão de 1998\"; file footer credits \"Psychiatric Research Unit, Mental Health Centre North Zealand\". The file does not say which Portuguese; the tag pt-PT is inferred from the spelling (activo, dia-a-dia, \"a sentir-me\"). No translator is named. Dropped from the instruction: the sentence \"Note que os números maiores indicam maior bem-estar.\" and the worked example. The column heading broke in the text layer (Alguma s vezes) and is read as Algumas vezes. The file's interpretation (raw score below 13) matches the base. Top-level description left as the English base text. Scoring left as the base (sum x 4)."
+  },
+  "translation_of": "who-5",
+  "language": "pt-PT",
+  "translators": [],
+  "translation_reference": null
+}

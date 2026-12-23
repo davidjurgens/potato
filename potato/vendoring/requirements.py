@@ -38,6 +38,9 @@ def required_bundles(config: Dict[str, Any]) -> List[str]:
     # chemical_structure with `rdkit: true` (RDKit.js).
     from potato.chemistry.structures import required_bundles as _chemistry_bundles
     names.extend(_chemistry_bundles(config))
+    # music_score (Verovio).
+    from potato.server_utils.schemas.music_score import required_bundles as _music_bundles
+    names.extend(_music_bundles(config))
     return list(dict.fromkeys(names))
 
 

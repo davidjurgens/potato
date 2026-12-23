@@ -14,7 +14,14 @@
       "category": "personality",
       "items": 10,
       "description": "Ultra-brief Big Five personality measure",
-      "url": "https://gosling.psy.utexas.edu/scales-weve-developed/ten-item-personality-measure-tipi/"
+      "url": "https://gosling.psy.utexas.edu/scales-weve-developed/ten-item-personality-measure-tipi/",
+      "translations": {
+        "de": "tipi.de.json",
+        "it": "tipi.it.json",
+        "ja": "tipi.ja.json",
+        "pt-PT": "tipi.pt-PT.json",
+        "ru": "tipi.ru.json"
+      }
     },
     "pvq-ess": {
       "name": "Portrait Values Questionnaire (ESS)",
@@ -126,7 +133,15 @@
       "category": "mental_health",
       "items": 5,
       "description": "Positive psychological well-being measure",
-      "url": "https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf"
+      "url": "https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf",
+      "translations": {
+        "de": "who-5.de.json",
+        "it": "who-5.it.json",
+        "ja": "who-5.ja.json",
+        "pt-PT": "who-5.pt-PT.json",
+        "ru": "who-5.ru.json",
+        "zh-Hans": "who-5.zh-Hans.json"
+      }
     },
     "ghq-12": {
       "name": "General Health Questionnaire-12",
@@ -439,16 +454,114 @@
       "items": 49,
       "description": "Person and housing questions, verbatim from the 2023 ACS questionnaire",
       "url": "https://www.census.gov/programs-surveys/acs"
+    },
+    "mfq-2": {
+      "name": "Moral Foundations Questionnaire-2",
+      "file": "mfq-2.json",
+      "category": "attitudes",
+      "items": 36,
+      "description": "Moral reasoning across six foundations, with Equality and Proportionality in place of Fairness (CC BY 4.0)",
+      "url": "https://osf.io/srtxn/",
+      "translations": {
+        "ar": "mfq-2.ar.json",
+        "es": "mfq-2.es.json",
+        "fr": "mfq-2.fr.json",
+        "ja": "mfq-2.ja.json",
+        "ru": "mfq-2.ru.json",
+        "zh-Hans": "mfq-2.zh-Hans.json"
+      }
+    },
+    "pcl-5": {
+      "name": "PTSD Checklist for DSM-5",
+      "file": "pcl-5.json",
+      "category": "mental_health",
+      "items": 20,
+      "description": "Severity of the 20 DSM-5 PTSD symptoms over the past month (public domain)",
+      "url": "https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-checklist.asp"
+    },
+    "ipip-neo-120": {
+      "name": "IPIP-NEO-120",
+      "file": "ipip-neo-120.json",
+      "category": "personality",
+      "items": 120,
+      "description": "Big Five domains and their 30 facets, four items each (public domain)",
+      "url": "https://ipip.ori.org/30FacetNEO-PI-RItems.htm"
     }
   },
   "categories": {
-    "personality": ["bfi-2", "tipi", "pvq-ess", "nfc", "ztpi", "gse"],
-    "mental_health": ["phq-9", "gad-7", "k6", "k10", "ces-d", "pss-10", "brs", "swls", "shs", "who-5", "ghq-12", "sias"],
-    "affect": ["panas", "iri"],
-    "social": ["rse", "ucla-loneliness", "mos-ss", "macarthur-ladder", "ios", "cses"],
-    "attitudes": ["sdo-7", "rwa", "mfq", "trust-ess", "rotter-trust", "eds", "political-efficacy", "rci-10"],
-    "response_style": ["mc-sds"],
-    "short_forms": ["bfi-10", "mini-ipip", "phq-2", "gad-2", "pss-4", "ucla-loneliness-3", "grips", "mfq-20", "sdo-7-short", "rwa-short", "bscs", "srh"],
-    "demographics": ["anes-demographics", "gss-demographics", "ess-demographics", "wvs-demographics", "hrs-ses", "midus-demographics", "ipums-demographics", "acs-demographics"]
+    "personality": [
+      "bfi-2",
+      "ipip-neo-120",
+      "tipi",
+      "pvq-ess",
+      "nfc",
+      "ztpi",
+      "gse"
+    ],
+    "mental_health": [
+      "phq-9",
+      "gad-7",
+      "k6",
+      "k10",
+      "ces-d",
+      "pss-10",
+      "brs",
+      "swls",
+      "shs",
+      "who-5",
+      "ghq-12",
+      "sias",
+      "pcl-5"
+    ],
+    "affect": [
+      "panas",
+      "iri"
+    ],
+    "social": [
+      "rse",
+      "ucla-loneliness",
+      "mos-ss",
+      "macarthur-ladder",
+      "ios",
+      "cses"
+    ],
+    "attitudes": [
+      "sdo-7",
+      "rwa",
+      "mfq",
+      "mfq-2",
+      "trust-ess",
+      "rotter-trust",
+      "eds",
+      "political-efficacy",
+      "rci-10"
+    ],
+    "response_style": [
+      "mc-sds"
+    ],
+    "short_forms": [
+      "bfi-10",
+      "mini-ipip",
+      "phq-2",
+      "gad-2",
+      "pss-4",
+      "ucla-loneliness-3",
+      "grips",
+      "mfq-20",
+      "sdo-7-short",
+      "rwa-short",
+      "bscs",
+      "srh"
+    ],
+    "demographics": [
+      "anes-demographics",
+      "gss-demographics",
+      "ess-demographics",
+      "wvs-demographics",
+      "hrs-ses",
+      "midus-demographics",
+      "ipums-demographics",
+      "acs-demographics"
+    ]
   }
 }

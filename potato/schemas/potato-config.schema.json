@@ -987,6 +987,23 @@
             "if": {
               "properties": {
                 "annotation_type": {
+                  "const": "music_score"
+                }
+              },
+              "required": [
+                "annotation_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "labels"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "annotation_type": {
                   "const": "peak_picking"
                 }
               },
@@ -1373,6 +1390,7 @@
           "alignment_field": {},
           "allow_add_edges": {},
           "allow_annotator_create": {},
+          "allow_comment": {},
           "allow_correction": {},
           "allow_discontinuous": {},
           "allow_duplicates": {},
@@ -1586,6 +1604,10 @@
                 "description": "Multiple-choice checkbox selection"
               },
               {
+                "const": "music_score",
+                "description": "Music scores (MEI, MusicXML, ABC, Plaine & Easie): select notes or measures and label them, with optional audio (Verovio, fetched)"
+              },
+              {
                 "const": "number",
                 "description": "Numeric input field"
               },
@@ -1775,6 +1797,7 @@
           "answer_field": {},
           "arrangement": {},
           "attributes": {},
+          "audio_field": {},
           "audio_key": {},
           "auto_advance": {},
           "auto_select_children": {},
@@ -1817,6 +1840,7 @@
           "cols_key": {},
           "columns": {},
           "comment_categories": {},
+          "comment_label": {},
           "compare": {},
           "condition_field": {},
           "contention_labels": {},
@@ -2096,6 +2120,7 @@
           "scale_labels": {},
           "scale_points": {},
           "scale_type": {},
+          "score_field": {},
           "scoring": {},
           "screenshot_key": {},
           "segment_labels": {},
@@ -3447,6 +3472,41 @@
             "sequential_key_binding": true
           },
           "source": "examples/classification/check-box/config.yaml"
+        },
+        "music_score": {
+          "scheme": {
+            "annotation_type": "music_score",
+            "comment_label": "Roman numerals",
+            "description": "Mark each phrase, then label the cadence that ends it.",
+            "label_requirement": {
+              "required": true
+            },
+            "labels": [
+              {
+                "color": "#4e79a7",
+                "name": "phrase"
+              },
+              {
+                "color": "#59a14f",
+                "name": "PAC"
+              },
+              {
+                "color": "#76b7b2",
+                "name": "IAC"
+              },
+              {
+                "color": "#f28e2b",
+                "name": "HC"
+              },
+              {
+                "color": "#e15759",
+                "name": "deceptive"
+              }
+            ],
+            "name": "analysis",
+            "score_field": "score"
+          },
+          "source": "examples/advanced/music-score/config.yaml"
         },
         "number": {
           "scheme": {
@@ -14525,6 +14585,121 @@
         "mi_loading": {
           "default": "Loading the math editor\u2026",
           "description": "Typed math answers: shown while the math editor loads",
+          "type": "string"
+        },
+        "ms_added": {
+          "default": "Added",
+          "description": "Music score: status prefix after a label is applied",
+          "type": "string"
+        },
+        "ms_annotations": {
+          "default": "Labelled selections",
+          "description": "Music score: heading of the list of labelled selections",
+          "type": "string"
+        },
+        "ms_applied": {
+          "default": "Label the selection",
+          "description": "Music score: tooltip prefix on a label button",
+          "type": "string"
+        },
+        "ms_audio": {
+          "default": "Recording",
+          "description": "Music score: accessible name of the audio player",
+          "type": "string"
+        },
+        "ms_clear": {
+          "default": "Clear selection",
+          "description": "Music score: button that clears the selection",
+          "type": "string"
+        },
+        "ms_comment": {
+          "default": "Comment",
+          "description": "Music score: default placeholder of the comment field (comment_label overrides it)",
+          "type": "string"
+        },
+        "ms_delete": {
+          "default": "Delete",
+          "description": "Music score: button that removes a labelled selection",
+          "type": "string"
+        },
+        "ms_help": {
+          "default": "Click a note to select it, Shift-click to select a range, Ctrl- or Cmd-click to add a note. With the score focused: arrows move, Shift+arrows extend, Space adds a note, M selects the measure, 1-9 apply a label, Escape clears.",
+          "description": "Music score: help line above the score",
+          "type": "string"
+        },
+        "ms_labels": {
+          "default": "Labels",
+          "description": "Music score: name of the label button group",
+          "type": "string"
+        },
+        "ms_load_failed": {
+          "default": "The score viewer could not load. Reload the page to try again.",
+          "description": "Music score: shown when the viewer or the item failed to load",
+          "type": "string"
+        },
+        "ms_loading": {
+          "default": "Loading the score\u2026",
+          "description": "Music score: shown while the score loads",
+          "type": "string"
+        },
+        "ms_measure": {
+          "default": "m.",
+          "description": "Music score: abbreviation for measure (bar) before its number",
+          "type": "string"
+        },
+        "ms_none_yet": {
+          "default": "No labelled selections yet.",
+          "description": "Music score: shown when the list is empty",
+          "type": "string"
+        },
+        "ms_not_installed": {
+          "default": "The score viewer (Verovio) is not installed on this server. Ask the study's administrator to run `potato vendor fetch verovio`.",
+          "description": "Music score: shown when Verovio is not installed",
+          "type": "string"
+        },
+        "ms_notes": {
+          "default": "notes",
+          "description": "Music score: word after a count of notes",
+          "type": "string"
+        },
+        "ms_play_from": {
+          "default": "Play from here",
+          "description": "Music score: play from a note (double-click or Enter)",
+          "type": "string"
+        },
+        "ms_score": {
+          "default": "Music score. Use the arrow keys to move between notes.",
+          "description": "Music score: accessible name of the score",
+          "type": "string"
+        },
+        "ms_select_measure": {
+          "default": "Select measure",
+          "description": "Music score: button that selects every note in the current measure",
+          "type": "string"
+        },
+        "ms_selection": {
+          "default": "Selected",
+          "description": "Music score: prefix of the selection line",
+          "type": "string"
+        },
+        "ms_selection_none": {
+          "default": "No notes selected.",
+          "description": "Music score: selection line when nothing is selected",
+          "type": "string"
+        },
+        "ms_show": {
+          "default": "Show",
+          "description": "Music score: button that selects a labelled selection's notes again",
+          "type": "string"
+        },
+        "ms_unlabeled": {
+          "default": "No label",
+          "description": "Music score: shown for a selection whose label is no longer configured",
+          "type": "string"
+        },
+        "ms_unreadable": {
+          "default": "This item has no score that can be read.",
+          "description": "Music score: shown when Verovio cannot read the item's score",
           "type": "string"
         },
         "navigation_failed": {

@@ -23,6 +23,7 @@ from .graph_annotation import generate_graph_annotation_layout
 from .phylo_tree import generate_phylo_tree_layout
 from .web_replay import generate_web_replay_layout
 from .sequence_alignment import generate_sequence_alignment_layout
+from .music_score import generate_music_score_layout
 from .ego_network import generate_ego_network_layout
 from .free_list import generate_free_list_layout
 from .triad_test import generate_triad_test_layout

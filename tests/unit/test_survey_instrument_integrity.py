@@ -47,7 +47,7 @@ def scoring_indices(scoring):
     out = []
     for key in ("reverse_items", "unscored_items", "additional_items", "keyed_true", "keyed_false"):
         out += scoring.get(key) or []
-    for sub in (scoring.get("subscales") or {}).values():
+    for sub in list((scoring.get("subscales") or {}).values()) + list((scoring.get("facets") or {}).values()):
         out += sub.get("items", []) + sub.get("reverse", [])
     out += (scoring.get("total") or {}).get("items", [])
     return out
@@ -204,7 +204,79 @@ def test_registry_matches_the_files():
         d = load(path)
         entry = registry[d["id"]]
         assert entry["items"] == d["items_count"], d["id"]
-        assert entry["file"] == path.name
+        if "translation_of" in d:
+            assert entry["translations"][d["language"]] == path.name
+        else:
+            assert entry["file"] == path.name
+    # And every file the registry names exists.
+    for inst_id, entry in registry.items():
+        for name in [entry["file"]] + list((entry.get("translations") or {}).values()):
+            assert (DIR / name).is_file(), (inst_id, name)
+
+
+TRANSLATIONS = [p for p in FILES if p.name.count(".") == 2]
+
+
+@pytest.mark.parametrize("path", TRANSLATIONS, ids=lambda p: p.stem)
+def test_a_translation_answers_like_its_base(path):
+    """Stored answers and scoring must not depend on the language shown:
+    same questions in the same order, same label names, same types, same
+    scoring block. Only the wording differs."""
+    t = load(path)
+    base_id, lang = path.name[:-len(".json")].split(".", 1)
+    assert t["translation_of"] == base_id == t["id"]
+    assert t["language"] == lang
+    assert isinstance(t["translators"], list)
+    assert "translation_reference" in t
+    base = load(DIR / f"{base_id}.json")
+    assert t["items_count"] == base["items_count"]
+    assert t["scoring"] == base["scoring"]
+    assert [q["name"] for q in t["questions"]] == [q["name"] for q in base["questions"]]
+    for tq, bq in zip(t["questions"], base["questions"]):
+        assert tq["annotation_type"] == bq["annotation_type"], tq["name"]
+        assert [lab["name"] for lab in tq.get("labels") or []] == \
+            [lab["name"] for lab in bq.get("labels") or []], tq["name"]
+        assert tq.get("size") == bq.get("size"), tq["name"]
+        # Translated, not copied: an English item in a translation is a slip.
+        if lang.split("-")[0] not in ("en",):
+            assert tq["description"] != bq["description"], (path.name, tq["name"])
+
+
+def test_mfq2_key_is_the_authors():
+    """Atari et al. (2023): the six foundations cycle through the 36 items."""
+    d = load(DIR / "mfq-2.json")
+    subs = d["scoring"]["subscales"]
+    for k, name in enumerate(["care", "equality", "proportionality", "loyalty", "authority", "purity"]):
+        assert subs[name]["items"] == list(range(k + 1, 37, 6)), name
+        assert not subs[name].get("reverse")
+
+
+def test_pcl5_clusters_are_the_dsm5_ones():
+    d = load(DIR / "pcl-5.json")
+    subs = d["scoring"]["subscales"]
+    got = {name: sub["items"] for name, sub in subs.items()}
+    assert sorted(got.values()) == [list(range(1, 6)), [6, 7], list(range(8, 15)), list(range(15, 21))]
+    assert d["scoring"]["option_values"] == [0, 1, 2, 3, 4]
+    assert not d["scoring"].get("interpretation"), "the VA warns against one fixed cut-off"
+
+
+def test_ipip_neo_120_follows_johnsons_numbering():
+    """Johnson (2014) Table 1: the 30 facets cycle N1 E1 O1 A1 C1 N2 ... four times."""
+    d = load(DIR / "ipip-neo-120.json")
+    facets = d["scoring"]["facets"]
+    assert len(facets) == 30 and all(len(f["items"]) == 4 for f in facets.values())
+    order = [f"{dom}{k}" for k in range(1, 7) for dom in "neoac"]
+    for name, f in facets.items():
+        start = order.index(name.split("_")[0]) + 1
+        assert f["items"] == [start, start + 30, start + 60, start + 90], name
+    assert [q["description"] for q in d["questions"][:5]] == [
+        "Worry about things.", "Make friends easily.", "Have a vivid imagination.",
+        "Trust others.", "Complete tasks successfully."]
+    domains = d["scoring"]["subscales"]
+    assert sum(len(s["items"]) for s in domains.values()) == 120
+    rev = {i for s in domains.values() for i in s["reverse"]}
+    assert rev == {i for f in facets.values() for i in f["reverse"]}
+    assert len(rev) == 55
 
 
 def test_grips_is_listed_as_the_risk_scale():

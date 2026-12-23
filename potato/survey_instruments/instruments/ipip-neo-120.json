@@ -1,0 +1,4561 @@
+{
+  "id": "ipip-neo-120",
+  "name": "IPIP-NEO-120",
+  "short_name": "IPIP-NEO-120",
+  "description": "A 120-item public-domain Big Five inventory that measures the five domains and 30 facets of the NEO-PI-R with four items per facet (Johnson's 2014 IPIP representation).",
+  "url": "https://ipip.ori.org/30FacetNEO-PI-RItems.htm",
+  "reference": "Johnson, J. A. (2014). Measuring thirty facets of the Five Factor Model with a 120-item public domain inventory: Development of the IPIP-NEO-120. Journal of Research in Personality, 51, 78-89.",
+  "reference_url": "https://doi.org/10.1016/j.jrp.2014.05.003",
+  "items_count": 120,
+  "domains": [
+    "personality",
+    "big_five"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "neuroticism": {
+        "items": [
+          1,
+          6,
+          11,
+          16,
+          21,
+          26,
+          31,
+          36,
+          41,
+          46,
+          51,
+          56,
+          61,
+          66,
+          71,
+          76,
+          81,
+          86,
+          91,
+          96,
+          101,
+          106,
+          111,
+          116
+        ],
+        "reverse": [
+          51,
+          81,
+          96,
+          101,
+          106,
+          111,
+          116
+        ]
+      },
+      "extraversion": {
+        "items": [
+          2,
+          7,
+          12,
+          17,
+          22,
+          27,
+          32,
+          37,
+          42,
+          47,
+          52,
+          57,
+          62,
+          67,
+          72,
+          77,
+          82,
+          87,
+          92,
+          97,
+          102,
+          107,
+          112,
+          117
+        ],
+        "reverse": [
+          62,
+          67,
+          92,
+          97,
+          102,
+          107
+        ]
+      },
+      "openness": {
+        "items": [
+          3,
+          8,
+          13,
+          18,
+          23,
+          28,
+          33,
+          38,
+          43,
+          48,
+          53,
+          58,
+          63,
+          68,
+          73,
+          78,
+          83,
+          88,
+          93,
+          98,
+          103,
+          108,
+          113,
+          118
+        ],
+        "reverse": [
+          48,
+          53,
+          68,
+          73,
+          78,
+          83,
+          88,
+          98,
+          103,
+          108,
+          113,
+          118
+        ]
+      },
+      "agreeableness": {
+        "items": [
+          4,
+          9,
+          14,
+          19,
+          24,
+          29,
+          34,
+          39,
+          44,
+          49,
+          54,
+          59,
+          64,
+          69,
+          74,
+          79,
+          84,
+          89,
+          94,
+          99,
+          104,
+          109,
+          114,
+          119
+        ],
+        "reverse": [
+          9,
+          19,
+          24,
+          39,
+          49,
+          54,
+          69,
+          74,
+          79,
+          84,
+          89,
+          94,
+          99,
+          104,
+          109,
+          114,
+          119
+        ]
+      },
+      "conscientiousness": {
+        "items": [
+          5,
+          10,
+          15,
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70,
+          75,
+          80,
+          85,
+          90,
+          95,
+          100,
+          105,
+          110,
+          115,
+          120
+        ],
+        "reverse": [
+          30,
+          40,
+          60,
+          70,
+          75,
+          80,
+          85,
+          90,
+          100,
+          105,
+          110,
+          115,
+          120
+        ]
+      }
+    },
+    "facets": {
+      "n1_anxiety": {
+        "items": [
+          1,
+          31,
+          61,
+          91
+        ],
+        "reverse": []
+      },
+      "n2_anger": {
+        "items": [
+          6,
+          36,
+          66,
+          96
+        ],
+        "reverse": [
+          96
+        ]
+      },
+      "n3_depression": {
+        "items": [
+          11,
+          41,
+          71,
+          101
+        ],
+        "reverse": [
+          101
+        ]
+      },
+      "n4_self_consciousness": {
+        "items": [
+          16,
+          46,
+          76,
+          106
+        ],
+        "reverse": [
+          106
+        ]
+      },
+      "n5_immoderation": {
+        "items": [
+          21,
+          51,
+          81,
+          111
+        ],
+        "reverse": [
+          51,
+          81,
+          111
+        ]
+      },
+      "n6_vulnerability": {
+        "items": [
+          26,
+          56,
+          86,
+          116
+        ],
+        "reverse": [
+          116
+        ]
+      },
+      "e1_friendliness": {
+        "items": [
+          2,
+          32,
+          62,
+          92
+        ],
+        "reverse": [
+          62,
+          92
+        ]
+      },
+      "e2_gregariousness": {
+        "items": [
+          7,
+          37,
+          67,
+          97
+        ],
+        "reverse": [
+          67,
+          97
+        ]
+      },
+      "e3_assertiveness": {
+        "items": [
+          12,
+          42,
+          72,
+          102
+        ],
+        "reverse": [
+          102
+        ]
+      },
+      "e4_activity_level": {
+        "items": [
+          17,
+          47,
+          77,
+          107
+        ],
+        "reverse": [
+          107
+        ]
+      },
+      "e5_excitement_seeking": {
+        "items": [
+          22,
+          52,
+          82,
+          112
+        ],
+        "reverse": []
+      },
+      "e6_cheerfulness": {
+        "items": [
+          27,
+          57,
+          87,
+          117
+        ],
+        "reverse": []
+      },
+      "o1_imagination": {
+        "items": [
+          3,
+          33,
+          63,
+          93
+        ],
+        "reverse": []
+      },
+      "o2_artistic_interests": {
+        "items": [
+          8,
+          38,
+          68,
+          98
+        ],
+        "reverse": [
+          68,
+          98
+        ]
+      },
+      "o3_emotionality": {
+        "items": [
+          13,
+          43,
+          73,
+          103
+        ],
+        "reverse": [
+          73,
+          103
+        ]
+      },
+      "o4_adventurousness": {
+        "items": [
+          18,
+          48,
+          78,
+          108
+        ],
+        "reverse": [
+          48,
+          78,
+          108
+        ]
+      },
+      "o5_intellect": {
+        "items": [
+          23,
+          53,
+          83,
+          113
+        ],
+        "reverse": [
+          53,
+          83,
+          113
+        ]
+      },
+      "o6_liberalism": {
+        "items": [
+          28,
+          58,
+          88,
+          118
+        ],
+        "reverse": [
+          88,
+          118
+        ]
+      },
+      "a1_trust": {
+        "items": [
+          4,
+          34,
+          64,
+          94
+        ],
+        "reverse": [
+          94
+        ]
+      },
+      "a2_morality": {
+        "items": [
+          9,
+          39,
+          69,
+          99
+        ],
+        "reverse": [
+          9,
+          39,
+          69,
+          99
+        ]
+      },
+      "a3_altruism": {
+        "items": [
+          14,
+          44,
+          74,
+          104
+        ],
+        "reverse": [
+          74,
+          104
+        ]
+      },
+      "a4_cooperation": {
+        "items": [
+          19,
+          49,
+          79,
+          109
+        ],
+        "reverse": [
+          19,
+          49,
+          79,
+          109
+        ]
+      },
+      "a5_modesty": {
+        "items": [
+          24,
+          54,
+          84,
+          114
+        ],
+        "reverse": [
+          24,
+          54,
+          84,
+          114
+        ]
+      },
+      "a6_sympathy": {
+        "items": [
+          29,
+          59,
+          89,
+          119
+        ],
+        "reverse": [
+          89,
+          119
+        ]
+      },
+      "c1_self_efficacy": {
+        "items": [
+          5,
+          35,
+          65,
+          95
+        ],
+        "reverse": []
+      },
+      "c2_orderliness": {
+        "items": [
+          10,
+          40,
+          70,
+          100
+        ],
+        "reverse": [
+          40,
+          70,
+          100
+        ]
+      },
+      "c3_dutifulness": {
+        "items": [
+          15,
+          45,
+          75,
+          105
+        ],
+        "reverse": [
+          75,
+          105
+        ]
+      },
+      "c4_achievement_striving": {
+        "items": [
+          20,
+          50,
+          80,
+          110
+        ],
+        "reverse": [
+          80,
+          110
+        ]
+      },
+      "c5_self_discipline": {
+        "items": [
+          25,
+          55,
+          85,
+          115
+        ],
+        "reverse": [
+          85,
+          115
+        ]
+      },
+      "c6_cautiousness": {
+        "items": [
+          30,
+          60,
+          90,
+          120
+        ],
+        "reverse": [
+          30,
+          60,
+          90,
+          120
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Domain and facet keys are from ipip.ori.org (Johnson IPIP-NEO-120 item list): 24 items per domain, 4 per facet, each item marked \"+ keyed\" or \"− keyed\". \"reverse\" lists the − keyed items. IPIP scoring instructions (https://ipip.ori.org/newScoringInstructions.htm): + keyed Very Inaccurate = 1 ... Very Accurate = 5; − keyed items are scored 5 ... 1; the scale score is the sum of the item values (range 4-20 per facet, 24-120 per domain). Facet keys are named <code>_<facet> (N1 Anxiety ... C6 Cautiousness)."
+  },
+  "instructions": "Describe yourself as you generally are now, not as you wish to be in the future. Describe yourself as you honestly see yourself, in relation to other people you know of the same sex as you are, and roughly your same age. Indicate for each statement whether it is 1. Very Inaccurate, 2. Moderately Inaccurate, 3. Neither Accurate Nor Inaccurate, 4. Moderately Accurate, or 5. Very Accurate as a description of you.",
+  "questions": [
+    {
+      "name": "ipip120_1",
+      "description": "Worry about things.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_2",
+      "description": "Make friends easily.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_3",
+      "description": "Have a vivid imagination.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_4",
+      "description": "Trust others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_5",
+      "description": "Complete tasks successfully.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_6",
+      "description": "Get angry easily.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_7",
+      "description": "Love large parties.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_8",
+      "description": "Believe in the importance of art.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_9",
+      "description": "Use others for my own ends.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_10",
+      "description": "Like to tidy up.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_11",
+      "description": "Often feel blue.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_12",
+      "description": "Take charge.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_13",
+      "description": "Experience my emotions intensely.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_14",
+      "description": "Love to help others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_15",
+      "description": "Keep my promises.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_16",
+      "description": "Find it difficult to approach others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_17",
+      "description": "Am always busy.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_18",
+      "description": "Prefer variety to routine.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_19",
+      "description": "Love a good fight.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_20",
+      "description": "Work hard.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_21",
+      "description": "Go on binges.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_22",
+      "description": "Love excitement.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_23",
+      "description": "Love to read challenging material.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_24",
+      "description": "Believe that I am better than others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_25",
+      "description": "Am always prepared.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_26",
+      "description": "Panic easily.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_27",
+      "description": "Radiate joy.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_28",
+      "description": "Tend to vote for liberal political candidates.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_29",
+      "description": "Sympathize with the homeless.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_30",
+      "description": "Jump into things without thinking.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_31",
+      "description": "Fear for the worst.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_32",
+      "description": "Feel comfortable around people.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_33",
+      "description": "Enjoy wild flights of fantasy.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_34",
+      "description": "Believe that others have good intentions.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_35",
+      "description": "Excel in what I do.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_36",
+      "description": "Get irritated easily.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_37",
+      "description": "Talk to a lot of different people at parties.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_38",
+      "description": "See beauty in things that others might not notice.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_39",
+      "description": "Cheat to get ahead.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_40",
+      "description": "Often forget to put things back in their proper place.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_41",
+      "description": "Dislike myself.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_42",
+      "description": "Try to lead others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_43",
+      "description": "Feel others' emotions.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_44",
+      "description": "Am concerned about others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_45",
+      "description": "Tell the truth.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_46",
+      "description": "Am afraid to draw attention to myself.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_47",
+      "description": "Am always on the go.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_48",
+      "description": "Prefer to stick with things that I know.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_49",
+      "description": "Yell at people.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_50",
+      "description": "Do more than what's expected of me.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_51",
+      "description": "Rarely overindulge.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_52",
+      "description": "Seek adventure.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_53",
+      "description": "Avoid philosophical discussions.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_54",
+      "description": "Think highly of myself.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_55",
+      "description": "Carry out my plans.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_56",
+      "description": "Become overwhelmed by events.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_57",
+      "description": "Have a lot of fun.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_58",
+      "description": "Believe that there is no absolute right or wrong.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_59",
+      "description": "Feel sympathy for those who are worse off than myself.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_60",
+      "description": "Make rash decisions.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_61",
+      "description": "Am afraid of many things.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_62",
+      "description": "Avoid contacts with others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_63",
+      "description": "Love to daydream.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_64",
+      "description": "Trust what people say.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_65",
+      "description": "Handle tasks smoothly.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_66",
+      "description": "Lose my temper.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_67",
+      "description": "Prefer to be alone.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_68",
+      "description": "Do not like poetry.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_69",
+      "description": "Take advantage of others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_70",
+      "description": "Leave a mess in my room.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_71",
+      "description": "Am often down in the dumps.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_72",
+      "description": "Take control of things.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_73",
+      "description": "Rarely notice my emotional reactions.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_74",
+      "description": "Am indifferent to the feelings of others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_75",
+      "description": "Break rules.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_76",
+      "description": "Only feel comfortable with friends.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_77",
+      "description": "Do a lot in my spare time.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_78",
+      "description": "Dislike changes.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_79",
+      "description": "Insult people.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_80",
+      "description": "Do just enough work to get by.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_81",
+      "description": "Easily resist temptations.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_82",
+      "description": "Enjoy being reckless.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_83",
+      "description": "Have difficulty understanding abstract ideas.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_84",
+      "description": "Have a high opinion of myself.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_85",
+      "description": "Waste my time.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_86",
+      "description": "Feel that I'm unable to deal with things.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_87",
+      "description": "Love life.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_88",
+      "description": "Tend to vote for conservative political candidates.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_89",
+      "description": "Am not interested in other people's problems.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_90",
+      "description": "Rush into things.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_91",
+      "description": "Get stressed out easily.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_92",
+      "description": "Keep others at a distance.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_93",
+      "description": "Like to get lost in thought.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_94",
+      "description": "Distrust people.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_95",
+      "description": "Know how to get things done.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_96",
+      "description": "Am not easily annoyed.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_97",
+      "description": "Avoid crowds.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_98",
+      "description": "Do not enjoy going to art museums.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_99",
+      "description": "Obstruct others' plans.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_100",
+      "description": "Leave my belongings around.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_101",
+      "description": "Feel comfortable with myself.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_102",
+      "description": "Wait for others to lead the way.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_103",
+      "description": "Don't understand people who get emotional.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_104",
+      "description": "Take no time for others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_105",
+      "description": "Break my promises.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_106",
+      "description": "Am not bothered by difficult social situations.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_107",
+      "description": "Like to take it easy.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_108",
+      "description": "Am attached to conventional ways.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_109",
+      "description": "Get back at others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_110",
+      "description": "Put little time and effort into my work.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_111",
+      "description": "Am able to control my cravings.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_112",
+      "description": "Act wild and crazy.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_113",
+      "description": "Am not interested in theoretical discussions.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_114",
+      "description": "Boast about my virtues.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_115",
+      "description": "Have difficulty starting tasks.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_116",
+      "description": "Remain calm under pressure.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_117",
+      "description": "Look at the bright side of life.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_118",
+      "description": "Believe that we should be tough on crime.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_119",
+      "description": "Try not to think about the needy.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    },
+    {
+      "name": "ipip120_120",
+      "description": "Act without thinking.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Very Inaccurate",
+      "max_label": "Very Accurate",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Very Inaccurate"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Moderately Inaccurate"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Neither Accurate Nor Inaccurate"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Moderately Accurate"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Very Accurate"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "public_domain",
+    "summary": "\"The items and scales are in the public domain, which means that one can copy, edit, translate, or use them for any purpose without asking permission and without paying a fee.\" (ipip.ori.org home page). Permission page: \"Because the IPIP has been placed in the public domain, permission has already been automatically granted for any person to use IPIP items, scales, and inventories for any purpose, commercial or non-commercial.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://ipip.ori.org/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://ipip.ori.org/30FacetNEO-PI-RItems.htm",
+    "notes": "Items, facets and keying from the ipip.ori.org page \"Johnson IPIP-NEO-120\" (4-item facet scales). Item order is Johnson's IPIP-NEO-120 numbering, Table 1 of Johnson (2014), read from the author's copy of the article on his Penn State site (https://bpb-us-e1.wpmucdn.com/sites.psu.edu/dist/1/163537/files/2023/07/IPIPNEO120.pdf); the table's facet and +/- key for every item agree with the ipip.ori.org key. Response anchors and the instruction paragraph come from the IPIP sample questionnaire page https://ipip.ori.org/New_IPIP-50-item-scale.htm (the IPIP states there is no standardised format; this is its suggested one, not specific to the IPIP-NEO-120). The sentence \"So that you can describe yourself in an honest manner, your responses will be kept in absolute confidence.\" is dropped because the platform cannot promise it. scoring.subscales holds the five domains; scoring.facets holds the 30 facets."
+  }
+}

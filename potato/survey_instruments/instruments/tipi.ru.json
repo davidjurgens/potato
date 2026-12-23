@@ -1,0 +1,500 @@
+{
+  "id": "tipi",
+  "name": "Русская версия опросника TIPI (TIPI-RU)",
+  "short_name": "TIPI",
+  "description": "A very brief measure of the Big Five personality dimensions: Extraversion, Agreeableness, Conscientiousness, Emotional Stability, and Openness to Experience. Designed for situations where time is limited.",
+  "url": "http://gosling.psy.utexas.edu/wp-content/uploads/2022/07/TIPI-Russian2016.pdf",
+  "reference": "Gosling, S. D., Rentfrow, P. J., & Swann, W. B., Jr. (2003). A very brief measure of the Big Five personality domains. Journal of Research in Personality, 37, 504-528.",
+  "reference_url": "https://doi.org/10.1016/S0092-6566(03)00046-1",
+  "items_count": 10,
+  "domains": [
+    "personality",
+    "big_five"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "extraversion": {
+        "items": [
+          1,
+          6
+        ],
+        "reverse": [
+          6
+        ]
+      },
+      "agreeableness": {
+        "items": [
+          2,
+          7
+        ],
+        "reverse": [
+          2
+        ]
+      },
+      "conscientiousness": {
+        "items": [
+          3,
+          8
+        ],
+        "reverse": [
+          8
+        ]
+      },
+      "emotional_stability": {
+        "items": [
+          4,
+          9
+        ],
+        "reverse": [
+          4
+        ]
+      },
+      "openness": {
+        "items": [
+          5,
+          10
+        ],
+        "reverse": [
+          10
+        ]
+      }
+    }
+  },
+  "instructions": "Здравствуйте! Заполните, пожалуйста, наш опросник на определение ключевых личностных качеств! Вам необходимо оценить каждое из предложенных личностных качеств по семибалльной шкале, где 1 - полное несогласие с утверждением, 7- полное согласие с утверждением, 4–нечто среднее.",
+  "questions": [
+    {
+      "name": "tipi_1",
+      "description": "Я воспринимаю себя как открытого, полного энтузиазма",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_2",
+      "description": "Я воспринимаю себя как критичного, склонного спорить",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_3",
+      "description": "Я воспринимаю себя как надежного и дисциплинированного",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_4",
+      "description": "Я воспринимаю себя как тревожного, меня легко расстроить",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_5",
+      "description": "Я воспринимаю себя как открытого для нового опыта, сложного",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_6",
+      "description": "Я воспринимаю себя как замкнутого, тихого",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_7",
+      "description": "Я воспринимаю себя как сочувствующего, сердечного",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_8",
+      "description": "Я воспринимаю себя как неорганизованного, беспечного",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_9",
+      "description": "Я воспринимаю себя как спокойного, эмоционально устойчивого",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    },
+    {
+      "name": "tipi_10",
+      "description": "Я воспринимаю себя как обыкновенного, не творческого",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Полное несогласие с утверждением",
+      "max_label": "Полное согласие с утверждением",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Полное несогласие с утверждением"
+        },
+        {
+          "name": "2",
+          "displayed_label": "2"
+        },
+        {
+          "name": "3",
+          "displayed_label": "3"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Нечто среднее"
+        },
+        {
+          "name": "5",
+          "displayed_label": "5"
+        },
+        {
+          "name": "6",
+          "displayed_label": "6"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Полное согласие с утверждением"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "unknown",
+    "summary": "No reuse licence is stated in the file (\"© 2016 ФГБОУ ВО МГППУ / Moscow State University of Psychology & Education\"). Gosling's TIPI page, Translations section: \"These translations have been provided by their developers for research use. I have included them here as a resource for researchers but their inclusion does not imply that I endorse them.\" and \"As far as I know, you are free to use these translations but as a courtesy I encourage you to contact the contact persons listed below before doing so.\" The page also states for the TIPI itself: \"ANYONE CAN USE IT FOR ANY PURPOSE. NO NEED TO ASK ME FOR PERMISSION.\"",
+    "commercial_use": null,
+    "permission_required": null,
+    "source_url": "https://gosling.psy.utexas.edu/scales-weve-developed/ten-item-personality-measure-tipi/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "http://gosling.psy.utexas.edu/wp-content/uploads/2022/07/TIPI-Russian2016.pdf",
+    "notes": "The file is the 2016 journal article; the scale is its Appendix 1 (page 154). The article carries \"© 2016 Moscow State University of Psychology & Education\" and no reuse licence, so licence is recorded as unknown. The source labels only points 1, 4 and 7 (\"1 - полное несогласие с утверждением, 7 - полное согласие с утверждением, 4 - нечто среднее\"); points 2, 3, 5, 6 carry their numbers only, and the first letter of the three labels is capitalised. The printed form lists the scale 7 to 1; Potato keeps 1 to 7. Translators: Gosling's page credits Anastasia Sergeeva; the article says one of its three authors (a bilingual) translated. Hyphenation from line breaks removed. Top-level description left as the English base text. Scoring identical to the base (reverse items 2, 4, 6, 8, 10 as in the source forms' scoring notes where printed)."
+  },
+  "translation_of": "tipi",
+  "language": "ru",
+  "translators": [
+    "Anastasia Sergeeva"
+  ],
+  "translation_reference": {
+    "citation": "Sergeeva A.S., Kirillov B.A., Dzhumagulova A.F. Translation and adaptation of short five factor personality questionnaire (TIPI-RU): convergent validity, internal consistency and test-retest reliability evaluation. Eksperimental’naâ psihologiâ = Experimental Psychology (Russia), 2016. Vol. 9, no. 3, pp. 138–154. doi:10.17759/exppsy.2016090311.",
+    "url": "https://doi.org/10.17759/exppsy.2016090311"
+  }
+}

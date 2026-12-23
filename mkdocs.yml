@@ -89,6 +89,7 @@ nav:
             - Recording Audio: annotation-types/multimedia/record_audio.md
             - Tap-Along: annotation-types/multimedia/tap_along.md
             - Music Annotation: annotation-types/multimedia/music_annotation.md
+            - Music Scores: annotation-types/multimedia/music_scores.md
             - Spectrogram Annotation: annotation-types/multimedia/spectrogram_annotation.md
             - Audio Dialogue: annotation-types/multimedia/audio_dialogue.md
             - Web Session Replays: annotation-types/multimedia/web_replay.md

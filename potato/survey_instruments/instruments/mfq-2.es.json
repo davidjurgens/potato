@@ -1,0 +1,1299 @@
+{
+  "id": "mfq-2",
+  "name": "Moral Foundations Questionnaire-2",
+  "short_name": "MFQ-2",
+  "description": "A 36-item measure of six moral foundations: Care, Equality, Proportionality, Loyalty, Authority, and Purity. It replaces the single Fairness foundation of the original MFQ with separate Equality and Proportionality foundations. Developed and validated across 25 populations.",
+  "url": "https://osf.io/download/uy73x/",
+  "reference": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+  "reference_url": "https://doi.org/10.1037/pspp0000470",
+  "items_count": 36,
+  "domains": [
+    "attitudes",
+    "morality"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "care": {
+        "items": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31
+        ]
+      },
+      "equality": {
+        "items": [
+          2,
+          8,
+          14,
+          20,
+          26,
+          32
+        ]
+      },
+      "proportionality": {
+        "items": [
+          3,
+          9,
+          15,
+          21,
+          27,
+          33
+        ]
+      },
+      "loyalty": {
+        "items": [
+          4,
+          10,
+          16,
+          22,
+          28,
+          34
+        ]
+      },
+      "authority": {
+        "items": [
+          5,
+          11,
+          17,
+          23,
+          29,
+          35
+        ]
+      },
+      "purity": {
+        "items": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Authors' key (Appendix of the MFQ-2 preprint on OSF): \"Average each of the following items to get six scores corresponding with the six foundations.\" Each foundation score is the mean of its six items. No item is reverse-scored."
+  },
+  "instructions": "Para cada una de las afirmaciones a continuación, indique en qué medida cada afirmación lo describe a usted o sus opiniones.",
+  "questions": [
+    {
+      "name": "mfq2_1",
+      "description": "Preocuparse por las personas que han sufrido es una virtud importante.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_2",
+      "description": "El mundo sería un lugar mejor si todos ganaran la misma cantidad de dinero.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_3",
+      "description": "Creo que las personas que más trabajan deberían tener más dinero.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_4",
+      "description": "Creo que se les debería enseñar a los niños a ser leales a sus países.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_5",
+      "description": "Creo que es importante que las sociedades aprecien sus valores tradicionales.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_6",
+      "description": "Creo que se debería tratar al cuerpo humano como a un templo que alberga algo sagrado en su interior.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_7",
+      "description": "Creo que sentir compasión por aquellos que sufren es una de las virtudes más importantes.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_8",
+      "description": "Nuestra sociedad tendría menos problemas si las personas tuvieran los mismos ingresos.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_9",
+      "description": "Creo que a las personas se las debería premiar según su contribución.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_10",
+      "description": "Me molesta cuando las personas no son leales a sus países.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_11",
+      "description": "Creo que la mayoría de las tradiciones tienen una función valiosa para mantener el orden en una sociedad.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_12",
+      "description": "Creo que la castidad es una virtud importante.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_13",
+      "description": "A todos nos deberían importar las personas que sufren algún dolor emocional.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_14",
+      "description": "Creo que a todos se les debería dar la misma cantidad de recursos en la vida.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_15",
+      "description": "El esfuerzo que un trabajador pone en una tarea debería reflejarse en el tamaño del aumento que recibe.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_16",
+      "description": "Todos deberían amar su propia comunidad.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_17",
+      "description": "Creo que la obediencia hacia los padres es una virtud importante.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_18",
+      "description": "Me molesta cuando las personas dicen groserías como si no pasara nada.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_19",
+      "description": "Siento empatía hacia esas personas que han sufrido en la vida.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_20",
+      "description": "Creo que sería ideal si todos en la sociedad se las arreglaran con casi la misma cantidad de dinero.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_21",
+      "description": "Me siento feliz cuando a las personas se las reconoce por sus méritos.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_22",
+      "description": "Todos deberían defender a su país, si se lo pidieran.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_23",
+      "description": "Todos debemos aprender de las personas mayores.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_24",
+      "description": "Si me entero de que un conocido tiene un fetiche sexual inusual pero inofensivo, me sentiría incómodo.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_25",
+      "description": "Todos deberían intentar consolar a quienes están pasando por un momento difícil.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_26",
+      "description": "Cuando las personas trabajan juntas para alcanzar una meta común, deberían compartir los logros por igual, incluso si algunos trabajaron más para lograrlos.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_27",
+      "description": "En una sociedad justa, me gustaría que las personas que trabajan más que otras fueran más adineradas que otras.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_28",
+      "description": "Todos deberían sentirse orgullosos cuando una persona de su comunidad gana una competencia internacional.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_29",
+      "description": "Creo que uno de los valores más importantes que se les debe enseñar a los niños es tener respeto por la autoridad.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_30",
+      "description": "Las personas deberían intentar usar medicamentos naturales en vez de los que hacen los humanos que son químicamente idénticos.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_31",
+      "description": "Me duele cuando veo a alguien que ignora las necesidades de otro ser humano.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_32",
+      "description": "Me enojo cuando algunas personas tienen más dinero que otras en mi país.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_33",
+      "description": "Me siento bien cuando descubren y castigan a aquellos que engañan.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_34",
+      "description": "Creo que la fortaleza de un equipo deportivo proviene de la lealtad mutua de sus miembros.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_35",
+      "description": "Creo que contar con un líder sólido es bueno para la sociedad.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_36",
+      "description": "Admiro a aquellas personas que resguardan su virginidad hasta el casamiento.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "No me describe en absoluto",
+      "max_label": "Me describe extremadamente bien",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "No me describe en absoluto"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Me describe en cierta medida"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Me describe moderadamente"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Me describe bastante bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Me describe extremadamente bien"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "CC BY 4.0 (OSF project licence for osf.io/srtxn). The file 'Spanish Moral Foundations Questionnaire.docx' carries no separate licence or translator credit.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://osf.io/srtxn/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://osf.io/download/uy73x/",
+    "notes": "Read from OSF Materials/MFQ-2 Translations/Spanish Moral Foundations Questionnaire.docx (docx text extracted). Translators are not named in the file; the preprint (https://osf.io/download/br4zf/) says the study measures were translated by a third-party professional translating company and checked by independent bilingual researchers. Item order assumed identical to the English form (36 items, five identical anchors verified). The \"(1)\" to \"(5)\" markers beside the anchors are dropped. Description text left as the English base."
+  },
+  "translation_of": "mfq-2",
+  "language": "es",
+  "translators": [],
+  "translation_reference": {
+    "citation": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+    "url": "https://doi.org/10.1037/pspp0000470"
+  }
+}

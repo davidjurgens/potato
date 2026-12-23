@@ -54,6 +54,7 @@ OWNERS = {
     "phylo_tree.py": "phylo-tree.js",
     "web_replay.py": "web-replay.js",
     "sequence_alignment.py": "sequence-alignment.js",
+    "music_score.py": "music-score.js",
 }
 
 CHANGE_DISPATCH = re.compile(

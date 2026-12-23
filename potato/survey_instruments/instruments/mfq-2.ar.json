@@ -1,0 +1,1299 @@
+{
+  "id": "mfq-2",
+  "name": "Moral Foundations Questionnaire-2",
+  "short_name": "MFQ-2",
+  "description": "A 36-item measure of six moral foundations: Care, Equality, Proportionality, Loyalty, Authority, and Purity. It replaces the single Fairness foundation of the original MFQ with separate Equality and Proportionality foundations. Developed and validated across 25 populations.",
+  "url": "https://osf.io/download/wrgjv/",
+  "reference": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+  "reference_url": "https://doi.org/10.1037/pspp0000470",
+  "items_count": 36,
+  "domains": [
+    "attitudes",
+    "morality"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "care": {
+        "items": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31
+        ]
+      },
+      "equality": {
+        "items": [
+          2,
+          8,
+          14,
+          20,
+          26,
+          32
+        ]
+      },
+      "proportionality": {
+        "items": [
+          3,
+          9,
+          15,
+          21,
+          27,
+          33
+        ]
+      },
+      "loyalty": {
+        "items": [
+          4,
+          10,
+          16,
+          22,
+          28,
+          34
+        ]
+      },
+      "authority": {
+        "items": [
+          5,
+          11,
+          17,
+          23,
+          29,
+          35
+        ]
+      },
+      "purity": {
+        "items": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Authors' key (Appendix of the MFQ-2 preprint on OSF): \"Average each of the following items to get six scores corresponding with the six foundations.\" Each foundation score is the mean of its six items. No item is reverse-scored."
+  },
+  "instructions": "لكل عبارة من العبارات الآتية، يُرجى الإشارة إلى أي مدى تصفك كل عبارة منها أو تصف آراءك.",
+  "questions": [
+    {
+      "name": "mfq2_1",
+      "description": "الاعتناء بالأشخاص الذين تعرضوا للمعاناة فضيلة إنسانية هامة.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_2",
+      "description": "سوف يكون العالم مكانًا أفضل لو تحقق للجميع نفس القدر من الكسب المالي.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_3",
+      "description": "في رأيي ينبغي أن يجني الأشخاص الذين يعملون بمزيد من الجهد والاجتهاد قدرًا أكبر من المال.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_4",
+      "description": "في رأيي ينبغي تعليم الأبناء أن يتحلوا بالولاء لبلدهم.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_5",
+      "description": "في رأيي من المهم بالنسبة للمجتمعات أن تغذي قيمها التقليدية.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_6",
+      "description": "في رأيي ينبغي معاملة الجسم البشري كهيكل مقدس، يضم بين جنباته شيئًا له قدسيته.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_7",
+      "description": "في رأيي أن التعاطف نحو أولئك الأشخاص الذين يتعرضون للمعاناة أحد أهم الفضائل الإنسانية.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_8",
+      "description": "سوف تقل المشكلات التي يعاني منها مجتمعنا لو أن الناس تساووا في الدخل.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_9",
+      "description": "في رأيي ينبغي مكافأة الأشخاص بالنسبة والتناسب مع إسهاماتهم.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_10",
+      "description": "يحبطني أن أرى أشخاصًا لا يدينون بالولاء لبلدهم.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_11",
+      "description": "أشعر أن معظم التقاليد تسهم في إرساء تلك الوظيفة بالغة القيمة المتمثلة في الحفاظ على النظام المجتمعي.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_12",
+      "description": "في رأيي العفّة والطهارة من الفضائل المهمة.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_13",
+      "description": "ينبغي علينا جميعًا الاهتمام بالأشخاص الذين يتعرضون لآلام نفسية أو عاطفية.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_14",
+      "description": "في رأيي ينبغي أن يحصل الجميع على نفس القدر من الموارد في الحياة.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_15",
+      "description": "ينبغي أن ينعكس ما يبذله العامل من جهد في وظيفته على حجم الزيادة المالية التي يحصل عليها.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_16",
+      "description": "ينبغي على الجميع التحلي بالحب لمجتمعهم.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_17",
+      "description": "في رأيي طاعة الآباء من الفضائل المهمة.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_18",
+      "description": "يحبطني أن يستخدم الأشخاص مفردات لغوية بذيئة وكأنها لا تعني شيئًا من ذلك.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_19",
+      "description": "أتعاطف مع أولئك الأشخاص الذين عانوا في حياتهم.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_20",
+      "description": "في رأيي سيكون مثاليًا لو أن جميع أفراد المجتمع انتهى بهم الأمر لجني نفس القدر من المال تقريبًا.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_21",
+      "description": "يُسعدني أن أرى الأشخاص يحصلون على ما يستحقون من تقدير لقاء ميزاتهم.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_22",
+      "description": "ينبغي على الجميع أن يهرعوا للدفاع عن بلدهم، إذا دعاهم الداعي لذلك.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_23",
+      "description": "ينبغي أن نتعلم جميعًا من كبارنا.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_24",
+      "description": "إذا اكتشفت وجود هوس جنسي غير عادي ولكنه ليس ضارًا لدى أحد معارفي، فإنني أشعر بعدم الارتياح حيال ذلك الشخص.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_25",
+      "description": "ينبغي على الجميع محاولة توفير الراحة للأشخاص الذين يمرون بأوقات عصيبة أو مشكلات.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_26",
+      "description": "عندما يعمل الناس معًا نحو تحقيق هدف مشترك، ينبغي عليهم اقتسام مردود ذلك النجاح بالتساوي فيما بينهم، حتى وإن كان البعض قد عمل بجد أكثر من البعض الآخر.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_27",
+      "description": "في مجتمع يتّسم بالعدل، أرغب في أن يصبح الأشخاص الذين يعملون بجدٍ أكثر من آخرين أكثر ثراءً من أولئك الآخرين.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_28",
+      "description": "ينبغي أن يشعر الجميع بالفخر عندما يحقق أحد أفراد مجتمعهم فوزًا في مسابقة دولية.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_29",
+      "description": "في رأيي من أهم القيم التي ينبغي تعليمها لأبنائنا أن نربيهم على احترام السلطات.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_30",
+      "description": "ينبغي على الأشخاص محاولة استخدام العلاجات الطبيعية بدلاً من الأدوية الكيميائية المصنّعة المماثلة.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_31",
+      "description": "يؤلمني أن أرى شخصًا يتجاهل احتياجات إنسان آخر.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_32",
+      "description": "يحبطني أن أرى أناسًا في بلدي يملكون من المال أكثر كثيرًا من أناس آخرين.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_33",
+      "description": "ينتابني شعورٌ طيب عندما أرى الغشاشين يُلقى القبض عليهم وينالون عقابهم.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_34",
+      "description": "في رأيي إن قوة أي فريق رياضي تأتي من ولاء أعضاء الفريق لكل منهم الآخر.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_35",
+      "description": "في رأيي أن وجود القائد القوي أمر طيب للمجتمع.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_36",
+      "description": "أشعر بالإعجاب حيال الأشخاص الذين يحافظون على عذريتهم حتى الزواج.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "لا تصفني على الإطلاق",
+      "max_label": "تصفني بشكل جيد تمامًا",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "لا تصفني على الإطلاق"
+        },
+        {
+          "name": "2",
+          "displayed_label": "تصفني وصفًا طفيفًا"
+        },
+        {
+          "name": "3",
+          "displayed_label": "تصفني بعض الشيء"
+        },
+        {
+          "name": "4",
+          "displayed_label": "تصفني بشكل جيد نوعًا"
+        },
+        {
+          "name": "5",
+          "displayed_label": "تصفني بشكل جيد تمامًا"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "CC BY 4.0 (OSF project licence for osf.io/srtxn). The file 'Arabic Foundations Questionnaire.docx' carries no separate licence or translator credit.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://osf.io/srtxn/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://osf.io/download/wrgjv/",
+    "notes": "Read from OSF Materials/MFQ-2 Translations/Arabic Foundations Questionnaire.docx (docx text extracted). Translators are not named in the file; the preprint (https://osf.io/download/br4zf/) says the study measures were translated by a third-party professional translating company and checked by independent bilingual researchers. Item order assumed identical to the English form (36 items, five identical anchors verified). The \"(1)\" to \"(5)\" markers beside the anchors are dropped. Description text left as the English base."
+  },
+  "translation_of": "mfq-2",
+  "language": "ar",
+  "translators": [],
+  "translation_reference": {
+    "citation": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+    "url": "https://doi.org/10.1037/pspp0000470"
+  }
+}

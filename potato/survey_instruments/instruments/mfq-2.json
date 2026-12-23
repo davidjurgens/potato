@@ -1,0 +1,1292 @@
+{
+  "id": "mfq-2",
+  "name": "Moral Foundations Questionnaire-2",
+  "short_name": "MFQ-2",
+  "description": "A 36-item measure of six moral foundations: Care, Equality, Proportionality, Loyalty, Authority, and Purity. It replaces the single Fairness foundation of the original MFQ with separate Equality and Proportionality foundations. Developed and validated across 25 populations.",
+  "url": "https://osf.io/srtxn/",
+  "reference": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+  "reference_url": "https://doi.org/10.1037/pspp0000470",
+  "items_count": 36,
+  "domains": [
+    "attitudes",
+    "morality"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "care": {
+        "items": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31
+        ]
+      },
+      "equality": {
+        "items": [
+          2,
+          8,
+          14,
+          20,
+          26,
+          32
+        ]
+      },
+      "proportionality": {
+        "items": [
+          3,
+          9,
+          15,
+          21,
+          27,
+          33
+        ]
+      },
+      "loyalty": {
+        "items": [
+          4,
+          10,
+          16,
+          22,
+          28,
+          34
+        ]
+      },
+      "authority": {
+        "items": [
+          5,
+          11,
+          17,
+          23,
+          29,
+          35
+        ]
+      },
+      "purity": {
+        "items": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Authors' key (Appendix of the MFQ-2 preprint on OSF): \"Average each of the following items to get six scores corresponding with the six foundations.\" Each foundation score is the mean of its six items. No item is reverse-scored."
+  },
+  "instructions": "For each of the statements below, please indicate how well each statement describes you or your opinions.",
+  "questions": [
+    {
+      "name": "mfq2_1",
+      "description": "Caring for people who have suffered is an important virtue.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_2",
+      "description": "The world would be a better place if everyone made the same amount of money.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_3",
+      "description": "I think people who are more hard-working should end up with more money.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_4",
+      "description": "I think children should be taught to be loyal to their country.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_5",
+      "description": "I think it is important for societies to cherish their traditional values.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_6",
+      "description": "I think the human body should be treated like a temple, housing something sacred within.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_7",
+      "description": "I believe that compassion for those who are suffering is one of the most crucial virtues.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_8",
+      "description": "Our society would have fewer problems if people had the same income.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_9",
+      "description": "I think people should be rewarded in proportion to what they contribute.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_10",
+      "description": "It upsets me when people have no loyalty to their country.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_11",
+      "description": "I feel that most traditions serve a valuable function in keeping society orderly.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_12",
+      "description": "I believe chastity is an important virtue.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_13",
+      "description": "We should all care for people who are in emotional pain.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_14",
+      "description": "I believe that everyone should be given the same quantity of resources in life.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_15",
+      "description": "The effort a worker puts into a job ought to be reflected in the size of a raise they receive.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_16",
+      "description": "Everyone should love their own community.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_17",
+      "description": "I think obedience to parents is an important virtue.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_18",
+      "description": "It upsets me when people use foul language like it is nothing.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_19",
+      "description": "I am empathetic toward those people who have suffered in their lives.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_20",
+      "description": "I believe it would be ideal if everyone in society wound up with roughly the same amount of money.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_21",
+      "description": "It makes me happy when people are recognized on their merits.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_22",
+      "description": "Everyone should defend their country, if called upon.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_23",
+      "description": "We all need to learn from our elders.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_24",
+      "description": "If I found out that an acquaintance had an unusual but harmless sexual fetish I would feel uneasy about them.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_25",
+      "description": "Everyone should try to comfort people who are going through something hard.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_26",
+      "description": "When people work together toward a common goal, they should share the rewards equally, even if some worked harder on it.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_27",
+      "description": "In a fair society, I want people who work harder than others to end up richer than others.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_28",
+      "description": "Everyone should feel proud when a person in their community wins in an international competition.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_29",
+      "description": "I believe that one of the most important values to teach children is to have respect for authority.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_30",
+      "description": "People should try to use natural medicines rather than chemically identical human-made ones.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_31",
+      "description": "It pains me when I see someone ignoring the needs of another human being.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_32",
+      "description": "I get upset when some people have a lot more money than others in my country.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_33",
+      "description": "I feel good when I see cheaters get caught and punished.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_34",
+      "description": "I believe the strength of a sports team comes from the loyalty of its members to each other.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_35",
+      "description": "I think having a strong leader is good for society.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_36",
+      "description": "I admire people who keep their virginity until marriage.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Does not describe me at all",
+      "max_label": "Describes me extremely well",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Does not describe me at all"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Slightly describes me"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Moderately describes me"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Describes me fairly well"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Describes me extremely well"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "CC BY 4.0: the OSF project osf.io/srtxn (\"Morality Beyond the WEIRD\", the authors' project for Atari et al. 2023) is licensed CC-By Attribution 4.0 International (OSF API node license). The form files themselves carry no separate licence text.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://osf.io/srtxn/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://osf.io/download/6bfe9/",
+    "notes": "Wording and anchors from the English form (OSF Materials/MFQ-2 Translations/English Moral Foundations Questionnaire.docx). Foundation key and mean-scoring rule from the Appendix of \"MFQ-2 Preprint R2.pdf\" (https://osf.io/download/br4zf/), same OSF project. Item 27 differs between the two files: the form reads \"In a fair society, I want people who work harder than others to end up richer than others.\" and the preprint appendix reads \"In a fair society, those who work hard should live with higher standards of living.\"; the form is used. The form's \"(1)\" to \"(5)\" markers after each anchor are dropped (Potato names the options 1-5)."
+  }
+}

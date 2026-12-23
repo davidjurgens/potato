@@ -97,7 +97,7 @@ Most annotation platforms report agreement as raw IoU, exact match, or percent a
 
 ### Breadth of Annotation Types
 
-Potato has 92 annotation schemas and 32 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
+Potato has 93 annotation schemas and 32 display types in one platform. The list includes text classification, n-ary events, entity linking, coreference chains, image and video geometry, 3D point clouds, depth maps, robot episodes, agent traces, and generative-video rollouts. Most tools cover one or two modalities; a Potato project can combine several in one task and measure agreement across all of them.
 
 ### AI and LLM Integration
 
@@ -121,7 +121,7 @@ Potato is designed for research annotation studies with built-in support for:
 - **Multi-phase workflows**: consent, instructions, training (with feedback), annotation, post-study surveys
 - **Quality control**: attention checks, gold standards, MACE annotator competence estimation
 - **Adjudication**: dedicated interface for resolving inter-annotator disagreements
-- **55 survey instruments** (BFI-10, PHQ-9, GAD-7, PANAS, SWLS, and more), each checked against its source and with its licence recorded, for post-study evaluation
+- **58 survey instruments** (BFI-10, PHQ-9, GAD-7, PANAS, SWLS, and more), each checked against its source and with its licence recorded, for post-study evaluation
 - **Behavioral tracking**: keystroke, mouse, and timing data for annotator behavior analysis
 - **Crowdsourcing**: nine crowd providers: Prolific, CloudResearch Connect, SONA, Microworkers, Clickworker, invite links for hired experts, a generic provider for any panel that passes a participant ID in the URL, the legacy `url_direct` login, and MTurk for archived studies (MTurk closed on September 30, 2026)
 
@@ -418,7 +418,7 @@ AWS-integrated annotation with built-in active learning and workforce management
 |----------|-----------------|-----|
 | General NLP annotation with AI assistance | **Potato** | Broadest AI assistance modes, YAML config, research features |
 | Single annotator + LLM collaboration | **Potato** (Solo Mode) | A structured progressive-autonomy workflow; MEGAnno+ is the closest, LLM-first |
-| Research annotation with surveys/tracking | **Potato** | Multi-phase workflow, 55 surveys, behavioral tracking, MACE |
+| Research annotation with surveys/tracking | **Potato** | Multi-phase workflow, 58 surveys, behavioral tracking, MACE |
 | Reaction-time paradigms, eye tracking, frame-locked stimuli | **jsPsych**, PsychoPy/Pavlovia, Gorilla | Built for trial-level timing; Potato can run a jsPsych timeline as one phase of a study |
 | Judgment or survey experiments with conditions and screeners | **Potato** | Between-subjects conditions, page branching, screen-outs, counterbalancing, timed trials, Prolific and SONA |
 | Crowdsourced annotation (Prolific, Connect, SONA) | **Potato** | Native providers for each, and for other recruitment routes |
@@ -450,14 +450,14 @@ AWS-integrated annotation with built-in active learning and workforce management
 
 | Feature Category | Potato |
 |-----------------|:---:|
-| Annotation schemas | 92 |
+| Annotation schemas | 93 |
 | Display types | 32 |
 | Export formats | 93 |
 | Import formats (24 CV, 6 text, 20 whole-project) | 50 |
 | AI/LLM endpoint types | 15 |
 | Data source types | 10 |
 | Assignment strategies | 13 |
-| Survey instruments | 55 |
+| Survey instruments | 58 |
 | Crowdsourcing integrations | 9 |
 | Workflow phases | 8 |
 

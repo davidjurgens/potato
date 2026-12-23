@@ -35,8 +35,14 @@ air-gap claim.
 ### Large libraries: `potato vendor fetch`
 
 Some browser libraries are too large to ship in the package, so they are not
-committed. In this release there is one: `molstar`, the Mol* structure
-viewer, which `protein_structure` loads when a field sets `engine: molstar`.
+committed. In this release there are three:
+
+- `molstar`, the Mol* structure viewer, which `protein_structure` loads when a
+  field sets `engine: molstar`;
+- `rdkit`, RDKit.js, for InChIKeys in `chemical_structure` and the `molecule`
+  display's `engine: rdkit`;
+- `verovio`, the score engraver every `music_score` scheme needs.
+
 `potato vendor fetch <name>` downloads the version this release of Potato
 pins, checks it against the published hash, and installs it:
 

@@ -60,7 +60,7 @@ Generated, machine-checkable specs built from the running code — prefer these
 over prose when writing a config or calling the API.
 
 - **[Machine-Readable Specs](api-reference/machine_readable.md)** - How to use them, with editor setup and CI validation
-- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 92 annotation types and 32 display types
+- [Config JSON Schema](schemas/potato-config.schema.json) - Every valid `config.yaml` key, all 93 annotation types and 32 display types
 - [OpenAPI 3.1 Spec](api-reference/openapi.json) - All 663 HTTP paths, with per-operation auth and config gating
 - [llms.txt](llms.txt) - Curated documentation index ([llms.txt standard](https://llmstxt.org))
 - [llms-full.txt](llms-full.txt) - Every documentation page inlined into one file
@@ -157,7 +157,7 @@ over prose when writing a config or calling the API.
 - [Self-Paced Reading](workflow/self_paced_reading.md) - Self-paced reading and the Maze task, with reading times per region
 - **[Timed Trials](workflow/timed_trials.md)** - Fixation, stimulus duration, deadlines and key-to-label reaction times on annotation items
 - [Annotation Filtering](workflow/annotation_filtering.md) - Filter data based on prior annotations
-- [Survey Instruments](advanced/survey_instruments.md) - 55 published questionnaires and demographic modules, each with its licence recorded
+- [Survey Instruments](advanced/survey_instruments.md) - 58 published questionnaires and demographic modules, each with its licence recorded
 - **[QDA Mode](advanced/qda.md)** - Qualitative data analysis workspace: composes codebook + memos + cases + search with single-coder defaults
 - [Memos](advanced/memos.md) - Universal annotator notes (instance/span-anchored, private/shared)
 - [Search](advanced/search.md) - Universal FTS5 search; admin search + guarded annotator search-and-claim

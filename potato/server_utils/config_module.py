@@ -4337,6 +4337,20 @@ def validate_annotation_schemes(config_data: Dict[str, Any]) -> None:
         for i, scheme in enumerate(schemes):
             validate_single_annotation_scheme(scheme, f"annotation_schemes[{i}]")
         _reject_shown_answer_fields(config_data, schemes)
+        # Survey phases beside the top-level schemes (the usual layout): their
+        # instruments and instrument_language are checked here too. Only the
+        # branch below used to check them, so `potato validate` passed a
+        # config that `potato start` then refused.
+        phases = config_data.get('phases')
+        if isinstance(phases, list):
+            entries = [(p.get('name', f'phase[{i}]'), p) for i, p in enumerate(phases) if isinstance(p, dict)]
+        elif isinstance(phases, dict):
+            entries = [(k, v) for k, v in phases.items()
+                       if k not in ('order', 'counterbalance') and isinstance(v, dict)]
+        else:
+            entries = []
+        for phase_name, phase in entries:
+            _validate_phase_instruments(phase, phase_name)
 
     elif 'phases' in config_data and config_data['phases']:
         phases = config_data['phases']
@@ -5152,7 +5166,8 @@ def _validate_mace_config(config_data: Dict[str, Any]) -> None:
         )
 
 
-def _validate_instrument_questions(inst_id: str, phase_name: str) -> None:
+def _validate_instrument_questions(inst_id: str, phase_name: str,
+                                   language: Optional[str] = None) -> None:
     """Check that every question in a bundled instrument uses a registered type.
 
     The name check above only proves the instrument file exists. Its questions
@@ -5168,7 +5183,7 @@ def _validate_instrument_questions(inst_id: str, phase_name: str) -> None:
         return
 
     try:
-        questions = get_instrument_questions(inst_id)
+        questions = get_instrument_questions(inst_id, language)
     except Exception:
         # Name validity is the caller's job; an unreadable file is reported
         # by the loader at boot.
@@ -5233,6 +5248,12 @@ def _validate_phase_instruments(phase: Dict[str, Any], phase_name: str) -> None:
         # survey_instruments module not available - skip validation
         return
 
+    language = phase.get('instrument_language')
+    if language is not None and (not isinstance(language, str) or not language.strip()):
+        raise ConfigValidationError(
+            f"Phase {phase_name}: 'instrument_language' must be a language tag such as \"de\"")
+
+    from potato.survey_instruments import resolve_language
     for inst_id in inst_ids:
         if inst_id not in registry['instruments']:
             available = sorted(registry['instruments'].keys())[:10]
@@ -5240,7 +5261,51 @@ def _validate_phase_instruments(phase: Dict[str, Any], phase_name: str) -> None:
                 f"Phase {phase_name}: Unknown instrument '{inst_id}'. "
                 f"Available instruments: {available}..."
             )
-        _validate_instrument_questions(inst_id, phase_name)
+        # No silent fallback to English: a study would show a mix of languages.
+        try:
+            resolve_language(inst_id, language)
+        except ValueError as e:
+            raise ConfigValidationError(f"Phase {phase_name}: {e}") from None
+        _validate_instrument_questions(inst_id, phase_name, language)
+
+
+def instrument_language_notes(config_data: Dict[str, Any]) -> List[str]:
+    """Advice on the language of a config's survey instruments against its
+    ``ui_language``: a translation the study could use but does not, and
+    questions in one language on a page whose buttons are in another."""
+    try:
+        from potato.survey_instruments import (BASE_LANGUAGE, available_languages,
+                                               config_instrument_uses, get_registry,
+                                               resolve_language)
+        from potato.server_utils.i18n import resolve_language_code
+    except ImportError:
+        return []
+    raw = config_data.get('ui_language')
+    if isinstance(raw, dict):
+        raw = raw.get('_base')
+    ui = (resolve_language_code(raw) if isinstance(raw, str) else None) or BASE_LANGUAGE
+    registry = get_registry()['instruments']
+    notes = []
+    for inst_id, lang in config_instrument_uses(config_data):
+        if inst_id not in registry:
+            continue
+        try:
+            tag = resolve_language(inst_id, lang)
+        except ValueError:
+            continue
+        primary = tag.split('-', 1)[0].lower()
+        if tag == BASE_LANGUAGE and ui != BASE_LANGUAGE:
+            match = [t for t in available_languages(inst_id) if t.split('-', 1)[0].lower() == ui]
+            if match:
+                notes.append(f"Survey instrument '{inst_id}' has a {match[0]} translation, and the "
+                             f"page is in {ui}; set instrument_language: {match[0]} on its phase to use it.")
+            else:
+                notes.append(f"Survey instrument '{inst_id}' is shown in English on a page in {ui}; "
+                             f"the library has no {ui} translation of it.")
+        elif primary != ui:
+            notes.append(f"Survey instrument '{inst_id}' is in {tag}, but the page (its buttons, and "
+                         f"the text direction) is in {ui}; set ui_language: {primary} to match.")
+    return notes
 
 
 # YAML 1.1 spells booleans a lot of ways, and PyYAML applies all of them to a
@@ -5533,6 +5598,8 @@ def validate_single_annotation_scheme(scheme: Dict[str, Any], path: str) -> None
         _validate_web_replay(scheme, path)
     if scheme['annotation_type'] == 'sequence_alignment':
         _validate_sequence_alignment(scheme, path)
+    if scheme['annotation_type'] == 'music_score':
+        _validate_music_score(scheme, path)
 
     if scheme['annotation_type'] in ('free_list', 'triad_test'):
         _validate_cultural_domain_scheme(scheme, path)
@@ -6660,6 +6727,26 @@ def _check_label_colour(entry: Dict[str, Any], path: str) -> None:
         raise ConfigValidationError(f"{path}.color must be a hex colour such as \"#4e79a7\", not {colour!r}")
 
 
+def _validate_music_score(scheme: Dict[str, Any], path: str) -> None:
+    """Music scores: labels and options. Whether Verovio is installed is
+    checked with the whole config, in _validate_viewer_displays."""
+    from potato.server_utils.schemas.music_score import validate_scheme
+    errors = validate_scheme(scheme, path)
+    for i, entry in enumerate(scheme.get('labels') or []):
+        if isinstance(entry, dict):
+            extra = set(entry) - {'name', 'color'}
+            if extra:
+                errors.append(f"{path}.labels[{i}] has unknown key(s) {sorted(extra)}; "
+                              f"a label takes name and color")
+            elif isinstance(entry.get('color'), str):
+                try:
+                    _check_label_colour(entry, f"{path}.labels[{i}]")
+                except ConfigValidationError as e:
+                    errors.append(str(e))
+    if errors:
+        raise ConfigValidationError("; ".join(errors))
+
+
 def _validate_sequence_alignment(scheme: Dict[str, Any], path: str) -> None:
     """Alignments: region labels, colour scheme and sizes."""
     from potato.server_utils.schemas.sequence_alignment import COLOR_SCHEMES
@@ -6987,9 +7074,19 @@ def _validate_viewer_selection(scheme: Dict[str, Any], path: str) -> None:
 def _validate_viewer_displays(config_data: Dict[str, Any]) -> None:
     """Viewer displays (protein_structure, genome_locus): options, the browser
     bundles they need (naming `potato vendor fetch <name>`), and the display
-    field each viewer_selection scheme binds to."""
+    field each viewer_selection scheme binds to. Also the Verovio bundle a
+    music_score scheme needs."""
     from potato.server_utils.displays.viewer_display import validate_viewer_config
     errors = validate_viewer_config(config_data)
+    # music_score engraves with Verovio, a fetched bundle too. Checked here,
+    # with the whole config, so that validating one scheme on its own does not
+    # depend on what this machine has fetched.
+    from potato.server_utils.schemas.music_score import missing_bundle_error, music_schemes
+    for scheme in music_schemes(config_data):
+        problem = missing_bundle_error(f"annotation_schemes[{scheme.get('name')}]")
+        if problem:
+            errors.append(problem)
+            break
     if errors:
         raise ConfigValidationError("; ".join(errors))
 
@@ -7949,9 +8046,9 @@ def phase_page_schemes(config_data: Dict[str, Any],
         ids = [entry["instrument"]] if entry.get("instrument") else list(entry.get("instruments") or [])
         if ids:
             try:
-                from potato.survey_instruments import get_instrument_questions
+                from potato.survey_instruments import instrument_page_schemes
                 for inst in ids:
-                    schemes.extend(get_instrument_questions(inst))
+                    schemes.extend(instrument_page_schemes(inst, entry.get("instrument_language")))
             except Exception:
                 return None
         filename = entry.get("file")

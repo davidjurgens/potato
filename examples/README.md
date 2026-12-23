@@ -216,10 +216,10 @@ The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ wor
 
 ## Complete Index
 
-All 279 examples, generated from the configs themselves.
+All 280 examples, generated from the configs themselves.
 The `Types` column lists the annotation types each one uses.
 
-### advanced/ (87)
+### advanced/ (88)
 
 | Example | Task | Types |
 |---------|------|-------|
@@ -278,6 +278,7 @@ The `Types` column lists the annotation types each one uses.
 | [`multi-document-events/`](advanced/multi-document-events/) | Cross-Document Disaster Events | `multi_document_event` |
 | [`multi-modal/`](advanced/multi-modal/) | Video + Transcript Analysis | `radio`, `span` |
 | [`multiplayer-rooms/`](advanced/multiplayer-rooms/) | Multiplayer Rooms — Norming Sarcasm Together | `radio` |
+| [`music-score/`](advanced/music-score/) | Phrases and Cadences | `music_score` |
 | [`oauth-login/`](advanced/oauth-login/) | OAuth Login Demo | `radio` |
 | [`option-highlight/`](advanced/option-highlight/) | Emotion Classification with AI Highlighting | `radio` |
 | [`pdf-link-paginated/`](advanced/pdf-link-paginated/) | PDF Linking — Paginated View | `radio` |

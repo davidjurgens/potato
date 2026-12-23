@@ -219,8 +219,10 @@ def _validate_config_file(config_file: str, sealed: bool) -> ValidationReport:
     # study may already hold the permission, so these never fail --strict.
     try:
         from potato.survey_instruments import licence_notes
+        from potato.server_utils.config_module import instrument_language_notes
         if isinstance(config_data, dict):
             report.notes.extend(licence_notes(config_data))
+            report.notes.extend(instrument_language_notes(config_data))
     except Exception as e:  # noqa: BLE001 - advice must not fail the run
         report.notes.append(f"Could not check survey instrument licences ({type(e).__name__}): {e}")
     # Optional files the server merely shrugs off. Not fatal here either --

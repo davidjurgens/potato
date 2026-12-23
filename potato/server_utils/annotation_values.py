@@ -144,6 +144,10 @@ ANSWER_KEYS: dict = {
     # A labelled region, or an alignment the page could not read.
     "sequence_alignment": lambda blob: bool(blob.get("unreadable")) or any(
         isinstance(r, dict) and str(r.get("label") or "").strip() for r in blob.get("regions") or []),
+    # A labelled selection of notes, or a score the page could not read.
+    "music_score": lambda blob: bool(blob.get("unreadable")) or any(
+        isinstance(a, dict) and str(a.get("label") or "").strip() and a.get("elements")
+        for a in blob.get("annotations") or []),
     # Or a recording the page could not replay (`unreadable`).
     "web_replay": lambda blob: bool(blob.get("unreadable")) or any(
         isinstance(s, dict) and str(s.get("label") or "").strip() for s in blob.get("segments") or []),

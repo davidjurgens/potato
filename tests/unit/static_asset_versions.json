@@ -403,6 +403,14 @@
     "sha256": "ace347a9dfb6889d",
     "version": "8"
   },
+  "music-score.css": {
+    "sha256": "b77205b6b70cdf18",
+    "version": "1"
+  },
+  "music-score.js": {
+    "sha256": "65791b38b269cfca",
+    "version": "1"
+  },
   "object-attributes.js": {
     "sha256": "3d2caba2c3ef1d3a",
     "version": "3"
@@ -624,8 +632,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "2dcb6fc68e166663",
-    "version": "54"
+    "sha256": "5e58914b9acfb6b5",
+    "version": "55"
   },
   "tap-along.js": {
     "sha256": "c7d0c7890fff7c38",

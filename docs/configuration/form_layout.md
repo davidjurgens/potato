@@ -126,7 +126,7 @@ annotation_schemes:
     description: "Sentiment"
     labels: [positive, neutral, negative]
     layout:
-      columns: 1            # Column span (1-6, default: 1)
+      columns: 1            # Column span (1-6 or full, default: 1)
       rows: 1               # Row span (1-4, default: 1)
       order: 1              # Explicit order position
       min_width: "200px"    # Minimum width (CSS value)
@@ -168,6 +168,12 @@ annotation_schemes:
     layout:
       columns: 3
 ```
+
+`columns: full` spans the whole row whatever the grid's width. Use it for a
+heading or a block of instructions, so a page that later moves to a narrower
+grid does not need editing. A number wider than the grid adds columns to it.
+Survey instruments use `full` for the instructions block at the top of each
+instrument.
 
 ### Row Spanning
 

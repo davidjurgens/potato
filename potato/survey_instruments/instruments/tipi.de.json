@@ -1,0 +1,501 @@
+{
+  "id": "tipi",
+  "name": "German Version of the TIPI",
+  "short_name": "TIPI",
+  "description": "A very brief measure of the Big Five personality dimensions: Extraversion, Agreeableness, Conscientiousness, Emotional Stability, and Openness to Experience. Designed for situations where time is limited.",
+  "url": "http://gosling.psy.utexas.edu/wp-content/uploads/2014/09/TIPI-German.doc",
+  "reference": "Gosling, S. D., Rentfrow, P. J., & Swann, W. B., Jr. (2003). A very brief measure of the Big Five personality domains. Journal of Research in Personality, 37, 504-528.",
+  "reference_url": "https://doi.org/10.1016/S0092-6566(03)00046-1",
+  "items_count": 10,
+  "domains": [
+    "personality",
+    "big_five"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "extraversion": {
+        "items": [
+          1,
+          6
+        ],
+        "reverse": [
+          6
+        ]
+      },
+      "agreeableness": {
+        "items": [
+          2,
+          7
+        ],
+        "reverse": [
+          2
+        ]
+      },
+      "conscientiousness": {
+        "items": [
+          3,
+          8
+        ],
+        "reverse": [
+          8
+        ]
+      },
+      "emotional_stability": {
+        "items": [
+          4,
+          9
+        ],
+        "reverse": [
+          4
+        ]
+      },
+      "openness": {
+        "items": [
+          5,
+          10
+        ],
+        "reverse": [
+          10
+        ]
+      }
+    }
+  },
+  "instructions": "Im Folgenden finden Sie eine Reihe von Persönlichkeitseigenschaften, die mehr oder weniger stark auf Sie zutreffen. Bitte markieren Sie für jede Aussage, inwieweit sie auf Sie zutrifft oder nicht. Sie sollen diese Einstufung jeweils für Paare von Eigenschaften vornehmen, auch wenn möglicherweise die eine Eigenschaft stärker zutrifft als die andere.",
+  "questions": [
+    {
+      "name": "tipi_1",
+      "description": "Ich sehe mich selbst als: Extravertiert, begeistert",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_2",
+      "description": "Ich sehe mich selbst als: Kritisch, streitsüchtig",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_3",
+      "description": "Ich sehe mich selbst als: Zuverlässig, selbstdiszipliniert",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_4",
+      "description": "Ich sehe mich selbst als: Ängstlich, leicht aus der Fassung zu bringen",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_5",
+      "description": "Ich sehe mich selbst als: Offen für neue Erfahrungen, vielschichtig",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_6",
+      "description": "Ich sehe mich selbst als: Zurückhaltend, still",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_7",
+      "description": "Ich sehe mich selbst als: Verständnisvoll, warmherzig",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_8",
+      "description": "Ich sehe mich selbst als: Unorganisiert, achtlos",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_9",
+      "description": "Ich sehe mich selbst als: Gelassen, emotional stabil",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    },
+    {
+      "name": "tipi_10",
+      "description": "Ich sehe mich selbst als: Konventionell, unkreativ",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "Trifft überhaupt nicht zu",
+      "max_label": "Trifft voll und ganz zu",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Trifft überhaupt nicht zu"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Trifft größtenteils nicht zu"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Trifft eher nicht zu"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Weder zutreffend noch unzutreffend"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Trifft eher zu"
+        },
+        {
+          "name": "6",
+          "displayed_label": "Trifft größtenteils zu"
+        },
+        {
+          "name": "7",
+          "displayed_label": "Trifft voll und ganz zu"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "Gosling's TIPI page, Translations section: \"These translations have been provided by their developers for research use. I have included them here as a resource for researchers but their inclusion does not imply that I endorse them.\" and \"As far as I know, you are free to use these translations but as a courtesy I encourage you to contact the contact persons listed below before doing so.\" The page also states for the TIPI itself: \"ANYONE CAN USE IT FOR ANY PURPOSE. NO NEED TO ASK ME FOR PERMISSION.\"",
+    "commercial_use": null,
+    "permission_required": false,
+    "source_url": "https://gosling.psy.utexas.edu/scales-weve-developed/ten-item-personality-measure-tipi/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "http://gosling.psy.utexas.edu/wp-content/uploads/2014/09/TIPI-German.doc",
+    "notes": "Word file \"German Version of the TIPI\", text extracted with macOS textutil. The citation is as printed on Gosling's page (journal title and details incomplete there). Top-level description left as the English base text. Scoring identical to the base (reverse items 2, 4, 6, 8, 10 as in the source forms' scoring notes where printed)."
+  },
+  "translation_of": "tipi",
+  "language": "de",
+  "translators": [
+    "Benedikt Hell",
+    "Peter M. Muck"
+  ],
+  "translation_reference": {
+    "citation": "Muck, P. M., Hell, B, & Gosling, S. D. (2007). Construct validation of a short Five-Factor Model instrument: A self-peer study on the German adaptation of the Ten-Item Personality Inventory (TIPI-G). European Journal of Personality Assessment.",
+    "url": "http://gosling.psy.utexas.edu/wp-content/uploads/2014/10/muck-et-al-07-German-TIPI.pdf"
+  }
+}

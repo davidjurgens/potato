@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://potatoannotator.readthedocs.io/en/latest/schemas/potato-config.schema.json
+#
+# Music analysis on engraved scores: mark phrases and cadences, and write the
+# harmony of a cadence as a comment. The three short pieces were written for
+# this example, in ABC, MEI and MusicXML.
+#
+# The score viewer, Verovio, is not shipped with Potato. Install it once
+# (about 8 MB, LGPL-3.0), then run from the repo root:
+#   potato vendor fetch verovio
+#   python potato/flask_server.py start examples/advanced/music-score/config.yaml -p 8000
+annotation_task_name: "Phrases and Cadences"
+
+data_files:
+  - data/scores.json
+
+item_properties:
+  id_key: id
+  text_key: title
+
+task_dir: .
+output_annotation_dir: annotation_output
+export_annotation_format: jsonl
+
+annotation_schemes:
+  - annotation_type: music_score
+    name: analysis
+    description: "Mark each phrase, then label the cadence that ends it."
+    score_field: score
+    labels:
+      - {name: phrase, color: "#4e79a7"}
+      - {name: PAC, color: "#59a14f"}
+      - {name: IAC, color: "#76b7b2"}
+      - {name: HC, color: "#f28e2b"}
+      - {name: deceptive, color: "#e15759"}
+    comment_label: "Roman numerals"
+    label_requirement:
+      required: true
+
+user_config:
+  allow_all_users: true
+  users: []

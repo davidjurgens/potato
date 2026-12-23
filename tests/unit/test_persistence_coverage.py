@@ -86,6 +86,7 @@ PERSISTENCE_TEST_MAP = {
     "phylo_tree": "tests/playwright/test_phylo_tree_ui.py",
     "web_replay": "tests/playwright/test_web_replay_ui.py",
     "sequence_alignment": "tests/playwright/test_sequence_alignment_ui.py",
+    "music_score": "tests/playwright/test_music_score_ui.py",
     "spectrogram_annotation": "tests/playwright/test_spectrogram_annotation_ui.py",
     "geo_annotation": "tests/playwright/test_geo_annotation_ui.py",
     "gene_model": "tests/playwright/test_gene_model_ui.py",

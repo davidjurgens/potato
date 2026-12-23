@@ -139,7 +139,8 @@ LABEL_FIELDS = {
 STRING_LABEL_TYPES = frozenset({"text", "multirate", "pairwise", "pure_display"})
 
 #: Types that check their own label keys and raise on unknown ones.
-SELF_VALIDATED_LABEL_TYPES = frozenset({"interval_label", "geo_annotation", "viewer_selection"})
+SELF_VALIDATED_LABEL_TYPES = frozenset({"interval_label", "geo_annotation", "viewer_selection",
+                                        "music_score"})
 
 
 @dataclass
@@ -471,6 +472,7 @@ def _register_builtin_schemas():
     from .phylo_tree import generate_phylo_tree_layout
     from .web_replay import generate_web_replay_layout
     from .sequence_alignment import generate_sequence_alignment_layout
+    from .music_score import generate_music_score_layout
     from .ego_network import generate_ego_network_layout
     from .free_list import generate_free_list_layout
     from .triad_test import generate_triad_test_layout
@@ -756,6 +758,16 @@ def _register_builtin_schemas():
             supports_keybindings=False,
             description="Multiple sequence alignments (FASTA, Stockholm): mark and label "
                         "regions of sequences by columns (Nightingale MSA)"
+        ),
+        SchemaDefinition(
+            name="music_score",
+            generator=generate_music_score_layout,
+            required_fields=["name", "description", "labels"],
+            optional_fields=["score_field", "audio_field", "allow_comment", "comment_label",
+                             "scale", "instructions", "label_requirement"],
+            supports_keybindings=False,
+            description="Music scores (MEI, MusicXML, ABC, Plaine & Easie): select notes or "
+                        "measures and label them, with optional audio (Verovio, fetched)"
         ),
         SchemaDefinition(
             name="free_list",

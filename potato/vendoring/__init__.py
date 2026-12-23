@@ -2,8 +2,8 @@
 Third-party browser libraries that are fetched per install, not committed.
 
 Small libraries live in ``potato/static/vendor/<lib>-<version>/`` and are
-committed (see ``scripts/vendor_assets.py``). Large ones (today only the
-Mol* structure viewer, ``molstar``; see :mod:`potato.vendoring.manifest`) are
+committed (see ``scripts/vendor_assets.py``). Large ones (the Mol* structure
+viewer, RDKit.js and Verovio; see :mod:`potato.vendoring.manifest`) are
 listed here instead and installed with ``potato vendor fetch <name>``. Each is pinned to one version
 and verified against a published hash before anything is written, so a
 fetched install serves the same bytes as every other install of that Potato

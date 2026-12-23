@@ -1,0 +1,502 @@
+{
+  "id": "tipi",
+  "name": "日本語版 Ten Item Personality Inventory (TIPI-J)",
+  "short_name": "TIPI",
+  "description": "A very brief measure of the Big Five personality dimensions: Extraversion, Agreeableness, Conscientiousness, Emotional Stability, and Openness to Experience. Designed for situations where time is limited.",
+  "url": "http://gosling.psy.utexas.edu/wp-content/uploads/2014/09/TIPI-J.pdf",
+  "reference": "Gosling, S. D., Rentfrow, P. J., & Swann, W. B., Jr. (2003). A very brief measure of the Big Five personality domains. Journal of Research in Personality, 37, 504-528.",
+  "reference_url": "https://doi.org/10.1016/S0092-6566(03)00046-1",
+  "items_count": 10,
+  "domains": [
+    "personality",
+    "big_five"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "extraversion": {
+        "items": [
+          1,
+          6
+        ],
+        "reverse": [
+          6
+        ]
+      },
+      "agreeableness": {
+        "items": [
+          2,
+          7
+        ],
+        "reverse": [
+          2
+        ]
+      },
+      "conscientiousness": {
+        "items": [
+          3,
+          8
+        ],
+        "reverse": [
+          8
+        ]
+      },
+      "emotional_stability": {
+        "items": [
+          4,
+          9
+        ],
+        "reverse": [
+          4
+        ]
+      },
+      "openness": {
+        "items": [
+          5,
+          10
+        ],
+        "reverse": [
+          10
+        ]
+      }
+    }
+  },
+  "instructions": "1から10までのことばがあなた自身にどのくらい当てはまるかについて，下の枠内の1から7までの数字のうちもっとも適切なものを括弧内に入れてください。文章全体を総合的に見て，自分にどれだけ当てはまるかを評価してください。",
+  "questions": [
+    {
+      "name": "tipi_1",
+      "description": "私は自分自身のことを…… 活発で，外向的だと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_2",
+      "description": "私は自分自身のことを…… 他人に不満をもち，もめごとを起こしやすいと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_3",
+      "description": "私は自分自身のことを…… しっかりしていて，自分に厳しいと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_4",
+      "description": "私は自分自身のことを…… 心配性で，うろたえやすいと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_5",
+      "description": "私は自分自身のことを…… 新しいことが好きで，変わった考えをもつと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_6",
+      "description": "私は自分自身のことを…… ひかえめで，おとなしいと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_7",
+      "description": "私は自分自身のことを…… 人に気をつかう，やさしい人間だと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_8",
+      "description": "私は自分自身のことを…… だらしなく，うっかりしていると思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_9",
+      "description": "私は自分自身のことを…… 冷静で，気分が安定していると思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    },
+    {
+      "name": "tipi_10",
+      "description": "私は自分自身のことを…… 発想力に欠けた，平凡な人間だと思う",
+      "annotation_type": "likert",
+      "size": 7,
+      "min_label": "全く違うと思う",
+      "max_label": "強くそう思う",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "全く違うと思う"
+        },
+        {
+          "name": "2",
+          "displayed_label": "おおよそ違うと思う"
+        },
+        {
+          "name": "3",
+          "displayed_label": "少し違うと思う"
+        },
+        {
+          "name": "4",
+          "displayed_label": "どちらでもない"
+        },
+        {
+          "name": "5",
+          "displayed_label": "少しそう思う"
+        },
+        {
+          "name": "6",
+          "displayed_label": "まあまあそう思う"
+        },
+        {
+          "name": "7",
+          "displayed_label": "強くそう思う"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "Gosling's TIPI page, Translations section: \"These translations have been provided by their developers for research use. I have included them here as a resource for researchers but their inclusion does not imply that I endorse them.\" and \"As far as I know, you are free to use these translations but as a courtesy I encourage you to contact the contact persons listed below before doing so.\" The page also states for the TIPI itself: \"ANYONE CAN USE IT FOR ANY PURPOSE. NO NEED TO ASK ME FOR PERMISSION.\"",
+    "commercial_use": null,
+    "permission_required": false,
+    "source_url": "https://gosling.psy.utexas.edu/scales-weve-developed/ten-item-personality-measure-tipi/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "http://gosling.psy.utexas.edu/wp-content/uploads/2014/09/TIPI-J.pdf",
+    "notes": "The PDF has a broken font encoding, so its text layer is unreadable. The page was rendered to an image and read by eye, with macOS Vision OCR and the character count of the broken text layer used as cross-checks; the wording also matches the Appendix of the validation paper. The digits 1, 7 and 10 (full-width or half-width in the print) are written as ASCII, and the leading circle bullet before the instruction is dropped. The instruction text about entering numbers in brackets is kept as printed. Top-level description left as the English base text. Scoring identical to the base (reverse items 2, 4, 6, 8, 10 as in the source forms' scoring notes where printed)."
+  },
+  "translation_of": "tipi",
+  "language": "ja",
+  "translators": [
+    "Atsushi Oshio",
+    "Shingo Abe",
+    "Pino Cutrone"
+  ],
+  "translation_reference": {
+    "citation": "Oshio, A., Abe, S., & Cutrone, P. (2012). Development, reliability, and validity of the Japanese Version of the Ten Item Personality Inventory (TIPI-J). The Japanese Journal of Personality, 21, 40-52.",
+    "url": "http://gosling.psy.utexas.edu/wp-content/uploads/2014/09/2012TIPI_J.pdf"
+  }
+}

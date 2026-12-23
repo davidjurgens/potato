@@ -1,0 +1,709 @@
+{
+  "id": "pcl-5",
+  "name": "PTSD Checklist for DSM-5",
+  "short_name": "PCL-5",
+  "description": "A 20-item self-report measure of the 20 DSM-5 symptoms of PTSD over the past month. Gives a total symptom severity score and four DSM-5 symptom cluster scores.",
+  "url": "https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-checklist.asp",
+  "reference": "Weathers, F. W., Litz, B. T., Keane, T. M., Palmieri, P. A., Marx, B. P., & Schnurr, P. P. (2013). The PTSD Checklist for DSM-5 (PCL-5) – Standard [Measurement instrument]. Available from https://www.ptsd.va.gov/",
+  "reference_url": "https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-checklist.asp",
+  "items_count": 20,
+  "domains": [
+    "mental_health",
+    "trauma"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "cluster_b_intrusion": {
+        "items": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "cluster_c_avoidance": {
+        "items": [
+          6,
+          7
+        ]
+      },
+      "cluster_d_negative_cognitions_mood": {
+        "items": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      "cluster_e_arousal_reactivity": {
+        "items": [
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      }
+    },
+    "total": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "range": [
+        0,
+        80
+      ]
+    },
+    "option_values": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "note": "Per the VA page: a total symptom severity score (0-80) is the sum of the 20 items; cluster severity scores are the sums of the items in each DSM-5 cluster (B items 1-5, C items 6-7, D items 8-14, E items 15-20). No item is reverse-scored.",
+    "interpretation_source": "VA National Center for PTSD, PCL-5 page: \"Interpretation of the PCL-5 should be made by a clinician.\" On cut-offs the page says: \"Initial research suggests that a PCL-5 cutoff score between 31-33 is indicative of probable PTSD across samples. However, because the population and the purpose of the screening may warrant different cutoff scores, users are encouraged to consider both of these factors when choosing a cutoff score.\" and \"A lower cut-point score should be considered when screening or when it is desirable to maximize detection of possible cases. A higher cut-point score should be considered when attempting to make a provisional diagnosis or to minimize false positives.\" No cut-off is encoded here. The page also describes a provisional-diagnosis rule (items rated 2 = \"Moderately\" or higher count as endorsed; at least 1 B, 1 C, 2 D and 2 E item), which is not encoded."
+  },
+  "instructions": "Below is a list of problems that people sometimes have in response to a very stressful experience. Keeping your worst event in mind, please read each problem carefully and then select one of the numbers to the right to indicate how much you have been bothered by that problem in the past month.",
+  "questions": [
+    {
+      "name": "pcl5_1",
+      "description": "In the past month, how much were you bothered by: Repeated, disturbing, and unwanted memories of the stressful experience?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_2",
+      "description": "In the past month, how much were you bothered by: Repeated, disturbing dreams of the stressful experience?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_3",
+      "description": "In the past month, how much were you bothered by: Suddenly feeling or acting as if the stressful experience were actually happening again (as if you were actually back there reliving it)?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_4",
+      "description": "In the past month, how much were you bothered by: Feeling very upset when something reminded you of the stressful experience?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_5",
+      "description": "In the past month, how much were you bothered by: Having strong physical reactions when something reminded you of the stressful experience (for example, heart pounding, trouble breathing, sweating)?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_6",
+      "description": "In the past month, how much were you bothered by: Avoiding memories, thoughts, or feelings related to the stressful experience?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_7",
+      "description": "In the past month, how much were you bothered by: Avoiding external reminders of the stressful experience (for example, people, places, conversations, activities, objects, or situations)?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_8",
+      "description": "In the past month, how much were you bothered by: Trouble remembering important parts of the stressful experience?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_9",
+      "description": "In the past month, how much were you bothered by: Having strong negative beliefs about yourself, other people, or the world (for example, having thoughts such as: I am bad, there is something seriously wrong with me, no one can be trusted, the world is completely dangerous)?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_10",
+      "description": "In the past month, how much were you bothered by: Blaming yourself or someone else for the stressful experience or what happened after it?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_11",
+      "description": "In the past month, how much were you bothered by: Having strong negative feelings such as fear, horror, anger, guilt, or shame?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_12",
+      "description": "In the past month, how much were you bothered by: Loss of interest in activities that you used to enjoy?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_13",
+      "description": "In the past month, how much were you bothered by: Feeling distant or cut off from other people?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_14",
+      "description": "In the past month, how much were you bothered by: Trouble experiencing positive feelings (for example, being unable to feel happiness or have loving feelings for people close to you)?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_15",
+      "description": "In the past month, how much were you bothered by: Irritable behavior, angry outbursts, or acting aggressively?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_16",
+      "description": "In the past month, how much were you bothered by: Taking too many risks or doing things that could cause you harm?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_17",
+      "description": "In the past month, how much were you bothered by: Being “superalert” or watchful or on guard?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_18",
+      "description": "In the past month, how much were you bothered by: Feeling jumpy or easily startled?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_19",
+      "description": "In the past month, how much were you bothered by: Having difficulty concentrating?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "pcl5_20",
+      "description": "In the past month, how much were you bothered by: Trouble falling or staying asleep?",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "not_at_all",
+          "label": "Not at all"
+        },
+        {
+          "name": "a_little_bit",
+          "label": "A little bit"
+        },
+        {
+          "name": "moderately",
+          "label": "Moderately"
+        },
+        {
+          "name": "quite_a_bit",
+          "label": "Quite a bit"
+        },
+        {
+          "name": "extremely",
+          "label": "Extremely"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    }
+  ],
+  "licence": {
+    "terms": "public_domain",
+    "summary": "\"This measure was developed by staff at VA's National Center for PTSD and is in the public domain and not copyrighted. In accordance with the American Psychological Association's ethical guidelines, this instrument is intended for use by qualified health professionals and researchers.\"",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-checklist.asp",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://www.ptsd.va.gov/PTSD/professional/assessment/documents/PCL5_Standard_form.pdf",
+    "notes": "Standard past-month form (version date 29 August 2023; page footer 18 August 2023), linked from the VA page. Dropped: the \"Your worst event: ____\" fill-in line. The stem \"In the past month, how much were you bothered by:\" is repeated in each item description. The anchors Not at all / A little bit / Moderately / Quite a bit / Extremely are the form column headings with values 0-4. The instruction sentence \"select one of the numbers to the right\" is kept as printed. The VA page cites its source paper as doi:10.1037/pas0000260, which resolves (Crossref) to Wortmann et al. 2016 on the PCL-5 in service members, not to Weathers et al.; the reference here follows the form."
+  }
+}

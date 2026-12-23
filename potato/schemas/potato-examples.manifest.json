@@ -1,6 +1,6 @@
 {
   "categories": {
-    "advanced": 87,
+    "advanced": 88,
     "agent-testing": 3,
     "agent-traces": 58,
     "ai-assisted": 9,
@@ -19,7 +19,7 @@
     "text": 2,
     "video": 8
   },
-  "count": 279,
+  "count": 280,
   "description": "Catalog of Potato example projects, generated from the configs themselves by scripts/generate_examples_manifest.py.",
   "examples": [
     {
@@ -1255,6 +1255,26 @@
       "path": "examples/advanced/multiplayer-rooms/config.yaml",
       "run": "potato start examples/advanced/multiplayer-rooms/config.yaml -p 8000",
       "task_name": "Multiplayer Rooms \u2014 Norming Sarcasm Together"
+    },
+    {
+      "annotation_types": [
+        "music_score"
+      ],
+      "category": "advanced",
+      "config_keys": [],
+      "data_files": [
+        "data/scores.json"
+      ],
+      "description": "",
+      "dir": "examples/advanced/music-score",
+      "display_types": [],
+      "has_data_dir": true,
+      "has_modeline": true,
+      "has_readme": false,
+      "name": "music-score",
+      "path": "examples/advanced/music-score/config.yaml",
+      "run": "potato start examples/advanced/music-score/config.yaml -p 8000",
+      "task_name": "Phrases and Cadences"
     },
     {
       "annotation_types": [

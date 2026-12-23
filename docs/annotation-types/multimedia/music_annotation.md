@@ -218,6 +218,7 @@ by the example's `make_audio.py` and is free to reuse.
 
 - [Tiered Annotation](tiered_annotation.md): the timeline music annotation is built on
 - [Tap-Along](tap_along.md): record taps as a timing response, without editing
+- [Music Scores](music_scores.md): select and label notes in an engraved score (MEI, MusicXML, ABC)
 - [Listening Tests](listening_tests.md): MUSHRA and P.808 ratings of audio
 - [Export Formats](../../data-export/export_formats.md#music-jams-mirex_lab-music_eval)
 - [Import CLI](../../tools/import_cli.md)

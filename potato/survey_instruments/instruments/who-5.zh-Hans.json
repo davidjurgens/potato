@@ -1,0 +1,236 @@
+{
+  "id": "who-5",
+  "name": "WHO 世界卫生组织五项身心健康指标",
+  "short_name": "WHO-5",
+  "description": "A 5-item short self-report measure of current positive psychological well-being. Developed by the World Health Organization and widely used in clinical and research settings.",
+  "url": "https://cdn.who.int/media/docs/default-source/mental-health/five-well-being-index-(who-5)/who5_chinese_pr.pdf?sfvrsn=a6a33639_5",
+  "reference": "Topp, C. W., Ostergaard, S. D., Sondergaard, S., & Bech, P. (2015). The WHO-5 Well-Being Index: A systematic review of the literature. Psychotherapy and Psychosomatics, 84(3), 167-176.",
+  "reference_url": "https://doi.org/10.1159/000376585",
+  "items_count": 5,
+  "domains": [
+    "well_being",
+    "mental_health"
+  ],
+  "scoring": {
+    "method": "sum_multiply",
+    "multiplier": 4,
+    "range": [
+      0,
+      100
+    ],
+    "interpretation": {
+      "0-49": "Below 50 (raw score below 13): suggested cut-off for poor mental well-being and an indication for further assessment",
+      "50-100": "50 or above"
+    },
+    "option_values": [
+      5,
+      4,
+      3,
+      2,
+      1,
+      0
+    ],
+    "interpretation_source": "WHO (2024), WHO-5 form, scoring section."
+  },
+  "instructions": "请在下面五个句子的每个句子(表述)中标出在过去两星期里你最接近感觉状态。",
+  "questions": [
+    {
+      "name": "who5_1",
+      "description": "过去两个星期里 我感觉快乐、心情舒畅",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "所有时间"
+        },
+        {
+          "name": "most_time",
+          "label": "大部分时间"
+        },
+        {
+          "name": "more_than_half",
+          "label": "超过一半的时间"
+        },
+        {
+          "name": "less_than_half",
+          "label": "少于一半的时间"
+        },
+        {
+          "name": "some_time",
+          "label": "有时候"
+        },
+        {
+          "name": "no_time",
+          "label": "从未有过"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_2",
+      "description": "过去两个星期里 我感觉宁静和放松",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "所有时间"
+        },
+        {
+          "name": "most_time",
+          "label": "大部分时间"
+        },
+        {
+          "name": "more_than_half",
+          "label": "超过一半的时间"
+        },
+        {
+          "name": "less_than_half",
+          "label": "少于一半的时间"
+        },
+        {
+          "name": "some_time",
+          "label": "有时候"
+        },
+        {
+          "name": "no_time",
+          "label": "从未有过"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_3",
+      "description": "过去两个星期里 我感觉充满活力、精力充沛",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "所有时间"
+        },
+        {
+          "name": "most_time",
+          "label": "大部分时间"
+        },
+        {
+          "name": "more_than_half",
+          "label": "超过一半的时间"
+        },
+        {
+          "name": "less_than_half",
+          "label": "少于一半的时间"
+        },
+        {
+          "name": "some_time",
+          "label": "有时候"
+        },
+        {
+          "name": "no_time",
+          "label": "从未有过"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_4",
+      "description": "过去两个星期里 我睡醒时感到清新、得到了足够休息",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "所有时间"
+        },
+        {
+          "name": "most_time",
+          "label": "大部分时间"
+        },
+        {
+          "name": "more_than_half",
+          "label": "超过一半的时间"
+        },
+        {
+          "name": "less_than_half",
+          "label": "少于一半的时间"
+        },
+        {
+          "name": "some_time",
+          "label": "有时候"
+        },
+        {
+          "name": "no_time",
+          "label": "从未有过"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_5",
+      "description": "过去两个星期里 我每天生活充满了有趣的事情",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "所有时间"
+        },
+        {
+          "name": "most_time",
+          "label": "大部分时间"
+        },
+        {
+          "name": "more_than_half",
+          "label": "超过一半的时间"
+        },
+        {
+          "name": "less_than_half",
+          "label": "少于一半的时间"
+        },
+        {
+          "name": "some_time",
+          "label": "有时候"
+        },
+        {
+          "name": "no_time",
+          "label": "从未有过"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    }
+  ],
+  "licence": {
+    "terms": "free_non_commercial",
+    "summary": "WHO publication page (Copyright field): \"CC-BY-NC-SA 3.0\"; the English form states CC BY-NC-SA 3.0 IGO (https://creativecommons.org/licenses/by-nc-sa/3.0/igo). The translation file itself ends with \"© Psychiatric Research Unit, WHO Collaborating Center for Mental Health, Frederiksborg General Hospital, DK-3400 Hillerød\" and carries no licence text of its own, so whether that holder licensed the pre-2024 translation under CC BY-NC-SA is not stated in the file. Cover page of each file: \"The translation displayed on the next page was completed before WHO accepted copyright of the English version in 2024. The translation was published on the website of the Psychiatric Centre North Zealand (Copenhagen, Denmark). WHO is not responsible for the content or accuracy of this translation. In the event of any inconsistency between the English and the translated version, the English version shall be the binding and authentic version.\"",
+    "commercial_use": false,
+    "permission_required": false,
+    "source_url": "https://www.who.int/publications/m/item/WHO-UCN-MSD-MHE-2024.01",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://cdn.who.int/media/docs/default-source/mental-health/five-well-being-index-(who-5)/who5_chinese_pr.pdf?sfvrsn=a6a33639_5",
+    "notes": "The form page is a scanned image (no text layer), so it was read by eye from a 200 dpi render and checked against macOS Vision OCR; punctuation widths (the parentheses in the instruction) are as best seen. File header: \"Chinese (September, 2007) version of the WHO (Five) in characters used in PR China\", title \"WHO 世界卫生组织五项身心健康指标 (1998年版)\". Coordinator: Ernest Volinn (not recorded as a translator); the translators are those listed on the file's page 2. Dropped from the instruction: the sentence about higher numbers and the worked example. The stem is joined to each item; spaces inside the column headings are layout and removed. Top-level description left as the English base text. Scoring left as the base (sum x 4)."
+  },
+  "translation_of": "who-5",
+  "language": "zh-Hans",
+  "translators": [
+    "Zhiqin (Julia) Xu",
+    "Bangxiang Yang",
+    "Lin Sun",
+    "He Huang",
+    "Ying Brach",
+    "Liang Li",
+    "Weining Volinn",
+    "Jimmy Lu",
+    "Wen H. Kuo"
+  ],
+  "translation_reference": null
+}

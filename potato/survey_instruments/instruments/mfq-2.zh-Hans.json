@@ -1,0 +1,1299 @@
+{
+  "id": "mfq-2",
+  "name": "Moral Foundations Questionnaire-2",
+  "short_name": "MFQ-2",
+  "description": "A 36-item measure of six moral foundations: Care, Equality, Proportionality, Loyalty, Authority, and Purity. It replaces the single Fairness foundation of the original MFQ with separate Equality and Proportionality foundations. Developed and validated across 25 populations.",
+  "url": "https://osf.io/download/q6fn2/",
+  "reference": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+  "reference_url": "https://doi.org/10.1037/pspp0000470",
+  "items_count": 36,
+  "domains": [
+    "attitudes",
+    "morality"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "care": {
+        "items": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31
+        ]
+      },
+      "equality": {
+        "items": [
+          2,
+          8,
+          14,
+          20,
+          26,
+          32
+        ]
+      },
+      "proportionality": {
+        "items": [
+          3,
+          9,
+          15,
+          21,
+          27,
+          33
+        ]
+      },
+      "loyalty": {
+        "items": [
+          4,
+          10,
+          16,
+          22,
+          28,
+          34
+        ]
+      },
+      "authority": {
+        "items": [
+          5,
+          11,
+          17,
+          23,
+          29,
+          35
+        ]
+      },
+      "purity": {
+        "items": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Authors' key (Appendix of the MFQ-2 preprint on OSF): \"Average each of the following items to get six scores corresponding with the six foundations.\" Each foundation score is the mean of its six items. No item is reverse-scored."
+  },
+  "instructions": "对于下列每项陈述，请指出每项陈述在多大程度上描述了您或您的观点。",
+  "questions": [
+    {
+      "name": "mfq2_1",
+      "description": "关心受苦的人是一种重要的美德。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_2",
+      "description": "如果每个人都赚同样多的钱，那么这个世界会更美好。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_3",
+      "description": "我认为，更努力的人最终应当更有钱。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_4",
+      "description": "我认为应当教育孩子对国家忠诚。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_5",
+      "description": "我认为，珍惜传统价值对社会很重要。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_6",
+      "description": "我认为，应当把人体看成一座圣殿，里面装着神圣的东西。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_7",
+      "description": "我认为，同情受苦的人是最重要的美德之一。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_8",
+      "description": "如果人们拥有相同的收入，我们的社会问题将更少。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_9",
+      "description": "我认为，人们应当得到与其贡献相称的奖励。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_10",
+      "description": "当人们对自己的国家不忠时，我感到沮丧。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_11",
+      "description": "我觉得大多数传统在保持社会秩序方面发挥着重要作用。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_12",
+      "description": "我相信，贞洁是一种重要的美德。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_13",
+      "description": "我们都应当关心那些遭受情感痛苦的人。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_14",
+      "description": "我认为，每个人都应当获得相同数量的生活资源。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_15",
+      "description": "一个工人在工作当中所做的努力应当反映在他所获得的加薪中。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_16",
+      "description": "每个人都应当爱自己的国家。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_17",
+      "description": "我认为，孝顺父母是一种重要的美德。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_18",
+      "description": "当人们觉得说脏话无所谓时，我会感到沮丧。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_19",
+      "description": "我很同情那些在生活中遭受痛苦的人。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_20",
+      "description": "我认为，如果全社会每个人都能得到大致同样多的钱，那将是非常理想的。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_21",
+      "description": "当人们的优点得到认可时，我会感到很高兴。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_22",
+      "description": "如果有需要，每个人都应当保卫自己的国家。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_23",
+      "description": "我们都需要向长辈学习。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_24",
+      "description": "如果我发现熟人有不自然但无害的恋物癖，我会对他们感到不舒服。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_25",
+      "description": "每个人都应当尽力安慰那些正在经受困难的人。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_26",
+      "description": "当人们为了实现一个共同目标而一起努力时，他们应当平等地分享回报，即使有些人为此付出了更大的努力。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_27",
+      "description": "在公平的社会，我希望比别人努力的人最终比别人更富有。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_28",
+      "description": "当自己国家的人在国际比赛中获胜时，每个人都应当感到自豪。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_29",
+      "description": "我认为，教给孩子的一个最重要的价值观就是尊重权威。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_30",
+      "description": "人们应当尽量使用天然药物，而不是人造的化学药物。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_31",
+      "description": "当看到有人无视另一个人的需求时，我会感到很痛苦。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_32",
+      "description": "当我们国家有些人的钱比其他人多很多时，我会感到沮丧。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_33",
+      "description": "当看到骗子被抓并受到惩罚时，我感觉很好。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_34",
+      "description": "我认为家庭的力量来自于家庭成员之间彼此的忠诚。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_35",
+      "description": "我认为，坚强、有决断力的领导对社会有好处。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_36",
+      "description": "我钦佩那些在婚前保持贞操的人。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "对我的描述一点也不贴切",
+      "max_label": "对我的描述极其贴切",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "对我的描述一点也不贴切"
+        },
+        {
+          "name": "2",
+          "displayed_label": "对我的描述有点贴切"
+        },
+        {
+          "name": "3",
+          "displayed_label": "对我的描述比较贴切"
+        },
+        {
+          "name": "4",
+          "displayed_label": "对我的描述相当贴切"
+        },
+        {
+          "name": "5",
+          "displayed_label": "对我的描述极其贴切"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "CC BY 4.0 (OSF project licence for osf.io/srtxn). The file 'Chinese Moral Foundations Questionnaire.docx' carries no separate licence or translator credit.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://osf.io/srtxn/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://osf.io/download/q6fn2/",
+    "notes": "Read from OSF Materials/MFQ-2 Translations/Chinese Moral Foundations Questionnaire.docx (docx text extracted). Translators are not named in the file; the preprint (https://osf.io/download/br4zf/) says the study measures were translated by a third-party professional translating company and checked by independent bilingual researchers. Item order assumed identical to the English form (36 items, five identical anchors verified). The \"(1)\" to \"(5)\" markers beside the anchors are dropped. Description text left as the English base."
+  },
+  "translation_of": "mfq-2",
+  "language": "zh-Hans",
+  "translators": [],
+  "translation_reference": {
+    "citation": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+    "url": "https://doi.org/10.1037/pspp0000470"
+  }
+}

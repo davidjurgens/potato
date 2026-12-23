@@ -110,17 +110,19 @@ def test_every_example_config_validates():
 
 
 def test_example_configs_that_need_an_uninstalled_extra():
-    """Report, as a skip, the configs left unvalidated for a missing extra.
+    """Report, as a skip, the configs left unvalidated for a missing extra
+    or fetched browser library.
 
-    A config that needs an optional extra (astropy for FITS, ...) is not
-    broken, and CI does not install every extra. This keeps the gap visible
-    in the run summary instead of dropping those configs silently.
+    A config that needs an optional extra (astropy for FITS, ...) or a
+    library installed with `potato vendor fetch` (Verovio for music_score)
+    is not broken, and CI installs neither. This keeps the gap visible in the
+    run summary instead of dropping those configs silently.
     """
     _, needs_extra = _validation_results()
     if needs_extra:
         pytest.skip(
             f"{len(needs_extra)} example config(s) not validated, an optional "
-            "extra is not installed: " + ", ".join(needs_extra))
+            "extra or fetched library is not installed: " + ", ".join(needs_extra))
 
 
 def _validate_examples(failures, needs_extra):
@@ -136,9 +138,11 @@ def _validate_examples(failures, needs_extra):
             )
         except Exception as exc:
             rel = os.path.relpath(path, REPO_ROOT)
-            # The validator names the extra to install; see
+            # The validator names the extra to install, or the browser
+            # library to fetch (`potato vendor fetch verovio`), neither of
+            # which CI has; see
             # test_example_configs_that_need_an_uninstalled_extra.
-            if "pip install 'potato-annotation[" in str(exc):
+            if "pip install 'potato-annotation[" in str(exc) or "`potato vendor fetch " in str(exc):
                 needs_extra.append(rel)
                 continue
             failures.append(f"{rel}: {type(exc).__name__}: {exc}")

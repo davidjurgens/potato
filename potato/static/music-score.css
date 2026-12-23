@@ -1,0 +1,234 @@
+/* music_score: an engraved score (Verovio), a label palette, a list of
+   labelled selections. */
+.music-score-container {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.music-score-container .ms-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.music-score-container .ms-title {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.music-score-container .ms-instructions,
+.music-score-container .ms-help {
+  color: var(--muted-foreground);
+  margin: 0 0 0.5rem;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.music-score-container .ms-audio {
+  margin-bottom: 0.5rem;
+}
+
+.music-score-container .ms-audio[hidden] {
+  display: none;
+}
+
+.music-score-container .ms-audio audio {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.music-score-container .ms-stage {
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.375rem);
+  background: #fff;   /* engraving is black on white in either theme */
+  color: #000;
+  padding: 0.5rem;
+  overflow-x: auto;
+  min-height: 6rem;
+}
+
+.music-score-container .ms-stage:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+
+.music-score-container .ms-page {
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  max-width: 100%;
+  height: auto;
+}
+
+.music-score-container .ms-loading {
+  color: #444;
+  margin: 1rem 0;
+}
+
+.music-score-container .ms-stage g.note {
+  cursor: pointer;
+}
+
+/* The click target over each notehead (music-score.js addHitArea). */
+.music-score-container .ms-stage rect.ms-hit {
+  pointer-events: all;
+}
+
+/* Verovio draws glyphs with currentColor, so colour is set through it. */
+.music-score-container .ms-stage g.note.ms-labelled {
+  color: var(--ms-label, #4e79a7);
+  fill: var(--ms-label, #4e79a7);
+}
+
+.music-score-container .ms-stage g.note.ms-playing {
+  color: #d97706;
+  fill: #d97706;
+}
+
+.music-score-container .ms-stage g.note.ms-sel {
+  color: #1d4ed8;
+  fill: #1d4ed8;
+}
+
+/* The selection and the keyboard cursor are drawn with the box over the
+   notehead (rect.ms-hit), which keeps them clear of stems and beams. */
+.music-score-container .ms-stage g.note.ms-sel {
+  --ms-hit-fill: rgba(29, 78, 216, 0.16);
+}
+
+.music-score-container .ms-stage:focus g.note.ms-cursor {
+  --ms-hit-stroke: #db2777;
+}
+
+.music-score-container .ms-stage rect.ms-hit {
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.music-score-container .ms-toolbar,
+.music-score-container .ms-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin: 0.5rem 0;
+}
+
+.music-score-container .ms-selection {
+  margin: 0;
+  flex: 1 1 14rem;
+  font-size: var(--text-sm, 0.875rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.music-score-container .ms-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.375rem);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--text-sm, 0.875rem);
+  cursor: pointer;
+}
+
+.music-score-container .ms-btn:hover {
+  border-color: var(--primary);
+}
+
+.music-score-container .ms-btn:focus-visible,
+.music-score-container .ms-select:focus-visible,
+.music-score-container .ms-comment:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
+
+.music-score-container .ms-btn kbd {
+  font-size: 0.75em;
+  padding: 0 0.3em;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.music-score-container .ms-swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+  flex: none;
+  margin-inline-end: 0.35rem;
+  vertical-align: -0.1em;
+}
+
+.music-score-container .ms-status {
+  min-height: 1.25rem;
+  margin: 0.25rem 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--muted-foreground);
+}
+
+.music-score-container .ms-list-title {
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  margin: 0.75rem 0 0.35rem;
+}
+
+.music-score-container .ms-empty {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm, 0.875rem);
+  margin: 0;
+}
+
+.music-score-container .ms-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.music-score-container .ms-table th,
+.music-score-container .ms-table td {
+  padding: 0.3rem 0.4rem;
+  border-top: 1px solid var(--border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.music-score-container .ms-table th {
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.music-score-container .ms-table td {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.music-score-container .ms-select,
+.music-score-container .ms-comment {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.375rem);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.music-score-container .ms-comment {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+}
+
+@media (max-width: 600px) {
+  .music-score-container .ms-table th {
+    white-space: normal;
+  }
+}
+

@@ -1,0 +1,1299 @@
+{
+  "id": "mfq-2",
+  "name": "Moral Foundations Questionnaire-2",
+  "short_name": "MFQ-2",
+  "description": "A 36-item measure of six moral foundations: Care, Equality, Proportionality, Loyalty, Authority, and Purity. It replaces the single Fairness foundation of the original MFQ with separate Equality and Proportionality foundations. Developed and validated across 25 populations.",
+  "url": "https://osf.io/download/w5zx9/",
+  "reference": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+  "reference_url": "https://doi.org/10.1037/pspp0000470",
+  "items_count": 36,
+  "domains": [
+    "attitudes",
+    "morality"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "care": {
+        "items": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31
+        ]
+      },
+      "equality": {
+        "items": [
+          2,
+          8,
+          14,
+          20,
+          26,
+          32
+        ]
+      },
+      "proportionality": {
+        "items": [
+          3,
+          9,
+          15,
+          21,
+          27,
+          33
+        ]
+      },
+      "loyalty": {
+        "items": [
+          4,
+          10,
+          16,
+          22,
+          28,
+          34
+        ]
+      },
+      "authority": {
+        "items": [
+          5,
+          11,
+          17,
+          23,
+          29,
+          35
+        ]
+      },
+      "purity": {
+        "items": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Authors' key (Appendix of the MFQ-2 preprint on OSF): \"Average each of the following items to get six scores corresponding with the six foundations.\" Each foundation score is the mean of its six items. No item is reverse-scored."
+  },
+  "instructions": "В отношении следующих утверждений укажите, насколько точно каждое из них соответствует Вам или Вашим взглядам.",
+  "questions": [
+    {
+      "name": "mfq2_1",
+      "description": "Забота о людях, переживших страдания, — это важное качество человека.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_2",
+      "description": "Мир был бы лучше, если бы все получали одинаковую зарплату.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_3",
+      "description": "Я думаю, что более усердные люди должны в итоге иметь больше денег.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_4",
+      "description": "Я думаю, что детей следует учить быть верными своей стране.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_5",
+      "description": "Я думаю, что для общества важно культивировать свои традиционные ценности.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_6",
+      "description": "Я думаю, что к человеческому телу следует относиться как к храму, внутри которого находятся святыни.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_7",
+      "description": "Я думаю, что сострадание к людям, которые испытывают страдания, — это одно из наиболее важных качеств человека.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_8",
+      "description": "В нашем обществе было бы меньше проблем, если бы у людей были одинаковые доходы.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_9",
+      "description": "Я думаю, что людей следует вознаграждать соразмерно их вкладу.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_10",
+      "description": "Меня расстраивает, когда люди не демонстрируют верность своей стране.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_11",
+      "description": "Я думаю, что большинство традиций выполняют важную функцию по поддержанию порядка в обществе.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_12",
+      "description": "Я думаю, что целомудрие — это важное качество.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_13",
+      "description": "Мы все должны заботиться о людях, испытывающих душевную боль.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_14",
+      "description": ". Я думаю, что всем людям следует предоставлять одинаковое количество ресурсов в течение жизни.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_15",
+      "description": "Усилия, которые работник прилагает, выполняя свои рабочие обязанности, должны быть отражены в размере прибавки к его зарплате.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_16",
+      "description": "Все люди должны любить сообщества, в которых они живут.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_17",
+      "description": "Я думаю, что послушание родителям — это важное качество.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_18",
+      "description": "Меня расстраивает, когда люди используют нецензурную лексику как ни в чем не бывало.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_19",
+      "description": "Я сочувствую людям, которым пришлось пострадать в жизни.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_20",
+      "description": "Я думаю, что в идеале у всех людей в обществе должна быть примерно одинаковая сумма денег.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_21",
+      "description": "Я чувствую удовлетворение, когда люди получают признание за свои заслуги.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_22",
+      "description": "Каждый человек должен защищать свою страну в случае необходимости.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_23",
+      "description": "Мы все должны учиться у старших людей.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_24",
+      "description": "Если бы мне стало известно, что у моего знакомого есть необычный, но не приносящий вреда сексуальный фетиш, меня бы это беспокоило.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_25",
+      "description": "Все должны стараться поддержать людей, которые переживают тяжелые времена.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_26",
+      "description": "Когда люди работают вместе ради достижения общей цели, они должны распределять вознаграждение между собой поровну, даже если кто-то работал более усердно.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_27",
+      "description": "Я хочу, чтобы в справедливом обществе люди, которые работают более усердно, чем другие, становились в итоге богаче, чем другие.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_28",
+      "description": "Каждый человек должен чувствовать гордость, когда представитель его сообщества побеждает в международном соревновании.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_29",
+      "description": "Я думаю, что одно из самых важных качеств, которому следует учить детей, — это уважать власть.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_30",
+      "description": "Людям следует использовать лекарства природного происхождения, а не идентичные лекарства, произведенные людьми из химических веществ.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_31",
+      "description": "Мне больно видеть, когда один человек игнорирует потребности другого человека.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_32",
+      "description": "Меня расстраивает тот факт, что в моей стране у некоторых людей намного больше денег, чем у других.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_33",
+      "description": "Мне приятно, когда обманщиков разоблачают и наказывают.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_34",
+      "description": "Я думаю, что сила спортивной команды заключается в верности членов команды друг другу.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_35",
+      "description": "Я думаю, что для общества хорошо, когда в нем есть сильный лидер.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_36",
+      "description": "Я восхищаюсь людьми, которые хранят девственность до свадьбы.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Совершенно не соответствует мне",
+      "max_label": "Полностью соответствует мне",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Совершенно не соответствует мне"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Мало соответствует мне"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Немного соответствует мне"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Вполне соответствует мне"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Полностью соответствует мне"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "CC BY 4.0 (OSF project licence for osf.io/srtxn). The file 'Russian Moral Foundations Questionnaire.docx' carries no separate licence or translator credit.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://osf.io/srtxn/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://osf.io/download/w5zx9/",
+    "notes": "Read from OSF Materials/MFQ-2 Translations/Russian Moral Foundations Questionnaire.docx (docx text extracted). Translators are not named in the file; the preprint (https://osf.io/download/br4zf/) says the study measures were translated by a third-party professional translating company and checked by independent bilingual researchers. Item order assumed identical to the English form (36 items, five identical anchors verified). The \"(1)\" to \"(5)\" markers beside the anchors are dropped. Description text left as the English base."
+  },
+  "translation_of": "mfq-2",
+  "language": "ru",
+  "translators": [],
+  "translation_reference": {
+    "citation": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+    "url": "https://doi.org/10.1037/pspp0000470"
+  }
+}

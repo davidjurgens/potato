@@ -3686,6 +3686,13 @@ fieldset[schema] {
   grid-column: span 6;
 }
 
+/* The whole row, however many columns the grid has (a span count wider
+   than the grid would add implicit columns). */
+.annotation-forms-layout .annotation-form[data-grid-columns="full"],
+.annotation-forms-grid .annotation-form[data-grid-columns="full"] {
+  grid-column: 1 / -1;
+}
+
 /* Row Spans (2-4) */
 .annotation-forms-layout .annotation-form[data-grid-rows="2"],
 .annotation-forms-grid .annotation-form[data-grid-rows="2"] {
@@ -5178,6 +5185,14 @@ body > .container-fluid {
   width: auto;
   max-width: 100%;
   align-items: flex-start;
+}
+
+/* layout: {columns: full} takes the whole row in this flow layout too
+   (survey instructions, section headings). */
+#annotation-forms > .annotation_schema > .annotation-form[data-grid-columns="full"] {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
 }
 
 /* These schemas need full width (textareas, span overlays, etc.) */

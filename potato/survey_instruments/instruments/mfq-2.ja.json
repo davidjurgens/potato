@@ -1,0 +1,1299 @@
+{
+  "id": "mfq-2",
+  "name": "Moral Foundations Questionnaire-2",
+  "short_name": "MFQ-2",
+  "description": "A 36-item measure of six moral foundations: Care, Equality, Proportionality, Loyalty, Authority, and Purity. It replaces the single Fairness foundation of the original MFQ with separate Equality and Proportionality foundations. Developed and validated across 25 populations.",
+  "url": "https://osf.io/download/t2hbd/",
+  "reference": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+  "reference_url": "https://doi.org/10.1037/pspp0000470",
+  "items_count": 36,
+  "domains": [
+    "attitudes",
+    "morality"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "care": {
+        "items": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31
+        ]
+      },
+      "equality": {
+        "items": [
+          2,
+          8,
+          14,
+          20,
+          26,
+          32
+        ]
+      },
+      "proportionality": {
+        "items": [
+          3,
+          9,
+          15,
+          21,
+          27,
+          33
+        ]
+      },
+      "loyalty": {
+        "items": [
+          4,
+          10,
+          16,
+          22,
+          28,
+          34
+        ]
+      },
+      "authority": {
+        "items": [
+          5,
+          11,
+          17,
+          23,
+          29,
+          35
+        ]
+      },
+      "purity": {
+        "items": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Authors' key (Appendix of the MFQ-2 preprint on OSF): \"Average each of the following items to get six scores corresponding with the six foundations.\" Each foundation score is the mean of its six items. No item is reverse-scored."
+  },
+  "instructions": "次の各記述は、あなた、もしくはあなたの意見にどの程度あてはまりますか。",
+  "questions": [
+    {
+      "name": "mfq2_1",
+      "description": "つらい経験をした人々への思いやりは重要な美徳だ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_2",
+      "description": "誰もが同じ額のお金を稼げば、世界はもっと良くなると思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_3",
+      "description": "よく努力している人はより多くのお金を手にするべきだと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_4",
+      "description": "子供たちには自分の国への忠誠心を教えるべきだと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_5",
+      "description": "伝統的な価値観を大事にすることは社会にとって重要だと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_6",
+      "description": "人間の体は、神聖なものが宿る神殿のように扱われるべきだと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_7",
+      "description": "苦しんでいる人を思いやる気持ちは最も大切な美徳のひとつだと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_8",
+      "description": "人々の収入が同じであれば、社会の問題は減るだろう。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_9",
+      "description": "人はどれだけ貢献したかに応じて報酬を得るべきだと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_10",
+      "description": "自分の国に忠誠心を示さない人には憤りを感じる。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_11",
+      "description": "ほとんどの伝統は、社会秩序の維持において大きな役割を果たしていると感じる。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_12",
+      "description": "貞操観念は大切な美徳だと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_13",
+      "description": "私たちは心の痛みを抱える人々を思いやるべきだ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_14",
+      "description": "人生において、誰もが同じ量のリソースを与えられるべきだと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_15",
+      "description": "労働者がどれだけ仕事に熱心に取り組んだかが、昇給額に反映されるべきだ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_16",
+      "description": "誰でも自分の属するコミュニティを愛するべきだ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_17",
+      "description": "親に従うことは大切な美徳だと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_18",
+      "description": "当然のように汚い言葉を使っている人を見ると憤りを感じる。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_19",
+      "description": "つらい人生を送っている人たちに共感する。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_20",
+      "description": "社会の誰もが同程度の財産を手にするのが理想的だと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_21",
+      "description": "誰かの実績が認められると嬉しくなる。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_22",
+      "description": "求められれば、誰もが自分の国を守るべきだ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_23",
+      "description": "我々は皆、年長者から学ぶ必要がある。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_24",
+      "description": "もし知り合いに、害はないものの普通ではない性的嗜好があると知ったら、相手に不安を感じてしまう。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_25",
+      "description": "誰もが、困難な状況にある人々を慰めようとすべきである。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_26",
+      "description": "人々が力を合わせて共通の目標に取り組む場合、かけた労力が人によって違ったとしても、その報酬は平等に分配すべきだ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_27",
+      "description": "公正な社会では、人よりも努力する人には他の人よりも裕福になってほしい。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_28",
+      "description": "自分のコミュニティの人が国際大会で勝利したら誇りに思うものだ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_29",
+      "description": "子供たちに教えるべき重要な価値観のひとつは、権威を尊重することだと思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_30",
+      "description": "化学的に複製された人工の薬品ではなく自然の薬をできるだけ用いるべきだ。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_31",
+      "description": "他人のニーズを無視している人を見ると心が痛む。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_32",
+      "description": "自分の国で、一部の人が他の人よりはるかに多くの財産を持っていることに憤りを覚える。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_33",
+      "description": "不正を働く人々が捕まって処罰を受けるのを見るとすっきりする。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_34",
+      "description": "スポーツチームの強さは、メンバー同士の忠誠心から育まれると思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_35",
+      "description": "強いリーダーを持つことは社会のためになると思う。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_36",
+      "description": "結婚するまで純潔を守る人を尊敬する。",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "まったくあてはまらない",
+      "max_label": "非常によくあてはまる",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "まったくあてはまらない"
+        },
+        {
+          "name": "2",
+          "displayed_label": "少しあてはまる"
+        },
+        {
+          "name": "3",
+          "displayed_label": "ある程度あてはまる"
+        },
+        {
+          "name": "4",
+          "displayed_label": "よくあてはまる"
+        },
+        {
+          "name": "5",
+          "displayed_label": "非常によくあてはまる"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "CC BY 4.0 (OSF project licence for osf.io/srtxn). The file 'Japanese Moral Foundations Questionnaire.docx' carries no separate licence or translator credit.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://osf.io/srtxn/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://osf.io/download/t2hbd/",
+    "notes": "Read from OSF Materials/MFQ-2 Translations/Japanese Moral Foundations Questionnaire.docx (docx text extracted). Translators are not named in the file; the preprint (https://osf.io/download/br4zf/) says the study measures were translated by a third-party professional translating company and checked by independent bilingual researchers. Item order assumed identical to the English form (36 items, five identical anchors verified). The \"(1)\" to \"(5)\" markers beside the anchors are dropped. Description text left as the English base."
+  },
+  "translation_of": "mfq-2",
+  "language": "ja",
+  "translators": [],
+  "translation_reference": {
+    "citation": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+    "url": "https://doi.org/10.1037/pspp0000470"
+  }
+}

@@ -5721,6 +5721,98 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "Sequence alignment: shown when the viewer or the item fails to load",
         type="string", default="The alignment viewer could not load. Reload the page to try again.", category=UI,
     ),
+    "ui_language.ms_loading": _D(
+        "Music score: shown while the score loads",
+        type="string", default="Loading the score…", category=UI,
+    ),
+    "ui_language.ms_unreadable": _D(
+        "Music score: shown when Verovio cannot read the item's score",
+        type="string", default="This item has no score that can be read.", category=UI,
+    ),
+    "ui_language.ms_load_failed": _D(
+        "Music score: shown when the viewer or the item failed to load",
+        type="string", default="The score viewer could not load. Reload the page to try again.", category=UI,
+    ),
+    "ui_language.ms_not_installed": _D(
+        "Music score: shown when Verovio is not installed",
+        type="string", default="The score viewer (Verovio) is not installed on this server. Ask the study's administrator to run `potato vendor fetch verovio`.", category=UI,
+    ),
+    "ui_language.ms_labels": _D(
+        "Music score: name of the label button group",
+        type="string", default="Labels", category=UI,
+    ),
+    "ui_language.ms_selection_none": _D(
+        "Music score: selection line when nothing is selected",
+        type="string", default="No notes selected.", category=UI,
+    ),
+    "ui_language.ms_selection": _D(
+        "Music score: prefix of the selection line",
+        type="string", default="Selected", category=UI,
+    ),
+    "ui_language.ms_measure": _D(
+        "Music score: abbreviation for measure (bar) before its number",
+        type="string", default="m.", category=UI,
+    ),
+    "ui_language.ms_notes": _D(
+        "Music score: word after a count of notes",
+        type="string", default="notes", category=UI,
+    ),
+    "ui_language.ms_select_measure": _D(
+        "Music score: button that selects every note in the current measure",
+        type="string", default="Select measure", category=UI,
+    ),
+    "ui_language.ms_clear": _D(
+        "Music score: button that clears the selection",
+        type="string", default="Clear selection", category=UI,
+    ),
+    "ui_language.ms_annotations": _D(
+        "Music score: heading of the list of labelled selections",
+        type="string", default="Labelled selections", category=UI,
+    ),
+    "ui_language.ms_none_yet": _D(
+        "Music score: shown when the list is empty",
+        type="string", default="No labelled selections yet.", category=UI,
+    ),
+    "ui_language.ms_delete": _D(
+        "Music score: button that removes a labelled selection",
+        type="string", default="Delete", category=UI,
+    ),
+    "ui_language.ms_comment": _D(
+        "Music score: default placeholder of the comment field (comment_label overrides it)",
+        type="string", default="Comment", category=UI,
+    ),
+    "ui_language.ms_unlabeled": _D(
+        "Music score: shown for a selection whose label is no longer configured",
+        type="string", default="No label", category=UI,
+    ),
+    "ui_language.ms_show": _D(
+        "Music score: button that selects a labelled selection's notes again",
+        type="string", default="Show", category=UI,
+    ),
+    "ui_language.ms_score": _D(
+        "Music score: accessible name of the score",
+        type="string", default="Music score. Use the arrow keys to move between notes.", category=UI,
+    ),
+    "ui_language.ms_help": _D(
+        "Music score: help line above the score",
+        type="string", default="Click a note to select it, Shift-click to select a range, Ctrl- or Cmd-click to add a note. With the score focused: arrows move, Shift+arrows extend, Space adds a note, M selects the measure, 1-9 apply a label, Escape clears.", category=UI,
+    ),
+    "ui_language.ms_added": _D(
+        "Music score: status prefix after a label is applied",
+        type="string", default="Added", category=UI,
+    ),
+    "ui_language.ms_play_from": _D(
+        "Music score: play from a note (double-click or Enter)",
+        type="string", default="Play from here", category=UI,
+    ),
+    "ui_language.ms_audio": _D(
+        "Music score: accessible name of the audio player",
+        type="string", default="Recording", category=UI,
+    ),
+    "ui_language.ms_applied": _D(
+        "Music score: tooltip prefix on a label button",
+        type="string", default="Label the selection", category=UI,
+    ),
     "ui_language.gm_no_candidates": _D(
         "Gene models: the item has no candidate models",
         type="string", default="No candidate models for this locus. Drag along the Your model row to draw an exon.", category=UI,

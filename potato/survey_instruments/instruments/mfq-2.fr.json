@@ -1,0 +1,1299 @@
+{
+  "id": "mfq-2",
+  "name": "Moral Foundations Questionnaire-2",
+  "short_name": "MFQ-2",
+  "description": "A 36-item measure of six moral foundations: Care, Equality, Proportionality, Loyalty, Authority, and Purity. It replaces the single Fairness foundation of the original MFQ with separate Equality and Proportionality foundations. Developed and validated across 25 populations.",
+  "url": "https://osf.io/download/me856/",
+  "reference": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+  "reference_url": "https://doi.org/10.1037/pspp0000470",
+  "items_count": 36,
+  "domains": [
+    "attitudes",
+    "morality"
+  ],
+  "scoring": {
+    "method": "subscales",
+    "subscales": {
+      "care": {
+        "items": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31
+        ]
+      },
+      "equality": {
+        "items": [
+          2,
+          8,
+          14,
+          20,
+          26,
+          32
+        ]
+      },
+      "proportionality": {
+        "items": [
+          3,
+          9,
+          15,
+          21,
+          27,
+          33
+        ]
+      },
+      "loyalty": {
+        "items": [
+          4,
+          10,
+          16,
+          22,
+          28,
+          34
+        ]
+      },
+      "authority": {
+        "items": [
+          5,
+          11,
+          17,
+          23,
+          29,
+          35
+        ]
+      },
+      "purity": {
+        "items": [
+          6,
+          12,
+          18,
+          24,
+          30,
+          36
+        ]
+      }
+    },
+    "option_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "note": "Authors' key (Appendix of the MFQ-2 preprint on OSF): \"Average each of the following items to get six scores corresponding with the six foundations.\" Each foundation score is the mean of its six items. No item is reverse-scored."
+  },
+  "instructions": "Veuillez indiquer dans quelle mesure chacune des affirmations suivantes vous correspond ou correspond à vos opinions.",
+  "questions": [
+    {
+      "name": "mfq2_1",
+      "description": "Se soucier des personnes qui ont souffert est une vertu importante.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_2",
+      "description": "Le monde se porterait mieux si tout le monde gagnait la même quantité d’argent.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_3",
+      "description": "Je crois que les personnes qui travaillent plus dur devraient avoir plus d’argent.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_4",
+      "description": "Je pense qu’il faut apprendre aux enfants à être loyaux envers leur pays.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_5",
+      "description": "Je crois qu’il est important que les sociétés respectent leurs valeurs traditionnelles.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_6",
+      "description": "Je crois que le corps humain doit être traité comme un temple, qui abrite quelque chose de sacré.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_7",
+      "description": "Je crois que la compassion envers les personnes qui souffrent est l’une des qualités les plus importantes.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_8",
+      "description": "Notre société se porterait mieux si tout le monde gagnait la même chose.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_9",
+      "description": "Je crois que les gens devraient être récompensés en fonction de ce qu’ils apportent.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_10",
+      "description": "Cela m’énerve quand les gens n’ont aucune loyauté envers leur pays.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_11",
+      "description": "J’estime que la plupart des traditions jouent un rôle précieux pour maintenir l’ordre dans la société.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_12",
+      "description": "Je crois que la chasteté est une vertu importante.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_13",
+      "description": "Nous devrions tous nous préoccuper des personnes qui souffrent émotionnellement.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_14",
+      "description": "Je crois que tout le monde devrait se voir attribuer la même quantité de ressources dans la vie.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_15",
+      "description": "Les efforts qu’un travailleur fournit pour son travail devraient se refléter dans l’augmentation qu’il reçoit.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_16",
+      "description": "Tout le monde devrait aimer la communauté dans laquelle il vit.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_17",
+      "description": "Je crois que l’obéissance aux parents est une vertu importante.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_18",
+      "description": "Cela m’énerve quand les gens utilisent un langage grossier comme si ce n’était pas grave.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_19",
+      "description": "J’éprouve de l’empathie envers les personnes qui ont souffert dans leur vie.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_20",
+      "description": "Je crois que ce serait idéal si tout le monde dans la société disposait d’environ la même quantité d’argent.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_21",
+      "description": "Je suis heureux/se lorsque des personnes voient leur mérite reconnu.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_22",
+      "description": "Tout le monde devrait défendre son pays, si on le lui demandait.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_23",
+      "description": "Nous devons tous apprendre de nos aînés.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_24",
+      "description": "Si je découvrais qu’une connaissance avait un fétiche sexuel inhabituel mais inoffensif, je me sentirais mal à l’aise à son égard.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_25",
+      "description": "Tout le monde devrait essayer de réconforter les personnes qui traversent une épreuve.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_26",
+      "description": "Lorsque des personnes collaborent pour atteindre un même but, elles devraient partager la récompense à parts égales, même si certains ont travaillé plus dur à cette tâche.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_27",
+      "description": "Dans une société juste, je souhaite que les personnes qui travaillent le plus dur deviennent plus riches que les autres.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_28",
+      "description": "Tout le monde devrait se sentir fier quand une personne de sa communauté remporte une compétition internationale.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_29",
+      "description": "Je crois que l’une des valeurs les plus importantes à enseigner aux enfants est le respect de l’autorité.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_30",
+      "description": "Les gens devraient essayer de se soigner avec des remèdes naturels plutôt qu’avec des produits artificiels identiques sur le plan chimique.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_31",
+      "description": "J’ai de la peine quand je vois quelqu’un ignorer les besoins d’un autre être humain.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_32",
+      "description": "Cela me dérange que des personnes aient beaucoup plus d’argent que d’autres dans mon pays.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_33",
+      "description": "Je me sens bien lorsque je vois que les tricheurs sont attrapés et punis.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_34",
+      "description": "Je crois que la force d’une équipe de sport vient de la loyauté de ses membres les uns envers les autres.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_35",
+      "description": "Je crois qu’avoir un dirigeant puissant est bon pour la société.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    },
+    {
+      "name": "mfq2_36",
+      "description": "J’admire les personnes qui conservent leur virginité jusqu’au mariage.",
+      "annotation_type": "likert",
+      "size": 5,
+      "min_label": "Cela ne me correspond pas du tout",
+      "max_label": "Cela me correspond parfaitement",
+      "label_requirement": {
+        "required": true
+      },
+      "labels": [
+        {
+          "name": "1",
+          "displayed_label": "Cela ne me correspond pas du tout"
+        },
+        {
+          "name": "2",
+          "displayed_label": "Cela ne me correspond pas vraiment"
+        },
+        {
+          "name": "3",
+          "displayed_label": "Cela me correspond modérément"
+        },
+        {
+          "name": "4",
+          "displayed_label": "Cela me correspond plutôt bien"
+        },
+        {
+          "name": "5",
+          "displayed_label": "Cela me correspond parfaitement"
+        }
+      ]
+    }
+  ],
+  "licence": {
+    "terms": "free",
+    "summary": "CC BY 4.0 (OSF project licence for osf.io/srtxn). The file 'French Moral Foundations Questionnaire.docx' carries no separate licence or translator credit.",
+    "commercial_use": true,
+    "permission_required": false,
+    "source_url": "https://osf.io/srtxn/",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://osf.io/download/me856/",
+    "notes": "Read from OSF Materials/MFQ-2 Translations/French Moral Foundations Questionnaire.docx (docx text extracted). Translators are not named in the file; the preprint (https://osf.io/download/br4zf/) says the study measures were translated by a third-party professional translating company and checked by independent bilingual researchers. Item order assumed identical to the English form (36 items, five identical anchors verified). The \"(1)\" to \"(5)\" markers beside the anchors are dropped. Description text left as the English base."
+  },
+  "translation_of": "mfq-2",
+  "language": "fr",
+  "translators": [],
+  "translation_reference": {
+    "citation": "Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023). Morality beyond the WEIRD: How the nomological network of morality varies across cultures. Journal of Personality and Social Psychology, 125(5), 1157-1188.",
+    "url": "https://doi.org/10.1037/pspp0000470"
+  }
+}

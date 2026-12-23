@@ -162,6 +162,9 @@ class TestInstrumentFileFormat:
             registry = json.load(f)
 
         registered_files = {meta["file"] for meta in registry["instruments"].values()}
+        # Translations are listed under their base instrument.
+        registered_files |= {f for meta in registry["instruments"].values()
+                             for f in (meta.get("translations") or {}).values()}
         actual_files = {f.name for f in instruments_dir.glob("*.json")}
 
         unregistered = actual_files - registered_files
@@ -194,7 +197,8 @@ class TestInstrumentFileFormat:
             with open(file_path) as f:
                 instrument = json.load(f)
 
-            expected_id = file_path.stem  # filename without .json
+            # filename without .json; a translation (tipi.de.json) keeps its base's id
+            expected_id = file_path.stem.split(".", 1)[0]
             assert instrument["id"] == expected_id, \
                 f"{file_path.name}: id '{instrument['id']}' doesn't match filename"
 
@@ -349,5 +353,7 @@ class TestRegistryIntegrity:
         from potato.survey_instruments import get_registry
 
         registry = get_registry()
-        # We should have 55 instruments: 35 original + 12 short-forms + 8 demographics
-        assert len(registry["instruments"]) == 55
+        # 35 original + 12 short-forms + 8 demographics, then MFQ-2, PCL-5 and
+        # IPIP-NEO-120 (2026-12). Translations do not count: they are languages
+        # of one instrument.
+        assert len(registry["instruments"]) == 58

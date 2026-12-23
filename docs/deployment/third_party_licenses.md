@@ -51,6 +51,7 @@ directory.
 |---|---|---|---|
 | `molstar` | 5.12.0 | MIT | `protein_structure` with the Mol* engine |
 | `rdkit` (RDKit.js MinimalLib) | 2026.3.6 | BSD-3-Clause | InChI and InChIKey in `chemical_structure`; `molecule` display with `engine: rdkit` |
+| `verovio` | 6.5.0 | LGPL-3.0-only | Every `music_score` scheme. Only the toolkit script is kept from the npm package; the GPL and LGPL texts come from the release tag |
 
 Versions are the npm package's. The `rdkit` package 2026.3.6 is RDKit release
 2026.03.6, the string stored in a `chemical_structure` answer's

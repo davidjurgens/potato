@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=54">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=55">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=9">
@@ -254,6 +254,11 @@
     <!-- Sequence alignments (sequence_alignment) -->
     {% if frontend_assets.sequence_alignment | default(false) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='sequence-alignment.css') }}?v=2">
+    {% endif %}
+
+    <!-- Music scores (music_score) -->
+    {% if frontend_assets.music_score | default(false) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='music-score.css') }}?v=1">
     {% endif %}
 
     <!-- Web session replays (web_replay) -->
@@ -1412,6 +1417,12 @@
          Nightingale MSA bundle (vendor/nightingale-msa-5.12.0) when needed. -->
     {% if frontend_assets.sequence_alignment | default(false) %}
     <script src="{{ url_for('static', filename='sequence-alignment.js') }}?v=1"></script>
+    {% endif %}
+
+    <!-- Music scores (music_score). The script loads Verovio, fetched with
+         `potato vendor fetch verovio`, from /vendor-fetched/ when needed. -->
+    {% if frontend_assets.music_score | default(false) %}
+    <script src="{{ url_for('static', filename='music-score.js') }}?v=1"></script>
     {% endif %}
 
     <!-- Math (top-level `math: {enabled: true}`): KaTeX, vendored. The JSON

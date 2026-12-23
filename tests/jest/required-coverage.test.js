@@ -47,6 +47,7 @@ const SERVER_JUDGED = {
     phylo_tree: 'a JSON blob of branch labels and the tagged Newick',
     web_replay: 'a JSON blob of labelled time segments',
     sequence_alignment: 'a JSON blob of labelled alignment regions',
+    music_score: 'a JSON blob of labelled note selections',
     event_annotation: 'events live in the event store',
     grounding_eval: 'a JSON blob',
     image_annotation: 'a JSON blob of shapes',

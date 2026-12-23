@@ -1,0 +1,228 @@
+{
+  "id": "who-5",
+  "name": "WHO-5 精神的健康状態表",
+  "short_name": "WHO-5",
+  "description": "A 5-item short self-report measure of current positive psychological well-being. Developed by the World Health Organization and widely used in clinical and research settings.",
+  "url": "https://cdn.who.int/media/docs/default-source/mental-health/five-well-being-index-(who-5)/who-5_japanese.pdf?sfvrsn=f3362e57_5",
+  "reference": "Topp, C. W., Ostergaard, S. D., Sondergaard, S., & Bech, P. (2015). The WHO-5 Well-Being Index: A systematic review of the literature. Psychotherapy and Psychosomatics, 84(3), 167-176.",
+  "reference_url": "https://doi.org/10.1159/000376585",
+  "items_count": 5,
+  "domains": [
+    "well_being",
+    "mental_health"
+  ],
+  "scoring": {
+    "method": "sum_multiply",
+    "multiplier": 4,
+    "range": [
+      0,
+      100
+    ],
+    "interpretation": {
+      "0-49": "Below 50 (raw score below 13): suggested cut-off for poor mental well-being and an indication for further assessment",
+      "50-100": "50 or above"
+    },
+    "option_values": [
+      5,
+      4,
+      3,
+      2,
+      1,
+      0
+    ],
+    "interpretation_source": "WHO (2024), WHO-5 form, scoring section."
+  },
+  "instructions": "以下の 5 つの各項目について、最近 2 週間のあなたの状態に最も近いものに印をつけてください。",
+  "questions": [
+    {
+      "name": "who5_1",
+      "description": "最近 2 週間，私は・・ 明るく，楽しい気分で過ごした。",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "いつも"
+        },
+        {
+          "name": "most_time",
+          "label": "ほとんどいつも"
+        },
+        {
+          "name": "more_than_half",
+          "label": "半分以上の期間を"
+        },
+        {
+          "name": "less_than_half",
+          "label": "半分以下の期間を"
+        },
+        {
+          "name": "some_time",
+          "label": "ほんのたまに"
+        },
+        {
+          "name": "no_time",
+          "label": "まったくない"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_2",
+      "description": "最近 2 週間，私は・・ 落ち着いた、リラックスした気分で過ごした。",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "いつも"
+        },
+        {
+          "name": "most_time",
+          "label": "ほとんどいつも"
+        },
+        {
+          "name": "more_than_half",
+          "label": "半分以上の期間を"
+        },
+        {
+          "name": "less_than_half",
+          "label": "半分以下の期間を"
+        },
+        {
+          "name": "some_time",
+          "label": "ほんのたまに"
+        },
+        {
+          "name": "no_time",
+          "label": "まったくない"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_3",
+      "description": "最近 2 週間，私は・・ 意欲的で，活動的に過ごした。",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "いつも"
+        },
+        {
+          "name": "most_time",
+          "label": "ほとんどいつも"
+        },
+        {
+          "name": "more_than_half",
+          "label": "半分以上の期間を"
+        },
+        {
+          "name": "less_than_half",
+          "label": "半分以下の期間を"
+        },
+        {
+          "name": "some_time",
+          "label": "ほんのたまに"
+        },
+        {
+          "name": "no_time",
+          "label": "まったくない"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_4",
+      "description": "最近 2 週間，私は・・ ぐっすりと休め，気持ちよくめざめた。",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "いつも"
+        },
+        {
+          "name": "most_time",
+          "label": "ほとんどいつも"
+        },
+        {
+          "name": "more_than_half",
+          "label": "半分以上の期間を"
+        },
+        {
+          "name": "less_than_half",
+          "label": "半分以下の期間を"
+        },
+        {
+          "name": "some_time",
+          "label": "ほんのたまに"
+        },
+        {
+          "name": "no_time",
+          "label": "まったくない"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    },
+    {
+      "name": "who5_5",
+      "description": "最近 2 週間，私は・・ 日常生活の中に，興味のあることがたくさんあった。",
+      "annotation_type": "radio",
+      "labels": [
+        {
+          "name": "all_time",
+          "label": "いつも"
+        },
+        {
+          "name": "most_time",
+          "label": "ほとんどいつも"
+        },
+        {
+          "name": "more_than_half",
+          "label": "半分以上の期間を"
+        },
+        {
+          "name": "less_than_half",
+          "label": "半分以下の期間を"
+        },
+        {
+          "name": "some_time",
+          "label": "ほんのたまに"
+        },
+        {
+          "name": "no_time",
+          "label": "まったくない"
+        }
+      ],
+      "label_requirement": {
+        "required": true
+      }
+    }
+  ],
+  "licence": {
+    "terms": "free_non_commercial",
+    "summary": "WHO publication page (Copyright field): \"CC-BY-NC-SA 3.0\"; the English form states CC BY-NC-SA 3.0 IGO (https://creativecommons.org/licenses/by-nc-sa/3.0/igo). The translation file itself ends with \"© Psychiatric Research Unit, WHO Collaborating Center for Mental Health, Frederiksborg General Hospital, DK-3400 Hillerød\" and carries no licence text of its own, so whether that holder licensed the pre-2024 translation under CC BY-NC-SA is not stated in the file. Cover page of each file: \"The translation displayed on the next page was completed before WHO accepted copyright of the English version in 2024. The translation was published on the website of the Psychiatric Centre North Zealand (Copenhagen, Denmark). WHO is not responsible for the content or accuracy of this translation. In the event of any inconsistency between the English and the translated version, the English version shall be the binding and authentic version.\"",
+    "commercial_use": false,
+    "permission_required": false,
+    "source_url": "https://www.who.int/publications/m/item/WHO-UCN-MSD-MHE-2024.01",
+    "verified": true
+  },
+  "verification": {
+    "checked": "2026-12-23",
+    "wording": "primary",
+    "source_url": "https://cdn.who.int/media/docs/default-source/mental-health/five-well-being-index-(who-5)/who-5_japanese.pdf?sfvrsn=f3362e57_5",
+    "notes": "Form titled \"WHO-5 精神的健康状態表 (1998 年版)\"; file footer: \"Japanese version (July 2002): Shuichi Awata, Associate Professor, Department of Psychiatry, Tohoku University Graduate School of Medicine\". Dropped from the instruction: the sentence about higher numbers and the worked example. The stem is joined to each item. Column headings were broken by the PDF text layer (ほ と ん どいつ も) and are read as ほとんどいつも. Top-level description left as the English base text. Scoring left as the base (sum x 4)."
+  },
+  "translation_of": "who-5",
+  "language": "ja",
+  "translators": [
+    "Shuichi Awata"
+  ],
+  "translation_reference": null
+}

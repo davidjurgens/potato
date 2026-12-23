@@ -337,7 +337,8 @@ def generate_layout_attributes(annotation_scheme: dict) -> str:
     Args:
         annotation_scheme: Schema configuration that may contain:
             - layout: dict with layout options
-                - columns: Number of grid columns to span (1-6, default: 1)
+                - columns: Number of grid columns to span (1-6, default: 1),
+                  or "full" for the whole row whatever the grid's width
                 - rows: Number of grid rows to span (1-4, default: 1)
                 - order: Explicit ordering integer for grid placement
                 - min_width: Minimum width CSS value (e.g., "200px")
@@ -364,7 +365,9 @@ def generate_layout_attributes(annotation_scheme: dict) -> str:
 
     # Column span (1-6, default: 1)
     columns = layout_config.get("columns", 1)
-    if not isinstance(columns, int) or columns < 1:
+    if columns == "full":
+        pass
+    elif not isinstance(columns, int) or isinstance(columns, bool) or columns < 1:
         columns = 1
     elif columns > 6:
         columns = 6
