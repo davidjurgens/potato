@@ -169,8 +169,11 @@ class CodingAgentRunner:
             if getattr(self._sandbox, "is_isolated", False):
                 import tempfile
                 git_dir = tempfile.mkdtemp(prefix="potato-agent-git-")
+            # Host git reads and writes the workspace only while nothing in
+            # the sandbox runs (coding_agent_git: a swapped symlink).
             self._checkpoint_mgr = CheckpointManager(working_dir, self.session_id,
-                                                     git_dir=git_dir)
+                                                     git_dir=git_dir,
+                                                     hold=self._sandbox.quiesced)
             if not self._checkpoint_mgr.init():
                 logger.warning("Session %s: checkpoints are off (git could not set up "
                                "the workspace; see the warning above), so rollback, "

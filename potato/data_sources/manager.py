@@ -21,9 +21,13 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-#: Sources whose rows are marked as from an outside sender: a URL, and the
-#: live sources that other systems write to while the study runs.
-UNTRUSTED_SOURCE_TYPES = ("url", "database", "s3", "gcs", "azure_blob")
+#: The only source whose rows are the admin's own files. Rows from every
+#: other source (a URL, a shared Google Sheet or Drive folder, Dropbox, a
+#: Hugging Face dataset, the live sources other systems write to) are marked
+#: as from an outside sender, so no value in them is read as a server path.
+#: Listed the other way round, a shared sheet's cell naming the sheet's own
+#: credentials_file had its private key shown to annotators.
+TRUSTED_SOURCE_TYPES = ("file",)
 
 # Singleton instance with thread-safe initialization
 DATA_SOURCE_MANAGER: Optional["DataSourceManager"] = None
@@ -530,13 +534,13 @@ class DataSourceManager:
 
         self._prepare_displayed_text(item)
 
-        # Rows from a URL or from a live source (a database, a bucket other
-        # systems write to) are someone else's content: none of their values
-        # is read as a file on this server (potato/server_utils/item_files.py).
+        # Rows from any source but a local file are someone else's content:
+        # none of their values is read as a file on this server
+        # (potato/server_utils/item_files.py).
         source = self._sources.get(source_id) if source_id else None
         stype = getattr(getattr(getattr(source, "_config", None), "source_type", None),
                         "value", None)
-        if stype in UNTRUSTED_SOURCE_TYPES:
+        if stype is not None and stype not in TRUSTED_SOURCE_TYPES:
             from potato.server_utils.item_files import mark_untrusted
             item = mark_untrusted(dict(item), f"data_source:{stype}")
 

@@ -8949,6 +8949,12 @@ Clear all cached remote files.
 
 ## Security Considerations
 
+### Values that look like file paths
+
+Rows from every source on this page are treated as someone else's content. A value that looks like a path (`credentials/service_account.json`, `../notes.txt`) is shown as text and never read as a file on the server, whatever display the field feeds. Only items from local `data_files` can name server files.
+
+The server also never serves a file the config names under a credential key (`credentials_file`, `sp_key_file` and the like). Keep those files outside `media_directory` anyway, preferably in a folder outside the project.
+
 ### SSRF Protection
 
 URL sources refuse private and internal addresses by default, using the same rules as the media and web proxies:
@@ -14448,9 +14454,9 @@ A relative path resolves against `task_dir`. The server reads the file only when
 ln -s /data/shared/contracts media/contracts    # then name media/contracts/a.docx
 ```
 
-A link whose target lies in a hidden folder outside the project (a dataset under `~/.cache`, say) is refused, as are hidden files and folders inside the project and the media directory. Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir`, or a server database. A refused path is logged once and its value is shown as text.
+A link whose target lies in a hidden folder outside the project (a dataset under `~/.cache`, say) is refused, as are hidden files and folders inside the project and the media directory. Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir` or `ingested_traces/`, a server database, or a credential file the config names (any key ending in `key_file`, `credentials_file`, `tokens_file` and the like, such as the SAML `sp_key_file` or a data source's service-account file). A refused path is logged once and its value is shown as text.
 
-Items that arrive while the server runs from outside senders (the trace webhook, Langfuse polling, MCP `add_items`) never have a value read as a path: a field holding `report.docx` shows that string. Put the content in the payload instead.
+Items from outside senders never have a value read as a path: a field holding `report.docx` shows that string. Outside senders are the trace webhook, Langfuse polling, MCP `add_items`, and every data source except local files (URLs, Google Sheets and Drive, Dropbox, Hugging Face, databases and buckets). Put the content in the payload instead.
 
 ### Embedded Table Data
 
@@ -40831,6 +40837,14 @@ edits left as uncommitted changes; a repository Potato created for the
 checkpoints is removed and the files stay. In `trusted` mode this is your
 own checkout, so anything uncommitted when the session started is still
 there afterwards.
+
+While a checkpoint, rollback or branch switch runs, nothing in the sandbox
+runs: a tool call waits for it to finish, and in `container` mode the
+container is paused, so a process the agent left running in the background
+cannot change a file while git reads or writes it. Where the runtime cannot
+pause a container (some rootless setups), the container's background
+processes are stopped instead, so a server the agent started with `&` does
+not survive the next checkpoint. The server logs a warning about this once per session.
 
 ### Branching and Replay
 

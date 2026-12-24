@@ -51,7 +51,7 @@ def _context(schema: str, instance_id: str):
     if item is None:
         abort(404)
     data = item.get_data() if hasattr(item, "get_data") else dict(item)
-    return scheme, build_plan(scheme, data, username, instance_id)
+    return scheme, build_plan(scheme, data, username, instance_id), data
 
 
 def listening_plan():
@@ -59,7 +59,7 @@ def listening_plan():
     from potato.listening.plan import client_view
     schema = request.args.get("schema", "")
     instance_id = request.args.get("instance_id", "")
-    scheme, plan = _context(schema, instance_id)
+    scheme, plan, _data = _context(schema, instance_id)
 
     def audio_url(slot):
         return url_for("listening_audio", schema=schema, instance_id=instance_id, slot=slot)
@@ -72,7 +72,7 @@ def listening_audio(schema: str, instance_id: str, slot: str):
     from flask import abort, redirect, send_file
     from potato.listening.plan import slot_source
     from potato.media.paths import resolve_media_url
-    scheme, plan = _context(schema, instance_id)
+    scheme, plan, data = _context(schema, instance_id)
     source = slot_source(plan, slot)
     if not source:
         abort(404)
@@ -92,14 +92,14 @@ def listening_audio(schema: str, instance_id: str, slot: str):
     else:
         path = resolve_media_url(_config, source, context="Listening test")
         if path is None:
-            # Not under media/: a path relative to the task directory.
-            from potato.server_utils.config_module import ConfigSecurityError, validate_path_security
-            task_dir = _config.get("task_dir") or "."
-            try:
-                path = validate_path_security(os.path.join(task_dir, source.lstrip("/")), task_dir)
-            except ConfigSecurityError:
-                abort(404)
-            if not os.path.isfile(path):
+            # Not under media/: a path relative to the task directory, by the
+            # item-file rules. Those refuse the server's own files (admin key,
+            # user database, annotation output) and every path an item from an
+            # outside sender names; the trace webhook copies its keys onto items.
+            from potato.server_utils.item_files import reading_item, resolve_item_file
+            with reading_item(data):
+                path = resolve_item_file(_config, source.lstrip("/"), context="Listening test")
+            if path is None or not os.path.isfile(path):
                 abort(404)
     import mimetypes
     from flask import Response

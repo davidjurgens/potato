@@ -135,12 +135,14 @@ def resolve_signal_path(config: Dict[str, Any], ref: Any) -> str:
     if os.path.isabs(text):
         raise SignalError(f"'{text}' is an absolute path; name the signal file relative "
                           f"to media_directory or the task directory")
-    from potato.server_utils.config_module import ConfigSecurityError, validate_path_security
-    task_dir = config.get("task_dir") or "."
-    try:
-        path = validate_path_security(os.path.join(task_dir, text), task_dir)
-    except ConfigSecurityError:
-        raise SignalError(f"'{text}' is outside the task directory; refused")
+    # Under task_dir, by the item-file rules: never a server file (the admin
+    # key, user database, annotation output), and never any path for an item
+    # an outside sender supplied (the trace webhook copies its keys onto items).
+    from potato.server_utils.item_files import resolve_item_file
+    path = resolve_item_file(config, text, context="Signal file")
+    if path is None:
+        raise SignalError(f"'{text}' is outside the task directory, or is a server file "
+                          f"that is never shown; refused")
     if not os.path.isfile(path):
         raise SignalError(f"signal file '{text}' was not found in media_directory "
                           f"or the task directory")

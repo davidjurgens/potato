@@ -82,6 +82,11 @@ def _safe_file(base: str, path: str, allowed_exts) -> str:
         abort(404)
     if not os.path.isfile(resolved):
         abort(404)
+    # .json and .txt are asset types, so an assets_dir of "." would otherwise
+    # hand participants user_config.json and the admin key.
+    from potato.server_utils.item_files import is_sensitive_file
+    if is_sensitive_file(resolved, _config() or None):
+        abort(404)
     return resolved
 
 

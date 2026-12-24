@@ -27,6 +27,7 @@ from __future__ import annotations
 import contextvars
 import logging
 import os
+import re
 from contextlib import contextmanager
 from typing import Any, Iterator, Optional
 
@@ -53,6 +54,22 @@ SENSITIVE_NAMES = frozenset({
 })
 #: Suffixes of server databases (project.sqlite and its WAL files).
 SENSITIVE_SUFFIXES = (".sqlite", ".sqlite-wal", ".sqlite-shm", ".sqlite-journal")
+
+#: Config keys that name a credential file wherever they sit in the config:
+#: the SAML service-provider key (``sp_key_file``), a data source's
+#: ``credentials_file``, a renamed MCP ``tokens_file``, and the like. Those
+#: files usually live in the project folder, so a display field, a /media/
+#: request with ``media_directory: "."``, or a shared sheet's cell could name
+#: them like any other file there.
+_SECRET_FILE_KEY = re.compile(
+    r"(?:^|_)(?:key|keys|credential|credentials|secret|secrets|token|tokens|"
+    r"private|password|passwords|cert)_(?:file|path)$"
+    # The TLS key and certificate (top-level ssl_key / ssl_cert).
+    r"|^(?:ssl|tls)_(?:key|cert)(?:_file|_path)?$")
+
+#: Folders under task_dir that hold other people's content as the server
+#: received it: traces posted to the ingestion webhook.
+SENSITIVE_TASK_SUBDIRS = ("ingested_traces",)
 
 _current_source: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
     "potato_untrusted_item_source", default=None)
@@ -176,6 +193,25 @@ def _hidden_below(path: str, roots) -> bool:
                for part in rest.split(os.sep))
 
 
+def _named_secret_files(config: Any, depth: int = 0):
+    """Every value in ``config`` under a key :data:`_SECRET_FILE_KEY`
+    matches, relative values taken from ``task_dir``."""
+    if depth > 8:
+        return
+    if isinstance(config, dict):
+        items = config.items()
+    elif isinstance(config, (list, tuple)):
+        items = ((None, v) for v in config)
+    else:
+        return
+    for key, value in items:
+        if isinstance(key, str) and isinstance(value, str) and value \
+                and _SECRET_FILE_KEY.search(key.lower()):
+            yield value
+        elif isinstance(value, (dict, list, tuple)):
+            yield from _named_secret_files(value, depth + 1)
+
+
 def is_sensitive_file(path: str, config: Any = None, extra_roots=()) -> bool:
     """Whether ``path`` is a server file never shown to annotators: credentials,
     the user database, the config file, the annotation output, a server
@@ -203,15 +239,27 @@ def is_sensitive_file(path: str, config: Any = None, extra_roots=()) -> bool:
     if ident is None:
         return False          # nothing there to leak; the caller reports "not found"
     auth = config.get("authentication") or {}
-    for named in (config.get("__config_file__"),
-                  auth.get("user_config_path") if isinstance(auth, dict) else None):
+    task_dir = config.get("task_dir") or "."
+    named_files = [config.get("__config_file__"),
+                   auth.get("user_config_path") if isinstance(auth, dict) else None]
+    # As the loaders read them: ${VAR} and ~ expanded, a relative value taken
+    # from task_dir or from the working directory the server runs in.
+    for value in _named_secret_files(config):
+        value = os.path.expanduser(os.path.expandvars(value))
+        if os.path.isabs(value):
+            named_files.append(value)
+        else:
+            named_files += [os.path.join(task_dir, value), os.path.abspath(value)]
+    for named in named_files:
         if named and _identity(named) == ident:
             return True
-    output = _identity(_output_dir(config))
-    if output is not None:
+    folders = {_identity(_output_dir(config))}
+    folders.update(_identity(os.path.join(task_dir, d)) for d in SENSITIVE_TASK_SUBDIRS)
+    folders.discard(None)
+    if folders:
         current = real
         while True:
-            if _identity(current) == output:
+            if _identity(current) in folders:
                 return True
             parent = os.path.dirname(current)
             if parent == current:

@@ -267,7 +267,9 @@ def _sampling_rate(context: ExportContext, scheme: dict, iid: str) -> Tuple[Opti
                 options = dict(f.get("display_options") or {})
                 options.update({k: v for k, v in f.items() if k not in ("key", "type",
                                                                          "display_options")})
-        _key, rec = open_signal(context.config or {}, value, options)
+        from potato.server_utils.item_files import reading_item
+        with reading_item(item if isinstance(item, dict) else {}):
+            _key, rec = open_signal(context.config or {}, value, options)
     except Exception as e:      # noqa: BLE001 - reported per item, the rest still export
         return None, record, f"item {iid}: the recording could not be opened ({e})"
     rates = [c.sampling_rate for c in rec.channels if c.sampling_rate]

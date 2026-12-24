@@ -73,8 +73,10 @@ def _context():
     display = display_registry.get("time_series")
     renderer = getattr(display, "renderer", display)
     options = renderer.get_display_options(field_config)
+    from potato.server_utils.item_files import reading_item
     try:
-        key, rec = open_signal(_config, data.get(field), options)
+        with reading_item(data):
+            key, rec = open_signal(_config, data.get(field), options)
     except SignalError as e:
         abort(_error(422, str(e)))
     return options, data, key, rec

@@ -75,10 +75,10 @@ class VideoEmbeddingBackend(EmbeddingBackend):
         """Sample frames from one clip; [] when it cannot be read."""
         from potato.media.video import extract_frames
 
-        source = reference
-        if self.media_root and not str(reference).startswith(
-                ("http://", "https://", "/")):
-            source = os.path.join(self.media_root, reference)
+        source = self.local_media(reference)
+        if source is None:
+            logger.debug("Not a local video file: %s", reference)
+            return []
         try:
             with tempfile.TemporaryDirectory(prefix="potato-vemb-") as tmp:
                 # extract_frames works in fps, so take one per second (capped)

@@ -521,6 +521,12 @@ Clear all cached remote files.
 
 ## Security Considerations
 
+### Values that look like file paths
+
+Rows from every source on this page are treated as someone else's content. A value that looks like a path (`credentials/service_account.json`, `../notes.txt`) is shown as text and never read as a file on the server, whatever display the field feeds. Only items from local `data_files` can name server files.
+
+The server also never serves a file the config names under a credential key (`credentials_file`, `sp_key_file` and the like). Keep those files outside `media_directory` anyway, preferably in a folder outside the project.
+
 ### SSRF Protection
 
 URL sources refuse private and internal addresses by default, using the same rules as the media and web proxies:

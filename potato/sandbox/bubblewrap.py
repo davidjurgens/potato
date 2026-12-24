@@ -160,12 +160,17 @@ class BubblewrapBackend(SandboxBackend):
 
         command = self._bwrap_args(real) + list(argv)
         from potato.server_utils.container_utils import run_capped
-        try:
-            result = run_capped(command, timeout=timeout, preexec_fn=_limit_resources(timeout))
-        except FileNotFoundError:
-            raise SandboxError("bwrap is not installed or not on PATH")
-        except subprocess.TimeoutExpired:
-            return ExecResult(124, timed_out=True)
+        # --unshare-all puts the command in its own PID namespace, so every
+        # process it starts ends with it: nothing is left running between
+        # commands, and holding the lock is all quiesced() needs here.
+        with self._quiet_lock:
+            try:
+                result = run_capped(command, timeout=timeout,
+                                    preexec_fn=_limit_resources(timeout))
+            except FileNotFoundError:
+                raise SandboxError("bwrap is not installed or not on PATH")
+            except subprocess.TimeoutExpired:
+                return ExecResult(124, timed_out=True)
 
         return ExecResult(result.returncode, result.stdout or "",
                           result.stderr or "")

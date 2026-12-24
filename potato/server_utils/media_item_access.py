@@ -64,7 +64,7 @@ PER_ITEM_ENDPOINTS = frozenset({
 #: path: each named argument is checked like a URL path. The prefill route
 #: returns an item's masks, which outline its anatomy.
 QUERY_PATH_ENDPOINTS = {
-    "media_volume_prefill": ("volume", "rtstruct", "labelmap"),
+    "media_volume_prefill": ("volume", "rtstruct", "labelmap", "seg"),
     # Region tools answer with masks outlining the volume's anatomy, and the
     # overlay and transform routes read files an item names beside it.
     "media_volume_threshold": ("volume",),

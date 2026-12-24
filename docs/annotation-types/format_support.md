@@ -287,9 +287,9 @@ A relative path resolves against `task_dir`. The server reads the file only when
 ln -s /data/shared/contracts media/contracts    # then name media/contracts/a.docx
 ```
 
-A link whose target lies in a hidden folder outside the project (a dataset under `~/.cache`, say) is refused, as are hidden files and folders inside the project and the media directory. Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir`, or a server database. A refused path is logged once and its value is shown as text.
+A link whose target lies in a hidden folder outside the project (a dataset under `~/.cache`, say) is refused, as are hidden files and folders inside the project and the media directory. Whatever a path or link points to, the server never reads `admin_api_key.txt`, the user database, the config file it was started with, anything in `output_annotation_dir` or `ingested_traces/`, a server database, or a credential file the config names (any key ending in `key_file`, `credentials_file`, `tokens_file` and the like, such as the SAML `sp_key_file` or a data source's service-account file). A refused path is logged once and its value is shown as text.
 
-Items that arrive while the server runs from outside senders (the trace webhook, Langfuse polling, MCP `add_items`) never have a value read as a path: a field holding `report.docx` shows that string. Put the content in the payload instead.
+Items from outside senders never have a value read as a path: a field holding `report.docx` shows that string. Outside senders are the trace webhook, Langfuse polling, MCP `add_items`, and every data source except local files (URLs, Google Sheets and Drive, Dropbox, Hugging Face, databases and buckets). Put the content in the payload instead.
 
 ### Embedded Table Data
 

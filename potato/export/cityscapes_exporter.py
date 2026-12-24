@@ -24,6 +24,7 @@ import os
 from typing import Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part
 from .cv_utils import (
     extract_image_annotations,
     blank_item_warning,
@@ -145,7 +146,9 @@ class CityscapesExporter(BaseExporter):
         for suffix in ("_leftImg8bit", "_rightImg8bit"):
             if base.endswith(suffix):
                 base = base[: -len(suffix)]
-        return base
+        # One file name in the output folder: an id such as "../../x" (used
+        # when the image field ends in "/") wrote outside the export.
+        return safe_path_part(base)
 
     def _polygon(self, obj, width, height, instance_id, warnings, unsupported):
         obj_type = obj.get("type", "")

@@ -97,6 +97,43 @@ class EmbeddingBackend(ABC):
         #: rather than presenting a gappy map as complete.
         self.failures: List[str] = []
 
+    def local_media(self, reference: str) -> Optional[str]:
+        """The file ``reference`` names inside media_root, or None.
+
+        A reference with a scheme (``http://``, ``rtsp://``, ``ftp://`` ...) is
+        not read: the decoders here (FFmpeg, audioread) open URLs themselves,
+        outside url_guard, so an item could make the server connect anywhere
+        it can reach. ``/media/x`` and relative names are taken from
+        media_root, and the result must stay inside it after symlinks are
+        resolved, as the /media/ route requires. A server file (the admin
+        key, users, config, annotation output) is never read.
+        """
+        import os
+        text = str(reference or "").strip()
+        if not text or "://" in text or text.startswith(("data:", "//")):
+            return None
+        if not self.media_root:
+            # No embeddings.media_root: the project's own rules, as display
+            # reads files (media_directory, then task_dir).
+            from potato.media.paths import resolve_media_url
+            from potato.server_utils.config_module import config
+            from potato.server_utils.item_files import resolve_item_file
+            path = (resolve_media_url(config, text, context="Embeddings")
+                    or resolve_item_file(config, text, context="Embeddings"))
+            return path if path and os.path.isfile(path) else None
+        if text.startswith("/media/"):
+            text = text[len("/media/"):]
+        root = os.path.realpath(self.media_root)
+        path = os.path.realpath(text if os.path.isabs(text) else os.path.join(root, text))
+        if not path.startswith(root + os.sep):
+            return None
+        from potato.server_utils.item_files import is_sensitive_file
+        # extra_roots: a media_root under a dot directory (~/.cache/...) is
+        # where the media are, not a hidden folder the reference names.
+        if not os.path.isfile(path) or is_sensitive_file(path, extra_roots=(root,)):
+            return None
+        return path
+
     # -- capability ------------------------------------------------------
 
     def available(self) -> Tuple[bool, Optional[str]]:

@@ -60,9 +60,13 @@ def resolve_item_path(config: Dict[str, Any], reference: Any) -> Optional[str]:
     _root, path = resolve_media_path(config, ref, context="Microscopy")
     if path and os.path.exists(path):
         return path
+    # Beyond media/, only the admin's own items: an outside sender's item
+    # (trace webhook, MCP, a data source) names nothing else on the server.
+    from potato.server_utils.item_files import current_untrusted_source, is_sensitive_file
+    if current_untrusted_source():
+        return None
     task_dir = os.path.realpath(config.get("task_dir") or ".")
     candidate = os.path.realpath(os.path.join(task_dir, ref))
-    from potato.server_utils.item_files import is_sensitive_file
     if (candidate.startswith(task_dir + os.sep) and os.path.exists(candidate)
             and not is_sensitive_file(candidate, config)):
         return candidate
@@ -99,14 +103,17 @@ def _open(schema: str, instance_id: str):
         abort(404)
     data = item.get_data() if hasattr(item, "get_data") else dict(item)
     key = scheme.get("image_key", "image")
-    path = resolve_item_path(_config, (data or {}).get(key))
+    from potato.server_utils.item_files import reading_item
+    with reading_item(data or {}):
+        path = resolve_item_path(_config, (data or {}).get(key))
     if path is None:
         raise OmeError(f"Item {instance_id} has no microscopy image in its '{key}' field, "
                        "or it is not inside the project's media directory.")
     label_path = None
     labels_key = scheme.get("labels_key")
     if labels_key and (data or {}).get(labels_key):
-        label_path = resolve_item_path(_config, data[labels_key])
+        with reading_item(data):
+            label_path = resolve_item_path(_config, data[labels_key])
         if label_path is None:
             raise OmeError(f"Item {instance_id} names a label image in '{labels_key}' that "
                            "is not inside the project's media directory.")

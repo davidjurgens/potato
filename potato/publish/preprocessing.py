@@ -276,7 +276,18 @@ def _collect_media(context, warnings: List[str]) -> List[str]:
     media_dir = config.get("media_directory", "media")
     root = os.path.normpath(os.path.join(base, task_dir))
 
-    found, missing = [], 0
+    # The archive may be published (Hugging Face, Zenodo), so only files the
+    # project serves are bundled, by the same rules as display: inside
+    # task_dir or media_directory, never a server file, and no path at all
+    # from an item an outside sender supplied. A value such as
+    # "/home/u/photo.jpg" or "../other_study/media/x.png" was copied as named.
+    from potato.media.paths import resolve_media_url
+    from potato.server_utils.item_files import reading_item, resolve_item_file
+    scoped = dict(config)
+    scoped["task_dir"] = root
+    scoped.setdefault("media_directory", media_dir)
+
+    found, missing, refused = [], 0, 0
     for item in context.items.values():
         if not isinstance(item, dict):
             continue
@@ -285,17 +296,26 @@ def _collect_media(context, warnings: List[str]) -> List[str]:
                 continue
             if not val.lower().endswith(_MEDIA_EXTS):
                 continue
+            if val.startswith(("http://", "https://", "data:")):
+                continue
             rel = val[len("/media/"):] if val.startswith("/media/") else val
-            for candidate in (os.path.join(root, rel),
-                              os.path.join(root, media_dir, os.path.basename(rel))):
-                if os.path.isfile(candidate):
-                    found.append(candidate)
-                    break
+            with reading_item(item):
+                candidate = (resolve_media_url(scoped, val, context="Publish")
+                             or resolve_item_file(scoped, rel, context="Publish")
+                             or resolve_media_url(scoped, os.path.basename(rel),
+                                                  context="Publish"))
+            if candidate and os.path.isfile(candidate):
+                found.append(candidate)
+            elif os.path.isabs(rel) or ".." in rel.replace("\\", "/").split("/"):
+                refused += 1
             else:
                 missing += 1
     if missing:
         warnings.append(f"{missing} referenced media file(s) were not found on disk "
                         f"and were skipped.")
+    if refused:
+        warnings.append(f"{refused} referenced media file(s) are outside the project "
+                        f"and were not bundled.")
     # De-duplicate, preserve order.
     seen, unique = set(), []
     for p in found:

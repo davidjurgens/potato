@@ -26,6 +26,7 @@ from typing import List, Optional, Tuple
 
 from . import spatial_sequences as seq
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part
 from .cv_utils import (
     extract_image_annotations,
     blank_item_warning,
@@ -80,7 +81,10 @@ class KITTIExporter(BaseExporter):
             width, height = get_image_dimensions(
                 item, config=context.config, annotation=grouped_objects_record(objects))
             file_name = get_image_filename(item, context.config) or instance_id
-            stem = os.path.splitext(os.path.basename(file_name))[0] or instance_id
+            # One file name inside label_2/: an id such as "../../x" (used
+            # when the image field ends in "/") wrote outside the export.
+            stem = safe_path_part(os.path.splitext(os.path.basename(file_name))[0]
+                                  or instance_id)
 
             lines = []
             for obj in objects:

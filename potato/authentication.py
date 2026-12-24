@@ -902,17 +902,7 @@ class UserAuthenticator:
             return
 
         if self.user_config_path:
-            with open(self.user_config_path, "wt", encoding="utf-8") as f:
-                for k in self.userlist:
-                    user_data = self.users.get(k, {})
-                    if isinstance(user_data, dict):
-                        output = dict(user_data)
-                        stored = self._stored_password(k)
-                        if stored is not None:
-                            output["password"] = stored
-                        f.write(json.dumps(output) + "\n")
-                    else:
-                        f.write(json.dumps({"username": k}) + "\n")
+            self._write_roster(self.user_config_path)
             if not self._roster_path_announced:
                 self._roster_path_announced = True
                 logger.info(
@@ -923,6 +913,39 @@ class UserAuthenticator:
                 logger.debug(f"User info file saved at: {self.user_config_path}")
         else:
             logger.warning("WARNING: user_config_path not specified, user registration info are not saved")
+
+    def _write_roster(self, path: str) -> None:
+        """Write the roster to ``path`` readable by the server's user only.
+
+        It holds every account's password hash. Opening it in plain write
+        mode gave it the process umask (0644 by default, so any local user could
+        read the hashes) and truncated it in place, so a crash mid-write left
+        an empty roster. The new file is written beside it (0600, from
+        mkstemp) and moved over it; a symlinked path keeps its link.
+        """
+        import tempfile
+        target = os.path.realpath(path)
+        fd, tmp = tempfile.mkstemp(prefix=".user_config.", suffix=".tmp",
+                                   dir=os.path.dirname(target) or ".")
+        try:
+            with os.fdopen(fd, "wt", encoding="utf-8") as f:
+                for k in self.userlist:
+                    user_data = self.users.get(k, {})
+                    if isinstance(user_data, dict):
+                        output = dict(user_data)
+                        stored = self._stored_password(k)
+                        if stored is not None:
+                            output["password"] = stored
+                        f.write(json.dumps(output) + "\n")
+                    else:
+                        f.write(json.dumps({"username": k}) + "\n")
+            os.replace(tmp, target)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
 
     # --- Token-based password reset ---
 

@@ -11,7 +11,8 @@ than new code.
 import logging
 import os
 import shutil
-from typing import List, Optional
+from contextlib import contextmanager
+from typing import Iterator, List, Optional
 
 from potato.server_utils.container_utils import (
     ContainerError,
@@ -21,6 +22,10 @@ from potato.server_utils.container_utils import (
     unavailable_reason,
 )
 from .base import ExecResult, SandboxBackend, SandboxError
+
+#: Stops every process in the container but its init. Exits 0 when there was
+#: nothing to stop, which a bare ``kill`` does not.
+STOP_SCRIPT = "kill -9 -1 2>/dev/null; exit 0"
 
 logger = logging.getLogger(__name__)
 
@@ -219,26 +224,77 @@ class ContainerBackend(SandboxBackend):
         workdir = self._container_path(cwd) if cwd else MOUNT_POINT
         args = ["exec", "-w", workdir, self._container] + list(argv)
 
-        try:
-            result = run_cli(self._settings.container_cli, args,
-                             check=False, timeout=timeout)
-        except ContainerError as e:
-            if "timed out" in str(e):
-                # The timeout ended the CLI, not the command: it kept running
-                # in the container, into later steps. Stop every process but
-                # the container's own init (`sleep infinity`).
-                try:
-                    run_cli(self._settings.container_cli,
-                            ["exec", self._container, "sh", "-c", "kill -9 -1"],
-                            check=False, timeout=15)
-                except ContainerError:
-                    logger.warning("Could not stop the timed-out command in %s",
-                                   self._container)
-                return ExecResult(124, timed_out=True)
-            raise SandboxError("Sandbox exec failed: %s" % e)
+        with self._quiet_lock:
+            try:
+                result = run_cli(self._settings.container_cli, args,
+                                 check=False, timeout=timeout)
+            except ContainerError as e:
+                if "timed out" in str(e):
+                    # The timeout ended the CLI, not the command: it kept
+                    # running in the container, into later steps.
+                    try:
+                        self._stop_processes()
+                    except ContainerError:
+                        logger.warning("Could not stop the timed-out command in %s",
+                                       self._container)
+                    return ExecResult(124, timed_out=True)
+                raise SandboxError("Sandbox exec failed: %s" % e)
 
         return ExecResult(result.returncode, result.stdout or "",
                           result.stderr or "")
+
+    def _stop_processes(self, check: bool = False) -> None:
+        """Kill every process in the container but its init (``sleep
+        infinity``). Runs as the sandbox user, which owns all of them.
+        ``kill`` fails when there is nothing to kill, so the script itself
+        always exits 0: with ``check`` a non-zero exit means the exec failed."""
+        run_cli(self._settings.container_cli,
+                ["exec", self._container, "sh", "-c", STOP_SCRIPT],
+                check=check, timeout=15)
+
+    @contextmanager
+    def _frozen(self) -> Iterator[None]:
+        """Pause the container while the host works on its workspace.
+
+        A command can leave a process running (``cmd &``), and it keeps
+        running between tool calls, so it could swap files while host git
+        reads them (see :meth:`SandboxBackend.quiesced`). ``pause`` freezes
+        every process in the container. Where the runtime cannot pause (some
+        rootless setups), the leftover processes are killed instead, as a
+        timed-out command's are; if neither works, the host operation is
+        refused rather than run against a live sandbox.
+        """
+        if not (self._created and self._container):
+            yield
+            return
+        cli = self._settings.container_cli
+        paused = False
+        try:
+            run_cli(cli, ["pause", self._container], timeout=30)
+            paused = True
+        except ContainerError as e:
+            if not getattr(self, "_pause_warned", False):
+                self._pause_warned = True
+                logger.warning(
+                    "Could not pause %s (%s). Its background processes are stopped "
+                    "before each checkpoint instead, so a server the agent started "
+                    "with `&` does not survive a step.", self._container, e)
+            try:
+                # A pause that timed out may still have taken effect, and a
+                # paused container runs no exec.
+                run_cli(cli, ["unpause", self._container], check=False, timeout=30)
+                self._stop_processes(check=True)
+            except ContainerError as e2:
+                raise SandboxError("Cannot stop the sandbox's processes before "
+                                   "touching its workspace: %s" % e2)
+        try:
+            yield
+        finally:
+            if paused:
+                try:
+                    run_cli(cli, ["unpause", self._container], timeout=30)
+                except ContainerError as e:
+                    logger.error("Could not unpause %s: %s", self._container, e)
 
     def _container_path(self, host_path: str) -> str:
         """Translate a host workspace path to its path inside the container."""

@@ -163,7 +163,9 @@ def _planes(scheme: Dict[str, Any], item: Optional[Dict[str, Any]],
     try:
         from potato.science.converters.ome import open_ome
         from potato.science.microscopy_routes import resolve_item_path
-        path = resolve_item_path(config, item.get(scheme.get("image_key", "image")))
+        from potato.server_utils.item_files import reading_item
+        with reading_item(item):
+            path = resolve_item_path(config, item.get(scheme.get("image_key", "image")))
         if not path:
             return None
         image = open_ome(path, max_pixels=int(scheme.get("max_pixels") or 64_000_000))

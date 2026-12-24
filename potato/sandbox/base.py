@@ -12,8 +12,10 @@ See ``potato/sandbox/__init__.py`` for the ladder of available backends.
 
 import logging
 import os
+import threading
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from contextlib import contextmanager, nullcontext
+from typing import Iterator, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +177,9 @@ def open_beneath(workspace: str, path: str, flags: int, create_dirs: bool = Fals
     return fd
 
 
+_LOCK_INIT = threading.Lock()
+
+
 class SandboxBackend(ABC):
     """One rung of the isolation ladder.
 
@@ -231,6 +236,43 @@ class SandboxBackend(ABC):
     @abstractmethod
     def cleanup(self) -> None:
         """Tear the sandbox down. Must tolerate being called twice."""
+
+    @property
+    def _quiet_lock(self) -> "threading.RLock":
+        """Held by :meth:`exec` and by :meth:`quiesced`, so the host never
+        works on the workspace while a tool command is running. Made on first
+        use, so a backend built without ``__init__`` has one too."""
+        lock = self.__dict__.get("_quiet_lock_obj")
+        if lock is None:
+            with _LOCK_INIT:
+                lock = self.__dict__.setdefault("_quiet_lock_obj", threading.RLock())
+        return lock
+
+    @contextmanager
+    def quiesced(self) -> Iterator[None]:
+        """Nothing in the sandbox runs while the host works on the workspace.
+
+        The checkpoint and branch managers run host git over the workspace:
+        ``git add`` reads every file the agent wrote, and ``reset --hard`` and
+        ``checkout`` write files back. git checks a path with ``lstat`` and
+        then opens it, so a sandboxed process that swaps a file for a symlink
+        between the two has the host read the link's target (any file the
+        server can read, such as the admin key) into a checkpoint whose diff
+        the annotator is shown, or write through it. Holding this stops that:
+        no tool command starts until the host is done (``exec`` takes the same
+        lock), and :meth:`_frozen` stops any process a command left running.
+        """
+        with self._quiet_lock:
+            with self._frozen():
+                yield
+
+    def _frozen(self):
+        """Stop the sandbox's leftover processes for the duration.
+
+        The default does nothing, which is right for a backend whose
+        processes all end with the command that started them.
+        """
+        return nullcontext()
 
     # --- File access, uniform across backends ---
 

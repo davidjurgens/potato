@@ -153,7 +153,7 @@ def test_a_timed_out_container_command_is_stopped_in_the_container(monkeypatch):
 
     def fake_run(cli, args, check=True, timeout=120):
         calls.append(args)
-        if args[:1] == ["exec"] and "kill -9 -1" not in args:
+        if args[:1] == ["exec"] and container_mod.STOP_SCRIPT not in args:
             raise ContainerError("docker command timed out after 1s: exec")
         return None
 
@@ -163,7 +163,7 @@ def test_a_timed_out_container_command_is_stopped_in_the_container(monkeypatch):
     box._settings = type("S", (), {"container_cli": "docker"})()
     result = box.exec(["sh", "-c", "while true; do :; done"], timeout=1)
     assert result.timed_out
-    assert calls[-1] == ["exec", "potato-agent-x", "sh", "-c", "kill -9 -1"]
+    assert calls[-1] == ["exec", "potato-agent-x", "sh", "-c", container_mod.STOP_SCRIPT]
 
 
 @pytest.mark.parametrize("user", ["0", "0:0", "root", "root:root"])

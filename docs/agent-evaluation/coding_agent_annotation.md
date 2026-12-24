@@ -569,6 +569,14 @@ checkpoints is removed and the files stay. In `trusted` mode this is your
 own checkout, so anything uncommitted when the session started is still
 there afterwards.
 
+While a checkpoint, rollback or branch switch runs, nothing in the sandbox
+runs: a tool call waits for it to finish, and in `container` mode the
+container is paused, so a process the agent left running in the background
+cannot change a file while git reads or writes it. Where the runtime cannot
+pause a container (some rootless setups), the container's background
+processes are stopped instead, so a server the agent started with `&` does
+not survive the next checkpoint. The server logs a warning about this once per session.
+
 ### Branching and Replay
 
 From any checkpoint, the API creates alternative trajectories:

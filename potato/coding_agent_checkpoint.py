@@ -50,13 +50,15 @@ class CheckpointManager:
     """Manages git-based checkpoints for a coding agent session."""
 
     def __init__(self, working_dir: str, session_id: str,
-                 git_dir: Optional[str] = None):
+                 git_dir: Optional[str] = None, hold=None):
         """``git_dir``: a private repository directory outside the workspace,
         for an isolated sandbox (see :mod:`potato.coding_agent_git`). Without
-        it git runs in the workspace itself, as the ``trusted`` backend needs."""
+        it git runs in the workspace itself, as the ``trusted`` backend needs.
+        ``hold``: the sandbox's ``quiesced``, so nothing in the sandbox runs
+        while git reads or writes the workspace."""
         from .coding_agent_git import GitRunner
         self._working_dir = os.path.abspath(working_dir)
-        self._git = GitRunner(self._working_dir, git_dir)
+        self._git = GitRunner(self._working_dir, git_dir, hold=hold)
         self._session_id = session_id
         self._branch_name = f"potato-agent-{session_id[:12]}"
         self._checkpoints: List[Checkpoint] = []
@@ -169,53 +171,57 @@ class CheckpointManager:
                 return None
 
         try:
-            # Stage all changes. Nested repositories are left out
-            # (GHSA-rx4j-cj5m-8hrr; see coding_agent_git): git would run their
-            # own config on the host.
-            self._git.stage_all()
+            with self._git.held():
+                return self._commit_step(step_index, tool_name, description)
+        except Exception as e:
+            logger.warning(f"Failed to create checkpoint: {e}")
+            return None
 
-            # What is staged, index against HEAD. Not `status`: that compares
-            # the work tree too, and counted an untracked nested repository
-            # ("?? sub/") as a change with nothing staged, so the commit below
-            # failed and the step had no checkpoint.
-            staged = self._run_git("diff", "--cached", "--name-only", "-z",
-                                   *NO_PROGRAMS, "HEAD")
-            changed = [p for p in staged.split("\0") if p]
-            if not changed:
-                # No changes, but still record the checkpoint for rollback
-                commit_hash = self._get_head_hash()
-                self._checkpoints.append(Checkpoint(
-                    checkpoint_id=commit_hash,
-                    step_index=step_index,
-                    tool_name=tool_name,
-                    description=description or f"Step {step_index}: {tool_name}",
-                    timestamp=time.time(),
-                ))
-                return commit_hash
+    def _commit_step(self, step_index: int, tool_name: str,
+                     description: str) -> Optional[str]:
+        # Stage all changes. Nested repositories are left out
+        # (GHSA-rx4j-cj5m-8hrr; see coding_agent_git): git would run their
+        # own config on the host.
+        self._git.stage_all()
 
-            # Commit
-            msg = f"[potato] step={step_index} tool={tool_name}"
-            if description:
-                msg += f" {description}"
-            self._run_git("commit", "-m", msg)
-
+        # What is staged, index against HEAD. Not `status`: that compares
+        # the work tree too, and counted an untracked nested repository
+        # ("?? sub/") as a change with nothing staged, so the commit below
+        # failed and the step had no checkpoint.
+        staged = self._run_git("diff", "--cached", "--name-only", "-z",
+                               *NO_PROGRAMS, "HEAD")
+        changed = [p for p in staged.split("\0") if p]
+        if not changed:
+            # No changes, but still record the checkpoint for rollback
             commit_hash = self._get_head_hash()
-            checkpoint = Checkpoint(
+            self._checkpoints.append(Checkpoint(
                 checkpoint_id=commit_hash,
                 step_index=step_index,
                 tool_name=tool_name,
                 description=description or f"Step {step_index}: {tool_name}",
                 timestamp=time.time(),
-                files_changed=changed,
-            )
-            self._checkpoints.append(checkpoint)
-
-            logger.debug(f"Created checkpoint {commit_hash[:8]} at step {step_index}")
+            ))
             return commit_hash
 
-        except Exception as e:
-            logger.warning(f"Failed to create checkpoint: {e}")
-            return None
+        # Commit
+        msg = f"[potato] step={step_index} tool={tool_name}"
+        if description:
+            msg += f" {description}"
+        self._run_git("commit", "-m", msg)
+
+        commit_hash = self._get_head_hash()
+        checkpoint = Checkpoint(
+            checkpoint_id=commit_hash,
+            step_index=step_index,
+            tool_name=tool_name,
+            description=description or f"Step {step_index}: {tool_name}",
+            timestamp=time.time(),
+            files_changed=changed,
+        )
+        self._checkpoints.append(checkpoint)
+
+        logger.debug(f"Created checkpoint {commit_hash[:8]} at step {step_index}")
+        return commit_hash
 
     def rollback_to(self, step_index: int) -> bool:
         """Rollback to the checkpoint at the given step index.

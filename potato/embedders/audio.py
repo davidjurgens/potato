@@ -77,11 +77,10 @@ class AudioEmbeddingBackend(EmbeddingBackend):
     def _read(self, reference: str):
         """One mono waveform at CLAP's sample rate, or None."""
         numpy = require("numpy", "numpy", "Audio embeddings")
-        path = reference
-        if self.media_root and not str(reference).startswith(
-                ("http://", "https://", "/")):
-            import os
-            path = os.path.join(self.media_root, reference)
+        path = self.local_media(reference)
+        if path is None:
+            logger.debug("Not a local audio file: %s", reference)
+            return None
         try:
             try:
                 import librosa

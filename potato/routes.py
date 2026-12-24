@@ -4169,7 +4169,9 @@ def region_label_route():
         from potato.ai.critique_service import load_image
         scheme = _find_scheme_by_name(schema_name)
         item_data = get_item_state_manager().get_item(current).get_data()
-        image = load_image(_critique_image_reference(item_data, scheme), config)
+        from potato.server_utils.item_files import reading_item
+        with reading_item(item_data):
+            image = load_image(_critique_image_reference(item_data, scheme), config)
         regions = regions_from_objects([shape], image.width, image.height)
         found = region_label.chip(config, schema_name, image, regions[0]) if regions else None
     except Exception as exc:  # noqa: BLE001 - no chip rather than an error
@@ -8806,14 +8808,17 @@ def critique_annotations():
 
     try:
         service = CritiqueService(config, endpoint, options)
-        result = service.critique(
-            objects,
-            image_reference,
-            _scheme_label_names(scheme),
-            description=scheme.get("description", ""),
-            instance_id=instance_id,
-            schema=schema_name,
-        )
+        # An item from an outside sender names no file outside media/.
+        from potato.server_utils.item_files import reading_item
+        with reading_item(item_data):
+            result = service.critique(
+                objects,
+                image_reference,
+                _scheme_label_names(scheme),
+                description=scheme.get("description", ""),
+                instance_id=instance_id,
+                schema=schema_name,
+            )
     except CritiqueError as exc:
         # A stated reason the annotator can act on -- missing Pillow, an image
         # that will not load -- not a stack trace.

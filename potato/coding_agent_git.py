@@ -35,13 +35,23 @@ in the index when git compares the index with the work tree. The overrides cover
 diff programs in every mode; a filter driver defined in the workspace's own
 config still runs in ``trusted`` mode, where the agent's shell runs on the
 host anyway.
+
+Neither defence covers a workspace that changes *while* git works on it. git
+checks a path with ``lstat`` and then opens it, so a process left running in
+the sandbox that swapped a file for a symlink in between had ``git add`` store
+the link's target, any host file the server could read, as that file's
+content, and the step's diff showed it to the annotator. So every host git
+call runs inside the sandbox's ``quiesced()`` (passed in as ``hold``): no tool
+command runs and no leftover process moves until git is done.
 """
 
 from __future__ import annotations
 
 import os
 import subprocess
-from typing import Dict, List, Optional
+import threading
+from contextlib import contextmanager
+from typing import Callable, ContextManager, Dict, Iterator, List, Optional
 
 #: Applied to every host git call, in every sandbox mode.
 HARDENING = (
@@ -78,9 +88,34 @@ class GitRunner:
     which may be the operator's own repository and offers no isolation).
     """
 
-    def __init__(self, work_tree: str, git_dir: Optional[str] = None):
+    def __init__(self, work_tree: str, git_dir: Optional[str] = None,
+                 hold: Optional[Callable[[], ContextManager]] = None):
+        """``hold``: the sandbox's ``quiesced``, entered around git's work
+        on the workspace so nothing in the sandbox changes it meanwhile."""
         self.work_tree = os.path.abspath(work_tree)
         self.git_dir = os.path.abspath(git_dir) if git_dir else None
+        self._hold = hold
+        self._hold_lock = threading.RLock()
+        self._hold_depth = 0
+
+    @contextmanager
+    def held(self) -> Iterator[None]:
+        """The sandbox stays still for the whole block. Re-entrant, so a
+        checkpoint that runs several git commands pauses the sandbox once."""
+        with self._hold_lock:
+            if self._hold is None or self._hold_depth:
+                self._hold_depth += 1
+                try:
+                    yield
+                finally:
+                    self._hold_depth -= 1
+                return
+            with self._hold():
+                self._hold_depth += 1
+                try:
+                    yield
+                finally:
+                    self._hold_depth -= 1
 
     @property
     def private(self) -> bool:
@@ -107,8 +142,9 @@ class GitRunner:
 
     def run(self, *args: str, timeout: int = 30, input: Optional[str] = None) -> str:
         cmd = self.command(*args)
-        result = subprocess.run(cmd, cwd=self.work_tree, env=self.env(), input=input,
-                                capture_output=True, text=True, timeout=timeout)
+        with self.held():
+            result = subprocess.run(cmd, cwd=self.work_tree, env=self.env(), input=input,
+                                    capture_output=True, text=True, timeout=timeout)
         if result.returncode != 0:
             raise subprocess.CalledProcessError(
                 result.returncode, ["git"] + list(args),
@@ -166,8 +202,9 @@ class GitRunner:
             # theirs to keep, and an agent shell that already runs on the host.
             self.run("add", "-A")
             return []
-        nested = self.nested_repositories()
-        self._drop_from_index(nested)
-        self.run("add", "-A", *self._outside(nested))
-        self._drop_from_index(nested)
+        with self.held():
+            nested = self.nested_repositories()
+            self._drop_from_index(nested)
+            self.run("add", "-A", *self._outside(nested))
+            self._drop_from_index(nested)
         return nested

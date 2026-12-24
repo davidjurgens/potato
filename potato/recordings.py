@@ -76,6 +76,42 @@ def annotator_dir(username: str) -> str:
     return f"{readable}_{digest}"
 
 
+#: Written in each annotator's folder on its first take: the exact username.
+#: annotator_dir() keeps 40 bits of a hash after the readable part, so a
+#: second name that cleans to the same readable part ("alice." for "alice")
+#: and is searched for a matching hash would share the folder; the marker
+#: keeps the folder its first owner's. Never served: resolve() refuses dot
+#: names.
+OWNER_FILE = ".owner"
+
+
+def folder_owner(config: Dict[str, Any], username: str) -> Optional[bool]:
+    """True when ``username``'s folder is marked as theirs, False when it is
+    marked as someone else's, None when it has no marker (yet)."""
+    marker = os.path.join(recordings_root(config), annotator_dir(username), OWNER_FILE)
+    try:
+        with open(marker, "r", encoding="utf-8") as handle:
+            return handle.read() == str(username)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return False
+
+
+def _claim_folder(config: Dict[str, Any], username: str, target_dir: str) -> None:
+    """Mark ``target_dir`` as ``username``'s, or raise PermissionError if
+    another annotator's marker is already there."""
+    marker = os.path.join(target_dir, OWNER_FILE)
+    try:
+        fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        if folder_owner(config, username) is False:
+            raise PermissionError("this recordings folder belongs to another annotator")
+        return
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(str(username))
+
+
 def recordings_root(config: Dict[str, Any]) -> str:
     out = config.get("output_annotation_dir") or "annotation_output"
     if not os.path.isabs(out):
@@ -115,6 +151,7 @@ def store_take(config: Dict[str, Any], username: str, instance_id: str, schema: 
     name = f"{_take_prefix(instance_id, schema)}{stamp}.{extension}"
     target_dir = os.path.join(recordings_root(config), folder)
     os.makedirs(target_dir, exist_ok=True)
+    _claim_folder(config, username, target_dir)
     with open(os.path.join(target_dir, name), "wb") as handle:
         handle.write(data)
     for old in existing_takes(config, username, instance_id, schema)[:-KEEP_TAKES]:
@@ -237,7 +274,12 @@ def _make_blueprint():
             takes = min(10000, max(1, int(request.form.get("takes", "1"))))
         except ValueError:
             takes = 1
-        relative = store_take(_config(), username, instance_id, schema, data, mime)
+        try:
+            relative = store_take(_config(), username, instance_id, schema, data, mime)
+        except PermissionError:
+            logger.warning("Recording upload by %r refused: its folder name is "
+                           "marked as another annotator's", username)
+            return jsonify({"error": "This recording could not be stored"}), 409
         logger.info("Stored a recording for %s on %s (%s, %.1fs)", schema, instance_id, mime, duration)
         return jsonify({"file": relative, "duration": duration, "mime": mime, "takes": takes,
                         "url": f"/recordings/file/{relative}"})
@@ -248,7 +290,8 @@ def _make_blueprint():
         if "username" not in session:
             abort(401)
         username = session["username"]
-        own = relative.split("/", 1)[0] == annotator_dir(username)
+        own = (relative.split("/", 1)[0] == annotator_dir(username)
+               and folder_owner(_config(), username) is not False)
         if not own:
             from potato.admin import admin_dashboard
             if not admin_dashboard.check_admin_access():

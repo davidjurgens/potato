@@ -1267,7 +1267,19 @@ Respond in JSON format: {{"label_keywords": [{{"label": "<option>", "keywords": 
         # A project that ships its videos puts a bare filename (or a /media/
         # path) in the item and sets media_directory; the display resolves
         # it, and the frame reader got the bare name and could not open it.
-        video_url = _local_video_path(video_url) or video_url
+        # Anything else must be an http(s) URL, which the frame reader fetches
+        # through url_guard. A path the media resolver refused (absolute, or
+        # climbing out with ..) used to go to OpenCV as written, which opened
+        # any image or video on the server and sent its frames to the model;
+        # rtsp://, ftp:// and tcp:// went to FFmpeg unchecked.
+        local = _local_video_path(video_url)
+        if local:
+            video_url = local
+        elif not video_url.startswith(("http://", "https://")):
+            logger.warning("AI video help: %r is neither a file in media_directory "
+                           "nor an http(s) URL; not reading it", video_url[:200])
+            return {"error": "The video is not in the media directory or at an "
+                             "http(s) URL"}
 
         # Determine which endpoint to use
         endpoint = self._get_visual_endpoint()
