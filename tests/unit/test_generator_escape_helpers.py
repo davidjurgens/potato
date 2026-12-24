@@ -30,7 +30,8 @@ TYPES = [
     "speech_transcript", "emergent_behavior", "text_edit", "temporal_grounding",
     "table_grid", "handoff_review", "tool_contention", "agent_scorecard",
     "agent_interaction_graph", "voice_interaction", "card_sort", "trajectory_eval",
-    "consensus_tracking",
+    "consensus_tracking", "failure_attribution", "code_review", "trajectory_edit",
+    "process_reward",
 ]
 
 HELPER = re.compile(r"function (esc|escapeHtml)\((\w+)\) \{")
@@ -73,3 +74,18 @@ def test_the_helper_escapes_quotes(annotation_type):
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
     assert out.stdout == "&lt;b&gt;&quot;it&#39;s&quot; &amp; &lt;/b&gt;"
+
+
+def test_no_generator_escapes_through_text_content():
+    """Every generated helper escapes quotes. The textContent/innerHTML idiom
+    escapes only < > &, and failure_attribution put its output in an option's
+    value attribute, where an agent name from the trace data could add
+    attributes."""
+    idiom = re.compile(r"textContent\s*=[^;]*;\s*return\s+\w+\.innerHTML")
+    offenders = []
+    for path in sorted(glob.glob(os.path.join(REPO, "potato", "server_utils", "**", "*.py"),
+                                 recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            if idiom.search(f.read()):
+                offenders.append(os.path.relpath(path, REPO))
+    assert offenders == []

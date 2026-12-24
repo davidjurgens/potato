@@ -54,6 +54,7 @@ import logging
 import math
 import os
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
@@ -93,12 +94,39 @@ def _require_pillow():
             "Deep zoom needs Pillow to build tiles. Install it with "
             "`pip install Pillow`, or set `viewer: fabric` on the schema to "
             "use the single-image viewer.")
-    # A 200-megapixel source trips Pillow's decompression-bomb guard, which
-    # exists for untrusted uploads. These files are the project's own data and
-    # are exactly what this module is for, so the guard is lifted here rather
-    # than globally.
-    Image.MAX_IMAGE_PIXELS = None
     return Image
+
+
+_GUARD_LOCK = threading.Lock()
+_guard_lifts = 0
+_guard_saved = None
+
+
+@contextmanager
+def _bomb_guard_lifted():
+    """Open a project image with Pillow's decompression-bomb guard off.
+
+    A 200-megapixel source trips the guard, and these files are what this
+    module is for; the level ceiling (``max_pixels``) bounds the work
+    instead. The guard is a process-wide setting, and this used to set it to
+    None for good on the first tile request, so every image decoded later,
+    including ones fetched from an item's URL, went unchecked. It is now off
+    only while a tile opens its source, and restored when the last one has.
+    """
+    global _guard_lifts, _guard_saved
+    Image = _require_pillow()
+    with _GUARD_LOCK:
+        if _guard_lifts == 0:
+            _guard_saved = Image.MAX_IMAGE_PIXELS
+            Image.MAX_IMAGE_PIXELS = None
+        _guard_lifts += 1
+    try:
+        yield
+    finally:
+        with _GUARD_LOCK:
+            _guard_lifts -= 1
+            if _guard_lifts == 0:
+                Image.MAX_IMAGE_PIXELS = _guard_saved
 
 
 class PyramidSpec:
@@ -256,7 +284,8 @@ def describe(source: str, tile_size: int = DEFAULT_TILE_SIZE,
         raise TileError(f"{path.name} does not exist.")
     _require_pillow()
     try:
-        image = images._open(path, page=page)
+        with _bomb_guard_lifted():
+            image = images._open(path, page=page)
     except images.ImageTranscodeError as exc:
         raise TileError(str(exc))
     width, height = image.size
@@ -322,7 +351,8 @@ def ensure_level(cache_dir: Path, source: Path, spec: PyramidSpec, level: int,
 
         Image = _require_pillow()
         try:
-            image = images._open(source, page=page)
+            with _bomb_guard_lifted():
+                image = images._open(source, page=page)
             image = image.convert("RGBA" if spec.format == "png" else "RGB")
         except images.ImageTranscodeError as exc:
             raise TileError(str(exc))
@@ -422,7 +452,8 @@ def iiif_region(cache_dir: Path, source: Path, spec: PyramidSpec,
             f"{max_pixels / 1e6:.0f} MP ceiling.")
 
     try:
-        image = images._open(source, page=page)
+        with _bomb_guard_lifted():
+            image = images._open(source, page=page)
         image = image.convert("RGBA" if fmt == "png" else "RGB")
     except images.ImageTranscodeError as exc:
         raise TileError(str(exc))

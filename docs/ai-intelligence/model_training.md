@@ -510,6 +510,20 @@ connects or which secret it sends: a parameter named `url`, `endpoint`,
 this, a role with `manage_study` could point a bridge trainer at its own host
 and name any variable in the server's environment as the key.
 
+The same holds for parameters that run a program or load code. From the
+Training page or the API, a run cannot set:
+
+- `train_command` or `predict_command` of `external-3d`;
+- a `classifier` or `vectorizer` of `sklearn-text` other than a class in
+  scikit-learn's public modules (such as `sklearn.svm.LinearSVC`),
+  `sentence-transformers`, `clip` or `image`;
+- a `model_name` of `ultralytics-detect`, `ultralytics-segment` or
+  `openjev-finetune` that names a file or folder on the server rather than a
+  release.
+
+Set these under `model_training.trainer_params.<trainer>`. A run may repeat the
+configured value, or the trainer's default.
+
 ```yaml
 model_training:
   enabled: true

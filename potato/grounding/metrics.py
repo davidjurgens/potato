@@ -123,14 +123,14 @@ def region_center(region: Dict[str, Any]) -> Optional[Dict[str, float]]:
 
 def _mask_centroid(region: Dict[str, Any]) -> Optional[Dict[str, float]]:
     """The centroid of a mask's set pixels, normalized."""
-    from potato.export.cv_utils import decode_rle
+    from potato.export.cv_utils import decode_rle, stored_mask_size_ok
 
     rle = region.get("rle") or {}
     size = rle.get("size") or []
     if len(size) != 2:
         return None
     height, width = int(size[0]), int(size[1])
-    if height <= 0 or width <= 0:
+    if height <= 0 or width <= 0 or not stored_mask_size_ok(width, height):
         return None
     bitmap = decode_rle(rle, width, height)
     total = 0
@@ -194,14 +194,14 @@ def point_in_region(point: Dict[str, float], region: Dict[str, Any]) -> bool:
         return bool(points) and _point_in_polygon(x, y, points)
 
     if kind == "mask":
-        from potato.export.cv_utils import decode_rle
+        from potato.export.cv_utils import decode_rle, stored_mask_size_ok
 
         rle = region.get("rle") or {}
         size = rle.get("size") or []
         if len(size) != 2:
             return False
         height, width = int(size[0]), int(size[1])
-        if height <= 0 or width <= 0:
+        if height <= 0 or width <= 0 or not stored_mask_size_ok(width, height):
             return False
         col = min(width - 1, max(0, int(x * width)))
         row = min(height - 1, max(0, int(y * height)))

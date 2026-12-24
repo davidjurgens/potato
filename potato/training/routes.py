@@ -188,15 +188,33 @@ def api_start_run():
     # manage_study could point the run at its own host and name any
     # variable in the server's environment (AWS_SECRET_ACCESS_KEY, say),
     # whose value the bridge then sent there as the key.
+    # The same goes for settings that run a program, import code or load a
+    # local file (a shell command, a dotted path, a pickled checkpoint): the
+    # trainer says which values a request may not choose.
     configured = ((_config().get("model_training") or {}).get("trainer_params") or {}) \
         .get(trainer) or {}
-    pinned = sorted(k for k, v in params.items()
-                    if _names_a_destination_or_secret(k) and configured.get(k) != v)
+    try:
+        from potato.training.registry import get_trainer_class
+        trainer_cls = get_trainer_class(str(trainer))
+    except Exception:  # noqa: BLE001 - unknown trainer: start_run says so
+        trainer_cls = None
+    defaults = trainer_cls.default_params() if trainer_cls else {}
+    pinned, reasons = [], []
+    for k, v in params.items():
+        if configured.get(k) == v or (k not in configured and defaults.get(k) == v):
+            continue
+        reason = trainer_cls.request_param_problem(k, v) if trainer_cls else None
+        if reason or _names_a_destination_or_secret(k):
+            pinned.append(k)
+            if reason:
+                reasons.append(reason)
     if pinned:
         return jsonify({"started": False, "error": (
             "Set %s in model_training.trainer_params.%s in the config; a run "
             "started from the dashboard or the API cannot change where a "
-            "trainer connects or which secret it sends." % (", ".join(pinned), trainer))}), 400
+            "trainer connects, which secret it sends, or what code it runs.%s"
+            % (", ".join(sorted(pinned)), trainer,
+               (" (%s)" % "; ".join(reasons)) if reasons else ""))}), 400
 
     outcome = _manager().start_run(trainer, schemas,
                                    params=params,

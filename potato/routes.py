@@ -713,7 +713,14 @@ def serve_trace_screenshot(filepath):
     if not os.path.isfile(requested):
         abort(404)
 
-    return send_from_directory(screenshots_root, filepath)
+    # A trace bundle is often someone else's export, so the same rule as
+    # /media: no sniffing, and an SVG or HTML file opened in a tab runs in a
+    # sandbox, not as Potato with the viewer's session.
+    response = send_from_directory(screenshots_root, filepath)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    if os.path.splitext(filepath.lower())[1] in _ACTIVE_MEDIA_SUFFIXES:
+        response.headers["Content-Security-Policy"] = "sandbox"
+    return response
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -1214,6 +1221,9 @@ def clerk_login():
 
         # Authenticate with Clerk
         if UserAuthenticator.authenticate(username, token):
+            # A fresh session, as the password and SSO sign-ins start: keys
+            # left from an earlier visitor must not carry over to this user.
+            session.clear()
             session['username'] = username
             logger.info(f"Clerk SSO login successful for user: {username}")
 
@@ -1327,7 +1337,11 @@ def oauth_callback(provider):
                 emails = emails_resp.json()
                 primary = next((e for e in emails if e.get("primary")), None)
                 if primary:
+                    # A new account's primary address is unverified until
+                    # its owner confirms it, so anyone can add someone
+                    # else's. Marked, the identity and domain checks refuse it.
                     profile["email"] = primary["email"]
+                    profile["email_verified"] = primary.get("verified") is True
         elif hasattr(token, "get") and token.get("userinfo"):
             profile = token["userinfo"]
         else:

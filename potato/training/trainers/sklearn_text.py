@@ -23,6 +23,7 @@ import json
 import logging
 import os
 import pickle
+import re
 import time
 from typing import Any, ClassVar, Dict, Iterable, Iterator, List, Optional, Tuple
 
@@ -40,6 +41,30 @@ _DEFAULT_VECTORIZER = "sklearn.feature_extraction.text.TfidfVectorizer"
 MODEL_FILE = "model.pkl"
 #: Vectorizer names that read an image file rather than text.
 _IMAGE_VECTORIZERS = ("clip", "image")
+
+#: Keyword arguments that name a folder to read or write; only the config sets them.
+_CONFIG_ONLY_KWARGS = frozenset({"cache_dir", "cache_folder", "image_root", "memory"})
+
+
+def _strings_in(value: Any) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings_in(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _strings_in(item)
+
+
+#: A class in one of scikit-learn's public modules, which is what a run
+#: started from the dashboard or the API may name. Any other dotted path is
+#: imported and called with the request's keyword arguments, so
+#: ``subprocess.Popen`` would run a command; the config can still name one.
+_PUBLIC_SKLEARN_CLASS = re.compile(
+    r"sklearn(?:\.(?!utils\b|externals\b|conftest\b|tests\b|experimental\b)"
+    r"[a-z][a-z0-9_]*)+\.[A-Z][A-Za-z0-9]*")
+
 META_FILE = "model_card.json"
 
 
@@ -77,6 +102,35 @@ class SklearnTextTrainer(Trainer):
             "calibrate": True,
             "min_instances": 10,
         }
+
+    @classmethod
+    def request_param_problem(cls, key: str, value: Any) -> Optional[str]:
+        if key in ("classifier_kwargs", "vectorizer_kwargs") and isinstance(value, dict):
+            return cls._kwargs_problem(key, value)
+        if key not in ("classifier", "vectorizer") or value in (None, ""):
+            return super().request_param_problem(key, value)
+        if key == "vectorizer" and value in ("sentence-transformers",) + _IMAGE_VECTORIZERS:
+            return None
+        if isinstance(value, str) and _PUBLIC_SKLEARN_CLASS.fullmatch(value):
+            return None
+        return ("%s names code to import; from a request it must be a "
+                "scikit-learn class such as %s" % (key, _DEFAULT_CLASSIFIER))
+
+    @classmethod
+    def _kwargs_problem(cls, key: str, value: Dict[str, Any]) -> Optional[str]:
+        """Keyword arguments a request may not pass to the vectorizer or the
+        estimator: a folder to read or write (an image root, a cache, a
+        local sentence-transformers model, whose modules.json names classes
+        to import), an ``input`` other than the item text (``filename``
+        makes TfidfVectorizer open each item's text as a path), and any
+        value that names a file or folder on this machine."""
+        for name, item in value.items():
+            if name in _CONFIG_ONLY_KWARGS or (name == "input" and item != "content"):
+                return "%s.%s reads or writes files on this machine" % (key, name)
+            for text in _strings_in(item):
+                if cls.names_a_local_path(text):
+                    return "%s.%s names a file on this machine" % (key, name)
+        return None
 
     @classmethod
     def params_schema(cls) -> Dict[str, Any]:

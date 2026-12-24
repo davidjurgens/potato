@@ -33,9 +33,12 @@ _PROXY_SANDBOX_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modal
 #: Path prefix that carries a proxy token in rewritten URLs.
 _TOKEN_PREFIX = "_pt_"
 _TOKEN_SALT = "potato-web-proxy"
-#: A recording session is short; a token that leaves the page (the proxied
-#: page can read its own URL) stops working within the hour.
-_TOKEN_MAX_AGE = 60 * 60
+#: How long a token works: as long as a recording can last
+#: (routes_web_agent._SESSION_TTL_SECONDS). Pages the recording opens inside
+#: the frame send no cookie, so they carry the token they were given and
+#: cannot renew it; a token that leaves the page (the proxied page can read
+#: its own URL) stops working when a recording would have ended.
+_TOKEN_MAX_AGE = 2 * 60 * 60
 
 
 def _token_serializer():
@@ -107,9 +110,16 @@ def proxy(url):
     """
     from potato.server_utils import url_guard
 
+    incoming = url[len(_TOKEN_PREFIX):].partition("/")[0] \
+        if url.startswith(_TOKEN_PREFIX) else None
     token_ok, url = _split_token(url)
     if 'username' not in session and not token_ok:
         return redirect(url_for('login'))
+    # Links in the page carry a token. Only a signed-in request mints a fresh
+    # one; a token-only request passes its own on unchanged. Minting there
+    # renewed a token taken from a proxied page's URL on every page it
+    # fetched, so it never expired and the proxy stayed open to its holder.
+    page_token = _proxy_token() if 'username' in session else incoming
 
     # Reconstruct the full URL (path may have been split)
     target_url = url
@@ -170,7 +180,7 @@ def proxy(url):
         body = content.decode(resp.encoding or 'utf-8', errors='replace')
         # resp.url is the final URL by hostname (url_guard keeps it that way),
         # so rewritten links name the site rather than the address it pinned.
-        body = _rewrite_urls(body, resp.url, _proxy_token())
+        body = _rewrite_urls(body, resp.url, page_token)
         body = _inject_recorder_script(body)
         proxy_resp = Response(body, status=resp.status_code)
         proxy_resp.headers['Content-Type'] = content_type

@@ -301,3 +301,23 @@ class TestEnvVarResolution:
     def test_non_string_passthrough(self):
         result = OAuthBackend._resolve_env(12345)
         assert result == 12345
+
+
+class TestDomainRestrictionNeedsAVerifiedEmail:
+    """allowed_domain reads the email, so an address the provider has not
+    verified cannot pass it."""
+
+    def test_unverified_address_in_the_domain_is_refused(self):
+        backend = OAuthBackend(make_oauth_config(
+            providers={"google": google_provider(allowed_domain="umich.edu")}))
+        allowed, reason = backend.check_restrictions(
+            "google", {"email": "alice@umich.edu", "email_verified": False})
+        assert allowed is False
+        assert "not verified" in reason
+
+    def test_verified_address_in_the_domain_passes(self):
+        backend = OAuthBackend(make_oauth_config(
+            providers={"google": google_provider(allowed_domain="umich.edu")}))
+        allowed, _ = backend.check_restrictions(
+            "google", {"email": "alice@umich.edu", "email_verified": True})
+        assert allowed is True

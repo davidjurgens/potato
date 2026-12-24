@@ -88,3 +88,40 @@ def test_bad_token_and_no_session_is_refused(client):
         assert resp.status_code == 302
         resp = client.get("/api/web_agent/proxy/https://example.org/")
         assert resp.status_code == 302
+
+
+def test_a_token_only_request_does_not_renew_its_token(client):
+    """A proxied page can read its own URL. If a request carrying only that
+    token got fresh tokens back, its holder could renew it forever and use
+    the server as an open proxy."""
+    _login(client)
+    with patch("potato.server_utils.url_guard.fetch", _fake_get("text/html", PAGE)):
+        page = client.get("/api/web_agent/proxy/https://example.org/").get_data(as_text=True)
+    first = re.findall(r'href="/api/web_agent/proxy/_pt_([^/"]+)/', page)[0]
+
+    with client.session_transaction() as s:
+        s.clear()
+    with patch("potato.server_utils.url_guard.fetch", _fake_get("text/html", PAGE)):
+        again = client.get("/api/web_agent/proxy/_pt_%s/https://example.org/next"
+                           % first).get_data(as_text=True)
+    tokens = set(re.findall(r'href="/api/web_agent/proxy/_pt_([^/"]+)/', again))
+    assert tokens == {first}
+
+
+def test_a_token_outlives_any_recording_but_not_by_renewal(client, monkeypatch):
+    """Pages a recording opens inside the frame are token-only and cannot
+    renew their token, so the token must last as long as a recording may.
+    Past its age it is refused."""
+    from potato import routes_web_agent, web_proxy
+    assert web_proxy._TOKEN_MAX_AGE >= routes_web_agent._SESSION_TTL_SECONDS
+
+    _login(client)
+    with patch("potato.server_utils.url_guard.fetch", _fake_get("text/html", PAGE)):
+        page = client.get("/api/web_agent/proxy/https://example.org/").get_data(as_text=True)
+    token = re.findall(r'href="/api/web_agent/proxy/_pt_([^/"]+)/', page)[0]
+    with client.session_transaction() as s:
+        s.clear()
+    monkeypatch.setattr(web_proxy, "_TOKEN_MAX_AGE", -1)
+    with patch("potato.server_utils.url_guard.fetch", _fake_get("text/css", "body{}")):
+        resp = client.get("/api/web_agent/proxy/_pt_%s/https://example.org/s.css" % token)
+    assert resp.status_code == 302

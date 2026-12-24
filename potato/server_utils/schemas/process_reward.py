@@ -695,9 +695,8 @@ def _generate_internal(
         }}
 
         function escapeHtml(text) {{
-            var d = document.createElement('div');
-            d.textContent = text;
-            return d.innerHTML;
+            return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }}
 
         // Dispatcher: inline mode injects controls into the rendered trace;

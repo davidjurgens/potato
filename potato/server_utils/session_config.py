@@ -8,6 +8,8 @@ the in-process test harness — which builds the app through ``configure_routes`
 alone — got 7. Both now go through here.
 """
 
+import hashlib
+import hmac
 import logging
 import os
 import secrets
@@ -33,12 +35,37 @@ def resolve_secret_key(config: dict):
     return config.get("secret_key") or os.environ.get("POTATO_SECRET_KEY") or None
 
 
+def study_scope(config: dict) -> str:
+    """What tells this study apart from another on the same machine: its
+    name and the folder its annotations are written to. Every process of one
+    study shares both."""
+    out = config.get("output_annotation_dir") or config.get("task_dir") or "."
+    return "%s\n%s" % (config.get("annotation_task_name") or "",
+                        os.path.realpath(str(out)))
+
+
+def study_signing_key(secret_key, config: dict) -> str:
+    """The key this study signs its cookies and tokens with, derived from the
+    configured one.
+
+    A session holds only a username. Two studies started with one
+    ``POTATO_SECRET_KEY`` (exported once in a shell, or set in a shared
+    environment file) used to accept each other's cookies: register as
+    ``pi`` in an open study, and the cookie signed you in as ``pi``, with
+    that account's roles, in the other. Deriving the key per study makes
+    each study refuse the other's cookies, proxy tokens and SAML state.
+    """
+    raw = secret_key.encode("utf-8") if isinstance(secret_key, str) else bytes(secret_key)
+    return hmac.new(raw, b"potato-study-session\n" + study_scope(config).encode("utf-8"),
+                    hashlib.sha256).hexdigest()
+
+
 def configure_session(app, config: dict) -> None:
     """Set ``app.secret_key`` and the permanent-session lifetime from config."""
     secret_key = resolve_secret_key(config)
 
     if secret_key:
-        app.secret_key = secret_key
+        app.secret_key = study_signing_key(secret_key, config)
     elif config.get("persist_sessions", False):
         raise ValueError(
             "persist_sessions is enabled but no secret_key is configured. "

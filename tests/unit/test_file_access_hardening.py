@@ -430,3 +430,176 @@ def test_an_embedder_media_root_under_a_dot_directory_is_not_hidden(task):
                     {"task_dir": other, "media_directory": "media"}):
         emb = AudioEmbeddingBackend(media_root=media)
         assert emb.local_media("m.wav").endswith("m.wav")
+
+
+# ---------------------------------------------------------------------------
+# Mask RLE from a stored answer: bounded time and memory
+# ---------------------------------------------------------------------------
+
+def test_a_huge_run_on_a_tiny_mask_decodes_at_once():
+    import time
+    from potato.export.cv_utils import decode_rle
+    started = time.monotonic()
+    assert decode_rle({"counts": [0, 10**12, 10**12]}, 1, 1) == [1]
+    assert time.monotonic() - started < 1.0
+
+
+def test_decoding_matches_the_runs():
+    from potato.export.cv_utils import decode_rle
+    assert decode_rle({"counts": [2, 3, 1]}, 3, 2) == [0, 0, 1, 1, 1, 0]
+    assert decode_rle({"counts": [1, 1]}, 2, 2) == [0, 1, 0, 0]
+
+
+def test_an_oversized_stored_mask_is_skipped_not_allocated():
+    from potato.export.cv_utils import normalize_annotation_object
+    from potato.grounding import metrics
+    obj = {"type": "mask", "label": "x",
+           "rle": {"counts": [0, 1], "size": [60000, 60000]}}
+    assert normalize_annotation_object(obj, 10, 10) is None
+    assert metrics._mask_centroid(obj) is None
+
+
+def test_a_mask_as_large_as_its_image_still_decodes():
+    """A deep-zoom image can be larger than the stand-alone cap; a mask of
+    the image's own size is that image's, not an annotator's invention."""
+    from potato.export.cv_utils import MAX_MASK_PIXELS, stored_mask_size_ok
+    side = 20000
+    assert side * side > MAX_MASK_PIXELS
+    assert stored_mask_size_ok(side, side, image_pixels=side * side)
+    assert not stored_mask_size_ok(side, side)
+
+
+def test_negative_mask_sides_are_refused():
+    import pytest
+    from potato.export.cv_utils import decode_rle, stored_mask_size_ok
+    with pytest.raises(ValueError):
+        decode_rle({"counts": [1]}, -2, -3)
+    assert not stored_mask_size_ok(-2, -3)
+
+
+def test_a_huge_coco_run_decodes_at_once():
+    import time
+    from potato.export.cv_utils import coco_rle_to_rle
+    started = time.monotonic()
+    out = coco_rle_to_rle({"counts": [0, 10**12], "size": [2, 2]})
+    assert out["size"] == [2, 2]
+    assert sum(out["counts"][1::2]) == 4
+    assert time.monotonic() - started < 1.0
+
+
+# ---------------------------------------------------------------------------
+# /screenshots/ serves trace files the way /media does
+# ---------------------------------------------------------------------------
+
+def test_trace_screenshots_never_run_as_the_server(tmp_path, monkeypatch):
+    from flask import Flask
+    from potato import routes
+    shots = tmp_path / "screenshots"
+    shots.mkdir()
+    (shots / "step_000.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>', encoding="utf-8")
+    (shots / "step_001.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    monkeypatch.setattr(routes, "config", {"task_dir": str(tmp_path)})
+    app = Flask(__name__)
+    app.add_url_rule("/screenshots/<path:filepath>", "shot", routes.serve_trace_screenshot)
+    client = app.test_client()
+    svg = client.get("/screenshots/step_000.svg")
+    assert svg.status_code == 200
+    assert svg.headers.get("Content-Security-Policy") == "sandbox"
+    assert svg.headers.get("X-Content-Type-Options") == "nosniff"
+    png = client.get("/screenshots/step_001.png")
+    assert png.headers.get("X-Content-Type-Options") == "nosniff"
+    assert "Content-Security-Policy" not in png.headers
+
+
+# ---------------------------------------------------------------------------
+# Deep zoom lifts Pillow's decompression-bomb guard only while it opens
+# ---------------------------------------------------------------------------
+
+def test_deep_zoom_leaves_the_bomb_guard_as_it_found_it(tmp_path, monkeypatch):
+    from PIL import Image
+    from potato.media import tiles
+    source = tmp_path / "big.png"
+    Image.new("RGB", (64, 48)).save(source)
+    # A guard below the image's size: describe() must still open it, and the
+    # guard must be back afterwards for everything else.
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+    spec = tiles.describe(str(source))
+    assert (spec.width, spec.height) == (64, 48)
+    assert Image.MAX_IMAGE_PIXELS == 1000
+    tiles.ensure_level(tmp_path / "cache", source, spec, spec.max_level)
+    assert Image.MAX_IMAGE_PIXELS == 1000
+
+
+# ---------------------------------------------------------------------------
+# A refused web-agent recording leaves nothing on disk
+# ---------------------------------------------------------------------------
+
+def test_a_refused_recording_start_creates_no_folder(tmp_path, monkeypatch):
+    from flask import Flask
+    from potato import routes_web_agent as rwa
+    monkeypatch.setattr(rwa, "_sessions", {})
+    app = Flask(__name__)
+    app.secret_key = "t"
+    app.config["task_dir"] = str(tmp_path)
+    app.register_blueprint(rwa.web_agent_bp)
+    client = app.test_client()
+    with client.session_transaction() as s:
+        s["username"] = "annotator"
+    for _ in range(rwa.MAX_SESSIONS_PER_USER):
+        assert client.post("/api/web_agent/start_session", json={}).status_code == 200
+    folders = set(os.listdir(tmp_path / "recordings"))
+    for _ in range(3):
+        assert client.post("/api/web_agent/start_session", json={}).status_code == 429
+    assert set(os.listdir(tmp_path / "recordings")) == folders
+
+
+# ---------------------------------------------------------------------------
+# A link on another site does not join a live session
+# ---------------------------------------------------------------------------
+
+def test_a_cross_site_link_does_not_join_a_live_session(monkeypatch):
+    from flask import Flask
+    from potato.collab import routes as collab_routes
+
+    joined = []
+
+    class _Member:
+        following, viewing = False, None
+
+    class _Session:
+        session_id, mode, item_ids = "S1", "free", ["i1"]
+        members = {}
+
+        def is_member(self, name):
+            return name in self.members
+
+        def leader_view(self):
+            return None
+
+    live = _Session()
+
+    class _Manager:
+        def get_session(self, sid):
+            return live
+
+        def join(self, s, name):
+            joined.append(name)
+            s.members[name] = _Member()
+
+    monkeypatch.setattr(collab_routes, "get_collab_manager", lambda: _Manager())
+    monkeypatch.setattr(collab_routes, "_item_url", lambda s, iid: "/collab/s/S1/i/" + iid)
+    app = Flask(__name__)
+    app.secret_key = "t"
+    app.register_blueprint(collab_routes.collab_bp, url_prefix="/collab")
+    client = app.test_client()
+    with client.session_transaction() as s:
+        s["username"] = "visitor"
+
+    r = client.get("/collab/s/S1", headers={"Sec-Fetch-Site": "cross-site"})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/collab/")
+    assert joined == []
+
+    r = client.get("/collab/s/S1", headers={"Sec-Fetch-Site": "none"})
+    assert joined == ["visitor"]
+    assert r.headers["Location"].endswith("/collab/s/S1/i/i1")

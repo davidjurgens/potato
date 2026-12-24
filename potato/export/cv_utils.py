@@ -664,6 +664,25 @@ def _configured_media_keys(config: Any) -> List[str]:
 # ---------------------------------------------------------------------------
 
 
+#: The largest mask a stored answer may name a size for without an image of
+#: that size behind it: 10,000 x 10,000 pixels. Decoding builds a flat list
+#: of about 8 bytes a pixel, and the size in a mask's ``rle`` is the
+#: annotator's: [60000, 60000] asked for 3.6 billion entries.
+MAX_MASK_PIXELS = 100_000_000
+
+
+def stored_mask_size_ok(width: int, height: int, image_pixels: float = 0) -> bool:
+    """Whether a size read from a stored mask's ``rle`` may be decoded: no
+    larger than the image it is drawn on, or than MAX_MASK_PIXELS when that
+    is larger or unknown."""
+    try:
+        width, height = int(width), int(height)
+    except (TypeError, ValueError):
+        return False
+    return (width >= 0 and height >= 0
+            and width * height <= max(MAX_MASK_PIXELS, float(image_pixels or 0)))
+
+
 def decode_rle(rle: dict, width: int, height: int) -> List[int]:
     """
     Decode Potato RLE-encoded mask to a flat binary array (row-major order).
@@ -680,15 +699,23 @@ def decode_rle(rle: dict, width: int, height: int) -> List[int]:
         Flat list of 0/1 values in row-major order
     """
     counts = rle.get("counts", [])
+    width, height = int(width), int(height)
+    if width < 0 or height < 0:
+        raise ValueError("mask size %dx%d is negative" % (width, height))
     total = width * height
     mask = [0] * total
     pos = 0
     val = 0
     for count in counts:
-        for _ in range(count):
-            if pos < total:
-                mask[pos] = val
-                pos += 1
+        # Each run is clamped to what is left of the mask, and decoding stops
+        # when it is full. A pixel-at-a-time loop ran a count of 1e12 to the
+        # end, which pinned a worker for hours on a one-pixel mask.
+        run = min(max(int(count), 0), total - pos)
+        if val and run:
+            mask[pos:pos + run] = [1] * run
+        pos += run
+        if pos >= total:
+            break
         val = 1 - val
     return mask
 
@@ -924,10 +951,14 @@ def coco_rle_to_rle(segmentation: dict) -> Dict[str, Any]:
     pos = 0
     val = 0
     for count in counts:
-        for _ in range(count):
-            if pos < total:
-                col_major[pos] = val
-                pos += 1
+        # Clamped as in decode_rle: a pixel-at-a-time loop ran a huge count
+        # to its end.
+        run = min(max(int(count), 0), total - pos)
+        if val and run:
+            col_major[pos:pos + run] = [1] * run
+        pos += run
+        if pos >= total:
+            break
         val = 1 - val
 
     # Transpose to row-major: column-major index i is (x=i//height, y=i%height).
@@ -1361,9 +1392,16 @@ def normalize_annotation_object(obj: dict, img_w: float,
         if not counts:
             return None
         size = rle.get("size") or []
-        mask_h = int(size[0]) if len(size) >= 2 else int(img_h)
-        mask_w = int(size[1]) if len(size) >= 2 else int(img_w)
-        decoded = decode_rle(rle, mask_w, mask_h)
+        try:
+            mask_h = int(size[0]) if len(size) >= 2 else int(img_h)
+            mask_w = int(size[1]) if len(size) >= 2 else int(img_w)
+            if not stored_mask_size_ok(mask_w, mask_h, (img_w or 0) * (img_h or 0)):
+                raise ValueError("its size %sx%s is larger than its image"
+                                 % (mask_w, mask_h))
+            decoded = decode_rle(rle, mask_w, mask_h)
+        except (TypeError, ValueError) as exc:
+            logger.warning("Skipping a mask that cannot be decoded: %s", exc)
+            return None
         result["rle"] = rle
         result["bbox"] = rle_bbox(decoded, mask_w, mask_h)
         result["area"] = float(rle_area(decoded))

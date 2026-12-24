@@ -200,6 +200,12 @@ def session_page(sid):
         return redirect(request.script_root + "/collab/")
     username = session["username"]
     if not collab_session.is_member(username):
+        # A link on another site must not join the visitor: joining takes a
+        # member slot and moves the session's items out of their own queue.
+        # A typed or pasted link, or one from Potato's own pages, still joins.
+        from potato.server_utils.csrf_gate import cross_site_navigation
+        if cross_site_navigation(request):
+            return redirect(request.script_root + "/collab/")
         try:
             manager.join(collab_session, username)
         except CollabError:

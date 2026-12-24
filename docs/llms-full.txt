@@ -56214,6 +56214,20 @@ connects or which secret it sends: a parameter named `url`, `endpoint`,
 this, a role with `manage_study` could point a bridge trainer at its own host
 and name any variable in the server's environment as the key.
 
+The same holds for parameters that run a program or load code. From the
+Training page or the API, a run cannot set:
+
+- `train_command` or `predict_command` of `external-3d`;
+- a `classifier` or `vectorizer` of `sklearn-text` other than a class in
+  scikit-learn's public modules (such as `sklearn.svm.LinearSVC`),
+  `sentence-transformers`, `clip` or `image`;
+- a `model_name` of `ultralytics-detect`, `ultralytics-segment` or
+  `openjev-finetune` that names a file or folder on the server rather than a
+  release.
+
+Set these under `model_training.trainer_params.<trainer>`. A run may repeat the
+configured value, or the trainer's default.
+
 ```yaml
 model_training:
   enabled: true
@@ -70574,7 +70588,7 @@ For internal research teams, testing mode with explicitly listed users may be su
 A: Yes. Configure multiple providers under `authentication.providers` and each gets its own login button.
 
 **Q: What happens if a user logs in with Google and GitHub using the same email?**
-A: They're treated as the same Potato user (when `user_identity_field: "email"`). Their annotations are unified under one identity.
+A: They're treated as the same Potato user (when `user_identity_field: "email"`). Their annotations are unified under one identity. Potato uses an email only when the provider has verified it. A GitHub account whose primary email is still unconfirmed cannot sign in under that email, and it does not pass `allowed_domain`.
 
 **Q: Can I switch from password-based to OAuth without losing existing annotations?**
 A: Yes, if each SSO identity (for example the email) matches an existing username, because annotations are keyed by username. SSO will not sign anyone in to a name that is still a local account with a password, because whoever registered that name locally may not be the person the provider signs in. To move someone over, stop the server, set `"password": ""` on their line in the user file (`user_config_path`), and start it again. That row then names an SSO identity, and their next SSO sign-in opens the account with its annotations. Edit the file only while the server is stopped, because a running server rewrites it whenever an account is added or a password is reset, and that write discards your edit. Leave `allow_local_login: true` during the transition so people you have not moved yet can still sign in with their passwords. Once an account is an SSO identity, password login and password resets no longer work for it.
@@ -85735,12 +85749,23 @@ Potato scopes the cookie to the prefix, so `/app1` and `/app2` hold separate
 cookies and the studies do not collide. Both options below give the same
 result, because both set `SCRIPT_NAME`.
 
-Two conditions apply:
+These conditions apply:
 
 - Each service must set its own prefix. If `/app2` has no prefix, its cookie
   returns to `Path=/` and overwrites the cookie of `/app1` again.
-- Give the two studies different signing keys, or share one deliberately. See
-  `secret_key` and `POTATO_SECRET_KEY` in [Installation & Usage](usage.md).
+- Each study derives its own signing key from `secret_key` or
+  `POTATO_SECRET_KEY`, using its task name and its output folder. A cookie
+  from one study does not sign anyone in to another, even when both start
+  with the same key. Processes of one study share the task name and output
+  folder, so they accept each other's cookies. See
+  [Installation & Usage](usage.md).
+- Servers of one study behind a load balancer must mount the output folder at
+  the same path. Otherwise a cookie signed by one server fails the signature
+  check on the others, and annotators are signed out as their requests move
+  between servers.
+- Renaming `annotation_task_name` or moving the output folder signs everyone
+  out once. So does upgrading from a version that signed cookies with the key
+  itself.
 
 To set one path for every study on the host, set `SESSION_COOKIE_PATH`. An
 explicit value wins over the prefix.

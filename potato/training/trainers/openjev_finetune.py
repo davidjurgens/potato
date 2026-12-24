@@ -151,6 +151,16 @@ class OpenJevFinetuneTrainer(Trainer):
                 "max_branch": 2048, "instructions": None, "min_instances": 20}
 
     @classmethod
+    def request_param_problem(cls, key: str, value: Any) -> Optional[str]:
+        # An earlier run's folder holds a head.pt that is loaded with pickle,
+        # so a request may name a Hub release but not a path on this machine.
+        if key == "model_name" and (cls.names_a_local_path(value)):
+            return ("model_name names a file or folder on this machine (a "
+                    "path, or a name that exists in the server's working "
+                    "folder); name a release on the Hub instead")
+        return super().request_param_problem(key, value)
+
+    @classmethod
     def params_schema(cls) -> Dict[str, Any]:
         return {"type": "object", "additionalProperties": False, "properties": {
             "model_name": {"type": "string", "default": DEFAULT_MODEL,

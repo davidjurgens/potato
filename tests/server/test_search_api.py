@@ -133,6 +133,25 @@ class TestAnnotatorClaim:
                    json={"instance_id": "i2"})
         assert r.status_code == 200 and r.json()["already_assigned"] is True
 
+    def test_a_participant_not_yet_at_the_items_cannot_search_or_claim(self):
+        """Results carry item text and a claim fills the queue, so the
+        participant rule of the item routes applies here too."""
+        from potato.phase import UserPhase
+        from potato.user_state_management import get_user_state_manager
+        s = _login(self.server, "still_on_consent")
+        state = get_user_state_manager().get_user_state("still_on_consent")
+        state.advance_to_phase(UserPhase.CONSENT, None)
+        try:
+            r = s.get(f"{self.server.base_url}/api/search?q=swan")
+            assert r.status_code == 403, r.text
+            assert "swan" not in r.text
+            r = s.post(f"{self.server.base_url}/api/search/claim",
+                       json={"instance_id": "i4"})
+            assert r.status_code == 403, r.text
+            assert "i4" not in state.get_assigned_instance_ids()
+        finally:
+            state.advance_to_phase(UserPhase.ANNOTATION, None)
+
     def test_claim_unknown_instance_404(self):
         s = _login(self.server, "claimer2")
         r = s.post(f"{self.server.base_url}/api/search/claim",

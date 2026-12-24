@@ -85,13 +85,22 @@ def admin_search():
     })
 
 
-def _annotator_ctx():
+def _annotator_ctx(write: bool = False):
     """(username, backend) for annotator search/claim, or an error tuple."""
     if not _annotator_claim_enabled():
         return None, None, ("disabled",)
     username = session.get("username")
     if not username:
         return None, None, ("unauth",)
+    # Results carry item text and a claim fills the queue, so a participant
+    # still on consent, screened out, or failed out of training gets what
+    # the item routes give them: nothing.
+    from potato.server_utils.item_access import participant_refusal
+    from potato.user_state_management import get_user_state_manager
+    refused = participant_refusal(
+        get_user_state_manager().get_user_state(username), write=write)
+    if refused is not None:
+        return None, None, ("refused", refused)
     backend = get_search()
     if backend is None:
         return None, None, ("unavailable",)
@@ -99,6 +108,8 @@ def _annotator_ctx():
 
 
 def _annotator_err(err):
+    if err[0] == "refused":
+        return err[1]
     if err == ("disabled",):
         return jsonify({
             "error": "Annotator search-and-claim is not enabled.",
@@ -155,7 +166,7 @@ def claim_problem(user_state, ism, instance_id: str):
 @search_bp.route("/api/search/claim", methods=["POST"])
 def annotator_claim():
     """Pull a matching instance into the requesting annotator's queue."""
-    username, backend, err = _annotator_ctx()
+    username, backend, err = _annotator_ctx(write=True)
     if err:
         return _annotator_err(err)
     data = request.get_json(silent=True) or {}

@@ -144,6 +144,16 @@ class UltralyticsDetectTrainer(Trainer):
                 "max_detections": 100, "min_instances": 20}
 
     @classmethod
+    def request_param_problem(cls, key: str, value: Any) -> Optional[str]:
+        # Ultralytics loads a local checkpoint with pickle, so a request may
+        # name a release (yolo11n.pt) but not a path on this machine.
+        if key == "model_name" and (cls.names_a_local_path(value) or "/" in str(value or "")):
+            return ("model_name names a file or folder on this machine (a "
+                    "path, or a name that exists in the server's working "
+                    "folder); name a release such as yolo11n.pt instead")
+        return super().request_param_problem(key, value)
+
+    @classmethod
     def params_schema(cls) -> Dict[str, Any]:
         return {"type": "object", "additionalProperties": False, "properties": {
             "model_name": {"type": "string", "default": cls.default_model,

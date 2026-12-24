@@ -453,6 +453,36 @@ class Trainer(ABC):
         return {"type": "object", "properties": {},
                 "additionalProperties": True}
 
+    @classmethod
+    def request_param_problem(cls, key: str, value: Any) -> Optional[str]:
+        """Why a run started from the dashboard or the API may not set *key*
+        to *value*, or None when it may.
+
+        Starting a run needs manage_study, a role that can be handed to many
+        people. Settings that run a program, import code or load a local
+        file belong in ``model_training.trainer_params`` in the config, which
+        only its author can change. The route lets a request repeat the
+        configured value and refuses any other.
+
+        Here, a property marked ``"config_only": True`` in
+        :meth:`params_schema` is refused. Trainers whose settings are only
+        risky for some values override this.
+        """
+        rule = ((cls.params_schema() or {}).get("properties") or {}).get(key)
+        if isinstance(rule, dict) and rule.get("config_only"):
+            return "%s runs a program the config names" % key
+        return None
+
+    @staticmethod
+    def names_a_local_path(value: Any) -> bool:
+        """True when *value* reads as a file or folder on this machine rather
+        than a model name: an absolute or home-relative path, one starting
+        with a dot, or one that exists."""
+        text = str(value or "")
+        return bool(text) and (
+            os.path.isabs(text) or text.startswith(("~", ".")) or "\\" in text
+            or os.path.exists(text))
+
     def validate(self, spec: TrainingSpec, bundle: BundleRef) -> List[str]:
         """Reasons this run cannot proceed. Empty means go.
 

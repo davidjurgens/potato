@@ -143,12 +143,23 @@ Potato scopes the cookie to the prefix, so `/app1` and `/app2` hold separate
 cookies and the studies do not collide. Both options below give the same
 result, because both set `SCRIPT_NAME`.
 
-Two conditions apply:
+These conditions apply:
 
 - Each service must set its own prefix. If `/app2` has no prefix, its cookie
   returns to `Path=/` and overwrites the cookie of `/app1` again.
-- Give the two studies different signing keys, or share one deliberately. See
-  `secret_key` and `POTATO_SECRET_KEY` in [Installation & Usage](usage.md).
+- Each study derives its own signing key from `secret_key` or
+  `POTATO_SECRET_KEY`, using its task name and its output folder. A cookie
+  from one study does not sign anyone in to another, even when both start
+  with the same key. Processes of one study share the task name and output
+  folder, so they accept each other's cookies. See
+  [Installation & Usage](usage.md).
+- Servers of one study behind a load balancer must mount the output folder at
+  the same path. Otherwise a cookie signed by one server fails the signature
+  check on the others, and annotators are signed out as their requests move
+  between servers.
+- Renaming `annotation_task_name` or moving the output folder signs everyone
+  out once. So does upgrading from a version that signed cookies with the key
+  itself.
 
 To set one path for every study on the host, set `SESSION_COOKIE_PATH`. An
 explicit value wins over the prefix.

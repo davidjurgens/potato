@@ -19,7 +19,8 @@ from potato.server_utils.config_module import (
     validate_authentication_config,
 )
 from potato.server_utils.arg_utils import arguments
-from potato.server_utils.session_config import configure_session, resolve_secret_key
+from potato.server_utils.session_config import (configure_session, resolve_secret_key,
+                                                 study_signing_key)
 from tests.helpers.test_utils import create_test_directory
 
 
@@ -49,19 +50,19 @@ class TestSecretKeyResolution:
         monkeypatch.delenv("POTATO_SECRET_KEY", raising=False)
         app = _FakeApp()
         configure_session(app, {"secret_key": "from-config"})
-        assert app.secret_key == "from-config"
+        assert app.secret_key == study_signing_key("from-config", {})
 
     def test_env_key_honored_without_persist_sessions(self, monkeypatch):
         monkeypatch.setenv("POTATO_SECRET_KEY", "from-env")
         app = _FakeApp()
         configure_session(app, {})
-        assert app.secret_key == "from-env"
+        assert app.secret_key == study_signing_key("from-env", {})
 
     def test_config_beats_env(self, monkeypatch):
         monkeypatch.setenv("POTATO_SECRET_KEY", "from-env")
         app = _FakeApp()
         configure_session(app, {"secret_key": "from-config"})
-        assert app.secret_key == "from-config"
+        assert app.secret_key == study_signing_key("from-config", {})
 
     def test_no_key_yields_distinct_random_keys(self, monkeypatch):
         monkeypatch.delenv("POTATO_SECRET_KEY", raising=False)

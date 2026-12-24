@@ -73,12 +73,12 @@ class External3DTrainer(Trainer):
     @classmethod
     def params_schema(cls) -> Dict[str, Any]:
         return {"type": "object", "additionalProperties": False, "properties": {
-            "train_command": {"type": "string", "default": "",
+            "train_command": {"type": "string", "default": "", "config_only": True,
                               "description": "Run once, in the run's folder, with {dataset} "
                                              "and {workdir} filled in. Empty: nothing is "
                                              "trained, and predict_command uses a model of "
                                              "your own."},
-            "predict_command": {"type": "string", "default": "",
+            "predict_command": {"type": "string", "default": "", "config_only": True,
                                 "description": "Writes {predictions}/<id>.txt for the ids in "
                                                "{dataset}/ImageSets/predict.txt."},
             "timeout_s": {"type": "integer", "minimum": 1, "default": 86400,

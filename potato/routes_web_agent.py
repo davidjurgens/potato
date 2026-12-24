@@ -88,10 +88,8 @@ def start_session():
 
     session_id = uuid.uuid4().hex
 
-    # Create screenshots directory
     task_dir = current_app.config.get('task_dir', '.')
     screenshots_dir = os.path.join(task_dir, 'recordings', session_id, 'screenshots')
-    os.makedirs(screenshots_dir, exist_ok=True)
 
     with _sessions_lock:
         _cleanup_expired_sessions()
@@ -99,6 +97,9 @@ def start_session():
         if sum(1 for s in _sessions.values() if s.get('owner') == owner) \
                 >= MAX_SESSIONS_PER_USER:
             return jsonify({'error': 'End a recording before starting another'}), 429
+        # Only after the limit check: a refused start used to leave an empty
+        # folder behind, so repeated refusals filled the disk with folders.
+        os.makedirs(screenshots_dir, exist_ok=True)
         _sessions[session_id] = {
             'id': session_id,
             'owner': owner,

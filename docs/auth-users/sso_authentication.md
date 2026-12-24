@@ -742,7 +742,7 @@ For internal research teams, testing mode with explicitly listed users may be su
 A: Yes. Configure multiple providers under `authentication.providers` and each gets its own login button.
 
 **Q: What happens if a user logs in with Google and GitHub using the same email?**
-A: They're treated as the same Potato user (when `user_identity_field: "email"`). Their annotations are unified under one identity.
+A: They're treated as the same Potato user (when `user_identity_field: "email"`). Their annotations are unified under one identity. Potato uses an email only when the provider has verified it. A GitHub account whose primary email is still unconfirmed cannot sign in under that email, and it does not pass `allowed_domain`.
 
 **Q: Can I switch from password-based to OAuth without losing existing annotations?**
 A: Yes, if each SSO identity (for example the email) matches an existing username, because annotations are keyed by username. SSO will not sign anyone in to a name that is still a local account with a password, because whoever registered that name locally may not be the person the provider signs in. To move someone over, stop the server, set `"password": ""` on their line in the user file (`user_config_path`), and start it again. That row then names an SSO identity, and their next SSO sign-in opens the account with its annotations. Edit the file only while the server is stopped, because a running server rewrites it whenever an account is added or a password is reset, and that write discards your edit. Leave `allow_local_login: true` during the transition so people you have not moved yet can still sign in with their passwords. Once an account is an SSO identity, password login and password resets no longer work for it.

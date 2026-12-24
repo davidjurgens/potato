@@ -34,7 +34,7 @@ _HEADER_AUTH = ("X-API-Key", "Authorization", "X-Agent-Token")
 #: POST arrives without the Lax cookie, and the empty session it clears is
 #: answered with a Set-Cookie that deletes the real one.
 ALWAYS_CHECKED_ENDPOINTS = frozenset({"auth", "register", "passwordless_login",
-                                      "logout"})
+                                      "logout", "clerk_login"})
 
 #: Endpoints a browser posts to from another site by design.
 EXEMPT_ENDPOINTS = frozenset({

@@ -283,6 +283,10 @@ class OAuthBackend(AuthBackend):
         allowed_domain = pconfig.get("allowed_domain")
         if allowed_domain:
             email = profile.get("email", "")
+            if email and profile.get("email_verified") is False:
+                return False, ("Access is restricted to %s accounts, and the "
+                               "provider has not verified your email address."
+                               % allowed_domain)
             domain = email.split("@")[-1] if "@" in email else ""
             if domain.lower() != allowed_domain.lower():
                 return False, (
