@@ -1397,14 +1397,14 @@ class VideoAnnotationManager {
                 if (this.hiddenLabels && this.hiddenLabels.has(segment.label)) continue;
                 const isActive = this.activeAnnotationId === segment.id;
                 html += `
-                    <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${segment.id}">
-                        <span class="annotation-color" style="background-color: ${segment.color};"></span>
+                    <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${this._escape(segment.id)}">
+                        <span class="annotation-color" style="background-color: ${this._cssColor(segment.color)};"></span>
                         <span class="annotation-label">${this._escape(segment.label)}</span>
                         <span class="annotation-time">${this._formatTime(segment.startTime)} - ${this._formatTime(segment.endTime)}</span>
-                        <span class="annotation-frames">(F${segment.startFrame} - F${segment.endFrame})</span>
+                        <span class="annotation-frames">(F${Number(segment.startFrame)} - F${Number(segment.endFrame)})</span>
                         ${this._fitBadge(segment)}
-                        <button class="annotation-play" data-start="${segment.startTime}" title="Play">&#9654;</button>
-                        <button class="annotation-delete" data-id="${segment.id}" title="Delete">&times;</button>
+                        <button class="annotation-play" data-start="${Number(segment.startTime)}" title="Play">&#9654;</button>
+                        <button class="annotation-delete" data-id="${this._escape(segment.id)}" title="Delete">&times;</button>
                     </div>
                 `;
             }
@@ -1417,12 +1417,12 @@ class VideoAnnotationManager {
             for (const kf of this.keyframes) {
                 const isActive = this.activeAnnotationId === kf.id;
                 html += `
-                    <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${kf.id}">
-                        <span class="annotation-color" style="background-color: ${kf.color};"></span>
+                    <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${this._escape(kf.id)}">
+                        <span class="annotation-color" style="background-color: ${this._cssColor(kf.color)};"></span>
                         <span class="annotation-label">${this._escape(kf.label)}</span>
-                        <span class="annotation-time">F${kf.frame} (${this._formatTime(kf.time)})${this._pointNote(kf)}</span>
-                        <button class="annotation-play" data-start="${kf.time}" title="Jump">&#9654;</button>
-                        <button class="annotation-delete" data-id="${kf.id}" title="Delete">&times;</button>
+                        <span class="annotation-time">F${Number(kf.frame)} (${this._formatTime(kf.time)})${this._pointNote(kf)}</span>
+                        <button class="annotation-play" data-start="${Number(kf.time)}" title="Jump">&#9654;</button>
+                        <button class="annotation-delete" data-id="${this._escape(kf.id)}" title="Delete">&times;</button>
                     </div>
                 `;
             }
@@ -1439,12 +1439,12 @@ class VideoAnnotationManager {
             for (const fa of frameEntries) {
                 const isActive = this.activeAnnotationId === fa.id;
                 html += `
-                    <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${fa.id}">
-                        <span class="annotation-color" style="background-color: ${fa.color};"></span>
+                    <div class="annotation-item ${isActive ? 'active' : ''}" data-id="${this._escape(fa.id)}">
+                        <span class="annotation-color" style="background-color: ${this._cssColor(fa.color)};"></span>
                         <span class="annotation-label">${this._escape(fa.label)}</span>
-                        <span class="annotation-time">F${fa.frame} (${this._formatTime(fa.time)})${this._pointNote(fa)}</span>
-                        <button class="annotation-play" data-start="${fa.time}" title="Jump">&#9654;</button>
-                        <button class="annotation-delete" data-id="${fa.id}" title="Delete">&times;</button>
+                        <span class="annotation-time">F${Number(fa.frame)} (${this._formatTime(fa.time)})${this._pointNote(fa)}</span>
+                        <button class="annotation-play" data-start="${Number(fa.time)}" title="Jump">&#9654;</button>
+                        <button class="annotation-delete" data-id="${this._escape(fa.id)}" title="Delete">&times;</button>
                     </div>
                 `;
             }
@@ -1731,11 +1731,24 @@ class VideoAnnotationManager {
             || Object.values(this.frameAnnotations).some(f => f && f.id === id);
     }
 
+    /**
+     * A colour for a style attribute, or ``fallback``.
+     *
+     * Stored colours arrive in a teammate's answer in a live session, so
+     * only plain colour syntax goes into the list's HTML: a hex value, a
+     * name, or rgb()/hsl() with numbers in it.
+     */
+    _cssColor(value, fallback = '#888888') {
+        return typeof value === 'string'
+            && /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|(rgb|hsl)a?\([0-9.,%\s\/+-]{1,64}\))$/.test(value.trim())
+            ? value.trim() : fallback;
+    }
+
     /** Text for HTML: labels can arrive in a teammate's answer. */
     _escape(value) {
         return String(value === undefined || value === null ? '' : value)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     /** " · point" in the list for a mark that carries one. */

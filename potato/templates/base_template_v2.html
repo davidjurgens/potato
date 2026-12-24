@@ -1267,11 +1267,11 @@
     {% endif %}
     <!-- Audio annotation manager -->
     {% if frontend_assets.audio_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='audio-annotation.js') }}?v=14"></script>
+    <script src="{{ url_for('static', filename='audio-annotation.js') }}?v=15"></script>
     {% endif %}
     <!-- Video annotation manager -->
     {% if frontend_assets.video_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=30"></script>
+    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=31"></script>
     {% endif %}
     <!-- Ghost speech segments (segment_proposals) for the audio and video
          players; loaded after both managers. -->
@@ -1282,12 +1282,12 @@
 
     <!-- Span link manager -->
     {% if frontend_assets.span_link | default(false) %}
-    <script src="{{ url_for('static', filename='span-link-manager.js') }}?v=21"></script>
+    <script src="{{ url_for('static', filename='span-link-manager.js') }}?v=22"></script>
     {% endif %}
 
     <!-- Event annotation manager -->
     {% if frontend_assets.event_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='event-annotation.js') }}?v=9"></script>
+    <script src="{{ url_for('static', filename='event-annotation.js') }}?v=10"></script>
     {% endif %}
 
     <!-- Multi-document event annotation manager -->
@@ -1312,7 +1312,7 @@
 
     <!-- Coreference chain manager -->
     {% if frontend_assets.coreference | default(false) %}
-    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=15"></script>
+    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=16"></script>
     {% endif %}
 
     <!-- Conversation tree interaction -->
@@ -1323,7 +1323,7 @@
     <!-- Video tracking interpolation and UI -->
     {% if frontend_assets.tracking | default(false) %}
     <script src="{{ url_for('static', filename='tracking-interpolation.js') }}?v=4"></script>
-    <script src="{{ url_for('static', filename='tracking-ui.js') }}?v=20"></script>
+    <script src="{{ url_for('static', filename='tracking-ui.js') }}?v=21"></script>
     <script src="{{ url_for('static', filename='track-relations.js') }}?v=1"></script>
     {% endif %}
 
@@ -1471,7 +1471,7 @@
 
     <!-- Tiered annotation manager (ELAN-style hierarchical annotation) -->
     {% if frontend_assets.tiered_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=13"></script>
+    <script src="{{ url_for('static', filename='tiered-annotation.js') }}?v=14"></script>
     {% endif %}
 
     <!-- Document bounding box annotation -->

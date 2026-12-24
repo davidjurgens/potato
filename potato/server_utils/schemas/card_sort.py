@@ -466,9 +466,9 @@ def _generate_card_sort_layout_internal(annotation_scheme):
         }}
 
         function escapeHtml(str) {{
-            var div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
+            // Quotes too, so the result is safe inside attribute values.
+            return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }}
 
         // Expose for populate/clear

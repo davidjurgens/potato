@@ -299,3 +299,27 @@ describe('ids and time slots', () => {
             .toBe(Object.keys(slotsB).find((k) => slotsB[k] === 1000));
     });
 });
+
+describe("a teammate's answer cannot inject markup", () => {
+    const HOSTILE = '"><img src=x onerror="window.__xss=1"><i title="';
+
+    test('a colour with markup in it is not written into the list', () => {
+        const bad = ann('ann_9_cccccc_1', 'words', 100, 900, 'W');
+        bad.color = HOSTILE;
+        apply({ annotations: { words: [bad] } });
+        const list = document.getElementById('annotation-list-tiers');
+        expect(items()).toHaveLength(1);
+        expect(list.querySelector('img')).toBeNull();
+        expect(list.querySelector('[onerror]')).toBeNull();
+        expect(list.querySelector('.annotation-color').getAttribute('style'))
+            .toBe('background-color: #888888');
+    });
+
+    test('a plain colour is kept', () => {
+        const good = ann('ann_9_cccccc_2', 'words', 100, 900, 'W');
+        good.color = 'rgb(10, 20, 30)';
+        apply({ annotations: { words: [good] } });
+        expect(document.querySelector('#annotation-list-tiers .annotation-color').getAttribute('style'))
+            .toBe('background-color: rgb(10, 20, 30)');
+    });
+});

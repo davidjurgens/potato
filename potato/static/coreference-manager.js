@@ -328,11 +328,11 @@
                 this.chains.push({
                     id: link.id || ('chain_' + this.nextChainId++),
                     entityType: link.link_type || link.entity_type || '',
-                    spanIds: link.span_ids || [],
+                    spanIds: Array.isArray(link.span_ids) ? link.span_ids : [],
                     // A model's chain from /api/links, not yet stored.
                     prelabel: !!link.prelabel,
-                    color: props.color || link.color
-                        || this.colorPalette[this.chains.length % this.colorPalette.length]
+                    color: this._cssColor(props.color || link.color,
+                        this.colorPalette[this.chains.length % this.colorPalette.length])
                 });
             }
 
@@ -683,15 +683,16 @@
                 var mentionTexts = this._getMentionTexts(chain.spanIds);
 
                 html += '<div class="coref-chain-item' + (isActive ? ' active' : '') + '"' +
-                    ' data-chain-id="' + chain.id + '"' +
-                    ' style="--chain-color: ' + chain.color + '">';
+                    ' data-chain-id="' + this._escapeHtml(chain.id) + '"' +
+                    ' style="--chain-color: ' + this._cssColor(chain.color, '#888888') + '">';
 
-                html += '<span class="coref-chain-color" style="background-color: ' + chain.color + '"></span>';
+                html += '<span class="coref-chain-color" style="background-color: ' +
+                    this._cssColor(chain.color, '#888888') + '"></span>';
 
                 html += '<div class="coref-chain-info">';
                 var label = chain.entityType || ('Chain ' + (i + 1));
                 html += '<div class="coref-chain-label">' + this._escapeHtml(label) +
-                    ' <span style="color:#94a3b8;font-weight:normal">(' + chain.spanIds.length + ')</span></div>';
+                    ' <span style="color:#94a3b8;font-weight:normal">(' + Number(chain.spanIds.length) + ')</span></div>';
 
                 html += '<div class="coref-chain-mentions">';
                 for (var j = 0; j < mentionTexts.length; j++) {
@@ -701,7 +702,7 @@
                 }
                 html += '</div></div>';
 
-                html += '<button class="coref-chain-delete" data-chain-id="' + chain.id +
+                html += '<button class="coref-chain-delete" data-chain-id="' + this._escapeHtml(chain.id) +
                     '" title="Delete chain">&times;</button>';
                 html += '</div>';
             }
@@ -935,9 +936,18 @@
         }
 
         _escapeHtml(str) {
-            var div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
+            // Quotes too: chain ids, which arrive in a teammate's answer in a
+            // live session, go inside attribute values.
+            return String(str === undefined || str === null ? '' : str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        /** A stored colour, if it is plain colour syntax; else ``fallback``. */
+        _cssColor(value, fallback) {
+            return typeof value === 'string'
+                && /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|(rgb|hsl)a?\([0-9.,%\s\/+-]{1,64}\))$/.test(value.trim())
+                ? value.trim() : fallback;
         }
 
         _truncate(str, maxLen) {

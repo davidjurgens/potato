@@ -959,7 +959,9 @@ class EventAnnotationManager {
             const config = this.eventTypeConfigs[event.event_type] || {};
             const rawColor = event.properties?.color || config.color || '#dc2626';
             // Sanitize color: only allow hex colors, named colors, and rgb/hsl functions
-            const color = /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|rgba?\([^)]+\)|hsla?\([^)]+\))$/.test(rawColor) ? rawColor : '#dc2626';
+            // [^)]+ let a quote through: rgb("><img ...>) passed.
+            const color = typeof rawColor === 'string'
+                && /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|(rgb|hsl)a?\([0-9.,%\s\/+-]{1,64}\))$/.test(rawColor) ? rawColor : '#dc2626';
             const safeEventId = this.escapeHtml(event.id);
 
             html += `
@@ -1361,10 +1363,11 @@ class EventAnnotationManager {
     }
 
     escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        if (text === undefined || text === null || text === '') return '';
+        // Quotes too: event ids go inside data-event-id="...".
+        return String(text)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 }
 

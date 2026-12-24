@@ -1852,20 +1852,31 @@
 
             var html = '';
             var self = this;
+            // Tracks arrive in a teammate's answer in a live session: escape
+            // quotes too (ids go in attributes) and take only plain colours.
+            var esc = function(v) {
+                return String(v === undefined || v === null ? '' : v)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            };
+            var colour = function(v) {
+                return typeof v === 'string'
+                    && /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|(rgb|hsl)a?\([0-9.,%\s\/+-]{1,64}\))$/.test(v.trim())
+                    ? v.trim() : '#888888';
+            };
 
             for (var i = 0; i < trackIds.length; i++) {
                 var track = this.tracks[trackIds[i]];
                 var isActive = track.id === this.activeTrackId;
                 var kfCount = Object.keys(track.keyframes).length;
 
-                html += '<div class="tracking-track-item' + (isActive ? ' active' : '') + '" data-track-id="' + track.id + '">';
-                html += '<span class="tracking-track-color" style="background:' + track.color + '"></span>';
-                html += '<span class="tracking-track-label">' + String(track.label)
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>';
+                html += '<div class="tracking-track-item' + (isActive ? ' active' : '') + '" data-track-id="' + esc(track.id) + '">';
+                html += '<span class="tracking-track-color" style="background:' + colour(track.color) + '"></span>';
+                html += '<span class="tracking-track-label">' + esc(track.label) + '</span>';
                 var shapeNote = this._trackKind(track) === 'point' ? 'point, ' : '';
                 html += '<span class="tracking-track-info">' + kfCount + ' kf, ' + shapeNote
-                    + track.interpolation + '</span>';
-                html += '<button class="tracking-track-delete" data-track-id="' + track.id + '">&times;</button>';
+                    + esc(track.interpolation) + '</span>';
+                html += '<button class="tracking-track-delete" data-track-id="' + esc(track.id) + '">&times;</button>';
                 html += '</div>';
             }
 

@@ -247,7 +247,10 @@ def _generate_internal(annotation_scheme: Dict[str, Any]) -> Tuple[str, List[Tup
             return CONFIG.coord_space === 'pixels' ? (c.x + ',' + c.y)
                 : (Math.round(c.x*100) + '%, ' + Math.round(c.y*100) + '%');
         }}
-        function esc(t) {{ var d = document.createElement('div'); d.textContent = (t==null?'':t); return d.innerHTML; }}
+        // Quotes too: stored notes go inside value="...", and in a live session
+        // they are a teammate's.
+        function esc(t) {{ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }}
 
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
         else build();

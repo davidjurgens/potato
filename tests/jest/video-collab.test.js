@@ -317,3 +317,53 @@ describe('ids', () => {
         expect(one).not.toBe(two);
     });
 });
+
+describe("a teammate's answer cannot inject markup", () => {
+    const HOSTILE = '"><img src=x onerror="window.__xss=1"><i title="';
+
+    test('colours, ids, frames and times with markup stay out of the list', () => {
+        page(null);
+        apply({
+            video_metadata: { duration: 10, fps: 30, width: 0, height: 0, frameCount: 0 },
+            segments: [{ id: HOSTILE, start_time: 1, end_time: 2, label: 'run', color: HOSTILE, annotations: {} }],
+            frame_annotations: { 120: { id: HOSTILE + 'f', frame: HOSTILE, time: HOSTILE, label: 'run', color: HOSTILE } },
+            keyframes: [{ id: HOSTILE + 'k', frame: HOSTILE, time: HOSTILE, label: 'run', color: HOSTILE }],
+            tracking: {}, tracks: {},
+        });
+        const list = document.getElementById('annotation-list-clips');
+        expect(list.querySelectorAll('.annotation-item')).toHaveLength(3);
+        expect(list.querySelector('img')).toBeNull();
+        expect(list.querySelector('[onerror]')).toBeNull();
+        // The ids survive as data, intact.
+        expect(Array.from(list.querySelectorAll('.annotation-item')).map((el) => el.dataset.id))
+            .toEqual([HOSTILE, HOSTILE + 'k', HOSTILE + 'f']);
+        list.querySelectorAll('.annotation-color').forEach((el) => {
+            expect(el.getAttribute('style')).toBe('background-color: #888888;');
+        });
+    });
+
+    test('a plain colour is kept', () => {
+        page(null);
+        apply({ video_metadata: { duration: 10, fps: 30 }, segments: [],
+                frame_annotations: {}, tracking: {}, tracks: {},
+                keyframes: [{ id: 'k1', frame: 3, time: 0.1, label: 'run', color: '#FFD700' }] });
+        expect(document.querySelector('#annotation-list-clips .annotation-color').getAttribute('style'))
+            .toBe('background-color: #FFD700;');
+    });
+});
+
+test("a teammate's object track renders its id, colour and interpolation as data", () => {
+    const TAG = '"><img src=x onerror="window.__xss=1"><i title="';
+    page(null);
+    apply({
+        video_metadata: { duration: 10, fps: 30 }, segments: [], keyframes: [], frame_annotations: {},
+        tracking: {},
+        tracks: { [TAG]: { id: TAG, label: 'car', color: TAG, interpolation: TAG, keyframes: {} } },
+    });
+    const list = document.querySelector('.tracking-track-list');
+    expect(list.querySelectorAll('.tracking-track-item')).toHaveLength(1);
+    expect(list.querySelector('img')).toBeNull();
+    expect(list.querySelector('[onerror]')).toBeNull();
+    expect(list.querySelector('.tracking-track-item').dataset.trackId).toBe(TAG);
+    expect(list.querySelector('.tracking-track-color').getAttribute('style')).toBe('background:#888888');
+});

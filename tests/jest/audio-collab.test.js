@@ -120,3 +120,14 @@ test('applying twice duplicates nothing', () => {
     expect(manager.segments).toHaveLength(1);
     expect(peaksSegments.size).toBe(1);
 });
+
+test("an id with markup in a teammate's segment is not written into the list", () => {
+    const HOSTILE = '"><img src=x onerror="window.__xss=1"><i title="';
+    boot();
+    apply([seg(HOSTILE, 2, 3, 'song')]);
+    const list = document.getElementById('segments-calls');
+    expect(list.querySelectorAll('.segment-item')).toHaveLength(1);
+    expect(list.querySelector('img')).toBeNull();
+    expect(list.querySelector('[onerror]')).toBeNull();
+    expect(list.querySelector('.segment-item').dataset.segmentId).toBe(HOSTILE);
+});

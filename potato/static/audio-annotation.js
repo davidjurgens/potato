@@ -1646,8 +1646,8 @@ class AudioAnnotationManager {
         for (const segment of sortedSegments) {
             const isActive = segment.id === this.activeSegmentId;
             html += `
-                <div class="segment-item ${isActive ? 'active' : ''}" data-segment-id="${segment.id}">
-                    <div class="segment-color" style="background-color: ${segment.color};"></div>
+                <div class="segment-item ${isActive ? 'active' : ''}" data-segment-id="${this._escapeHtml(segment.id)}">
+                    <div class="segment-color" style="background-color: ${this._cssColor(segment.color)};"></div>
                     <div class="segment-info">
                         <span class="segment-label">${this._escapeHtml(segment.label)}</span>
                         <span class="segment-time">${this._formatTime(segment.startTime)} - ${this._formatTime(segment.endTime)}</span>
@@ -2000,9 +2000,23 @@ class AudioAnnotationManager {
      * Escape HTML special characters
      */
     _escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        // Quotes too: callers put the result inside attribute values.
+        return String(text === undefined || text === null ? '' : text)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    /**
+     * A colour for a style attribute, or ``fallback``.
+     *
+     * Stored colours arrive in a teammate's answer in a live session, so
+     * only plain colour syntax goes into the list's HTML: a hex value, a
+     * name, or rgb()/hsl() with numbers in it.
+     */
+    _cssColor(value, fallback = '#888888') {
+        return typeof value === 'string'
+            && /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|(rgb|hsl)a?\([0-9.,%\s\/+-]{1,64}\))$/.test(value.trim())
+            ? value.trim() : fallback;
     }
 
     /**

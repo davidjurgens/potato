@@ -2174,7 +2174,7 @@ class TieredAnnotationManager {
                 }
 
                 item.innerHTML = `
-                    <span class="annotation-color" style="background-color: ${ann.color}"></span>
+                    <span class="annotation-color" style="background-color: ${this._cssColor(ann.color)}"></span>
                     <span class="annotation-label">${this._escapeHtml(this.listText(ann))}</span>
                     <span class="annotation-time">
                         ${tier.point
@@ -2294,9 +2294,23 @@ class TieredAnnotationManager {
      * Escape HTML
      */
     _escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        // Quotes too: callers put the result inside attribute values.
+        return String(text === undefined || text === null ? '' : text)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    /**
+     * A colour for a style attribute, or ``fallback``.
+     *
+     * Stored colours arrive in a teammate's answer in a live session, so
+     * only plain colour syntax goes into the list's HTML: a hex value, a
+     * name, or rgb()/hsl() with numbers in it.
+     */
+    _cssColor(value, fallback = '#888888') {
+        return typeof value === 'string'
+            && /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,32}|(rgb|hsl)a?\([0-9.,%\s\/+-]{1,64}\))$/.test(value.trim())
+            ? value.trim() : fallback;
     }
 }
 

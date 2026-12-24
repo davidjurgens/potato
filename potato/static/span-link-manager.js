@@ -762,7 +762,7 @@ class SpanLinkManager {
         const live = typeof window.potatoLiveSpanIds === 'function'
             ? window.potatoLiveSpanIds() : null;
         const dangling = l => l.prelabel && live
-            && !(l.span_ids || []).every(id => live.has(id));
+            && !(Array.isArray(l.span_ids) ? l.span_ids : []).every(id => live.has(id));
         // A model's link to a span the annotator deleted goes with the span.
         this.links = this.links.filter(l => !dangling(l));
         const pending = this.links.filter(l => l.prelabel && l.schema === this.schemaName);
@@ -990,7 +990,7 @@ class SpanLinkManager {
         // Get the span IDs we need to render
         const neededSpanIds = new Set();
         this.links.forEach(link => {
-            link.span_ids.forEach(id => neededSpanIds.add(id));
+            (Array.isArray(link.span_ids) ? link.span_ids : []).forEach(id => neededSpanIds.add(id));
         });
 
         console.log('[SpanLinkManager] Waiting for spans:', [...neededSpanIds]);
@@ -1055,9 +1055,11 @@ class SpanLinkManager {
      * Escape HTML to prevent XSS
      */
     escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        // Quotes too: link and span ids, which arrive in a teammate's answer
+        // in a live session, go inside attribute values.
+        return String(text === undefined || text === null ? '' : text)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     /**
@@ -1078,6 +1080,11 @@ class SpanLinkManager {
     updateUI() {
         if (this.selectedSpansDisplay) {
             this.selectedSpansDisplay.innerHTML = this.renderSlotsOrGuidance();
+            // Bound here, not inline: an id inside onclick="...('id')" is
+            // JavaScript after the browser decodes the attribute.
+            this.selectedSpansDisplay.querySelectorAll('.remove-span-btn[data-span-id]').forEach((btn) => {
+                btn.addEventListener('click', () => this.deselectSpan(btn.dataset.spanId));
+            });
         }
 
         // Create enables once every required slot is filled.
@@ -1194,7 +1201,7 @@ class SpanLinkManager {
                         <span class="span-link-slot-fill"><span class="selected-span-label">${this.escapeHtml(slot.filled.label)}</span>
                         ${quoted}</span>
                         <button type="button" class="remove-span-btn" title="Remove"
-                            onclick="window.spanLinkManagers['${this.schemaName}'].deselectSpan('${slot.filled.id}')">&times;</button>
+                            data-span-id="${this.escapeHtml(slot.filled.id)}">&times;</button>
                     </div>`;
             }
             return `<div class="span-link-slot is-empty" data-role="${slot.role || ''}">
@@ -1239,13 +1246,13 @@ class SpanLinkManager {
             const arrow = directed ? '→' : '↔';
             const labels = link.properties?.span_labels || [];
             const texts = link.properties?.span_texts || [];
-            const ids = link.span_ids || [];
+            const ids = Array.isArray(link.span_ids) ? link.span_ids : [];
             const num = li + 1;
 
             // One chip per linked span: role dot + label + quoted snippet.
             const chips = ids.map((id, i) => {
                 const label = labels[i] || this.spanLabelById(id) || 'span';
-                const text = (texts[i] || '').trim();
+                const text = String(texts[i] || '').trim();
                 const snippet = text ? `<span class="link-chip-text">“${this.truncateText(text, 26)}”</span>` : '';
                 const roleCls = directed ? (i === 0 ? 'is-source' : 'is-target') : '';
                 return `<span class="link-chip ${roleCls}">${esc(label)}${snippet}</span>`;
@@ -1254,16 +1261,13 @@ class SpanLinkManager {
             return `
                 <div class="link-item" data-link-id="${esc(link.id)}" style="--link-color: ${color}"
                      tabindex="0" role="button"
-                     aria-label="Link ${num}: ${esc(link.link_type)}. Click to locate its spans in the transcript."
-                     onclick="window.spanLinkManagers['${this.schemaName}'].flashLink('${esc(link.id)}')"
-                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.spanLinkManagers['${this.schemaName}'].flashLink('${esc(link.id)}')}">
+                     aria-label="Link ${num}: ${esc(link.link_type)}. Click to locate its spans in the transcript.">
                     <span class="link-num-badge" style="background:${color}">${num}</span>
                     <div class="link-info">
                         <span class="link-type-badge" style="background-color:${color}">${esc(link.link_type)} <span class="link-arrow-in-badge">${arrow}</span></span>
                         <span class="link-spans">${chips}</span>
                     </div>
                     <button type="button" class="delete-link-btn"
-                            onclick="event.stopPropagation();window.spanLinkManagers['${this.schemaName}'].deleteLink('${esc(link.id)}')"
                             title="Delete this link" aria-label="Delete link ${num}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1276,6 +1280,25 @@ class SpanLinkManager {
         }).join('');
 
         this.linkList.innerHTML = linksHtml;
+        // Handlers bound here rather than inline, for the reason in updateUI.
+        this.linkList.querySelectorAll('.link-item[data-link-id]').forEach((row) => {
+            const id = row.dataset.linkId;
+            row.addEventListener('click', () => this.flashLink(id));
+            row.addEventListener('keydown', (event) => {
+                if (event.target !== row) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    this.flashLink(id);
+                }
+            });
+            const del = row.querySelector('.delete-link-btn');
+            if (del) {
+                del.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    this.deleteLink(id);
+                });
+            }
+        });
     }
 
     /**
@@ -1285,7 +1308,7 @@ class SpanLinkManager {
     flashLink(linkId) {
         const link = this.links.find(l => l.id === linkId);
         if (!link) return;
-        const overlays = (link.span_ids || []).map(id => this.overlayById(id)).filter(Boolean);
+        const overlays = (Array.isArray(link.span_ids) ? link.span_ids : []).map(id => this.overlayById(id)).filter(Boolean);
         if (!overlays.length) return;
         const color = (this.linkTypeConfig[link.link_type] || {}).color || '#f59e0b';
         const firstSeg = overlays[0].querySelector('.span-highlight-segment') || overlays[0];
@@ -1369,7 +1392,7 @@ class SpanLinkManager {
         this.links.forEach((link, li) => {
             const color = (this.linkTypeConfig[link.link_type] || {}).color || '#dc2626';
             const directed = link.direction === 'directed';
-            const ids = link.span_ids || [];
+            const ids = Array.isArray(link.span_ids) ? link.span_ids : [];
             const num = li + 1;
             const a = this.spanRectRel(ids[0]);
             if (a) this.drawSpanBadge(svg, a, midX, num, color);

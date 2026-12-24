@@ -230,7 +230,8 @@ def _generate_internal(annotation_scheme: Dict[str, Any]) -> Tuple[str, List[Tup
             }}
         }}
 
-        function esc(t) {{ var d = document.createElement('div'); d.textContent = (t==null?'':t); return d.innerHTML; }}
+        function esc(t) {{ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }}
         function cssEsc(s) {{ return String(s).replace(/["\\\\]/g, '\\\\$&'); }}
 
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
