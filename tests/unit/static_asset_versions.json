@@ -16,8 +16,8 @@
     "version": "8"
   },
   "annotation.js": {
-    "sha256": "42f6610c23d96a7f",
-    "version": "77"
+    "sha256": "afff5ebc18fb13b5",
+    "version": "78"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -600,8 +600,8 @@
     "version": "23"
   },
   "span-link-styles.css": {
-    "sha256": "2cd95f97873ba162",
-    "version": "6"
+    "sha256": "ed416cc330648598",
+    "version": "7"
   },
   "span-selectors.js": {
     "sha256": "39fd32afe0f848ab",
@@ -632,8 +632,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "48e00a5cf807981d",
-    "version": "59"
+    "sha256": "97f815c85bf11c84",
+    "version": "60"
   },
   "tap-along.js": {
     "sha256": "7cb217d87d3efe4a",

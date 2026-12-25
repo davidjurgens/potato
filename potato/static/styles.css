@@ -3685,57 +3685,59 @@ fieldset[schema] {
   align-items: var(--layout-align, start);
 }
 
-/* Column Spans (1-6) for both layout containers */
-.annotation-forms-layout .annotation-form[data-grid-columns="1"],
-.annotation-forms-grid .annotation-form[data-grid-columns="1"] {
+/* Column Spans (1-6) for both layout containers. The attribute alone, with no
+   .annotation-form: the grid item can be the wrapper around a form
+   (moveFormIntoGrid in annotation.js). */
+.annotation-forms-layout [data-grid-columns="1"],
+.annotation-forms-grid [data-grid-columns="1"] {
   grid-column: span 1;
 }
 
-.annotation-forms-layout .annotation-form[data-grid-columns="2"],
-.annotation-forms-grid .annotation-form[data-grid-columns="2"] {
+.annotation-forms-layout [data-grid-columns="2"],
+.annotation-forms-grid [data-grid-columns="2"] {
   grid-column: span 2;
 }
 
-.annotation-forms-layout .annotation-form[data-grid-columns="3"],
-.annotation-forms-grid .annotation-form[data-grid-columns="3"] {
+.annotation-forms-layout [data-grid-columns="3"],
+.annotation-forms-grid [data-grid-columns="3"] {
   grid-column: span 3;
 }
 
-.annotation-forms-layout .annotation-form[data-grid-columns="4"],
-.annotation-forms-grid .annotation-form[data-grid-columns="4"] {
+.annotation-forms-layout [data-grid-columns="4"],
+.annotation-forms-grid [data-grid-columns="4"] {
   grid-column: span 4;
 }
 
-.annotation-forms-layout .annotation-form[data-grid-columns="5"],
-.annotation-forms-grid .annotation-form[data-grid-columns="5"] {
+.annotation-forms-layout [data-grid-columns="5"],
+.annotation-forms-grid [data-grid-columns="5"] {
   grid-column: span 5;
 }
 
-.annotation-forms-layout .annotation-form[data-grid-columns="6"],
-.annotation-forms-grid .annotation-form[data-grid-columns="6"] {
+.annotation-forms-layout [data-grid-columns="6"],
+.annotation-forms-grid [data-grid-columns="6"] {
   grid-column: span 6;
 }
 
 /* The whole row, however many columns the grid has (a span count wider
    than the grid would add implicit columns). */
-.annotation-forms-layout .annotation-form[data-grid-columns="full"],
-.annotation-forms-grid .annotation-form[data-grid-columns="full"] {
+.annotation-forms-layout [data-grid-columns="full"],
+.annotation-forms-grid [data-grid-columns="full"] {
   grid-column: 1 / -1;
 }
 
 /* Row Spans (2-4) */
-.annotation-forms-layout .annotation-form[data-grid-rows="2"],
-.annotation-forms-grid .annotation-form[data-grid-rows="2"] {
+.annotation-forms-layout [data-grid-rows="2"],
+.annotation-forms-grid [data-grid-rows="2"] {
   grid-row: span 2;
 }
 
-.annotation-forms-layout .annotation-form[data-grid-rows="3"],
-.annotation-forms-grid .annotation-form[data-grid-rows="3"] {
+.annotation-forms-layout [data-grid-rows="3"],
+.annotation-forms-grid [data-grid-rows="3"] {
   grid-row: span 3;
 }
 
-.annotation-forms-layout .annotation-form[data-grid-rows="4"],
-.annotation-forms-grid .annotation-form[data-grid-rows="4"] {
+.annotation-forms-layout [data-grid-rows="4"],
+.annotation-forms-grid [data-grid-rows="4"] {
   grid-row: span 4;
 }
 
@@ -3747,23 +3749,23 @@ fieldset[schema] {
 }
 
 /* Self Alignment Overrides */
-.annotation-forms-layout .annotation-form[data-align-self="start"],
-.annotation-forms-grid .annotation-form[data-align-self="start"] {
+.annotation-forms-layout [data-align-self="start"],
+.annotation-forms-grid [data-align-self="start"] {
   align-self: start;
 }
 
-.annotation-forms-layout .annotation-form[data-align-self="center"],
-.annotation-forms-grid .annotation-form[data-align-self="center"] {
+.annotation-forms-layout [data-align-self="center"],
+.annotation-forms-grid [data-align-self="center"] {
   align-self: center;
 }
 
-.annotation-forms-layout .annotation-form[data-align-self="end"],
-.annotation-forms-grid .annotation-form[data-align-self="end"] {
+.annotation-forms-layout [data-align-self="end"],
+.annotation-forms-grid [data-align-self="end"] {
   align-self: end;
 }
 
-.annotation-forms-layout .annotation-form[data-align-self="stretch"],
-.annotation-forms-grid .annotation-form[data-align-self="stretch"] {
+.annotation-forms-layout [data-align-self="stretch"],
+.annotation-forms-grid [data-align-self="stretch"] {
   align-self: stretch;
 }
 
@@ -4263,8 +4265,8 @@ body.has-pairwise-display #instance-text {
     --layout-columns: 1 !important;
   }
 
-  .annotation-forms-layout .annotation-form[data-grid-columns],
-  .annotation-forms-grid .annotation-form[data-grid-columns] {
+  .annotation-forms-layout [data-grid-columns],
+  .annotation-forms-grid [data-grid-columns] {
     grid-column: span 1 !important;
   }
 
@@ -4275,14 +4277,14 @@ body.has-pairwise-display #instance-text {
 
 /* Tablet breakpoint (default 768px) - Halve column spans > 2 */
 @media (min-width: 481px) and (max-width: 768px) {
-  .annotation-forms-layout .annotation-form[data-grid-columns="3"],
-  .annotation-forms-layout .annotation-form[data-grid-columns="4"],
-  .annotation-forms-layout .annotation-form[data-grid-columns="5"],
-  .annotation-forms-layout .annotation-form[data-grid-columns="6"],
-  .annotation-forms-grid .annotation-form[data-grid-columns="3"],
-  .annotation-forms-grid .annotation-form[data-grid-columns="4"],
-  .annotation-forms-grid .annotation-form[data-grid-columns="5"],
-  .annotation-forms-grid .annotation-form[data-grid-columns="6"] {
+  .annotation-forms-layout [data-grid-columns="3"],
+  .annotation-forms-layout [data-grid-columns="4"],
+  .annotation-forms-layout [data-grid-columns="5"],
+  .annotation-forms-layout [data-grid-columns="6"],
+  .annotation-forms-grid [data-grid-columns="3"],
+  .annotation-forms-grid [data-grid-columns="4"],
+  .annotation-forms-grid [data-grid-columns="5"],
+  .annotation-forms-grid [data-grid-columns="6"] {
     grid-column: span 2;
   }
 }
@@ -4295,8 +4297,8 @@ body.has-pairwise-display #instance-text {
     grid-template-columns: 1fr;
   }
 
-  .annotation-forms-grid .annotation-form[data-grid-columns="2"],
-  .annotation-forms-layout .annotation-form[data-grid-columns="2"] {
+  .annotation-forms-grid [data-grid-columns="2"],
+  .annotation-forms-layout [data-grid-columns="2"] {
     grid-column: span 1;
   }
 
