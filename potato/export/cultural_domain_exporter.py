@@ -45,12 +45,12 @@ import csv
 import json
 import logging
 import os
-import re
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
 from .csv_safety import spreadsheet_safe
+from .option_safety import safe_path_part
 
 logger = logging.getLogger(__name__)
 
@@ -107,10 +107,6 @@ def _truthy(value: Any) -> Optional[bool]:
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in ("1", "true", "yes", "on")
-
-
-def _safe(name: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("_") or "x"
 
 
 class CulturalDomainExporter(BaseExporter):
@@ -298,7 +294,7 @@ class CulturalDomainExporter(BaseExporter):
                 items = self._pile_items(context, piles[name], iid, sorts)
                 users = sorted(sorts)
                 mats = [A.pile_matrix(sorts[u], items) for u in users]
-                key = _safe(name) + (f"_{_safe(iid)}" if iid else "")
+                key = safe_path_part(name) + (f"_{safe_path_part(iid)}" if iid else "")
                 write_matrix(f"pilesort_cooccurrence_{key}.csv", items, A.pile_aggregate(mats))
                 write_matrix(f"pilesort_informants_{key}.csv", users, A.informant_agreement(mats),
                              corner="user_id")
@@ -334,7 +330,7 @@ class CulturalDomainExporter(BaseExporter):
             for (name, iid), answers in sorted(by_domain_t.items()):
                 items = self._triad_items(context, triad_schemes[name], iid, answers)
                 sim, _shown = A.triad_similarity(answers, items)
-                key = _safe(name) + (f"_{_safe(iid)}" if iid else "")
+                key = safe_path_part(name) + (f"_{safe_path_part(iid)}" if iid else "")
                 write_matrix(f"triads_similarity_{key}.csv", items, sim)
             if answers_rows:
                 write_rows("triads_answers.csv", ["schema", "instance_id", "user_id", "position", "item_1",

@@ -45,6 +45,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part, safe_user_part
 
 logger = logging.getLogger(__name__)
 
@@ -60,10 +61,6 @@ def _label_names(scheme) -> List[str]:
         if name:
             out.append(str(name))
     return out
-
-
-def _safe(name: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("._") or "item"
 
 
 #: The user id adjudicated masks are exported under; no real user is called this.
@@ -119,7 +116,8 @@ class _VolumeExporter(BaseExporter):
 
     def _base(self, output_path, record):
         user = record.get("user_id")
-        folder = os.path.join(output_path, "adjudicated" if user == ADJUDICATED else _safe(user))
+        folder = os.path.join(output_path, "adjudicated" if user == ADJUDICATED
+                              else safe_user_part(user))
         os.makedirs(folder, exist_ok=True)
         return folder
 
@@ -138,7 +136,7 @@ class VolumeNiftiExporter(_VolumeExporter):
         for scheme in _volume_schemes(context):
             names = _label_names(scheme)
             values = label_values(scheme)
-            table = os.path.join(output_path, f"labels__{_safe(scheme['name'])}.json")
+            table = os.path.join(output_path, f"labels__{safe_path_part(scheme['name'])}.json")
             os.makedirs(output_path, exist_ok=True)
             with open(table, "w", encoding="utf-8") as fh:
                 json.dump({"0": "background", **{str(values[name]): name for name in names}},
@@ -158,7 +156,7 @@ class VolumeNiftiExporter(_VolumeExporter):
                                     f"skipped")
                     continue
                 folder = self._base(output_path, record)
-                stem = f"{_safe(instance)}__{_safe(scheme['name'])}"
+                stem = f"{safe_path_part(instance)}__{safe_path_part(scheme['name'])}"
                 path = os.path.join(folder, f"{stem}.nii.gz")
                 with open(path, "wb") as fh:
                     fh.write(to_nifti_bytes(labelmap(annotation, volume.shape, names, values),
@@ -360,7 +358,7 @@ class DicomSegExporter(_VolumeExporter):
                     warnings.append(f"{instance}: the SEG could not be built: {exc}")
                     continue
                 folder = self._base(output_path, record)
-                stem = f"{_safe(instance)}__{_safe(scheme['name'])}"
+                stem = f"{safe_path_part(instance)}__{safe_path_part(scheme['name'])}"
                 path = os.path.join(folder, f"{stem}.dcm")
                 seg.save_as(path)
                 files.append(path)
@@ -450,8 +448,8 @@ class DicomRtstructExporter(_VolumeExporter):
                     warnings.append(f"{instance}: the RTSTRUCT could not be built: {exc}")
                     continue
                 folder = self._base(output_path, record)
-                path = os.path.join(folder, f"{_safe(instance)}__{_safe(scheme['name'])}"
-                                            f"__rtstruct.dcm")
+                stem = f"{safe_path_part(instance)}__{safe_path_part(scheme['name'])}"
+                path = os.path.join(folder, f"{stem}__rtstruct.dcm")
                 rtstruct.save_as(path)
                 files.append(path)
         if not_dicom:

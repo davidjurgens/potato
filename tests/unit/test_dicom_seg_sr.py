@@ -120,7 +120,7 @@ class TestSegmentation:
         result = export_registry.export("dicom_seg", context(project, volume), out)
         assert result.success, result.errors
         (path,) = result.files_written
-        assert path.endswith(os.path.join("ada", "case_1__seg.dcm"))
+        assert path.endswith(os.path.join("ada", "case_1_c60f415d__seg.dcm"))
         seg = read(path)
         assert [s.SegmentLabel for s in seg.SegmentSequence] == ["Lesion", "Bone"]
         lesion, bone = seg.SegmentSequence

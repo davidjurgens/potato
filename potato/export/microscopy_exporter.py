@@ -36,17 +36,12 @@ from __future__ import annotations
 import csv
 import json
 import os
-import re
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
 from .csv_safety import spreadsheet_safe
-
-
-def _slug(text: Any) -> str:
-    s = re.sub(r"[^A-Za-z0-9._-]+", "-", str(text)).strip("-.")
-    return s[:80] or "x"
+from .option_safety import safe_path_part, safe_user_part
 
 
 def _rgb(hex_colour: str) -> List[int]:
@@ -259,7 +254,7 @@ class MicroscopyExporter(BaseExporter):
                         warnings.append(f"{iid}: label images with different axes; skipped {name}")
                         continue
                     label_axes = axes
-                    key = f"{_slug(name)}__{_slug(uid)}"
+                    key = f"{safe_path_part(name)}__{safe_user_part(uid)}"
                     arrays[key] = volume
                     colors[key] = {i + 1: c["color"].lstrip("#") for i, c in enumerate(classes)}
                     properties[key] = [{"label-value": i + 1, "class": c["name"]}
@@ -267,7 +262,7 @@ class MicroscopyExporter(BaseExporter):
             if not arrays:
                 continue
             zarr_format = int(options.get("zarr_format") or zarr_format)
-            store = os.path.join(output_path, "ome_zarr", f"{_slug(iid)}.ome.zarr")
+            store = os.path.join(output_path, "ome_zarr", f"{safe_path_part(iid)}.ome.zarr")
             os.makedirs(os.path.dirname(store), exist_ok=True)
             root = open_zarr_for_writing(store, zarr_format)
             write_labels_group(root, arrays, label_axes, zarr_format, colors=colors,

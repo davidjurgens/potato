@@ -207,7 +207,7 @@ def test_the_exporter_writes_one_file_per_annotator_and_item(root, axial):
     result = DicomRtstructExporter().export(context, str(out))
     assert result.success
     (path,) = result.files_written
-    assert path.endswith(os.path.join("ada", "case_1__contours__rtstruct.dcm"))
+    assert path.endswith(os.path.join("ada", "case_1_c60f415d__contours__rtstruct.dcm"))
     assert any("not DICOM series" in w and "case 2" in w for w in result.warnings)
     ds = pydicom.dcmread(path)
     assert list(ds.ROIContourSequence[0].ROIDisplayColor) == [0, 255, 0]

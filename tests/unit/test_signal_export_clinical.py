@@ -68,7 +68,7 @@ def test_edf_annotations_round_trip(tmp):
     out = os.path.join(tmp, "edf")
     res = EDFAnnotationsExporter().export(ctx, out)
     assert res.success, res.errors
-    path = os.path.join(out, "ann1", "night_01_annotations.edf")
+    path = os.path.join(out, "ann1", "night_01_8370a2aa_annotations.edf")
     assert path in res.files_written and res.stats["num_annotations"] == 8
 
     raw = open(path, "rb").read()
@@ -88,7 +88,7 @@ def test_edf_annotations_round_trip(tmp):
                 for x in got["intervals"])
     ev = sorted((round(x["time"], 6), x["label"], x["channel"]) for x in got["events"])
     assert (iv, ev) == _expected(ANSWER)
-    other = read_edf_annotations(os.path.join(out, "ann2", "night_01_annotations.edf"))
+    other = read_edf_annotations(os.path.join(out, "ann2", "night_01_8370a2aa_annotations.edf"))
     assert other["events"] == [{"time": 3.0, "label": "spindle", "channel": None, "source": "file"}]
 
 

@@ -422,7 +422,7 @@ def test_interval_and_bids_exports(tmp):
     assert lines[2] == "ann1,rec/01,stage,event,12.5,12.5,0,N1,C3,annotator"
     res = BIDSEventsExporter().export(ctx, os.path.join(tmp, "bids"))
     assert res.success
-    tsv = open(os.path.join(tmp, "bids", "ann1", "rec_01_events.tsv")).read().splitlines()
+    tsv = open(os.path.join(tmp, "bids", "ann1", "rec_01_32f24625_events.tsv")).read().splitlines()
     assert tsv == ["onset\tduration\ttrial_type\tchannel", "0\t30\tW\tn/a", "12.5\t0\tN1\tC3"]
     side = json.load(open(os.path.join(tmp, "bids", "events.json")))
     assert side["trial_type"]["Levels"] == {"W": "Wake", "N1": "N1"}
