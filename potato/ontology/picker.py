@@ -61,7 +61,10 @@ def term_color(obo_id: str) -> str:
 
 
 def slug(text: str) -> str:
-    return re.sub(r"[^A-Za-z0-9_-]", "_", str(text))
+    """An element-id part. ontology-picker.js builds the same ids, so the
+    two rules must match: letters, digits and marks of every script stay."""
+    from potato.server_utils.unicode_names import is_name_char
+    return "".join(ch if ch in "_-" or is_name_char(ch) else "_" for ch in str(text))
 
 
 def _source_note(scheme: Dict[str, Any]) -> str:

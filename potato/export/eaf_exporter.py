@@ -19,6 +19,7 @@ from datetime import datetime
 from typing import Dict, List, Any, Optional, Tuple, Set
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part, safe_user_part
 
 logger = logging.getLogger(__name__)
 
@@ -146,13 +147,14 @@ class EAFExporter(BaseExporter):
                     )
 
                     # Write to file
-                    safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in instance_id)
+                    safe_id = safe_path_part(instance_id)
+                    safe_schema = safe_path_part(schema_name)
                     # One annotator keeps the old name; several get one file each.
                     if len(answers) > 1:
-                        safe_user = "".join(c if c.isalnum() or c in "-_" else "_" for c in user)
-                        filename = f"{safe_id}_{safe_user}_{schema_name}.eaf"
+                        safe_user = safe_user_part(user)
+                        filename = f"{safe_id}_{safe_user}_{safe_schema}.eaf"
                     else:
-                        filename = f"{safe_id}_{schema_name}.eaf"
+                        filename = f"{safe_id}_{safe_schema}.eaf"
                     filepath = os.path.join(output_path, filename)
 
                     tree = ET.ElementTree(root)

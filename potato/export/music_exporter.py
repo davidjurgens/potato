@@ -48,7 +48,8 @@ def _music_schemes(context: ExportContext) -> List[dict]:
 
 
 def _safe(text: str) -> str:
-    return "".join(c if c.isalnum() or c in "-_" else "_" for c in str(text)) or "_"
+    from potato.server_utils.unicode_names import is_name_char
+    return "".join(c if c in "-_" or is_name_char(c) else "_" for c in str(text)) or "_"
 
 
 class _Names:

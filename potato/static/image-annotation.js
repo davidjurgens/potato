@@ -1252,7 +1252,7 @@ class ImageAnnotationManager {
             row.className = 'attribute-field';
             row.dataset.attribute = def.name;
             if (!this._attributeVisible(def, data.attributes)) row.hidden = true;
-            const id = `attr-${this.config.schemaName}-${def.name}`.replace(/[^A-Za-z0-9_-]/g, '_');
+            const id = `attr-${this.config.schemaName}-${def.name}`.replace(/[^\p{L}\p{N}\p{M}_-]/gu, '_');
             const caption = def.name + (def.required ? ' *' : '');
             const value = data.attributes[def.name];
 

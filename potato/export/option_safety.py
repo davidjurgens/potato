@@ -15,6 +15,8 @@ from __future__ import annotations
 import os
 from typing import Any, Iterable, Optional
 
+from potato.server_utils.unicode_names import clean_name
+
 #: Options that name a path on the server. Refused from every remote caller.
 PATH_OPTIONS = ("corpus_dir", "write_into_corpus", "synonyms")
 
@@ -44,25 +46,43 @@ def export_options_problem(options: Any,
     return None
 
 
+#: Longest readable part of a name, in UTF-8 bytes. A file name may be 255
+#: bytes, and callers join two parts and a suffix ("<item>__<scheme>.dcm"); a
+#: Chinese character takes three bytes, so a 90-character id would not fit.
+_MAX_PART_BYTES = 100
+
+
+def _finish(text: str, cleaned: str) -> str:
+    """``cleaned``, cut to :data:`_MAX_PART_BYTES`, with a short hash of
+    ``text`` added when it differs from ``text`` so two names never meet."""
+    import hashlib
+    if len(cleaned.encode("utf-8")) > _MAX_PART_BYTES:
+        cut = cleaned.encode("utf-8")[:_MAX_PART_BYTES].decode("utf-8", "ignore")
+        # Windows refuses a file name ending in a dot.
+        cleaned = cut.rstrip(".") or cut
+    if cleaned != text:
+        cleaned += "_" + hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:8]
+    return cleaned
+
+
 def safe_path_part(name, default: str = "item") -> str:
     """``name`` (an item id, user id, sequence name ...) as ONE file or folder
     name inside an export.
 
     Item ids and fields can come from outside senders (the trace webhook, MCP
     add_items, data sources), so an id such as ``../../x`` or ``/etc/x`` must
-    not leave the export folder. Characters other than letters, digits, ``.``,
-    ``_`` and ``-`` become ``_``, leading and trailing dots and underscores
-    go, and when that changed anything a short hash of the original is added,
-    so two ids never share a file. A clean name comes back unchanged.
+    not leave the export folder. Characters other than letters, digits,
+    combining marks, ``.``, ``_`` and ``-`` become ``_``, leading and trailing
+    dots and underscores go, and when that changed anything a short hash of
+    the original is added, so two ids never share a file. A name that is not
+    in Unicode NFC form counts as changed: macOS treats "café" written with
+    and without a combining accent as one file name. Long names are cut. A
+    clean name comes back unchanged.
     """
-    import hashlib
-    import re
+    import unicodedata
     text = str(name if name is not None else "")
-    # \w keeps letters of every script ("über", "文档1"); separators go.
-    cleaned = re.sub(r"[^\w.-]+", "_", text).strip("._") or default
-    if cleaned != text:
-        cleaned += "_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
-    return cleaned
+    cleaned = clean_name(unicodedata.normalize("NFC", text), "_.-").strip("._") or default
+    return _finish(text, cleaned)
 
 
 def safe_user_part(user, default: str = "_") -> str:
@@ -70,14 +90,13 @@ def safe_user_part(user, default: str = "_") -> str:
     (``a.b@lab.org`` stays as it is). Separators become ``_``, and the
     names ``.`` and ``..`` and the empty name, which would point at the
     export folder or above it, become ``default``. Registration refuses such
-    usernames today; this keeps an export safe without relying on that."""
-    import hashlib
-    import re
+    usernames today; this keeps an export safe without relying on that.
+    Names not in NFC form and long names get a hash, as in
+    :func:`safe_path_part`."""
+    import unicodedata
     text = str(user if user is not None else "")
-    cleaned = re.sub(r"[^\w.@+-]+", "_", text)
+    cleaned = clean_name(unicodedata.normalize("NFC", text), "_.@+-")
     if cleaned in ("", ".", ".."):
         cleaned = default
-    if cleaned != text:
-        # "a/b" and "a_b" must not share a folder.
-        cleaned += "_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
-    return cleaned
+    # "a/b" and "a_b" must not share a folder.
+    return _finish(text, cleaned)

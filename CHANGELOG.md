@@ -362,6 +362,25 @@ All notable changes to the Potato annotation platform are documented in this fil
   `a.b@lab.org`, where most of these wrote `a.b_lab.org`, and item `night/01`
   gives `night_01_8370a2aa` instead of `night_01`. Export to an empty folder,
   or files under the old names stay beside the new ones.
+- **More export names keep every script.** The TEI, ego network, mask,
+  LabelMe, Darwin, ELAN (`eaf`), Praat (`textgrid`) and CoNLL exports now name
+  files the same way, and the shared rule also keeps combining marks:
+  `हिंदी` and vowelled Arabic stay as written, where they had become `ह_द_`
+  plus a hash. A name not in Unicode NFC form gets a hash (macOS treats the
+  two spellings of `café` as one file), and a name longer than 100 bytes is
+  cut and hashed so that it fits the 255-byte limit. Some Latin names change
+  too: in the ELAN and Praat exports an item id keeps its dot (`item.1`, which
+  was `item_1`), a scheme name with a space gets a hash (`speaker turns` gives
+  `speaker_turns_48597fea`) and an email username stays as written; a TEI
+  item id or source file name with a space gets a hash (`my doc.txt` was
+  `my-doc.xml`); and any name over 100 bytes, ASCII included, is cut and
+  hashed. A script that looks for files under the old names needs updating.
+- **Project importers keep non-Latin file names in item ids.** The
+  pathology, IIIF, PAGE XML, TEI and web annotation importers now keep letters of
+  every script in the ids they make from file and record names, so
+  re-importing such a project gives `肺` where it gave `slide-2`. A name
+  longer than 80 characters, or one with no letters or digits (emoji only),
+  now ends in a short hash instead of being cut or numbered.
 
 ### Fixed
 
@@ -371,6 +390,53 @@ All notable changes to the Potato annotation platform are documented in this fil
   and so did such item ids. Only the last file written was left, while the
   export listed every file and reported success. The stored annotations were
   not affected; export again to get the missing files.
+- **More names written in other scripts stay apart.** An ASCII-only cleaner,
+  or Python's `\w` and `isalnum()`, which skip the vowel signs Hindi is
+  written with (`किला` and `केला` both became `क_ल_`), merged distinct names
+  in these places:
+  - The web annotation importer put every Arabic or Chinese creator under one
+    user, `annotator`. The Label Studio, Zooniverse and Argilla importers named
+    such users `annotator` too.
+  - Image and transcript importers gave `图1` and `照片1` the same id, so the
+    import was refused. The pathology, IIIF, PAGE XML, TEI and web annotation
+    importers numbered such files `slide`, `slide-2`, ... in sorted order, so
+    adding one file renumbered the others and their annotations moved to
+    other slides.
+  - Collaborative teams `فريق1` and `فريق2` shared one team user and session,
+    and two cohorts with non-Latin names shared one layout file.
+  - The FiftyOne integration wrote two non-Latin annotators' labels to one
+    field, and the second overwrote the first.
+  - The ontology picker, the pre-annotation confidence note, the codebook's
+    runtime options, object attributes and per-segment questions gave two
+    non-Latin names the same element id, so the second control could not be
+    reached. Codings saved under the old codebook ids are still recognised,
+    including codes with emoji.
+  - TEI export gave every Arabic or Chinese item the same `xml:id`, and wrote
+    two source documents with non-Latin names to one file.
+  - Mask export wrote two masks with the same label on one image, or two
+    emoji or Hindi labels, to one file.
+- **Caption agreement reads captions in every script.** Caption IAA found no words in
+  Arabic, Russian, Chinese or Hindi captions and scored two different captions
+  as full agreement, and so did two different emoji-only captions. Words are
+  now read in every script, each character of Chinese, Japanese, Thai, Lao,
+  Khmer or Burmese text and each emoji counts as a token, and a curly
+  apostrophe joins a word as a straight one does. Accented words now count
+  whole (`café` was read as `caf`), so caption agreement on French or Spanish
+  captions changes.
+- **Offsets after an emoji point at the selected text.** Evidence citations in multi-document events,
+  phrases selected in a `grounding_eval` caption and AI keyword highlights
+  counted an emoji as two characters, so every offset after one pointed a
+  character past the selected text. Span snapping, entity linking and
+  coreference suggestions showed the wrong text in the same case. Offsets are
+  now counted in characters, as the server counts them. Searching a keyword
+  no longer lowercases a copy of the text, which shifted offsets after
+  letters such as `İ`. Phrases selected before this release in a caption
+  with emoji may be off by one character for each emoji before them; nothing
+  in a stored answer tells the two kinds of offset apart.
+- **Downloads named in a non-Latin script work.** The data archive and evaluation dataset
+  downloads sent the file name raw in the `Content-Disposition` header, which
+  must be Latin-1, so a task named in Arabic or Chinese could not be
+  downloaded. The header now carries the name as `filename*`.
 - **Survey instruments show their instructions.** A phase using `instrument:`
   showed only the questions, so participants never read the instrument's own
   instructions, such as the TIPI's request to rate each pair of traits even

@@ -557,7 +557,14 @@ def _container(label_type, labels):
 
 
 def annotator_field(field, user):
-    return f"{field}_{re.sub(r'[^A-Za-z0-9_]+', '_', user).strip('_') or 'annotator'}"
+    """``<field>_<user>``, an ASCII field name. A user whose name had to
+    change gets a short hash, so "علي" and "محمد" do not share a field and
+    overwrite each other's labels."""
+    cleaned = re.sub(r'[^A-Za-z0-9_]+', '_', user).strip('_') or 'annotator'
+    if not user.isascii():
+        import hashlib
+        cleaned += "_" + hashlib.sha256(user.encode("utf-8")).hexdigest()[:8]
+    return f"{field}_{cleaned}"
 
 
 def write_annotator_fields(dataset, label_schema, collected):

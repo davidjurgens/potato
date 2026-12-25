@@ -354,8 +354,11 @@
 
     // ---- form reconciliation (append missing codebook options) ----------
 
+    // Letters, digits and marks of every script stay, so two Arabic or
+    // Chinese codes get two option ids. codebook/saved_labels.py _slug()
+    // mirrors this rule.
     function slug(s) {
-        return String(s).replace(/[^a-zA-Z0-9_-]/g, "_");
+        return String(s).replace(/[^\p{L}\p{N}\p{M}\u200c\u200d_-]/gu, "_");
     }
 
     function optionValues(form) {

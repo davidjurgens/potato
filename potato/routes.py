@@ -16474,7 +16474,8 @@ def admin_api_data_archive():
     logger.info("Serving a data archive of %s to an admin API caller", output_dir)
     response = Response(stream_archive(output_dir, task_dir, config=config),
                         mimetype="application/gzip")
-    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    from potato.server_utils.unicode_names import attachment_header
+    response.headers["Content-Disposition"] = attachment_header(filename)
     # The content is generated per request and must never be cached by a proxy:
     # it is a complete copy of the study's data.
     response.headers["Cache-Control"] = "no-store"

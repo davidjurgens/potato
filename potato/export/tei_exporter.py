@@ -27,8 +27,9 @@ Output: ``tei/<source name>.xml``.
 
 from __future__ import annotations
 
+import hashlib
 import os
-from potato.export.option_safety import safe_user_part
+from potato.export.option_safety import safe_path_part, safe_user_part
 import re
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -39,7 +40,13 @@ from .base import BaseExporter, ExportContext, ExportResult
 TEI_NS = "http://www.tei-c.org/ns/1.0"
 XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 NAME_ELEMENTS = {"persName", "placeName", "orgName", "geogName", "name", "date", "time"}
-_NCNAME = re.compile(r"^[A-Za-z_][A-Za-z0-9._-]*$")
+# XML 1.0 NameStartChar and NameChar without ":", so an NCName: Arabic,
+# Chinese or accented ids are valid xml:id values as they stand.
+_NAME_START = ("A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF"
+               "\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF"
+               "\uFDF0-\uFFFD\U00010000-\U000EFFFF")
+_NAME_CHAR = _NAME_START + "\\-.0-9\xB7\u0300-\u036F\u203F-\u2040"
+_NCNAME = re.compile(f"^[{_NAME_START}][{_NAME_CHAR}]*$")
 
 
 def _q(name: str) -> str:
@@ -47,12 +54,17 @@ def _q(name: str) -> str:
 
 
 def xml_id_for(instance_id: str) -> str:
-    """An xml:id for an instance id (an NCName: no leading digit, no spaces)."""
+    """An xml:id for an instance id (an NCName: no leading digit, no spaces).
+
+    An id that had to change gets a short hash of the original, so "a b"
+    and "a_b" do not end up as two paragraphs with the same xml:id."""
     value = str(instance_id)
     if _NCNAME.match(value):
         return value
-    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", value)
-    return cleaned if _NCNAME.match(cleaned) else f"item_{cleaned}"
+    cleaned = re.sub(f"[^{_NAME_CHAR}]+", "_", value)
+    if not _NCNAME.match(cleaned):
+        cleaned = f"item_{cleaned}"
+    return f"{cleaned}_{hashlib.sha256(value.encode('utf-8', 'surrogatepass')).hexdigest()[:8]}"
 
 
 def split_nesting(spans: List[dict]) -> Tuple[List[dict], List[dict]]:
@@ -218,7 +230,8 @@ class TEIExporter(BaseExporter):
                             "motivation": "tagging"})
                         ET.SubElement(ann_el, _q("note")).text = span["label"]
                         n_standoff += 1
-                name = re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.splitext(group)[0]).strip("-") or "potato"
+                stem = os.path.splitext(group)[0]
+                name = safe_path_part(stem) if stem else "potato"
                 out = os.path.join(folder, f"{name}.xml")
                 ET.ElementTree(root).write(out, encoding="UTF-8", xml_declaration=True)
                 written.append(out)

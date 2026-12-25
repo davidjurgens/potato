@@ -231,6 +231,7 @@ def stream_archive(output_dir: str, task_dir: str,
 
 
 def archive_filename(task_name: str) -> str:
-    slug = "".join(c if c.isalnum() else "-" for c in (task_name or "potato").lower())
+    from potato.server_utils.unicode_names import is_name_char
+    slug = "".join(c if is_name_char(c) else "-" for c in (task_name or "potato").lower())
     slug = "-".join(part for part in slug.split("-") if part) or "potato"
     return f"{slug}-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"

@@ -101,7 +101,7 @@
             row.className = 'attribute-field';
             row.dataset.attribute = def.name;
             if (!visible(def, values)) row.hidden = true;
-            const id = `${options.idPrefix}-${def.name}`.replace(/[^A-Za-z0-9_-]/g, '_');
+            const id = `${options.idPrefix}-${def.name}`.replace(/[^\p{L}\p{N}\p{M}_-]/gu, '_');
             const caption = def.name + (def.required ? ' *' : '');
             const value = values[def.name];
 

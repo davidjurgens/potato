@@ -848,5 +848,6 @@ def _label_names(payload, scheme=None) -> List[str]:
 
 
 def _safe_stem(name: str) -> str:
-    cleaned = "".join(c if c.isalnum() or c in "-_ " else "_" for c in name)
+    from potato.server_utils.unicode_names import is_name_char
+    cleaned = "".join(c if c in "-_ " or is_name_char(c) else "_" for c in name)
     return cleaned.strip().replace(" ", "_") or "project"

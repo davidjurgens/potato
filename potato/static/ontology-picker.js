@@ -41,7 +41,10 @@
 
     function termColor(id) { return PALETTE[fnv1a(id) % PALETTE.length]; }
 
-    function slug(text) { return String(text).replace(/[^A-Za-z0-9_-]/g, '_'); }
+    // Letters, digits and marks of every script stay (two Arabic scheme
+    // names of one length used to give one id). ontology/picker.py slug()
+    // builds the same ids and must keep the same rule.
+    function slug(text) { return String(text).replace(/[^\p{L}\p{N}\p{M}\u200c\u200d_-]/gu, '_'); }
 
     function el(tag, attrs, text) {
         var node = document.createElement(tag);

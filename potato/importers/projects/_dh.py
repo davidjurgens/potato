@@ -134,8 +134,23 @@ def unmeasured_reason(path: Optional[Path]) -> str:
 
 
 def slug(text: Any, fallback: str = "item") -> str:
-    value = re.sub(r"[^A-Za-z0-9._-]+", "-", str(text or "")).strip("-._")
-    return value[:80] or fallback
+    """An id part from a file or record name. Letters of every script stay:
+    an ASCII-only rule named slides 肺, 肝 and Лёгкое "slide", "slide-2" and
+    "slide-3" in sorted order, so adding one file renumbered the rest and
+    their annotations moved to other slides."""
+    import hashlib
+    import unicodedata
+    from potato.server_utils.unicode_names import clean_name
+    # NFC first: a macOS tool can write "café" decomposed, and the same
+    # folder must give the same ids.
+    raw = unicodedata.normalize("NFC", str(text or ""))
+    value = clean_name(raw, keep="._-", replacement="-").strip("-._")
+    if raw and (not value or len(value) > 80):
+        # A name cut short, or one with nothing to keep (emoji only), gets a
+        # hash of itself rather than a number that depends on the other files.
+        digest = hashlib.sha256(raw.encode("utf-8", "surrogatepass")).hexdigest()[:8]
+        return f"{value[:71] or fallback}-{digest}"
+    return value or fallback
 
 
 def unique_id(base: str, seen: set) -> str:

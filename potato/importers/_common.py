@@ -11,7 +11,6 @@ means a new importer either calls it or visibly does not.
 from __future__ import annotations
 
 import logging
-import re
 from pathlib import Path
 from typing import Iterable, Optional, Tuple
 
@@ -78,7 +77,10 @@ def safe_instance_id(text: str) -> str:
     reaches URLs and filenames, so it is flattened here rather than in each
     importer.
     """
-    return re.sub(r"[^A-Za-z0-9_.-]+", "_", str(text)).strip("_") or "item"
+    from potato.server_utils.unicode_names import clean_name
+    # Letters of every script stay: an ASCII-only rule turned "图1" and
+    # "照片1" into the same id "1" and the import was refused.
+    return clean_name(text, keep="_.-").strip("_") or "item"
 
 
 def assert_unique_ids(ids) -> None:

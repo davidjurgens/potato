@@ -2309,8 +2309,10 @@ def _percent(value: float) -> str:
 
 
 def _dom_safe(name: str) -> str:
-    import re
-    return re.sub(r"[^A-Za-z0-9_-]", "-", str(name))
+    from potato.server_utils.unicode_names import is_name_char
+    # Letters of every script stay, so two Arabic scheme names of the same
+    # length do not give the same element id.
+    return "".join(ch if ch in "_-" or is_name_char(ch) else "-" for ch in str(name))
 
 
 def _add_option_badge(soup, form, schema: str, label_name: str, confidence: float,

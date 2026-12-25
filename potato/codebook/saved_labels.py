@@ -47,9 +47,19 @@ RUNTIME_PREFIX = "__cb__"
 
 
 def _slug(name: str) -> str:
-    """codebook.js ``slug()``: every character outside [A-Za-z0-9_-] as _."""
-    import re
-    return re.sub(r"[^a-zA-Z0-9_-]", "_", str(name))
+    """codebook.js ``slug()``: every character that is not a letter, digit or
+    combining mark (of any script), ``_`` or ``-`` as ``_``."""
+    from potato.server_utils.unicode_names import is_name_char
+    return "".join(ch if ch in "_-" or is_name_char(ch) else "_" for ch in str(name))
+
+
+def _ascii_slug(name: str) -> str:
+    """The rule codebook.js used before: only [A-Za-z0-9_-] kept, so every
+    Arabic or Chinese code had the same id. Codings saved then carry it.
+    That regex had no ``u`` flag and replaced each UTF-16 unit, so a
+    character outside the Basic Multilingual Plane (an emoji) gave two _."""
+    return "".join(ch if (ch.isascii() and (ch.isalnum() or ch in "_-"))
+                   else ("__" if ord(ch) > 0xFFFF else "_") for ch in str(name))
 
 
 def normalize_runtime_names(user_state, instance_id: str, scheme_names: Set[str],
@@ -63,7 +73,8 @@ def normalize_runtime_names(user_state, instance_id: str, scheme_names: Set[str]
     code_names = set(code_names)
     by_slug: Dict[str, Set[str]] = {}
     for name in code_names:
-        by_slug.setdefault(_slug(name), set()).add(name)
+        for slug in {_slug(name), _ascii_slug(name)}:
+            by_slug.setdefault(slug, set()).add(name)
     changed = False
     labels = user_state.get_label_annotations(instance_id) or {}
     for label in list(labels):

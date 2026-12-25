@@ -464,7 +464,8 @@
         const textContent = document.getElementById('text-content');
         if (textContent && !isNaN(start) && !isNaN(end)) {
             const originalText = textContent.getAttribute('data-original-text') || textContent.textContent;
-            selectedText = originalText.substring(start, end);
+            // data-start/data-end are code points; substring counts UTF-16 units.
+            selectedText = Array.from(originalText).slice(start, end).join('');
         }
 
         // Fallback: try to get text from the span label

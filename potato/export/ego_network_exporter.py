@@ -34,12 +34,12 @@ from __future__ import annotations
 import csv
 import json
 import os
-import re
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
 from .csv_safety import spreadsheet_safe
+from .option_safety import safe_path_part, safe_user_part
 
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 _TRUE = {"1", "true", "yes", "on"}
@@ -49,10 +49,6 @@ def _flag(value: Any) -> bool:
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in _TRUE
-
-
-def _safe(part: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(part)).strip("_") or "x"
 
 
 def _cell(value: Any) -> Any:
@@ -253,9 +249,9 @@ class EgoNetworkExporter(BaseExporter):
                     row[f"tie_{k}"] = _cell(tattrs.get(k) if isinstance(tattrs, dict) else None)
                 edge_rows.append(row)
 
-            fname = f"{_safe(net['user_id'])}__{_safe(net['item'])}"
+            fname = f"{safe_user_part(net['user_id'])}__{safe_path_part(net['item'])}"
             if len(set(n["schema"] for n in networks)) > 1:
-                fname += f"__{_safe(net['schema'])}"
+                fname += f"__{safe_path_part(net['schema'])}"
             used_files[fname] = used_files.get(fname, 0) + 1
             if used_files[fname] > 1:
                 fname += f"__{used_files[fname]}"

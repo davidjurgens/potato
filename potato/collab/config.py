@@ -33,7 +33,6 @@ collab:
 from __future__ import annotations
 
 import logging
-import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -41,7 +40,6 @@ logger = logging.getLogger(__name__)
 
 TEAM_USER_PREFIX = "team-"
 CONFLICT_POLICIES = ("lww", "reject")
-_SLUG = re.compile(r"[^a-z0-9_-]+")
 
 
 def team_user_for(team_id: str) -> str:
@@ -50,7 +48,10 @@ def team_user_for(team_id: str) -> str:
     No ``:`` (a directory per user is created from it, and Windows refuses
     the character), and a fixed prefix so it reads as a team in exports.
     """
-    slug = _SLUG.sub("-", str(team_id).strip().lower()).strip("-") or "team"
+    from potato.server_utils.unicode_names import clean_name
+    # Letters of every script stay, so teams "فريق1" and "فريق2" do not
+    # share one user and session; Latin ids give the same name as before.
+    slug = clean_name(str(team_id).strip().lower(), keep="_-", replacement="-").strip("-") or "team"
     return f"{TEAM_USER_PREFIX}{slug}"
 
 

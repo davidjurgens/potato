@@ -63,6 +63,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import unicodedata
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from .alpha import krippendorff_alpha
@@ -77,7 +78,10 @@ _STOPWORDS = frozenset({
     "and", "or", "to", "it", "its", "this", "that", "these", "those",
 })
 
-_TOKEN = re.compile(r"[a-z0-9']+")
+#: Scripts written without spaces between words. Each character there is a
+#: token of its own; a whole Chinese caption would otherwise be one "word".
+_UNSPACED = re.compile("[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff"
+                       "\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0003134f]")
 
 #: How far apart two regions may be and still be considered the same object.
 #: The same default the geometry report uses, so the two agree about what
@@ -86,9 +90,42 @@ DEFAULT_MATCH_IOU = 0.5
 
 
 def tokens(text: str) -> frozenset:
-    """Content tokens of a caption, lowercased."""
-    return frozenset(t for t in _TOKEN.findall(str(text or "").lower())
-                     if t not in _STOPWORDS)
+    """Content tokens of a caption, case-folded.
+
+    Words are runs of letters, digits and combining marks in any script
+    (an apostrophe inside a word stays, straight or curly), and every
+    character of Chinese, Japanese, Thai, Lao, Khmer or Burmese text, and
+    every emoji, is a token. An ASCII-only
+    rule found no tokens in Arabic, Russian or Chinese captions, and two
+    empty token sets scored as perfect agreement."""
+    from potato.server_utils.unicode_names import JOINERS, is_name_char
+    out, word = [], []
+
+    def flush():
+        w = "".join(word).strip("'")
+        if w:
+            out.append(w)
+        word.clear()
+
+    for ch in unicodedata.normalize("NFC", str(text or "")).casefold():
+        if _UNSPACED.match(ch):
+            flush()
+            out.append(ch)
+        elif unicodedata.category(ch) == "So":
+            # An emoji is a token: two emoji-only captions are compared, not
+            # both read as empty and scored as agreeing.
+            flush()
+            out.append(ch)
+        elif is_name_char(ch) and (word or ch not in JOINERS):
+            # A joiner belongs inside a word; between two emoji ("👨‍👩‍👧")
+            # it is not a token of its own.
+            word.append(ch)
+        elif ch in "'\u2019" and word:
+            word.append("'")
+        else:
+            flush()
+    flush()
+    return frozenset(t for t in out if t not in _STOPWORDS)
 
 
 def token_distance(a: str, b: str) -> float:

@@ -56,10 +56,12 @@
     const pre = range.cloneRange();
     pre.selectNodeContents(root);
     pre.setEnd(range.startContainer, range.startOffset);
-    const start = pre.toString().length;
+    // Code points, as the server counts them (Python str indexing): an
+    // emoji before the selection is one character, not two UTF-16 units.
+    const start = Array.from(pre.toString()).length;
     const text = range.toString();
     if (!text) return null;
-    return { start, end: start + text.length, text };
+    return { start, end: start + Array.from(text).length, text };
   }
 
   function findSpanTargetRoot(node) {

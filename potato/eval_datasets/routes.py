@@ -444,7 +444,8 @@ def api_export_dataset(name):
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     resp = Response(jsonl, mimetype="application/x-ndjson")
-    resp.headers["Content-Disposition"] = f'attachment; filename="{name}_{fmt}.jsonl"'
+    from potato.server_utils.unicode_names import attachment_header
+    resp.headers["Content-Disposition"] = attachment_header(f"{name}_{fmt}.jsonl")
     resp.headers["X-Skipped-Examples"] = str(skipped)
     return resp
 

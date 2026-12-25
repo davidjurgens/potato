@@ -28,6 +28,7 @@ import os
 from typing import List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part
 from .cv_utils import (
     extract_image_annotations,
     blank_item_warning,
@@ -97,7 +98,7 @@ class LabelMeExporter(BaseExporter):
             }
 
             stem = os.path.splitext(file_name)[0] or instance_id
-            safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in stem)
+            safe = safe_path_part(stem)
             out_file = os.path.join(output_path, f"{safe}.json")
             with open(out_file, "w", encoding="utf-8") as fh:
                 json.dump(doc, fh, indent=2)

@@ -401,6 +401,9 @@
             var self = this;
             var seen = {};
             var candidates = [];
+            // data-start/data-end are code points; substring counts UTF-16 units.
+            var chars = Array.from(text);
+            var cut = function (a, b) { return chars.slice(a, b).join(''); };
             document.querySelectorAll('[data-annotation-id][data-start]').forEach(function (el) {
                 var id = el.getAttribute('data-annotation-id');
                 var s0 = parseInt(el.dataset.start, 10);
@@ -408,13 +411,13 @@
                 if (!id || id === anchorId || seen[id] || isNaN(s0) || s0 >= start) return;
                 if (self.spanSchema && el.dataset.schema !== self.spanSchema) return;
                 seen[id] = true;
-                candidates.push({id: id, text: text.substring(s0, e0) || el.dataset.label || id,
+                candidates.push({id: id, text: cut(s0, e0) || el.dataset.label || id,
                                  start: s0, end: e0});
             });
             if (candidates.length < 2) return;
             var self = this;
             var token = this._chipToken = {};
-            ranker('coreference', text.substring(start, end), candidates, {start: start, end: end})
+            ranker('coreference', cut(start, end), candidates, {start: start, end: end})
                 .then(function (order) {
                     if (!order || self._chipToken !== token || self.selectedSpanIds[0] !== anchorId) return;
                     order.slice(0, ranker.chips || 3).forEach(function (id, i) {

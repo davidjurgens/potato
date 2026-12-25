@@ -70,7 +70,7 @@
      * every id/name by segment, then repoints the labels that referenced them.
      */
     function neutralize(root, segmentKey) {
-        var suffix = '__seg_' + segmentKey.replace(/[^A-Za-z0-9_-]/g, '_');
+        var suffix = '__seg_' + segmentKey.replace(/[^\p{L}\p{N}\p{M}_-]/gu, '_');
         var idMap = {};
 
         root.querySelectorAll('[id]').forEach(function (el) {

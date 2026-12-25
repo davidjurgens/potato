@@ -23,7 +23,10 @@ logger = logging.getLogger(__name__)
 
 
 def _safe(name: str) -> str:
-    return "".join(c if c.isalnum() or c in "-_." else "_" for c in name) or "_"
+    from .option_safety import safe_user_part
+    # The annotator's name: letters of every script stay, and a name that
+    # had to change gets a hash, so two annotators never share a file.
+    return safe_user_part(name)
 
 
 def _dependency_scheme(schemas, schema_name: str, chosen: Optional[str]) -> Optional[str]:
@@ -198,7 +201,7 @@ class CoNLLUExporter(BaseExporter):
 
             name = f"annotations.{_safe(suffix)}.conllu" if suffix else "annotations.conllu"
             out_file = os.path.join(output_path, name)
-            with open(out_file, "w") as f:
+            with open(out_file, "w", encoding="utf-8") as f:
                 f.write("\n".join(lines))
             files_written.append(out_file)
 

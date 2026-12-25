@@ -182,10 +182,12 @@
             const before = range.cloneRange();
             before.selectNodeContents(element);
             before.setEnd(range.startContainer, range.startOffset);
-            const start = before.toString().length;
+            // Code points, as the server counts them (Python str indexing):
+            // an emoji before the phrase is one character, not two.
+            const start = Array.from(before.toString()).length;
             const text = range.toString();
             if (!text.trim()) return;
-            const end = start + text.length;
+            const end = start + Array.from(text).length;
 
             const id = 'span:' + start + '-' + end;
             if (!this.expressions.some((expression) => expression.id === id)) {
@@ -208,7 +210,7 @@
                     expressions.push({
                         id: span.id, start: span.start, end: span.end,
                         text: span.text
-                              || (this.caption || '').slice(span.start, span.end),
+                              || this._slice(span.start, span.end),
                     });
                 }
             }
@@ -220,7 +222,7 @@
                 const end = parseInt(match[2], 10);
                 expressions.push({
                     id: id, start: start, end: end,
-                    text: (this.caption || '').slice(start, end) || id,
+                    text: this._slice(start, end) || id,
                 });
             }
             return expressions.sort((a, b) => a.start - b.start);
@@ -243,15 +245,20 @@
             for (const mark of marks) {
                 if (mark.start < cursor) continue;   // overlapping: keep the first
                 element.appendChild(document.createTextNode(
-                    this.caption.slice(cursor, mark.start)));
+                    this._slice(cursor, mark.start)));
                 const span = document.createElement('mark');
                 span.className = 'grounding-span state-' + this.state(mark.id);
                 span.dataset.expression = mark.id;
-                span.textContent = this.caption.slice(mark.start, mark.end);
+                span.textContent = this._slice(mark.start, mark.end);
                 element.appendChild(span);
                 cursor = mark.end;
             }
-            element.appendChild(document.createTextNode(this.caption.slice(cursor)));
+            element.appendChild(document.createTextNode(this._slice(cursor)));
+        }
+
+        /** The caption between two code-point offsets (the stored unit). */
+        _slice(start, end) {
+            return Array.from(this.caption || '').slice(start, end).join('');
         }
 
         /**
@@ -263,7 +270,7 @@
          * them from the offsets; the reverse is not possible.
          */
         captionCoverage() {
-            const total = (this.caption || '').length;
+            const total = Array.from(this.caption || '').length;
             let grounded = 0;
             let ungrounded = 0;
             for (const expression of this.expressions) {

@@ -13,6 +13,7 @@ import logging
 from typing import Optional, Tuple, List
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part
 from .cv_utils import (
     extract_image_annotations,
     blank_item_warning,
@@ -69,6 +70,7 @@ class MaskExporter(BaseExporter):
             category_colors[name] = default_colors[idx % len(default_colors)]
 
         masks_exported = 0
+        written_masks = set()
 
         for ann in context.annotations:
             instance_id = ann.get("instance_id", "")
@@ -97,7 +99,7 @@ class MaskExporter(BaseExporter):
 
             file_name = get_image_filename(item, context.config) or instance_id
             raw_stem = os.path.splitext(os.path.basename(file_name))[0]
-            stem = "".join(c if c.isalnum() or c in "-_." else "_" for c in raw_stem)
+            stem = safe_path_part(raw_stem)
 
             for schema_name, objects in img_anns:
                 for obj in objects:
@@ -123,8 +125,14 @@ class MaskExporter(BaseExporter):
                             if x < width and y < height:
                                 pixels[x, y] = (color[0], color[1], color[2], 200)
 
-                    safe_label = "".join(c if c.isalnum() or c in "-_." else "_" for c in label)
+                    safe_label = safe_path_part(label)
                     mask_file = os.path.join(output_path, f"{stem}_{safe_label}_mask.png")
+                    # Two masks with one label on one image each keep a file.
+                    n = 2
+                    while mask_file in written_masks:
+                        mask_file = os.path.join(output_path, f"{stem}_{safe_label}_mask_{n}.png")
+                        n += 1
+                    written_masks.add(mask_file)
                     img.save(mask_file)
                     files_written.append(mask_file)
                     masks_exported += 1

@@ -27,7 +27,6 @@ declared once and drive both item assignment and schema selection.
 
 import copy
 import logging
-import re
 import threading
 
 logger = logging.getLogger(__name__)
@@ -35,7 +34,10 @@ logger = logging.getLogger(__name__)
 
 def _slugify(name):
     """Stable filesystem-safe slug for a cohort name (used in layout/site names)."""
-    slug = re.sub(r"[^A-Za-z0-9_-]+", "-", str(name)).strip("-").lower()
+    from potato.server_utils.unicode_names import clean_name
+    # Letters of every script stay, so cohorts "عربي" and "中文" do not
+    # share one layout file.
+    slug = clean_name(name, keep="_-", replacement="-").strip("-").lower()
     return slug or "cohort"
 
 

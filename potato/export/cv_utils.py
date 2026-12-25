@@ -271,8 +271,11 @@ def label_file_paths(file_names: Dict[str, str]) -> Dict[str, str]:
     both keep their directories, the layout the tools expect for nested image
     folders. Keying on the stem alone merged them into one file.
     """
+    from potato.server_utils.unicode_names import is_name_char
+
     def clean(part: str) -> str:
-        return "".join(c if c.isalnum() or c in "-_." else "_" for c in part) or "_"
+        # Combining marks stay, so a Hindi image name pairs with its labels.
+        return "".join(c if c in "-_." or is_name_char(c) else "_" for c in part) or "_"
 
     def parts_of(name: str) -> List[str]:
         name = re.sub(r"^[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*", "", str(name))

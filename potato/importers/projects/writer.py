@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
+import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -32,9 +32,13 @@ PREDICTION_SOURCES_FIELD = "prediction_sources"
 
 
 def safe_username(raw: Any) -> str:
-    """A login name Potato accepts and a directory name the OS accepts."""
-    name = re.sub(r"[^A-Za-z0-9_.@-]+", "_", str(raw)).strip("._")
-    return name or "annotator"
+    """A login name Potato accepts and a directory name the OS accepts.
+
+    Letters of every script stay: an ASCII-only rule made every Arabic or
+    Chinese creator "annotator", one user holding all their answers."""
+    from potato.server_utils.unicode_names import clean_name
+    name = clean_name(unicodedata.normalize("NFC", str(raw)), keep="_.@-").strip("._")
+    return name[:200] or "annotator"
 
 
 def label_entries(scheme: dict, value: Any) -> List[list]:

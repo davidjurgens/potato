@@ -78,7 +78,9 @@
                                               `_${result.start}_${result.end}`);
                     span.start = result.start;
                     span.end = result.end;
-                    span.text = itemText().substring(result.start, result.end) || span.text;
+                    // The server's offsets are code points; substring counts UTF-16 units.
+                    span.text = Array.from(itemText()).slice(result.start, result.end).join('')
+                                || span.text;
                 }
             } catch (err) {
                 /* the span as drawn */

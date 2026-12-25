@@ -41,6 +41,26 @@ function aiDebugLog(...args) {
 }
 
 class AIAssistantManager {
+    /**
+     * Every case-insensitive occurrence of `keyword` in `text`, with start/end in
+     * code points, the unit span offsets are stored in (an emoji earlier in the
+     * text is one character, not two UTF-16 units). A regex on the text itself,
+     * not indexOf on a lowercased copy: lowercasing can change the length ("İ"
+     * becomes two units) and shift every later offset.
+     */
+    static findKeywordMatches(text, keyword) {
+        const needle = String(keyword || '').trim();
+        if (!needle) return [];
+        const pattern = new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+        const out = [];
+        let match;
+        while ((match = pattern.exec(text)) !== null) {
+            const start = Array.from(text.slice(0, match.index)).length;
+            out.push({start: start, end: start + Array.from(match[0]).length, text: match[0]});
+        }
+        return out;
+    }
+
     constructor() {
         this.loadingStates = new Set();
         this.activeTooltips = new Set();
@@ -616,16 +636,16 @@ class AIAssistantManager {
             const resolved = [];
             data.forEach(s => {
                 if (!s || typeof s.text !== 'string' || !s.text.trim()) return;
-                const at = text.toLowerCase().indexOf(s.text.toLowerCase().trim());
-                if (at === -1) {
+                const found = AIAssistantManager.findKeywordMatches(text, s.text)[0];
+                if (!found) {
                     aiDebugLog('[AIAssistant] keyword not found in displayed text:', s.text);
                     return;
                 }
                 resolved.push({
                     label: s.label,
-                    start: at,
-                    end: at + s.text.trim().length,
-                    text: text.substring(at, at + s.text.trim().length),
+                    start: found.start,
+                    end: found.end,
+                    text: found.text,
                     schema: schemaName,
                 });
             });
@@ -659,23 +679,16 @@ class AIAssistantManager {
             keywords.forEach(keyword => {
                 if (!keyword || typeof keyword !== 'string') return;
 
-                // Find all occurrences of this keyword in the text (case-insensitive)
-                const lowerText = text.toLowerCase();
-                const lowerKeyword = keyword.toLowerCase().trim();
-                let startIndex = 0;
-
-                while ((startIndex = lowerText.indexOf(lowerKeyword, startIndex)) !== -1) {
-                    const foundText = text.substring(startIndex, startIndex + keyword.length);
-                    aiDebugLog(`[AIAssistant] Found "${foundText}" at position ${startIndex}-${startIndex + keyword.length}`);
+                AIAssistantManager.findKeywordMatches(text, keyword).forEach(found => {
+                    aiDebugLog(`[AIAssistant] Found "${found.text}" at position ${found.start}-${found.end}`);
                     highlights.push({
                         label: label,
-                        start: startIndex,
-                        end: startIndex + keyword.length,
-                        text: foundText,
+                        start: found.start,
+                        end: found.end,
+                        text: found.text,
                         schema: schemaName
                     });
-                    startIndex += keyword.length;
-                }
+                });
             });
         });
 
