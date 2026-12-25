@@ -34,14 +34,11 @@ from potato.igt import (aligned_lines, check_answer, decode_answer, display_widt
                         is_category, marked_form, morpheme_breakdown, pad, split_cell)
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part, safe_user_part
 
 #: Toolbox markers written, by role.
 TOOLBOX_MARKERS = {"record": "ref", "text": "tx", "morphemes": "mb", "gloss": "ge",
                    "pos": "ps", "translation": "ft"}
-
-
-def _safe_name(text: str) -> str:
-    return re.sub(r"[^A-Za-z0-9_.@-]+", "_", str(text)).strip("._") or "annotator"
 
 
 class _InterlinearBase(BaseExporter):
@@ -88,7 +85,7 @@ class _InterlinearBase(BaseExporter):
 
     @staticmethod
     def _stem(user: str, scheme: str) -> str:
-        return _safe_name(user) + (f"_{_safe_name(scheme)}" if scheme else "")
+        return safe_user_part(user) + (f"_{safe_path_part(scheme)}" if scheme else "")
 
     def _result(self, files: List[str], records: int, misaligned: int) -> ExportResult:
         warnings = []

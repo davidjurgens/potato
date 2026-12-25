@@ -56,11 +56,11 @@ from __future__ import annotations
 import csv
 import json
 import os
-import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
 from .csv_safety import spreadsheet_safe
+from .option_safety import safe_path_part, safe_user_part
 
 COLUMNS = ["user_id", "instance_id", "schema", "kind", "start", "end", "duration",
            "label", "channel", "source"]
@@ -162,11 +162,6 @@ class IntervalLabelExporter(BaseExporter):
                                    "num_events": sum(r["kind"] == "event" for r in rows)})
 
 
-def _safe(name: str) -> str:
-    out = re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("._")
-    return out or "item"
-
-
 class BIDSEventsExporter(BaseExporter):
     format_name = "bids_events"
     description = "Signal labels as BIDS events.tsv files (onset, duration, trial_type, channel)"
@@ -188,7 +183,7 @@ class BIDSEventsExporter(BaseExporter):
         files: List[str] = []
         os.makedirs(output_path, exist_ok=True)
         for name in sorted({k[0] for k in answers}):
-            base = os.path.join(output_path, _safe(name)) if several else output_path
+            base = os.path.join(output_path, safe_path_part(name)) if several else output_path
             os.makedirs(base, exist_ok=True)
             levels = {lab["name"]: (lab["tooltip"] or lab["name"]) for lab in labels_of(schemes[name])}
             for (_n, _u, _i), a in answers.items():
@@ -200,10 +195,10 @@ class BIDSEventsExporter(BaseExporter):
                 f.write(dumps_sidecar(levels))
             files.append(side)
         for (name, uid, iid), answer in sorted(answers.items()):
-            base = os.path.join(output_path, _safe(name)) if several else output_path
-            folder = os.path.join(base, _safe(uid))
+            base = os.path.join(output_path, safe_path_part(name)) if several else output_path
+            folder = os.path.join(base, safe_user_part(uid))
             os.makedirs(folder, exist_ok=True)
-            path = os.path.join(folder, f"{_safe(iid)}_events.tsv")
+            path = os.path.join(folder, f"{safe_path_part(iid)}_events.tsv")
             write_bids_events(answer, path)
             files.append(path)
         return ExportResult(success=True, format_name=self.format_name, files_written=files,
@@ -211,8 +206,8 @@ class BIDSEventsExporter(BaseExporter):
 
 
 def _folder(output_path: str, scheme: str, several: bool, uid: str) -> str:
-    base = os.path.join(output_path, _safe(scheme)) if several else output_path
-    folder = os.path.join(base, _safe(uid))
+    base = os.path.join(output_path, safe_path_part(scheme)) if several else output_path
+    folder = os.path.join(base, safe_user_part(uid))
     os.makedirs(folder, exist_ok=True)
     return folder
 
@@ -240,7 +235,7 @@ class EDFAnnotationsExporter(BaseExporter):
         total = 0
         for (name, uid, iid), answer in sorted(answers.items()):
             path = os.path.join(_folder(output_path, name, several, uid),
-                                f"{_safe(iid)}_annotations.edf")
+                                f"{safe_path_part(iid)}_annotations.edf")
             total += write_edf_annotations(path, answer)
             files.append(path)
         return ExportResult(success=True, format_name=self.format_name, files_written=files,
@@ -255,10 +250,11 @@ def _sampling_rate(context: ExportContext, scheme: dict, iid: str) -> Tuple[Opti
         item = item.get_data()
     value = (item or {}).get(field) if field else None
     if value in (None, ""):
-        return None, _safe(iid), f"item {iid} has no '{field}' signal to read the sampling rate from"
-    record = _safe(iid)
+        return None, safe_path_part(iid), (f"item {iid} has no '{field}' signal to read the "
+                                           f"sampling rate from")
+    record = safe_path_part(iid)
     if isinstance(value, str) and value.lower().endswith(".hea"):
-        record = _safe(os.path.splitext(os.path.basename(value))[0])
+        record = safe_path_part(os.path.splitext(os.path.basename(value))[0])
     try:
         from potato.science.signal_store import open_signal
         options = {}
@@ -357,8 +353,9 @@ class WFDBAnnotationsExporter(BaseExporter):
                 warnings.append(f"{problem}; not written (pass --option fs=<Hz>)")
                 continue
             folder = _folder(output_path, name, several, uid)
-            if os.path.exists(os.path.join(folder, f"{record}.{ext}")) and record != _safe(iid):
-                record = _safe(iid)
+            own = safe_path_part(iid)
+            if record != own and os.path.exists(os.path.join(folder, f"{record}.{ext}")):
+                record = own
             marks = []          # (sample, order, symbol, aux)
 
             def note(label, channel):

@@ -30,16 +30,12 @@ more than one.
 from __future__ import annotations
 
 import os
-import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from potato.server_utils import acoustic_tables as tables
 
 from .base import BaseExporter, ExportContext, ExportResult
-
-
-def _safe(name: Any) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("._") or "item"
+from .option_safety import safe_path_part, safe_user_part
 
 
 class _BoxTableExporter(BaseExporter):
@@ -83,13 +79,14 @@ class _BoxTableExporter(BaseExporter):
                 boxes = tables.decode_boxes((record.get("labels") or {}).get(name))
                 if boxes is None:
                     continue
-                folder = output_path if len(schemes) == 1 else os.path.join(output_path, _safe(name))
+                folder = (output_path if len(schemes) == 1
+                          else os.path.join(output_path, safe_path_part(name)))
                 os.makedirs(folder, exist_ok=True)
                 stem = os.path.splitext(str(item.get("recording") or ""))[0] or iid
                 # The annotator goes in the name only when there is more than
                 # one, so a single reviewer's tables re-import by recording name.
-                tag = f".{_safe(user)}" if len(users) > 1 else ""
-                path = os.path.join(folder, f"{_safe(stem)}{tag}{self.suffix}")
+                tag = f".{safe_user_part(user)}" if len(users) > 1 else ""
+                path = os.path.join(folder, f"{safe_path_part(stem)}{tag}{self.suffix}")
                 with open(path, "w", encoding="utf-8", newline="") as handle:
                     handle.write(self._render(boxes, scheme, item, options, context, warnings))
                 files.append(path)

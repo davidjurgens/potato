@@ -18,10 +18,10 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 from typing import Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
+from .option_safety import safe_path_part, safe_user_part
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +37,6 @@ def _label_colors(context) -> Dict[str, str]:
             if isinstance(label, dict) and label.get("name") and label.get("color"):
                 colors.setdefault(str(label["name"]), str(label["color"]))
     return colors
-
-
-def _safe(name: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("._") or "item"
 
 
 def _item_dimensions(item: dict) -> Tuple[int, int]:
@@ -125,12 +121,12 @@ class _PathologyExporter(BaseExporter):
             where = f"{instance} ({user})"
             regions = canonical_regions(objects, width, height, where, warnings)
             name = os.path.basename(str(get_image_filename(item, context.config) or ""))
-            stem = _safe(os.path.splitext(name)[0] if name else instance)
+            stem = safe_path_part(os.path.splitext(name)[0] if name else instance)
             taken = used.setdefault(user, set())
             if stem in taken:
-                stem = f"{stem}__{_safe(instance)}"
+                stem = f"{stem}__{safe_path_part(instance)}"
             taken.add(stem)
-            folder = os.path.join(output_path, _safe(user))
+            folder = os.path.join(output_path, safe_user_part(user))
             os.makedirs(folder, exist_ok=True)
             path = os.path.join(folder, f"{stem}{self.extension}")
             self._write(path, regions, colors, f"{instance}/{user}", where, warnings)

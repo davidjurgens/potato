@@ -353,9 +353,24 @@ All notable changes to the Potato annotation platform are documented in this fil
   - Many scales now show every response anchor the source labels, and a few
     items were corrected word for word (PSS-10 item 9, SDO7(s) items 5 and 8,
     GRiPS item 7). Stored values are unchanged.
+- **Export names.** Files, folders and label arrays named after a username,
+  item id or scheme in the signal (`bids_events`, `edf_annotations`,
+  `wfdb_atr`), volume, pathology, bioacoustics, interlinear, microscopy and
+  cultural domain exports now follow the rule the other exports use: letters
+  of every script stay, `@` and `+` stay in usernames, and a name that had
+  other characters replaced gets a short hash. `a.b@lab.org` gives
+  `a.b@lab.org`, where most of these wrote `a.b_lab.org`, and item `night/01`
+  gives `night_01_8370a2aa` instead of `night_01`. Export to an empty folder,
+  or files under the old names stay beside the new ones.
 
 ### Fixed
 
+- **Exports no longer overwrite one annotator's files with another's.** The
+  exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
+  names, so usernames in Arabic, Russian or Chinese all became the same name,
+  and so did such item ids. Only the last file written was left, while the
+  export listed every file and reported success. The stored annotations were
+  not affected; export again to get the missing files.
 - **Survey instruments show their instructions.** A phase using `instrument:`
   showed only the questions, so participants never read the instrument's own
   instructions, such as the TIPI's request to rate each pair of traits even
