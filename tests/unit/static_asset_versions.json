@@ -12,8 +12,8 @@
     "version": "1"
   },
   "ai_assistant_manager.js": {
-    "sha256": "f6dce59741af5e63",
-    "version": "7"
+    "sha256": "521bcfecd199bd6b",
+    "version": "8"
   },
   "annotation.js": {
     "sha256": "3f18f3932dd95fff",
@@ -84,8 +84,8 @@
     "version": "2"
   },
   "codebook.js": {
-    "sha256": "03e525cefdcb46ff",
-    "version": "25"
+    "sha256": "77e480724075d28f",
+    "version": "26"
   },
   "coding-stripes.js": {
     "sha256": "3f2c256ca55ca6eb",
@@ -104,8 +104,8 @@
     "version": "5"
   },
   "coreference-manager.js": {
-    "sha256": "a4a4dbf8f30761e2",
-    "version": "16"
+    "sha256": "279254e98483f3eb",
+    "version": "17"
   },
   "css/agent-chat.css": {
     "sha256": "3bba41a852d6913f",
@@ -224,8 +224,8 @@
     "version": "3"
   },
   "entity-linking.js": {
-    "sha256": "421024b351094170",
-    "version": "5"
+    "sha256": "e0a903e00517d130",
+    "version": "6"
   },
   "episode-timeline.css": {
     "sha256": "7a4f9db2b01a4f68",
@@ -284,16 +284,16 @@
     "version": "2"
   },
   "grounding-eval.js": {
-    "sha256": "f981caacffccdb2a",
-    "version": "4"
+    "sha256": "c0e779007855be5d",
+    "version": "5"
   },
   "image-annotation.css": {
     "sha256": "4b620abc809b8aa0",
     "version": "20"
   },
   "image-annotation.js": {
-    "sha256": "40ff0cb0c052cb13",
-    "version": "66"
+    "sha256": "8ce93f07dc48b7e8",
+    "version": "67"
   },
   "incentive-elicitation.css": {
     "sha256": "20183e12b6f6efa0",
@@ -400,8 +400,8 @@
     "version": "3"
   },
   "multi-document-event.js": {
-    "sha256": "ace347a9dfb6889d",
-    "version": "8"
+    "sha256": "919d2468257de288",
+    "version": "9"
   },
   "music-score.css": {
     "sha256": "b77205b6b70cdf18",
@@ -412,16 +412,16 @@
     "version": "1"
   },
   "object-attributes.js": {
-    "sha256": "3d2caba2c3ef1d3a",
-    "version": "3"
+    "sha256": "796039a06d245419",
+    "version": "4"
   },
   "ontology-picker.css": {
     "sha256": "819b90a67bda92bd",
     "version": "1"
   },
   "ontology-picker.js": {
-    "sha256": "46b9a54d2e5ce0d4",
-    "version": "4"
+    "sha256": "77fa20d2caf727e2",
+    "version": "5"
   },
   "option-sets.js": {
     "sha256": "c43a1a001fb2133c",
@@ -544,8 +544,8 @@
     "version": "4"
   },
   "segment-questions.js": {
-    "sha256": "b36087cf0e27b508",
-    "version": "1"
+    "sha256": "72dd7e9db7cd5275",
+    "version": "2"
   },
   "segmentation/gdino-session.js": {
     "sha256": "2462eba97632fd34",
@@ -608,8 +608,8 @@
     "version": "1"
   },
   "span-snap.js": {
-    "sha256": "19d94060baba0143",
-    "version": "1"
+    "sha256": "dfe23a006bf2ffcf",
+    "version": "2"
   },
   "span-styles.css": {
     "sha256": "e84e47d8e831d7cb",

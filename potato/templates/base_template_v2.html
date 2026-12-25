@@ -77,7 +77,7 @@
           or frontend_assets.spatial_annotation | default(false)
           or frontend_assets.span_attributes | default(false) %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/object-attributes.css') }}?v=1">
-    <script src="{{ url_for('static', filename='object-attributes.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='object-attributes.js') }}?v=4"></script>
     {% endif %}
 
     <!-- Point cloud viewer styles -->
@@ -974,7 +974,7 @@
     <script src="{{ url_for('static', filename='span-core.js') }}?v=33"></script>
     <!-- Touch path for span highlighting; no-op on a fine pointer. -->
     <script src="{{ url_for('static', filename='span-touch.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=7"></script>
+    <script src="{{ url_for('static', filename='ai_assistant_manager.js') }}?v=8"></script>
     <!-- Display Logic Manager (conditional schema branching) - must load before annotation.js -->
     <script src="{{ url_for('static', filename='display-logic.js') }}?v=10"></script>
     <script src="{{ url_for('static', filename='answer-lock.js') }}?v=1"></script>
@@ -1061,7 +1061,7 @@
          restore of a saved mask. -->
     <script src="{{ url_for('static', filename='mask-buffer.js') }}?v=1"></script>
     <!-- Image annotation manager -->
-    <script src="{{ url_for('static', filename='image-annotation.js') }}?v=66"></script>
+    <script src="{{ url_for('static', filename='image-annotation.js') }}?v=67"></script>
     {% endif %}
 
     <!-- Deep zoom, for images too large to send to a browser as one file.
@@ -1073,7 +1073,7 @@
          the image annotation canvas beside it. Gated on its own container so a
          plain image project does not load it. -->
     {% if frontend_assets.grounding_eval | default(false) %}
-    <script src="{{ url_for('static', filename='grounding-eval.js') }}?v=4"></script>
+    <script src="{{ url_for('static', filename='grounding-eval.js') }}?v=5"></script>
     {% endif %}
 
     <!-- Region captioning: a description per region drawn on the image
@@ -1234,7 +1234,7 @@
     <!-- Span boundary snapping (span_snapping): wraps span-core's save. -->
     {% if span_snap_config %}
     <script>window.POTATO_SPAN_SNAP = {{ span_snap_config | tojson }};</script>
-    <script src="{{ url_for('static', filename='span-snap.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='span-snap.js') }}?v=2"></script>
     {% endif %}
 
     <!-- Region label suggestions (region_labels). -->
@@ -1263,7 +1263,7 @@
          calls window.SegmentQuestions the first time a segment or node is
          selected. -->
     {% if (frontend_assets.audio_annotation | default(false)) or (frontend_assets.video_annotation | default(false)) or (frontend_assets.segment_questions | default(false)) %}
-    <script src="{{ url_for('static', filename='segment-questions.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='segment-questions.js') }}?v=2"></script>
     {% endif %}
     <!-- Audio annotation manager -->
     {% if frontend_assets.audio_annotation | default(false) %}
@@ -1292,12 +1292,12 @@
 
     <!-- Multi-document event annotation manager -->
     {% if frontend_assets.multi_document_event | default(false) %}
-    <script src="{{ url_for('static', filename='multi-document-event.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='multi-document-event.js') }}?v=9"></script>
     {% endif %}
 
     <!-- Entity linking for knowledge bases (Wikidata, UMLS) -->
     {% if frontend_assets.entity_linking | default(false) %}
-    <script src="{{ url_for('static', filename='entity-linking.js') }}?v=5"></script>
+    <script src="{{ url_for('static', filename='entity-linking.js') }}?v=6"></script>
     {% endif %}
 
     <!-- Per-span attributes (a claim's stance): the chip and panel wiring -->
@@ -1307,12 +1307,12 @@
 
     <!-- Ontology-backed labels (label_source): term search picker -->
     {% if frontend_assets.ontology_picker | default(false) %}
-    <script src="{{ url_for('static', filename='ontology-picker.js') }}?v=4"></script>
+    <script src="{{ url_for('static', filename='ontology-picker.js') }}?v=5"></script>
     {% endif %}
 
     <!-- Coreference chain manager -->
     {% if frontend_assets.coreference | default(false) %}
-    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=16"></script>
+    <script src="{{ url_for('static', filename='coreference-manager.js') }}?v=17"></script>
     {% endif %}
 
     <!-- Conversation tree interaction -->
@@ -1727,7 +1727,7 @@
             <div id="cb-mode-hint" class="cb-mode-hint"></div>
         </div>
     </div>
-    <script src="{{ url_for('static', filename='codebook.js') }}?v=25"></script>
+    <script src="{{ url_for('static', filename='codebook.js') }}?v=26"></script>
     <script src="{{ url_for('static', filename='span-layers.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='coding-stripes.js') }}?v=3"></script>
     {% endif %}
