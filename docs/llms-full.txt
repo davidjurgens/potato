@@ -11360,6 +11360,30 @@ ui_language:
   loading: "Cargando interfaz de anotación..."
 ```
 
+`html_dir` sets the direction of the interface. In a left-to-right interface,
+item text and typed answers set their own: each paragraph runs in the direction
+of its first letter, so an Arabic or Hebrew item reads right to left in an
+English interface. Nothing needs configuring. With `html_dir: rtl` all text
+keeps the interface's direction, because Arabic and Hebrew items often open
+with a Latin brand name, @handle or URL, and the first-letter rule would lay
+those paragraphs out left to right. An English item in a right-to-left
+interface is therefore laid out right to left.
+
+### Keyboard shortcuts on other layouts
+
+Label shortcuts (`key_value`) and the tools' own shortcuts are Latin letters
+and digits. An annotator whose keyboard is set to Russian, Ukrainian, Hebrew,
+Arabic, Persian, Greek, Georgian or Korean presses the key in the same place:
+the key where a US keyboard has `a` selects the label bound to `a`, whatever
+letter the layout prints on it. A Czech or Slovak digit row works the same way
+for digit shortcuts. Layouts that type Latin letters (AZERTY, QWERTZ, Dvorak)
+use the letters printed on their keys. On AZERTY the digit-row keys that type
+é, è, ç and à without Shift also give 2, 7, 9 and 0; the rest of that row still
+needs Shift for a digit.
+
+A shortcut can also be the layout's own letter (`key_value: "ф"`). It then
+fires on that letter, and the key is not remapped on that page.
+
 ## Complete Example: German
 
 ```yaml

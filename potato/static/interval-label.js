@@ -537,6 +537,18 @@
         return false;
     }
 
+    // keyboard-layout.js gives a non-Latin layout's key its US letter and
+    // keeps the layout's own on layoutKey: a key this scheme sets to "ф"
+    // gets "ф" back.
+    function ownKey(e, cfg) {
+        var own = e.layoutKey;
+        if (!own) { return e.key; }
+        var lower = own.toLowerCase();
+        var bound = own === cfg.nextKey || own === cfg.previousKey
+            || cfg.labels.some(function (lab) { return lab.key && lab.key.toLowerCase() === lower; });
+        return bound ? own : e.key;
+    }
+
     function onKey(e) {
         if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) { return; }
         var forms = document.querySelectorAll('form.interval-label');
@@ -544,7 +556,7 @@
         forms.forEach(function (form) {
             var state = STATES.get(form);
             if (!state || !state.plot || handled) { return; }
-            var cfg = state.cfg, key = e.key;
+            var cfg = state.cfg, key = ownKey(e, cfg);
             if (key === cfg.nextKey || key === 'PageDown' || key === cfg.previousKey || key === 'PageUp') {
                 if (!navHandled.has(e)) {
                     navHandled.add(e);

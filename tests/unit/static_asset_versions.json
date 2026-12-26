@@ -324,8 +324,8 @@
     "version": "2"
   },
   "interval-label.js": {
-    "sha256": "56f2d9b2d080ef2a",
-    "version": "4"
+    "sha256": "d517c1b42af94064",
+    "version": "5"
   },
   "js/pdf-viewer.js": {
     "sha256": "64b0d86af915fb89",
@@ -632,12 +632,12 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "5e58914b9acfb6b5",
-    "version": "55"
+    "sha256": "9c4c057d49c4743b",
+    "version": "57"
   },
   "tap-along.js": {
-    "sha256": "c7d0c7890fff7c38",
-    "version": "2"
+    "sha256": "7cb217d87d3efe4a",
+    "version": "3"
   },
   "thinkaloud.js": {
     "sha256": "cfad75fe88b69eb4",
@@ -688,8 +688,8 @@
     "version": "3"
   },
   "trial-timing.js": {
-    "sha256": "1b3ef897ff84ff5f",
-    "version": "3"
+    "sha256": "9af95bffa705c17f",
+    "version": "4"
   },
   "truth-serum.js": {
     "sha256": "9795b4dd43262680",

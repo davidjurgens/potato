@@ -339,6 +339,21 @@ def generate_schematic(annotation_scheme):
     return schema_registry.generate(annotation_scheme)
 
 
+def bound_keys_script(keybindings):
+    """A script that lists every shortcut key the page's schemes configure.
+
+    keyboard-layout.js gives a key typed on a non-Latin layout ("ф") the
+    letter of the same key on a US layout ("a"), unless the page binds the
+    layout's own letter. Many widgets read their keys from config rather
+    than from a data-key attribute, so the page names them here. The JSON is
+    escaped so nothing in it can close the script or open a Jinja tag.
+    """
+    keys = sorted({str(key) for key, _ in keybindings if key not in (None, "")})
+    payload = (json.dumps(keys, ensure_ascii=True)
+               .replace("<", "\\u003c").replace("{", "\\u007b").replace("}", "\\u007d"))
+    return f"\n<script>window.potatoBoundKeys = {payload};</script>\n"
+
+
 def generate_keybindings_sidebar(config, keybindings, horizontal=False):
     """
     Generate an HTML layout for the end-user of the keybindings for the current
@@ -514,7 +529,8 @@ def generate_annotation_html_template(config: dict) -> str:
                     task_html_layout = f'<div class="annotation_schema">{schema_layouts}</div>'
 
         # Swap in the task's layout and the rest of the task-specific variables
-        tmpl = html_template.replace("{{ TASK_LAYOUT }}", task_html_layout)
+        tmpl = html_template.replace(
+            "{{ TASK_LAYOUT }}", task_html_layout + bound_keys_script(all_keybindings))
         tmpl = tmpl.replace("{{annotation_codebook}}", codebook_html)
         tmpl = tmpl.replace("{{annotation_task_name}}", config["annotation_task_name"])
         if is_api_template:

@@ -173,14 +173,20 @@
 
     // Keys: a tap while some tap_along clip plays. Capture phase, so the
     // page's label shortcuts and the browser's space-to-scroll never see it.
+    // keyboard-layout.js gives a non-Latin layout's key its US letter and
+    // keeps the layout's own on layoutKey, so a tap key set to "ф" matches
+    // either.
+    function tapKeyIs(t, event) {
+        return [event.key, event.layoutKey].some(k => k && (t.key.length === 1
+            ? t.key.toLowerCase() === k.toLowerCase() : t.key === k));
+    }
     document.addEventListener('keydown', event => {
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
         for (const [schema, s] of state.entries()) {
             const form = document.querySelector(
                 `.annotation-form.tap-along[data-schema-name="${CSS.escape(schema)}"]`);
             if (!form || !playing(form)) continue;
-            const type = s.settings.tap_types.find(t =>
-                t.key.length === 1 ? t.key.toLowerCase() === event.key.toLowerCase() : t.key === event.key);
+            const type = s.settings.tap_types.find(t => tapKeyIs(t, event));
             if (!type) continue;
             event.preventDefault();
             event.stopPropagation();
@@ -194,7 +200,7 @@
             const form = document.querySelector(
                 `.annotation-form.tap-along[data-schema-name="${CSS.escape(schema)}"]`);
             if (form && form.classList.contains('tap-along-active')
-                    && s.settings.tap_types.some(t => t.key.toLowerCase() === event.key.toLowerCase())) {
+                    && s.settings.tap_types.some(t => tapKeyIs(t, event))) {
                 event.preventDefault();
                 event.stopPropagation();
                 return;

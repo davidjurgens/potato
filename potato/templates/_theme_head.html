@@ -67,3 +67,7 @@ window.potatoThemeColor = function (colour, role) {
     return '#' + out.map(function (c) { return ('0' + Math.round(c * 255).toString(16)).slice(-2); }).join('');
 };
 </script>
+{# First script on the page, so its key listener runs before every other one:
+   shortcuts compared with Latin letters also fire on Russian, Hebrew, Arabic
+   and other non-Latin keyboard layouts. #}
+<script src="{{ url_for('static', filename='keyboard-layout.js') }}?v=2"></script>

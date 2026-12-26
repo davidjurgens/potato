@@ -771,6 +771,24 @@ body {
   word-wrap: break-word;
 }
 
+/* In a left-to-right interface, each paragraph of an item, and of a typed
+   answer, takes its direction from its own first letter, so an Arabic or
+   Hebrew item reads right to left in an English interface. A right-to-left
+   interface (ui_language html_dir: rtl) keeps its direction for all text:
+   there an Arabic item that opens with a Latin brand name, @handle or URL
+   would otherwise be laid out left to right. Offsets are counted in the DOM
+   and highlights are drawn from the browser's own line boxes, so neither
+   depends on the direction. */
+html:not([dir="rtl"]) #text-content,
+html:not([dir="rtl"]) .text-content,
+html:not([dir="rtl"]) .dialogue-text,
+html:not([dir="rtl"]) textarea,
+html:not([dir="rtl"]) input[type="text"],
+html:not([dir="rtl"]) input[type="search"],
+html:not([dir="rtl"]) input:not([type]) {
+  unicode-bidi: plaintext;
+}
+
 /* Text content within fieldsets */
 .annotation-form fieldset .text-content {
   color: var(--text-color);

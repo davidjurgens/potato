@@ -437,6 +437,23 @@ All notable changes to the Potato annotation platform are documented in this fil
   downloads sent the file name raw in the `Content-Disposition` header, which
   must be Latin-1, so a task named in Arabic or Chinese could not be
   downloaded. The header now carries the name as `filename*`.
+- **Arabic and Hebrew items read right to left in a left-to-right
+  interface.** Item text took the interface's direction, so an Arabic or
+  Hebrew item in an English interface was laid out left to right, with its
+  closing punctuation on the wrong side. In a left-to-right interface each
+  paragraph of an item, and of a typed answer, now runs in the direction of
+  its first letter. An interface set to `html_dir: rtl` is unchanged
+  ([multilingual](docs/configuration/multilingual.md#language-direction)).
+- **Shortcuts work on Russian, Hebrew, Arabic and other non-Latin keyboard
+  layouts.** Label and tool shortcuts compared the typed character with a
+  Latin letter or digit, so on a layout that types `ф` where a US keyboard
+  types `a`, none of them fired. The key in the same place now triggers the
+  shortcut. Layouts that type Latin letters (AZERTY, QWERTZ, Dvorak) are
+  unchanged, except that the AZERTY digit-row keys that type é, è, ç and à
+  now also give 2, 7, 9 and 0. A shortcut set to a non-Latin letter still
+  fires on that letter. Timed trials whose `keys` use the layout's own letters record those
+  letters
+  ([keyboard shortcuts on other layouts](docs/configuration/multilingual.md#keyboard-shortcuts-on-other-layouts)).
 - **Survey instruments show their instructions.** A phase using `instrument:`
   showed only the questions, so participants never read the instrument's own
   instructions, such as the TIPI's request to rate each pair of traits even

@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=55">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=57">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=9">
@@ -980,7 +980,7 @@
     <script src="{{ url_for('static', filename='answer-lock.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='record-audio.js') }}?v=1"></script>
     <script src="{{ url_for('static', filename='click-reveal.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='tap-along.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='tap-along.js') }}?v=3"></script>
     <script src="{{ url_for('static', filename='cursor-reveal.js') }}?v=4"></script>
     <!-- Instance display manager (for new instance_display configuration) -->
     {% if has_instance_display | default(false) %}
@@ -993,7 +993,7 @@
     <script type="text/javascript">
         window.potatoTrialTiming = {{ trial_timing_client_config | tojson }};
     </script>
-    <script src="{{ url_for('static', filename='trial-timing.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='trial-timing.js') }}?v=4"></script>
     {% endif %}
     {# Plugins load after annotation.js so they can use its functions. #}
     {% for href in (plugin_assets | default({})).get('styles', []) %}
@@ -1349,7 +1349,7 @@
     <!-- time_series display (uPlot adapter) and the interval_label scheme -->
     {% if frontend_assets.time_series | default(false) %}
     <script src="{{ url_for('static', filename='viewers/time-series.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='interval-label.js') }}?v=4"></script>
+    <script src="{{ url_for('static', filename='interval-label.js') }}?v=5"></script>
     {% endif %}
 
     <!-- chemical_structure scheme and molecule display. After the viewer

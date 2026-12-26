@@ -439,8 +439,21 @@
 
     var mouseLabel = null;
 
+    function bindsKey(k) {
+        if (Object.prototype.hasOwnProperty.call(cfg.keys || {}, k)) { return true; }
+        if (!pres) { return false; }
+        if (pres.mode === 'maze') {
+            return k === pres.maze_keys.left || k === pres.maze_keys.right;
+        }
+        return k === pres.advance_key;
+    }
+
     function normalizeKey(e) {
         if (e.key === ' ' || e.code === 'Space') { return ' '; }
+        // keyboard-layout.js turns "ф" into "a" on a Russian layout; a study
+        // that binds "ф" itself gets it back.
+        var own = (e.layoutKey || '').toLowerCase();
+        if (own && bindsKey(own)) { return own; }
         return (e.key || '').toLowerCase();
     }
 
