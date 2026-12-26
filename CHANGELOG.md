@@ -400,6 +400,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Boxes no longer disappear when an annotator returns to an image.** If the
+  photo took longer to load than the page took to settle its layout (about
+  150 ms), the resize replaced the saved shapes with an empty answer before
+  they were drawn. The image opened blank, and the next save stored the empty
+  answer. This affected every shape and mask of `image_annotation`.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,

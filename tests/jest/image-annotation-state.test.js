@@ -974,6 +974,26 @@ describe('handleResize', () => {
         expect(m._updateAnnotationData).toHaveBeenCalled();
     });
 
+    test('a resize before the image has loaded keeps the saved answer', () => {
+        // The canvas is built 800px wide and the ResizeObserver widens it to
+        // the page about 150 ms later. A photo that takes longer than that is
+        // still loading, so the saved shapes are not on the canvas yet: they
+        // wait in the hidden input for _loadExistingAnnotations().
+        const saved = '[{"type":"bbox","label":"car"}]';
+        document.body.innerHTML = '<input type="hidden" id="input-seg">';
+        const input = document.getElementById('input-seg');
+        input.value = saved;
+        const m = resizeManager(900);
+        delete m._updateAnnotationData;  // the real one, which writes the input
+        m.image = null;
+        m.masks = {};
+
+        m.handleResize();
+
+        expect(input.value).toBe(saved);
+        expect(m.canvas.getWidth()).toBe(900);
+    });
+
     test('a no-op resize does no work', () => {
         // ResizeObserver fires for changes that do not affect our width.
         const m = resizeManager(400);  // same as the current canvas width

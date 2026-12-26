@@ -1795,6 +1795,14 @@ class ImageAnnotationManager {
             return;
         }
 
+        // Still loading: the canvas holds no shapes yet. The saved ones wait in
+        // the hidden input for _loadExistingAnnotations(), and rewriting it from
+        // the empty canvas would lose them.
+        if (!this.image) {
+            this.canvas.setWidth(width);
+            return;
+        }
+
         const state = this._serializeAnnotations();
         const activeTool = this.currentTool;
 
