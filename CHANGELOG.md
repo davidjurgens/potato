@@ -400,6 +400,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Boxes no longer disappear when an annotator returns to an image.** If the
+  photo took longer to load than the page took to settle its layout (about
+  150 ms), the resize replaced the saved shapes with an empty answer before
+  they were drawn. The image opened blank, and the next save stored the empty
+  answer. This affected every shape and mask of `image_annotation`.
 - **The LLM judge no longer records a label the model did not give.** A reply
   that was not exactly a label was matched on any shared text, in label order,
   so "Incorrect." was stored as `correct`, "Unsafe." as `safe` and "unknown" as
