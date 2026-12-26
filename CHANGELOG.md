@@ -533,8 +533,10 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **Tasks named in other scripts deploy separately.** `potato deploy` names
   a deployment after the task, and a name with no Latin letters gave
   `potato-task`, so two such tasks deployed to one app. They now get
-  `potato-task-` and a short hash of the name. A project already deployed
-  as `potato-task` keeps that name.
+  `potato-task-` and a short hash of the name. A task already deployed as
+  `potato-task` keeps that name while its `.potato/` state is there. From a
+  checkout without that folder, reach such a deployment with
+  `--name potato-task` (status, destroy, redeploy).
 - **@mentions in any script.** In collaborative sessions, the page found
   only Latin `@names` and the server stopped a Hindi name at its first vowel
   sign, so `@علي` or `@किला` did not notify or highlight. Both now read the

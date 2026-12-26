@@ -67,20 +67,28 @@ def deployment_name(task_name: str, config_path: str,
     A task named only in other scripts ("دراسة", "研究") slugs to nothing, and
     every such task used to deploy as ``potato-task``: two of them shared one
     app at the provider. Such a task now gets ``potato-task-<hash of its
-    name>``, unless this project (deploy state is kept per project) already
-    has a deployment called ``potato-task``, which keeps its name."""
+    name in NFC>``. A ``potato-task`` deployment in this project's state keeps
+    that name when it records this task's name, or records none (written
+    before records carried one). Several configs in one folder share a state
+    file, so a ``potato-task`` record of another task does not count.
+
+    Without the state (a fresh checkout), a task deployed as ``potato-task``
+    before this change is reached with ``--name potato-task``."""
     import hashlib
+    import unicodedata
     slug = slugify(task_name, fallback="")
     if slug:
         return slug
     if not (task_name or "").strip():
         return fallback
+    task = unicodedata.normalize("NFC", task_name)
     try:
-        if DeploymentStore(config_path).get(fallback) is not None:
+        record = DeploymentStore(config_path).get(fallback)
+        if record is not None and record.extra.get("task_name") in (None, task):
             return fallback
     except Exception:  # noqa: BLE001 - unreadable state: name it afresh
         pass
-    return f"{fallback}-{hashlib.sha256(task_name.encode('utf-8')).hexdigest()[:8]}"
+    return f"{fallback}-{hashlib.sha256(task.encode('utf-8')).hexdigest()[:8]}"
 
 
 @dataclass
@@ -113,8 +121,20 @@ class DeploymentStore:
 
     def __init__(self, config_path: str):
         project_dir = os.path.dirname(os.path.abspath(config_path))
+        self.config_path = config_path
         self.state_dir = os.path.join(project_dir, STATE_DIRNAME)
         self.path = os.path.join(self.state_dir, STATE_FILENAME)
+
+    def _task_name(self) -> Optional[str]:
+        """The config's annotation_task_name, NFC, or None. Never raises."""
+        import unicodedata
+        try:
+            import yaml
+            with open(self.config_path, "r", encoding="utf-8") as handle:
+                name = (yaml.safe_load(handle) or {}).get("annotation_task_name")
+        except Exception:  # noqa: BLE001 - a record is written regardless
+            return None
+        return unicodedata.normalize("NFC", name) if isinstance(name, str) else None
 
     # -- reading -------------------------------------------------------
 
@@ -178,6 +198,12 @@ class DeploymentStore:
         if existing and existing.get("created_at"):
             record.created_at = existing["created_at"]
         record.updated_at = utc_now()
+        # Which task this is: several configs can share one project folder,
+        # and so one state file (deployment_name reads it).
+        if "task_name" not in record.extra:
+            task = self._task_name()
+            if task is not None:
+                record.extra["task_name"] = task
         data["deployments"][record.name] = record.to_dict()
         data["version"] = SCHEMA_VERSION
         self._write_raw(data)

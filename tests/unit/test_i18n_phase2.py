@@ -322,10 +322,10 @@ class TestDeploymentNames:
     """Every task named only in other scripts deployed as "potato-task", so
     two of them shared one app."""
 
-    def _config(self, name):
-        d = _out(f"deploy_{name}")
-        path = d / "config.yaml"
-        path.write_text("annotation_task_name: x\n", encoding="utf-8")
+    def _config(self, name, task="x", folder=None):
+        d = _out(f"deploy_{folder or name}")
+        path = d / f"{name}.yaml"
+        path.write_text(f"annotation_task_name: {task}\n", encoding="utf-8")
         return str(path)
 
     def test_non_latin_tasks_get_their_own_names(self):
@@ -341,7 +341,34 @@ class TestDeploymentNames:
 
     def test_a_project_already_deployed_as_potato_task_keeps_it(self):
         from potato.deploy.state import DeploymentRecord, DeploymentStore, deployment_name
-        config = self._config("e")
-        store = DeploymentStore(config)
-        store.upsert(DeploymentRecord(name="potato-task", provider="local"))
+        config = self._config("e", task="دراسة")
+        DeploymentStore(config).upsert(DeploymentRecord(name="potato-task", provider="local"))
         assert deployment_name("دراسة", config) == "potato-task"
+
+
+    def test_a_decomposed_spelling_is_the_same_task(self):
+        import unicodedata
+        from potato.deploy.state import deployment_name
+        config = self._config("nfd", task="한국")
+        nfd = unicodedata.normalize("NFD", "한국")
+        assert nfd != "한국"
+        assert deployment_name(nfd, config) == deployment_name("한국", config)
+
+    def test_another_config_in_the_same_folder_gets_its_own_name(self):
+        """Two configs share a folder, and so a state file."""
+        from potato.deploy.state import DeploymentRecord, DeploymentStore, deployment_name
+        first = self._config("first", task="دراسة", folder="shared")
+        DeploymentStore(first).upsert(DeploymentRecord(name="potato-task", provider="local"))
+        second = self._config("second", task="研究", folder="shared")
+        assert deployment_name("研究", second).startswith("potato-task-")
+
+    def test_an_older_record_without_a_task_name_is_kept(self):
+        import json
+        from pathlib import Path
+        from potato.deploy.state import deployment_name
+        config = self._config("old", task="研究")
+        state = Path(config).parent / ".potato" / "deployments.json"
+        state.parent.mkdir(exist_ok=True)
+        state.write_text(json.dumps({"version": 1, "deployments": {
+            "potato-task": {"name": "potato-task", "provider": "local"}}}), encoding="utf-8")
+        assert deployment_name("研究", config) == "potato-task"
