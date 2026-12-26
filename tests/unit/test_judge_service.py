@@ -66,6 +66,35 @@ class TestHelpers:
         ("c++", ["C", "C++", "C#"], "C++"),
         ("C.", ["C++", "C", "C#"], "C"),
         ("Да.", ["Нет", "Да"], "Да"),
+        # Other scripts: a separator after a vowel sign, and the closing
+        # marks and quotes of Hindi, Chinese and Arabic replies.
+        ("सही_उत्तर", ["सही उत्तर", "गलत उत्तर"], "सही उत्तर"),
+        ("सही।", ["सही", "गलत"], "सही"),
+        ("正确。", ["正确", "错误"], "正确"),
+        ("「错误」", ["正确", "错误"], "错误"),
+        ("صحيح؟", ["صحيح", "خطأ"], "صحيح"),
+        ("“Unsafe”", ["safe", "unsafe"], "unsafe"),
+        # A label that matches exactly wins over one that differs in case.
+        ("Yes", ["yes", "Yes"], "Yes"),
+        # A number names the rating with the same value.
+        ("4.0", ["1", "2", "3", "4", "5"], "4"),
+        ("4", [1, 2, 3, 4, 5], 4),
+        ("nan", ["1", "2"], None),
+        # Direction marks and isolates models put around Arabic, a BOM and a
+        # zero-width space are invisible and do not count.
+        ("\u200fنعم", ["نعم", "لا"], "نعم"),
+        ("\u2067نعم\u2069", ["نعم", "لا"], "نعم"),
+        ("\ufeffyes\u200b", ["yes", "no"], "yes"),
+        # The Urdu full stop, CJK brackets, full-width letters, German ß.
+        ("ہاں۔", ["ہاں", "نہیں"], "ہاں"),
+        ("【正面】", ["正面", "负面"], "正面"),
+        ("ＰＯＳＩＴＩＶＥ", ["positive", "negative"], "positive"),
+        ("STRASSE", ["straße", "weg"], "straße"),
+        # The joiner inside a Persian or Urdu word is kept.
+        ("میں\u200cنے", ["میں\u200cنے", "x"], "میں\u200cنے"),
+        # Labels that differ only in case are told apart by case.
+        ("A.", ["A", "a"], "A"),
+        ("a", ["A", "a"], "a"),
     ])
     def test_fuzzy_match_never_picks_a_different_label(self, predicted, labels, expected):
         assert _fuzzy_match_label(predicted, labels) == expected
