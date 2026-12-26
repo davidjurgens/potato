@@ -341,6 +341,33 @@ More text'''
         result = self.builder._fuzzy_match_label('unknown', ['positive', 'neutral', 'negative'])
         self.assertIsNone(result)
 
+    def test_fuzzy_match_label_ignores_punctuation_and_separators(self):
+        labels = ['correct', 'incorrect', 'not relevant']
+        self.assertEqual(self.builder._fuzzy_match_label('Incorrect.', labels), 'incorrect')
+        self.assertEqual(self.builder._fuzzy_match_label('not_relevant', labels), 'not relevant')
+
+    def test_text_fallback_never_names_a_label_inside_another_word(self):
+        """"correct" is inside "incorrect" and "no" inside "know"."""
+        def extract(text, labels):
+            return self.builder.parse_response(text, {'name': 's', 'labels': labels})[0]
+
+        self.assertEqual(extract('The answer is incorrect.', ['correct', 'incorrect']), 'incorrect')
+        self.assertIsNone(extract('I do not know', ['yes', 'no']))
+        # A label found only inside a longer one was not named on its own.
+        self.assertEqual(extract('This is not relevant', ['relevant', 'not relevant']), 'not relevant')
+        self.assertEqual(extract('Label: not_relevant', ['relevant', 'not relevant']), 'not relevant')
+        # Two labels named: no verdict.
+        self.assertIsNone(extract('Yes or no?', ['yes', 'no']))
+        # Hindi ends a word in a vowel sign; Chinese has no spaces.
+        self.assertEqual(extract('उत्तर सही है', ['सही', 'गलत']), 'सही')
+        self.assertEqual(extract('答案是正确的', ['正确', '错误']), '正确')
+        # A label with no letters counts only where it stands alone.
+        self.assertIsNone(extract('nothing here', ['+', '-']))
+        self.assertIsNone(extract('a well-known case', ['+', '-']))
+        self.assertEqual(extract('The sentiment is +', ['+', '-']), '+')
+        # Surrounding spaces in a configured label do not loosen the match.
+        self.assertIsNone(extract('I see eyes', [' yes', 'no']))
+
 
 class TestMultiSelectPromptBuilder(unittest.TestCase):
     """Test cases for MultiSelectPromptBuilder class."""

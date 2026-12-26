@@ -17,6 +17,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _mention_re(label: str) -> "re.Pattern":
+    """A whole-word, case-insensitive mention of ``label`` in free text, its
+    words joined by a space, ``_`` or ``-``. A label with no letters or
+    digits ("+", "-") counts only where it stands alone."""
+    from potato.server_utils.unicode_names import word_edges
+    label = label.strip()
+    words = [re.escape(w) for w in re.split(r"[\s_-]+", label) if w]
+    if not words:
+        return re.compile(r"(?<!\S)" + re.escape(label) + r"(?=[\s.,;:!?]|$)")
+    before, after = word_edges(label)
+    return re.compile(before + r"[\s_-]+".join(words) + after, re.IGNORECASE)
+
+
 class ICLPromptBuilder:
     """
     Builds effective prompts for in-context learning.
@@ -249,12 +262,10 @@ Now provide your response as JSON:
         return None
 
     def _fuzzy_match_label(self, label: str, valid_labels: List[str]) -> Optional[str]:
-        """Try to match label with case-insensitive comparison."""
-        label_lower = label.lower().strip()
-        for valid in valid_labels:
-            if valid.lower().strip() == label_lower:
-                return valid
-        return None
+        """Match a model's label to a valid one (the judge's matcher: case,
+        quotes, closing punctuation and word separators do not matter)."""
+        from potato.ai.judge import _fuzzy_match_label
+        return _fuzzy_match_label(label, valid_labels)
 
     def _extract_label_from_text(
         self,
@@ -263,13 +274,29 @@ Now provide your response as JSON:
     ) -> Tuple[Optional[str], float, str]:
         """Fallback: try to extract label directly from text."""
         valid_labels = self._get_labels_from_schema(schema)
-        text_lower = text.lower()
 
+        # Whole words only: "correct" is inside "incorrect" and "no" inside
+        # "know", so matching any shared text named a label the model did
+        # not give.
+        found = {}
         for label in valid_labels:
-            # Look for label mentioned in text
-            if label.lower() in text_lower:
-                return label, 0.5, "Extracted from response text (low confidence)"
+            if not str(label).strip():
+                continue
+            spans = [m.span() for m in _mention_re(str(label)).finditer(text)]
+            if spans:
+                found[label] = spans
 
+        # A label seen only inside a longer one ("relevant" in "not
+        # relevant") was not named on its own.
+        def inside_another(label, span):
+            return any(o[0] <= span[0] and span[1] <= o[1] and o != span
+                       for other, spans in found.items() if other != label
+                       for o in spans)
+
+        named = [label for label, spans in found.items()
+                 if any(not inside_another(label, s) for s in spans)]
+        if len(named) == 1:
+            return named[0], 0.5, "Extracted from response text (low confidence)"
         return None, 0.0, ""
 
 

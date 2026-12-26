@@ -46,6 +46,59 @@ class TestHelpers:
         assert _fuzzy_match_label("success.", ["success", "failure"]) == "success"  # trailing punct
         assert _fuzzy_match_label("zzz", ["success", "failure"]) is None
 
+    @pytest.mark.parametrize("predicted,labels,expected", [
+        # One label inside another must not decide the verdict.
+        ("Incorrect.", ["correct", "incorrect"], "incorrect"),
+        ("incorrect!", ["correct", "incorrect"], "incorrect"),
+        ("Unsafe.", ["safe", "unsafe"], "unsafe"),
+        ("**Unsafe**", ["safe", "unsafe"], "unsafe"),
+        ("not_relevant", ["relevant", "not relevant"], "not relevant"),
+        ("Not-Relevant", ["relevant", "not relevant"], "not relevant"),
+        ("not relevant.", ["relevant", "not_relevant"], "not_relevant"),
+        # An answer that names no label is no answer.
+        ("unknown", ["yes", "no"], None),
+        ("not correct", ["correct", "wrong"], None),
+        ("-1", ["1", "2"], None),
+        ("10", ["1", "2"], None),
+        ("...", ["yes", "no"], None),
+        ("", ["yes", "no"], None),
+        # Punctuation that belongs to a label still counts.
+        ("c++", ["C", "C++", "C#"], "C++"),
+        ("C.", ["C++", "C", "C#"], "C"),
+        ("Да.", ["Нет", "Да"], "Да"),
+        # Other scripts: a separator after a vowel sign, and the closing
+        # marks and quotes of Hindi, Chinese and Arabic replies.
+        ("सही_उत्तर", ["सही उत्तर", "गलत उत्तर"], "सही उत्तर"),
+        ("सही।", ["सही", "गलत"], "सही"),
+        ("正确。", ["正确", "错误"], "正确"),
+        ("「错误」", ["正确", "错误"], "错误"),
+        ("صحيح؟", ["صحيح", "خطأ"], "صحيح"),
+        ("“Unsafe”", ["safe", "unsafe"], "unsafe"),
+        # A label that matches exactly wins over one that differs in case.
+        ("Yes", ["yes", "Yes"], "Yes"),
+        # A number names the rating with the same value.
+        ("4.0", ["1", "2", "3", "4", "5"], "4"),
+        ("4", [1, 2, 3, 4, 5], 4),
+        ("nan", ["1", "2"], None),
+        # Direction marks and isolates models put around Arabic, a BOM and a
+        # zero-width space are invisible and do not count.
+        ("\u200fنعم", ["نعم", "لا"], "نعم"),
+        ("\u2067نعم\u2069", ["نعم", "لا"], "نعم"),
+        ("\ufeffyes\u200b", ["yes", "no"], "yes"),
+        # The Urdu full stop, CJK brackets, full-width letters, German ß.
+        ("ہاں۔", ["ہاں", "نہیں"], "ہاں"),
+        ("【正面】", ["正面", "负面"], "正面"),
+        ("ＰＯＳＩＴＩＶＥ", ["positive", "negative"], "positive"),
+        ("STRASSE", ["straße", "weg"], "straße"),
+        # The joiner inside a Persian or Urdu word is kept.
+        ("میں\u200cنے", ["میں\u200cنے", "x"], "میں\u200cنے"),
+        # Labels that differ only in case are told apart by case.
+        ("A.", ["A", "a"], "A"),
+        ("a", ["A", "a"], "a"),
+    ])
+    def test_fuzzy_match_never_picks_a_different_label(self, predicted, labels, expected):
+        assert _fuzzy_match_label(predicted, labels) == expected
+
 
 class TestPromptBuilding:
     def test_prompt_contains_rubric_labels_and_instructions(self):
@@ -106,6 +159,14 @@ class TestJudging:
         with patch("potato.ai.ai_endpoint.AIEndpointFactory.create_endpoint", return_value=ep):
             pred = svc.judge_instance("t1", RADIO, "text")
         assert pred.predicted_label == "success"
+
+    def test_verdict_is_not_inverted_by_a_trailing_period(self):
+        schema = {"annotation_type": "radio", "name": "verdict",
+                  "labels": [{"name": "correct"}, {"name": "incorrect"}]}
+        svc, ep = _svc_with_endpoint(_Resp({"label": "Incorrect.", "confidence": 0.95, "reasoning": ""}))
+        with patch("potato.ai.ai_endpoint.AIEndpointFactory.create_endpoint", return_value=ep):
+            pred = svc.judge_instance("t1", schema, "text")
+        assert pred.predicted_label == "incorrect"
 
     def test_unmatchable_label_returns_none(self):
         svc, ep = _svc_with_endpoint(_Resp({"label": "banana", "confidence": 0.7, "reasoning": ""}))
