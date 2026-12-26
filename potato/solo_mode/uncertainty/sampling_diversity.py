@@ -317,19 +317,11 @@ class SamplingDiversityEstimator(UncertaintyEstimator):
 
         Returns None if no match found. Handles non-string inputs gracefully.
         """
-        if label is None:
-            return None
+        from potato.server_utils.label_match import match_label
         try:
-            label_lower = str(label).lower().strip()
+            return match_label(label, valid_labels)
         except Exception:
             return None
-
-        for valid in valid_labels:
-            if str(valid).lower().strip() == label_lower:
-                return valid
-
-        # No match found
-        return None
 
     def _calculate_entropy(
         self,

@@ -19,18 +19,14 @@ machinery as every other AI feature (mirrors ``icl_labeler.label_instance``),
 so it works with any configured provider.
 """
 
-import functools
 import hashlib
 import json
 import logging
-import math
-import re
 import threading
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-from potato.server_utils.unicode_names import word_class
+from potato.server_utils.label_match import match_label
 
 logger = logging.getLogger(__name__)
 
@@ -668,74 +664,6 @@ def _truncate(text: str, limit: int = 300) -> str:
     return text if len(text) <= limit else text[:limit] + "…"
 
 
-# Quotes, brackets and markdown a model wraps a label in, and the punctuation
-# that closes a sentence in the scripts Potato's UI catalogs cover: Latin, CJK
-# full stops and full-width marks, the Devanagari danda, Arabic and Urdu marks.
-_LABEL_WRAP = (" \t\r\n\"'`*\u201c\u201d\u2018\u2019\u00ab\u00bb"
-               "\u300c\u300d\u300e\u300f\u3010\u3011\u300a\u300b\u3008\u3009")
-_LABEL_CLOSE = _LABEL_WRAP + (".,;:!?\u3002\uff0e\uff01\uff1f\uff61\u3001\uff0c\uff1b\uff1a"
-                              "\u0964\u0965\u061f\u060c\u061b\u06d4\u2026")
-
-
-@functools.lru_cache(maxsize=1)
-def _separator_re():
-    # Between two word characters of any script. Python's \w leaves out
-    # combining marks, so "सही_उत्तर" (which ends its first word in a vowel
-    # sign) would keep its underscore.
-    word = f"(?:(?!_)[{word_class()}])"
-    return re.compile(f"(?<={word})[\\s_-]+(?={word})")
-
-
-def _simplify_label(label, fold_case: bool = True) -> str:
-    """Fold width and compatibility forms, invisible format characters (the
-    direction marks and isolates models put around Arabic or Hebrew, a BOM,
-    a zero-width space), surrounding quotes and brackets, closing punctuation
-    and word separators, and, unless ``fold_case`` is False, case."""
-    text = unicodedata.normalize("NFKC", str(label))
-    # Format characters, except the joiners, which spell Persian and Hindi.
-    text = "".join(ch for ch in text
-                   if unicodedata.category(ch) != "Cf" or ch in "\u200c\u200d")
-    if fold_case:
-        text = text.casefold()
-    text = text.strip(_LABEL_WRAP).rstrip(_LABEL_CLOSE)
-    return _separator_re().sub(" ", text)
-
-
-def _as_number(text: str) -> Optional[float]:
-    try:
-        value = float(text)
-    except ValueError:
-        return None
-    return value if math.isfinite(value) else None
-
-
 def _fuzzy_match_label(predicted: str, valid_labels: List[str]) -> Optional[str]:
-    """Match a model label to the allowed label it names, or None.
-
-    Ignores case, width, invisible direction marks, surrounding quotes or
-    markdown, closing punctuation, and whether words are joined by a space,
-    ``_`` or ``-``. A number names the label with the same value ("4.0" is
-    the label "4" of a rating scale). Labels that differ only in case are
-    told apart by case. It never matches on part of a word: "correct" is
-    inside "Incorrect." and "no" inside "unknown", so that would record a
-    verdict the model did not give.
-    """
-    if not predicted:
-        return None
-    predicted = str(predicted)
-    if predicted.strip() in valid_labels:
-        return predicted.strip()
-    simplified = _simplify_label(predicted)
-    if not simplified:
-        return None
-    matches = [lab for lab in valid_labels if _simplify_label(lab) == simplified]
-    if len(matches) > 1:
-        exact = _simplify_label(predicted, fold_case=False)
-        matches = [lab for lab in matches
-                   if _simplify_label(lab, fold_case=False) == exact]
-    if not matches:
-        number = _as_number(simplified)
-        if number is not None:
-            matches = [lab for lab in valid_labels
-                       if _as_number(_simplify_label(lab)) == number]
-    return matches[0] if len(matches) == 1 else None
+    """The label ``predicted`` names (see ``server_utils.label_match``)."""
+    return match_label(predicted, valid_labels)

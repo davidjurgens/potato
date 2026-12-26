@@ -405,6 +405,14 @@ All notable changes to the Potato annotation platform are documented in this fil
   150 ms), the resize replaced the saved shapes with an empty answer before
   they were drawn. The image opened blank, and the next save stored the empty
   answer. This affected every shape and mask of `image_annotation`.
+- **In-context labeling, Solo Mode and the labeling engine read a model's
+  label as the LLM judge does.** Each had a matcher of its own, so one reply
+  could name a label in one feature and nothing in another: "4.0" was the
+  rating `4` to the judge and no answer to the labeling engine, and only the
+  judge ignored direction marks around Arabic text or `_` between words. All
+  four now use the judge's rules. When a reply that is not JSON is
+  searched for a label, a `-` that starts a list item or sits between two
+  numbers ("3 - 5") no longer counts as the label `-`.
 - **The LLM judge no longer records a label the model did not give.** A reply
   that was not exactly a label was matched on any shared text, in label order,
   so "Incorrect." was stored as `correct`, "Unsafe." as `safe` and "unknown" as

@@ -52,23 +52,16 @@ def label_descriptions(scheme: Dict[str, Any]) -> Dict[str, str]:
 def normalize_label(value: Any, valid: Sequence[str]) -> Optional[str]:
     """Return the label in ``valid`` that ``value`` names, or None.
 
-    Matching ignores case, surrounding whitespace and quotes, and a trailing
-    period. It never picks the nearest label for an answer that is not one:
-    a model that answers "neutral" for a positive/negative scheme abstained,
-    and counting it as either label would make its errors invisible.
+    This is ``server_utils.label_match.match_label``, the matcher the LLM judge
+    uses too. It ignores case, width, direction marks, surrounding quotes,
+    closing punctuation and word separators, and a number names the label
+    with the same value. It never picks the nearest label for an answer that
+    is not one: a model that answers "neutral" for a positive/negative scheme
+    abstained, and counting it as either label would make its errors
+    invisible.
     """
-    if value is None or isinstance(value, (dict, list)):
-        return None
-    text = str(value).strip().strip("\"'`").strip()
-    if text.endswith(".") and text[:-1] in valid:
-        text = text[:-1]
-    if text in valid:
-        return text
-    low = text.lower().rstrip(".")
-    for v in valid:
-        if str(v).lower().strip() == low:
-            return v
-    return None
+    from potato.server_utils.label_match import match_label
+    return match_label(value, list(valid))
 
 
 @dataclass
