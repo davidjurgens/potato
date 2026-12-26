@@ -1432,7 +1432,7 @@
             ? 'Only one answer came in'
             : `Agreed on ${Math.round(rv.agreement * 100)}% of questions`;
         const polls = new Set((cfg.single_select || []).map((s) => s.name));
-        const rows = Object.keys(units).sort().map((unit) => {
+        const rows = Object.keys(units).sort(new Intl.Collator().compare).map((unit) => {
             const u = units[unit];
             const schema = unit.startsWith('L:') ? unit.slice(2) : null;
             const verdict = u.agree ? '<span class="collab-agree">Agreed</span>'

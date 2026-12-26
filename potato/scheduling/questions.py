@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import os
-from potato.server_utils.unicode_names import NameCheck as _NameCheck
+from potato.server_utils.unicode_names import NameCheck as _NameCheck, browser_length
 from typing import Any, Dict, List, Optional, Tuple
 
 QUESTION_TYPES = ("radio", "likert", "multiselect", "slider", "number", "text")
@@ -255,7 +255,9 @@ def parse_answers(questions: List[dict], form) -> Tuple[Dict[str, Any], Dict[str
                 value = int(num) if num == int(num) else num
         elif qtype == "text":
             text = (raw[0] if raw else "").strip()
-            if len(text) > q.get("max_length", 1000):
+            # Counted as the page's maxlength counts, or a full answer with line
+            # breaks or emoji that the page took was refused here.
+            if browser_length(text) > q.get("max_length", 1000):
                 errors[name] = f"Keep the answer under {q.get('max_length', 1000)} characters."
                 continue
             value = text or None

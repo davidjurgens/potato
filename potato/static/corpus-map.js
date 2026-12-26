@@ -226,7 +226,7 @@
       }
       this.canvas.style.cursor = "pointer";
       const rect = this.canvas.getBoundingClientRect();
-      this.tooltip.innerHTML = `<b>${esc(p.doc_id)}</b><br>${esc((p.snippet || "").slice(0, 120))}`;
+      this.tooltip.innerHTML = `<b>${esc(p.doc_id)}</b><br>${esc(Array.from(p.snippet || "").slice(0, 120).join(""))}`;
       this.tooltip.style.display = "block";
       let tx = this._sx(p.x) + 12;
       let ty = this._sy(p.y) + 12;
@@ -294,7 +294,7 @@
             (n) => `
           <li class="cm-knn-row" data-doc="${esc(n.doc_id)}">
             <span class="cm-knn-score">${n.score.toFixed(2)}</span>
-            <span class="cm-knn-snippet">${esc(String(n.snippet || n.doc_id).slice(0, 70))}</span>
+            <span class="cm-knn-snippet">${esc(Array.from(String(n.snippet || n.doc_id)).slice(0, 70).join(""))}</span>
           </li>`
           )
           .join("");

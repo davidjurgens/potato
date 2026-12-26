@@ -504,10 +504,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   (`C++`, `#tag`) now match too. Codebook word counts no longer split Hindi
   words at their vowel signs.
 - **Right-to-left interfaces align headings and turn the arrows.** With
-  `html_dir: rtl`, question headings stayed against the left edge and the
-  Next and Previous arrows pointed the English way. Headings and table
-  cells now start on the right, and the two arrows point the way the page
-  reads.
+  `html_dir: rtl`, question headings stayed against the left edge, the
+  Next and Previous arrows pointed the English way, and the Left arrow key
+  went to the previous item. Headings and table cells now start on the
+  right, the arrows point the way the page reads, and the arrow keys follow
+  them: Left goes to the next item, also in adjudication and between grid
+  tiles. The grid view, adjudication and Solo Mode pages took no direction
+  from `html_dir` at all; they now lay out right to left too.
 - **Text cut to a length keeps whole characters.** Span link labels, the
   name proposed for an in-vivo code and a person's name in an ego network
   were cut at a fixed length counted in UTF-16 units, so an emoji or a rare
@@ -516,11 +519,26 @@ All notable changes to the Potato annotation platform are documented in this fil
   in-vivo code name is cut as the server cuts it. Initials and avatar
   letters in collaborative sessions and audio dialogues show a whole
   letter (a Hindi consonant with its vowel sign, a whole emoji), and
-  shortened memo, quote and node labels no longer end in a broken
-  character.
-- **Search finds Hindi words.** Instance search split a query at every
-  vowel sign, so `किला` searched for words starting with `क` and with `ल`,
-  and also found `लड़का`. A word is now searched as written.
+  shortened memo, quote and node labels, and the labels and previews in
+  the Solo Mode dashboard, corpus map, embedding view, conversation tree and
+  web agent overlays, no longer end in a broken character. Code and scheme
+  lists sort in alphabetical order for their language rather than by
+  character code, so accented and non-Latin names no longer go to the end.
+- **Search finds Hindi, Chinese and Japanese words.** Instance search split
+  a query at every vowel sign, so `किला` searched for words starting with
+  `क` and with `ल`, and also found `लड़का`. It also read a Chinese or
+  Japanese clause as one word, so `猫` was not found in `我的猫很可爱`. A
+  Hindi word is now searched as written, and a Chinese or Japanese word is
+  found anywhere in a sentence. Vowel signs count in Thai and Hindi, so
+  `กิน` no longer also finds `กน`. A snippet for a Chinese, Japanese or Thai
+  query shows about forty characters around the match. The search index is
+  rebuilt in the new form the first time the server starts.
+- **Scheduling answers with line breaks or emoji are accepted.** The page
+  counts a text answer's length as the browser does, and the server
+  counted line breaks twice (a form sends them as two characters) and emoji
+  once, so an answer the page allowed could be refused with "Keep the answer
+  under N characters". Both now count the same way. The pairwise rationale
+  counter counts characters as the text box counters do.
 - **AI checks read Chinese, Japanese and Hindi.** The check that refuses an
   AI explanation copied from the item read a Chinese explanation as one
   word, under its six-word floor, so a copy passed; the check that keeps a

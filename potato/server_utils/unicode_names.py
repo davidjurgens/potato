@@ -143,3 +143,12 @@ def word_edges(word: str):
     before = f"(?<![{cls}])" if word and guarded(word[0]) and not unspaced_weight(word[0]) else ""
     after = f"(?![{cls}])" if word and guarded(word[-1]) and not unspaced_weight(word[-1]) else ""
     return before, after
+
+
+def browser_length(text: str) -> int:
+    """The length a browser's ``maxlength`` gives ``text``: UTF-16 code units
+    (an emoji is 2), with each line break 1. A form posts a textarea's line
+    breaks as CR LF, so ``len()`` of the posted value counted every line break
+    twice and refused answers the page had accepted."""
+    text = str(text or "").replace("\r\n", "\n")
+    return len(text.encode("utf-16-le")) // 2

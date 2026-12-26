@@ -372,3 +372,89 @@ class TestDeploymentNames:
         state.write_text(json.dumps({"version": 1, "deployments": {
             "potato-task": {"name": "potato-task", "provider": "local"}}}), encoding="utf-8")
         assert deployment_name("研究", config) == "potato-task"
+
+
+# --- remaining items ---------------------------------------------------------
+
+class TestSearchUnspacedScripts:
+    """unicode61 read a Chinese clause as one word, so "猫" was never found
+    inside "我的猫很可爱"."""
+
+    def _backend(self):
+        import sqlite3
+        from potato.search import fts5
+
+        class Memory(fts5.FTS5Backend):
+            def __init__(self):
+                self.c = sqlite3.connect(":memory:")
+                self.c.row_factory = sqlite3.Row
+                self._available, self.task_dir = None, "memory"
+
+            def _conn(self):
+                return self.c
+        return Memory()
+
+    def test_words_inside_chinese_and_japanese_text(self):
+        b = self._backend()
+        # A table built by an earlier release is rebuilt.
+        b.c.execute("CREATE VIRTUAL TABLE instance_fts USING fts5(instance_id UNINDEXED, body)")
+        b.index([("zh", "我的猫很可爱，我们都喜欢它。"), ("ja", "東京の猫カフェに行きました"),
+                 ("hi", "यह किला है"), ("en", "The commuters commute daily")])
+        hits = lambda q: sorted(h.instance_id for h in b.query(q))   # noqa: E731
+        assert hits("猫") == ["ja", "zh"]
+        assert hits("可爱") == ["zh"]
+        assert hits("猫カフェ") == ["ja"]
+        assert hits("我们喜欢") == []          # not next to each other
+        assert hits("commut") == ["en"]
+        assert hits("किला") == ["hi"]
+
+    def test_vowel_signs_are_part_of_the_word(self):
+        """unicode61 made combining marks separators: กิน (eat) found กน,
+        and कुल found किला."""
+        b = self._backend()
+        b.index([("a", "ฉันกินข้าว"), ("b", "ฉันกนข้าว"), ("hi", "यह किला है")])
+        hits = lambda q: sorted(h.instance_id for h in b.query(q))   # noqa: E731
+        assert hits("กิน") == ["a"]
+        assert hits("กน") == ["b"]
+        assert hits("कुल") == []
+        assert hits("किला") == ["hi"]
+
+    def test_a_table_built_with_the_previous_tokenizer_is_rebuilt(self):
+        b = self._backend()
+        b.c.execute("CREATE VIRTUAL TABLE instance_fts USING fts5(instance_id UNINDEXED, body, "
+                    "tokenize=\"unicode61 separators '\u2063'\")")
+        b.index([("a", "ฉันกินข้าว"), ("b", "ฉันกนข้าว")])
+        assert sorted(h.instance_id for h in b.query("กิน")) == ["a"]
+
+    def test_snippets_are_clean(self):
+        from potato.search.fts5 import SNIPPET_CLOSE, SNIPPET_OPEN
+        b = self._backend()
+        b.index([("zh", "我的猫很可爱"), ("hi", "यह किला है")])
+        assert b.query("猫")[0].snippet == f"我的{SNIPPET_OPEN}猫{SNIPPET_CLOSE}很可爱"
+        assert b.query("किला")[0].snippet == f"यह {SNIPPET_OPEN}किला{SNIPPET_CLOSE} है"
+
+
+class TestLengthsAsTheBrowserCounts:
+    def test_line_breaks_and_emoji(self):
+        """A form posts a textarea's line breaks as CR LF; maxlength counts
+        each as one, and an emoji as two."""
+        from potato.server_utils.unicode_names import browser_length
+        assert browser_length("a\r\nb") == 3
+        assert browser_length("\U0001F600") == 2
+        assert browser_length("abc") == 3
+
+    def test_scheduling_accepts_what_the_page_accepted(self):
+        from potato.scheduling.questions import parse_answers, validate_questions
+        qs = validate_questions([{"name": "note", "annotation_type": "text", "description": "Note", "max_length": 5}], "q")
+        answers, errors = parse_answers(qs, {"note": ["ab\r\ncd"]})
+        assert not errors and answers["note"] == "ab\r\ncd"
+        answers, errors = parse_answers(qs, {"note": ["ab\r\ncde"]})
+        assert "note" in errors
+
+
+class TestNavKeybindings:
+    def test_rtl_swaps_the_arrows(self):
+        from potato.server_utils.front_end import nav_keybindings
+        assert nav_keybindings({}) == [("&#8592;", "Move backward"), ("&#8594;", "Move forward")]
+        assert nav_keybindings({"ui_language": {"html_dir": "rtl"}}) == \
+            [("&#8594;", "Move backward"), ("&#8592;", "Move forward")]

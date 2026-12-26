@@ -182,7 +182,7 @@ class RuleClusterViz {
       .attr('fill', '#71717a')
       .text(d => {
         const text = d.summary_rule || d.id;
-        return text.length > 35 ? text.substring(0, 33) + '...' : text;
+        return Array.from(text).length > 35 ? Array.from(text).slice(0, 33).join('') + '...' : text;
       });
     labels.exit().remove();
 
@@ -236,7 +236,7 @@ class RuleClusterViz {
         .attr('y', 4)
         .attr('font-size', '10px')
         .attr('fill', '#71717a')
-        .text((c.summary_rule || c.id).substring(0, 14));
+        .text(Array.from(String(c.summary_rule || c.id)).slice(0, 14).join(''));
     });
   }
 

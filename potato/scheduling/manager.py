@@ -547,7 +547,8 @@ class SchedulingManager:
             entry: Dict[str, Any] = {"rating": int(raw)}
             if spec.comments:
                 comment = (form.get(f"comment__{it['id']}") or "").strip()
-                if len(comment) > 2000:
+                from potato.server_utils.unicode_names import browser_length
+                if browser_length(comment) > 2000:   # as the page's maxlength counts
                     errors[it["id"]] = "Keep the comment under 2000 characters."
                     continue
                 if comment:

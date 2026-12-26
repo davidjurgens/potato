@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ (ui_lang or {}).html_lang|default('en') }}" dir="{{ (ui_lang or {}).html_dir|default('ltr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,15 @@
     <title>{% block title %}Solo Mode{% endblock %} - Potato</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <style>
+        /* Arrows that mean "on to the next step" or "back" point the way
+           the page reads, so they turn round in a right-to-left interface. */
+        [dir="rtl"] .solo-forward,
+        [dir="rtl"] .solo-back,
+        [dir="rtl"] #submit-btn svg {
+            display: inline-block;
+            transform: scaleX(-1);
+        }
+
         /* Solo Mode shell — design-token-driven to match the rest of Potato.
            All colors, type, and spacing come from /static/styles.css. */
 

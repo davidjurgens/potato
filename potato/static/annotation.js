@@ -419,7 +419,7 @@ class FormLayoutManager {
         // Apply order from config.order array
         if (this.config.order && Array.isArray(this.config.order)) {
             this.config.order.forEach((schemaName, index) => {
-                const form = container.querySelector(`[data-schema-name="${schemaName}"]`);
+                const form = container.querySelector(`[data-schema-name="${CSS.escape(schemaName)}"]`);
                 if (form) {
                     form.style.order = index;
                 }
@@ -863,15 +863,17 @@ function installArrowNavigation() {
             return;
         }
 
-        switch (e.key) {
-            case 'ArrowLeft':
-                e.preventDefault();
-                navigateToPrevious();
-                break;
-            case 'ArrowRight':
-                e.preventDefault();
-                navigateToNext();
-                break;
+        // A right-to-left page reads from the right: the item before is to
+        // the right, so the arrows swap there.
+        const rtl = document.documentElement.dir === 'rtl';
+        const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+        const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+        if (e.key === back) {
+            e.preventDefault();
+            navigateToPrevious();
+        } else if (e.key === forward) {
+            e.preventDefault();
+            navigateToNext();
         }
     });
 }
@@ -6823,7 +6825,8 @@ function updatePairwiseRationaleCounter(textarea) {
     const minChars = parseInt(textarea.getAttribute('data-min-chars') || '0', 10);
     const counter = textarea.closest('.pairwise-justification').querySelector('.pairwise-rationale-counter');
     if (!counter) return;
-    const len = textarea.value.length;
+    // Counted as the text-box counters count: code points, trimmed.
+    const len = textAnswerLength(textarea);
     counter.textContent = `${len} / ${minChars} characters`;
     counter.classList.toggle('insufficient', len < minChars && minChars > 0);
 

@@ -303,7 +303,7 @@ class WebAgentOverlayManager {
                 'font-size': '12', fill: '#F57F17',
                 'font-family': 'monospace',
             });
-            label.textContent = text.length > 30 ? text.substring(0, 30) + '...' : text;
+            label.textContent = Array.from(text).length > 30 ? Array.from(text).slice(0, 30).join('') + '...' : text;
             group.appendChild(label);
         }
 

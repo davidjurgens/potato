@@ -339,6 +339,20 @@ def generate_schematic(annotation_scheme):
     return schema_registry.generate(annotation_scheme)
 
 
+def nav_keybindings(config):
+    """The arrow keys that change the item, as the shortcut table lists them.
+    In a right-to-left interface (ui_language html_dir: rtl) the item before
+    is to the right, so the arrows swap, as annotation.js swaps them."""
+    try:
+        from potato.server_utils.i18n import UI_LANG_DEFAULTS, resolve_ui_language
+        rtl = resolve_ui_language(config.get("ui_language"), UI_LANG_DEFAULTS).get("html_dir") == "rtl"
+    except Exception:  # noqa: BLE001 - an unreadable ui_language is reported elsewhere
+        rtl = False
+    if rtl:
+        return [("&#8594;", "Move backward"), ("&#8592;", "Move forward")]
+    return [("&#8592;", "Move backward"), ("&#8594;", "Move forward")]
+
+
 def bound_keys_script(keybindings):
     """A script that lists every shortcut key the page's schemes configure.
 
@@ -494,7 +508,7 @@ def generate_annotation_html_template(config: dict) -> str:
                 annotation_scheme["_allocated_keys"] = allocation[name]
 
         # Keep track of all the keybindings we have
-        all_keybindings = [("&#8592;", "Move backward"), ("&#8594;", "Move forward")]
+        all_keybindings = nav_keybindings(config)
 
         if task_layout_file:
             # User provided a custom task layout file (shared by all cohorts).
@@ -750,7 +764,7 @@ def generate_html_from_schematic(annotation_schemas: list[dict],
     logger.debug("Saw %d annotation scheme(s)" % len(annotation_schemas))
 
     # Keep track of all the keybindings we have
-    all_keybindings = [("&#8592;", "Move backward"), ("&#8594;", "Move forward")]
+    all_keybindings = nav_keybindings(config)
 
     # Do not display keybindings for the first and last page
     if False:

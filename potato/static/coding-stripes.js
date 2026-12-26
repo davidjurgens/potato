@@ -98,7 +98,7 @@
         if (!list.length) { reserve(box, 0); return; }
         var codes = [];
         list.forEach(function (s) { if (codes.indexOf(s.code) === -1) { codes.push(s.code); } });
-        codes.sort();
+        codes.sort(new Intl.Collator().compare);   // accented and non-Latin names in reading order
         // At most a quarter of the space the text has, so a long codebook
         // on a narrow screen does not squeeze the text: columns narrow to
         // fit, and below MIN_COL there is only the legend.

@@ -775,7 +775,9 @@ body {
    interface the arrows turn round, and the gap between icon and word moves
    to the other side (Bootstrap's me-2/ms-2 are physical margins here). */
 html[dir="rtl"] #prev-btn .fa-arrow-left,
-html[dir="rtl"] #next-btn .fa-arrow-right {
+html[dir="rtl"] #next-btn .fa-arrow-right,
+html[dir="rtl"] #adj-btn-prev .fa-arrow-left,
+html[dir="rtl"] #adj-btn-submit .fa-arrow-right {
   transform: scaleX(-1);
 }
 html[dir="rtl"] #prev-btn .me-2 { margin-right: 0 !important; margin-left: 0.5rem !important; }

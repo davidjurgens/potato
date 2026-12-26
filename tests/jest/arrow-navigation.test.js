@@ -66,6 +66,18 @@ test('arrows change the item', () => {
     expect(moves).toEqual(['next', 'prev']);
 });
 
+test('in a right-to-left interface the arrows swap', () => {
+    // The item before is to the right on a page read from the right.
+    document.documentElement.dir = 'rtl';
+    try {
+        press('ArrowRight');
+        press('ArrowLeft');
+        expect(moves).toEqual(['prev', 'next']);
+    } finally {
+        document.documentElement.dir = '';
+    }
+});
+
 test('an arrow a viewer used does not also change the item', () => {
     viewerKeepsArrows = true;                   // video seek, audio seek
     press('ArrowRight');

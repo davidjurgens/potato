@@ -231,7 +231,7 @@
         const hint = panel.querySelector('.attribute-panel-hint');
         if (hint) {
             const text = (span.text || '').trim();
-            const quote = text.length > 60 ? `${text.slice(0, 57)}…` : text;
+            const quote = Array.from(text).length > 60 ? `${Array.from(text).slice(0, 57).join('')}…` : text;
             hint.textContent = quote
                 ? `Attributes of the "${span.label}" span “${quote}”. Esc closes.`
                 : `Attributes of the selected "${span.label}" span. Esc closes.`;

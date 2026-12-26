@@ -1188,10 +1188,15 @@
                 return;
             }
 
-            if (e.key === 'ArrowRight' || e.key === 'n') {
+            // A right-to-left page reads from the right: the next item is
+            // to the left there.
+            var rtl = document.documentElement.dir === 'rtl';
+            var forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+            var back = rtl ? 'ArrowRight' : 'ArrowLeft';
+            if (e.key === forward || e.key === 'n') {
                 e.preventDefault();
                 goToNext();
-            } else if (e.key === 'ArrowLeft' || e.key === 'p') {
+            } else if (e.key === back || e.key === 'p') {
                 e.preventDefault();
                 goToPrev();
             }

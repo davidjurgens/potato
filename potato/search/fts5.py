@@ -41,6 +41,45 @@ SNIPPET_OPEN = "\x02"
 SNIPPET_CLOSE = "\x03"
 
 
+#: Put between characters of scripts written without spaces (Chinese,
+#: Japanese, Thai ...) and declared a separator to the tokenizer, so each such
+#: character is a word of its own. unicode61 read a whole Chinese clause as
+#: one word, so "猫" was never found inside "我的猫很可爱". INVISIBLE SEPARATOR
+#: does not occur in ordinary text, and snippets drop it again.
+SPLIT = "\u2063"
+#: Combining marks (M*) count as part of a word. unicode61's default
+#: categories make them separators, so Thai and Hindi lost their vowel signs
+#: on both sides: กิน found กน, and कुल found किला.
+_TOKENIZER = f"unicode61 separators '{SPLIT}' categories 'L* N* Co M*'"
+
+
+def _split_unspaced(text: str) -> str:
+    from potato.server_utils.unicode_names import unspaced_weight
+    return "".join(f"{SPLIT}{ch}{SPLIT}" if unspaced_weight(ch) else ch for ch in text)
+
+
+def _snippet_tokens(q: str) -> int:
+    """How many tokens of context a snippet shows. Twelve words of English;
+    in Chinese, Japanese or Thai, where each character is a token, twelve
+    would be twelve characters, so those queries get forty."""
+    from potato.server_utils.unicode_names import unspaced_weight
+    return 40 if any(unspaced_weight(ch) for ch in q or "") else 12
+
+
+def _tidy_snippet(snip: str) -> str:
+    """``snip`` without SPLIT, and with each highlight's end moved past the
+    combining marks after it: unicode61 ends a word at a Hindi vowel sign, so
+    "किला" came back highlighted as "किल" + "ा"."""
+    import unicodedata
+    out = list(snip.replace(SPLIT, ""))
+    i = 0
+    while i < len(out) - 1:
+        if out[i] == SNIPPET_CLOSE and unicodedata.category(out[i + 1])[0] == "M":
+            out[i], out[i + 1] = out[i + 1], out[i]
+        i += 1
+    return "".join(out)
+
+
 def _to_match_query(q: str) -> str:
     """Turn arbitrary user input into a safe FTS5 MATCH expression.
 
@@ -51,7 +90,9 @@ def _to_match_query(q: str) -> str:
     tokens = [t for t in _token_re().split(q or "") if t]
     if not tokens:
         return ""
-    return " ".join(f'"{t}"*' for t in tokens)
+    # A token in an unspaced script becomes a phrase of its characters, which
+    # is how the body was indexed (see SPLIT).
+    return " ".join(f'"{_split_unspaced(t)}"*' for t in tokens)
 
 
 class FTS5Backend(SearchBackend):
@@ -68,9 +109,15 @@ class FTS5Backend(SearchBackend):
 
     def _ensure_table(self, conn) -> bool:
         try:
+            row = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'instance_fts'").fetchone()
+            if row is not None and _TOKENIZER not in (row[0] or ""):
+                # Built with another tokenizer, by an earlier release. The index is
+                # rebuilt from the items at every start, so dropping it only
+                # costs the rows until then.
+                conn.execute("DROP TABLE instance_fts")
             conn.execute(
                 "CREATE VIRTUAL TABLE IF NOT EXISTS instance_fts "
-                "USING fts5(instance_id UNINDEXED, body)"
+                f"USING fts5(instance_id UNINDEXED, body, tokenize=\"{_TOKENIZER}\")"
             )
             return True
         except Exception as e:
@@ -93,7 +140,7 @@ class FTS5Backend(SearchBackend):
         for instance_id, text in rows:
             conn.execute(
                 "INSERT INTO instance_fts (instance_id, body) VALUES (?, ?)",
-                (str(instance_id), text or ""),
+                (str(instance_id), _split_unspaced(text or "")),
             )
             n += 1
         conn.commit()
@@ -110,16 +157,16 @@ class FTS5Backend(SearchBackend):
         try:
             cur = conn.execute(
                 """SELECT instance_id,
-                          snippet(instance_fts, 1, ?, ?, '…', 12) AS snip,
+                          snippet(instance_fts, 1, ?, ?, '…', ?) AS snip,
                           rank AS r
                    FROM instance_fts
                    WHERE instance_fts MATCH ?
                    ORDER BY rank
                    LIMIT ?""",
-                (SNIPPET_OPEN, SNIPPET_CLOSE, match, int(limit)),
+                (SNIPPET_OPEN, SNIPPET_CLOSE, _snippet_tokens(q), match, int(limit)),
             )
             return [Hit(instance_id=row["instance_id"],
-                        snippet=row["snip"] or "",
+                        snippet=_tidy_snippet(row["snip"] or ""),
                         score=float(row["r"])) for row in cur.fetchall()]
         except Exception as e:
             logger.warning(f"FTS5 query failed for {q!r}: {e}")

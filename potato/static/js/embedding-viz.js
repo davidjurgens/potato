@@ -149,8 +149,8 @@ class EmbeddingVizManager {
       }
 
       const truncatedPreview =
-        point.preview.length > this.config.hoverPreviewLength
-          ? point.preview.substring(0, this.config.hoverPreviewLength) + "..."
+        Array.from(point.preview).length > this.config.hoverPreviewLength
+          ? Array.from(point.preview).slice(0, this.config.hoverPreviewLength).join("") + "..."
           : point.preview;
 
       tracesByLabel[labelKey].x.push(point.x);

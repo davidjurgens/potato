@@ -178,7 +178,7 @@
     </div>
 
     <div class="solo-nav">
-        <a href="{{ url_for('solo_mode.annotate') }}" class="btn btn-secondary">&larr; Skip for Now</a>
+        <a href="{{ url_for('solo_mode.annotate') }}" class="btn btn-secondary"><span class="solo-back" aria-hidden="true">&larr;</span> Skip for Now</a>
         <button type="submit" class="btn btn-primary" id="submit-btn" disabled>Resolve &amp; Continue</button>
     </div>
 </form>
@@ -188,7 +188,7 @@
 </div>
 <div class="solo-nav">
     <span></span>
-    <a href="{{ url_for('solo_mode.annotate') }}" class="btn btn-primary">Continue Annotating &rarr;</a>
+    <a href="{{ url_for('solo_mode.annotate') }}" class="btn btn-primary">Continue Annotating <span class="solo-forward" aria-hidden="true">&rarr;</span></a>
 </div>
 {% endif %}
 {% endblock %}

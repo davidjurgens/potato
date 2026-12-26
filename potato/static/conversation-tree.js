@@ -123,7 +123,7 @@
                 var speaker = nodeElement.querySelector('.conv-tree-speaker');
                 var text = nodeElement.querySelector('.conv-tree-node-text');
                 var label = (speaker ? speaker.textContent : '') + ': ' +
-                           (text ? text.textContent.substring(0, 50) : nodeId);
+                           (text ? Array.from(text.textContent).slice(0, 50).join('') : nodeId);
                 activeLabel.textContent = label;
                 panel.style.display = 'block';
 

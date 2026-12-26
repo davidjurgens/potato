@@ -115,7 +115,7 @@
         codeCounts.forEach(function (c) {
             (schemes[c.schema] = schemes[c.schema] || []).push(c);
         });
-        var names = Object.keys(schemes).sort();
+        var names = Object.keys(schemes).sort(new Intl.Collator().compare);
         var shown = 0;
         names.forEach(function (schema) {
             var rows = schemes[schema].filter(function (c) {

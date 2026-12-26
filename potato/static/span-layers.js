@@ -89,8 +89,8 @@
             label.appendChild(box);
             var described = title && title.textContent.trim();
             var text = described || schema;
-            if (text.length > 40) {
-                text = text.slice(0, 40).replace(/\s+\S*$/, "") + "\u2026";
+            if (Array.from(text).length > 40) {
+                text = Array.from(text).slice(0, 40).join("").replace(/\s+\S*$/, "") + "\u2026";
             }
             label.title = described ? described + " (" + schema + ")" : schema;
             label.appendChild(document.createTextNode(" " + text));

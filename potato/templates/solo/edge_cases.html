@@ -47,7 +47,7 @@
     </div>
 
     <div class="solo-nav">
-        <a href="{{ url_for('solo_mode.prompt_editor') }}" class="btn btn-secondary">&larr; Back to Prompt</a>
+        <a href="{{ url_for('solo_mode.prompt_editor') }}" class="btn btn-secondary"><span class="solo-back" aria-hidden="true">&larr;</span> Back to Prompt</a>
         <button type="submit" class="btn btn-primary" id="submit-btn" disabled>Submit Label</button>
     </div>
 </form>
@@ -58,8 +58,8 @@
 </div>
 
 <div class="solo-nav">
-    <a href="{{ url_for('solo_mode.prompt_editor') }}" class="btn btn-secondary">&larr; Back to Prompt</a>
-    <a href="{{ url_for('solo_mode.annotate') }}" class="btn btn-primary">Start Annotation &rarr;</a>
+    <a href="{{ url_for('solo_mode.prompt_editor') }}" class="btn btn-secondary"><span class="solo-back" aria-hidden="true">&larr;</span> Back to Prompt</a>
+    <a href="{{ url_for('solo_mode.annotate') }}" class="btn btn-primary">Start Annotation <span class="solo-forward" aria-hidden="true">&rarr;</span></a>
 </div>
 {% endif %}
 {% endblock %}

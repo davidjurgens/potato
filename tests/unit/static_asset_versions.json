@@ -16,8 +16,8 @@
     "version": "8"
   },
   "annotation.js": {
-    "sha256": "3f18f3932dd95fff",
-    "version": "76"
+    "sha256": "42f6610c23d96a7f",
+    "version": "77"
   },
   "annotation_critique.js": {
     "sha256": "8c0e8764bdd834f1",
@@ -88,20 +88,20 @@
     "version": "27"
   },
   "coding-stripes.js": {
-    "sha256": "3f2c256ca55ca6eb",
-    "version": "3"
+    "sha256": "60f2f69dbefafef9",
+    "version": "4"
   },
   "coding-trace.css": {
     "sha256": "4bca924e005a6ca3",
     "version": "2"
   },
   "collab.js": {
-    "sha256": "ddcc0a799382fbcb",
-    "version": "10"
+    "sha256": "dfff20279b0e3b3a",
+    "version": "11"
   },
   "conversation-tree.js": {
-    "sha256": "b49f094d2ff6e06a",
-    "version": "5"
+    "sha256": "7ff26eed693582c4",
+    "version": "6"
   },
   "coreference-manager.js": {
     "sha256": "279254e98483f3eb",
@@ -584,16 +584,16 @@
     "version": "1"
   },
   "span-attributes.js": {
-    "sha256": "95bae8fb56908186",
-    "version": "1"
+    "sha256": "97c45772a3340329",
+    "version": "2"
   },
   "span-core.js": {
     "sha256": "33412858945a6f3f",
     "version": "33"
   },
   "span-layers.js": {
-    "sha256": "3bab411e3ad5544f",
-    "version": "2"
+    "sha256": "bb339b9ba7283b7d",
+    "version": "3"
   },
   "span-link-manager.js": {
     "sha256": "353ebb674b63e00b",
@@ -632,8 +632,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "d8dfee7c261b935e",
-    "version": "58"
+    "sha256": "48e00a5cf807981d",
+    "version": "59"
   },
   "tap-along.js": {
     "sha256": "7cb217d87d3efe4a",
@@ -776,8 +776,8 @@
     "version": "11"
   },
   "web-agent-overlays.js": {
-    "sha256": "ba2cd17c89c458af",
-    "version": "1"
+    "sha256": "8de85c54d82eb8db",
+    "version": "2"
   },
   "web-agent-playback.js": {
     "sha256": "30dbaa8d788547fe",

@@ -551,7 +551,7 @@ class SoloDashboard {
       .attr('x', d => x(d) + x.bandwidth() / 2)
       .attr('y', -8)
       .attr('text-anchor', 'middle')
-      .text(d => d.length > 12 ? d.substring(0, 10) + '..' : d);
+      .text(d => Array.from(d).length > 12 ? Array.from(d).slice(0, 10).join('') + '..' : d);
 
     // X axis title
     svg.append('text')
@@ -571,7 +571,7 @@ class SoloDashboard {
       .attr('x', -8)
       .attr('y', d => y(d) + y.bandwidth() / 2 + 4)
       .attr('text-anchor', 'end')
-      .text(d => d.length > 14 ? d.substring(0, 12) + '..' : d);
+      .text(d => Array.from(d).length > 14 ? Array.from(d).slice(0, 12).join('') + '..' : d);
 
     // Y axis title
     svg.append('text')
@@ -1194,7 +1194,7 @@ class SoloDashboard {
               <br>Confidence: ${Math.round(d.confidence * 100)}%
               | ${d.agrees ? 'Agrees' : 'Disagrees'}
             </div>
-            ${d.text ? '<div style="margin-top:4px;font-size:0.6875rem;">' + self._esc(d.text.substring(0, 100)) + '</div>' : ''}
+            ${d.text ? '<div style="margin-top:4px;font-size:0.6875rem;">' + self._esc(Array.from(d.text).slice(0, 100).join('')) + '</div>' : ''}
           `);
       })
       .on('mousemove', function(event) {
@@ -1339,7 +1339,7 @@ class SoloDashboard {
           ${d.resolved ? '<span style="font-size: 0.6875rem; color: var(--success-color, #10b981);">Resolved' + (d.resolution_label ? ': ' + this._esc(d.resolution_label) : '') + '</span>' : ''}
         </div>
         ${d.text ? '<div class="disagree-text">' + this._esc(d.text) + '</div>' : ''}
-        ${d.reasoning ? '<div class="disagree-meta">Reasoning: ' + this._esc(d.reasoning.substring(0, 200)) + '</div>' : ''}
+        ${d.reasoning ? '<div class="disagree-meta">Reasoning: ' + this._esc(Array.from(d.reasoning).slice(0, 200).join('')) + '</div>' : ''}
         <div class="disagree-meta">ID: ${this._esc(d.instance_id)}${d.timestamp ? ' | ' + d.timestamp : ''}</div>
       </div>`;
     }).join('');

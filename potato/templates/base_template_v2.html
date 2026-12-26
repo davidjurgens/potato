@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=58">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=59">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=9">
@@ -348,7 +348,7 @@
     {% if collab_context %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/collab.css') }}?v=3">
     <script>window.potatoCollab = {{ collab_context | tojson }};</script>
-    <script src="{{ url_for('static', filename='collab.js') }}?v=10"></script>
+    <script src="{{ url_for('static', filename='collab.js') }}?v=11"></script>
     {% endif %}
 </head>
 
@@ -986,7 +986,7 @@
     {% if has_instance_display | default(false) %}
     <script src="{{ url_for('static', filename='instance-display.js') }}?v=7"></script>
     {% endif %}
-    <script src="{{ url_for('static', filename='annotation.js') }}?v=76"></script>
+    <script src="{{ url_for('static', filename='annotation.js') }}?v=77"></script>
     {% if trial_timing_client_config %}
     <!-- Timed trials: fixation, stimulus duration, deadline, key-to-label RT.
          After annotation.js, whose navigation and save it drives. -->
@@ -1302,7 +1302,7 @@
 
     <!-- Per-span attributes (a claim's stance): the chip and panel wiring -->
     {% if frontend_assets.span_attributes | default(false) %}
-    <script src="{{ url_for('static', filename='span-attributes.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='span-attributes.js') }}?v=2"></script>
     {% endif %}
 
     <!-- Ontology-backed labels (label_source): term search picker -->
@@ -1317,7 +1317,7 @@
 
     <!-- Conversation tree interaction -->
     {% if frontend_assets.conversation_tree | default(false) %}
-    <script src="{{ url_for('static', filename='conversation-tree.js') }}?v=5"></script>
+    <script src="{{ url_for('static', filename='conversation-tree.js') }}?v=6"></script>
     {% endif %}
 
     <!-- Video tracking interpolation and UI -->
@@ -1512,7 +1512,7 @@
 
     <!-- Web Agent Trace Viewer (overlays + step navigation) -->
     {% if frontend_assets.web_agent_viewer | default(false) %}
-    <script src="{{ url_for('static', filename='web-agent-overlays.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='web-agent-overlays.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='web-agent-viewer.js') }}?v=2"></script>
     {% endif %}
     {% if frontend_assets.web_agent_playback | default(false) %}
@@ -1728,8 +1728,8 @@
         </div>
     </div>
     <script src="{{ url_for('static', filename='codebook.js') }}?v=27"></script>
-    <script src="{{ url_for('static', filename='span-layers.js') }}?v=2"></script>
-    <script src="{{ url_for('static', filename='coding-stripes.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='span-layers.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='coding-stripes.js') }}?v=4"></script>
     {% endif %}
     {% endif %}
 </body>

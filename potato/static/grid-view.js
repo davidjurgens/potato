@@ -128,7 +128,9 @@
     document.addEventListener('keydown', event => {
         if (event.target.closest && event.target.closest('input, textarea, select')) return;
         const current = tiles.indexOf(document.activeElement);
-        const moves = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns(), ArrowUp: -columns() };
+        // Tiles run right to left on a right-to-left page, so Right goes back.
+        const step = document.documentElement.dir === 'rtl' ? -1 : 1;
+        const moves = { ArrowRight: step, ArrowLeft: -step, ArrowDown: columns(), ArrowUp: -columns() };
         if (event.key in moves && tiles.length) {
             event.preventDefault();
             const next = focusTile((current === -1 ? 0 : current) + moves[event.key]);

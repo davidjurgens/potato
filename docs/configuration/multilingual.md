@@ -273,7 +273,9 @@ English interface. Nothing needs configuring. With `html_dir: rtl` all text
 keeps the interface's direction, because Arabic and Hebrew items often open
 with a Latin brand name, @handle or URL, and the first-letter rule would lay
 those paragraphs out left to right. An English item in a right-to-left
-interface is therefore laid out right to left.
+interface is therefore laid out right to left. In a right-to-left interface
+the arrow keys follow the page as well: Left goes to the next item and Right
+to the previous one, on the annotation, grid and adjudication pages.
 
 ### Keyboard shortcuts on other layouts
 

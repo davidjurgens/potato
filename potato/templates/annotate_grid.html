@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ (ui_lang or {}).html_lang|default('en') }}" dir="{{ (ui_lang or {}).html_dir|default('ltr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -74,6 +74,6 @@
     {% endif %}
 </main>
 
-<script src="{{ url_for('static', filename='grid-view.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='grid-view.js') }}?v=3"></script>
 </body>
 </html>
