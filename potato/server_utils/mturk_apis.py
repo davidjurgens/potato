@@ -503,7 +503,7 @@ def init_mturk_hit(config):
 
     try:
         import yaml
-        with open(config_file_path, 'r') as f:
+        with open(config_file_path, 'r', encoding="utf-8") as f:
             mturk_settings = yaml.safe_load(f)
 
         _mturk_hit = MTurkHIT(

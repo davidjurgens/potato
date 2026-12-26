@@ -172,7 +172,7 @@ class CodingAgentProxy(BaseAgentProxy):
         for filename, contents in self.starter_files.items():
             target = os.path.join(workspace, filename)
             os.makedirs(os.path.dirname(target) or workspace, exist_ok=True)
-            with open(target, "w") as f:
+            with open(target, "w", encoding="utf-8") as f:
                 f.write(contents)
         history = [
             {"role": "system", "content": _PLANNER_SYSTEM_PROMPT},

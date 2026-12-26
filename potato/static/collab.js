@@ -902,9 +902,16 @@
         markEditing(onItem);
     }
 
+    // Whole letters: a Hindi consonant with its vowel sign, an emoji. [0]
+    // and slice() took UTF-16 units and drew half of one.
+    function letters(s) {
+        return (typeof Intl !== 'undefined' && Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(String(s)), (g) => g.segment) : Array.from(String(s)));
+    }
+
     function initials(name) {
         const parts = String(name).split(/[\s._-]+/).filter(Boolean);
-        return (parts.length > 1 ? parts[0][0] + parts[1][0] : String(name).slice(0, 2)).toUpperCase();
+        return (parts.length > 1 ? letters(parts[0])[0] + letters(parts[1])[0]
+            : letters(name).slice(0, 2).join('')).toUpperCase();
     }
 
     /** Badge each scheme a teammate is working in ("ana is editing"). */
@@ -1027,7 +1034,9 @@
     function highlightMentions(text, mentions) {
         let html = esc(text);
         (mentions || []).forEach((name) => {
-            const re = new RegExp(`@${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+            // Not \b, which only knows ASCII letters: "@علي" never matched.
+            // The lookbehind keeps "bob@ana.org" from highlighting "@ana".
+            const re = new RegExp(`(?<![\\p{L}\\p{N}\\p{M}\\u200c\\u200d_@])@${esc(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}\\p{M}\\u200c\\u200d_])`, 'giu');
             html = html.replace(re, (m) => `<mark class="collab-mention">${m}</mark>`);
         });
         return html;
@@ -1815,12 +1824,17 @@
     // Mentions
 
     function mentionsIn(text, members) {
-        const byLower = {};
-        (members || []).forEach((m) => { byLower[String(m).toLowerCase()] = m; });
+        // Names in any script, as the server reads them (collab/manager.py
+        // _mention_names): \w is ASCII here and would miss Arabic or Hindi.
+        // Upper then lower case is JavaScript's nearest to Python's casefold:
+        // "Straße" and "strasse", "ΟΔΟΣ" and "οδος" meet, as on the server.
+        const key = (n) => String(n).normalize('NFC').toUpperCase().toLowerCase();
+        const byKey = {};
+        (members || []).forEach((m) => { byKey[key(m)] = m; });
         const found = [];
-        String(text || '').replace(/(^|[^\w@])@([\w.\-]+)/g, (all, pre, raw) => {
+        String(text || '').replace(/(^|[^\p{L}\p{N}\p{M}\u200c\u200d_@])@([\p{L}\p{N}\p{M}\u200c\u200d_.\-]+)/gu, (all, pre, raw) => {
             for (const candidate of [raw, raw.replace(/[.\-]+$/, '')]) {
-                const name = byLower[candidate.toLowerCase()];
+                const name = byKey[key(candidate)];
                 if (name && !found.includes(name)) { found.push(name); break; }
             }
             return all;

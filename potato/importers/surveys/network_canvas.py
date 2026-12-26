@@ -50,6 +50,8 @@ import csv
 import io
 import json
 import re
+from potato.server_utils.unicode_names import clean_name
+import unicodedata
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -78,12 +80,12 @@ UNSUPPORTED_STAGES = {
 MAX_PROTOCOL_BYTES = 50 * 1024 * 1024
 MAX_ASSET_BYTES = 20 * 1024 * 1024
 
-_ID_RE = re.compile(r"[^A-Za-z0-9_]+")
 
 
 def _ident(raw: Any, fallback: str = "v") -> str:
-    """A plain identifier (letters, digits, _), starting with a letter."""
-    s = _ID_RE.sub("_", str(raw or "")).strip("_") or fallback
+    """A plain identifier (letters, digits, marks of any script, _),
+    starting with a letter."""
+    s = clean_name(unicodedata.normalize("NFC", str(raw or "")), keep="_").strip("_") or fallback
     if not s[0].isalpha():
         s = f"{fallback}_{s}"
     return s[:60]

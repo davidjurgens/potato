@@ -347,7 +347,7 @@ class SimulatorConfig:
         Returns:
             SimulatorConfig instance
         """
-        with open(yaml_path, "r") as f:
+        with open(yaml_path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
 
         config = cls._parse_config(data)

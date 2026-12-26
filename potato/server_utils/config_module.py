@@ -6647,6 +6647,7 @@ def _validate_listening_test(scheme: Dict[str, Any], path: str) -> None:
 
 def _validate_interlinear_gloss(scheme: Dict[str, Any], path: str) -> None:
     from potato.igt import resolve_abbreviations
+    from potato.server_utils.unicode_names import is_config_name
     for key in ("source_field", "morphemes_field", "gloss_field", "translation_field",
                 "language", "metalanguage"):
         if key in scheme and not (isinstance(scheme[key], str) and scheme[key].strip()):
@@ -6654,7 +6655,7 @@ def _validate_interlinear_gloss(scheme: Dict[str, Any], path: str) -> None:
     tiers = scheme.get("tiers")
     if tiers is not None:
         if (not isinstance(tiers, list)
-                or not all(isinstance(t, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", t) for t in tiers)):
+                or not all(is_config_name(t, first="_", max_len=200) for t in tiers)):
             raise ConfigValidationError(
                 f"{path}.tiers must be a list of tier names such as [pos, notes]")
         reserved = sorted({"word", "morphemes", "gloss"} & set(tiers))

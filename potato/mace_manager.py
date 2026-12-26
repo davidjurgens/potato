@@ -683,7 +683,7 @@ class MACEManager:
             cache_path = os.path.join(self._output_dir, "mace_results.json")
             with self._lock:
                 data = {key: result.to_dict() for key, result in self.results.items()}
-            with open(cache_path, "w") as f:
+            with open(cache_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
             logger.debug(f"MACE results saved to {cache_path}")
         except Exception as e:
@@ -696,7 +696,7 @@ class MACEManager:
             return
 
         try:
-            with open(cache_path, "r") as f:
+            with open(cache_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             for key, result_dict in data.items():
                 self.results[key] = MACEResult.from_dict(result_dict)

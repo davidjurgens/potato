@@ -377,7 +377,7 @@ class JobRunner:
         spec["bundle_dir"] = bundle_dir
         spec["workdir"] = artifacts
         spec_path = os.path.join(self.job_dir, "spec.json")
-        with open(spec_path, "w") as fh:
+        with open(spec_path, "w", encoding="utf-8") as fh:
             json.dump(spec, fh, indent=2)
         return spec_path
 
@@ -417,7 +417,7 @@ class JobRunner:
 
         stderr_path = os.path.join(self.job_dir, "stderr.log")
         stdout_path = os.path.join(self.job_dir, "stdout.log")
-        with open(stderr_path, "w") as stderr_fh:
+        with open(stderr_path, "w", encoding="utf-8") as stderr_fh:
             try:
                 process = self._start_worker(spec_path, stderr_fh)
             except Exception as exc:  # noqa: BLE001
@@ -427,7 +427,7 @@ class JobRunner:
             self._process = process
 
             def drain():
-                with open(stdout_path, "w") as raw:
+                with open(stdout_path, "w", encoding="utf-8") as raw:
                     for line in process.stdout:
                         raw.write(line)
                         payload = parse_line(line)
@@ -598,7 +598,7 @@ def _read_token(args) -> str:
     if args.token_stdin:
         return sys.stdin.readline().strip()
     if args.token_file:
-        with open(os.path.expanduser(args.token_file)) as fh:
+        with open(os.path.expanduser(args.token_file), encoding="utf-8") as fh:
             return fh.read().strip()
     return os.environ.get("POTATO_TRAINING_TOKEN", "").strip()
 
@@ -682,7 +682,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             if args.slurm_json:
                 slurm = json.loads(args.slurm_json)
             else:
-                with open(os.path.expanduser(args.slurm_config)) as fh:
+                with open(os.path.expanduser(args.slurm_config), encoding="utf-8") as fh:
                     slurm = json.load(fh)
         except (OSError, ValueError) as exc:
             _say("could not read the SLURM settings: %s" % exc)

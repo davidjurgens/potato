@@ -40,7 +40,8 @@ from potato.deploy.providers.base import (
     available_providers,
     get_provider,
 )
-from potato.deploy.state import DeploymentRecord, DeploymentStore, SecretStore, slugify
+from potato.deploy.state import (DeploymentRecord, DeploymentStore, SecretStore,
+                                  deployment_name)
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -286,7 +287,7 @@ def cmd_check(args) -> int:
 
 
 def cmd_build(args) -> int:
-    name = args.name or slugify(_load_task_name(args.config_file))
+    name = args.name or deployment_name(_load_task_name(args.config_file), args.config_file)
     out_dir = args.out or _bundle_dir(args.config_file, args.provider, name)
 
     report = run_preflight(args.config_file, provider=args.provider,
@@ -314,7 +315,7 @@ def cmd_build(args) -> int:
 
 
 def cmd_up(args) -> int:
-    name = args.name or slugify(_load_task_name(args.config_file))
+    name = args.name or deployment_name(_load_task_name(args.config_file), args.config_file)
     provider_name = args.provider
     public = provider_name != "local" and not args.private
 
@@ -524,7 +525,7 @@ def _confirm(plan, provider_name: str) -> bool:
 
 def _load_record(args):
     store = DeploymentStore(args.config_file)
-    name = args.name or slugify(_load_task_name(args.config_file))
+    name = args.name or deployment_name(_load_task_name(args.config_file), args.config_file)
     record = store.get(name)
     if record is None:
         known = ", ".join(r.name for r in store.list()) or "none"
@@ -723,7 +724,7 @@ def cmd_providers(args) -> int:
 def cmd_button(args) -> int:
     from potato.deploy import button as buttons
 
-    name = args.name or slugify(_load_task_name(args.config_file))
+    name = args.name or deployment_name(_load_task_name(args.config_file), args.config_file)
     try:
         # Whoever clicks the button supplies the destination and its
         # credentials at deploy time, so generation needs neither.

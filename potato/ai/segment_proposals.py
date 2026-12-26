@@ -154,7 +154,7 @@ def proposals(config: Dict[str, Any], path: str,
         file_lock = _file_locks.setdefault(cache, threading.Lock())
     with file_lock:
         if os.path.exists(cache):
-            with open(cache) as handle:
+            with open(cache, encoding="utf-8") as handle:
                 found = json.load(handle)
         else:
             if not has_audio(path):
@@ -163,7 +163,7 @@ def proposals(config: Dict[str, Any], path: str,
                 found = (compute or _compute)(path, s["source"])
             os.makedirs(os.path.dirname(cache), exist_ok=True)
             tmp = f"{cache}.{threading.get_ident()}.tmp"
-            with open(tmp, "w") as handle:
+            with open(tmp, "w", encoding="utf-8") as handle:
                 json.dump(found, handle)
             os.replace(tmp, cache)
     return [seg for seg in found if seg["end"] - seg["start"] >= float(s["min_seconds"])]

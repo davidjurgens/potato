@@ -189,7 +189,7 @@ def fetch_series(config: Dict[str, Any], ref: str, session=None) -> Path:
             (partial / f"{n:05d}.dcm").write_bytes(payload)
         shutil.rmtree(target, ignore_errors=True)
         partial.rename(target)
-        done.write_text(canonical_ref(ref))
+        done.write_text(canonical_ref(ref), encoding="utf-8")
     return target
 
 

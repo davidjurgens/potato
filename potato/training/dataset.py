@@ -1630,7 +1630,7 @@ def build_bundle(
             partitioned[split_name] = expand(partitioned[split_name])
         unlabeled_rows = expand(unlabeled_rows)
         seq_path = os.path.join(dest, SEQUENCES_FILE)
-        with open(seq_path, "w") as fh:
+        with open(seq_path, "w", encoding="utf-8") as fh:
             for iid, (frames_, poses_, _t) in sorted(sequence_info.items()):
                 fh.write(json.dumps({"instance_id": iid, "n_frames": len(frames_),
                                      "poses": poses_}) + "\n")
@@ -1710,7 +1710,7 @@ def build_bundle(
                        tiling_opts["max_predict_tiles"]))
             if parents:
                 path = os.path.join(dest, tiling.PARENTS_FILE)
-                with open(path, "w") as fh:
+                with open(path, "w", encoding="utf-8") as fh:
                     for parent in parents:
                         fh.write(json.dumps(parent, ensure_ascii=False) + "\n")
                 written_paths.append(path)
@@ -1726,7 +1726,7 @@ def build_bundle(
     for split_name, split_rows in partitioned.items():
         filename = "%s.jsonl" % split_name
         path = os.path.join(dest, filename)
-        with open(path, "w") as fh:
+        with open(path, "w", encoding="utf-8") as fh:
             for row in split_rows:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         split_files[split_name] = {"path": filename, "format": "jsonl",
@@ -1738,7 +1738,7 @@ def build_bundle(
         # Predicted on, never trained or scored on, and kept out of split_ids:
         # the run ledger's held-out records stay what they were.
         path = os.path.join(dest, "unlabeled.jsonl")
-        with open(path, "w") as fh:
+        with open(path, "w", encoding="utf-8") as fh:
             for row in unlabeled_rows:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         split_files["unlabeled"] = {"path": "unlabeled.jsonl", "format": "jsonl",
@@ -1779,10 +1779,10 @@ def build_bundle(
         from potato.training.spatial import SEQUENCES_FILE
         manifest["sequences"] = SEQUENCES_FILE
 
-    with open(os.path.join(dest, "manifest.json"), "w") as fh:
+    with open(os.path.join(dest, "manifest.json"), "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
 
-    with open(os.path.join(dest, "labels.json"), "w") as fh:
+    with open(os.path.join(dest, "labels.json"), "w", encoding="utf-8") as fh:
         json.dump(label_index, fh, indent=2)
 
     logger.info("Built bundle at %s: %s", dest,

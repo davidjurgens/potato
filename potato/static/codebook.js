@@ -1140,15 +1140,19 @@
     // Mirrors potato/codebook/similar.py derive_code_name — keep in sync.
     function deriveName(text) {
         var s = String(text || "").replace(/\s+/g, " ").trim();
-        if (s.length <= INVIVO_CAP) return s;
-        var head = s.slice(0, INVIVO_CAP).replace(/\s\S*$/, "");
-        return (head || s.slice(0, INVIVO_CAP)).trim();
+        // Counted in code points, as Python counts: UTF-16 units cut an
+        // emoji in half and named the code differently from the server.
+        var chars = Array.from(s);
+        if (chars.length <= INVIVO_CAP) return s;
+        var cut = chars.slice(0, INVIVO_CAP).join("");
+        var head = cut.replace(/\s\S*$/, "");
+        return (head || cut).trim();
     }
 
     function invivoKey() {
         var c = readCache();
         var k = c && c.invivo_key;
-        return (k || "i").toString().slice(0, 1).toLowerCase();
+        return (Array.from((k || "i").toString())[0] || "i").toLowerCase();
     }
 
     function codebookSpanForm() {

@@ -76,7 +76,7 @@ class DeviceTracker:
         if not self._path or not os.path.exists(self._path):
             return
         try:
-            with open(self._path) as f:
+            with open(self._path, encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, dict):
                 self._users = data
@@ -89,7 +89,7 @@ class DeviceTracker:
         try:
             os.makedirs(os.path.dirname(self._path), exist_ok=True)
             tmp = self._path + ".tmp"
-            with open(tmp, "w") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self._users, f, indent=1, sort_keys=True)
             os.replace(tmp, self._path)
         except OSError as e:  # tracking must never break a page load

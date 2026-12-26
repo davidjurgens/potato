@@ -245,7 +245,7 @@ class PotatoAnnotationResults(foua.AnnotationResults):
         project = os.path.abspath(self.project_dir)
         config_path = os.path.join(os.path.basename(project), "config.yaml")
         port = self.config.port
-        log = open(os.path.join(project, "potato-server.log"), "a")
+        log = open(os.path.join(project, "potato-server.log"), "a", encoding="utf-8")
         subprocess.Popen([sys.executable, "-m", "potato", "start", config_path,
                           "-p", str(port)], cwd=os.path.dirname(project),
                          stdout=log, stderr=subprocess.STDOUT,

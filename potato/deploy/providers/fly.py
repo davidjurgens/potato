@@ -56,8 +56,11 @@ SECRET_KEYS = ("POTATO_SECRET_KEY", "POTATO_ADMIN_API_KEY", "HF_TOKEN",
 
 
 def app_name(deployment: str) -> str:
-    slug = "".join(c if c.isalnum() else "-" for c in f"potato-{deployment}".lower())
-    return "-".join(p for p in slug.split("-") if p)[:63]
+    """Fly app names are DNS labels: ASCII letters, digits and dashes.
+    ``str.isalnum`` is true for "任务", which Fly refused; a name that loses
+    characters here ends in a short hash so two such names stay apart."""
+    from potato.deploy.state import ascii_label
+    return ascii_label(f"potato-{deployment}", 63)
 
 
 def machine_config(spec: DeploySpec, *, image: str, env: Dict[str, str],

@@ -77,7 +77,7 @@ class RoomsManager:
         if not path:
             return
         try:
-            with open(path, "a") as f:
+            with open(path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(event) + "\n")
         except OSError as e:  # persistence failure must not kill a live room
             logger.error("rooms: could not append to %s: %s", path, e)
@@ -105,7 +105,7 @@ class RoomsManager:
     @staticmethod
     def _replay(room_id: str, path: str) -> Optional[Room]:
         events: List[Dict[str, Any]] = []
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line:

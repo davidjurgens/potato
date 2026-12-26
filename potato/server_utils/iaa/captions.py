@@ -90,14 +90,19 @@ DEFAULT_MATCH_IOU = 0.5
 
 
 def tokens(text: str) -> frozenset:
-    """Content tokens of a caption, case-folded.
+    """Content tokens of a caption, case-folded: :func:`word_list` without
+    stop words. An ASCII-only rule found no tokens in Arabic, Russian or
+    Chinese captions, and two empty token sets scored as perfect agreement."""
+    return frozenset(t for t in word_list(text) if t not in _STOPWORDS)
+
+
+def word_list(text: str) -> list:
+    """The words of ``text`` in order, NFC and case-folded.
 
     Words are runs of letters, digits and combining marks in any script
     (an apostrophe inside a word stays, straight or curly), and every
     character of Chinese, Japanese, Thai, Lao, Khmer or Burmese text, and
-    every emoji, is a token. An ASCII-only
-    rule found no tokens in Arabic, Russian or Chinese captions, and two
-    empty token sets scored as perfect agreement."""
+    every emoji, is a word of its own."""
     from potato.server_utils.unicode_names import JOINERS, is_name_char
     out, word = [], []
 
@@ -125,7 +130,7 @@ def tokens(text: str) -> frozenset:
         else:
             flush()
     flush()
-    return frozenset(t for t in out if t not in _STOPWORDS)
+    return out
 
 
 def token_distance(a: str, b: str) -> float:

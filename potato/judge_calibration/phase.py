@@ -155,7 +155,7 @@ class JCPhaseController:
             os.makedirs(self.state_dir, exist_ok=True)
             path = os.path.join(self.state_dir, self._STATE_FILE)
             tmp = path + ".tmp"
-            with open(tmp, "w") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self.state.to_dict(), f, indent=2)
             os.replace(tmp, path)
         except Exception as e:
@@ -168,7 +168,7 @@ class JCPhaseController:
         if not os.path.exists(path):
             return False
         try:
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             with self._lock:
                 self.state = JCPhaseState.from_dict(data)

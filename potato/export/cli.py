@@ -659,7 +659,7 @@ def build_export_context(config_path: str) -> ExportContext:
     config_path = os.path.abspath(config_path)
     config_dir = os.path.dirname(config_path)
 
-    with open(config_path, "r") as f:
+    with open(config_path, "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
 
     schemas = config.get("annotation_schemes", [])

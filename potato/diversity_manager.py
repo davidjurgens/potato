@@ -226,7 +226,7 @@ class DiversityManager:
 
             # Save cluster labels as JSON
             labels_path = os.path.join(cache_dir, "cluster_labels.json")
-            with open(labels_path, "w") as f:
+            with open(labels_path, "w", encoding="utf-8") as f:
                 json.dump(self.cluster_labels, f)
 
             self.logger.debug(f"Saved diversity cache: {len(self.embeddings)} embeddings")
@@ -262,7 +262,7 @@ class DiversityManager:
 
             labels_path = os.path.join(cache_dir, "cluster_labels.json")
             if os.path.exists(labels_path):
-                with open(labels_path, "r") as f:
+                with open(labels_path, "r", encoding="utf-8") as f:
                     self.cluster_labels = json.load(f)
                 # Rebuild cluster_members from labels
                 self._rebuild_cluster_members()

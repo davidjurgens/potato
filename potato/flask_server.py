@@ -2193,12 +2193,18 @@ def load_highlights_data(config: dict) -> None:
 
         # Convert wildcard pattern to regex.
         # Escape special regex characters except *.
-        escaped = re.escape(word).replace(r'\*', r'\w*')
+        # A wildcard matches word characters of any script, marks included.
+        from potato.server_utils.unicode_names import word_class, word_edges
+        escaped = re.escape(word).replace(r'\*', f'[{word_class()}]*')
 
-        # Word boundaries, except where the author asked for a wildcard edge.
-        pattern = escaped if word.startswith('*') else r'\b' + escaped
+        # Whole words, except where the author asked for a wildcard edge.
+        # Not \b: it falls before a Hindi vowel sign, so "किला" never
+        # matched, and Chinese has no spaces, so "猫" never matched in a
+        # sentence. word_edges guards only edges in spaced scripts.
+        before, after = word_edges(word.strip('*'))
+        pattern = escaped if word.startswith('*') else before + escaped
         if not word.endswith('*'):
-            pattern = pattern + r'\b'
+            pattern = pattern + after
 
         try:
             compiled_regex = re.compile(pattern, re.IGNORECASE)

@@ -77,10 +77,10 @@ def stitch_sequences(bundle, path: str, schema_names) -> int:
     seq_path = os.path.join(bundle.root, SEQUENCES_FILE)
     if not os.path.isfile(seq_path) or not os.path.isfile(path):
         return 0
-    with open(seq_path) as fh:
+    with open(seq_path, encoding="utf-8") as fh:
         parents = {r["instance_id"]: r for r in (json.loads(l) for l in fh if l.strip())}
     records, by_parent = [], {}
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
                 continue
@@ -107,7 +107,7 @@ def stitch_sequences(bundle, path: str, schema_names) -> int:
                         "confidence": round(sum(confs) / len(confs), 4) if confs else None})
         written += 1
     tmp = path + ".tmp"
-    with open(tmp, "w") as fh:
+    with open(tmp, "w", encoding="utf-8") as fh:
         for record in records:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
     os.replace(tmp, path)

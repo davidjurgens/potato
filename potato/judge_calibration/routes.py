@@ -160,6 +160,6 @@ def view_report():
     manager = get_judge_calibration_manager()
     html_path = os.path.join(manager.config.output.dir, manager.config.output.report_html)
     if os.path.exists(html_path):
-        with open(html_path) as f:
+        with open(html_path, encoding="utf-8") as f:
             return Response(f.read(), mimetype="text/html")
     return render_template("judge_calibration/status.html", status=manager.get_status())

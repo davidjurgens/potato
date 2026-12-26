@@ -32,7 +32,7 @@ Options:
 from __future__ import annotations
 
 import json
-import re
+from potato.server_utils.unicode_names import NameCheck as _NameCheck
 from typing import Any, Dict, Iterable, List, Tuple
 
 from .identifier_utils import (
@@ -42,7 +42,8 @@ from .identifier_utils import (
 FIELD_TYPES = ("text", "choice")
 FIELD_KEYS = {"name", "type", "options", "required", "placeholder", "label"}
 DEFAULT_FIELDS = [{"name": "label", "type": "text"}]
-_FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_\-]{0,63}$")
+# Any script: a field name is a JSON key and a data attribute value.
+_FIELD_NAME = _NameCheck(first="_")
 
 
 def fields_of(scheme: Dict[str, Any], key: str) -> List[Dict[str, Any]]:

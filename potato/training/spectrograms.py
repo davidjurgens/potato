@@ -168,7 +168,7 @@ def finalize_file(bundle, path: str, model_version: str = "") -> int:
     if not meta or not os.path.isfile(path):
         return 0
     records = []
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
                 continue
@@ -179,7 +179,7 @@ def finalize_file(bundle, path: str, model_version: str = "") -> int:
                 if not record["payload"]:
                     continue
             records.append(record)
-    with open(path, "w") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         for record in records:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
     return len(records)

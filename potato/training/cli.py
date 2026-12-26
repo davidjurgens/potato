@@ -21,7 +21,7 @@ def _load_config(path: str) -> Dict[str, Any]:
     import yaml
 
     path = os.path.abspath(path)
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         config = yaml.safe_load(fh) or {}
     task_dir = config.get("task_dir", ".")
     if not os.path.isabs(task_dir):

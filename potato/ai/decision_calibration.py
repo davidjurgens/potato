@@ -56,7 +56,7 @@ MIN_ERRORS = 2
 
 
 def load_calibration(path: str) -> Dict[str, Any]:
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
     if not isinstance(data, dict) or int(data.get("v", 0)) != CALIBRATION_VERSION \
             or not isinstance(data.get("questions"), dict):

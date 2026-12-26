@@ -286,7 +286,7 @@ class SlurmJob:
 
     def submit(self) -> "SlurmJob":
         script = os.path.join(self.job_dir, "job.sh")
-        with open(script, "w") as fh:
+        with open(script, "w", encoding="utf-8") as fh:
             fh.write(batch_script(self.settings, self.python, self.spec_path))
         os.chmod(script, 0o700)
         for name in ("exit_code", "events.jsonl"):
@@ -313,7 +313,7 @@ class SlurmJob:
 
     def _exit_code(self) -> Optional[int]:
         try:
-            with open(os.path.join(self.job_dir, "exit_code")) as fh:
+            with open(os.path.join(self.job_dir, "exit_code"), encoding="utf-8") as fh:
                 return int(fh.read().strip())
         except (OSError, ValueError):
             return None
@@ -408,7 +408,7 @@ class SlurmJob:
     def _reason_from_output(self) -> str:
         try:
             with open(os.path.join(self.job_dir, "slurm.out"),
-                      errors="replace") as fh:
+                      errors="replace", encoding="utf-8") as fh:
                 text = fh.read()[-4000:]
         except OSError:
             return ""
@@ -486,7 +486,7 @@ class SlurmJob:
         while True:
             done = self.poll() is not None
             try:
-                with open(path, errors="replace") as fh:
+                with open(path, errors="replace", encoding="utf-8") as fh:
                     fh.seek(offset)
                     chunk = fh.read()
                     offset = fh.tell()

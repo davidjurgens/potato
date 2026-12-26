@@ -626,7 +626,7 @@ Respond with just the label name that best fits the text.
             }
 
             temp_path = filepath + '.tmp'
-            with open(temp_path, 'w') as f:
+            with open(temp_path, 'w', encoding="utf-8") as f:
                 json.dump(state, f, indent=2)
             os.replace(temp_path, filepath)
 
@@ -644,7 +644,7 @@ Respond with just the label name that best fits the text.
             return False
 
         try:
-            with open(filepath, 'r') as f:
+            with open(filepath, 'r', encoding="utf-8") as f:
                 state = json.load(f)
 
             with self._lock:

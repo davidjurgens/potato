@@ -183,7 +183,7 @@ def ingest_predictions(run, predictions_path: str,
     # restart, which replays only what is stored.
     superseded: List[tuple] = []
 
-    with open(predictions_path) as fh:
+    with open(predictions_path, encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
             if not line:

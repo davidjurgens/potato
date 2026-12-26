@@ -94,7 +94,7 @@ def _write_bundle(rows, scheme, root: str, modality: str = "text") -> str:
         for r in rows:
             f.write(json.dumps(r) + "\n")
     digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()[:16]
-    with open(os.path.join(root, "manifest.json"), "w") as f:
+    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump({"splits": {"train": {"path": "train.jsonl", "n": len(rows),
                                         "format": "jsonl"}},
                    "labels": {scheme.name: list(scheme.labels)}, "modality": modality,

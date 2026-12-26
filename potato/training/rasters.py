@@ -171,7 +171,7 @@ def finalize_file(bundle, path: str) -> int:
         return 0
     records: List[Dict[str, Any]] = []
     grouped: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
                 continue
@@ -208,7 +208,7 @@ def finalize_file(bundle, path: str) -> int:
         if heldout:
             record["heldout_only"] = True
         records.append(record)
-    with open(path, "w") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         for record in records:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
     return len(records)

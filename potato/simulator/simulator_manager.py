@@ -78,7 +78,7 @@ class SimulatorManager:
             Gold standards dict keyed by instance ID
         """
         try:
-            with open(filepath, "r") as f:
+            with open(filepath, "r", encoding="utf-8") as f:
                 items = json.load(f)
 
             gold_standards = {}

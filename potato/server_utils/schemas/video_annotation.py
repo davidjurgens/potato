@@ -19,6 +19,8 @@ Features:
 """
 
 import logging
+import math
+import unicodedata
 import json
 from typing import List, Dict, Tuple, Any
 from .identifier_utils import (
@@ -188,15 +190,48 @@ def point_and_fit_options(annotation_scheme: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# A Chinese or Japanese character is about half a spoken English word at
+# reading pace (some 4 to 5 characters a second against 2.5 words); a Thai,
+# Lao, Khmer or Burmese letter about a third. The table is
+# unicode_names.UNSPACED_RANGES. Approximate by design: words_per_second is
+# the setting to tune.
+from potato.server_utils.unicode_names import unspaced_weight as _unspaced_weight  # noqa: E402
+
+
+def spoken_words(text: str) -> float:
+    """How many English-word equivalents ``text`` takes to say.
+
+    Each whitespace-separated token is a word, as before, unless it holds
+    letters of a script written without spaces (Chinese, Japanese, Thai, Lao,
+    Khmer, Burmese): those count by ``unicode_names.UNSPACED_RANGES``, plus one word for
+    any other letters or digits in the token ("iPhone手机" is 1 + 2 x 0.5).
+    Combining marks (Thai vowel and tone marks) do not count. A Chinese
+    sentence used to be one word. video-annotation.js ``spokenWords`` is the
+    same count."""
+    total = 0.0
+    for token in str(text or "").split():
+        weighted = sum(_unspaced_weight(ch) for ch in token
+                       if unicodedata.category(ch)[0] == "L")
+        if not weighted:
+            total += 1
+            continue
+        other = any(not _unspaced_weight(ch) and unicodedata.category(ch)[0] in "LN"
+                    for ch in token)
+        total += weighted + (1 if other else 0)
+    return total
+
+
 def description_fit(text: str, duration: float, words_per_second: float) -> Dict[str, Any]:
     """How long a description takes to say, against the gap it has to fit.
 
     The same sum video-annotation.js shows in each segment header, here so a
     reader of the saved answer (an export, a check script) gets the number the
-    annotator saw. ``words`` counts whitespace-separated tokens.
+    annotator saw. ``words`` is :func:`spoken_words`, rounded half up as the
+    page rounds it; the speaking time uses the unrounded count.
     """
-    words = len(str(text or "").split())
-    speaking = words / words_per_second if words_per_second > 0 else 0.0
+    spoken = spoken_words(text)
+    words = math.floor(spoken + 0.5)
+    speaking = spoken / words_per_second if words_per_second > 0 else 0.0
     duration = max(0.0, float(duration or 0.0))
     return {"words": words, "speaking_seconds": speaking, "segment_seconds": duration,
             "overflow_seconds": max(0.0, speaking - duration),

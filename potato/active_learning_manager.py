@@ -802,7 +802,7 @@ class SchemaCycler:
         try:
             if not os.path.isfile(self.state_path):
                 return
-            with open(self.state_path) as fh:
+            with open(self.state_path, encoding="utf-8") as fh:
                 state = json.load(fh)
             current_schema = state.get("current_schema")
             with self._lock:
@@ -815,7 +815,7 @@ class SchemaCycler:
         """Persist the cursor. Best effort -- losing it only restarts the cycle."""
         try:
             os.makedirs(os.path.dirname(self.state_path), exist_ok=True)
-            with open(self.state_path, "w") as fh:
+            with open(self.state_path, "w", encoding="utf-8") as fh:
                 json.dump({"current_schema": current_schema,
                            "schema_order": self.schema_names}, fh)
         except Exception as e:

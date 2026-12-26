@@ -325,7 +325,7 @@ def model_records(app_config, trainer, spec, art, items,
         if prepare is not None:
             prepare(run_spec, bundle)
         path = os.path.join(tmp, "predictions.jsonl")
-        with open(path, "w") as fh:
+        with open(path, "w", encoding="utf-8") as fh:
             for rec in trainer.predict(run_spec, art, asked, _Quiet()):
                 fh.write(json.dumps(rec.to_dict(), ensure_ascii=False) + "\n")
         if bundle.manifest.get("tiling"):
@@ -335,7 +335,7 @@ def model_records(app_config, trainer, spec, art, items,
             from potato.training.spatial import stitch_sequences
             stitch_sequences(bundle, path, [s.name for s in spec.schemas])
         out: Dict[Tuple[str, str], List[Any]] = {}
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             for line in fh:
                 if line.strip():
                     r = json.loads(line)

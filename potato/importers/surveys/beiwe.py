@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import re
+from potato.server_utils.unicode_names import clean_name
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -44,7 +45,6 @@ from .base import (
 QUESTION_TYPES = {"info_text_box", "slider", "radio_button", "checkbox", "free_response",
                   "date", "time", "date_time"}
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-_WORD = re.compile(r"[A-Za-z0-9]+")
 _COMPARATORS = {"==", "!=", "<", "<=", ">", ">="}
 _NUMERIC_OPS = {"<": "lt", "<=": "lte", ">": "gt", ">=": "gte", "==": "equals"}
 _TESTS = {"==": lambda a, b: a == b, "!=": lambda a, b: a != b,
@@ -223,7 +223,9 @@ class BeiweImporter:
     def _qname(self, q: Dict[str, Any], qid: str, q_idx: int) -> str:
         if qid and not _UUID.match(qid):
             return self.names.take(qid, "q")
-        words = _WORD.findall(strip_html(q.get("question_text", "")).lower())[:6]
+        # Words in any script; a Chinese or Arabic question used to give none.
+        words = clean_name(strip_html(q.get("question_text", "")).lower(),
+                           keep="", replacement=" ").split()[:6]
         slug = "_".join(words)[:40].strip("_")
         return self.names.take(slug or f"q{q_idx}", "q")
 

@@ -561,7 +561,7 @@ def _read_xyz(path: Path) -> PointCloud:
     exact = array("d")
     colors = bytearray()
     saw_color = False
-    for line in path.read_text(errors="replace").splitlines():
+    for line in path.read_text(errors="replace", encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line[0] in "#/":
             continue

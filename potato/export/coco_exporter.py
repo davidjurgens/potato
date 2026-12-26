@@ -310,7 +310,7 @@ class COCOExporter(BaseExporter):
 
         os.makedirs(output_path, exist_ok=True)
         out_file = os.path.join(output_path, "annotations.json")
-        with open(out_file, "w") as f:
+        with open(out_file, "w", encoding="utf-8") as f:
             json.dump(coco_output, f, indent=2)
 
         files_written = [out_file]
@@ -430,7 +430,7 @@ class COCOExporter(BaseExporter):
             })
 
         json_path = os.path.join(output_path, "panoptic.json")
-        with open(json_path, "w") as f:
+        with open(json_path, "w", encoding="utf-8") as f:
             json.dump({
                 "images": coco_images,
                 "annotations": panoptic_annotations,

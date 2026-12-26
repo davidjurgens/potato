@@ -107,7 +107,7 @@ _pending: Dict[str, threading.Thread] = {}
 def _write(cache: str, payload: Any) -> None:
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     tmp = f"{cache}.{threading.get_ident()}.tmp"
-    with open(tmp, "w") as handle:
+    with open(tmp, "w", encoding="utf-8") as handle:
         json.dump(payload, handle)
     os.replace(tmp, cache)
 
@@ -169,7 +169,7 @@ def transcript(config: Dict[str, Any], path: str, transcribe=None, block: bool =
 
 def _read(cache: str) -> Optional[List[Dict[str, Any]]]:
     try:
-        with open(cache) as handle:
+        with open(cache, encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, ValueError):
         return None
@@ -235,7 +235,7 @@ def _fit_path(config: Dict[str, Any], scheme_name: str) -> str:
 
 def load_fit(config: Dict[str, Any], scheme_name: str) -> Optional[Dict[str, Any]]:
     try:
-        with open(_fit_path(config, scheme_name)) as handle:
+        with open(_fit_path(config, scheme_name), encoding="utf-8") as handle:
             return json.load(handle)
     except (OSError, ValueError):
         return None
@@ -306,7 +306,7 @@ def fit(config: Dict[str, Any], scheme_name: str, user_states: Dict[str, Any], a
     result["model"] = assist.model_version
     path = _fit_path(config, scheme_name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".tmp", "w") as handle:
+    with open(path + ".tmp", "w", encoding="utf-8") as handle:
         json.dump(result, handle, indent=1)
     os.replace(path + ".tmp", path)
     return status(config, scheme_name)

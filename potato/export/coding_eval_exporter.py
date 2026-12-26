@@ -192,7 +192,7 @@ class CodingEvalExporter(BaseExporter):
         output_path = os.path.join(output_dir, "prm_training_data.jsonl")
         count = 0
 
-        with open(output_path, "w") as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             for ann in context.annotations:
                 instance_id = ann.get("instance_id", "")
                 labels = ann.get("labels", {})
@@ -260,7 +260,7 @@ class CodingEvalExporter(BaseExporter):
                     if s.get("annotation_type") == "pairwise"
                     and (s.get("mode") or "binary") == "binary"}
 
-        with open(output_path, "w") as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             for ann in context.annotations:
                 instance_id = ann.get("instance_id", "")
                 labels = ann.get("labels", {})
@@ -305,7 +305,7 @@ class CodingEvalExporter(BaseExporter):
         output_path = os.path.join(output_dir, "swebench_results.jsonl")
         count = 0
 
-        with open(output_path, "w") as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             for ann in context.annotations:
                 instance_id = ann.get("instance_id", "")
                 labels = ann.get("labels", {})
@@ -344,7 +344,7 @@ class CodingEvalExporter(BaseExporter):
         output_path = os.path.join(output_dir, "code_reviews.jsonl")
         count = 0
 
-        with open(output_path, "w") as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             for ann in context.annotations:
                 instance_id = ann.get("instance_id", "")
                 labels = ann.get("labels", {})

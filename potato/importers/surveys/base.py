@@ -23,6 +23,8 @@ SurveyImportResult``, the same protocol as ``importers/projects``.
 from __future__ import annotations
 
 import re
+from potato.server_utils.unicode_names import JOINERS, clean_name
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -79,7 +81,15 @@ class Untranslatable(ValueError):
     """A logic expression or construct with no Potato equivalent."""
 
 
-_NAME_RE = re.compile(r"[^A-Za-z0-9_]+")
+def name_from(raw: Any, fallback: str) -> str:
+    """``raw`` as a question or factor name in any script: letters, digits and
+    marks kept, other runs become ``_``, starting with a letter or ``_``.
+    A title in Arabic or Chinese keeps its words; it used to become the
+    fallback (``q``, ``q_2``, ...) and lose them."""
+    base = clean_name(unicodedata.normalize("NFC", str(raw or "")), keep="_").strip("_") or fallback
+    if unicodedata.category(base[0])[0] in "NM" or base[0] in JOINERS:
+        base = f"{fallback}_{base}"
+    return base
 
 
 class NameAllocator:
@@ -93,9 +103,7 @@ class NameAllocator:
         self._used = set(reserved)
 
     def take(self, raw: Any, fallback: str = "q") -> str:
-        base = _NAME_RE.sub("_", str(raw or "")).strip("_") or fallback
-        if base[0].isdigit():
-            base = f"{fallback}_{base}"
+        base = name_from(raw, fallback)
         name, n = base, 2
         while name in self._used:
             name = f"{base}_{n}"

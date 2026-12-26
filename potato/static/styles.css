@@ -771,6 +771,16 @@ body {
   word-wrap: break-word;
 }
 
+/* Previous and Next point the way the page reads. In a right-to-left
+   interface the arrows turn round, and the gap between icon and word moves
+   to the other side (Bootstrap's me-2/ms-2 are physical margins here). */
+html[dir="rtl"] #prev-btn .fa-arrow-left,
+html[dir="rtl"] #next-btn .fa-arrow-right {
+  transform: scaleX(-1);
+}
+html[dir="rtl"] #prev-btn .me-2 { margin-right: 0 !important; margin-left: 0.5rem !important; }
+html[dir="rtl"] #next-btn .ms-2 { margin-left: 0 !important; margin-right: 0.5rem !important; }
+
 /* In a left-to-right interface, each paragraph of an item, and of a typed
    answer, takes its direction from its own first letter, so an Arabic or
    Hebrew item reads right to left in an English interface. A right-to-left
@@ -1047,7 +1057,7 @@ input[type="range"]::-moz-range-thumb {
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--heading-color);
-  text-align: left;
+  text-align: start;
   width: 100%;
   margin-bottom: 0.25rem;
 }
@@ -1190,7 +1200,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
   color: var(--heading-color);
   margin-bottom: 0.5rem;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 
@@ -1344,7 +1354,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
   color: var(--heading-color);
   margin-bottom: 0.5rem;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 
@@ -1508,7 +1518,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
   color: var(--heading-color);
   margin-bottom: 0.5rem;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 
@@ -1617,7 +1627,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
   color: var(--heading-color);
   margin-bottom: 0.5rem;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 
@@ -1725,7 +1735,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 500;
   color: var(--heading-color);
   margin-bottom: 1rem;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 
@@ -1782,7 +1792,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
   color: var(--heading-color);
   margin-bottom: 0.5rem;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 
@@ -1866,7 +1876,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 500;
   color: var(--heading-color);
   margin-bottom: 1rem;
-  text-align: left;
+  text-align: start;
   width: 100%;
 }
 
@@ -1971,7 +1981,7 @@ input[type="range"]::-moz-range-thumb {
 .shadcn-multirate-table thead th.shadcn-multirate-item-head,
 .shadcn-multirate-table tbody td:first-child,
 .shadcn-multirate-table tbody td.shadcn-multirate-item {
-  text-align: left;
+  text-align: start;
   font-weight: 500;
   min-width: 180px;
   max-width: 300px;
@@ -6397,7 +6407,7 @@ body > .container-fluid {
   text-align: center;
 }
 .rubric-criterion-header {
-  text-align: left !important;
+  text-align: start !important;
   font-weight: 600;
   background: var(--muted);
   min-width: 150px;
@@ -6413,7 +6423,7 @@ body > .container-fluid {
   color: var(--muted-foreground);
 }
 .rubric-criterion-cell {
-  text-align: left !important;
+  text-align: start !important;
 }
 .rubric-criterion-name {
   font-weight: 500;
@@ -8114,13 +8124,13 @@ body > .container-fluid {
     min-width: 0;
     font-weight: 600;
     padding: 0.25rem 0;
-    text-align: left;
+    text-align: start;
   }
 
   .shadcn-multirate-table td.shadcn-radio-cell {
     padding: 0;
     border: none;
-    text-align: left;
+    text-align: start;
   }
 
   .shadcn-multirate-table td:empty {
@@ -8796,7 +8806,7 @@ form.pre-annotation-locked textarea[data-pre-annotation-locked] {
 }
 .annotation-form .track-relations-go {
   flex: 1;
-  text-align: left;
+  text-align: start;
 }
 .annotation-form .track-relations-message {
   font-size: var(--text-sm);

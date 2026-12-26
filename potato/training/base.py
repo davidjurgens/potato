@@ -168,12 +168,12 @@ class TrainingSpec:
 
     def write(self, path: str) -> None:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        with open(path, "w") as fh:
+        with open(path, "w", encoding="utf-8") as fh:
             json.dump(self.to_dict(), fh, indent=2)
 
     @classmethod
     def read(cls, path: str) -> "TrainingSpec":
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             return cls.from_dict(json.load(fh))
 
     @property
@@ -197,7 +197,7 @@ class BundleRef:
         path = os.path.join(root, "manifest.json")
         if not os.path.isfile(path):
             raise TrainerError("No bundle manifest at %s" % path)
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             return cls(root=root, manifest=json.load(fh))
 
     def split_path(self, split: str) -> Optional[str]:
@@ -224,7 +224,7 @@ class BundleRef:
         path = self.split_path(split)
         if not path or not os.path.isfile(path):
             return
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             for line in fh:
                 line = line.strip()
                 if line:

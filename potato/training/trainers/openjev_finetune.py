@@ -306,7 +306,7 @@ class OpenJevFinetuneTrainer(Trainer):
         data_dir = os.path.join(spec.workdir, "wev_data", schema.name)
         os.makedirs(data_dir, exist_ok=True)
         for name, rows in (("train", train), ("dev", val or train[:1])):
-            with open(os.path.join(data_dir, name + ".jsonl"), "w") as fh:
+            with open(os.path.join(data_dir, name + ".jsonl"), "w", encoding="utf-8") as fh:
                 for row in rows:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 

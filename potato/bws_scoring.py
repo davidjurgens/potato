@@ -290,7 +290,7 @@ def write_scores(
 
     from potato.export.csv_safety import spreadsheet_safe
 
-    with open(output_path, "w", newline="") as f:
+    with open(output_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, delimiter="\t")
         writer.writerow(
             ["item_id", "text", "score", "best_count", "worst_count", "appearances", "rank"]

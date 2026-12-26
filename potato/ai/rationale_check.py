@@ -178,8 +178,11 @@ ITEM_SHARE = 0.5
 
 
 def _words(text: str) -> List[str]:
-    import re
-    return re.findall(r"\w+", (text or "").lower())
+    """Words of any script, one per character in Chinese, Japanese and Thai.
+    ``\\w+`` read a Chinese explanation as a single word, so it never
+    reached COPY_NGRAM words and a copied item passed."""
+    from potato.server_utils.iaa.captions import word_list
+    return word_list(text or "")
 
 
 def copies_item(rationale: str, item_text: Optional[str]) -> bool:

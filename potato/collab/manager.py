@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import secrets
 import threading
 import time
@@ -41,7 +40,32 @@ logger = logging.getLogger(__name__)
 
 _CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 _PRESENCE_TTL_SECONDS = 45.0
-_MENTION = re.compile(r"(?<![\w@])@([\w.\-]+)")
+
+
+def _mention_names(text: str) -> List[str]:
+    """Every ``@name`` in ``text``: the letters, digits, combining marks and
+    joiners of any script, ``.``, ``_`` and ``-`` after an ``@`` that does not
+    follow a name character or another ``@``. ``\\w`` would stop a Hindi name
+    at its first vowel sign. collab.js ``mentionsIn`` reads the same names."""
+    from potato.server_utils.unicode_names import is_name_char
+    text = text or ""
+    out, i = [], 0
+    while True:
+        i = text.find("@", i)
+        if i < 0:
+            return out
+        before = text[i - 1] if i else ""
+        j = i + 1
+        while j < len(text) and (is_name_char(text[j]) or text[j] in "._-"):
+            j += 1
+        if j > i + 1 and not (before == "@" or (before and (is_name_char(before) or before == "_"))):
+            out.append(text[i + 1:j])
+        i = j if j > i + 1 else i + 1
+
+
+def _mention_key(name: str) -> str:
+    import unicodedata
+    return unicodedata.normalize("NFC", name).casefold()
 #: a gap longer than this between two moves is not counted as time on an item
 _IDLE_CAP_SECONDS = 600.0
 
@@ -501,12 +525,12 @@ class CollabManager:
     @staticmethod
     def mentions_in(session: Session, text: str, author: Optional[str] = None) -> List[str]:
         """Members named as ``@name`` in ``text`` (any case), in order, once each."""
-        by_lower = {name.lower(): name for name in session.members}
+        by_key = {_mention_key(name): name for name in session.members}
         found: List[str] = []
-        for raw in _MENTION.findall(text or ""):
+        for raw in _mention_names(text):
             # "@ana." at the end of a sentence still names ana.
             for candidate in (raw, raw.rstrip(".-")):
-                name = by_lower.get(candidate.lower())
+                name = by_key.get(_mention_key(candidate))
                 if name and name != author and name not in found:
                     found.append(name)
                     break

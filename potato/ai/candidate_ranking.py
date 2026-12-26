@@ -202,12 +202,15 @@ def _names_labels(candidates: List[Dict[str, Any]], labels: set) -> bool:
     """Whether two candidates name different scheme labels, exactly or as a
     whole-word phrase inside their text ("negative review"): ranking those
     against the item would ask the model for the item's label."""
-    import re
+    # Words of any script (one per character where there are no spaces):
+    # \w+ split Hindi labels at their vowel signs and read a Chinese
+    # candidate as one word, so a label inside it was never found.
+    from potato.server_utils.iaa.captions import word_list as tokens
     found = set()
     for c in candidates:
-        text = " " + " ".join(re.findall(r"\w+", str(c.get("text") or "").lower())) + " "
+        text = " " + " ".join(tokens(str(c.get("text") or ""))) + " "
         hits = {label for label in labels
-                if label and " " + " ".join(re.findall(r"\w+", label)) + " " in text}
+                if label and " " + " ".join(tokens(label)) + " " in text}
         if len(hits) == 1:
             found |= hits
         elif len(hits) > 1:

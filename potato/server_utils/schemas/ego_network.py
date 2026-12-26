@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import json
 import logging
-import re
+from potato.server_utils.unicode_names import NameCheck as _NameCheck
 from typing import Any, Dict, List, Optional, Tuple
 
 from .identifier_utils import (
@@ -55,7 +55,8 @@ logger = logging.getLogger(__name__)
 STAGE_TYPES = ("name_generator", "name_interpreter", "dyad_census", "sociogram")
 QUESTION_TYPES = ("radio", "multiselect", "number", "text")
 LAYOUTS = ("steps", "stacked")
-_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+# Any script: an id is an answer key and an element id, never a path.
+_ID_RE = _NameCheck(first="")
 
 DEFAULT_TITLES = {
     "name_generator": "Name people",

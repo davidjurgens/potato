@@ -377,7 +377,7 @@ class ProlificStudy(ProlificBase):
         if submission_data is None:
             logger.warning("Could not fetch submissions for study %s; keeping previous status data", self.study_id)
             return
-        with open(self.submission_info_path, "wt") as f:
+        with open(self.submission_info_path, "wt", encoding="utf-8") as f:
             for v in submission_data:
                 f.writelines(json.dumps(v) + "\n")
         self.user_status_dict = defaultdict(set)

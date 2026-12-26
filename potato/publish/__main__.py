@@ -136,7 +136,7 @@ def main(argv=None):
 
     from potato.publish.config import PublishConfig
     import yaml
-    with open(args.config) as f:
+    with open(args.config, encoding="utf-8") as f:
         raw_config = yaml.safe_load(f) or {}
     pub_cfg = PublishConfig.from_config(raw_config)
     target = args.target or pub_cfg.default_target

@@ -331,7 +331,7 @@ class JSONLExporter(BaseExporter):
         with_origin = origin_in_use(context.annotations)
         # A survey-only study has no item rows: write only the phase file.
         with (open(out_file, "w", encoding="utf-8") if context.annotations
-              else open(os.devnull, "w")) as f:
+              else open(os.devnull, "w", encoding="utf-8")) as f:
             for ann in context.annotations:
                 record = {
                     "instance_id": ann.get("instance_id", ""),

@@ -43,7 +43,7 @@ def main():
     print(args)
 
     # Load list of users to be removed from the specified file
-    with open(args.user_file,'r') as r:
+    with open(args.user_file,'r', encoding="utf-8") as r:
         users = [it.strip() for it in r.readlines()]
         user_set = set(users)
 
@@ -70,7 +70,7 @@ def main():
     # assigned to any instances, and increases the unassigned count accordingly
     if os.path.exists(args.task_assignment_path):
         # Load the task assignment if it has been generated and saved
-        with open(args.task_assignment_path, "r") as r:
+        with open(args.task_assignment_path, "r", encoding="utf-8") as r:
             task_assignment = json.load(r)
 
     # Process each instance to remove bad users from assignments
@@ -94,7 +94,7 @@ def main():
     # Save the updated task assignment data
     if os.path.exists(args.task_assignment_path):
         # Load the task assignment if it has been generated and saved
-        with open(args.task_assignment_path + '_new', "w") as w:
+        with open(args.task_assignment_path + '_new', "w", encoding="utf-8") as w:
             json.dump(task_assignment, w)
 
     print('unassigned instances after user removal',task_assignment['unassigned'])

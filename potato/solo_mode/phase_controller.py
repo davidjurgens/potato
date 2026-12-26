@@ -372,7 +372,7 @@ class SoloPhaseController:
 
             # Atomic write
             temp_path = filepath + '.tmp'
-            with open(temp_path, 'w') as f:
+            with open(temp_path, 'w', encoding="utf-8") as f:
                 json.dump(self.state.to_dict(), f, indent=2)
             os.replace(temp_path, filepath)
 
@@ -395,7 +395,7 @@ class SoloPhaseController:
             return False
 
         try:
-            with open(filepath, 'r') as f:
+            with open(filepath, 'r', encoding="utf-8") as f:
                 data = json.load(f)
 
             with self._lock:

@@ -55,7 +55,6 @@ from .expr import VarInfo, compare
 
 _PIPE_RE = re.compile(r"\$\{[A-Za-z]+://[^}]*\}")
 _LOCATOR_RE = re.compile(r"^q://(QID\d+)/([A-Za-z]+)(?:/([^/?]+))?(?:/([^/?]+))?")
-_IDENT_RE = re.compile(r"[^A-Za-z0-9_]+")
 _CODE_RE = re.compile(r"<(style|script)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
 _PARAGRAPH_RE = re.compile(r"</p\s*>|<br\s*/?>|</div\s*>|\n\s*\n", re.IGNORECASE)
 
@@ -500,7 +499,7 @@ class QualtricsImporter:
             self.result.skip(where, "second randomizer setting the same embedded field",
                              field_name)
             return True
-        factor = self.factor_names.take(_IDENT_RE.sub("_", field_name).strip("_"), "factor")
+        factor = self.factor_names.take(field_name, "factor")
         self.factor_of[field_name] = factor
         if getattr(self, "randomizer_page", None) is None:
             # Pages before it can screen people out before they have a cell.

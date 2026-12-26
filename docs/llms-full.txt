@@ -23281,6 +23281,14 @@ the page says how many do not. Blocking needs `label_requirement: {required:
 true}` on the scheme, as `min_segments` does, because the page checks only
 required questions before Next; the config is refused without it.
 
+Words are the runs of text between spaces. Chinese, Japanese, Thai, Lao,
+Khmer and Burmese are written without spaces, so their letters are counted
+instead: a Chinese or Japanese character as half a word and a Thai, Lao,
+Khmer or Burmese letter as a third, which is roughly how long each takes to
+say against English at the same pace. These are approximations. For a
+project in one of these languages, check the estimate against a describer
+reading aloud and adjust `words_per_second`.
+
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `description_fit.scheme` | string | required | The `text` question in `segment_schemes` holding the description |

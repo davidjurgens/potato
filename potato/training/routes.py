@@ -644,7 +644,7 @@ def _recent_events(manager, run_id: str, limit: int = 200):
         return []
     import json
     events = []
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
             if line:

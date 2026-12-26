@@ -23,6 +23,14 @@ function videoDebugLog(...args) {
 }
 
 class VideoAnnotationManager {
+    /** Scripts written without spaces: [first, last, words per letter]. */
+    static UNSPACED_WEIGHTS = [
+        [0x3040, 0x30FF, 0.5], [0x31F0, 0x31FF, 0.5], [0x3400, 0x4DBF, 0.5],
+        [0x4E00, 0x9FFF, 0.5], [0xF900, 0xFAFF, 0.5], [0xFF66, 0xFF9F, 0.5],
+        [0x20000, 0x2FA1F, 0.5],
+        [0x0E00, 0x0EFF, 1 / 3], [0x1000, 0x109F, 1 / 3], [0x1780, 0x17FF, 1 / 3],
+    ];
+
     /**
      * Create a VideoAnnotationManager instance.
      *
@@ -1760,6 +1768,34 @@ class VideoAnnotationManager {
     // ==================== Audio description support ====================
 
     /**
+     * English-word equivalents in `text`: each whitespace-separated token is
+     * a word, unless it holds letters of a script written without spaces. A
+     * Chinese or Japanese character then counts half a word, a Thai, Lao,
+     * Khmer or Burmese letter a third, plus one word for any other letters or
+     * digits in the token. Combining marks do not count. Same count as
+     * schemas/video_annotation.py `spoken_words`.
+     */
+    static spokenWords(text) {
+        const weight = (cp) => {
+            for (const [lo, hi, w] of VideoAnnotationManager.UNSPACED_WEIGHTS) {
+                if (cp >= lo && cp <= hi) return w;
+            }
+            return 0;
+        };
+        let total = 0;
+        for (const token of String(text || '').trim().split(/\s+/).filter(Boolean)) {
+            let weighted = 0, other = false;
+            for (const ch of token) {
+                const w = weight(ch.codePointAt(0));
+                if (w && /\p{L}/u.test(ch)) weighted += w;
+                else if (!w && /[\p{L}\p{N}]/u.test(ch)) other = true;
+            }
+            total += weighted ? weighted + (other ? 1 : 0) : 1;
+        }
+        return total;
+    }
+
+    /**
      * Speaking time of a description against its segment's length.
      *
      * Words over words-per-second: the rate a describer reads at, 2.5 by
@@ -1767,9 +1803,10 @@ class VideoAnnotationManager {
      * schemas/video_annotation.py `description_fit`.
      */
     static fitOf(text, duration, wordsPerSecond) {
-        const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+        const spoken = VideoAnnotationManager.spokenWords(text);
+        const words = Math.floor(spoken + 0.5);
         const rate = wordsPerSecond > 0 ? wordsPerSecond : 2.5;
-        const speaking = words / rate;
+        const speaking = spoken / rate;
         const length = Math.max(0, Number(duration) || 0);
         return { words: words, speaking: speaking, duration: length,
                  overflow: Math.max(0, speaking - length), fits: speaking <= length };

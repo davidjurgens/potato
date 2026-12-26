@@ -44,6 +44,45 @@ def slugify(value: str, fallback: str = "potato-task") -> str:
     return slug[:48] or fallback
 
 
+def ascii_label(value: str, limit: int) -> str:
+    """``value`` as a provider app name: lowercase ASCII letters, digits and
+    single dashes, at most ``limit`` characters. ASCII names come out as
+    before. When a non-ASCII letter or digit had to go ("potato-任务"), an
+    8-character hash of ``value`` is added, or every such name would meet."""
+    import hashlib
+    lowered = value.lower()
+    slug = "".join(c if c.isascii() and c.isalnum() else "-" for c in lowered)
+    slug = "-".join(part for part in slug.split("-") if part)
+    lost = any(not c.isascii() and c.isalnum() for c in lowered)
+    if lost:
+        tag = hashlib.sha256(value.encode("utf-8")).hexdigest()[:8]
+        return f"{slug[:limit - 9].rstrip('-')}-{tag}".lstrip("-")
+    return slug[:limit].rstrip("-")
+
+
+def deployment_name(task_name: str, config_path: str,
+                    fallback: str = "potato-task") -> str:
+    """The deployment name for a task, from :func:`slugify`.
+
+    A task named only in other scripts ("دراسة", "研究") slugs to nothing, and
+    every such task used to deploy as ``potato-task``: two of them shared one
+    app at the provider. Such a task now gets ``potato-task-<hash of its
+    name>``, unless this project (deploy state is kept per project) already
+    has a deployment called ``potato-task``, which keeps its name."""
+    import hashlib
+    slug = slugify(task_name, fallback="")
+    if slug:
+        return slug
+    if not (task_name or "").strip():
+        return fallback
+    try:
+        if DeploymentStore(config_path).get(fallback) is not None:
+            return fallback
+    except Exception:  # noqa: BLE001 - unreadable state: name it afresh
+        pass
+    return f"{fallback}-{hashlib.sha256(task_name.encode('utf-8')).hexdigest()[:8]}"
+
+
 @dataclass
 class DeploymentRecord:
     """One deployment of one project to one provider."""

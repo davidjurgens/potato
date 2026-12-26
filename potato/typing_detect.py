@@ -627,7 +627,7 @@ def fit_supervised(
 def _load_project(config_path: str):
     """Resolve (task_dir, project_name) from a Potato config file."""
     import yaml
-    with open(config_path) as f:
+    with open(config_path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}
     import os
     task_dir = cfg.get("task_dir") or os.path.dirname(os.path.abspath(config_path))

@@ -239,7 +239,7 @@ def fit(config: Dict[str, Any], scheme_name: str, user_states: Dict[str, Any], i
     meta = {k: v for k, v in fitted.items() if k != "model"}
     weights = {"temperature": fitted["temperature"], **fitted["model"].to_dict()}
     for target, payload in ((path, weights), (_path(config, scheme_name, "json"), meta)):
-        with open(target + ".tmp", "w") as handle:
+        with open(target + ".tmp", "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=1)
         os.replace(target + ".tmp", target)
     with _lock:
@@ -258,7 +258,7 @@ def load(config: Dict[str, Any], scheme_name: str) -> Optional[Dict[str, Any]]:
         if path in _models:
             return _models[path]
     try:
-        with open(path) as handle:
+        with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
         fitted = {"model": LinearClassifier.from_dict(data),
                   "temperature": data["temperature"]}
@@ -271,7 +271,7 @@ def load(config: Dict[str, Any], scheme_name: str) -> Optional[Dict[str, Any]]:
 
 def status(config: Dict[str, Any], scheme_name: str) -> Dict[str, Any]:
     try:
-        with open(_path(config, scheme_name, "json")) as handle:
+        with open(_path(config, scheme_name, "json"), encoding="utf-8") as handle:
             meta = json.load(handle)
     except (OSError, ValueError):
         return {"ready": False, "n": 0, "reason": "no fit yet: POST /admin/api/region_labels"}

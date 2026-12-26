@@ -197,7 +197,7 @@ def run(spec: TrainingSpec, report: JsonlReporter) -> int:
         items = _predict_items(bundle, ["val", "test", "unlabeled"])
         if items:
             predictions_path = os.path.join(spec.workdir, PREDICTIONS_FILE)
-            with open(predictions_path, "w") as fh:
+            with open(predictions_path, "w", encoding="utf-8") as fh:
                 for record in trainer.predict(spec, spec.workdir, items,
                                               report):
                     fh.write(json.dumps(record.to_dict(),

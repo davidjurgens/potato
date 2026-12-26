@@ -140,7 +140,7 @@ class SAM2VideoTracker:
     def constants(self) -> Dict[str, Any]:
         if not self._constants:
             self._constants = json.loads(
-                (self.model_dir / "constants.json").read_text())
+                (self.model_dir / "constants.json").read_text(encoding="utf-8"))
             self.num_maskmem = self._constants.get("num_maskmem", 7)
             self.max_object_pointers = self._constants.get(
                 "max_object_pointers", 16)

@@ -214,7 +214,7 @@ def main(args):
     missing annotations and skipped items appropriately.
     """
     # Load annotation data from JSON file
-    with open(args.file, "r") as f:
+    with open(args.file, "r", encoding="utf-8") as f:
         annotations = [json.loads(line)["annotations"] for line in f]
 
     # Extract unique user IDs from all annotations
@@ -263,7 +263,7 @@ def main(args):
     print(simpledorff.calculate_krippendorffs_alpha(pd.DataFrame(skip_data),metric_fn=nominal_metric))
 
     # Write processed data to CSV file
-    with open(args.outfile, "w") as f:
+    with open(args.outfile, "w", encoding="utf-8") as f:
         for row in zip(*data):
             f.write(",".join([str(a) for a in row]) + "\n")
 

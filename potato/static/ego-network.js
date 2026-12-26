@@ -426,7 +426,8 @@
     }
 
     function addNew(state, stage, name, rosterId) {
-        name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        // 60 code points: a UTF-16 cut could store half an emoji.
+        name = Array.from(String(name || '').replace(/\s+/g, ' ').trim()).slice(0, 60).join('');
         if (!name) {
             state.messages[stage.id] = 'Type a name first.';
             return false;
@@ -792,7 +793,10 @@
 
     function clamp(v) { return Math.min(0.95, Math.max(0.05, v)); }
 
-    function shortName(name) { return name.length > 11 ? name.slice(0, 10) + '…' : name; }
+    function shortName(name) {
+        const chars = Array.from(name);
+        return chars.length > 11 ? chars.slice(0, 10).join('') + '…' : name;
+    }
 
     function degree(state, stage, id) {
         var rel = stage.relation || '';

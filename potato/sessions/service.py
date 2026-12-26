@@ -206,7 +206,7 @@ def write_session_export(config: Dict[str, Any]) -> Optional[str]:
             }))
         os.makedirs(out_dir, exist_ok=True)
         path = os.path.join(out_dir, "session_annotations.jsonl")
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + ("\n" if lines else ""))
         return path
     except Exception as e:  # pragma: no cover - defensive

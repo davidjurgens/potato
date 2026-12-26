@@ -66,7 +66,7 @@ def _is_writable(path: str) -> bool:
     probe = os.path.join(path, f".potato-write-probe-{os.getpid()}")
     try:
         os.makedirs(path, exist_ok=True)
-        with open(probe, "w") as handle:
+        with open(probe, "w", encoding="utf-8") as handle:
             handle.write("")
     except OSError:
         return False

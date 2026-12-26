@@ -221,7 +221,7 @@ def calibration_path(config: Dict[str, Any]) -> str:
 
 def load(config: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     try:
-        with open(calibration_path(config)) as handle:
+        with open(calibration_path(config), encoding="utf-8") as handle:
             return json.load(handle)
     except (OSError, ValueError):
         return None
@@ -289,7 +289,7 @@ def fit(config: Dict[str, Any], user_states: Dict[str, Any], assist) -> Dict[str
               "model": assist.model_version, "fitted_at": time.time()}
     path = calibration_path(config)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".tmp", "w") as handle:
+    with open(path + ".tmp", "w", encoding="utf-8") as handle:
         json.dump(result, handle, indent=1)
     os.replace(path + ".tmp", path)
     return status(config)

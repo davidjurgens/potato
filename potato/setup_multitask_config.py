@@ -58,7 +58,7 @@ def main():
     args = arguments()
 
     # Load multitask annotation configuration
-    with open(args.multitask_config_file, "rt") as f:
+    with open(args.multitask_config_file, "rt", encoding="utf-8") as f:
         multitask_config = yaml.safe_load(f)
 
     # Create basic folder structure for the multitask project
@@ -91,7 +91,7 @@ def main():
     # Generate configuration for each supported task
     for task in multitask_config["tasks"]:
         # Load and process the base configuration file
-        with open(multitask_config["base_config_file"], "rt") as f:
+        with open(multitask_config["base_config_file"], "rt", encoding="utf-8") as f:
             page = f.read()
             # Replace task keys with task-specific text
             for key in key2text:
@@ -134,7 +134,7 @@ def main():
         # config["prestudy"] = [it.replace("[TASK]", task) for it in multitask_config['prestudy']]
 
         # Save the task-specific configuration file
-        with open(multitask_config["base_dir"] + "configs/%s.yaml" % task, "wt") as f:
+        with open(multitask_config["base_dir"] + "configs/%s.yaml" % task, "wt", encoding="utf-8") as f:
             json.dump(config, f, indent=4)
 
         # Create the directory for surveyflow output path

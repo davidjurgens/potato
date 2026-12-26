@@ -174,13 +174,13 @@ def post(url: str, *, timeout: float, headers: Optional[Dict[str, str]] = None,
 def write_card(workdir: str, card: Dict[str, Any]) -> str:
     os.makedirs(workdir, exist_ok=True)
     path = os.path.join(workdir, CARD)
-    with open(path, "w") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         json.dump(card, fh, indent=2)
     return path
 
 
 def read_card(artifact_dir: str) -> Dict[str, Any]:
-    with open(os.path.join(artifact_dir, CARD)) as fh:
+    with open(os.path.join(artifact_dir, CARD), encoding="utf-8") as fh:
         return json.load(fh)
 
 

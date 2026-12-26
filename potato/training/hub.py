@@ -125,7 +125,7 @@ def _public_card(card: Dict[str, Any]) -> Dict[str, Any]:
 
 def _read_card(artifact_dir: str) -> Dict[str, Any]:
     try:
-        with open(os.path.join(artifact_dir, "model_card.json")) as fh:
+        with open(os.path.join(artifact_dir, "model_card.json"), encoding="utf-8") as fh:
             card = json.load(fh)
         return card if isinstance(card, dict) else {}
     except (OSError, ValueError):

@@ -752,7 +752,7 @@ def _parents(bundle) -> Dict[str, Dict[str, Any]]:
     path = os.path.join(bundle.root, tiling.get("parents", PARENTS_FILE))
     if not os.path.isfile(path):
         return out
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             if line.strip():
                 parent = json.loads(line)
@@ -777,7 +777,7 @@ def stitch_file(bundle, path: str) -> int:
     grouped: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
     heldout: set = set()
     sizes: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
                 continue
@@ -822,7 +822,7 @@ def stitch_file(bundle, path: str) -> int:
         if (iid, schema) in heldout:
             record["heldout_only"] = True
         records.append(record)
-    with open(path, "w") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         for record in records:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
     return len(records)

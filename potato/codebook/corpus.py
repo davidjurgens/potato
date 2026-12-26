@@ -23,7 +23,12 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from potato.codebook.segments import _ItemText
 
-_TOKEN = re.compile(r"\w+", re.UNICODE)
+
+
+def _word_tokens(text: str):
+    """Words of any script. ``\\w+`` split "किला" at its vowel signs."""
+    from potato.server_utils.unicode_names import word_class
+    return re.findall(f"[{word_class()}]+", text)
 
 #: Common English function words, left out of word frequency by default.
 #: Deliberately short: a qualitative coder wants "never" and "not" kept.
@@ -53,11 +58,18 @@ def phrase_pattern(query: str) -> Optional[re.Pattern]:
     semantics: each word matches as a prefix ("commut" finds "commute"),
     the words in order, separated by anything that is not a word
     character. Matches start at a word boundary and end at one."""
-    tokens = _TOKEN.findall(query or "")
+    from potato.server_utils.unicode_names import unspaced_weight, word_class, word_edges
+    word = f"[{word_class()}]"
+    # Words of any script, combining marks included: \w+ split "किला" at its
+    # vowel signs, and \b never let "猫" match inside a Chinese sentence.
+    tokens = re.findall(word + "+", query or "")
     if not tokens:
         return None
-    body = r"\W+".join(re.escape(t) + r"\w*" for t in tokens)
-    return re.compile(r"\b" + body, re.IGNORECASE | re.UNICODE)
+    # Each word matches as a prefix, except in a script without spaces, where
+    # the "rest of the word" would be the rest of the sentence.
+    body = f"[^{word_class()}]+".join(
+        re.escape(t) + ("" if unspaced_weight(t[-1]) else word + "*") for t in tokens)
+    return re.compile(word_edges(tokens[0])[0] + body, re.IGNORECASE | re.UNICODE)
 
 
 def find_phrase(text: str, pattern: re.Pattern) -> List[Tuple[int, int]]:
@@ -205,7 +217,7 @@ def word_frequency(config: dict, items: Sequence[str], *,
             pieces = [without_speakers(text)]
         seen = set()
         for piece in pieces:
-            for word in _TOKEN.findall(piece.lower()):
+            for word in _word_tokens(piece.lower()):
                 if len(word) < min_length or word.isdigit():
                     continue
                 if stopwords and word in STOPWORDS:

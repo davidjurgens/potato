@@ -175,6 +175,35 @@ describe('mentions and time away', () => {
             .toEqual(['ben']);
     });
 
+    test('mentions name members in any script', () => {
+        // \w is ASCII in JavaScript: "@علي" and "@किला" were never found.
+        expect(client.mentionsIn('@علي look, @किला. and @zoe\u0308', ['علي', 'किला', 'Zoë', 'ana']))
+            .toEqual(['علي', 'किला', 'Zoë']);
+        expect(client.mentionsIn('mail x@علي or @@ana', ['علي', 'ana'])).toEqual([]);
+    });
+
+    test('mentions compare as the server does, and an email is not one', () => {
+        expect(client.mentionsIn('@strasse hi', ['Straße'])).toEqual(['Straße']);
+        client.consume({ events: [{ seq: 13, ts: 1, type: 'message', user: 'ana',
+                                    data: { text: 'write bob@ben.org', mentions: [] } }],
+                         state: sessionState() });
+        client.consume({ events: [{ seq: 14, ts: 1, type: 'message', user: 'ana',
+                                    data: { text: 'mail bob@ben.org, @ben', mentions: ['ben'] } }],
+                         state: sessionState() });
+        const marks = [...document.querySelectorAll('.collab-mention')].map((m) => m.textContent);
+        expect(marks.filter((m) => m === '@ben').length).toBe(marks.length);
+        expect(document.body.innerHTML).toContain('bob@ben.org');
+        expect(document.body.innerHTML).not.toContain('bob<mark');
+    });
+
+    test('a mention in Arabic is highlighted', () => {
+        client.consume({ events: [{ seq: 12, ts: 1, type: 'message', user: 'ana',
+                                    data: { text: 'انظر @علي هنا', mentions: ['علي'] } }],
+                         state: sessionState() });
+        const marks = [...document.querySelectorAll('.collab-mention')].map((m) => m.textContent);
+        expect(marks).toContain('@علي');
+    });
+
     test("a mention of me in chat says so", () => {
         client.consume({ events: [{ seq: 11, ts: 1, type: 'message', user: 'ana',
                                     data: { text: '@ben look', mentions: ['ben'] } }],

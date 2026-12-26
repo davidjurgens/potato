@@ -14,6 +14,7 @@ Usage:
     result = export_registry.export("coco", context, output_path)
 """
 
+import os
 import logging
 from typing import Dict, List, Optional, Any
 
@@ -89,7 +90,18 @@ class ExportRegistry:
                 errors=[f"Cannot export: {reason}"],
             )
 
-        return exporter.export(context, output_path, options)
+        result = exporter.export(context, output_path, options)
+        # Names that differ only in case ("Rec1"/"rec1") are two files on
+        # Linux and one on macOS and Windows, where the later one replaced
+        # the earlier. Renaming would break formats that pair files by name
+        # (a YOLO label and its image), so say so instead.
+        from potato.export.option_safety import case_collisions
+        for group in case_collisions(getattr(result, "files_written", None) or []):
+            result.warnings.append(
+                "These files differ only in upper and lower case, so on macOS "
+                "and Windows they are one file and only the last one written "
+                "is kept: " + ", ".join(os.path.basename(p) for p in group))
+        return result
 
     def list_exporters(self) -> List[Dict[str, Any]]:
         """List all registered exporters with metadata."""

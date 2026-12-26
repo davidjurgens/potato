@@ -100,3 +100,42 @@ def safe_user_part(user, default: str = "_") -> str:
         cleaned = default
     # "a/b" and "a_b" must not share a folder.
     return _finish(text, cleaned)
+
+
+def name_key(name: str) -> str:
+    """The form under which macOS and Windows compare file names: Unicode
+    NFC, case folded. "Rec1.txt" and "rec1.txt" are one file there."""
+    import unicodedata
+    return unicodedata.normalize("NFC", str(name)).casefold()
+
+
+class DistinctNames:
+    """File names for one export that never land on each other.
+
+    ``take(name)`` returns ``name`` the first time and ``<stem>_2<ext>``,
+    ``_3`` ... for a later, different file whose name is already taken,
+    comparing names as macOS and Windows do (:func:`name_key`). Exporters
+    whose names join several parts with ``_`` need it: item "a_b" with
+    scheme "c" and item "a" with scheme "b_c" both made ``a_b_c``.
+    """
+
+    def __init__(self):
+        self._taken = set()
+
+    def take(self, name: str) -> str:
+        stem, ext = os.path.splitext(name)
+        candidate, n = name, 1
+        while name_key(candidate) in self._taken:
+            n += 1
+            candidate = f"{stem}_{n}{ext}"
+        self._taken.add(name_key(candidate))
+        return candidate
+
+
+def case_collisions(paths: Iterable[str]) -> list:
+    """Groups of written paths that differ only in case or Unicode form,
+    which macOS and Windows store as one file."""
+    groups = {}
+    for path in paths:
+        groups.setdefault(name_key(os.path.normpath(str(path))), []).append(str(path))
+    return [sorted(set(g)) for g in groups.values() if len(set(g)) > 1]

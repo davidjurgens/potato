@@ -158,7 +158,7 @@
         turn.setAttribute('data-speaker', speakerId);
         var avatar = turn.querySelector('.ad-avatar');
         var name = turn.querySelector('.ad-speaker-name');
-        if (avatar) avatar.setAttribute('data-initial', (info.name || '?').slice(0, 1).toUpperCase());
+        if (avatar) avatar.setAttribute('data-initial', firstLetter(info.name || '?').toUpperCase());
         if (name) name.setAttribute('data-name', info.name || speakerId);
         updateSpeakerAria(turn, info.name || speakerId);
     }
@@ -259,7 +259,7 @@
                 '" role="menuitemradio" aria-checked="' + (isCur ? 'true' : 'false') +
                 '" data-speaker="' + escAttr(sid) + '">' +
                 '<span class="ad-menu-dot" style="background:' + escAttr(info.color) + ';color:' +
-                escAttr(info.on || adOn(info.color)) + ';">' + escHtml((info.name || sid).slice(0, 1).toUpperCase()) +
+                escAttr(info.on || adOn(info.color)) + ';">' + escHtml(firstLetter(info.name || sid).toUpperCase()) +
                 '</span><span class="ad-menu-label">' + escHtml(info.name || sid) + '</span>' +
                 (isCur ? '<span class="ad-menu-check" aria-hidden="true">✓</span>' : '') + '</button>';
         });
@@ -284,6 +284,16 @@
         if (first) first.focus();
     }
 
+    // The first whole letter: a Hindi consonant with its vowel sign, a whole
+    // emoji. slice(0, 1) took one UTF-16 unit and drew half of one.
+    function firstLetter(s) {
+        s = String(s);
+        if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+            var it = new Intl.Segmenter().segment(s)[Symbol.iterator]().next();
+            return it.done ? '' : it.value.segment;
+        }
+        return Array.from(s)[0] || '';
+    }
     function escHtml(s) { var d = document.createElement('div'); d.textContent = (s == null ? '' : s); return d.innerHTML; }
     function escAttr(s) { return escHtml(s).replace(/"/g, '&quot;'); }
 

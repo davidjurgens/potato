@@ -183,7 +183,7 @@ class LayaFinetuneTrainer(Trainer):
         paths = {}
         for name, rows in (("train", train_rows), ("val", val_rows)):
             paths[name] = os.path.join(data_dir, name + ".jsonl")
-            with open(paths[name], "w") as fh:
+            with open(paths[name], "w", encoding="utf-8") as fh:
                 for row in rows:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -237,7 +237,7 @@ class LayaFinetuneTrainer(Trainer):
         if isinstance(temperature, list) and temperature \
                 and isinstance(temperature[0], (int, float)):
             metrics["laya_temperature"] = round(float(temperature[0]), 4)
-        with open(os.path.join(spec.workdir, "laya_summary.json"), "w") as fh:
+        with open(os.path.join(spec.workdir, "laya_summary.json"), "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=2, default=str)
         hf.write_card(spec.workdir, {
             "trainer": self.name, "schema": schema.name, "kind": schema.kind,

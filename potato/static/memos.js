@@ -378,7 +378,8 @@
         box.innerHTML = '<h3 class="memo-assigned-title">Assigned to you (' + issues.length + ')</h3>' +
             '<ul class="memo-assigned-list">' + issues.map(function (m) {
                 var text = String(m.body || "");
-                if (text.length > 90) text = text.slice(0, 89) + "\u2026";
+                var chars = Array.from(text);   // never half an emoji
+                if (chars.length > 90) text = chars.slice(0, 89).join("") + "\u2026";
                 var where;
                 if (m.instance_id === here) {
                     where = '<span class="memo-assigned-where">This item</span>';
@@ -485,7 +486,7 @@
             if (s) {
                 wrap.hidden = false;
                 el("memo-anchor-quote").textContent =
-                    s.quote.length > 60 ? s.quote.slice(0, 60) + "…" : s.quote;
+                    Array.from(s.quote).length > 60 ? Array.from(s.quote).slice(0, 60).join("") + "…" : s.quote;
             } else {
                 wrap.hidden = true;
             }

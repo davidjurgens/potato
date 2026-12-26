@@ -44,8 +44,8 @@
     "version": "6"
   },
   "audio-dialogue.js": {
-    "sha256": "69c89b8ecf99b26f",
-    "version": "4"
+    "sha256": "cb7ff3fb750b312a",
+    "version": "5"
   },
   "authenticity_tracker.js": {
     "sha256": "74683d23cccaa4b7",
@@ -84,8 +84,8 @@
     "version": "2"
   },
   "codebook.js": {
-    "sha256": "77e480724075d28f",
-    "version": "26"
+    "sha256": "0ec2de1b04844244",
+    "version": "27"
   },
   "coding-stripes.js": {
     "sha256": "3f2c256ca55ca6eb",
@@ -96,8 +96,8 @@
     "version": "2"
   },
   "collab.js": {
-    "sha256": "c1820044cf086b6c",
-    "version": "9"
+    "sha256": "ddcc0a799382fbcb",
+    "version": "10"
   },
   "conversation-tree.js": {
     "sha256": "b49f094d2ff6e06a",
@@ -220,8 +220,8 @@
     "version": "1"
   },
   "ego-network.js": {
-    "sha256": "6e19aa43995d0c47",
-    "version": "3"
+    "sha256": "46dc60dea38bb43d",
+    "version": "4"
   },
   "entity-linking.js": {
     "sha256": "e0a903e00517d130",
@@ -376,8 +376,8 @@
     "version": "1"
   },
   "memos.js": {
-    "sha256": "0d3f8b705565126b",
-    "version": "10"
+    "sha256": "527ea6372952405e",
+    "version": "11"
   },
   "microscopy.css": {
     "sha256": "c0f261877a8efdcf",
@@ -596,8 +596,8 @@
     "version": "2"
   },
   "span-link-manager.js": {
-    "sha256": "b7629097e4a6518a",
-    "version": "22"
+    "sha256": "353ebb674b63e00b",
+    "version": "23"
   },
   "span-link-styles.css": {
     "sha256": "2cd95f97873ba162",
@@ -632,8 +632,8 @@
     "version": "2"
   },
   "styles.css": {
-    "sha256": "9c4c057d49c4743b",
-    "version": "57"
+    "sha256": "d8dfee7c261b935e",
+    "version": "58"
   },
   "tap-along.js": {
     "sha256": "7cb217d87d3efe4a",
@@ -716,8 +716,8 @@
     "version": "5"
   },
   "video-annotation.js": {
-    "sha256": "bbd98cf952c537e5",
-    "version": "31"
+    "sha256": "6329a56d6c560cf3",
+    "version": "32"
   },
   "viewers/fits-cutout.css": {
     "sha256": "f3e20dfd67fa36ca",

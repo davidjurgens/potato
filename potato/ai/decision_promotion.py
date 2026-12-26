@@ -99,7 +99,7 @@ def pointer_path(config: Dict[str, Any]) -> str:
 
 def read_pointer(config: Dict[str, Any]) -> Dict[str, Any]:
     try:
-        with open(pointer_path(config)) as handle:
+        with open(pointer_path(config), encoding="utf-8") as handle:
             data = json.load(handle)
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
@@ -108,7 +108,7 @@ def read_pointer(config: Dict[str, Any]) -> Dict[str, Any]:
 
 def _write_json(path: str, data: Dict[str, Any]) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".tmp", "w") as handle:
+    with open(path + ".tmp", "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1)
     os.replace(path + ".tmp", path)
 

@@ -63,7 +63,7 @@ class _EventSink:
     def __init__(self, manager: "TrainingManager", events_path: str):
         self._manager = manager
         self._lock = threading.Lock()
-        self._fh = open(events_path, "a")
+        self._fh = open(events_path, "a", encoding="utf-8")
         self.metrics: Dict[str, Any] = {}
         self.result: Optional[Dict[str, Any]] = None
         self.error: Optional[Dict[str, Any]] = None
@@ -683,7 +683,7 @@ class TrainingManager:
             # next run, and the run page reads the log.
             try:
                 with open(os.path.join(self.run_dir(run.run_id),
-                                       "events.jsonl"), "a") as fh:
+                                       "events.jsonl"), "a", encoding="utf-8") as fh:
                     for warning in stats.warnings:
                         fh.write(json.dumps(_log_event("warning", warning)) + "\n")
             except OSError:
@@ -774,7 +774,7 @@ class TrainingManager:
         argv = [sys.executable, "-m", "potato.training.worker",
                 "--spec", spec_path]
 
-        with open(stderr_path, "w") as stderr_fh:
+        with open(stderr_path, "w", encoding="utf-8") as stderr_fh:
             process = subprocess.Popen(
                 argv, cwd=run_dir, env=env, stdout=subprocess.PIPE,
                 stderr=stderr_fh, text=True, bufsize=1,
@@ -794,7 +794,7 @@ class TrainingManager:
 
             sink = _EventSink(self, events_path)
             try:
-                with open(stdout_path, "w") as stdout_fh:
+                with open(stdout_path, "w", encoding="utf-8") as stdout_fh:
                     for line in process.stdout:
                         stdout_fh.write(line)
                         payload = parse_line(line)

@@ -119,7 +119,7 @@ class RTTMImporter:
         if not files:
             return False
         try:
-            head = files[0].read_text(errors="replace")[:4000]
+            head = files[0].read_text(errors="replace", encoding="utf-8")[:4000]
         except OSError:
             return False
         return any(line.split()[:1] == ["SPEAKER"] for line in head.splitlines())
@@ -151,7 +151,7 @@ class RTTMImporter:
                 result.warn(f"{f.name} is outside the input folder (through a link or ../); left out")
                 result.skipped["files outside the input folder"] += 1
                 continue
-            turns, skipped = parse_rttm(f.read_text(errors="replace"), long_lines)
+            turns, skipped = parse_rttm(f.read_text(errors="replace", encoding="utf-8"), long_lines)
             for reason, count in skipped.items():
                 result.skipped[reason] += count
             if not turns:

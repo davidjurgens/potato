@@ -381,6 +381,22 @@ All notable changes to the Potato annotation platform are documented in this fil
   re-importing such a project gives `肺` where it gave `slide-2`. A name
   longer than 80 characters, or one with no letters or digits (emoji only),
   now ends in a short hash instead of being cut or numbered.
+- **Survey importers keep non-Latin question titles.** The Qualtrics,
+  REDCap, LimeSurvey, SurveyJS, XLSForm, Beiwe and Network Canvas importers named a
+  question in Arabic, Chinese or Hindi `q`, `q_2`, `q_3` in turn, and a
+  randomizer factor `factor`, `factor_2`. Names now keep letters of every
+  script (`العمر`, `年龄`), so re-importing such a survey gives different
+  question names. Accented Latin letters are kept too, so a Spanish, French
+  or German survey also gets new names (`Edad (años)` was `Edad_a_os` and is
+  now `Edad_años`; `Größe` was `Gr_e`), and answers saved under the old names
+  no longer match them. Names in plain ASCII letters do not change.
+- **Description length counts Chinese, Japanese and Thai.** The
+  `description_fit` check in video annotation counted the text between
+  spaces as words, so a Chinese description was one word and always fit.
+  A Chinese or Japanese character now counts as half a word and a Thai, Lao,
+  Khmer or Burmese letter as a third, so the speaking time and the `words`
+  stored with the answer change for those languages
+  ([video annotation](docs/annotation-types/multimedia/video_annotation.md)).
 
 ### Fixed
 
@@ -454,6 +470,75 @@ All notable changes to the Potato annotation platform are documented in this fil
   fires on that letter. Timed trials whose `keys` use the layout's own letters record those
   letters
   ([keyboard shortcuts on other layouts](docs/configuration/multilingual.md#keyboard-shortcuts-on-other-layouts)).
+- **Files on Windows are read and written as UTF-8.** 167 places that
+  opened a text file (exports, training runs, configs, caches) used the
+  system code page, which is cp1252 or another ANSI page on Windows, so an
+  export with an Arabic label stopped with an encoding error and a UTF-8
+  file with Chinese text read as garbage. Every one now names UTF-8.
+- **ELAN and Praat exports keep both files when names meet.** Item `a_b`
+  with scheme `c` and item `a` with scheme `b_c` both made `a_b_c.eaf`, and
+  so did item ids that differ only in case on macOS and Windows; the second
+  file replaced the first. The second now ends in `_2` on every system.
+  Files that did not collide keep their names.
+- **Exports say when two files differ only in case.** On macOS and Windows
+  `Rec1.json` and `rec1.json` are one file, so the later one replaced the
+  earlier. Every export now warns and names the files. They are not renamed,
+  because formats such as YOLO pair a label file with its image by name.
+- **Config names in any script.** Ego network question, stage, relation
+  and variable names, peak-picking field names, scheduling question names
+  and interlinear gloss tier names accepted only Latin letters. They now
+  take letters, digits and combining marks of every script; names that were
+  accepted before still are.
+- **Persian and Indic usernames with a zero-width non-joiner.** Registration
+  refused names such as `می‌خواهم`, whose spelling needs the joiner. A
+  joiner is now accepted between two non-Latin letters. Elsewhere it is
+  invisible, so it is still refused, and two names that differ only in
+  joiners count as the same account.
+- **Keyword highlights and codebook search find Hindi, Chinese and
+  Japanese words.** Both looked for whole words with a rule that ends a word
+  before a Hindi vowel sign, so a keyword such as `किला` never matched, and
+  that needs a space or punctuation around a word, so `猫` never matched
+  inside a Chinese sentence. Whole words are now found in every script, and
+  in Chinese, Japanese and Thai, where words have no spaces, a keyword
+  matches wherever it occurs. Keywords that start or end with punctuation
+  (`C++`, `#tag`) now match too. Codebook word counts no longer split Hindi
+  words at their vowel signs.
+- **Right-to-left interfaces align headings and turn the arrows.** With
+  `html_dir: rtl`, question headings stayed against the left edge and the
+  Next and Previous arrows pointed the English way. Headings and table
+  cells now start on the right, and the two arrows point the way the page
+  reads.
+- **Text cut to a length keeps whole characters.** Span link labels, the
+  name proposed for an in-vivo code and a person's name in an ego network
+  were cut at a fixed length counted in UTF-16 units, so an emoji or a rare
+  Chinese character at the cut was stored as half a character, which the
+  server cannot write as UTF-8. They are now cut in characters, and an
+  in-vivo code name is cut as the server cuts it. Initials and avatar
+  letters in collaborative sessions and audio dialogues show a whole
+  letter (a Hindi consonant with its vowel sign, a whole emoji), and
+  shortened memo, quote and node labels no longer end in a broken
+  character.
+- **Search finds Hindi words.** Instance search split a query at every
+  vowel sign, so `किला` searched for words starting with `क` and with `ल`,
+  and also found `लड़का`. A word is now searched as written.
+- **AI checks read Chinese, Japanese and Hindi.** The check that refuses an
+  AI explanation copied from the item read a Chinese explanation as one
+  word, under its six-word floor, so a copy passed; the check that keeps a
+  ranking from naming the scheme's labels missed a label inside a Chinese
+  candidate, and split Hindi labels at their vowel signs. Both now count
+  words in every script, and a Chinese or Japanese character as one word.
+- **Fly and Heroku app names stay ASCII.** A deployment name in Chinese or
+  Arabic gave an app name with those letters, which both providers
+  refuse. Such letters are now dropped and a short hash of the name added.
+- **Tasks named in other scripts deploy separately.** `potato deploy` names
+  a deployment after the task, and a name with no Latin letters gave
+  `potato-task`, so two such tasks deployed to one app. They now get
+  `potato-task-` and a short hash of the name. A project already deployed
+  as `potato-task` keeps that name.
+- **@mentions in any script.** In collaborative sessions, the page found
+  only Latin `@names` and the server stopped a Hindi name at its first vowel
+  sign, so `@علي` or `@किला` did not notify or highlight. Both now read the
+  same names, and compare them without regard to case or Unicode form.
 - **Survey instruments show their instructions.** A phase using `instrument:`
   showed only the questions, so participants never read the instrument's own
   instructions, such as the TIPI's request to rate each pair of traits even

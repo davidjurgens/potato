@@ -444,7 +444,7 @@ def build_bundle(
     os.makedirs(annotation_output, exist_ok=True)
     keep = os.path.join(annotation_output, ".gitkeep")
     if not os.path.exists(keep):
-        open(keep, "w").close()
+        open(keep, "w", encoding="utf-8").close()
 
     # The container entrypoint unpacks a fetched bundle over a directory that
     # may already hold collected data. It is shell, so it cannot evaluate the

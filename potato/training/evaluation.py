@@ -159,7 +159,7 @@ SEGMENT_IOU = 0.5
 def read_predictions(path: str) -> Dict[Tuple[str, str], Any]:
     """``{(instance_id, schema_name): payload}`` from predictions.jsonl."""
     out: Dict[Tuple[str, str], Any] = {}
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
             if not line:

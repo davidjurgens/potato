@@ -247,7 +247,7 @@ def _load(config: Dict[str, Any]) -> None:
         return
     _state.update(path=path, decisions={}, posteriors={}, fitted_at=0.0)
     try:
-        with open(path) as handle:
+        with open(path, encoding="utf-8") as handle:
             saved = json.load(handle)
         _state["decisions"] = saved.get("decisions", {})
     except (OSError, ValueError):
@@ -257,7 +257,7 @@ def _load(config: Dict[str, Any]) -> None:
 def _save(config: Dict[str, Any]) -> None:
     path = _path(config)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".tmp", "w") as handle:
+    with open(path + ".tmp", "w", encoding="utf-8") as handle:
         json.dump({"decisions": _state["decisions"]}, handle)
     os.replace(path + ".tmp", path)
 

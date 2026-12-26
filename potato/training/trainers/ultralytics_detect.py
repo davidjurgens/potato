@@ -236,7 +236,7 @@ class UltralyticsDetectTrainer(Trainer):
                     os.symlink(os.path.abspath(path), link)
                 except OSError:
                     shutil.copy2(path, link)
-                with open(os.path.join(label_dir, stem + ".txt"), "w") as fh:
+                with open(os.path.join(label_dir, stem + ".txt"), "w", encoding="utf-8") as fh:
                     fh.write("\n".join(lines) + "\n" if lines else "")
                 n_images += 1
                 counts[split + "_boxes"] = counts.get(split + "_boxes", 0) + len(lines)
@@ -244,7 +244,7 @@ class UltralyticsDetectTrainer(Trainer):
             if missing:
                 report.log("warning", "Left out %d %s row(s) with no local "
                                       "image file" % (missing, split))
-        with open(os.path.join(root, "data.yaml"), "w") as fh:
+        with open(os.path.join(root, "data.yaml"), "w", encoding="utf-8") as fh:
             # Without a val split, Ultralytics validates on train: the curve
             # is then a training curve, and the run says so.
             val = "images/val" if counts.get("val") else "images/train"

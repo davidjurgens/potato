@@ -311,7 +311,7 @@ class LabelStudioMLTrainer(Trainer):
                    % (base, " (%s)" % version if version else ""))
 
         os.makedirs(spec.workdir, exist_ok=True)
-        with open(os.path.join(spec.workdir, CARD), "w") as fh:
+        with open(os.path.join(spec.workdir, CARD), "w", encoding="utf-8") as fh:
             json.dump({"trainer": self.name, "schema": schema.name,
                        "kind": schema.kind, "url": base,
                        "label_config": config_xml,
@@ -441,7 +441,7 @@ class LabelStudioMLTrainer(Trainer):
                 report: ProgressReporter) -> Iterator[PredictionRecord]:
         from potato.importers.projects.base import ProjectImportResult
 
-        with open(os.path.join(artifact_dir, CARD)) as fh:
+        with open(os.path.join(artifact_dir, CARD), encoding="utf-8") as fh:
             card = json.load(fh)
         sink = ProjectImportResult(source_format="label_studio")
         controls = self._controls(card, sink)

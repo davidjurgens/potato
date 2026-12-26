@@ -424,7 +424,7 @@ def load_round_one(config: Dict[str, Any]) -> Optional[List[List[str]]]:
     if not os.path.exists(path):
         return None
     try:
-        with open(path) as handle:
+        with open(path, encoding="utf-8") as handle:
             pairs = json.load(handle).get("pairs")
     except (OSError, ValueError, AttributeError) as exc:
         raise ValueError(f"active_pairs: {path} cannot be read ({exc}); it records which pool "
@@ -447,7 +447,7 @@ def judged_round_one_on_disk(config: Dict[str, Any]) -> bool:
     marker = f'"{ID_PREFIX}_r1_'
     for path in glob.glob(os.path.join(out, "*", "user_state.json")):
         try:
-            with open(path) as handle:
+            with open(path, encoding="utf-8") as handle:
                 if marker in handle.read():
                     return True
         except OSError:
@@ -461,7 +461,7 @@ def save_round_one(config: Dict[str, Any], manager: "ActivePairs") -> None:
     path = round_one_path(config)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pairs = [[pid, *manager.pairs[pid]] for pid in manager.round_pairs.get(1, [])]
-    with open(path + ".tmp", "w") as handle:
+    with open(path + ".tmp", "w", encoding="utf-8") as handle:
         json.dump({"pairs": pairs}, handle)
     os.replace(path + ".tmp", path)
 

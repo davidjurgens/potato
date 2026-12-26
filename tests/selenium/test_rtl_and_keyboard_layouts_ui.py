@@ -223,6 +223,135 @@ class TestRtlInterfaceUI(unittest.TestCase):
         self.assertLess(box["fromRight"], 2, box)
         self.assertGreater(box["fromLeft"], 100, box)
 
+    def test_headings_and_arrows_follow_the_page(self):
+        """Scheme titles were pinned left and Next's arrow pointed right in
+        a right-to-left interface."""
+        d = self.driver
+        gap = d.execute_script("""
+            var t = document.querySelector('.shadcn-radio-title');
+            var r = document.createRange(); r.selectNodeContents(t);
+            var text = r.getBoundingClientRect();
+            var box = t.closest('form, fieldset').getBoundingClientRect();
+            return {right: box.right - text.right, left: text.left - box.left};""")
+        self.assertLess(gap["right"], gap["left"], gap)
+        flipped = d.execute_script(
+            "return getComputedStyle(document.querySelector('#next-btn .fa-arrow-right')).transform;")
+        self.assertTrue(flipped.startswith("matrix(-1"), flipped)
+
+
+class TestRtlSpansUI(unittest.TestCase):
+    """Span annotation on right-to-left text: a double-clicked Arabic word,
+    and a number inside a Hebrew sentence, are stored as exactly that text,
+    drawn over that word, and drawn there again after Next and Previous."""
+
+    ARABIC = "قال وزير الاقتصاد في مؤتمر صحفي عقد في القاهرة صباح اليوم."
+    HEBREW = "המחיר של Apple עלה ב-15% בשנת 2026, אמר המנכ״ל."
+
+    @classmethod
+    def setUpClass(cls):
+        cls.test_dir = create_test_directory("rtl_spans_ui")
+        data_file = create_test_data_file(cls.test_dir, [
+            {"id": "ar", "text": cls.ARABIC}, {"id": "he", "text": cls.HEBREW}])
+        config_file = create_test_config(cls.test_dir, [
+            {"annotation_type": "span", "name": "ner", "description": "Entities",
+             "labels": ["place", "number"]}], data_files=[data_file])
+        cls.port = find_free_port()
+        cls.server = FlaskTestServer(port=cls.port, debug=False, config_file=config_file)
+        assert cls.server.start_server(), "Failed to start Flask server"
+        cls.server._wait_for_server_ready(timeout=15)
+        cls.chrome_options = ChromeOptions()
+        for arg in ("--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+                    "--disable-gpu", "--window-size=1100,900"):
+            cls.chrome_options.add_argument(arg)
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, "server"):
+            cls.server.stop_server()
+        cleanup_test_directory(cls.test_dir)
+
+    def setUp(self):
+        self.driver = webdriver.Chrome(options=self.chrome_options)
+        d = self.driver
+        d.get(f"{self.server.base_url}/")
+        WebDriverWait(d, 10).until(EC.presence_of_element_located((By.ID, "login-email")))
+        d.find_element(By.ID, "login-email").send_keys(f"rtlspan_{int(time.time() * 1000)}")
+        pw = d.find_elements(By.ID, "login-pass")
+        if pw:
+            pw[0].send_keys("pw")
+        d.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+        WebDriverWait(d, 15).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "#text-content")))
+
+    def tearDown(self):
+        self.driver.quit()
+
+    def _word_box(self, word):
+        return self.driver.execute_script("""
+            var node = [].find.call(document.getElementById('text-content').childNodes,
+                                    function (n) { return n.nodeType === 3; });
+            var at = node.data.indexOf(arguments[0]);
+            var r = document.createRange();
+            r.setStart(node, at); r.setEnd(node, at + arguments[0].length);
+            var b = r.getBoundingClientRect();
+            return {x: b.left + b.width / 2, y: b.top + b.height / 2,
+                    left: b.left, right: b.right};""", word)
+
+    def _mark(self, label, word):
+        from selenium.webdriver.common.action_chains import ActionChains
+        d = self.driver
+        d.find_element(By.CSS_SELECTOR, f'input[type="checkbox"][value="{label}"], '
+                                        f'input[type="checkbox"][name*="{label}"]').click()
+        box = self._word_box(word)
+        body = d.find_element(By.TAG_NAME, "body")
+        size = body.rect
+        ActionChains(d).move_to_element_with_offset(
+            body, int(box["x"] - size["width"] / 2), int(box["y"] - size["height"] / 2)
+        ).double_click().perform()
+        time.sleep(1.5)
+
+    def _stored(self, instance_id):
+        cookies = {c["name"]: c["value"] for c in self.driver.get_cookies()}
+        data = requests.get(f"{self.server.base_url}/get_annotations",
+                            params={"instance_id": instance_id}, cookies=cookies, timeout=10).json()
+        text = self.ARABIC if instance_id == "ar" else self.HEBREW
+        import re
+        out = []
+        for key in data.get("span_annotations", {}):
+            m = re.search(r"start:(\d+), end:(\d+)", key)
+            out.append(text[int(m.group(1)):int(m.group(2))])
+        return out
+
+    def _drawn_over(self, word):
+        """True when a span box covers the middle of ``word`` on screen."""
+        box = self._word_box(word)
+        return self.driver.execute_script("""
+            var x = arguments[0], y = arguments[1];
+            return [].some.call(document.querySelectorAll('#span-overlays .span-highlight-segment'),
+                function (s) { var b = s.getBoundingClientRect();
+                               return b.left <= x && x <= b.right && b.top <= y && y <= b.bottom; });
+            """, box["x"], box["y"])
+
+    def test_spans_on_right_to_left_text(self):
+        d = self.driver
+        self._mark("place", "القاهرة")
+        self.assertEqual(self._stored("ar"), ["القاهرة"])
+        self.assertTrue(self._drawn_over("القاهرة"))
+
+        d.find_element(By.ID, "next-btn").click()
+        WebDriverWait(d, 10).until(lambda drv: drv.execute_script(
+            "return document.getElementById('instance_id').value") == "he")
+        self._mark("number", "2026")
+        self.assertEqual(self._stored("he"), ["2026"])
+        self.assertTrue(self._drawn_over("2026"))
+        self.assertFalse(self._drawn_over("Apple"))
+
+        d.find_element(By.ID, "prev-btn").click()
+        WebDriverWait(d, 10).until(lambda drv: drv.execute_script(
+            "return document.getElementById('instance_id').value") == "ar")
+        WebDriverWait(d, 10).until(lambda drv: self._drawn_over("القاهرة"))
+        self.assertFalse(self._drawn_over("وزير"))
+
 
 if __name__ == "__main__":
     unittest.main()

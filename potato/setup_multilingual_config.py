@@ -58,7 +58,7 @@ def main():
     args = arguments()
 
     # Load multilingual annotation configuration
-    with open(args.multilingual_config_file, "rt") as f:
+    with open(args.multilingual_config_file, "rt", encoding="utf-8") as f:
         multilingual_config = yaml.safe_load(f)
 
     # Create basic folder structure for the multilingual project
@@ -93,7 +93,7 @@ def main():
     # Generate configuration for each supported language
     for lang in multilingual_config["languages"]:
         # Load and process the base configuration file
-        with open(multilingual_config["base_config_file"], "rt") as f:
+        with open(multilingual_config["base_config_file"], "rt", encoding="utf-8") as f:
             page = f.read()
             # Replace translation keys with language-specific text
             for key in key2text:
@@ -135,7 +135,7 @@ def main():
         ]
 
         # Save the language-specific configuration file
-        with open(multilingual_config["base_dir"] + "configs/%s.yaml" % lang, "wt") as f:
+        with open(multilingual_config["base_dir"] + "configs/%s.yaml" % lang, "wt", encoding="utf-8") as f:
             json.dump(config, f, indent=4)
 
         # Create the directory for surveyflow output path

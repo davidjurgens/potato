@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import Dict, List, Any, Optional, Tuple, Set
 
 from .base import BaseExporter, ExportContext, ExportResult
-from .option_safety import safe_path_part, safe_user_part
+from .option_safety import DistinctNames, safe_path_part, safe_user_part
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +92,7 @@ class EAFExporter(BaseExporter):
         """
         options = dict(options or {})
         files_written = []
+        names = DistinctNames()
         warnings = []
         self._run_warnings = warnings
         options.setdefault("_task_dir", (context.config or {}).get("task_dir"))
@@ -130,7 +131,9 @@ class EAFExporter(BaseExporter):
                     for ann in instance_annotations
                     if schema_name in ann.get("labels", {})
                 ]
-                answers = [(user, data) for user, data in answers if data]
+                # Sorted, so which of two colliding files gets _2 does not
+                # depend on the order annotations were loaded in.
+                answers = sorted((user, data) for user, data in answers if data)
 
                 for user, tiered_data in answers:
 
@@ -155,6 +158,9 @@ class EAFExporter(BaseExporter):
                         filename = f"{safe_id}_{safe_user}_{safe_schema}.eaf"
                     else:
                         filename = f"{safe_id}_{safe_schema}.eaf"
+                    # "a_b" + "c" and "a" + "b_c" both give a_b_c: a later,
+                    # different file gets _2 rather than replacing the first.
+                    filename = names.take(filename)
                     filepath = os.path.join(output_path, filename)
 
                     tree = ET.ElementTree(root)

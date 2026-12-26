@@ -88,7 +88,7 @@ class ResultStore:
             os.makedirs(self.state_dir, exist_ok=True)
             path = os.path.join(self.state_dir, self._RESULTS_FILE)
             tmp = path + ".tmp"
-            with open(tmp, "w") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump([r.to_dict() for r in self._results.values()], f)
             os.replace(tmp, path)
         except Exception as e:
@@ -101,7 +101,7 @@ class ResultStore:
         if not os.path.exists(path):
             return False
         try:
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             with self._lock:
                 self._results = {}

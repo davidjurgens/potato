@@ -19,7 +19,18 @@ from .backend import Hit, SearchBackend
 
 logger = logging.getLogger(__name__)
 
-_TOKEN_RE = re.compile(r"[^\w]+", re.UNICODE)
+_TOKEN_RE = None
+
+
+def _token_re():
+    """Runs of anything but word characters of any script. ``[^\\w]+``
+    also split at combining marks, so the Hindi query "किला" became the
+    separate prefixes "क" and "ल" and found "लड़का"."""
+    global _TOKEN_RE
+    if _TOKEN_RE is None:
+        from potato.server_utils.unicode_names import word_class
+        _TOKEN_RE = re.compile(f"[^{word_class()}]+")
+    return _TOKEN_RE
 
 # Snippet match delimiters. We use the STX/ETX control characters as
 # sentinels instead of visible punctuation ('[' / ']'): they never occur
@@ -37,7 +48,7 @@ def _to_match_query(q: str) -> str:
     We tokenize, drop empties, and AND the tokens as quoted prefix terms
     so partial words still match and nothing is interpreted as syntax.
     """
-    tokens = [t for t in _TOKEN_RE.split(q or "") if t]
+    tokens = [t for t in _token_re().split(q or "") if t]
     if not tokens:
         return ""
     return " ".join(f'"{t}"*' for t in tokens)

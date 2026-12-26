@@ -419,7 +419,7 @@ class EdgeCaseRuleManager:
             os.makedirs(self.state_dir, exist_ok=True)
             filepath = os.path.join(self.state_dir, self._state_file)
             temp_path = filepath + '.tmp'
-            with open(temp_path, 'w') as f:
+            with open(temp_path, 'w', encoding="utf-8") as f:
                 json.dump(self.to_dict(), f, indent=2)
             os.replace(temp_path, filepath)
         except Exception as e:
@@ -439,7 +439,7 @@ class EdgeCaseRuleManager:
             return False
 
         try:
-            with open(filepath, 'r') as f:
+            with open(filepath, 'r', encoding="utf-8") as f:
                 data = json.load(f)
             with self._lock:
                 for rid, rule_data in data.get('rules', {}).items():

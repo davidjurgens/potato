@@ -279,7 +279,7 @@ class SklearnTextTrainer(Trainer):
             # output means.
             "labels_at_fit": bundle.labels(schema.name),
         }
-        with open(os.path.join(spec.workdir, META_FILE), "w") as fh:
+        with open(os.path.join(spec.workdir, META_FILE), "w", encoding="utf-8") as fh:
             json.dump(card, fh, indent=2)
 
         return FitResult(
@@ -310,7 +310,7 @@ class SklearnTextTrainer(Trainer):
         use_media = None
         card_path = os.path.join(artifact_dir, META_FILE)
         if os.path.isfile(card_path):
-            with open(card_path) as fh:
+            with open(card_path, encoding="utf-8") as fh:
                 recorded = (json.load(fh) or {}).get("input")
             if recorded in ("media", "text"):
                 use_media = recorded == "media"

@@ -33,14 +33,37 @@ def username_problem(username) -> Optional[str]:
         return "Usernames cannot contain / or \\."
     if username.startswith("."):
         return "Usernames cannot start with a dot."
-    if any(unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") for ch in username):
-        return "Usernames cannot contain control characters."
+    for i, ch in enumerate(username):
+        if unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") and not _spelling_joiner(username, i):
+            return "Usernames cannot contain control characters."
     return None
 
 
+#: ZERO WIDTH NON-JOINER and JOINER: part of the spelling of many Persian,
+#: Kurdish and Indic names ("می‌خواهم"), and invisible anywhere else.
+_JOINERS = "\u200c\u200d"
+
+
+def _spells(ch: str) -> bool:
+    """A letter or mark of a script where a joiner changes how text is drawn:
+    not Latin, where it is invisible and would let "al<joiner>ice" pass as
+    "alice"."""
+    return (unicodedata.category(ch)[0] in "LM"
+            and not unicodedata.name(ch, "").startswith("LATIN"))
+
+
+def _spelling_joiner(username: str, i: int) -> bool:
+    """True for a joiner with a non-Latin letter or mark on each side."""
+    return (username[i] in _JOINERS and 0 < i < len(username) - 1
+            and _spells(username[i - 1]) and _spells(username[i + 1]))
+
+
 def collision_key(username: str) -> str:
-    """The form under which two usernames share a directory on some file systems."""
-    return unicodedata.normalize("NFC", username).casefold()
+    """The form under which two usernames share a directory on some file
+    systems, or would be read as the same name: Unicode NFC, case folded,
+    joiners removed (two spellings of one Persian name are one account)."""
+    key = unicodedata.normalize("NFC", username).casefold()
+    return "".join(ch for ch in key if ch not in _JOINERS)
 
 
 def colliding_username(username: str, existing: Iterable[str]) -> Optional[str]:

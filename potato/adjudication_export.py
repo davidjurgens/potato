@@ -95,12 +95,12 @@ def main():
     fmt = args.format
 
     if fmt == "jsonl":
-        with open(output_path, "w") as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             for item in results:
                 f.write(json.dumps(item) + "\n")
 
     elif fmt == "json":
-        with open(output_path, "w") as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             json.dump(results, f, indent=2)
 
     elif fmt == "csv":
@@ -145,7 +145,7 @@ def main():
         # Sort fieldnames for consistent output
         fieldnames = sorted(fieldnames)
 
-        with open(output_path, "w", newline="") as f:
+        with open(output_path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
             writer.writeheader()
             from potato.export.csv_safety import spreadsheet_safe

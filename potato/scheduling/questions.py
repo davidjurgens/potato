@@ -27,11 +27,12 @@ from __future__ import annotations
 
 import json
 import os
-import re
+from potato.server_utils.unicode_names import NameCheck as _NameCheck
 from typing import Any, Dict, List, Optional, Tuple
 
 QUESTION_TYPES = ("radio", "likert", "multiselect", "slider", "number", "text")
-_NAME = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")
+# Any script: a question name is a form field name and an answer key.
+_NAME = _NameCheck(first=None)
 TEXT_MAX = 4000
 
 _KEYS = {

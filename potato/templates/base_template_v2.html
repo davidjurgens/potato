@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome-6.7.2/css/all.min.css') }}">
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=57">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=58">
 
     <!-- Span Annotation Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='span-styles.css') }}?v=9">
@@ -348,7 +348,7 @@
     {% if collab_context %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/collab.css') }}?v=3">
     <script>window.potatoCollab = {{ collab_context | tojson }};</script>
-    <script src="{{ url_for('static', filename='collab.js') }}?v=9"></script>
+    <script src="{{ url_for('static', filename='collab.js') }}?v=10"></script>
     {% endif %}
 </head>
 
@@ -1044,7 +1044,7 @@
     {% endif %}
     <!-- Audio dialogue display (podcast transport, per-turn play, speaker assignment) -->
     {% if frontend_assets.audio_dialogue | default(false) %}
-    <script src="{{ url_for('static', filename='audio-dialogue.js') }}?v=4"></script>
+    <script src="{{ url_for('static', filename='audio-dialogue.js') }}?v=5"></script>
     {% endif %}
     <!-- Sub-agent run-tree sidebar (agent_trace display) -->
     {% if frontend_assets.run_tree | default(false) %}
@@ -1271,7 +1271,7 @@
     {% endif %}
     <!-- Video annotation manager -->
     {% if frontend_assets.video_annotation | default(false) %}
-    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=31"></script>
+    <script src="{{ url_for('static', filename='video-annotation.js') }}?v=32"></script>
     {% endif %}
     <!-- Ghost speech segments (segment_proposals) for the audio and video
          players; loaded after both managers. -->
@@ -1282,7 +1282,7 @@
 
     <!-- Span link manager -->
     {% if frontend_assets.span_link | default(false) %}
-    <script src="{{ url_for('static', filename='span-link-manager.js') }}?v=22"></script>
+    <script src="{{ url_for('static', filename='span-link-manager.js') }}?v=23"></script>
     {% endif %}
 
     <!-- Event annotation manager -->
@@ -1446,7 +1446,7 @@
 
     <!-- Ego networks: name generators, dyad census, sociogram -->
     {% if frontend_assets.ego_network | default(false) %}
-    <script src="{{ url_for('static', filename='ego-network.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='ego-network.js') }}?v=4"></script>
     {% endif %}
 
     <!-- Cultural domain analysis: free lists and triad tests -->
@@ -1604,7 +1604,7 @@
             </div>
         </div>
     </div>
-    <script src="{{ url_for('static', filename='memos.js') }}?v=10"></script>
+    <script src="{{ url_for('static', filename='memos.js') }}?v=11"></script>
     {% endif %}
     {% endif %}
 
@@ -1727,7 +1727,7 @@
             <div id="cb-mode-hint" class="cb-mode-hint"></div>
         </div>
     </div>
-    <script src="{{ url_for('static', filename='codebook.js') }}?v=26"></script>
+    <script src="{{ url_for('static', filename='codebook.js') }}?v=27"></script>
     <script src="{{ url_for('static', filename='span-layers.js') }}?v=2"></script>
     <script src="{{ url_for('static', filename='coding-stripes.js') }}?v=3"></script>
     {% endif %}

@@ -169,7 +169,7 @@ def build_report(manager) -> Dict[str, Any]:
 
     # --- per-LLM labels file (all labeled items) ---
     labels_path = os.path.join(out_dir, config.output.labels_file)
-    with open(labels_path, "w") as f:
+    with open(labels_path, "w", encoding="utf-8") as f:
         for r in manager.store.all_results():
             f.write(json.dumps(r.to_dict()) + "\n")
 
@@ -235,11 +235,11 @@ def build_report(manager) -> Dict[str, Any]:
     }
 
     json_path = os.path.join(out_dir, config.output.report_json)
-    with open(json_path, "w") as f:
+    with open(json_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
     html_path = os.path.join(out_dir, config.output.report_html)
-    with open(html_path, "w") as f:
+    with open(html_path, "w", encoding="utf-8") as f:
         f.write(render_html(report))
 
     logger.info("judge_calibration: wrote report to %s", out_dir)

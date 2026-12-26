@@ -463,7 +463,7 @@ def train_loop(model, train_rows: Sequence[Any], params: Dict[str, Any],
 
 def write_card(workdir: str, card: Dict[str, Any]) -> None:
     os.makedirs(workdir, exist_ok=True)
-    with open(os.path.join(workdir, CARD_FILE), "w") as fh:
+    with open(os.path.join(workdir, CARD_FILE), "w", encoding="utf-8") as fh:
         json.dump(card, fh, indent=2)
 
 
@@ -471,7 +471,7 @@ def read_card(artifact_dir: str) -> Dict[str, Any]:
     path = os.path.join(artifact_dir, CARD_FILE)
     if not os.path.isfile(path):
         raise TrainerError("No model card at %s" % path)
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         return json.load(fh)
 
 

@@ -150,7 +150,7 @@ class External3DTrainer(Trainer):
                     lines.append("%.4f %.4f %.4f %.4f %.4f %.4f %.6f %s" % (
                         x, y, z, dx, dy, dz, quaternion_to_yaw(cuboid["rotation"]),
                         cuboid["label"].replace(" ", "_")))
-                with open(os.path.join(folder, "labels", key + ".txt"), "w") as fh:
+                with open(os.path.join(folder, "labels", key + ".txt"), "w", encoding="utf-8") as fh:
                     fh.write("\n".join(lines) + ("\n" if lines else ""))
             written[key] = {"instance_id": row["instance_id"], "origin": origin}
         if missing:
@@ -160,7 +160,7 @@ class External3DTrainer(Trainer):
     @staticmethod
     def _ids(folder: str, name: str, keys: Iterable[str]) -> None:
         os.makedirs(os.path.join(folder, "ImageSets"), exist_ok=True)
-        with open(os.path.join(folder, "ImageSets", name + ".txt"), "w") as fh:
+        with open(os.path.join(folder, "ImageSets", name + ".txt"), "w", encoding="utf-8") as fh:
             fh.write("".join(k + "\n" for k in keys))
 
     @staticmethod
@@ -257,7 +257,7 @@ class External3DTrainer(Trainer):
                 continue
             n_files += 1
             objects, scores = [], []
-            with open(path) as fh:
+            with open(path, encoding="utf-8") as fh:
                 for line in fh:
                     fields = line.split()
                     if not fields:

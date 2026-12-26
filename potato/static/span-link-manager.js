@@ -718,7 +718,9 @@ class SpanLinkManager {
             properties: {
                 color: config.color,
                 span_labels: ordered.map(s => s.label),
-                span_texts: ordered.map(s => s.text.substring(0, 30)),
+                // Code points, not UTF-16 units: cutting an emoji in half stored half
+                // a character, which the server cannot write as UTF-8.
+                span_texts: ordered.map(s => Array.from(s.text).slice(0, 30).join('')),
                 span_positions: spanPositions  // For fallback matching when span IDs change
             }
         };
@@ -1068,8 +1070,9 @@ class SpanLinkManager {
     truncateText(text, maxLength = 25) {
         if (!text) return '';
         const escaped = this.escapeHtml(text);
-        if (text.length <= maxLength) return escaped;
-        return this.escapeHtml(text.substring(0, maxLength)) + '...';
+        const chars = Array.from(text);   // never half an emoji
+        if (chars.length <= maxLength) return escaped;
+        return this.escapeHtml(chars.slice(0, maxLength).join('')) + '...';
     }
 
     /** Count of highlighted span overlays currently on the page. */

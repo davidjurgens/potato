@@ -210,7 +210,7 @@ class YOLOExporter(BaseExporter):
                 rel = f"{safe_user_part(user_id)}/{rel}"
             label_file = os.path.join(labels_dir, *f"{rel}.txt".split("/"))
             os.makedirs(os.path.dirname(label_file), exist_ok=True)
-            with open(label_file, "w") as f:
+            with open(label_file, "w", encoding="utf-8") as f:
                 f.write("\n".join(lines))
                 if lines:
                     f.write("\n")
@@ -219,14 +219,14 @@ class YOLOExporter(BaseExporter):
         # Write classes.txt
         sorted_labels = sorted(category_map.items(), key=lambda kv: kv[1])
         classes_file = os.path.join(output_path, "classes.txt")
-        with open(classes_file, "w") as f:
+        with open(classes_file, "w", encoding="utf-8") as f:
             for name, _ in sorted_labels:
                 f.write(f"{name}\n")
         files_written.append(classes_file)
 
         # Write data.yaml for Ultralytics
         data_yaml = os.path.join(output_path, "data.yaml")
-        with open(data_yaml, "w") as f:
+        with open(data_yaml, "w", encoding="utf-8") as f:
             # JSON strings are valid YAML; repr() is not (an apostrophe in a
             # label, or a backslash, made data.yaml unreadable).
             f.write(f"path: {json.dumps(output_path)}\n")

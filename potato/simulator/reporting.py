@@ -69,7 +69,7 @@ class SimulationReporter:
             timestamp: Timestamp string for filename
         """
         filepath = os.path.join(self.output_dir, f"summary_{timestamp}.json")
-        with open(filepath, "w") as f:
+        with open(filepath, "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=2, default=str)
         print(f"  - Summary: {filepath}")
 
@@ -104,7 +104,7 @@ class SimulationReporter:
                 "end_time": result.end_time.isoformat() if result.end_time else None,
             }
 
-        with open(filepath, "w") as f:
+        with open(filepath, "w", encoding="utf-8") as f:
             json.dump(export_data, f, indent=2)
         print(f"  - User results: {filepath}")
 
@@ -123,7 +123,7 @@ class SimulationReporter:
 
         filepath = os.path.join(self.output_dir, f"annotations_{timestamp}.csv")
 
-        with open(filepath, "w", newline="") as f:
+        with open(filepath, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(
                 [
@@ -174,7 +174,7 @@ class SimulationReporter:
         """
         filepath = os.path.join(self.output_dir, f"annotations_{timestamp}.jsonl")
 
-        with open(filepath, "w") as f:
+        with open(filepath, "w", encoding="utf-8") as f:
             for user_id, result in results.items():
                 for record in result.annotations:
                     line_data = {

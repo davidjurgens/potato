@@ -177,3 +177,20 @@ describe('description fit', () => {
         expect(form.hasAttribute('data-incomplete-reason')).toBe(false);
     });
 });
+
+
+describe('spoken word count in every script', () => {
+    // Words were whitespace tokens, so a Chinese description was one word
+    // and always fit. Same count as schemas/video_annotation.py spoken_words.
+    test('a Chinese sentence counts half a word a character', () => {
+        const fit = VideoAnnotationManager.fitOf('一个男人走进了房间然后坐下来看书', 2, 2.5);
+        expect(fit.words).toBe(8);
+        expect(fit.fits).toBe(false);
+    });
+
+    test('English and mixed text', () => {
+        expect(VideoAnnotationManager.spokenWords('A man walks in — and sits.')).toBe(7);
+        expect(VideoAnnotationManager.spokenWords('iPhone手机')).toBe(2);
+        expect(VideoAnnotationManager.spokenWords('สวัสดี')).toBeCloseTo(4 / 3);
+    });
+});

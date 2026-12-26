@@ -236,7 +236,7 @@ class DecisionCalibrateTrainer(Trainer):
         os.makedirs(spec.workdir, exist_ok=True)
         # split -> question id -> [(probabilities, gold)]
         pairs: Dict[str, Dict[str, List[Tuple[Dict[str, float], str]]]] = {}
-        with open(os.path.join(spec.workdir, RAW_FILE), "w") as fh:
+        with open(os.path.join(spec.workdir, RAW_FILE), "w", encoding="utf-8") as fh:
             for split, rows in splits.items():
                 if not rows:
                     continue
@@ -301,11 +301,11 @@ class DecisionCalibrateTrainer(Trainer):
                          "endpoint_type": endpoint_cfg.get("endpoint_type"),
                          **public},
             "metrics": metrics, "run_id": spec.run_id}
-        with open(os.path.join(spec.workdir, CALIBRATION_FILE), "w") as fh:
+        with open(os.path.join(spec.workdir, CALIBRATION_FILE), "w", encoding="utf-8") as fh:
             json.dump(calibration, fh, indent=2)
         label_order = (_labels(questions) if _is_multi(questions)
                        else list(questions[0].options))
-        with open(os.path.join(spec.workdir, "model_card.json"), "w") as fh:
+        with open(os.path.join(spec.workdir, "model_card.json"), "w", encoding="utf-8") as fh:
             json.dump({"trainer": self.name, "schema": schema.name,
                        "kind": schema.kind,
                        "question": questions[0].id if len(questions) == 1 else None,
@@ -333,7 +333,7 @@ class DecisionCalibrateTrainer(Trainer):
         cached: Dict[str, Dict[str, Dict[str, float]]] = {}
         raw = os.path.join(artifact_dir, RAW_FILE)
         if os.path.isfile(raw):
-            with open(raw) as fh:
+            with open(raw, encoding="utf-8") as fh:
                 for line in fh:
                     record = json.loads(line)
                     # Runs before multi-question support kept one question's

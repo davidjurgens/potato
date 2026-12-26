@@ -255,7 +255,7 @@ class SimilarityEngine:
 
             # Save text cache as JSON
             text_path = os.path.join(cache_dir, "text_cache.json")
-            with open(text_path, "w") as f:
+            with open(text_path, "w", encoding="utf-8") as f:
                 json.dump(self.text_cache, f)
 
         except Exception as e:
@@ -274,7 +274,7 @@ class SimilarityEngine:
 
             text_path = os.path.join(cache_dir, "text_cache.json")
             if os.path.exists(text_path):
-                with open(text_path, "r") as f:
+                with open(text_path, "r", encoding="utf-8") as f:
                     self.text_cache = json.load(f)
 
             if self.embeddings:

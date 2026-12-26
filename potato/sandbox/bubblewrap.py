@@ -32,7 +32,7 @@ def _userns_available() -> Optional[str]:
     # since mainline enables unprivileged userns by default.
     try:
         if os.path.exists(USERNS_SYSCTL):
-            with open(USERNS_SYSCTL, "r") as f:
+            with open(USERNS_SYSCTL, "r", encoding="utf-8") as f:
                 if f.read().strip() == "0":
                     return (
                         "unprivileged user namespaces are disabled on this "

@@ -68,10 +68,11 @@ HEROKU_YML = "build:\n  docker:\n    web: Dockerfile\n"
 
 
 def app_name(deployment: str) -> str:
-    """Heroku app names: lowercase, letters/digits/dashes, at most 30 chars."""
-    slug = "".join(c if c.isalnum() else "-" for c in f"potato-{deployment}".lower())
-    slug = "-".join(part for part in slug.split("-") if part)
-    return slug[:30].rstrip("-")
+    """Heroku app names: lowercase ASCII letters, digits and dashes, at most
+    30 characters. ``str.isalnum`` is true for "任务", which Heroku refused;
+    a name that loses characters here ends in a short hash."""
+    from potato.deploy.state import ascii_label
+    return ascii_label(f"potato-{deployment}", 30)
 
 
 class HerokuAPI:
@@ -407,7 +408,7 @@ class HerokuProvider(Provider):
         try:
             shutil.copytree(bundle.bundle_dir, workdir, dirs_exist_ok=True)
             for filename, content in source_files(spec).items():
-                with open(os.path.join(workdir, filename), "w") as handle:
+                with open(os.path.join(workdir, filename), "w", encoding="utf-8") as handle:
                     handle.write(content)
             _docker(["login", "--username=_", "--password-stdin", "registry.heroku.com"],
                     stdin=self.token)
