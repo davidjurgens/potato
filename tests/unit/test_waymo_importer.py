@@ -503,11 +503,16 @@ def test_memory_does_not_grow_with_the_segment(tmp_path, layout):
     """A real segment's lidar and pose files are about a gigabyte each.
     pyarrow's defaults hold them: pre-buffering reads a file of small row
     groups ahead, and an unbuffered read decodes a single row group whole.
-    Peak memory for 48 frames has to stay near that for 8 (about 1 MB a
-    frame here, so 40 MB apart if the files were held)."""
+    Peak memory for 88 frames has to stay near that for 8. Holding the files
+    adds about 1.3 MB a frame here (100-130 MB apart, measured with pyarrow's
+    defaults put back); without them the two peaks differ by up to about
+    40 MB of run-to-run noise on macOS, which a 40-frame gap and a 12 MB
+    limit could not tell apart. If this flakes again, take the lower of two
+    runs per size rather than raising the limit: a file held again on its
+    own would add about half the full amount."""
     env = dict(os.environ, PYTHONPATH=os.getcwd())
     peaks = []
-    for n in (8, 48):
+    for n in (8, 88):
         root = tmp_path / f"{layout}_{n}"
         made = subprocess.run([sys.executable, "-c", MAKE_SEGMENT, str(FIXTURE), str(root), str(n),
                                layout], capture_output=True, text=True, env=env)
@@ -516,7 +521,7 @@ def test_memory_does_not_grow_with_the_segment(tmp_path, layout):
                            capture_output=True, text=True, env=env)
         assert r.returncode == 0, r.stderr
         peaks.append(int(r.stdout.split()[-1]))
-    assert peaks[1] - peaks[0] < 12 * 2**20, [p / 2**20 for p in peaks]
+    assert peaks[1] - peaks[0] < 60 * 2**20, [p / 2**20 for p in peaks]
 
 
 def test_both_returns_with_an_empty_second_says_so(tmp_path):
