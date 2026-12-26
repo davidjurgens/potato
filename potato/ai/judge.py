@@ -22,6 +22,7 @@ so it works with any configured provider.
 import hashlib
 import json
 import logging
+import re
 import threading
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
@@ -662,16 +663,28 @@ def _truncate(text: str, limit: int = 300) -> str:
     return text if len(text) <= limit else text[:limit] + "…"
 
 
+def _simplify_label(label: str) -> str:
+    """Fold case, surrounding quotes/markdown, closing punctuation and separators."""
+    text = label.lower().strip(" \t\r\n\"'`*").rstrip(" .,;:!?\"'`*")
+    return re.sub(r"(?<=[^\W_])[\s_-]+(?=[^\W_])", " ", text)
+
+
 def _fuzzy_match_label(predicted: str, valid_labels: List[str]) -> Optional[str]:
-    """Case-insensitive / prefix match a model label to an allowed label."""
+    """Match a model label to the allowed label it names, or None.
+
+    Ignores case, surrounding quotes or markdown, closing punctuation, and
+    whether words are joined by a space, ``_`` or ``-``. It never matches on
+    part of a word: "correct" is inside "Incorrect." and "no" inside "unknown",
+    so that would record a verdict the model did not give.
+    """
     if not predicted:
         return None
     low = predicted.lower().strip()
     for lab in valid_labels:
         if lab.lower() == low:
             return lab
-    for lab in valid_labels:
-        ll = lab.lower()
-        if ll in low or low in ll:
-            return lab
-    return None
+    simplified = _simplify_label(predicted)
+    if not simplified:
+        return None
+    matches = [lab for lab in valid_labels if _simplify_label(lab) == simplified]
+    return matches[0] if len(matches) == 1 else None

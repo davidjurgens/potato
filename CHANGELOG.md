@@ -400,6 +400,14 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **The LLM judge no longer records a label the model did not give.** A reply
+  that was not exactly a label was matched on any shared text, in label order,
+  so "Incorrect." was stored as `correct`, "Unsafe." as `safe` and "unknown" as
+  `no`. The same matcher serves judge alignment, judge calibration, span
+  judging and annotation critique. It still ignores case, quotes, closing
+  punctuation and `_`/`-` between words; a reply that names no label now gives
+  no verdict. Verdicts already stored are not changed; run the judge again to
+  replace them.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,
