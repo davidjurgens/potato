@@ -81,3 +81,17 @@ class TestFindFreePort:
         release_port(port)
         assert find_free_port(preferred_port=port,
                               port_range=(port - 40, port + 40)) == port
+
+
+class TestRangeNearTheTop:
+    def test_a_range_past_the_last_port_is_clamped(self):
+        """port_range=(p - 40, p + 40) around an OS-chosen port near 65535 ran
+        past the last port, and bind() raised OverflowError."""
+        try:
+            port = find_free_port(port_range=(65530, 65575))
+        except RuntimeError:
+            pytest.skip("all of 65530-65535 are in use on this machine")
+        try:
+            assert 65530 <= port <= 65535
+        finally:
+            release_port(port)

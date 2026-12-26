@@ -86,7 +86,9 @@ def find_free_port(
     if port_range is None:
         port_range = _get_worker_port_range()
 
-    min_port, max_port = port_range
+    # A range built around a port the OS chose (port +/- 40) can run past the
+    # last port when that port is near 65535; bind() then raises OverflowError.
+    min_port, max_port = max(1, port_range[0]), min(65535, port_range[1])
 
     with _port_lock:
         for attempt in range(max_attempts):
