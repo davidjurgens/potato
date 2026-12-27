@@ -15,7 +15,8 @@ Per-schema reducers:
 - multiselect    : per-label vote fraction; predicted set = labels with
                    fraction >= ``multiselect_threshold``; confidence = mean
                    fraction over the predicted set (or 1 - mean fraction over
-                   rejected labels when the set is empty)
+                   rejected labels when the set is empty); no prediction when
+                   every draw failed
 - span           : delegated to span aggregation (Phase 7); not handled here.
 """
 
@@ -98,8 +99,11 @@ def _aggregate_multiselect(samples: List[Any], k: int, threshold: float):
     """Per-label vote fraction; predicted set = labels with fraction >= threshold.
 
     Each sample is a list (possibly empty) of selected label names. None
-    samples count toward k.
+    samples count toward k. When every draw failed there is no prediction
+    (None), which is not the same as every draw selecting nothing ([]).
     """
+    if all(s is None for s in samples):
+        return None, 0.0, {}
     per_label: Dict[str, int] = Counter()
     for s in samples:
         if s is None:

@@ -53,6 +53,18 @@ class TestMultiselect:
         assert r.modal_label == []
         assert r.confidence == 1.0
 
+    def test_all_failed(self):
+        r = aggregate("m", "i", "s", "multiselect", [None, None, None], 3)
+        assert r.modal_label is None
+        assert r.confidence == 0.0
+        assert r.per_label_confidence == {}
+
+    def test_one_answered_draw_is_a_prediction(self):
+        # Failed draws still count toward k: "a" has 2 of 3 votes.
+        r = aggregate("m", "i", "s", "multiselect", [["a"], ["a"], None], 3)
+        assert r.modal_label == ["a"]
+        assert round(r.confidence, 4) == round(2 / 3, 4)
+
 
 class TestSerialization:
     def test_roundtrip(self):

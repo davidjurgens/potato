@@ -454,6 +454,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   reply that is not JSON, it looks for each label as a whole word, so "I do not
   know" no longer counts as `no`. Verdicts already stored are not changed; run
   the judge again to replace them.
+- **Judge calibration no longer scores a multiselect item whose judge calls all
+  failed.** It was stored as "nothing selected" with confidence 1.0 and counted
+  against the judge. It now has no label and confidence 0, and the report
+  leaves it out, as for radio and likert. A judge with nothing to score shows
+  `n/a`. Results already stored are not changed: run the calibration again.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,

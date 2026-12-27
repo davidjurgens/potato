@@ -297,12 +297,21 @@ def compute_multiselect_report(
 
     per_model = {}
     for model, preds in llm_modal.items():
-        overlap = sorted(iid for iid in preds if iid in gold)
+        # None = every draw failed: no prediction to score, unlike an empty set
+        overlap = sorted(iid for iid, labs in preds.items()
+                         if labs is not None and iid in gold)
         if not overlap:
-            per_model[model] = {"n": 0}
+            # Undefined, not blank: the report shows n/a, as for single labels.
+            per_model[model] = {
+                "precision_macro": None, "recall_macro": None, "f1_macro": None,
+                "f1_micro": None, "mean_jaccard": None,
+                "exact_match_accuracy": None,
+                "calibration": calibration_report([], [], n_bins),
+                "labels": valid_labels, "n": 0,
+            }
             continue
         y_true = mlb.transform([sorted(gold[iid]) for iid in overlap])
-        y_pred = mlb.transform([sorted(preds[iid] or []) for iid in overlap])
+        y_pred = mlb.transform([sorted(preds[iid]) for iid in overlap])
         # Macro over the labels that occur in this gold or these predictions:
         # an unused label otherwise counts as a 0 for every judge.
         used = [i for i in range(y_true.shape[1])
@@ -320,7 +329,7 @@ def compute_multiselect_report(
         # and inflated the ECE.
         scored = [iid for iid in overlap if conf.get(iid) is not None]
         confidences = [float(conf[iid]) for iid in scored]
-        correctness = [1 if set(preds[iid] or []) == set(gold[iid]) else 0 for iid in scored]
+        correctness = [1 if set(preds[iid]) == set(gold[iid]) else 0 for iid in scored]
 
         per_model[model] = {
             "precision_macro": round(float(p), 6),
@@ -335,7 +344,7 @@ def compute_multiselect_report(
         }
 
     # IAA via mean pairwise Jaccard across all raters
-    rater_labels = {LLM_PREFIX + m: {i: set(v or []) for i, v in d.items()}
+    rater_labels = {LLM_PREFIX + m: {i: set(v) for i, v in d.items() if v is not None}
                     for m, d in llm_modal.items()}
     for h, d in human_labels.items():
         rater_labels[HUMAN_PREFIX + h] = {i: set(v or []) for i, v in d.items()}
