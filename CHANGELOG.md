@@ -419,6 +419,9 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **`/api-frontend` and `/span-api-frontend` are removed.** Both rendered
+  page templates that were never part of Potato, so they failed on every
+  request.
 - **Attention checks start in the in-browser runner (Pyodide).** Potato
   created the study's assistance secret with a hard link, which Pyodide's
   filesystem does not support, so setup failed with a 500. Where hard links

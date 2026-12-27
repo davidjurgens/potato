@@ -11296,97 +11296,6 @@ def _admin_analysis_links():
 
 
 
-@app.route("/api-frontend", methods=["GET"])
-def api_frontend():
-    """
-    Serve the API-based frontend interface.
-
-    This route serves a modern single-page application that uses API calls
-    to interact with the backend instead of server-side rendering.
-
-    Returns:
-        flask.Response: Rendered API frontend template
-    """
-    if 'username' not in session:
-        return redirect(url_for("home"))
-
-
-    username = session['username']
-
-    # Ensure user state exists
-    if not get_user_state_manager().has_user(username):
-        logger.info(f"Creating missing user state for {username}")
-        init_user_state(username)
-
-    user_state = get_user_state(username)
-
-    # Check user phase
-    if user_state.get_phase() != UserPhase.ANNOTATION:
-        logger.info(f"User {username} not in annotation phase, redirecting")
-        return redirect(url_for("home"))
-
-    # If the user hasn't yet been assigned anything to annotate, do so now
-    if not user_state.has_assignments():
-        get_item_state_manager().assign_instances_to_user(user_state)
-
-    # Finished: /annotate decides what comes next. Advancing the phase here
-    # skipped the checks it makes first (the held-items wait page, an
-    # attention-check block, the engine's no-work page).
-    if not user_state.has_remaining_assignments():
-        return redirect(url_for("annotate"))
-
-    # Render the API frontend template
-    return render_template("api_frontend.html",
-                         username=username,
-                         annotation_task_name=config.get("annotation_task_name", "Annotation Platform"),
-                         annotation_codebook_url=config.get("annotation_codebook_url", ""))
-
-
-@app.route("/span-api-frontend", methods=["GET"])
-def span_api_frontend():
-    """
-    Serve the span annotation API-based frontend interface.
-
-    This route serves a modern single-page application specifically designed
-    for span annotation tasks that uses API calls to interact with the backend.
-
-    Returns:
-        flask.Response: Rendered span API frontend template
-    """
-    if 'username' not in session:
-        return redirect(url_for("home"))
-
-
-    username = session['username']
-
-    # Ensure user state exists
-    if not get_user_state_manager().has_user(username):
-        logger.info(f"Creating missing user state for {username}")
-        init_user_state(username)
-
-    user_state = get_user_state(username)
-
-    # Check user phase
-    if user_state.get_phase() != UserPhase.ANNOTATION:
-        logger.info(f"User {username} not in annotation phase, redirecting")
-        return redirect(url_for("home"))
-
-    # If the user hasn't yet been assigned anything to annotate, do so now
-    if not user_state.has_assignments():
-        get_item_state_manager().assign_instances_to_user(user_state)
-
-    # Finished: /annotate decides what comes next. Advancing the phase here
-    # skipped the checks it makes first (the held-items wait page, an
-    # attention-check block, the engine's no-work page).
-    if not user_state.has_remaining_assignments():
-        return redirect(url_for("annotate"))
-
-    # Render the span API frontend template
-    return render_template("span_api_frontend.html",
-                         username=username,
-                         annotation_task_name=config.get("annotation_task_name", "Span Annotation Platform"),
-                         annotation_codebook_url=config.get("annotation_codebook_url", ""))
-
 @app.route("/test-span-colors")
 def test_span_colors():
     """
@@ -14681,8 +14590,6 @@ def configure_routes(flask_app, app_config):
     app.add_url_rule("/api/option_highlights/prefetch", "trigger_option_highlight_prefetch", trigger_option_highlight_prefetch, methods=["POST"])
     app.add_url_rule("/api/option_highlights/<int:annotation_id>", "get_option_highlights", get_option_highlights, methods=["GET"])
 
-    app.add_url_rule("/api-frontend", "api_frontend", api_frontend, methods=["GET"])
-    app.add_url_rule("/span-api-frontend", "span_api_frontend", span_api_frontend, methods=["GET"])
     app.add_url_rule("/api/spans/<instance_id>", "get_span_data", get_span_data, methods=["GET"])
     app.add_url_rule("/api/colors", "get_span_colors", get_span_colors, methods=["GET"])
     app.add_url_rule("/api/schemas", "get_annotation_schemas", get_annotation_schemas, methods=["GET"])

@@ -5360,26 +5360,6 @@
         ]
       }
     },
-    "/api-frontend": {
-      "get": {
-        "operationId": "get_api_frontend",
-        "responses": {
-          "200": {
-            "description": "Success"
-          },
-          "401": {
-            "description": "Authentication required"
-          }
-        },
-        "summary": "Serve the API-based frontend interface.",
-        "tags": [
-          "core"
-        ],
-        "x-potato-auth": [
-          "inline:session_username"
-        ]
-      }
-    },
     "/api/ai_assistant": {
       "get": {
         "operationId": "get_ai_assistant",
@@ -16931,26 +16911,6 @@
         ],
         "x-potato-auth": [
           "login_required"
-        ]
-      }
-    },
-    "/span-api-frontend": {
-      "get": {
-        "operationId": "get_span_api_frontend",
-        "responses": {
-          "200": {
-            "description": "Success"
-          },
-          "401": {
-            "description": "Authentication required"
-          }
-        },
-        "summary": "Serve the span annotation API-based frontend interface.",
-        "tags": [
-          "core"
-        ],
-        "x-potato-auth": [
-          "inline:session_username"
         ]
       }
     },
