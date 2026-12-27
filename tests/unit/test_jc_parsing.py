@@ -1,14 +1,25 @@
 """Unit tests for judge_calibration response parsing + prompt building."""
 
 import json
+
+import pytest
+
+from potato.ai.ai_endpoint import BaseAIEndpoint
+from potato.judge_calibration.aggregation import aggregate
 from potato.judge_calibration.generation import build_prompt, parse_sample, _SingleLabel, _MultiLabel
 
 
 class FakeEndpoint:
-    """Minimal endpoint stub exposing parseStringToJson (used for str inputs)."""
-    def parseStringToJson(self, s):
-        # The real one strips fences/think tags; for tests just return as-is.
-        return s
+    """Minimal endpoint stub with the parser every real endpoint inherits."""
+    parseStringToJson = staticmethod(BaseAIEndpoint.parseStringToJson)
+
+
+# How models wrap the JSON they were asked for
+WRAPPERS = {
+    "fence": "```json\n{}\n```",
+    "think": "<think>Could be {{either}}.</think>\n{}",
+    "prose": "Here is my verdict:\n{}\nLet me know if you need more.",
+}
 
 
 SCHEMA = {
@@ -54,6 +65,27 @@ class TestParseSample:
 
     def test_garbage_str_returns_none(self):
         assert parse_sample(self.ep, "not json at all", "radio", ["a"]) is None
+
+    @pytest.mark.parametrize("wrapper", WRAPPERS.values(), ids=WRAPPERS.keys())
+    @pytest.mark.parametrize("annotation_type, reply, expected", [
+        ("radio", {"label": "PER"}, "PER"),
+        ("multiselect", {"labels": ["PER", "LOC"]}, ["LOC", "PER"]),
+        ("span", {"spans": [{"start": 0, "end": 4, "label": "PER"}]},
+         [{"start": 0, "end": 4, "label": "PER"}]),
+    ])
+    def test_wrapped_json_is_read(self, wrapper, annotation_type, reply, expected):
+        response = wrapper.format(json.dumps(reply))
+        assert parse_sample(self.ep, response, annotation_type, ["PER", "LOC"]) == expected
+
+    def test_truncated_reply_keeps_its_label(self):
+        response = '{"label": "positive", "reasoning": "The reviewer says th'
+        assert parse_sample(self.ep, response, "radio", ["positive"]) == "positive"
+
+    def test_fenced_multiselect_is_not_a_confident_empty_set(self):
+        response = WRAPPERS["fence"].format(json.dumps({"labels": ["a"]}))
+        samples = [parse_sample(self.ep, response, "multiselect", ["a", "b"])] * 3
+        result = aggregate("m", "i1", "s", "multiselect", samples, k=3)
+        assert (result.modal_label, result.confidence) == (["a"], 1.0)
 
 
 class TestBuildPrompt:
