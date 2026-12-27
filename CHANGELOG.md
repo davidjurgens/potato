@@ -422,6 +422,12 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **`/api-frontend` and `/span-api-frontend` are removed.** Both rendered
   page templates that were never part of Potato, so they failed on every
   request.
+- **Stratified judge calibration works on multiselect and span schemas.**
+  Without `stratify_by`, the calibration sample is stratified on the judge's
+  labels for the first schema. For multiselect and span those labels are
+  lists, which raised a `TypeError`: the error went only to the log, no sample
+  was drawn, and the report scored every item instead. A `stratify_by` field
+  that holds a list or a dict failed the same way.
 - **Judge calibration reads wrapped replies.** A string reply with its JSON in
   a code fence, after a `<think>` block or inside prose was not read. Radio
   and likert draws counted as failed, and multiselect and span draws as

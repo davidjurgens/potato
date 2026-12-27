@@ -44,5 +44,28 @@ class TestSampler:
         out = select_calibration_sample(ids, cfg, stratum_of=None)
         assert len(out) == 10
 
+    def test_stratified_on_multiselect_labels(self):
+        # Stratify-by-label on a multiselect schema: the modal labels are lists.
+        ids = [f"i{n}" for n in range(40)]
+        labels = {}
+        for n, i in enumerate(ids):
+            labels[i] = [["a"], ["a", "b"], [], None][n % 4]
+        labels["i0"] = ["b"]  # a stratum of one
+        cfg = SamplingConfig(strategy="stratified", sample_size=8, seed=3)
+        out = select_calibration_sample(ids, cfg, stratum_of=labels.get)
+        assert len(out) == 8
+        assert "i0" in out  # every stratum gets at least one item
+        assert out == select_calibration_sample(ids, cfg, stratum_of=labels.get)
+
+    def test_stratified_on_span_labels(self):
+        # A span modal label is a list of dicts.
+        ids = [f"i{n}" for n in range(10)]
+        spans = {i: ([{"start": 0, "end": 4, "label": "PER"}] if n < 5 else [])
+                 for n, i in enumerate(ids)}
+        cfg = SamplingConfig(strategy="stratified", sample_size=4, seed=3)
+        out = select_calibration_sample(ids, cfg, stratum_of=spans.get)
+        assert len(out) == 4
+        assert {spans[i] == [] for i in out} == {True, False}
+
     def test_empty(self):
         assert select_calibration_sample([], SamplingConfig()) == []

@@ -13,12 +13,29 @@ Strategies:
 - all        : every labeled id (ignores sample_size)
 """
 
+import json
 import logging
 import random as _random
 from collections import defaultdict
 from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
+
+
+def _stratum_key(value: Any) -> Any:
+    """A dict key for one stratum.
+
+    A multiselect or span modal label is a list, and a stratify_by field can
+    hold a list or a dict; neither can be a dict key, so they become their
+    JSON text.
+    """
+    if value is None:
+        return "__none__"
+    try:
+        hash(value)
+        return value
+    except TypeError:
+        return json.dumps(value, sort_keys=True, default=str)
 
 
 def select_calibration_sample(
@@ -58,8 +75,7 @@ def select_calibration_sample(
     # stratified: proportional allocation, deterministic per-stratum shuffle.
     strata: Dict[Any, List[str]] = defaultdict(list)
     for iid in ids:
-        key = stratum_of(iid)
-        strata[key if key is not None else "__none__"].append(iid)
+        strata[_stratum_key(stratum_of(iid))].append(iid)
 
     selected: List[str] = []
     total = len(ids)
