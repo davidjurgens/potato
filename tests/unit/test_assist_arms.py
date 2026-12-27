@@ -23,6 +23,15 @@ def no_qc_items():
         yield
 
 
+@pytest.fixture(autouse=True)
+def fixed_draw_secret():
+    # Without a task_dir each process draws with a random secret, so a
+    # property of one draw (eight blocks not all in one arm) failed in about
+    # 0.4% of runs. A fixed secret makes every draw the same on every run.
+    with patch.object(ah, "study_secret", lambda config: "5" * 32):
+        yield
+
+
 @pytest.mark.parametrize("change, message", [
     ({"unit": "item"}, "unit must be one of"),
     ({"arms": [{"name": "none"}]}, "at least two arms"),
