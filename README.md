@@ -19,7 +19,7 @@
 
 Potato also checks models against people. Run a model on your items, have people label a sample, and Potato reports how often the model is wrong, with the people's agreement with each other as the ceiling ([validating a model](docs/guides/validate-a-model.md)).
 
-A Potato task is a single settings file plus your data. You can [design it in the browser](https://www.potatoannotator.com/designer), [have a coding agent build it](https://github.com/davidjurgens/potato-skill/), or [write it by hand](docs/quick-start.md). Because the whole task lives in one file, you can share it, reuse it, keep it under version control, and publish it next to a paper so others can run the same study.
+You can set up a task in the [Study Designer](https://www.potatoannotator.com/designer) on potatoannotator.com, describe the task to a [coding agent](https://github.com/davidjurgens/potato-skill/), or write your own custom design in YAML. Potato runs every task from one config file that sits next to your data. You can share and reuse the config file, keep the file under version control, and publish the file with a paper. Other researchers can then run the same study from the published file.
 
 **[Try the live demo](https://huggingface.co/spaces/Blablablab/potato)** (no installation) · **[potatoannotator.com](https://www.potatoannotator.com)**
 
@@ -30,6 +30,23 @@ A Potato task is a single settings file plus your data. You can [design it in th
   <br>
   <sub>Entities · web agents · microscopy · interviews · bird calls · astronomy · model replies · sleep studies · proteins · glossing · lidar · NMR spectra · land cover. Potato 2.14.0 running on sample data.</sub>
 </p>
+
+---
+
+## Three ways to build a task
+
+- **In the Study Designer.** The [Study Designer](https://www.potatoannotator.com/designer) on potatoannotator.com builds an annotation study or a Solo Mode project through a visual form. Guided mode asks about the common settings one step at a time, and the Full editor lets you change any setting. You can pick annotation types, set up AI support and quality checks, try the task in a copy of Potato that runs in your browser, and download a project that runs with `potato start`.
+- **With a coding agent.** Install the [Potato skill](https://github.com/davidjurgens/potato-skill) in Claude Code, Codex, or Cursor. Describe the study, and the agent writes the config, starts the server, checks the annotation interface, and exports the annotations. Potato also ships an [MCP server](docs/tools/mcp_server.md) (`potato mcp`).
+- **In YAML, for a custom design.** Write the config yourself when you want control over every option. Start from one of the 200+ projects in [`examples/`](examples/) or a design from the [Potato Showcase](https://www.potatoannotator.com/showcase), and look up keys in the [configuration reference](docs/configuration/configuration.md). VS Code (with the YAML extension), JetBrains IDEs, Zed, and Helix check the file against the published [config schema](docs/api-reference/machine_readable.md) as you type.
+
+```
+# Claude Code
+/plugin marketplace add davidjurgens/potato-skill
+/plugin install potato-skill@potato
+
+# Codex or Cursor
+npx skills add davidjurgens/potato-skill --agent codex cursor
+```
 
 ---
 
@@ -45,28 +62,13 @@ A Potato task is a single settings file plus your data. You can [design it in th
 
 ---
 
-## Build a task three ways
-
-- **In the browser.** The [Potato Designer](https://www.potatoannotator.com/designer) lets you design an annotation study or a Solo Mode project in a visual form: pick annotation types, set up AI support, and download a config that runs with `potato start`.
-- **With a coding agent.** Install the [Potato skill](https://github.com/davidjurgens/potato-skill) in Claude Code, Codex or Cursor. Describe the study, and the agent writes the task, runs it, checks the interface and exports the annotations. Potato also ships an [MCP server](docs/tools/mcp_server.md) (`potato mcp`).
-- **By hand.** Copy one of the 200+ projects in [`examples/`](examples/), or a worked design from the [Potato Showcase](https://www.potatoannotator.com/showcase), and edit its `config.yaml`. Editors check the file as you type against the published [config schema](docs/api-reference/machine_readable.md).
-
-```
-# Claude Code
-/plugin marketplace add davidjurgens/potato-skill
-/plugin install potato-skill@potato
-
-# Codex or Cursor
-npx skills add davidjurgens/potato-skill --agent codex cursor
-```
-
----
-
 ## Quick start
+
+Install Potato, then pass the task's config file to `potato start`. The command is the same whether the Study Designer, a coding agent, or you wrote the config:
 
 ```bash
 pip install potato-annotation
-potato start path/to/config.yaml -p 8000
+potato start config.yaml -p 8000
 ```
 
 Then open [http://localhost:8000](http://localhost:8000). To try a ready-made task first, run one from a source checkout, which includes `examples/`:
