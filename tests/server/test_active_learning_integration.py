@@ -118,7 +118,6 @@ class TestActiveLearningServerIntegration:
             "task_dir": self.temp_dir,
             "output_annotation_dir": self.output_dir,
             "annotation_task_name": "sentiment_analysis",
-            "alert_time_each_instance": 30,
             "annotation_schemes": [
                 {
                     "name": "sentiment",
@@ -282,7 +281,6 @@ class TestActiveLearningServerIntegration:
             "task_dir": self.temp_dir,
             "output_annotation_dir": self.output_dir,
             "annotation_task_name": "sentiment_analysis",
-            "alert_time_each_instance": 30,
             "annotation_schemes": [
                 {
                     "name": "sentiment",

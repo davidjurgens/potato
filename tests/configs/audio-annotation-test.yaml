@@ -18,8 +18,6 @@ user_config:
   allow_all_users: true
   users: []
 
-alert_time_each_instance: 300000
-
 # Audio annotation configuration
 audio_annotation:
   waveform_cache_dir: waveform_cache/

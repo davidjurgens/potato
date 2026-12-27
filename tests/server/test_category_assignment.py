@@ -78,7 +78,6 @@ def create_category_config(config_dir, **overrides):
         "task_dir": config_dir,
         "output_annotation_dir": config_dir,
         "site_dir": "default",
-        "alert_time_each_instance": 10000000,
         "random_seed": 42
     }
 

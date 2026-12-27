@@ -77,7 +77,6 @@ def _write_config(name, extra):
         "item_properties": {"id_key": "id", "text_key": "text"},
         "annotation_schemes": [{"annotation_type": "radio", "name": "s",
                                 "description": "d", "labels": ["a", "b"]}],
-        "alert_time_each_instance": 0,
     }
     config.update(extra)
     path = os.path.join(test_dir, "config.yaml")

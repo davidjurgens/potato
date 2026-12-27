@@ -41,8 +41,6 @@ user_config:
   allow_all_users: true
   users: []
 
-alert_time_each_instance: 10000000
-
 # Files under media/ are served at /media/<path>, so the codebook document ships
 # with the project instead of relying on an external host that may go away.
 media_directory: media

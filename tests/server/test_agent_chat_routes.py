@@ -97,7 +97,6 @@ def create_agent_chat_config(test_dir, max_steps=5):
         ],
         "output_annotation_dir": os.path.join(abs_test_dir, "output"),
         "site_dir": "default",
-        "alert_time_each_instance": 0,
         "require_password": False,
         "authentication": {"method": "in_memory"},
         "persist_sessions": False,

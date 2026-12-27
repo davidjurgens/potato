@@ -89,7 +89,6 @@ def create_poststudy_config(test_dir: str, port: int) -> str:
         "host": "0.0.0.0",
         "secret_key": f"test-secret-{port}",
         "persist_sessions": False,
-        "alert_time_each_instance": 0,
         "user_config": {"allow_all_users": True, "users": []},
     }
 

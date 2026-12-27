@@ -17,9 +17,6 @@ user_config:
   allow_all_users: true
   users: []
 
-# Time alert disabled for rapid triage
-alert_time_each_instance: 0
-
 annotation_schemes:
   # Triage annotation - accept, reject, or skip each item
   - annotation_type: triage

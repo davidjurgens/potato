@@ -11339,8 +11339,7 @@ def api_frontend():
     return render_template("api_frontend.html",
                          username=username,
                          annotation_task_name=config.get("annotation_task_name", "Annotation Platform"),
-                         annotation_codebook_url=config.get("annotation_codebook_url", ""),
-                         alert_time_each_instance=config.get("alert_time_each_instance", 10000000))
+                         annotation_codebook_url=config.get("annotation_codebook_url", ""))
 
 
 @app.route("/span-api-frontend", methods=["GET"])
@@ -11386,8 +11385,7 @@ def span_api_frontend():
     return render_template("span_api_frontend.html",
                          username=username,
                          annotation_task_name=config.get("annotation_task_name", "Span Annotation Platform"),
-                         annotation_codebook_url=config.get("annotation_codebook_url", ""),
-                         alert_time_each_instance=config.get("alert_time_each_instance", 10000000))
+                         annotation_codebook_url=config.get("annotation_codebook_url", ""))
 
 @app.route("/test-span-colors")
 def test_span_colors():

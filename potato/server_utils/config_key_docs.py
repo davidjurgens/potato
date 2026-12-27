@@ -745,12 +745,15 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="integer", category=ASSIGN,
     ),
     "alert_time_each_instance": _D(
-        "Seconds an annotator may spend on one item before being warned. The "
-        "default is effectively no limit",
-        type="integer", default=10000000, category=ASSIGN,
+        "Potato 1.x per-item time alert. Not read, and named at boot if set: "
+        "no Potato 2 page warns an annotator about time spent on an item",
+        type="integer", category=ASSIGN,
     ),
     "max_session_seconds": _D(
-        "Hard limit on one annotation session", type="integer", category=ASSIGN,
+        "Not read at the top level, and named at boot if set. The time limit "
+        "for a conversation with an agent is "
+        "`agent_proxy.sandbox.max_session_seconds`",
+        type="integer", category=ASSIGN,
     ),
     "batch_assignment": _D(
         "Split items into named groups and assign whole batches",
@@ -7925,7 +7928,7 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         "can go out again. `enabled` (false) and `timeout_hours` (24), plus "
         "optional `stale`, `manual`, `quality_control` and `prolific` sections "
         "each carrying `preserve_completed_annotations`",
-        type="object", category=ASSIGN, see_also=("max_session_seconds",),
+        type="object", category=ASSIGN,
     ),
     "solo_mode": _D(
         "Single-coder loop. An LLM labels the corpus, you review where it is "

@@ -9,7 +9,6 @@ item_properties:
 user_config:
   allow_all_users: true
   users: []
-alert_time_each_instance: 0
 annotation_schemes:
 - annotation_type: multirate
   name: aspects

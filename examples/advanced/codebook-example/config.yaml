@@ -12,7 +12,6 @@ item_properties:
 user_config:
   allow_all_users: true
   users: []
-alert_time_each_instance: 10000000
 
 # Universal codebook. `open` lets annotators add/rename/recolor/move/
 # delete codes on the fly from the Codebook tray; `extensible` would

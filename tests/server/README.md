@@ -267,7 +267,6 @@ config = {
     "output_annotation_dir": "/tmp/test_output",
     "task_dir": "/tmp/test_task",
     "site_file": "base_template.html",
-    "alert_time_each_instance": 0
 }
 ```
 
@@ -382,7 +381,6 @@ class TestAnnotationPersistence:
             "output_annotation_dir": os.path.join(test_dir, "output"),
             "task_dir": test_dir,
             "site_file": "base_template.html",
-            "alert_time_each_instance": 0
         }
 
         # Write config file
@@ -661,7 +659,6 @@ config = {
     "output_annotation_dir": "/tmp/test_output",
     "task_dir": "/tmp/test_task",
     "site_file": "base_template.html",
-    "alert_time_each_instance": 0
 }
 ```
 

@@ -111,7 +111,6 @@ def create_phased_url_direct_config(test_dir: str, port: int, phases_order: list
         "host": "0.0.0.0",
         "secret_key": f"test-secret-{port}",
         "persist_sessions": False,
-        "alert_time_each_instance": 0,
     }
 
     config_file = os.path.join(test_dir, "config.yaml")

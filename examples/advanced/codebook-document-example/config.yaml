@@ -12,7 +12,6 @@ item_properties:
 user_config:
   allow_all_users: true
   users: []
-alert_time_each_instance: 10000000
 
 # The living-document codebook. Each code is more than a label: it carries
 # typed prose blocks (definition, inclusion/exclusion rules, examples,

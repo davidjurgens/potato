@@ -217,8 +217,8 @@ class TestOptionalFieldTypeValidation:
         validate_optional_field_types(config)  # Should not raise
 
     def test_negative_int_rejected_for_non_negative_fields(self):
-        # alert_time_each_instance must be non-negative
-        config = {"alert_time_each_instance": -5}
+        # min_annotators_per_instance must be non-negative
+        config = {"min_annotators_per_instance": -5}
         with pytest.raises(ConfigValidationError, match="non-negative"):
             validate_optional_field_types(config)
 

@@ -243,8 +243,6 @@ annotation_schemes:
 
 5. **Combine with attention checks**: For crowdsourcing, insert known items to verify annotator quality.
 
-6. **Set appropriate time alerts**: Disable or set high time alerts (`alert_time_each_instance: 0`) for triage tasks since decisions are intentionally fast.
-
 ## Comparison with Other Annotation Tools
 
 | Feature | Potato Triage | Prodigy | Label Studio |

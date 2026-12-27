@@ -26,6 +26,10 @@ from potato.server_utils.config_module import (
     ({"active_learning": {"routing_thresholds": {}}}, "active_learning.routing_thresholds"),
     ({"active_learning": {"verification_sample_rate": 0.2}},
      "active_learning.verification_sample_rate"),
+    # Read only by the Potato 1.x page; documented as warning annotators.
+    ({"alert_time_each_instance": 30}, "alert_time_each_instance"),
+    # Documented as a session limit; only agent_proxy.sandbox reads one.
+    ({"max_session_seconds": 600}, "max_session_seconds"),
 ])
 def test_each_unread_key_is_named(config, key):
     messages = unread_key_warnings(config)
@@ -47,7 +51,8 @@ def test_unread_keys_are_still_accepted_so_they_get_one_warning_not_two(caplog):
     config = {"surveyflow": {"on": False}, "automatic_assignment": {"on": False},
               "prestudy": {"on": False},
               "active_learning": {"annotation_routing": True, "routing_thresholds": {},
-                                  "verification_sample_rate": 0.2}}
+                                  "verification_sample_rate": 0.2},
+              "alert_time_each_instance": 30, "max_session_seconds": 600}
     with caplog.at_level(logging.WARNING):
         validate_unknown_keys(config)
     assert not [r for r in caplog.records if "Unrecognized" in r.getMessage()]
@@ -62,3 +67,16 @@ def test_flat_active_learning_fields_the_guides_use_are_recognised(key, caplog):
     with caplog.at_level(logging.WARNING):
         validate_unknown_keys({"active_learning": {"enabled": True, key: None}})
     assert not caplog.records, [r.getMessage() for r in caplog.records]
+
+
+@pytest.mark.parametrize("key", ["alert_time_each_instance", "max_session_seconds"])
+def test_a_quoted_value_for_a_key_nothing_reads_does_not_stop_the_server(key):
+    """These were type-checked at boot, so `alert_time_each_instance: "30"`
+    refused to start a study over a setting that does nothing."""
+    from potato.server_utils.config_module import validate_optional_field_types
+    validate_optional_field_types({key: "30"})
+
+
+def test_the_sandbox_session_limit_is_not_named():
+    config = {"agent_proxy": {"type": "echo", "sandbox": {"max_session_seconds": 300}}}
+    assert unread_key_warnings(config) == []

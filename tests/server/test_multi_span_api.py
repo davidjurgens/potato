@@ -67,7 +67,6 @@ def create_multi_span_config(test_dir):
         "authentication": {
             "method": "in_memory"
         },
-        "alert_time_each_instance": 10000000,
         "require_password": False,
         "persist_sessions": False,
         "debug": False,

@@ -12,7 +12,6 @@ site_dir: "default"
 item_properties:
   id_key: "id"
   text_key: "text"
-alert_time_each_instance: 10000000
 
 # Data configuration
 data:

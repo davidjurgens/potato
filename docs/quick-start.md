@@ -122,7 +122,6 @@ persist_sessions: false
 
 # Optional: Custom UI settings
 site_dir: default
-alert_time_each_instance: 10000000
 ```
 
 ### 4. Start the Server

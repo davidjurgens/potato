@@ -70,7 +70,6 @@ def _write_config(test_dir, port, webhooks_enabled=True):
         "host": "0.0.0.0",
         "secret_key": f"test-secret-{port}",
         "persist_sessions": False,
-        "alert_time_each_instance": 0,
     }
     config_file = os.path.join(test_dir, 'config.yaml')
     with open(config_file, 'w') as f:

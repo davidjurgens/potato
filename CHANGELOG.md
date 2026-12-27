@@ -319,6 +319,16 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Changed
 
+- **`alert_time_each_instance` and top-level `max_session_seconds` are named
+  at startup as settings that do nothing.** Only the Potato 1.x annotation page
+  warned annotators about time spent on an item, and no code reads a top-level
+  session limit. The reference described both as working. Both were also
+  type-checked, so a quoted value such as `"30"` stopped the server. They are
+  now accepted with a warning and no type check, and the examples no longer
+  set `alert_time_each_instance`. Because the examples used to set it, many
+  configs inherited it: `potato validate --strict` fails on such a config
+  until the key is removed. The time limit for a conversation with an agent,
+  `agent_proxy.sandbox.max_session_seconds`, is unchanged.
 - **`instance_masks` is no longer listed as an `image_annotation` option.**
   No code ever read it. `mask_mode: instance` is the setting that keeps
   objects of one class apart. A config that still sets `instance_masks` now

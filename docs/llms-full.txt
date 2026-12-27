@@ -597,7 +597,6 @@ persist_sessions: false
 
 # Optional: Custom UI settings
 site_dir: default
-alert_time_each_instance: 10000000
 ```
 
 ### 4. Start the Server
@@ -6387,7 +6386,6 @@ ignored.
 
 ```yaml
 site_dir: default  # or path to custom template directory
-alert_time_each_instance: 10  # Seconds before alert (very high = disabled)
 debug: false  # Debug mode. Requests from this machine also skip admin authentication
 ```
 
@@ -7445,8 +7443,6 @@ persist_sessions: false
 random_seed: 1234
 
 site_dir: default
-
-alert_time_each_instance: 10000000
 ```
 
 ## Configuration Validation
@@ -7803,7 +7799,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 
 | Key | Required | Type | Default | Description | Sub-keys |
 |-----|----------|------|---------|-------------|----------|
-| `alert_time_each_instance` |  | integer | `10000000` | Seconds an annotator may spend on one item before being warned. The default is effectively no limit |  |
+| `alert_time_each_instance` |  | integer |  | Potato 1.x per-item time alert. Not read, and named at boot if set: no Potato 2 page warns an annotator about time spent on an item |  |
 | `assignment_hold_minutes` |  | number |  | When an annotator would otherwise get no work, items other annotators hold are handed out anyway, and both keep them. With this set, items the holder has not reached move to the new annotator instead, and an item the holder has been shown stays theirs while they were given it or saved anything within this many minutes; after that it moves too. Use it with overlap_sample, where sharing held items double-codes more than the design asks |  |
 | `assignment_strategy` |  | string (one of: random, fixed_order, active_learning, llm_confidence, max_diversity, least_annotated, category_based, diversity_clustering, batch, priority, psychometric, model_review, engine) | `fixed_order` | How items are handed out: random, fixed_order, active_learning, max_diversity, least_annotated, category_based, diversity_clustering, batch, priority, model_review, psychometric or engine (the labeling engine's human requests) or llm_confidence (least-confident prelabel first, items with no prelabel last) |  |
 | `automatic_assignment` |  | object |  | Potato 1.x assignment block. Not read, and named at boot if set; use `assignment_strategy`, `num_annotators_per_item` and `max_annotations_per_user` |  |
@@ -7812,7 +7808,7 @@ For a tutorial-style guide, see [Configuration Guide](configuration.md).
 | `instance_reclaim` |  | object |  | Take assignments back from annotators who abandoned them so the items can go out again. `enabled` (false) and `timeout_hours` (24), plus optional `stale`, `manual`, `quality_control` and `prolific` sections each carrying `preserve_completed_annotations` |  |
 | `max_annotations_per_item` |  | integer | `-1` | Cap on how many annotators may label one item. -1 means unlimited |  |
 | `max_annotations_per_user` |  | integer | `-1` | Cap on how many dataset items one annotator may receive. Left unset, the cap is the number of items loaded, so every annotator is offered the whole corpus, except where items arrive after boot (trace ingestion, a watched data directory, live database ingestion, or a redteam_verdict scheme for red-team review): there it is unlimited, so the later items can be assigned. -1 is explicit unlimited. Injected attention checks and gold items do not count against it |  |
-| `max_session_seconds` |  | integer |  | Hard limit on one annotation session |  |
+| `max_session_seconds` |  | integer |  | Not read at the top level, and named at boot if set. The time limit for a conversation with an agent is `agent_proxy.sandbox.max_session_seconds` |  |
 | `min_annotators_per_instance` |  | integer |  | DEPRECATED spelling of num_annotators_per_item, and read as it. It named a coverage floor that was parsed and never consulted, so a study asking for three annotators an item collected an unlimited number. Setting it alongside num_annotators_per_item or max_annotations_per_item with a different value is refused |  |
 | `num_annotators_per_item` |  | integer or object |  | Target annotators per item. Either a plain count or a mapping carrying `default` plus overlap-sampling and adaptive-boost rules. Unset (with no max_annotations_per_item) or 0 means unlimited; a negative count is refused |  |
 | `per_annotator_quota` |  | object |  | Per-annotator workload caps: `default`, plus `by_user` and `by_user_role` overrides. Any other sub-key is rejected at load rather than ignored |  |
@@ -14903,8 +14899,6 @@ annotation_schemes:
 4. **Use meaningful labels**: Customize labels to match your specific use case rather than using generic "Accept/Reject".
 
 5. **Combine with attention checks**: For crowdsourcing, insert known items to verify annotator quality.
-
-6. **Set appropriate time alerts**: Disable or set high time alerts (`alert_time_each_instance: 0`) for triage tasks since decisions are intentionally fast.
 
 ## Comparison with Other Annotation Tools
 

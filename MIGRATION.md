@@ -224,7 +224,6 @@ Check for:
         "allow_all_users": true,
         "users": []
     },
-    "alert_time_each_instance": 10000000,
     "annotation_schemes": [
         {
             "annotation_type": "radio",
@@ -275,7 +274,6 @@ user_config:
   allow_all_users: true
   users: []
 
-alert_time_each_instance: 10000000
 
 annotation_schemes:
   - annotation_type: radio

@@ -78,7 +78,6 @@ class TestMaliciousConfigFiles:
             "task_dir": "output",
             "output_annotation_dir": "output",
             "annotation_task_name": "Test Task",
-            "alert_time_each_instance": 1000,
             "annotation_schemes": [
                 {
                     "annotation_type": "radio",
@@ -125,7 +124,6 @@ class TestMaliciousConfigFiles:
                 "task_dir": "../output",  # Relative to configs/, resolves to temp_project/output
                 "output_annotation_dir": "output",
                 "annotation_task_name": "Test Task",
-                "alert_time_each_instance": 1000,
                 "annotation_schemes": [
                     {
                         "annotation_type": "radio",
@@ -164,7 +162,6 @@ class TestMaliciousConfigFiles:
             "task_dir": "output",
             "output_annotation_dir": "output",
             "annotation_task_name": "Test Task",
-            "alert_time_each_instance": 1000,
             "annotation_schemes": [
                 {
                     "annotation_type": "radio",
@@ -214,7 +211,6 @@ class TestMaliciousConfigFiles:
             "task_dir": "output",
             "output_annotation_dir": "output",
             "annotation_task_name": "Test Task",
-            "alert_time_each_instance": 1000,
             "annotation_schemes": [
                 {
                     "annotation_type": "radio",

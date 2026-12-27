@@ -163,7 +163,6 @@ data_files:
    task_dir: "."
    output_annotation_dir: "./output"
    annotation_task_name: "span-debug-test"
-   alert_time_each_instance: 10
    ```
 
 2. **Update `active-learning-test.yaml`**:

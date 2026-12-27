@@ -16,7 +16,6 @@ item_properties:
 user_config:
   allow_all_users: true
   users: []
-alert_time_each_instance: 1000000
 annotation_schemes:
 - annotation_type: likert
   name: kwarg_coolness

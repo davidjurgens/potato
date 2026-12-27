@@ -98,7 +98,6 @@ def create_prolific_test_config(test_dir: str, port: int,
         "host": "0.0.0.0",
         "secret_key": f"test-secret-{port}",
         "persist_sessions": False,
-        "alert_time_each_instance": 0
     }
 
     # Add Prolific API config if requested
@@ -589,7 +588,6 @@ class TestCustomURLArgument:
             "port": port,
             "secret_key": f"test-secret-{port}",
             "persist_sessions": False,
-            "alert_time_each_instance": 0
         }
 
         config_file = os.path.join(test_dir, 'config.yaml')

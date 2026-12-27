@@ -25,7 +25,7 @@ PROBE = """annotation_task_name: t
 output_annotation_dir: out
 data_files: [x.json]
 item_properties: {id_key: id, text_key: text}
-alert_time_each_instance: "${AUTHORING_GATE_PROBE}"
+max_annotations_per_user: "${AUTHORING_GATE_PROBE}"
 annotation_schemes:
   - {annotation_type: radio, name: x, description: y, labels: [a, b]}
 """

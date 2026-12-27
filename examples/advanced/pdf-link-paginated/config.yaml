@@ -77,5 +77,3 @@ annotation_schemes:
 
 user_config:
   allow_all_users: true
-
-alert_time_each_instance: 100000000

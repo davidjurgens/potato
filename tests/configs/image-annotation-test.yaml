@@ -18,8 +18,6 @@ user_config:
   allow_all_users: true
   users: []
 
-alert_time_each_instance: 300000
-
 annotation_schemes:
   # Image annotation with bounding boxes and polygons
   - annotation_type: image_annotation

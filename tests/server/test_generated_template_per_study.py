@@ -63,7 +63,6 @@ def _write_study(label, hand_written_layout):
                    "annotation": {"type": "annotation"}},
         "user_config": {"allow_all_users": True},
         "require_password": False,
-        "alert_time_each_instance": 0,
     }
     if hand_written_layout:
         # The reported case: one study has a hand-written layout and its own

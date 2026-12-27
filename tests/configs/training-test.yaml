@@ -8,7 +8,6 @@ item_properties:
 data_files: ["../data/test_data.json"]
 task_dir: "../task"
 output_annotation_dir: "../output"
-alert_time_each_instance: 300
 
 annotation_schemes:
   - name: sentiment

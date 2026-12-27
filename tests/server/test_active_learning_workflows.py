@@ -93,7 +93,6 @@ class TestActiveLearningWorkflows:
             "site_dir": tempfile.mkdtemp(),
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)
@@ -215,7 +214,6 @@ class TestActiveLearningWorkflows:
             "site_dir": tempfile.mkdtemp(),
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)
@@ -319,7 +317,6 @@ class TestActiveLearningWorkflows:
                 "site_dir": tempfile.mkdtemp(),
                 "customjs": None,
                 "customjs_hostname": None,
-                "alert_time_each_instance": 10000000
             }
 
             init_user_state_manager(test_config)
@@ -419,7 +416,6 @@ class TestActiveLearningWorkflows:
             "site_dir": tempfile.mkdtemp(),
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)
@@ -517,7 +513,6 @@ class TestActiveLearningWorkflows:
             "site_dir": tempfile.mkdtemp(),
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)
@@ -651,7 +646,6 @@ class TestActiveLearningWorkflows:
             "site_dir": tempfile.mkdtemp(),
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)
@@ -757,7 +751,6 @@ class TestActiveLearningWorkflows:
             "site_dir": tempfile.mkdtemp(),
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)

@@ -58,7 +58,6 @@ def create_test_config(config_dir):
         ],
         "task_dir": config_dir,
         "output_annotation_dir": config_dir,
-        "alert_time_each_instance": 10000000
     }
     config_path = os.path.join(config_dir, 'test_config.yaml')
     with open(config_path, 'w') as f:

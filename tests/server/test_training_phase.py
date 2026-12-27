@@ -123,7 +123,6 @@ def create_training_config(test_dir: str, port: int, include_training: bool = Tr
         "site_dir": "default",
         "output_annotation_dir": output_dir,
         "task_dir": test_dir,
-        "alert_time_each_instance": 0,
         "port": port,
         "host": "0.0.0.0",
         "secret_key": f"test-secret-{port}",

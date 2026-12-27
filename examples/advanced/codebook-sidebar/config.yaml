@@ -55,8 +55,6 @@ user_config:
   allow_all_users: true
   users: []
 
-alert_time_each_instance: 10000000
-
 # Read-only: the tray is a reference, not an editing surface. The composer and
 # the rename/delete controls are hidden, and the mutation endpoints return 403.
 codebook_mode: fixed

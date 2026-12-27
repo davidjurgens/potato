@@ -19,4 +19,3 @@ output_annotation_dir: "output/slider_annotation_test"
 site_dir: "default"
 customjs: null
 customjs_hostname: null
-alert_time_each_instance: 10000000

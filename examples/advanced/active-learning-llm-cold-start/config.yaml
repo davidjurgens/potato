@@ -77,5 +77,4 @@ annotation_schemes:
         tooltip: About movies, music, or culture
     sequential_key_binding: true
 
-alert_time_each_instance: 10000000
 site_dir: default

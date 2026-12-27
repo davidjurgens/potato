@@ -51,5 +51,4 @@ annotation_schemes:
         tooltip: The text is neutral or mixed
     sequential_key_binding: true
 
-alert_time_each_instance: 10000000
 site_dir: default

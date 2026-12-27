@@ -41,10 +41,6 @@
       "users": [  ],
     },
 
-    # How many seconds do you want the annotators spend on each instance, after
-    # that, an alert will be sent per alert_time_each_instance seconds.
-    "alert_time_each_instance": 10000000,
-
     "annotation_schemes": [
         {
             "annotation_type": "span",

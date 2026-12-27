@@ -26,7 +26,7 @@ annotation_schemes:
 """
 
 ENV_CASES = {
-    "integer field": 'data_files: [x.json]\nalert_time_each_instance: "${PROBE_SECRET}"',
+    "integer field": 'data_files: [x.json]\nmax_annotations_per_user: "${PROBE_SECRET}"',
     "enum field": 'data_files: [x.json]\nassignment_strategy: "${PROBE_SECRET}"',
     "path field": 'data_files: [x.json]\nheader_logo: "${PROBE_SECRET}"',
     "data file": 'data_files: ["${PROBE_SECRET}"]',

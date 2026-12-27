@@ -133,7 +133,6 @@ def _configure_render_mocks(monkeypatch, app, annotation_codebook_url):
         "ui": {},
         "customjs": False,
         "debug": False,
-        "alert_time_each_instance": 10000000,
     }, raising=False)
     monkeypatch.setattr(fs, "get_user_state_manager", lambda: _StubUSM())
     monkeypatch.setattr(fs, "get_item_state_manager", lambda: _StubISM())
@@ -235,7 +234,6 @@ def test_render_page_with_annotations_does_not_import_routes_for_required_status
         "ui": {},
         "customjs": False,
         "debug": False,
-        "alert_time_each_instance": 10000000,
     }, raising=False)
     monkeypatch.setattr(fs, "get_user_state_manager", lambda: _AnnotatedUSM())
     monkeypatch.setattr(fs, "get_item_state_manager", lambda: _StubISM())

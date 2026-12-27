@@ -200,7 +200,6 @@ ignored.
 
 ```yaml
 site_dir: default  # or path to custom template directory
-alert_time_each_instance: 10  # Seconds before alert (very high = disabled)
 debug: false  # Debug mode. Requests from this machine also skip admin authentication
 ```
 
@@ -1258,8 +1257,6 @@ persist_sessions: false
 random_seed: 1234
 
 site_dir: default
-
-alert_time_each_instance: 10000000
 ```
 
 ## Configuration Validation

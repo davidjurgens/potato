@@ -1199,6 +1199,14 @@ UNREAD_CONFIG_KEYS = {
         "The spot-check rate for auto-labels is "
         "`icl_labeling.verification.sample_rate`."
     ),
+    "alert_time_each_instance": (
+        "Only the Potato 1.x page warned an annotator about time spent on an "
+        "item; remove the key."
+    ),
+    "max_session_seconds": (
+        "Nothing limits the length of an annotation session. The limit for a "
+        "conversation with an agent is `agent_proxy.sandbox.max_session_seconds`."
+    ),
 }
 
 
@@ -1489,13 +1497,11 @@ def validate_path_security(path: str, base_dir: str, project_dir: str = None) ->
 # Maps config key -> (expected_type, human description, allow_negative).
 # Only fields that are commonly misconfigured and cause silent failures.
 _OPTIONAL_INT_FIELDS = {
-    "alert_time_each_instance": ("seconds to alert per instance", False),
     "max_annotations_per_item": ("max annotations per item", True),  # -1 = unlimited
     "max_annotations_per_user": ("max annotations per user", True),
     "min_annotators_per_instance": (
         "deprecated spelling of num_annotators_per_item", False),
     "random_seed": ("random seed", True),
-    "max_session_seconds": ("max session duration in seconds", False),
 }
 # num_annotators_per_item validated separately — it may be int OR dict.
 
@@ -1789,7 +1795,7 @@ def validate_optional_field_types(config_data: Dict[str, Any]) -> None:
     """
     Validate types for commonly misconfigured optional fields.
 
-    Catches issues like string values for integer fields (e.g., alert_time_each_instance: "30")
+    Catches issues like string values for integer fields (e.g., max_annotations_per_user: "30")
     or wrong types for booleans, which would silently produce incorrect behavior at runtime.
 
     Args:

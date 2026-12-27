@@ -40,7 +40,6 @@ class TestActiveLearningItemStateIntegration:
                     "description": "Sentiment label"
                 }
             ],
-            "alert_time_each_instance": 0
         }
         init_item_state_manager(config)
         init_user_state_manager(config)

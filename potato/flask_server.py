@@ -4818,7 +4818,6 @@ def render_page_with_annotations(username: str, *, instance_id: str = None,
         # so the bar walked past its own total.
         finished=finished_count,
         total_count=total_count,
-        alert_time_each_instance=config.get("alert_time_each_instance", 10000000),
         statistics_nav=all_statistics,
         var_elems=var_elems_html,
         # Pass annotation schemes to the template

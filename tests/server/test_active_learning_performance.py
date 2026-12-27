@@ -54,7 +54,6 @@ class TestActiveLearningPerformance:
                     "description": "Sentiment label"
                 }
             ],
-            "alert_time_each_instance": 0
         }
 
         # Initialize managers
@@ -132,7 +131,6 @@ class TestActiveLearningPerformance:
                     "description": "Sentiment label"
                 }
             ],
-            "alert_time_each_instance": 0
         }
 
         # Initialize managers
@@ -239,7 +237,6 @@ class TestActiveLearningPerformance:
                         "description": "Sentiment label"
                     }
                 ],
-                "alert_time_each_instance": 0
             }
 
             # Initialize managers

@@ -110,5 +110,3 @@ ai_support:
 
     include:
       all: true
-
-alert_time_each_instance: 10000000

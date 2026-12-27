@@ -274,8 +274,6 @@ class FlaskTestServer:
                 # Add missing required config keys if not present
                 if 'site_dir' not in config:
                     config['site_dir'] = 'output'
-                if 'alert_time_each_instance' not in config:
-                    config['alert_time_each_instance'] = 0
                 if 'random_seed' not in config:
                     config['random_seed'] = 1234
                 if 'require_password' not in config:
@@ -596,8 +594,6 @@ class FlaskTestServer:
                     config['customjs'] = None
                 if 'customjs_hostname' not in config:
                     config['customjs_hostname'] = None
-                if 'alert_time_each_instance' not in config:
-                    config['alert_time_each_instance'] = 10000000
 
                 # Fix data file paths to be relative to the config file directory
                 if 'data_files' in config:

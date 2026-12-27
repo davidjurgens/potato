@@ -48,7 +48,6 @@ def _write_config(test_dir):
         "max_annotations_per_item": -1,
         "output_annotation_dir": os.path.join(abs_dir, "output"),
         "site_dir": "default",
-        "alert_time_each_instance": 0,
         "require_password": False,
         "authentication": {"method": "in_memory"},
         "persist_sessions": False,

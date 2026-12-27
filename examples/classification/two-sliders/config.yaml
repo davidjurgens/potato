@@ -25,5 +25,4 @@ annotation_schemes:
   min_value: 0
   max_value: 10
   starting_value: 5
-alert_time_each_instance: 10000000
 site_dir: potato/templates/

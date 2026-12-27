@@ -34,7 +34,6 @@ TEST_CONFIG = {
     "site_dir": templates_dir,
     "customjs": None,
     "customjs_hostname": None,
-    "alert_time_each_instance": 10000000
 }
 
 config.update(TEST_CONFIG)

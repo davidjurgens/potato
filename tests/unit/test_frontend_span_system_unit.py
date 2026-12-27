@@ -49,7 +49,6 @@ class TestSpanAPIEndpoints:
             "site_file": "base_template.html",
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)
@@ -261,7 +260,6 @@ class TestSpanAnnotationIntegration:
             "site_file": "base_template.html",
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)
@@ -541,6 +539,9 @@ class TestSpanErrorHandling:
         if not user_state_manager.has_user(username):
             user_state_manager.add_user(username)
         user_state = user_state_manager.get_user_state(username)
+        # /updateinstance refuses a user still in the login phase. Run after
+        # TestSpanAPIEndpoints, these passed on the phase it left behind.
+        user_state.advance_to_phase(UserPhase.ANNOTATION, None)
         _assign_every_item(user_state)
         return user_state
 
@@ -655,7 +656,6 @@ class TestBackendStateManagement:
             "site_file": "base_template.html",
             "customjs": None,
             "customjs_hostname": None,
-            "alert_time_each_instance": 10000000
         }
 
         init_user_state_manager(test_config)

@@ -55,7 +55,6 @@ def _write_config(test_dir, port, login_argument, crowdsourcing_block, task_name
         "host": "0.0.0.0",
         "secret_key": f"test-secret-{port}",
         "persist_sessions": False,
-        "alert_time_each_instance": 0,
     }
     config_file = os.path.join(test_dir, 'config.yaml')
     with open(config_file, 'w') as f:

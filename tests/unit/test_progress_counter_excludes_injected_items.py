@@ -168,7 +168,6 @@ def test_the_rendered_counter_never_exceeds_its_total(qc_manager, monkeypatch):
         "ui": {},
         "customjs": False,
         "debug": False,
-        "alert_time_each_instance": 10000000,
     }, raising=False)
     monkeypatch.setattr(fs, "get_user_state_manager", lambda: StubUSM())
     monkeypatch.setattr(fs, "get_item_state_manager", lambda: StubISM())

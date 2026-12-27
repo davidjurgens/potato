@@ -46,7 +46,6 @@ def app():
         "site_dir": os.path.join(os.path.dirname(__file__), '../potato/templates'),
         "customjs": None,
         "customjs_hostname": None,
-        "alert_time_each_instance": 10000000
     }
 
     # Update global config

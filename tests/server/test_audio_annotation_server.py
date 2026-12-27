@@ -93,7 +93,6 @@ class TestAudioAnnotationServerConfig:
         config_content = {
             "server_name": "Audio Annotation Test",
             "annotation_task_name": "Test Task",
-            "alert_time_each_instance": 0,
             "item_properties": {
                 "id_key": "id",
                 "text_key": "audio_url"
@@ -132,7 +131,6 @@ class TestAudioAnnotationServerConfig:
         config_content = {
             "server_name": "Audio Annotation Test",
             "annotation_task_name": "Test Task",
-            "alert_time_each_instance": 0,
             "item_properties": {
                 "id_key": "id",
                 "text_key": "audio_url"

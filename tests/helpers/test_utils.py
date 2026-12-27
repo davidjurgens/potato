@@ -107,7 +107,6 @@ def create_test_config(
         "annotation_schemes": annotation_schemes,
         "output_annotation_dir": os.path.join(abs_test_dir, "output"),
         "site_dir": kwargs.get("site_dir", "default"),
-        "alert_time_each_instance": kwargs.get("alert_time_each_instance", 0),
         "require_password": kwargs.get("require_password", False),
         "authentication": kwargs.get("authentication", {"method": "in_memory"}),
         "persist_sessions": kwargs.get("persist_sessions", False),
@@ -138,7 +137,7 @@ def create_test_config(
     # ``optional_fields`` above (or pass it via ``additional_config``) to fix.
     _known = set(optional_fields) | {
         "annotation_task_name", "item_properties", "site_dir",
-        "alert_time_each_instance", "require_password", "authentication",
+        "require_password", "authentication",
         "persist_sessions", "debug", "port", "host", "secret_key",
         "session_lifetime_days", "user_config", "phases", "additional_config",
     }
