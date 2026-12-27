@@ -428,6 +428,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   lists, which raised a `TypeError`: the error went only to the log, no sample
   was drawn, and the report scored every item instead. A `stratify_by` field
   that holds a list or a dict failed the same way.
+- **The image entrypoint reports a failed bundle download.** It relied on
+  curl's exit code, and the curl in macOS 27.3 exits 0 after a failed
+  transfer when `--retry` is given. With such a curl, a bad
+  `POTATO_BUNDLE_URL` gave a `tar` error in place of "could not download the
+  project bundle", and a tarball left behind by an earlier start that stopped
+  before extracting it was installed instead. The entrypoint now deletes any
+  old tarball before the download and checks that the new one arrived.
 - **Judge calibration reads wrapped replies.** A string reply with its JSON in
   a code fence, after a `<think>` block or inside prose was not read. Radio
   and likert draws counted as failed, and multiselect and span draws as

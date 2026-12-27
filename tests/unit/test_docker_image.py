@@ -257,6 +257,40 @@ class TestEntrypointBundleFetch:
         assert result.returncode == 1
         assert "could not download" in result.stderr
 
+    @staticmethod
+    def _curl_that_reports_success(tmp_path):
+        """A curl that exits 0 and writes nothing, as macOS 27's curl does
+        after a failed transfer when --retry is given."""
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        fake = bin_dir / "curl"
+        fake.write_text("#!/bin/sh\necho 'curl: (22) 404' >&2\nexit 0\n")
+        fake.chmod(0o755)
+        return {"PATH": f"{bin_dir}:{TestEntrypointBundleFetch.PATH['PATH']}"}
+
+    def test_failed_download_is_caught_when_curl_exits_0(self, tmp_path):
+        app = tmp_path / "app"
+        app.mkdir()
+        env = dict(self._curl_that_reports_success(tmp_path),
+                   POTATO_BUNDLE_URL="https://example.invalid/bundle.tar.gz")
+        result = run_entrypoint(env=env, cwd=str(app))
+        assert result.returncode == 1
+        assert "could not download" in result.stderr
+
+    def test_a_stale_tarball_is_never_installed(self, tmp_path):
+        # A start that died between download and extraction left its tarball.
+        url, _sha = self._bundle(tmp_path, {"config.yaml": "task_dir: .\n# old\n"})
+        app = tmp_path / "app"
+        app.mkdir()
+        (app / ".potato-staging.tar.gz").write_bytes(
+            (tmp_path / "bundle.tar.gz").read_bytes())
+        env = dict(self._curl_that_reports_success(tmp_path),
+                   POTATO_BUNDLE_URL="https://example.invalid/bundle.tar.gz")
+        result = run_entrypoint(env=env, cwd=str(app))
+        assert result.returncode == 1
+        assert "could not download" in result.stderr
+        assert not (app / "config.yaml").exists()
+
     def test_an_update_never_replaces_collected_data(self, tmp_path):
         url, sha = self._bundle(tmp_path, {
             "config.yaml": "task_dir: .\n# v2\n",

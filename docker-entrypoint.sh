@@ -57,7 +57,7 @@ if [ -n "${POTATO_BUNDLE_URL}" ]; then
     else
         echo "Fetching project bundle"
         staging=".potato-staging"
-        rm -rf "${staging}"
+        rm -rf "${staging}" "${staging}.tar.gz"
         mkdir -p "${staging}"
         if [ -n "${POTATO_BUNDLE_TOKEN}" ]; then
             curl -fsSL --retry 3 -H "Authorization: Bearer ${POTATO_BUNDLE_TOKEN}" \
@@ -66,6 +66,9 @@ if [ -n "${POTATO_BUNDLE_URL}" ]; then
             curl -fsSL --retry 3 -o "${staging}.tar.gz" "${POTATO_BUNDLE_URL}" \
                 || fetch_failed=1
         fi
+        # Some curl builds (macOS 27's 8.14.1) exit 0 after a failed transfer
+        # once --retry is given, so also check that the file arrived.
+        [ -s "${staging}.tar.gz" ] || fetch_failed=1
         if [ -n "${fetch_failed}" ]; then
             echo "ERROR: could not download the project bundle from POTATO_BUNDLE_URL." >&2
             echo "       A presigned URL may have expired; run 'potato deploy up' again." >&2
