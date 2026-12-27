@@ -458,7 +458,7 @@ All notable changes to the Potato annotation platform are documented in this fil
   failed.** It was stored as "nothing selected" with confidence 1.0 and counted
   against the judge. It now has no label and confidence 0, and the report
   leaves it out, as for radio and likert. A judge with nothing to score shows
-  `n/a`. Results already stored are not changed: run the calibration again.
+  `n/a`. Results already stored are kept until a run with `force_restart`.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,
