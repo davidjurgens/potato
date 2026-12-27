@@ -422,6 +422,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 - **`/api-frontend` and `/span-api-frontend` are removed.** Both rendered
   page templates that were never part of Potato, so they failed on every
   request.
+- **Judge calibration reads wrapped replies.** A string reply with its JSON in
+  a code fence, after a `<think>` block or inside prose was not read. Radio
+  and likert draws counted as failed, and multiselect and span draws as
+  "nothing selected", which for multiselect could give an empty prediction
+  with confidence 1.0. Run a calibration again if its judge replied that way.
 - **Attention checks start in the in-browser runner (Pyodide).** Potato
   created the study's assistance secret with a hard link, which Pyodide's
   filesystem does not support, so setup failed with a 500. Where hard links

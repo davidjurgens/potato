@@ -121,7 +121,8 @@ def _truncate(text: str, limit: int = 4000) -> str:
 def _extract_data(endpoint, response) -> Dict[str, Any]:
     if isinstance(response, str):
         try:
-            return json.loads(endpoint.parseStringToJson(response))
+            # Already parsed: strips <think> blocks, code fences and prose
+            return endpoint.parseStringToJson(response)
         except Exception:
             try:
                 return json.loads(response)
