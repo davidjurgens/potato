@@ -7862,7 +7862,7 @@ Set via `annotation_schemes[].annotation_type` in your config.
 | `gui_trajectory` | (none beyond name/description) | `steps_key`, `screenshot_key`, `action_key`, `coord_space`, `verdict_options` | Computer-use/GUI agent step review: per-step screenshot + action correctness + click grounding | `examples/agent-traces/gui-trajectory/config.yaml` |
 | `handoff_review` | (none beyond name/description) | `steps_key`, `agent_key`, `flags`, `quality_scale` | Annotate agent-to-agent handoffs: inter-agent misalignment flags + quality | `examples/agent-traces/handoff-review/config.yaml` |
 | `hierarchical_multiselect` | `taxonomy` | `auto_select_children`, `auto_select_parent`, `show_search`, `max_selections`, `taxonomy_preset`, `tooltips`, `taxonomy_file`, `show_codes` | Hierarchical tree-structured multi-label selection | `examples/classification/hierarchical-multiselect/config.yaml` |
-| `image_annotation` | `tools`, `labels` | `zoom_enabled`, `pan_enabled`, `min_annotations`, `max_annotations`, `freeform_brush_size`, `freeform_simplify`, `brush_size`, `eraser_size`, `mask_opacity`, `fill_mode`, `fill_tolerance`, `fill_max_pixels`, `source_field`, `ai_support`, `keybinding_profile`, `carry_over`, `viewer`, `tiles`, `segmentation`, `instance_masks`, `text_prompt`, `skeletons`, `mask_mode`, `attributes`, `label_source`, `codebook` | Image annotation with bounding boxes, polygons, freeform drawing, and landmarks | `examples/image/image-annotation/config.yaml` |
+| `image_annotation` | `tools`, `labels` | `zoom_enabled`, `pan_enabled`, `min_annotations`, `max_annotations`, `freeform_brush_size`, `freeform_simplify`, `brush_size`, `eraser_size`, `mask_opacity`, `fill_mode`, `fill_tolerance`, `fill_max_pixels`, `source_field`, `ai_support`, `keybinding_profile`, `carry_over`, `viewer`, `tiles`, `segmentation`, `text_prompt`, `skeletons`, `mask_mode`, `attributes`, `label_source`, `codebook` | Image annotation with bounding boxes, polygons, freeform drawing, and landmarks | `examples/image/image-annotation/config.yaml` |
 | `interlinear_gloss` | (none beyond name/description) | `source_field`, `morphemes_field`, `gloss_field`, `translation_field`, `tiers`, `abbreviations`, `language`, `metalanguage`, `show_translation`, `instructions`, `label_requirement` | Interlinear glossed text: morpheme segmentation and glosses aligned per word (Leipzig rules) | `examples/span/interlinear-gloss/config.yaml` |
 | `interval_label` | `labels`, `signal_field` | `mode`, `epoch_length`, `channel_scope`, `auto_advance`, `allow_overlap`, `next_key`, `previous_key`, `pre_annotations`, `preannotation_field`, `preannotation_labels`, `require_all_epochs`, `min_annotations`, `instructions`, `label_requirement` | Label intervals and point events on a time_series signal; free or fixed-epoch mode | `examples/advanced/time-series-intervals/config.yaml` |
 | `likert` | `min_label`, `max_label`, `size` | `label_requirement`, `labels`, `displaying_score`, `bad_text_label`, `sequential_key_binding` | Likert scale rating | `examples/classification/likert/config.yaml` |
@@ -17622,7 +17622,7 @@ Each link type can have the following properties:
 ```yaml
 visual_display:
   enabled: true        # Show arc visualization
-  arc_position: "above"  # Position of arcs ("above" or "below")
+  arc_position: "above"  # Arcs are drawn above the text; "above" is the only value
   show_labels: true    # Show link type labels on arcs
 ```
 
@@ -18871,7 +18871,7 @@ Each argument defines:
 ```yaml
 visual_display:
   enabled: true           # Show arc visualization (default: true)
-  arc_position: above     # Position of arcs: "above" (default)
+  arc_position: above     # Arcs are drawn above the text; the only value
   show_labels: true       # Show role labels on arcs (default: true)
 ```
 

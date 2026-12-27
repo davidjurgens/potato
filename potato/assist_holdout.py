@@ -213,6 +213,30 @@ def _read_secret(path: str) -> Optional[str]:
         return None
 
 
+def _create_secret_in_place(path: str, fresh: str) -> Optional[str]:
+    """Write *fresh* to *path* only if nothing is there yet, for filesystems
+    without hard links. Another worker could read the file before the write
+    finishes, which the length check in ``study_secret`` reports as an
+    error; the processes that run there (Pyodide) have no other worker."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return _read_secret(path)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(fresh)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        # A short file at the final name would stop every later boot.
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+        raise
+    return fresh
+
+
 def study_secret(config: Dict[str, Any]) -> str:
     """The study's private draw secret, made on first use and kept in
     ``<task_dir>/.potato/assist_secret`` (mode 0600) so draws are the same
@@ -221,7 +245,8 @@ def study_secret(config: Dict[str, Any]) -> str:
     directory.
 
     The file is written whole to a temporary name and linked into place, so
-    no reader, in this process or another worker, sees it half written. A
+    no reader, in this process or another worker, sees it half written. On a
+    filesystem without hard links it is created in place instead. A
     file that exists but holds less than ``MIN_SECRET_CHARS`` is refused with
     an error rather than used."""
     if not (config or {}).get("task_dir"):
@@ -248,6 +273,11 @@ def study_secret(config: Dict[str, Any]) -> str:
                     value = fresh
                 except FileExistsError:           # another worker linked first
                     value = _read_secret(path)
+                except (AttributeError, NotImplementedError, OSError):
+                    # No hard links here (Pyodide, some network or FAT
+                    # mounts), or the link failed for another reason: create
+                    # the file itself, still only if it does not exist.
+                    value = _create_secret_in_place(path, fresh)
             finally:
                 try:
                     os.unlink(temporary)

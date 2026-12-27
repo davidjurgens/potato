@@ -90,7 +90,7 @@ Each link type can have the following properties:
 ```yaml
 visual_display:
   enabled: true        # Show arc visualization
-  arc_position: "above"  # Position of arcs ("above" or "below")
+  arc_position: "above"  # Arcs are drawn above the text; "above" is the only value
   show_labels: true    # Show link type labels on arcs
 ```
 

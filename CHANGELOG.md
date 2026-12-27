@@ -319,6 +319,15 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Changed
 
+- **`instance_masks` is no longer listed as an `image_annotation` option.**
+  No code ever read it. `mask_mode: instance` is the setting that keeps
+  objects of one class apart. A config that still sets `instance_masks` now
+  gets the usual unknown-key warning.
+- **`arc_position` accepts only `above`.** Arcs on `span_link` and
+  `event_annotation` have always been drawn above the text. The span-linking
+  guide also listed `below`, which drew the arcs above anyway and turned off
+  `multi_line_mode`. Any other value now logs a warning and is treated as
+  `above`.
 - **Survey instruments corrected against their sources.** A check of all 55
   instruments against the developers' forms, papers and the national
   surveys' questionnaires changed several of them:
@@ -400,6 +409,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **Attention checks start in the in-browser runner (Pyodide).** Potato
+  created the study's assistance secret with a hard link, which Pyodide's
+  filesystem does not support, so setup failed with a 500. Where hard links
+  are not available, the file is now created directly, still only if it does
+  not exist yet.
 - **Boxes no longer disappear when an annotator returns to an image.** If the
   photo took longer to load than the page took to settle its layout (about
   150 ms), the resize replaced the saved shapes with an empty answer before

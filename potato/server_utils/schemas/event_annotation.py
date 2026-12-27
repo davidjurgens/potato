@@ -132,7 +132,14 @@ def _generate_event_annotation_layout_internal(annotation_scheme, horizontal=Fal
 
     # Visual display settings
     show_arcs = visual_display.get("enabled", True)
+    # Arcs are only drawn above the text. Any other value used to skip the
+    # multi-line layout classes and still draw above, so it falls back here.
     arc_position = visual_display.get("arc_position", "above")
+    if arc_position != "above":
+        logger.warning(
+            f"event_annotation scheme '{scheme_name}': visual_display.arc_position "
+            f"{arc_position!r} is not supported; arcs are drawn above the text")
+        arc_position = "above"
     show_labels = visual_display.get("show_labels", True)
 
     schematic = f"""

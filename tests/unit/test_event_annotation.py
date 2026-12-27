@@ -384,3 +384,19 @@ class TestEventAnnotationConfigValidation:
         # Validation should pass without raising an error
         # (validates that event_annotation is in valid_types list)
         validate_single_annotation_scheme(scheme, "annotation_schemes[0]")
+
+
+def test_an_unsupported_arc_position_falls_back_to_above(caplog):
+    """Event arcs are only drawn above the text, whatever arc_position says."""
+    from potato.server_utils.schemas.event_annotation import generate_event_annotation_layout
+
+    scheme = {
+        "name": "events", "description": "Events", "span_schema": "entities",
+        "event_types": [{"type": "ATTACK", "arguments": [{"role": "attacker"}]}],
+        "visual_display": {"arc_position": "below"},
+    }
+    with caplog.at_level("WARNING"):
+        html, _ = generate_event_annotation_layout(scheme)
+    assert 'data-arc-position="above"' in html
+    assert 'data-arc-position="below"' not in html
+    assert any("arc_position" in r.getMessage() for r in caplog.records)

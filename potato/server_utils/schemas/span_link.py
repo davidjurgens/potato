@@ -115,7 +115,14 @@ def _generate_span_link_layout_internal(annotation_scheme, horizontal=False):
 
     # Visual display settings
     show_arcs = visual_display.get("enabled", True)
+    # Arcs are only drawn above the text. Any other value used to skip the
+    # multi-line layout classes and still draw above, so it falls back here.
     arc_position = visual_display.get("arc_position", "above")
+    if arc_position != "above":
+        logger.warning(
+            f"span_link scheme '{scheme_name}': visual_display.arc_position "
+            f"{arc_position!r} is not supported; arcs are drawn above the text")
+        arc_position = "above"
     show_labels = visual_display.get("show_labels", True)
     # Multi-line arc mode: "single_line" (horizontal scroll) or "bracket" (wrapped text with bracket arcs)
     multi_line_mode = visual_display.get("multi_line_mode", "bracket")

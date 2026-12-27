@@ -93,7 +93,7 @@ Each argument defines:
 ```yaml
 visual_display:
   enabled: true           # Show arc visualization (default: true)
-  arc_position: above     # Position of arcs: "above" (default)
+  arc_position: above     # Arcs are drawn above the text; the only value
   show_labels: true       # Show role labels on arcs (default: true)
 ```
 

@@ -101,6 +101,48 @@ def test_the_study_secret_is_private_kept_and_per_study(task_dir):
     assert ah.study_secret({"task_dir": other}) != first
 
 
+@pytest.mark.parametrize("no_link", [
+    OSError(38, "Function not implemented"),   # Pyodide's filesystem
+    PermissionError(1, "Operation not permitted"),  # FAT and some network mounts
+    None,                                        # a build with no os.link at all
+])
+def test_the_secret_is_made_where_hard_links_do_not_work(task_dir, monkeypatch, no_link):
+    """The in-browser runner (Pyodide) has no hard links, and creating the
+    secret with os.link failed attention-check setup with a 500 there."""
+    if no_link is None:
+        monkeypatch.delattr(ah.os, "link")
+    else:
+        def refuse(src, dst):
+            raise no_link
+        monkeypatch.setattr(ah.os, "link", refuse)
+    folder = os.path.join(task_dir, ".potato")
+    first = ah.study_secret({"task_dir": task_dir})
+    path = os.path.join(folder, ah.SECRET_FILE)
+    assert len(first) >= 32 and stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    assert os.listdir(folder) == [ah.SECRET_FILE]       # no temporary file left
+    ah._secrets.clear()
+    assert ah.study_secret({"task_dir": task_dir}) == first
+
+
+def test_a_failed_in_place_write_leaves_no_short_secret(task_dir, monkeypatch):
+    """potato-skill: a write that fails after the file exists (disk full)
+    must not leave a short secret that refuses every later boot."""
+    def refuse(src, dst):
+        raise OSError(38, "Function not implemented")
+    monkeypatch.setattr(ah.os, "link", refuse)
+    real_fsync, calls = ah.os.fsync, []
+
+    def fsync(fd):                      # the temporary file syncs; the final one fails
+        calls.append(fd)
+        if len(calls) > 1:
+            raise OSError(28, "No space left on device")
+        real_fsync(fd)
+    monkeypatch.setattr(ah.os, "fsync", fsync)
+    with pytest.raises(OSError, match="No space"):
+        ah.study_secret({"task_dir": task_dir})
+    assert os.listdir(os.path.join(task_dir, ".potato")) == []
+
+
 def test_arms_and_placebo_draws_depend_on_the_secret(task_dir, monkeypatch):
     """security probe P5: the placebo draw was a hash of a constant, the
     username and the item id, so an annotator could tell real notes."""

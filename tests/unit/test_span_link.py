@@ -455,3 +455,23 @@ class TestSpanLinkSerialization:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_an_unsupported_arc_position_falls_back_to_above(caplog):
+    """Arcs are only drawn above the text. "below" (once documented) used to
+    reach the page and switch off the multi-line layout classes, so the arcs
+    still drew above while multi_line_mode stopped working."""
+    from potato.server_utils.schemas.registry import schema_registry
+
+    scheme = {
+        "annotation_type": "span_link", "name": "relations", "description": "Relations",
+        "span_schema": "entities", "link_types": [{"name": "KNOWS", "directed": False}],
+        "visual_display": {"arc_position": "below", "multi_line_mode": "single_line"},
+    }
+    with caplog.at_level("WARNING"):
+        html, _ = schema_registry.generate(scheme)
+    assert 'data-arc-position="above"' in html
+    assert 'data-arc-position="below"' not in html
+    assert 'data-multi-line-mode="single_line"' in html
+    assert any("arc_position" in r.getMessage() and "'below'" in r.getMessage()
+               for r in caplog.records)
