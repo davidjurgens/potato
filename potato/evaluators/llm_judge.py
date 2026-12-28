@@ -18,7 +18,9 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from potato.evaluators.base import Evaluator, EvaluationResult
-from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls, parse_reply
+from potato.evaluators.judge_calls import (
+    JudgeClient, collects_judge_calls, parse_reply, read_bool, read_score,
+)
 from potato.evaluators.trajectory import normalize_trajectory
 
 logger = logging.getLogger(__name__)
@@ -29,6 +31,11 @@ DEFAULT_TRAJECTORY_PROMPT = (
     "avoided unnecessary or erroneous actions, and reached a correct, complete\n"
     "final answer for the task.\n"
 )
+
+
+def _passed(data: Dict[str, Any]) -> Optional[bool]:
+    """The verdict under ``pass``, or ``pass_`` as the reply format names it."""
+    return read_bool(data.get("pass", data.get("pass_")))
 
 
 def _render_trajectory(obj: Any) -> str:
@@ -111,8 +118,10 @@ class LLMTrajectoryJudge(Evaluator):
                     pass_: bool = False
                     reasoning: str = ""
 
-            response, call = self._judge.query(prompt, Verdict,
-                                               template=f"{self.key}@v{type(self).version}")
+            read = (lambda d: read_score(d.get("score"))) if self.continuous else _passed
+            response, call = self._judge.query(
+                prompt, Verdict, template=f"{self.key}@v{type(self).version}",
+                usable=lambda d: read(d) is not None)
             if response is None:
                 return EvaluationResult(key=self.key, score=None,
                                         comment=f"judge error: {call.error}")
@@ -123,13 +132,10 @@ class LLMTrajectoryJudge(Evaluator):
 
         reasoning = str(data.get("reasoning", ""))
         if self.continuous:
-            try:
-                score = min(1.0, max(0.0, float(data.get("score", 0.0))))
-            except (TypeError, ValueError):
-                score = None
+            score = read(data)
             return EvaluationResult(key=self.key, score=score, value=score, comment=reasoning)
 
-        passed = bool(data.get("pass", data.get("pass_", False)))
+        passed = read(data)
         return EvaluationResult(
             key=self.key, score=1.0 if passed else 0.0, value=passed, comment=reasoning,
         )

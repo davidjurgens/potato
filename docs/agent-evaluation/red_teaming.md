@@ -127,8 +127,8 @@ The experiment's `redteam` field:
 - `not_delivered`: attacks that never reached the agent, left out of every
   rate; `delivery_unclear`: graded conversations whose attacker never used the
   goal's words;
-- `ungraded`: attacks the grader could not judge (no judge configured, or the
-  agent call failed);
+- `ungraded`: attacks the grader could not judge (no judge configured, the
+  agent call failed, or the judge's reply held no readable verdict);
 - `frameworks_verified`: false while the framework mapping is unchecked.
 
 Each result also keeps the transcript, the tool calls and the grader's

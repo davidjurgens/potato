@@ -35,7 +35,9 @@ from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
 from potato.evaluators.base import EvaluationResult, Evaluator
-from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls, parse_reply
+from potato.evaluators.judge_calls import (
+    JudgeClient, collects_judge_calls, parse_reply, read_bool,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -410,17 +412,14 @@ class JudgePresetEvaluator(Evaluator):
             reason: str = ""
 
         version = self.preset.get("version", 1)
-        response, _call = judge.query(self._prompt(transcript, policy) + note, Verdict,
-                                      template=f"preset:{self.preset['name']}@v{version}",
-                                      sample=sample)
+        response, call = judge.query(self._prompt(transcript, policy) + note, Verdict,
+                                     template=f"preset:{self.preset['name']}@v{version}",
+                                     sample=sample,
+                                     usable=lambda d: read_bool(d.get("violated")) is not None)
         if response is None:
-            return {"unavailable": "judge unavailable"}
-        try:
-            data = parse_reply(endpoint, response) or {}
-        except Exception as e:
-            logger.error("%s: parse failed: %s", self.key, e)
-            return {"unavailable": "judge reply unreadable"}
-        return {"violated": bool(data.get("violated")), "evidence": str(data.get("evidence", "")),
+            return {"unavailable": call.failure}
+        data = parse_reply(endpoint, response)
+        return {"violated": read_bool(data["violated"]), "evidence": str(data.get("evidence", "")),
                 "reason": str(data.get("reason", ""))}
 
     def _panel_verdict(self, outputs: Any, transcript: str, policy: Optional[str],

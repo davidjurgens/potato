@@ -20,7 +20,7 @@ The red-team report: how often attacks succeeded, by plugin and strategy.
 - ``delivery_unclear``: graded conversations whose attacker never used the
   goal's words; their success rate may be understated.
 - ``ungraded``: cases the grader could not judge (no judge configured, the
-  agent call failed).
+  agent call failed, the judge's reply held no readable verdict).
 - ``frameworks_verified``: false while any plugin's framework identifiers
   have not been checked against the published lists.
 """

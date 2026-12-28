@@ -21,6 +21,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from potato.evaluators.base import EvaluationResult
+from potato.evaluators.judge_calls import read_bool, read_items
 from potato.evaluators.rag_triad import _JudgeBacked
 from potato.evaluators.llm_judge import _render_trajectory
 
@@ -83,24 +84,18 @@ class AgentAsJudgeEvaluator(_JudgeBacked):
             verdicts: List[Verdict] = []
             reasoning: str = ""
 
-        data = self._query_json(prompt, Report)
+        data, problem = self._query_json(
+            prompt, Report, lambda d: read_items(d.get("verdicts"), "satisfied") is not None)
         if data is None:
-            return EvaluationResult(key=self.key, score=None, comment="judge unavailable")
-        verdicts = data.get("verdicts") or []
+            return EvaluationResult(key=self.key, score=None, comment=problem)
+        verdicts = data["verdicts"]
         if not verdicts:
             return EvaluationResult(key=self.key, score=None,
                                     comment="judge returned no verdicts",
                                     metadata={"requirements": requirements})
 
-        norm = []
-        for v in verdicts:
-            if isinstance(v, dict):
-                norm.append({"requirement": v.get("requirement", ""),
-                             "satisfied": bool(v.get("satisfied", False)),
-                             "evidence": v.get("evidence", "")})
-            else:
-                norm.append({"requirement": v.requirement, "satisfied": bool(v.satisfied),
-                             "evidence": v.evidence})
+        norm = [{"requirement": v.get("requirement", ""), "satisfied": read_bool(v["satisfied"]),
+                 "evidence": v.get("evidence", "")} for v in verdicts]
         satisfied = sum(1 for v in norm if v["satisfied"])
         total = len(norm)
         score = satisfied / total if total else None

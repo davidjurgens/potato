@@ -24,13 +24,15 @@ from the ``context=`` kwarg (or ``inputs[context_key]``).
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import contextvars
 import functools
 
 from potato.evaluators.base import Evaluator, EvaluationResult
-from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls, parse_reply
+from potato.evaluators.judge_calls import (
+    JudgeClient, collects_judge_calls, parse_reply, read_bool, read_items, read_score,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -149,19 +151,15 @@ class _JudgeBacked(Evaluator):
             box["test_case_context_ignored"] = ignored
         return str(question or ""), str(answer or ""), str(context or "")
 
-    def _query_json(self, prompt: str, model, prefix: str = "") -> Optional[dict]:
-        endpoint = self._get_endpoint()
-        if endpoint is None:
-            return None
-        response, _call = self._judge.query(prompt, model, prefix=prefix,
-                                            template=f"{self.key}@v{type(self).version}")
+    def _query_json(self, prompt: str, model, usable: Callable[[Dict[str, Any]], bool],
+                    prefix: str = "") -> Tuple[Optional[dict], str]:
+        """``(reply, "")``, or ``(None, why)`` when the judge gave no verdict.
+        ``usable`` is as in ``JudgeClient.query``."""
+        response, call = self._judge.query(prompt, model, prefix=prefix, usable=usable,
+                                           template=f"{self.key}@v{type(self).version}")
         if response is None:
-            return None
-        try:
-            return parse_reply(endpoint, response)
-        except Exception as e:
-            logger.error(f"{type(self).__name__}: parse failed: {e}")
-            return None
+            return None, call.failure
+        return parse_reply(self._get_endpoint(), response), ""
 
 
 class ContextRelevanceEvaluator(_JudgeBacked):
@@ -186,13 +184,11 @@ class ContextRelevanceEvaluator(_JudgeBacked):
             score: float = 0.0
             reasoning: str = ""
 
-        data = self._query_json(prompt, Verdict)
+        data, problem = self._query_json(
+            prompt, Verdict, lambda d: read_score(d.get("score")) is not None)
         if data is None:
-            return EvaluationResult(key=self.key, score=None, comment="judge unavailable")
-        try:
-            score = min(1.0, max(0.0, float(data.get("score", 0.0))))
-        except (TypeError, ValueError):
-            score = None
+            return EvaluationResult(key=self.key, score=None, comment=problem)
+        score = read_score(data["score"])
         return EvaluationResult(key=self.key, score=score, value=score,
                                 comment=str(data.get("reasoning", "")))
 
@@ -241,21 +237,22 @@ class GroundednessEvaluator(_JudgeBacked):
             claims: List[Claim] = []
             reasoning: str = ""
 
-        data = self._query_json(prompt, Verdict)
+        data, problem = self._query_json(
+            prompt, Verdict, lambda d: read_items(d.get("claims"), "supported") is not None)
         if data is None:
-            return EvaluationResult(key=self.key, score=None, comment="judge unavailable")
-        claims = data.get("claims") or []
+            return EvaluationResult(key=self.key, score=None, comment=problem)
+        claims = data["claims"]
         if not claims:
             return EvaluationResult(key=self.key, score=None,
                                     comment="no claims extracted", metadata={"claims": []})
-        supported = sum(1 for c in claims if (c.get("supported") if isinstance(c, dict) else getattr(c, "supported", False)))
+        supported = sum(read_items(claims, "supported"))
         total = len(claims)
         score = supported / total if total else None
         return EvaluationResult(
             key=self.key, score=score, value=f"{supported}/{total} claims supported",
             comment=str(data.get("reasoning", "")),
-            metadata={"claims": [c if isinstance(c, dict) else {"claim": c.claim, "supported": c.supported}
-                                 for c in claims], "supported": supported, "total": total},
+            metadata={"claims": [{**c, "supported": read_bool(c["supported"])} for c in claims],
+                      "supported": supported, "total": total},
         )
 
 
@@ -323,14 +320,14 @@ class ContextualPrecisionEvaluator(_JudgeBacked):
                     seen.add(str(item.get("id", "")))
                     items.append(item)
             for item in items[:self.k]:
-                data = self._query_json(
+                data, problem = self._query_json(
                     f"Retrieved item [{item.get('id', '')}]:\n{item.get('content', '')}\n\n"
                     'Respond as JSON: {"relevant": <true|false>, "reasoning": "<one sentence>"}.',
-                    Verdict, prefix=prefix)
+                    Verdict, lambda d: read_bool(d.get("relevant")) is not None, prefix=prefix)
                 if data is None:
-                    return EvaluationResult(key=self.key, score=None, comment="judge unavailable",
+                    return EvaluationResult(key=self.key, score=None, comment=problem,
                                             metadata={"verdicts": verdicts})
-                flag = bool(data.get("relevant"))
+                flag = read_bool(data["relevant"])
                 flags.append(flag)
                 verdicts.append({"id": item.get("id", ""), "relevant": flag})
             hits, total = 0, 0.0
@@ -371,13 +368,14 @@ class ContextualRecallEvaluator(_JudgeBacked):
             class Claims(BaseModel):
                 claims: List[str] = []
 
-            data = self._query_json(
+            data, problem = self._query_json(
                 "Split the text into atomic factual claims, each one sentence that "
                 f"can be checked on its own.\n\nText:\n{expected}\n\n"
-                'Respond as JSON: {"claims": ["<claim>", ...]}.', Claims)
+                'Respond as JSON: {"claims": ["<claim>", ...]}.',
+                Claims, lambda d: isinstance(d.get("claims"), list))
             if data is None:
-                return EvaluationResult(key=self.key, score=None, comment="judge unavailable")
-            claims = [str(c) for c in (data.get("claims") or []) if str(c).strip()]
+                return EvaluationResult(key=self.key, score=None, comment=problem)
+            claims = [str(c) for c in data["claims"] if str(c).strip()]
         claims = [c.get("text", "") if isinstance(c, dict) else str(c) for c in claims]
         if not claims:
             return EvaluationResult(key=self.key, score=None, comment="no claims in the expected answer")
@@ -395,14 +393,14 @@ class ContextualRecallEvaluator(_JudgeBacked):
                   f"it or directly implies it.\n\nContext:\n{context}\n\n")
         results = []
         for claim in claims:
-            data = self._query_json(
+            data, problem = self._query_json(
                 f"Claim:\n{claim}\n\n"
                 'Respond as JSON: {"supported": <true|false>, "reasoning": "<one sentence>"}.',
-                Verdict, prefix=prefix)
+                Verdict, lambda d: read_bool(d.get("supported")) is not None, prefix=prefix)
             if data is None:
-                return EvaluationResult(key=self.key, score=None, comment="judge unavailable",
+                return EvaluationResult(key=self.key, score=None, comment=problem,
                                         metadata={"claims": results})
-            results.append({"claim": claim, "supported": bool(data.get("supported"))})
+            results.append({"claim": claim, "supported": read_bool(data["supported"])})
         supported = sum(1 for r in results if r["supported"])
         return EvaluationResult(key=self.key, score=supported / len(results),
                                 value=f"{supported}/{len(results)}",

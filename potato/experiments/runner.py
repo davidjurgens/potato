@@ -389,6 +389,7 @@ def _judge_usage(results: List[ExperimentResult]) -> Dict[str, Any]:
     ``cost_usd`` sums the priced calls; ``unpriced_calls`` counts the ones with
     no price, so a total that leaves some out says so. Empty when no judge ran.
     """
+    from potato.evaluators.judge_calls import UNREADABLE
     totals = {"calls": 0, "cache_hits": 0, "input_tokens": 0, "output_tokens": 0,
               "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0,
               "cost_usd": 0.0, "unpriced_calls": 0, "errors": 0}
@@ -409,7 +410,7 @@ def _judge_usage(results: List[ExperimentResult]) -> Dict[str, Any]:
                     totals[field_name] += call.get(field_name) or 0
                 if call.get("cost_usd") is not None:
                     totals["cost_usd"] += call["cost_usd"]
-                elif not call.get("error"):
+                elif not call.get("error") or call["error"] == UNREADABLE:  # answered, so billed
                     totals["unpriced_calls"] += 1
     return totals if totals["calls"] else {}
 
