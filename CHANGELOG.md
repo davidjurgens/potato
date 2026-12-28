@@ -419,6 +419,11 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **LangSmith traces with a step that has no children.** LangSmith writes
+  `child_runs: null` for such a run. When the step was itself a chain, for
+  example a `RunnablePassthrough`, the `langchain` converter raised a
+  `TypeError` and nothing in the file was converted. It now converts them,
+  and also accepts `extra: null`.
 - **"Lock in answer" and conditional questions work with a `layout`.** Placing
   the questions in the grid moved each one out of the wrapper that
   `lock_after_answer` or `display_logic` renders around it. The lock button

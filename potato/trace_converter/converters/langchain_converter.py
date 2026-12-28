@@ -51,6 +51,7 @@ class LangChainConverter(BaseTraceConverter):
             inputs = item.get("inputs") or {}
             outputs = item.get("outputs") or {}
             child_runs = item.get("child_runs") or []
+            extra = item.get("extra") or {}
 
             # Extract task description from inputs
             task = inputs.get("input", inputs.get("question", inputs.get("query", "")))
@@ -99,10 +100,10 @@ class LangChainConverter(BaseTraceConverter):
                     "Property": "Start",
                     "Value": str(item["start_time"])
                 })
-            if "total_tokens" in item.get("extra", {}):
+            if "total_tokens" in extra:
                 metadata_table.append({
                     "Property": "Tokens",
-                    "Value": str(item["extra"]["total_tokens"])
+                    "Value": str(extra["total_tokens"])
                 })
 
             # Only carry the run tree when there is real hierarchy
@@ -174,8 +175,9 @@ class LangChainConverter(BaseTraceConverter):
                 conversation.append(_turn(
                     {"speaker": "Environment", "text": obs_text}))
         elif run_type == "chain":
-            # Recurse into nested chain's child runs
-            for nested in run.get("child_runs", []):
+            # Recurse into nested chain's child runs. LangSmith writes null,
+            # not an empty list, for a run without children.
+            for nested in run.get("child_runs") or []:
                 self._process_run(nested, conversation, run_tree=run_tree,
                                   parent_id=run_id or parent_id,
                                   counter=counter)
