@@ -8,6 +8,7 @@ from potato.judge_calibration.metrics import (
     _majority,
     _jaccard,
 )
+from potato.judge_calibration.report import render_html
 
 
 class TestGold:
@@ -127,6 +128,54 @@ class TestMultiselect:
         j = rep["iaa"]["jaccard"]
         assert j["mean_llm_llm"] == 1.0
         assert j["mean_human_llm"] == 1.0
+
+    def test_items_without_a_prediction_are_not_scored(self):
+        # Ten items: eight answered and right, two where every call failed.
+        gold = {f"i{n}": ["a"] for n in range(10)}
+        preds = {**gold, "i8": None, "i9": None}
+        conf = {iid: 0.0 if labs is None else 1.0 for iid, labs in preds.items()}
+        rep = compute_multiselect_report(
+            "tags", ["a", "b"], {"m1": preds}, {"m1": conf}, {"h1": gold})
+        m = rep["per_model"]["m1"]
+        assert (m["n"], rep["n_gold"]) == (8, 10)
+        assert m["exact_match_accuracy"] == 1.0
+        assert m["mean_jaccard"] == 1.0
+        assert m["f1_macro"] == 1.0
+        assert m["calibration"]["n"] == 8
+        assert (m["calibration"]["ece"], m["calibration"]["brier"]) == (0.0, 0.0)
+
+    def test_an_empty_prediction_is_still_scored(self):
+        # i2: the judge chose nothing where the human chose b. That is an error.
+        gold = {"i1": ["a"], "i2": ["b"]}
+        rep = compute_multiselect_report(
+            "tags", ["a", "b"], {"m1": {"i1": ["a"], "i2": []}},
+            {"m1": {"i1": 1.0, "i2": 1.0}}, {"h1": gold})
+        m = rep["per_model"]["m1"]
+        assert (m["n"], m["exact_match_accuracy"]) == (2, 0.5)
+        assert rep["iaa"]["jaccard"]["mean_human_llm"] == 0.5
+
+    def test_agreement_skips_items_without_a_prediction(self):
+        # m1 failed on i2, so only i1 is compared; m2 failed on both.
+        rep = compute_multiselect_report(
+            "tags", ["a", "b"],
+            {"m1": {"i1": ["a"], "i2": None}, "m2": {"i1": None, "i2": None}},
+            {"m1": {"i1": 1.0, "i2": 0.0}, "m2": {"i1": 0.0, "i2": 0.0}},
+            {"h1": {"i1": ["a"], "i2": ["b"]}})
+        j = rep["iaa"]["jaccard"]
+        assert j["mean_human_llm"] == 1.0
+        assert j["mean_llm_llm"] is None
+
+    def test_a_judge_with_nothing_to_score_shows_na(self):
+        rep = compute_multiselect_report(
+            "tags", ["a", "b"], {"m1": {"i1": None}}, {"m1": {"i1": 0.0}},
+            {"h1": {"i1": ["a"]}})
+        m = rep["per_model"]["m1"]
+        assert m["n"] == 0
+        assert m["exact_match_accuracy"] is None
+        assert m["calibration"]["ece"] is None
+        row = render_html({"schemas": {"tags": rep}}).split("<td>m1</td>")[1].split("</tr>")[0]
+        assert row.count("n/a") == 4  # Acc, F1, ECE, Brier
+        assert "None" not in row
 
 
 class TestIAAPartition:

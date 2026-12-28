@@ -2,7 +2,8 @@
 
 import threading
 from potato.judge_calibration.config import parse_judge_calibration_config
-from potato.judge_calibration.generation import LLMGenerationThread, _SingleLabel
+from potato.judge_calibration.generation import LLMGenerationThread, _MultiLabel, _SingleLabel
+from potato.judge_calibration.metrics import compute_multiselect_report
 from potato.judge_calibration.storage import ResultStore
 
 
@@ -96,3 +97,44 @@ def test_generation_resume_skips_existing(monkeypatch):
     # i1 untouched (still the pre-seeded negative), i2 newly generated.
     assert store.get("fake", "i1", "sentiment").modal_label == "negative"
     assert store.get("fake", "i2", "sentiment").modal_label == "positive"
+
+
+class TimingOutEndpoint:
+    """Answers "a" for every text, except that texts saying "slow" time out."""
+    def query(self, prompt, output_format):
+        if "slow" in prompt:
+            raise TimeoutError("request timed out")
+        return _MultiLabel(labels=["a"])
+
+
+def test_multiselect_item_whose_calls_all_failed_is_not_scored(monkeypatch):
+    monkeypatch.setattr(
+        "potato.ai.ai_endpoint.AIEndpointFactory.create_endpoint",
+        lambda config: TimingOutEndpoint(),
+    )
+    cfg = _make_config()
+    cfg.prompt = "Tag this text: {text}"
+    schema = {"name": "tags", "annotation_type": "multiselect", "labels": ["a", "b"]}
+    store = ResultStore(state_dir=None)
+    # Ten texts: eight are answered, and right; two time out on every draw.
+    work = [(f"i{n}", "slow" if n >= 8 else "quick") for n in range(10)]
+    thread = LLMGenerationThread(
+        config=cfg, work_items=work, schema_infos=[schema], result_store=store,
+    )
+    thread.start()
+    thread.join(timeout=10)
+    assert store.count() == 10
+
+    failed = store.get("fake", "i9", "tags")
+    assert failed.samples == [None] * 4
+    assert (failed.modal_label, failed.confidence) == (None, 0.0)
+
+    results = store.all_results()
+    report = compute_multiselect_report(
+        "tags", ["a", "b"],
+        {"fake": {r.instance_id: r.modal_label for r in results}},
+        {"fake": {r.instance_id: r.confidence for r in results}},
+        {"h1": {iid: ["a"] for iid, _ in work}},
+    )
+    m = report["per_model"]["fake"]
+    assert (m["n"], m["exact_match_accuracy"]) == (8, 1.0)
