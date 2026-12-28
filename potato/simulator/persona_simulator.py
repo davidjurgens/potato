@@ -24,7 +24,6 @@ is any callable ``agent_fn(list[{"role","content"}]) -> str``.
 
 from __future__ import annotations
 
-import json
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
@@ -171,22 +170,18 @@ def _judge_success(llm, golden: ConversationGolden, history) -> tuple:
     )
     try:
         from pydantic import BaseModel
+        from potato.evaluators.judge_calls import UNREADABLE, parse_reply, read_bool
 
         class Verdict(BaseModel):
             success: bool = False
             reason: str = ""
 
         resp = llm.query(prompt, Verdict)
-        if isinstance(resp, str):
-            data = (llm.parseStringToJson(resp) if hasattr(llm, "parseStringToJson")
-                    else json.loads(resp))
-        elif hasattr(resp, "model_dump"):
-            data = resp.model_dump()
-        else:
-            data = resp or {}
-        if not isinstance(data, dict):
-            data = {}
-        return bool(data.get("success", False)), str(data.get("reason", ""))
+        data = parse_reply(llm, resp)
+        success = read_bool(data.get("success")) if isinstance(data, dict) else None
+        if success is None:
+            return None, f"judge {UNREADABLE}"
+        return success, str(data.get("reason", ""))
     except Exception as e:
         logger.error(f"persona_simulator: success judge failed: {e}")
         return None, f"judge error: {e}"

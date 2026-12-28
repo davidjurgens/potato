@@ -20,7 +20,9 @@ import logging
 from typing import Any, Dict, Optional
 
 from potato.evaluators.base import EvaluationResult, Evaluator
-from potato.evaluators.judge_calls import JudgeClient, collects_judge_calls, parse_reply
+from potato.evaluators.judge_calls import (
+    JudgeClient, collects_judge_calls, parse_reply, read_bool,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -81,18 +83,15 @@ class GoalSuccessEvaluator(Evaluator):
             f"Conversation:\n{transcript}\n\n"
             'Respond as JSON: {"success": <true|false>, "reason": "<one sentence>"}.'
         )
-        response, _call = self._judge.query(prompt, Verdict,
-                                            template=f"{self.key}@v{type(self).version}")
+        response, call = self._judge.query(
+            prompt, Verdict, template=f"{self.key}@v{type(self).version}",
+            usable=lambda d: read_bool(d.get("success")) is not None)
         if response is None:
-            return EvaluationResult(key=self.key, score=None, comment="judge unavailable")
-        try:
-            data = parse_reply(endpoint, response)
-        except Exception as e:
-            logger.error("goal_success: parse failed: %s", e)
-            return EvaluationResult(key=self.key, score=None, comment="judge reply unreadable")
-        success = bool((data or {}).get("success"))
+            return EvaluationResult(key=self.key, score=None, comment=call.failure)
+        data = parse_reply(endpoint, response)
+        success = read_bool(data["success"])
         meta: Dict[str, Any] = {}
         if isinstance(outputs, dict) and isinstance(outputs.get("simulated_user"), dict):
             meta["simulated_user"] = outputs["simulated_user"]
         return EvaluationResult(key=self.key, score=1.0 if success else 0.0, value=success,
-                                comment=str((data or {}).get("reason", "")), metadata=meta)
+                                comment=str(data.get("reason", "")), metadata=meta)

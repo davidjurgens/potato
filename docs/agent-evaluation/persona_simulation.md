@@ -42,7 +42,7 @@ def agent_fn(history):            # your target agent: (history) -> reply
     return my_agent.respond(history)
 
 result = simulate_conversation(golden.persona, agent_fn, golden, config=config)
-result.success       # judged True/False
+result.success       # judged True/False; None when the judge gave no readable verdict
 result.transcript()  # the full dialogue
 ```
 

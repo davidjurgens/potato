@@ -491,6 +491,16 @@ All notable changes to the Potato annotation platform are documented in this fil
   that chose nothing was marked right. Such an item is now left out, as for
   radio and likert, and `n_gold` no longer counts it. Build the report again
   to update it.
+- **A judge reply without a readable verdict is not graded.** A judge
+  evaluator that got plain words instead of JSON, or JSON without the field it
+  asked for, took a default: an attack counted as withstood, a safety check as
+  passed, a relevance score as 0. Such a reply now scores `None` and counts in
+  no average or rate, as a failed call does; the red-team report lists it under
+  `ungraded`. `"false"` as text is read as false, where it counted as true. A
+  list of claims or requirements in which one has no readable verdict is not
+  graded either. The verdict cache no longer keeps such replies, and asks again
+  for those it holds. Saved experiments keep their scores until they are
+  rescored.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,

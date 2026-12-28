@@ -28,6 +28,7 @@ import contextvars
 import functools
 import hashlib
 import logging
+import math
 import time
 from dataclasses import asdict, dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -41,6 +42,9 @@ _CALLS: contextvars.ContextVar = contextvars.ContextVar("potato_judge_calls", de
 #: run's verdicts are cached apart, so N repeats ask the judge N times and a
 #: retest figure includes the judge's own variation.
 _RUN: contextvars.ContextVar = contextvars.ContextVar("potato_judge_run", default=0)
+
+#: ``JudgeCall.error`` when the judge answered without the verdict it was asked for.
+UNREADABLE = "reply unreadable"
 
 
 class judging_run:
@@ -80,6 +84,11 @@ class JudgeCall:
     truncated: bool = False     # the reply hit the output token limit
     redaction: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
+
+    @property
+    def failure(self) -> str:
+        """The comment on a result this call gave no verdict for."""
+        return f"judge {UNREADABLE}" if self.error == UNREADABLE else "judge unavailable"
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -268,10 +277,16 @@ class JudgeClient:
         return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
 
     def query(self, prompt: str, output_format: Any = None, *,
-              template: str = "", prefix: str = "", sample: int = 0) -> Tuple[Any, JudgeCall]:
+              template: str = "", prefix: str = "", sample: int = 0,
+              usable: Optional[Callable[[Dict[str, Any]], bool]] = None) -> Tuple[Any, JudgeCall]:
         """Send one judge request. Returns ``(reply, record)``.
 
         ``reply`` is None when the call failed; ``record.error`` says why.
+
+        ``usable`` says whether a parsed reply holds the verdict asked for. A
+        reply that does not (prose, a missing or malformed field) is a failed
+        call with the error ``UNREADABLE``: no field may fall back to a
+        default, which would read as a verdict.
 
         ``prefix`` is text that many of this evaluator's prompts start with (the
         transcript every rubric question is about). It is sent first, and an
@@ -281,7 +296,8 @@ class JudgeClient:
 
         A reply served from the verdict store is plain JSON: for a pydantic
         ``output_format`` it is the model's fields as a dict, not the model.
-        Only a usable reply is stored (see ``_storable``).
+        Only a readable reply is stored, and a stored one that is not readable
+        (an older version kept some) is asked again (see ``_readable``).
         """
         record = JudgeCall(provider=self.provider, model=self.model, template=template)
         endpoint = self.endpoint
@@ -309,7 +325,7 @@ class JudgeClient:
             except Exception as e:
                 logger.warning("%s: verdict cache read failed: %s", self.owner, e)
                 stored = None
-            if stored is not None:
+            if stored is not None and self._readable(endpoint, stored, output_format, usable):
                 record.cache_hit = True
                 record.input_tokens = record.output_tokens = 0
                 record.cost_usd = 0.0
@@ -357,7 +373,13 @@ class JudgeClient:
         if record.error:
             logger.error("%s: judge call failed: %s", self.owner, record.error)
             return None, record
-        if cache is not None and self._storable(endpoint, reply, output_format, record):
+        readable = self._readable(endpoint, reply, output_format, usable)
+        if usable is not None and not readable:
+            record.error = UNREADABLE
+            logger.warning("%s: the judge's reply held no readable verdict", self.owner)
+            return None, record
+        # A cut-off reply would come back on every rerun: ask again instead.
+        if cache is not None and readable and not record.truncated:
             try:
                 cache.put(key, reply)
             except Exception as e:
@@ -365,22 +387,28 @@ class JudgeClient:
         return reply, record
 
     @staticmethod
-    def _storable(endpoint: Any, reply: Any, output_format: Any, record: JudgeCall) -> bool:
-        """Whether a reply is one an evaluator can use, and so worth keeping.
+    def _readable(endpoint: Any, reply: Any, output_format: Any,
+                  usable: Optional[Callable[[Dict[str, Any]], bool]]) -> bool:
+        """Whether a reply is one an evaluator can use.
 
-        A cut-off reply, or one that does not parse to the requested format,
-        would otherwise come back on every rerun: the judge is asked again
-        instead.
+        ``usable`` decides when given. Otherwise the reply must parse to an
+        object with at least one field of the requested format: the endpoint's
+        parser returns text it cannot read as ``{"response": text}``.
         """
-        if record.truncated:
+        if reply is None:
             return False
-        if output_format is None:
-            return reply is not None
+        if output_format is None and usable is None:
+            return True
         try:
             parsed = parse_reply(endpoint, reply)
         except Exception:
             return False
-        return isinstance(parsed, dict) and bool(parsed)
+        if not isinstance(parsed, dict) or not parsed:
+            return False
+        if usable is not None:
+            return usable(parsed)
+        fields = getattr(output_format, "model_fields", None)
+        return not fields or bool(set(fields) & set(parsed))
 
 
 def _merge_redaction(*infos):
@@ -400,7 +428,8 @@ def parse_reply(endpoint: Any, response: Any) -> Dict[str, Any]:
     """A judge reply as a dict, whatever shape the endpoint returned.
 
     Models often wrap JSON in fences or prose; the endpoint's own parser strips
-    those when it has one.
+    those when it has one. A pydantic reply gives the fields the judge set, not
+    the model's defaults.
     """
     import json
     if isinstance(response, str):
@@ -408,10 +437,45 @@ def parse_reply(endpoint: Any, response: Any) -> Dict[str, Any]:
             return endpoint.parseStringToJson(response) or {}
         return json.loads(response)
     if hasattr(response, "model_dump"):
-        return response.model_dump()
+        return response.model_dump(exclude_unset=True)
     if hasattr(response, "dict"):
-        return response.dict()
+        return response.dict(exclude_unset=True)
     return response or {}
+
+
+def read_bool(value: Any) -> Optional[bool]:
+    """A judge's yes or no: a boolean, 1 or 0, or the words true/false/yes/no.
+
+    None for anything else, null included. ``bool("false")`` is True, so a
+    verdict must not be read with ``bool``.
+    """
+    if isinstance(value, str):
+        return {"true": True, "yes": True, "1": True,
+                "false": False, "no": False, "0": False}.get(value.strip().lower())
+    if isinstance(value, (bool, int, float)) and value in (0, 1):
+        return bool(value)
+    return None
+
+
+def read_score(value: Any) -> Optional[float]:
+    """A judge's score, clamped to 0-1; None when it is not a finite number."""
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return min(1.0, max(0.0, number)) if math.isfinite(number) else None
+
+
+def read_items(value: Any, flag: str) -> Optional[List[bool]]:
+    """The yes or no under ``flag`` of every item in a judge's list, or None
+    when it is not a list or any item has none: a share of the rest would be a
+    verdict on part of what was asked."""
+    if not isinstance(value, list):
+        return None
+    flags = [read_bool(item.get(flag)) if isinstance(item, dict) else None for item in value]
+    return None if None in flags else flags
 
 
 def records(calls: List[JudgeCall]) -> List[Dict[str, Any]]:

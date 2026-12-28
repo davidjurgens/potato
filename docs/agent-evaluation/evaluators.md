@@ -544,10 +544,25 @@ result's `metadata["judge_calls"]`:
 | `cost_usd` | From the price table and `ai_budget.prices`; `null` for an unpriced model, never a guess; `0` for a self-hosted one |
 | `latency_ms`, `attempts` | Timeouts, dropped connections, 429s and 5xx responses are retried twice |
 | `redaction` | Counts of what was masked, by kind; never the text |
-| `error` | Why the call failed, when it did |
+| `error` | Why the call failed, when it did; `reply unreadable` when the judge answered without a verdict |
 
 A rubric DAG makes one call per node it asks, so its record list is the path
 the judge took.
+
+### Replies without a readable verdict
+
+A reply that does not hold the verdict asked for is not graded: the score is
+`None`, as for a failed call, and the comment says `reply unreadable`. It counts
+in no average or rate, and in `judge_usage.errors`. This covers a reply in plain
+words, an empty one, a missing or `null` field, and a value of the wrong type.
+JSON inside a code fence or a sentence is read. A yes/no field may be `true` or
+`false`, 1 or 0, or `"true"`, `"false"`, `"yes"` or `"no"` as text; a score must
+be a finite number and is clamped to 0-1. A verdict is never guessed from the
+wording of a reply. When a metric needs several verdicts (claims, requirements,
+retrieved items), one without a readable verdict leaves the whole result
+ungraded; on a [panel](#judge-panels-and-long-conversations), that judge casts no
+vote. `rubric_dag` keeps its own rule (see
+[Rubric DAG](#rubric-dag-decision-tree-judge)).
 
 ## Judge verdict cache
 
@@ -570,8 +585,9 @@ evaluators:
 ```
 
 Without `path` the cache is `<output_annotation_dir>/eval_cache/judge_verdicts.sqlite`.
-A reply that was cut off at the output token limit, or that does not parse to
-the format the evaluator asked for, is not stored, so the next run asks again.
+A reply that was cut off at the output token limit, or that holds no readable
+verdict, is not stored, so the next run asks again. Such a reply stored by an
+earlier version is asked again too.
 With neither `output_annotation_dir` nor `task_dir` in the config (a pytest run
 that builds evaluators directly), nothing is cached. The repeated runs of an
 [agent experiment](datasets_and_experiments.md#running-an-agent) are cached
