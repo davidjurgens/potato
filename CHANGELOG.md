@@ -484,6 +484,13 @@ All notable changes to the Potato annotation platform are documented in this fil
   against the judge. It now has no label and confidence 0, and the report
   leaves it out, as for radio and likert. A judge with nothing to score shows
   `n/a`. Results already stored are kept until a run with `force_restart`.
+- **A tie between annotators has no gold for multiselect judge calibration
+  either.** With `gold: majority`, a label chosen by exactly half of an item's
+  annotators was dropped from the gold. Two people who chose different labels
+  gave an empty gold, so a judge that chose either was marked wrong and one
+  that chose nothing was marked right. Such an item is now left out, as for
+  radio and likert, and `n_gold` no longer counts it. Build the report again
+  to update it.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,

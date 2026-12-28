@@ -274,7 +274,9 @@ def compute_multiselect_report(
     from sklearn.preprocessing import MultiLabelBinarizer
     from potato.judge_calibration.calibration import calibration_report
 
-    # gold: per-instance set (majority = union of labels appearing in >half of raters)
+    # gold: per-instance set. majority = the labels more than half of the item's
+    # raters chose. A label exactly half of them chose is a tie, and a tie has
+    # no gold (as in _majority), so the item is left out.
     humans = sorted(human_labels.keys())
     gold: Dict[str, Any] = {}
     if humans:
@@ -290,7 +292,9 @@ def compute_multiselect_report(
                         raters_for += 1
                         for lab in human_labels[h][iid]:
                             votes[lab] += 1
-                gold[iid] = {lab for lab, c in votes.items() if c > raters_for / 2}
+                if any(2 * c == raters_for for c in votes.values()):
+                    continue
+                gold[iid] = {lab for lab, c in votes.items() if 2 * c > raters_for}
 
     mlb = MultiLabelBinarizer(classes=valid_labels)
     mlb.fit([valid_labels])

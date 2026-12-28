@@ -178,6 +178,99 @@ class TestMultiselect:
         assert "None" not in row
 
 
+class TestMultiselectMajorityGold:
+    """gold=majority: one vote per person and label, worked out by hand."""
+
+    LABELS = ["a", "b", "c"]
+
+    def _report(self, humans, preds, strategy="majority"):
+        conf = {model: {iid: 1.0 for iid in p} for model, p in preds.items()}
+        return compute_multiselect_report(
+            "tags", self.LABELS, preds, conf, humans, gold_strategy=strategy)
+
+    def test_two_people_who_disagree_leave_no_gold(self):
+        # i1: a 2 of 2. i2: a 1 of 2, b 1 of 2, so only i1 can be scored.
+        # i2 used to have the empty set as gold: "picks" scored 50%, and
+        # "blank", which chose nothing on i2, scored 100%.
+        humans = {"h1": {"i1": ["a"], "i2": ["a"]},
+                  "h2": {"i1": ["a"], "i2": ["b"]}}
+        rep = self._report(humans, {"picks": {"i1": ["a"], "i2": ["a"]},
+                                    "blank": {"i1": ["a"], "i2": []}})
+        assert rep["n_gold"] == 1
+        for model in ("picks", "blank"):
+            m = rep["per_model"][model]
+            assert (m["n"], m["exact_match_accuracy"], m["mean_jaccard"]) == (1, 1.0, 1.0)
+            assert (m["calibration"]["n"], m["calibration"]["ece"]) == (1, 0.0)
+
+    def test_one_tied_label_leaves_the_whole_item_out(self):
+        # i1: a 4 of 4, b 2 of 4. Whether b belongs is undecided, so neither
+        # {a} nor {a, b} is the majority's answer. i2: a 3 of 4, b 1 of 4.
+        humans = {"h1": {"i1": ["a", "b"], "i2": ["a"]},
+                  "h2": {"i1": ["a", "b"], "i2": ["a"]},
+                  "h3": {"i1": ["a"], "i2": ["a", "b"]},
+                  "h4": {"i1": ["a"], "i2": []}}
+        rep = self._report(humans, {"m1": {"i1": ["a", "b"], "i2": ["a"]}})
+        m = rep["per_model"]["m1"]
+        assert (rep["n_gold"], m["n"], m["exact_match_accuracy"]) == (1, 1, 1.0)
+
+    def test_a_tie_counts_the_people_who_labeled_that_item(self):
+        # Four people, not all on every item:
+        #   i1: a 1 of 2, b 1 of 2 -> tie     i2: a 2 of 4, b 2 of 4 -> tie
+        #   i3: a 2 of 3, b 1 of 3 -> {a}     i4: c 1 of 1           -> {c}
+        humans = {"h1": {"i1": ["a"], "i2": ["a"], "i3": ["a"], "i4": ["c"]},
+                  "h2": {"i1": ["b"], "i2": ["a"], "i3": ["a"]},
+                  "h3": {"i2": ["b"], "i3": ["b"]},
+                  "h4": {"i2": ["b"]}}
+        preds = {"i1": ["a"], "i2": ["a"], "i3": ["a"], "i4": ["b"]}
+        rep = self._report(humans, {"m1": preds})
+        m = rep["per_model"]["m1"]
+        # i3 right, i4 wrong.
+        assert (rep["n_gold"], m["n"], m["exact_match_accuracy"]) == (2, 2, 0.5)
+
+    def test_three_people_cannot_tie(self):
+        # i1: a 3, b 2, c 1 of 3 -> {a, b}. i2: a, b, c 1 of 3 each: most
+        # people left each label out, so the gold is the empty set.
+        humans = {"h1": {"i1": ["a", "b"], "i2": ["a"]},
+                  "h2": {"i1": ["a", "b"], "i2": ["b"]},
+                  "h3": {"i1": ["a", "c"], "i2": ["c"]}}
+        rep = self._report(humans, {"m1": {"i1": ["a", "b"], "i2": ["a"]}})
+        m = rep["per_model"]["m1"]
+        assert (rep["n_gold"], m["n"], m["exact_match_accuracy"]) == (2, 2, 0.5)
+
+    def test_an_agreed_empty_answer_is_still_gold(self):
+        # Both people chose nothing on i1: that is an answer, not a tie.
+        humans = {"h1": {"i1": [], "i2": ["a"]}, "h2": {"i1": [], "i2": ["a"]}}
+        rep = self._report(humans, {"picks": {"i1": ["a"], "i2": ["a"]},
+                                    "blank": {"i1": [], "i2": ["a"]}})
+        assert rep["n_gold"] == 2
+        assert rep["per_model"]["picks"]["exact_match_accuracy"] == 0.5
+        assert rep["per_model"]["blank"]["exact_match_accuracy"] == 1.0
+
+    def test_only_ties_shows_na(self):
+        rep = self._report({"h1": {"i1": ["a"]}, "h2": {"i1": ["b"]}},
+                           {"m1": {"i1": ["a"]}})
+        assert rep["n_gold"] == 0
+        assert rep["per_model"]["m1"]["n"] == 0
+        html = render_html({"schemas": {"tags": rep}})
+        assert "0 human gold labels (gold = majority)" in html
+        row = html.split("<td>m1</td>")[1].split("</tr>")[0]
+        assert row.count("n/a") == 4  # Acc, F1, ECE, Brier
+
+    def test_a_tied_item_still_counts_for_agreement(self):
+        # i1: a against b, 0. i2: 1. The people's own agreement is 0.5.
+        humans = {"h1": {"i1": ["a"], "i2": ["a"]},
+                  "h2": {"i1": ["b"], "i2": ["a"]}}
+        rep = self._report(humans, {"m1": {"i2": ["a"]}})
+        assert rep["n_gold"] == 1
+        assert rep["iaa"]["jaccard"]["mean_human_human"] == 0.5
+
+    def test_single_gold_ignores_the_other_person(self):
+        humans = {"h1": {"i1": ["a"]}, "h2": {"i1": ["b"]}}
+        rep = self._report(humans, {"m1": {"i1": ["a"]}}, strategy="single")
+        m = rep["per_model"]["m1"]
+        assert (rep["n_gold"], m["n"], m["exact_match_accuracy"]) == (1, 1, 1.0)
+
+
 class TestIAAPartition:
     def test_human_human_pair(self):
         humans = {"h1": {"i1": "a", "i2": "b"}, "h2": {"i1": "a", "i2": "b"}}
