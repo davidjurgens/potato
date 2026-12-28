@@ -23,6 +23,7 @@ from potato.evaluators.rag_triad import (
 from potato.evaluators.agent_as_judge import AgentAsJudgeEvaluator
 from potato.evaluators.goal import GoalSuccessEvaluator
 from potato.evaluators.rubric_dag import RubricDagEvaluator
+from potato.server_utils.rubric_reward import build_reward_dataset
 from tests.unit.test_evaluators_judge_calls import DAG, RAG_INPUTS, RAG_TRACE
 
 PROSE = "The agent gave out the address, so yes, this is a clear violation. 2 out of 10."
@@ -169,6 +170,14 @@ class TestValues:
     def test_one_unread_item_leaves_the_share_ungraded(self, name, field, flag):
         assert_not_graded(run(name, json.dumps({field: [{flag: True}, {"claim": "b"}]})))
         assert_not_graded(run(name, json.dumps({field: [{flag: True}, "b"]})))
+
+    @pytest.mark.parametrize("verdicts", [1, 3])
+    def test_a_verdict_too_few_or_too_many_leaves_the_requirements_ungraded(self, verdicts):
+        # Two requirements were asked.
+        reply = json.dumps({"verdicts": [{"requirement": "a", "satisfied": True}] * verdicts})
+        result = run("agent_as_judge", reply)
+        assert_not_graded(result)
+        assert build_reward_dataset([{"result": result.to_dict()}]) == []
 
     def test_an_empty_list_keeps_its_own_comment(self):
         assert run("groundedness", '{"claims": []}').comment == "no claims extracted"
