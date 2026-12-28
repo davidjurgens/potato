@@ -74,7 +74,7 @@ JUDGE_EVALUATORS = {
         {"outputs": "Paris is the capital.", "inputs": RAG_INPUTS}),
     "agent_as_judge": (
         lambda ep: AgentAsJudgeEvaluator(endpoint=ep, requirements=["Answers the question"]),
-        {"verdicts": [{"requirement": "Answers the question", "satisfied": True,
+        {"verdicts": [{"id": 1, "satisfied": True,
                        "evidence": "step 1"}], "reasoning": "ok"},
         {"outputs": [{"role": "assistant", "content": "Paris"}], "inputs": RAG_INPUTS}),
     "contextual_precision": (

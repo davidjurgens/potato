@@ -462,7 +462,7 @@ ev = AgentAsJudgeEvaluator(config, requirements=[
 ])
 r = ev.evaluate(inputs={"question": task}, outputs=trajectory)
 r.score                       # fraction of requirements satisfied
-r.metadata["verdicts"]        # [{requirement, satisfied, evidence}, ...]
+r.metadata["verdicts"]        # [{id, requirement, satisfied, evidence}, ...]
 ```
 
 Requirements come from the `requirements` param or `inputs["requirements"]`; the
@@ -473,6 +473,12 @@ an annotator confirms or overrides each one, and those corrections feed the
 auto-calibrate). In practice the agent-judge catches gaps a holistic judge misses —
 e.g. an agent that *plans* to email an itinerary but never does fails the "emailed"
 requirement with the booking-confirmation step cited as evidence.
+
+The judge answers each requirement by its number. A reply is read only when it
+answers every number once: a requirement skipped or answered twice, or a number
+that was not asked, leaves the result ungraded. Each verdict carries the
+requirement's text as you gave it, not the judge's copy, so reward weights
+keyed by that text still apply when the judge rewords a requirement.
 
 ## Graph-trajectory eval (LangGraph, via agentevals)
 
@@ -560,9 +566,10 @@ JSON inside a code fence or a sentence is read. A yes/no field may be `true` or
 be a finite number and is clamped to 0-1. A verdict is never guessed from the
 wording of a reply. When a metric needs several verdicts (claims, requirements,
 retrieved items), one without a readable verdict leaves the whole result
-ungraded, and so does an `agent_as_judge` reply with more or fewer verdicts than
-requirements; on a [panel](#judge-panels-and-long-conversations), that judge casts no
-vote. `rubric_dag` keeps its own rule (see
+ungraded, and so does an `agent_as_judge` reply that does not answer each
+requirement exactly once. A preset judge on a
+[panel](#judge-panels-and-long-conversations) whose reply cannot be read casts
+no vote. `rubric_dag` keeps its own rule (see
 [Rubric DAG](#rubric-dag-decision-tree-judge)).
 
 ## Judge verdict cache

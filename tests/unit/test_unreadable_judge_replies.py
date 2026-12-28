@@ -74,8 +74,8 @@ GRADERS = {
                                  {"claim": "b", "supported": False}]}, "claims", 0.5),
     "agent_as_judge": (lambda ep: AgentAsJudgeEvaluator(endpoint=ep, requirements=["a", "b"]),
                        {"outputs": STEPS, "inputs": QUESTION},
-                       {"verdicts": [{"requirement": "a", "satisfied": True},
-                                     {"requirement": "b", "satisfied": False}]}, "verdicts", 0.5),
+                       {"verdicts": [{"id": 1, "satisfied": True},
+                                     {"id": 2, "satisfied": False}]}, "verdicts", 0.5),
     # Both retrieved items relevant: precision 1 at every rank.
     "contextual_precision": (lambda ep: ContextualPrecisionEvaluator(endpoint=ep),
                              {"outputs": RAG_TRACE, "inputs": QUESTION,
@@ -171,13 +171,35 @@ class TestValues:
         assert_not_graded(run(name, json.dumps({field: [{flag: True}, {"claim": "b"}]})))
         assert_not_graded(run(name, json.dumps({field: [{flag: True}, "b"]})))
 
-    @pytest.mark.parametrize("verdicts", [1, 3])
-    def test_a_verdict_too_few_or_too_many_leaves_the_requirements_ungraded(self, verdicts):
+    @pytest.mark.parametrize("ids", [
+        [1], [1, 2, 3],          # too few, too many
+        [1, 1],                  # the right count, one requirement twice
+        [1, 3], [0, 1],          # a number that was not asked
+        [1, None], [1, True],    # no number; a boolean is not one
+        [1, 2.5], [1, "²"], [1, "①"], [1, "9" * 5000],   # int() would refuse or choke
+        [1, "R2"],
+    ])
+    def test_requirements_not_each_answered_once_leave_the_result_ungraded(self, ids):
         # Two requirements were asked.
-        reply = json.dumps({"verdicts": [{"requirement": "a", "satisfied": True}] * verdicts})
+        reply = json.dumps({"verdicts": [{"id": i, "satisfied": True} for i in ids]})
         result = run("agent_as_judge", reply)
         assert_not_graded(result)
         assert build_reward_dataset([{"result": result.to_dict()}]) == []
+
+    def test_verdicts_are_filed_under_the_requirement_they_name(self):
+        """Out of order, a number as text, and a reworded requirement: each
+        verdict lands on the requirement whose number it gives, under that
+        requirement's own text."""
+        reply = json.dumps({"verdicts": [
+            {"id": " #2. ", "requirement": "B, roughly", "satisfied": False, "evidence": "e2"},
+            {"id": 1.0, "satisfied": True, "evidence": "e1"}]})
+        result = run("agent_as_judge", reply)
+        assert result.score == 0.5
+        assert [(v["id"], v["requirement"], v["satisfied"], v["evidence"])
+                for v in result.metadata["verdicts"]] == [
+            (1, "a", True, "e1"), (2, "b", False, "e2")]
+        row, = build_reward_dataset([{"result": result.to_dict()}])
+        assert [c["name"] for c in row["criteria"]] == ["a", "b"]
 
     def test_an_empty_list_keeps_its_own_comment(self):
         assert run("groundedness", '{"claims": []}').comment == "no claims extracted"

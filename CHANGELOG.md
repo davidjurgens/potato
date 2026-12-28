@@ -556,6 +556,15 @@ All notable changes to the Potato annotation platform are documented in this fil
   1.0. The verdict cache no longer keeps such replies, and asks again
   for those it holds. Saved experiments keep their scores until they are
   rescored.
+- **`agent_as_judge` matches verdicts to requirements by number.** The judge
+  now gives each requirement's number with its verdict, and a reply that
+  answers a requirement twice, skips one, or gives a number that was not asked
+  is not graded. Before, five verdicts that all named the first of five
+  requirements were scored as answers to all five. Each verdict now carries the
+  requirement's text from the config, so reward weights keyed by that text
+  apply when the judge rewords a requirement; before, a reworded requirement
+  fell back to weight 1.0. The evaluator is now version 2, so replies in the
+  verdict cache are asked again.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,

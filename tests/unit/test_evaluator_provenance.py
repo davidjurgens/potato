@@ -22,7 +22,7 @@ from tests.unit.test_evaluators_judge_calls import JUDGE_EVALUATORS, _Recorder
 #: hash: raise that evaluator's `version` and update its row here, so results
 #: before and after the edit are not read as the same metric.
 PROMPT_PINS = {
-    "agent_as_judge": (1, "3dddce5cacc77ce7"),
+    "agent_as_judge": (2, "2e9de8b71e278e9f"),
     "answer_relevance": (1, "7f1bd564443e3c8a"),
     "context_relevance": (1, "d4e913a700ec8866"),
     "contextual_precision": (1, "128a6f3bdaa4819b"),
