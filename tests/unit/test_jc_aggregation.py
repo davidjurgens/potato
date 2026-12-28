@@ -1,3 +1,4 @@
+import pytest
 """Unit tests for judge_calibration k-sample aggregation."""
 
 from potato.judge_calibration.aggregation import aggregate, ModelItemResult
@@ -64,6 +65,35 @@ class TestMultiselect:
         r = aggregate("m", "i", "s", "multiselect", [["a"], ["a"], None], 3)
         assert r.modal_label == ["a"]
         assert round(r.confidence, 4) == round(2 / 3, 4)
+
+
+class TestMultiselectPartialFailure:
+    """A failed draw (None) is not a vote against every label. It used to be:
+    one draw choosing "a" and four failures gave the empty set at 0.8."""
+
+    @pytest.mark.parametrize("samples, label, confidence", [
+        ([[], None, None, None, None], [], 0.2),
+        ([["a"], None, None, None, None], ["a"], 0.2),
+        ([["a"], ["a"], None, None, None], ["a"], 0.4),
+        ([["a"], ["a"], [], None, None], ["a"], round(2 / 3 * 3 / 5, 6)),
+    ], ids=["nothing", "one_a", "two_a", "two_a_one_nothing"])
+    def test_decided_by_the_answered_draws(self, samples, label, confidence):
+        r = aggregate("m", "i", "s", "multiselect", samples, 5)
+        assert r.modal_label == label
+        assert r.confidence == pytest.approx(confidence, abs=1e-6)
+
+    def test_one_label_matches_radio(self):
+        # The same draws as a radio question give the same answer and confidence.
+        for answers in (["a", None, None, None, None], ["a", "a", None, None, None]):
+            radio = aggregate("m", "i", "s", "radio", answers, 5)
+            multi = aggregate("m", "i", "s", "multiselect",
+                              [None if a is None else [a] for a in answers], 5)
+            assert multi.modal_label == [radio.modal_label]
+            assert multi.confidence == radio.confidence
+
+    def test_per_label_fractions_stay_over_all_draws(self):
+        r = aggregate("m", "i", "s", "multiselect", [["a"], ["a"], None, None, None], 5)
+        assert r.per_label_confidence == {"a": 0.4}
 
 
 class TestSerialization:

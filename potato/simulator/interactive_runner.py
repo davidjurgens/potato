@@ -123,7 +123,11 @@ class InteractiveSessionRunner:
             return None
 
         if isinstance(reply, dict):
-            reply = reply.get("response") or reply.get("content") or str(reply)
+            # {"response": ""} is a reply of reasoning only: no message.
+            if "response" in reply or "content" in reply:
+                reply = reply.get("response") or reply.get("content")
+            else:
+                reply = str(reply)
         text = str(reply or "").strip()
         return text or None
 

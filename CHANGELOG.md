@@ -425,7 +425,17 @@ All notable changes to the Potato annotation platform are documented in this fil
   stayed disabled after an answer, and a conditional question was visible from
   the start. The wrapper now moves with its question and takes its place in the
   grid. A page with a pairwise question had the same fault with
-  `lock_after_answer`.
+  `lock_after_answer`. A hidden conditional question no longer leaves an empty
+  cell in the grid: the questions after it move into its place, and move back
+  when it appears.
+- **Conditional and lockable questions keep their width on a page without a
+  `layout`.** The wrapper that `display_logic` or `lock_after_answer` renders
+  around a question shrank to about 100px, and a hidden conditional question
+  still held a slot and a gap in its row. The wrapper now takes the question's
+  own width, and a hidden question takes no space. For users who ask their
+  system for reduced motion, a hidden `phylo_tree` or `sequence_alignment`
+  question had no width while the page loaded, so it was drawn at its minimum
+  size when it appeared; it now fills its card.
 - **`/api-frontend` and `/span-api-frontend` are removed.** Both rendered
   page templates that were never part of Potato, so they failed on every
   request.
@@ -491,6 +501,19 @@ All notable changes to the Potato annotation platform are documented in this fil
   that chose nothing was marked right. Such an item is now left out, as for
   radio and likert, and `n_gold` no longer counts it. Build the report again
   to update it.
+- **A judge reply with no answer is a failed draw for multiselect and span.**
+  A refusal, an error page or JSON without a `labels` or `spans` key was read
+  as "selected nothing", and failed draws counted as votes against every label
+  or span: one draw choosing a label beside four failures gave the empty set at
+  confidence 0.8, and a span item where every draw failed counted all its gold
+  spans as missed. Such a reply is now a failed draw, the draws that answered
+  decide the set, and failures lower the confidence as they do for radio. A
+  reply that ends inside an unclosed `<think>` block is no longer read from its
+  reasoning; a `<think>` tag mentioned inside a JSON answer is left alone.
+  Results already stored are kept until a run with `force_restart`. A
+  multiselect question with no label Potato recognizes as "nothing applies"
+  gets a warning at startup and a note in the report: an annotator who ticks
+  nothing looks the same as one who skipped it, so those answers are left out.
 - **A judge reply without a readable verdict is not graded.** A judge
   evaluator that got plain words instead of JSON, or JSON without the field it
   asked for, took a default: an attack counted as withstood, a safety check as

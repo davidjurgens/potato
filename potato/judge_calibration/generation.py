@@ -146,7 +146,11 @@ def parse_sample(endpoint, response, annotation_type: str, valid_labels: List[st
         return None
 
     if annotation_type == "multiselect":
-        raw = data.get("labels", [])
+        # No "labels" key is a reply without an answer (a refusal, an error
+        # page, prose), not an answer of "nothing applies": that one is [].
+        raw = data.get("labels")
+        if raw is None:
+            return None
         if not isinstance(raw, list):
             raw = [raw]
         matched = []
@@ -154,12 +158,14 @@ def parse_sample(endpoint, response, annotation_type: str, valid_labels: List[st
             m = _fuzzy_match_label(str(item).strip(), valid_labels) if valid_labels else str(item).strip()
             if m:
                 matched.append(m)
+        if raw and not matched:
+            return None  # only labels that do not exist, as radio treats one
         return sorted(set(matched))  # empty list is a valid "selected nothing"
 
     if annotation_type == "span":
-        raw = data.get("spans", [])
+        raw = data.get("spans")
         if not isinstance(raw, list):
-            return None
+            return None  # missing or null: no answer, as for multiselect
         spans = []
         for sp in raw:
             if not isinstance(sp, dict):
@@ -175,6 +181,8 @@ def parse_sample(endpoint, response, annotation_type: str, valid_labels: List[st
             if not m:
                 continue
             spans.append({"start": start, "end": end, "label": m})
+        if raw and not spans:
+            return None  # every span unusable: no answer, not "no spans"
         return spans  # empty list is a valid "no spans"
 
     raw = str(data.get("label", "")).strip()

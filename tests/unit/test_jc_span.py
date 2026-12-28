@@ -1,3 +1,4 @@
+import pytest
 """Unit tests for judge_calibration span support (experimental)."""
 
 from potato.judge_calibration.aggregation import aggregate, span_iou, _aggregate_span
@@ -80,12 +81,25 @@ class TestSpanParsing:
         assert out == [{"start": 0, "end": 4, "label": "PER"}]
 
     def test_invalid_label_dropped(self):
-        resp = {"spans": [{"start": 0, "end": 4, "label": "NOPE"}]}
-        assert parse_sample(self.ep, resp, "span", ["PER"]) == []
+        resp = {"spans": [{"start": 0, "end": 4, "label": "NOPE"},
+                          {"start": 5, "end": 9, "label": "PER"}]}
+        assert parse_sample(self.ep, resp, "span", ["PER"]) == [
+            {"start": 5, "end": 9, "label": "PER"}]
 
     def test_bad_offsets_dropped(self):
-        resp = {"spans": [{"start": 5, "end": 2, "label": "PER"}]}
-        assert parse_sample(self.ep, resp, "span", ["PER"]) == []
+        resp = {"spans": [{"start": 5, "end": 2, "label": "PER"},
+                          {"start": 0, "end": 4, "label": "PER"}]}
+        assert parse_sample(self.ep, resp, "span", ["PER"]) == [
+            {"start": 0, "end": 4, "label": "PER"}]
+
+    @pytest.mark.parametrize("spans", [
+        [{"start": 0, "end": 4, "label": "NOPE"}],
+        [{"start": 5, "end": 2, "label": "PER"}],
+    ], ids=["unknown_label", "end_before_start"])
+    def test_only_unusable_spans_is_no_answer(self, spans):
+        # Not "no spans": the judge named spans, none of which can be scored,
+        # as an unknown radio label gives None.
+        assert parse_sample(self.ep, {"spans": spans}, "span", ["PER"]) is None
 
     def test_empty_spans_valid(self):
         assert parse_sample(self.ep, {"spans": []}, "span", ["PER"]) == []
@@ -154,3 +168,45 @@ class TestSpanReport:
         a = {"i1": [{"start": 0, "end": 5, "label": "PER"}]}
         b = {"i1": [{"start": 0, "end": 5, "label": "PER"}]}
         assert _pairwise_span_f1(a, b, 0.5) == 1.0
+
+
+class TestSpanPartialFailure:
+    """A failed draw (None) is not a vote against every span."""
+
+    PER = {"start": 0, "end": 5, "label": "PER"}
+
+    def test_every_draw_failed_is_no_prediction(self):
+        r = aggregate("m", "i", "ner", "span", [None] * 5, 5)
+        assert r.modal_label is None and r.confidence == 0.0
+
+    def test_every_draw_marked_nothing_is_an_empty_prediction(self):
+        assert aggregate("m", "i", "ner", "span", [[]] * 5, 5).modal_label == []
+
+    @pytest.mark.parametrize("samples, kept, conf", [
+        ([[PER]] + [None] * 4, True, 0.2),           # 1 of 1 answered
+        ([[PER]] * 2 + [None] * 3, True, 0.4),       # 2 of 2 answered
+        ([[PER], [], None, None, None], True, 0.2),  # 1 of 2 answered: at the bar
+        ([[PER], [], [], None, None], False, None),  # 1 of 3 answered
+    ], ids=["one_of_one", "two_of_two", "half", "a_third"])
+    def test_the_answered_draws_decide_the_set(self, samples, kept, conf):
+        r = aggregate("m", "i", "ner", "span", samples, 5)
+        if kept:
+            assert [(s["start"], s["end"], s["label"]) for s in r.modal_label] == [(0, 5, "PER")]
+            assert r.modal_label[0]["confidence"] == conf and r.confidence == conf
+        else:
+            assert r.modal_label == []
+
+    def test_an_item_with_no_prediction_is_not_scored_as_missed(self):
+        gold = {"i1": [self.PER], "i2": [{"start": 2, "end": 8, "label": "PER"}]}
+        preds = {"i1": [dict(self.PER, confidence=1.0)], "i2": None}
+        m = compute_span_report("ner", ["PER"], {"m1": preds}, {"h1": gold})["per_model"]["m1"]
+        assert (m["tp"], m["fp"], m["fn"], m["n_instances"]) == (1, 0, 0, 1)
+
+    def test_the_report_leaves_out_an_item_every_draw_failed_on(self):
+        from potato.judge_calibration.report import collect_span_inputs
+        from potato.judge_calibration.storage import ResultStore
+        store = ResultStore(state_dir=None)
+        store.upsert(aggregate("m1", "i1", "ner", "span", [[self.PER]] * 3, 3), save=False)
+        store.upsert(aggregate("m1", "i2", "ner", "span", [None] * 3, 3), save=False)
+        llm_spans, _ = collect_span_inputs(store, {"name": "ner"})
+        assert set(llm_spans["m1"]) == {"i1"}

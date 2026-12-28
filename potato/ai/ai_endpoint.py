@@ -586,15 +586,40 @@ class BaseAIEndpoint(ABC):
         if not content_str:
             raise ValueError("Empty response content received from AI endpoint")
 
+        # A reply that is JSON as it stands is the answer, even when a string
+        # in it mentions a <think> tag (a judge quoting an agent trace).
+        try:
+            return json.loads(content_str)
+        except json.JSONDecodeError:
+            pass
+
         # Strategy 0: Strip thinking/reasoning blocks that wrap the actual output
-        # Many models (qwen3, deepseek, etc.) produce <think>...</think> blocks
+        # Many models (qwen3, deepseek, etc.) produce <think>...</think> blocks.
+        # Blocks of one tag go first, so a <thought> quoted inside a <think>
+        # does not end it; then any tag closes any other, for a reply such as
+        # <thinking>...</think>.
+        tags = r'(?:think|thinking|thought|inner_monologue)'
         cleaned = content_str
         for tag in ['think', 'thinking', 'thought', 'inner_monologue']:
-            cleaned = re.sub(
-                rf'<{tag}>[\s\S]*?</{tag}>\s*',
-                '', cleaned, flags=re.IGNORECASE
-            ).strip()
-        if cleaned and cleaned != content_str:
+            cleaned = re.sub(rf'<{tag}>[\s\S]*?</{tag}>\s*', '', cleaned,
+                             flags=re.IGNORECASE)
+        cleaned = re.sub(rf'<{tags}>[\s\S]*?</{tags}>\s*', '', cleaned,
+                         flags=re.IGNORECASE).strip()
+        opened = re.search(rf'<{tags}>', cleaned, flags=re.IGNORECASE)
+        if opened and opened.start() == 0:
+            # The reply is a block that never closes: it ran out of tokens
+            # before the answer, and JSON inside it is a draft.
+            return {"response": ""}
+        if opened:
+            # An answer followed by a block that never closes.
+            try:
+                return json.loads(cleaned[:opened.start()].strip())
+            except json.JSONDecodeError:
+                pass
+        if cleaned != content_str:
+            if not cleaned:
+                # Nothing but reasoning: there is no answer to parse.
+                return {"response": ""}
             content_str = cleaned
 
         # Strategy 1: Try direct JSON parse

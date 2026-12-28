@@ -106,3 +106,46 @@ class TestBuildPrompt:
         ms = dict(SCHEMA, annotation_type="multiselect")
         p = build_prompt("x", ms, "t")
         assert '"labels"' in p
+
+
+class TestNoAnswerIsNotAnEmptyAnswer:
+    """A reply without a usable answer is a failed draw (None). Only an answer
+    of "nothing applies" is the empty list. Five of these used to parse as []
+    and, with every draw alike, aggregated to an empty set at confidence 1.0."""
+
+    def setup_method(self):
+        self.ep = FakeEndpoint()
+
+    @pytest.mark.parametrize("annotation_type", ["multiselect", "span"])
+    @pytest.mark.parametrize("reply", [
+        "I can't help with labelling this text.",
+        "A",
+        "<html><body><h1>502 Bad Gateway</h1></body></html>",
+        json.dumps({"answer": ["A"]}),
+        json.dumps({"labels": None, "spans": None}),
+        "<think>It is {\"labels\": [\"A\"], \"spans\": []} probably",
+    ], ids=["refusal", "bare_letter", "html_502", "wrong_key", "null", "unclosed_think"])
+    def test_reply_without_an_answer(self, annotation_type, reply):
+        assert parse_sample(self.ep, reply, annotation_type, ["A", "B"]) is None
+
+    def test_empty_reply_is_no_answer(self):
+        assert parse_sample(self.ep, "", "multiselect", ["A", "B"]) is None
+
+    def test_only_unknown_labels_is_no_answer(self):
+        assert parse_sample(self.ep, {"labels": ["Q", "Z"]}, "multiselect", ["A", "B"]) is None
+
+    def test_unknown_labels_beside_known_ones_are_dropped(self):
+        assert parse_sample(self.ep, {"labels": ["Q", "a"]}, "multiselect", ["A", "B"]) == ["A"]
+
+    @pytest.mark.parametrize("annotation_type, reply", [
+        ("multiselect", {"labels": []}), ("span", {"spans": []})])
+    def test_an_empty_answer_is_still_an_answer(self, annotation_type, reply):
+        assert parse_sample(self.ep, json.dumps(reply), annotation_type, ["A", "B"]) == []
+
+    def test_unclosed_think_radio_reply_is_no_answer(self):
+        reply = '<think>I lean towards {"label": "B"} but'
+        assert parse_sample(self.ep, reply, "radio", ["A", "B"]) is None
+
+    def test_think_only_reply_is_no_answer(self):
+        reply = '<think>{"label": "B"}</think>'
+        assert parse_sample(self.ep, reply, "radio", ["A", "B"]) is None
