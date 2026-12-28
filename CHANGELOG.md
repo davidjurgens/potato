@@ -537,7 +537,9 @@ All notable changes to the Potato annotation platform are documented in this fil
   no average or rate, as a failed call does; the red-team report lists it under
   `ungraded`. `"false"` as text is read as false, where it counted as true. A
   list of claims or requirements in which one has no readable verdict is not
-  graded either. The verdict cache no longer keeps such replies, and asks again
+  graded either, nor is an `agent_as_judge` reply with more or fewer verdicts
+  than requirements: two verdicts for five requirements, both satisfied, scored
+  1.0. The verdict cache no longer keeps such replies, and asks again
   for those it holds. Saved experiments keep their scores until they are
   rescored.
 - **Exports no longer overwrite one annotator's files with another's.** The

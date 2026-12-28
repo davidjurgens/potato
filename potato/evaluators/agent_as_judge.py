@@ -34,7 +34,8 @@ class AgentAsJudgeEvaluator(_JudgeBacked):
     Requirements come from the ``requirements`` param, or from
     ``inputs[requirements_key]`` when inputs is a dict. The task/goal comes from
     ``inputs`` (or ``inputs[question_key]``); the trajectory from ``outputs``.
-    Score = fraction of requirements satisfied.
+    Score = fraction of requirements satisfied. A reply with more or fewer
+    verdicts than requirements is unreadable, and not graded.
     """
 
     key = "agent_as_judge"
@@ -84,8 +85,12 @@ class AgentAsJudgeEvaluator(_JudgeBacked):
             verdicts: List[Verdict] = []
             reasoning: str = ""
 
-        data, problem = self._query_json(
-            prompt, Report, lambda d: read_items(d.get("verdicts"), "satisfied") is not None)
+        def usable(reply):
+            flags = read_items(reply.get("verdicts"), "satisfied")
+            # An empty list has its own comment below.
+            return flags is not None and len(flags) in (0, len(requirements))
+
+        data, problem = self._query_json(prompt, Report, usable)
         if data is None:
             return EvaluationResult(key=self.key, score=None, comment=problem)
         verdicts = data["verdicts"]

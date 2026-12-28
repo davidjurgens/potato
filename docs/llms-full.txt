@@ -42597,7 +42597,8 @@ JSON inside a code fence or a sentence is read. A yes/no field may be `true` or
 be a finite number and is clamped to 0-1. A verdict is never guessed from the
 wording of a reply. When a metric needs several verdicts (claims, requirements,
 retrieved items), one without a readable verdict leaves the whole result
-ungraded; on a [panel](#judge-panels-and-long-conversations), that judge casts no
+ungraded, and so does an `agent_as_judge` reply with more or fewer verdicts than
+requirements; on a [panel](#judge-panels-and-long-conversations), that judge casts no
 vote. `rubric_dag` keeps its own rule (see
 [Rubric DAG](#rubric-dag-decision-tree-judge)).
 
