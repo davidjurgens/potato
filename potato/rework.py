@@ -64,7 +64,7 @@ def _ctx(config: dict):
     return config.get("task_dir", "."), config.get("annotation_task_name") or "default"
 
 
-def _reopen(user_state, instance_id: str) -> bool:
+def reopen(user_state, instance_id: str) -> bool:
     """Back into the annotation phase, on ``instance_id``, for an annotator
     who had finished. Returns whether anything changed."""
     from potato.phase import UserPhase
@@ -110,7 +110,7 @@ def request_rework(config: dict, *, instance_id: str, annotator: str,
     memo = create_memo(task_dir, project=project, instance_id=str(instance_id),
                        body=f"Rework requested: {note}", created_by=requested_by,
                        visibility="private", issue=True, assignee=annotator)
-    reopened = _reopen(state, str(instance_id))
+    reopened = reopen(state, str(instance_id))
     try:
         get_user_state_manager().save_user_state(state)
     except Exception:  # noqa: BLE001 - the in-memory state still changed

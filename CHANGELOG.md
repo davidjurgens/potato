@@ -441,6 +441,17 @@ All notable changes to the Potato annotation platform are documented in this fil
   system for reduced motion, a hidden `phylo_tree` or `sequence_alignment`
   question had no width while the page loaded, so it was drawn at its minimum
   size when it appeared; it now fills its card.
+- **Annotators who finished get items added later.** Someone who had answered
+  everything saw the end page from then on, even after new items arrived. On
+  their next visit they now go back to annotating if an item can be assigned
+  to them. Annotators who were blocked, screened out or failed training, who
+  were given a completion code or platform credit, or who are at their limit
+  stay finished
+  ([data directory](docs/configuration/data_directory.md#annotators-who-already-finished)).
+- **A restart keeps annotators' queues with `data_directory`.** The directory
+  was loaded after the annotators, so every restart emptied their queues and
+  forgot who had answered its items. An annotator could be given an item they
+  had already answered, or one that already had all its annotators.
 - **`/api-frontend` and `/span-api-frontend` are removed.** Both rendered
   page templates that were never part of Potato, so they failed on every
   request.

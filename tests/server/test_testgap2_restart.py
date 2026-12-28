@@ -17,7 +17,7 @@ import pytest
 import requests
 
 from tests.helpers.port_manager import find_free_port
-from tests.helpers.test_utils import create_test_directory
+from tests.helpers.test_utils import cleanup_test_directory, create_test_directory
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Chosen in _start. A fixed port let another test's server answer the
@@ -121,5 +121,101 @@ def test_ingested_traces_are_still_there_after_a_restart(task_dir):
         after = _state(task_dir, "u1")["instance_id_ordering"]
         assert after == before
         assert set(_state(task_dir, "u1")["instance_id_to_label_to_value"]) == set(before)
+    finally:
+        _stop(proc)
+
+
+FOLDER_CONFIG = CONFIG.replace(
+    "data_files: [data/items.jsonl]",
+    "data_directory: incoming\nwatch_data_directory: true").replace(
+    "trace_ingestion: {enabled: true, api_key: tracekey}\n", "")
+
+
+@pytest.fixture
+def folder_study():
+    """A study fed by a watched directory: make(ids, extra config lines)."""
+    d = create_test_directory("tg2_restart_folder")
+
+    def make(iids, extra=""):
+        with open(os.path.join(d, "config.yaml"), "w") as f:
+            f.write(FOLDER_CONFIG + extra)
+        _add_file(d, "batch1", iids)
+        return d
+
+    yield make
+    cleanup_test_directory(d)
+
+
+def _add_file(task_dir, name, iids):
+    os.makedirs(os.path.join(task_dir, "incoming"), exist_ok=True)
+    with open(os.path.join(task_dir, "incoming", name + ".jsonl"), "w") as f:
+        f.writelines(json.dumps({"id": i, "text": "text of " + i}) + "\n" for i in iids)
+
+
+def _answer(s, iid):
+    assert s.get(BASE + "/api/current_instance").json()["instance_id"] == iid
+    r = s.post(BASE + "/updateinstance", json={"instance_id": iid, "annotations": {"ok:good": "good"}})
+    assert r.status_code == 200, r.text
+
+
+def _finished(s):
+    return "Thank" in s.get(BASE + "/annotate").text
+
+
+# The directory was loaded after the annotators, so its items did not exist
+# yet when their queues and answers were read back.
+
+def test_a_restart_keeps_the_queue_of_a_watched_directory(folder_study):
+    d = folder_study(["a", "b", "c", "d", "e"], "per_annotator_quota: {default: 3}\n")
+    proc = _start(d)
+    try:
+        _answer(_login("u1"), "a")
+    finally:
+        _stop(proc)
+    assert _state(d, "u1")["instance_id_ordering"] == ["a", "b", "c"]
+    _add_file(d, "batch0", ["new"])  # first in the pool: a refilled queue starts with it
+    proc = _start(d)
+    try:
+        s = _login("u1")
+        s.post(BASE + "/annotate", data={"action": "next_instance"})
+        _answer(s, "b")
+        assert _state(d, "u1")["instance_id_ordering"] == ["a", "b", "c"]
+        assert set(_state(d, "u1")["instance_id_to_label_to_value"]) == {"a", "b"}
+    finally:
+        _stop(proc)
+
+
+def test_a_restart_does_not_give_out_an_item_that_has_its_annotators(folder_study):
+    d = folder_study(["a", "b"], "num_annotators_per_item: 1\n")
+    proc = _start(d)
+    try:
+        u1, u2 = _login("u1"), _login("u2")
+        _answer(u2, "b")
+        _answer(u1, "a")
+        assert _finished(u1) and _finished(u2)
+    finally:
+        _stop(proc)
+    proc = _start(d)
+    try:
+        assert _finished(_login("u1"))
+    finally:
+        _stop(proc)
+
+
+def test_a_file_added_during_a_restart_reaches_who_had_finished(folder_study):
+    d = folder_study(["a"])
+    proc = _start(d)
+    try:
+        s = _login("u1")
+        _answer(s, "a")
+        assert _finished(s)
+    finally:
+        _stop(proc)
+    _add_file(d, "batch2", ["later"])
+    proc = _start(d)
+    try:
+        s = _login("u1")
+        _answer(s, "later")
+        assert _finished(s)
     finally:
         _stop(proc)

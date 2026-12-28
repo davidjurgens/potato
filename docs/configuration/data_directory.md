@@ -97,6 +97,24 @@ incoming stream without anyone creating new accounts. Every assignment cap
 still applies: an annotator for whom nothing can be assigned falls through to
 the completion page as before.
 
+This includes annotators who have already reached the completion page. If a
+new item can be assigned to them, they go back to annotating. If the study has
+post-study pages, they pass through those again when they finish. These
+annotators stay finished:
+
+- anyone blocked by attention checks or gold accuracy, screened out, or who
+  failed training
+- anyone the completion page gave a completion code (including the study's
+  own `completion_code`), a link or button back to a crowd platform, or credit
+  on the platform
+- anyone at their limit (`max_annotations_per_user` or `per_annotator_quota`)
+
+With `watch_data_directory` on, annotators have no limit unless you set one.
+With `data_files` and nothing arriving live, the default limit is the number
+of items loaded when the annotator joined, and it is saved with them. If you
+plan to add items there and restart, set `max_annotations_per_user: -1` before
+annotators join.
+
 Earlier versions only ran assignment for a user holding *nothing*, so a
 returning annotator was retired the first time they drained their queue, and
 saw a completion code while unassigned items sat in the pool.

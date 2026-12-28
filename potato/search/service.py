@@ -183,12 +183,11 @@ def init_search_from_item_state(
 def reindex_from_item_state(config: Dict[str, Any]) -> int:
     """Rebuild the index over whatever is loaded now.
 
-    The boot index is built before the `data_directory` load runs, so a
-    directory-loaded study indexed nothing -- "FTS5 indexed 0 instances" -- and
-    the watcher's later additions did not index either. `/admin/api/search`
-    then answered `{"count": 0}` on a corpus where every item matched, which is
+    The boot index holds what was loaded at startup, so items the directory
+    watcher adds later are missing from it until this runs.
+    `/admin/api/search` then answers `{"count": 0}` for them, which is
     indistinguishable from "no matches", and everything built on it (the
-    curation catalog) went with it.
+    curation catalog) goes with it.
 
     Returns the number of instances indexed, or 0 when search is off.
     """

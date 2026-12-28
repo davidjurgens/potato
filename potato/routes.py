@@ -10830,6 +10830,36 @@ def _restart_training(user_state, training_state):
     user_state.clear_phase_page_annotations()
 
 
+def _reopen_if_items_arrived(user_state) -> bool:
+    """Back to annotating for a finished annotator who can be given an item.
+
+    The top-up in /annotate only runs in the annotation phase, which someone
+    who finished has left, so items added later never reached them. The item
+    is assigned before the phase changes, because only the assignment knows
+    whether there is one: has_remaining_assignments() does not see a pause or
+    an exclusion, and counts an item someone took and left as gone.
+    """
+    from potato.quality_control import count_dataset_items
+    from potato.rework import reopen
+    from potato.server_utils.item_access import excluded
+    answered = user_state.get_annotated_instance_ids()
+    limit = user_state.get_max_assignments()
+    if excluded(user_state) or 0 <= limit <= count_dataset_items(answered):
+        return False
+    ism = get_item_state_manager()
+    # An earlier version's restart could empty the queue. Without its answered
+    # items, assignment would give those out again.
+    lost = answered - set(user_state.get_assigned_instance_ids())
+    if lost:
+        for iid in ism.get_instance_ids():
+            if iid in lost:
+                user_state.assign_instance(ism.get_item(iid))
+    ism.assign_instances_to_user(user_state)
+    waiting = next((iid for iid in user_state.instance_id_ordering
+                    if ism.has_item(iid) and iid not in answered), None)
+    return waiting is not None and reopen(user_state, waiting)
+
+
 @app.route("/done", methods=["GET", "POST"])
 def done():
     """
@@ -10839,6 +10869,9 @@ def done():
     - A thank you message
     - The completion code (if configured)
     - A redirect link to Prolific (if configured)
+
+    An annotator who can be given an item added since they finished goes back
+    to annotating instead, unless they have handed in their work.
 
     Returns:
         flask.Response: Rendered template or redirect
@@ -10988,6 +11021,23 @@ def done():
         elif action.kind == 'post_form':
             mturk_submit_url = action.form_action
             mturk_assignment_id = action.form_fields.get('assignmentId')
+
+    # Someone this page gives a code, sends back to a platform to be paid, or
+    # who was credited there, has handed in their work and stays finished.
+    # Read from what the page is about to show, so it also holds for workers
+    # who finished before a restart or an upgrade.
+    crowd_metadata = getattr(user_state, "crowd_metadata", None) or {}
+    handed_in = (completion_code
+                 or (action is not None and action.kind != "none")
+                 or crowd_metadata.get("sona_credit_granted")
+                 or crowd_metadata.get("clickworker_postback_sent"))
+    if not handed_in and _reopen_if_items_arrived(user_state):
+        logger.info("Items were added: %s goes back to annotating", username)
+        try:
+            get_user_state_manager().save_user_state(user_state)
+        except Exception as e:
+            logger.warning(f"Could not save the return to annotating: {e}")
+        return redirect(url_for("annotate"))
 
     # A participant who did not finish (screened out, or failed training) is
     # told so with the platform's code: done.html said "You have completed the

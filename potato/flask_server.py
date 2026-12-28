@@ -2052,6 +2052,13 @@ def load_all_data(config: dict):
             logger.info("Overlap sampling stamped %d items", len(sampled))
     except Exception as exc:
         logger.warning("Overlap sampling skipped due to error: %s", exc)
+    # Before annotator state loads, like the runtime items above: an item that
+    # does not exist yet is pruned from its annotators' queues, and their
+    # answers do not count towards its cap.
+    if "data_directory" in config:
+        from potato.directory_watcher import init_directory_watcher
+        count = init_directory_watcher(config).load_directory()
+        logger.info(f"Loaded {count} instances from data_directory: {config['data_directory']}")
     load_user_data(config)
     _restore_ibws_rounds(config)
     if config.get("active_pairs"):
@@ -7497,26 +7504,11 @@ def _init_optional_subsystems(config):
                 logger.info("ICL labeler background worker stopped and state saved")
         atexit.register(cleanup_icl_labeler)
 
-    # Initialize directory watcher if configured
+    # Watch the directory load_all_data() loaded, if configured
     if "data_directory" in config:
         from potato.directory_watcher import init_directory_watcher, get_directory_watcher
         dw = init_directory_watcher(config)
         if dw:
-            # Load all files from the directory
-            count = dw.load_directory()
-            logger.info(f"Loaded {count} instances from data_directory: {config['data_directory']}")
-
-            # The search index was built above, BEFORE this load, so it
-            # indexed nothing. /admin/api/search answered {"count": 0} on a
-            # corpus where every item matched -- indistinguishable from "no
-            # matches" -- and the curation catalog went with it.
-            if count:
-                try:
-                    from potato.search import reindex_from_item_state
-                    reindex_from_item_state(config)
-                except Exception as e:
-                    logger.warning(f"Search reindex after directory load skipped: {e}")
-
             # Start watching if enabled
             if config.get("watch_data_directory", False):
                 dw.start_watching()
