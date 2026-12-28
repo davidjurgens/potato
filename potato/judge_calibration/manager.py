@@ -46,6 +46,28 @@ class JudgeCalibrationManager:
         # Resume any prior run.
         self.phase.load_state()
         self.store.load()
+        self._warn_multiselect_without_nothing_answer()
+
+    def _warn_multiselect_without_nothing_answer(self) -> None:
+        """An empty multiselect answer cannot be told from a skipped one, so the
+        report leaves it out. Say so at startup, where the author can still add
+        a "None of these" label."""
+        if not self.config.enabled:
+            return
+        from potato.ai.judge import extract_labels
+        from potato.judge_calibration.report import offers_nothing_answer
+        for s in self.get_schema_infos():
+            if s.get("annotation_type") != "multiselect":
+                continue
+            if offers_nothing_answer(extract_labels(s)):
+                continue
+            logger.warning(
+                "judge_calibration: multiselect schema '%s' has no label Potato "
+                "recognizes as \"nothing applies\". An annotator who ticks nothing looks the "
+                "same as one who skipped it, so those answers are left out of "
+                "the gold and a judge that selects nothing is never scored as "
+                "right. Add a label such as \"None of these\" if an empty "
+                "answer is a real answer.", s.get("name"))
 
     # ----- schema / item resolution --------------------------------------
 

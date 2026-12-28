@@ -543,7 +543,8 @@ def compute_span_report(
 
     per_model = {}
     for model, by_iid in llm_spans.items():
-        overlap = sorted(iid for iid in by_iid if iid in gold)
+        # None is an item every draw failed on: no prediction to score.
+        overlap = sorted(iid for iid in by_iid if iid in gold and by_iid[iid] is not None)
         tp = fp = fn = 0
         all_ious = []
         confidences, correctness = [], []
@@ -567,7 +568,8 @@ def compute_span_report(
         per_model[model] = block
 
     # IAA: mean pairwise span-F1 across all raters, partitioned by kind.
-    rater_spans = {LLM_PREFIX + m: d for m, d in llm_spans.items()}
+    rater_spans = {LLM_PREFIX + m: {iid: sp for iid, sp in d.items() if sp is not None}
+                   for m, d in llm_spans.items()}
     for h, d in human_spans.items():
         rater_spans[HUMAN_PREFIX + h] = d
     partitioned = {"human_llm": [], "llm_llm": [], "human_human": []}

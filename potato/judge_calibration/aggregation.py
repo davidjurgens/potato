@@ -12,12 +12,15 @@ consistent answer.
 
 Per-schema reducers:
 - radio / likert : modal label; confidence = count(modal) / k
-- multiselect    : per-label vote fraction; predicted set = labels with
-                   fraction >= ``multiselect_threshold``; confidence = mean
-                   fraction over the predicted set (or 1 - mean fraction over
-                   rejected labels when the set is empty); no prediction when
-                   every draw failed
-- span           : delegated to span aggregation (Phase 7); not handled here.
+- multiselect    : per-label vote fraction among the draws that answered;
+                   predicted set = labels with fraction >= ``multiselect_threshold``;
+                   confidence = mean fraction over the predicted set (or 1 - mean
+                   fraction over rejected labels when the set is empty), times
+                   answered / k; no prediction when every draw failed
+- span           : spans clustered across the draws that answered; a cluster
+                   is kept when at least ``span_keep_threshold`` of them marked
+                   it; its confidence is support / k; no prediction when every
+                   draw failed
 """
 
 from collections import Counter
@@ -98,48 +101,60 @@ def _aggregate_categorical(samples: List[Any], k: int):
 def _aggregate_multiselect(samples: List[Any], k: int, threshold: float):
     """Per-label vote fraction; predicted set = labels with fraction >= threshold.
 
-    Each sample is a list (possibly empty) of selected label names. None
-    samples count toward k. When every draw failed there is no prediction
-    (None), which is not the same as every draw selecting nothing ([]).
+    Each sample is a list (possibly empty) of selected label names, or None
+    for a draw that failed. The set is decided by the draws that answered: a
+    failure is not a vote against every label. As for radio, failures still
+    count toward k, so the confidence is the agreement among the answered
+    draws times the share of the k draws that answered. When every draw failed
+    there is no prediction (None), which is not the same as every draw
+    selecting nothing ([]).
     """
-    if all(s is None for s in samples):
+    answered = [s for s in samples if s is not None]
+    if not answered:
         return None, 0.0, {}
+    n = len(answered)
     per_label: Dict[str, int] = Counter()
-    for s in samples:
-        if s is None:
-            continue
-        for lab in s:
-            per_label[str(lab)] += 1
-    per_label_conf = {lab: cnt / k for lab, cnt in per_label.items()} if k else {}
-    predicted = sorted([lab for lab, frac in per_label_conf.items() if frac >= threshold])
+    for s in answered:
+        for lab in set(str(x) for x in s):
+            per_label[lab] += 1
+    share = {lab: cnt / n for lab, cnt in per_label.items()}
+    predicted = sorted([lab for lab, frac in share.items() if frac >= threshold])
     if predicted:
-        confidence = sum(per_label_conf[lab] for lab in predicted) / len(predicted)
-    elif per_label_conf:
+        agreement = sum(share[lab] for lab in predicted) / len(predicted)
+    elif share:
         # No label cleared the bar: confidence in the (empty) prediction is how
-        # strongly the judges agreed to *exclude* the labels they saw.
-        confidence = 1.0 - (sum(per_label_conf.values()) / len(per_label_conf))
+        # strongly the answered draws agreed to *exclude* the labels they saw.
+        agreement = 1.0 - (sum(share.values()) / len(share))
     else:
-        confidence = 1.0  # every draw selected nothing -> confident empty set
+        agreement = 1.0  # every answered draw selected nothing
+    confidence = agreement * n / k if k else 0.0
+    # Reported per label as a fraction of all k draws, as before.
+    per_label_conf = {lab: cnt / k for lab, cnt in per_label.items()} if k else {}
     return predicted, confidence, per_label_conf
 
 
 def _aggregate_span(samples: List[Any], k: int, cluster_threshold: float, keep_threshold: float):
     """Cluster spans across k samples (EXPERIMENTAL).
 
-    Each non-None sample is a list of span dicts {start, end, label}. Spans are
-    greedily clustered when they share a label and overlap (IoU >=
-    cluster_threshold). A cluster's support is the number of distinct samples
-    that contributed to it; confidence = support / k. Clusters with confidence
-    >= keep_threshold are kept; the representative span is the modal exact
-    (start, end) within the cluster.
+    Each sample is a list of span dicts {start, end, label}, or None for a
+    draw that failed. Spans are greedily clustered when they share a label and
+    overlap (IoU >= cluster_threshold). A cluster's support is the number of
+    distinct samples that contributed to it. As for multiselect, the set is
+    decided by the draws that answered: a cluster is kept when its support is
+    at least keep_threshold of them. Its confidence is support / k, so failed
+    draws still lower it. The representative span is the modal exact
+    (start, end) within the cluster. When every draw failed there is no
+    prediction (None), which is not the same as every draw marking nothing ([]).
 
     Returns (modal_spans, mean_confidence) where modal_spans is a list of
     {start, end, label, confidence}.
     """
+    answered = [(idx, s) for idx, s in enumerate(samples) if s is not None]
+    if not answered:
+        return None, 0.0
+    n = len(answered)
     clusters: List[Dict[str, Any]] = []  # each: {label, rep:(s,e), members:[(s,e,sample_idx)], samples:set}
-    for idx, sample in enumerate(samples):
-        if not sample:
-            continue
+    for idx, sample in answered:
         for sp in sample:
             try:
                 s, e, lab = int(sp["start"]), int(sp["end"]), str(sp["label"])
@@ -162,9 +177,9 @@ def _aggregate_span(samples: List[Any], k: int, cluster_threshold: float, keep_t
     confidences = []
     for c in clusters:
         support = len(c["samples"])
-        confidence = support / k if k else 0.0
-        if confidence < keep_threshold:
+        if support / n < keep_threshold:
             continue
+        confidence = support / k if k else 0.0
         # representative = modal exact (start,end) among members
         offset_counts = Counter((s, e) for s, e, _ in c["members"])
         (rs, re), _ = offset_counts.most_common(1)[0]

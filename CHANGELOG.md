@@ -501,6 +501,19 @@ All notable changes to the Potato annotation platform are documented in this fil
   that chose nothing was marked right. Such an item is now left out, as for
   radio and likert, and `n_gold` no longer counts it. Build the report again
   to update it.
+- **A judge reply with no answer is a failed draw for multiselect and span.**
+  A refusal, an error page or JSON without a `labels` or `spans` key was read
+  as "selected nothing", and failed draws counted as votes against every label
+  or span: one draw choosing a label beside four failures gave the empty set at
+  confidence 0.8, and a span item where every draw failed counted all its gold
+  spans as missed. Such a reply is now a failed draw, the draws that answered
+  decide the set, and failures lower the confidence as they do for radio. A
+  reply that ends inside an unclosed `<think>` block is no longer read from its
+  reasoning; a `<think>` tag mentioned inside a JSON answer is left alone.
+  Results already stored are kept until a run with `force_restart`. A
+  multiselect question with no label Potato recognizes as "nothing applies"
+  gets a warning at startup and a note in the report: an annotator who ticks
+  nothing looks the same as one who skipped it, so those answers are left out.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,

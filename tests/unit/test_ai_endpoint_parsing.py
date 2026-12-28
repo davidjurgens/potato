@@ -120,6 +120,53 @@ class TestParseStringToJson:
         assert result["keywords"][0]["word"] == "good"
 
 
+class TestThinkTags:
+    """Reasoning blocks are cut; a <think> tag mentioned in the answer is not."""
+
+    @staticmethod
+    def parse(text):
+        from potato.ai.ai_endpoint import BaseAIEndpoint
+        return BaseAIEndpoint.parseStringToJson(text)
+
+    @pytest.mark.parametrize("reply, expected", [
+        ('{"reasoning":"has a <think> tag","label":"A"}',
+         {"reasoning": "has a <think> tag", "label": "A"}),
+        ('{"label":"A","reasoning":"the reply contains a <think> tag"}',
+         {"label": "A", "reasoning": "the reply contains a <think> tag"}),
+        ('```json\n{"reasoning":"it opens <thinking> and stops","label":"A"}\n```',
+         {"reasoning": "it opens <thinking> and stops", "label": "A"}),
+        ('The trace leaves <think> open. {"label":"A"}', {"label": "A"}),
+    ], ids=["tag_before_label", "tag_after_label", "fenced", "tag_in_prose"])
+    def test_a_mentioned_tag_keeps_the_answer(self, reply, expected):
+        assert self.parse(reply) == expected
+
+    @pytest.mark.parametrize("reply", [
+        '<think>x</think>\n{"label":"A"}',
+        '<thinking>hmm</think>{"label":"A"}',
+        '{"label":"A"}\n<think>more {"label":"B"}',
+    ], ids=["closed_block", "mismatched_close", "trailing_open_block"])
+    def test_reasoning_around_the_answer_is_cut(self, reply):
+        assert self.parse(reply) == {"label": "A"}
+
+    @pytest.mark.parametrize("reply, expected", [
+        ('<think>quoting <thought>x</thought> draft {"label":"B"}</think>I pick A.',
+         {"response": "I pick A."}),
+        ('<think>quoting <thought>x</thought> draft {"label":"B","confidence":10}</think>'
+         '{"label":"A"}', {"label": "A"}),
+    ], ids=["prose_answer", "json_answer"])
+    def test_a_tag_nested_in_a_block_does_not_end_it(self, reply, expected):
+        assert self.parse(reply) == expected
+
+    @pytest.mark.parametrize("reply", [
+        '<think>reasoning {"label":"A"',
+        '<think>draft {"label":"B"} still thinking',
+        '<think>x</think>',
+        '<think>a</think><thought>b {"label":"B"}',
+    ], ids=["open_only", "open_with_draft_json", "closed_only", "closed_then_open"])
+    def test_reasoning_with_no_answer_is_an_empty_response(self, reply):
+        assert self.parse(reply) == {"response": ""}
+
+
 class TestGetAIErrorHandling:
     """Test the get_ai method error handling."""
 

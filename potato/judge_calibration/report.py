@@ -15,7 +15,9 @@ through the normal user-state API here.
 
 import json
 import logging
+import html
 import os
+import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -33,6 +35,35 @@ def _is_selected(value: Any) -> bool:
     if value is None or value is False:
         return False
     return str(value).strip().lower() not in ("", "false", "0", "none")
+
+
+#: Labels that answer "nothing applies", matched after lower-casing and
+#: turning runs of punctuation, underscores and spaces into one space:
+#: "None of these", "none_of_the_above", "(none)", "N/A", "N.A.", "NA",
+#: "Neither", "Not applicable", "Does not apply", "Other / none", "No issues".
+_NOTHING_LABEL = re.compile(
+    r"^(?:none|nothing|neither|not applicable|does not apply|n a)\b"
+    r"|^na$"
+    r"|\bnone$"
+    r"|^no \w+$"
+)
+
+NO_NOTHING_ANSWER_NOTE = (
+    "This question has no label Potato recognizes as \"nothing applies\". An "
+    "annotator who ticked nothing looks the same as one who skipped the "
+    "question, so those answers are left out of the gold, and a judge that "
+    "selects nothing is never scored as right. Add a label such as \"None of "
+    "these\" if an empty answer is a real answer."
+)
+
+
+def _normalized_label(label) -> str:
+    return re.sub(r"[\W_]+", " ", str(label).lower()).strip()
+
+
+def offers_nothing_answer(valid_labels) -> bool:
+    """True when a multiselect question has a label for "nothing applies"."""
+    return any(_NOTHING_LABEL.search(_normalized_label(lab)) for lab in (valid_labels or []))
 
 
 def extract_human_label(label_dict, schema_name: str, annotation_type: str):
@@ -116,8 +147,11 @@ def collect_span_inputs(store, schema_info, restrict_ids=None):
             continue
         if restrict_ids is not None and r.instance_id not in restrict_ids:
             continue
-        # modal_label for span is a list of span dicts (may be empty)
-        llm_spans.setdefault(r.model, {})[r.instance_id] = r.modal_label or []
+        # modal_label for span is a list of span dicts (may be empty), or
+        # None when every draw failed: no prediction, not "no spans".
+        if r.modal_label is None:
+            continue
+        llm_spans.setdefault(r.model, {})[r.instance_id] = r.modal_label
 
     human_spans: Dict[str, Dict[str, List[dict]]] = {}
     try:
@@ -211,6 +245,8 @@ def build_report(manager) -> Dict[str, Any]:
                 gold_strategy=config.human.gold,
                 n_bins=config.calibration.n_bins,
             )
+            if not offers_nothing_answer(valid_labels):
+                schema_reports[name]["note"] = NO_NOTHING_ANSWER_NOTE
         else:
             schema_reports[name] = compute_schema_report(
                 schema_name=name,
@@ -275,6 +311,7 @@ def render_html(report: Dict[str, Any]) -> str:
         "table{border-collapse:collapse;width:100%;min-width:min-content}",
         "th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;font-size:0.9rem;white-space:nowrap}",
         "th{background:var(--th-bg)}.muted{color:var(--muted)}",
+        ".note{border-left:3px solid var(--accent);padding:.25rem .75rem}",
         ".metric{font-variant-numeric:tabular-nums}",
         "</style></head><body>",
         "<h1>Judge Calibration Report</h1>",
@@ -293,6 +330,8 @@ def render_html(report: Dict[str, Any]) -> str:
             continue
         parts.append(f"<p class='muted'>{sr.get('n_gold',0)} human gold labels "
                      f"(gold = {sr.get('gold_strategy','single')})</p>")
+        if sr.get("note"):
+            parts.append(f"<p class='note'>{html.escape(sr['note'])}</p>")
 
         # per-model metrics table
         parts.append("<div class='tbl-wrap'><table><tr><th>Model</th><th>Acc</th><th>F1 (macro)</th>"
