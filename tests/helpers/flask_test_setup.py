@@ -476,6 +476,10 @@ class FlaskTestServer:
 
         # Ensure debug mode is set in the config
         if self.debug:
+            # Put back in stop_server(): a Flask app made later in the same
+            # process reads FLASK_DEBUG, and with debug on a handler's
+            # exception propagates instead of becoming a 500.
+            self._prev_flask_debug = os.environ.get('FLASK_DEBUG')
             os.environ['FLASK_DEBUG'] = '1'
 
         def run_server():
@@ -1369,6 +1373,13 @@ class FlaskTestServer:
         # Release the port for reuse by other tests
         if hasattr(self, 'port') and self.port:
             release_port(self.port)
+
+        if hasattr(self, '_prev_flask_debug'):
+            if self._prev_flask_debug is None:
+                os.environ.pop('FLASK_DEBUG', None)
+            else:
+                os.environ['FLASK_DEBUG'] = self._prev_flask_debug
+            del self._prev_flask_debug
 
         # Clear all global state to ensure test isolation
         try:
