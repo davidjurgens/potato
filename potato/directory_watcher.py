@@ -104,8 +104,8 @@ class DirectoryWatcher:
         Raises:
             ValueError: If data_directory is not configured or doesn't exist
         """
-        # Kept so a scan can reindex search: the boot index runs before the
-        # directory load, so anything this watcher brings in is otherwise
+        # Kept so a scan can reindex search: the boot index holds only what was
+        # there at startup, so anything a scan brings in is otherwise
         # annotatable and unfindable.
         self.config = config
 

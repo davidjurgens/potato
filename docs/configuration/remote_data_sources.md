@@ -331,7 +331,7 @@ Each reports `polls_total`, `polls_failed`, `rows_fetched`, `items_added`, `dupl
 
 ##### Limitations
 
-- **An annotator who finishes everything moves on.** When a user has annotated every item currently available to them, they leave the annotation phase and are marked done; rows that arrive afterwards are not offered to them in that session, though any new or still-active annotator receives them normally. This is general Potato behaviour for every runtime source — directory watching and trace ingestion do exactly the same — and is not specific to live ingestion. It matters most when the pool is small relative to the number of annotators.
+- **An annotator who finishes everything has to come back for new rows.** When a user has annotated every item currently available to them, they see the completion page. Rows that arrive afterwards reach them on their next visit, unless they were given a completion code, are at their limit or were blocked; see [annotators who already finished](data_directory.md#annotators-who-already-finished). This is the same for every runtime source. It matters most when the pool is small relative to the number of annotators.
 - **Single process only.** Potato holds its item pool in memory per process, so running under multiple workers (`gunicorn -w N`) gives each one its own pool, its own poller, and no cross-process deduplication.
 - **The pool grows without bound.** A source producing tens of thousands of rows per hour will keep enlarging the in-memory pool that each annotation request scans. Use `stop_after_items` to cap it.
 - **Automation rules run on the poll thread.** A slow rule action stretches the effective interval; `poll_interval_seconds` is a floor, not a guarantee.
