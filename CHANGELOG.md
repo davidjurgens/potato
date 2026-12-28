@@ -419,6 +419,13 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Fixed
 
+- **"Lock in answer" and conditional questions work with a `layout`.** Placing
+  the questions in the grid moved each one out of the wrapper that
+  `lock_after_answer` or `display_logic` renders around it. The lock button
+  stayed disabled after an answer, and a conditional question was visible from
+  the start. The wrapper now moves with its question and takes its place in the
+  grid. A page with a pairwise question had the same fault with
+  `lock_after_answer`.
 - **`/api-frontend` and `/span-api-frontend` are removed.** Both rendered
   page templates that were never part of Potato, so they failed on every
   request.

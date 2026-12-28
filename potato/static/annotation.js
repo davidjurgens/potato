@@ -188,6 +188,31 @@ let deepDebugState = {
 };
 
 /**
+ * What a layout moves to place a form: the wrapper the form was rendered in, or
+ * the form itself. display_logic's wrapper is what is hidden and shown, and
+ * lock_after_answer's holds the "Lock in answer" button, so a form moved out of
+ * them was always visible and could never be locked. display_logic's is the
+ * outer one when a scheme has both.
+ */
+function formLayoutNode(form) {
+    return form.closest('#annotation-forms .display-logic-container') ||
+           form.closest('#annotation-forms .answer-lock-container') ||
+           form;
+}
+
+/** Move a form, in its wrapper, into a layout grid, with the grid cell it asks for. */
+function moveFormIntoGrid(form, grid) {
+    if (!form.hasAttribute('data-grid-columns')) {
+        form.setAttribute('data-grid-columns', '1');
+    }
+    const node = formLayoutNode(form);
+    ['data-grid-columns', 'data-grid-rows', 'data-align-self'].forEach(name => {
+        if (form.hasAttribute(name)) node.setAttribute(name, form.getAttribute(name));
+    });
+    grid.appendChild(node);
+}
+
+/**
  * FormLayoutManager - Manages annotation form grid layout
  *
  * Handles:
@@ -299,13 +324,7 @@ class FormLayoutManager {
         }
 
         // Move forms into wrapper
-        forms.forEach(form => {
-            // Set default data-grid-columns if not present
-            if (!form.hasAttribute('data-grid-columns')) {
-                form.setAttribute('data-grid-columns', '1');
-            }
-            wrapper.appendChild(form);
-        });
+        forms.forEach(form => moveFormIntoGrid(form, wrapper));
 
         // Insert wrapper at the beginning of the container (after any pairwise display)
         const pairwiseDisplay = container.querySelector('.pairwise-items-display-container');
@@ -346,7 +365,7 @@ class FormLayoutManager {
                     if (form) {
                         const content = groupElement.querySelector('.annotation-form-group-content');
                         if (content) {
-                            content.appendChild(form);
+                            content.appendChild(formLayoutNode(form));
                         }
                     }
                 });
@@ -421,7 +440,7 @@ class FormLayoutManager {
             this.config.order.forEach((schemaName, index) => {
                 const form = container.querySelector(`[data-schema-name="${CSS.escape(schemaName)}"]`);
                 if (form) {
-                    form.style.order = index;
+                    formLayoutNode(form).style.order = index;
                 }
             });
         }
@@ -431,7 +450,7 @@ class FormLayoutManager {
         formsWithOrder.forEach(form => {
             const order = parseInt(form.getAttribute('data-grid-order'), 10);
             if (!isNaN(order)) {
-                form.style.order = order;
+                formLayoutNode(form).style.order = order;
             }
         });
     }
@@ -460,20 +479,20 @@ class FormLayoutManager {
                     .annotation-forms-grid {
                         --layout-columns: 1 !important;
                     }
-                    .annotation-forms-layout .annotation-form[data-grid-columns],
-                    .annotation-forms-grid .annotation-form[data-grid-columns] {
+                    .annotation-forms-layout [data-grid-columns],
+                    .annotation-forms-grid [data-grid-columns] {
                         grid-column: span 1 !important;
                     }
                 }
                 @media (min-width: ${mobile + 1}px) and (max-width: ${tablet}px) {
-                    .annotation-forms-layout .annotation-form[data-grid-columns="3"],
-                    .annotation-forms-layout .annotation-form[data-grid-columns="4"],
-                    .annotation-forms-layout .annotation-form[data-grid-columns="5"],
-                    .annotation-forms-layout .annotation-form[data-grid-columns="6"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="3"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="4"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="5"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="6"] {
+                    .annotation-forms-layout [data-grid-columns="3"],
+                    .annotation-forms-layout [data-grid-columns="4"],
+                    .annotation-forms-layout [data-grid-columns="5"],
+                    .annotation-forms-layout [data-grid-columns="6"],
+                    .annotation-forms-grid [data-grid-columns="3"],
+                    .annotation-forms-grid [data-grid-columns="4"],
+                    .annotation-forms-grid [data-grid-columns="5"],
+                    .annotation-forms-grid [data-grid-columns="6"] {
                         /*
                          * !important because styles.css pins every
                          * [data-grid-columns] to span 1 !important at its own
@@ -549,8 +568,8 @@ class FormLayoutManager {
                     .pairwise-forms-wrapper {
                         grid-template-columns: repeat(2, 1fr);
                     }
-                    .annotation-forms-grid .annotation-form[data-grid-columns="2"],
-                    .annotation-forms-layout .annotation-form[data-grid-columns="2"] {
+                    .annotation-forms-grid [data-grid-columns="2"],
+                    .annotation-forms-layout [data-grid-columns="2"] {
                         grid-column: span 2 !important;
                     }
                 }
@@ -565,20 +584,20 @@ class FormLayoutManager {
                  * still applies below it.
                  */
                 @media (min-width: ${tablet + 1}px) {
-                    .annotation-forms-layout .annotation-form[data-grid-columns="3"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="3"] {
+                    .annotation-forms-layout [data-grid-columns="3"],
+                    .annotation-forms-grid [data-grid-columns="3"] {
                         grid-column: span 3 !important;
                     }
-                    .annotation-forms-layout .annotation-form[data-grid-columns="4"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="4"] {
+                    .annotation-forms-layout [data-grid-columns="4"],
+                    .annotation-forms-grid [data-grid-columns="4"] {
                         grid-column: span 4 !important;
                     }
-                    .annotation-forms-layout .annotation-form[data-grid-columns="5"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="5"] {
+                    .annotation-forms-layout [data-grid-columns="5"],
+                    .annotation-forms-grid [data-grid-columns="5"] {
                         grid-column: span 5 !important;
                     }
-                    .annotation-forms-layout .annotation-form[data-grid-columns="6"],
-                    .annotation-forms-grid .annotation-form[data-grid-columns="6"] {
+                    .annotation-forms-layout [data-grid-columns="6"],
+                    .annotation-forms-grid [data-grid-columns="6"] {
                         grid-column: span 6 !important;
                     }
                 }
@@ -6488,22 +6507,8 @@ function wrapPairwiseFormsInFlexContainer(pairwiseForms) {
         annotationFormsContainer.insertBefore(wrapper, annotationFormsContainer.firstChild);
     }
 
-    // Move ALL annotation forms into the wrapper. A form gated by
-    // display_logic sits inside a .display-logic-container, which is what is
-    // hidden and shown; moving the form out of it left the container empty and
-    // the question always visible. Move the container instead.
-    const moved = new Set();
-    allForms.forEach(form => {
-        const gate = form.closest('.display-logic-container');
-        const node = (gate && annotationFormsContainer.contains(gate)) ? gate : form;
-        if (moved.has(node)) return;
-        moved.add(node);
-        // Set default grid column if not specified
-        if (!node.hasAttribute('data-grid-columns')) {
-            node.setAttribute('data-grid-columns', form.getAttribute('data-grid-columns') || '1');
-        }
-        wrapper.appendChild(node);
-    });
+    // Move ALL annotation forms into the wrapper
+    allForms.forEach(form => moveFormIntoGrid(form, wrapper));
 }
 
 /**

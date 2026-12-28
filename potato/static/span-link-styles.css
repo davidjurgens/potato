@@ -575,7 +575,9 @@ body.span-link-mode-active #instance-text {
     max-width: 100%;
 }
 .annotation-forms-layout .annotation-form[data-annotation-type="span_link"],
-.annotation-forms-grid .annotation-form[data-annotation-type="span_link"] {
+.annotation-forms-grid .annotation-form[data-annotation-type="span_link"],
+.annotation-forms-layout .display-logic-container:has(> .span-link-container),
+.annotation-forms-grid .display-logic-container:has(> .span-link-container) {
     grid-column: 1 / -1;
 }
 
