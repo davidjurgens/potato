@@ -3769,6 +3769,87 @@ fieldset[schema] {
   align-self: stretch;
 }
 
+/* A hidden conditional question (display-logic.css collapses it to zero
+   height) would still hold a grid cell and a row gap. Positioning it absolutely
+   takes it out of the grid. display: none would too, but then it has no width,
+   and widgets that size themselves at load (tiered_annotation's waveform,
+   phylo_tree, sequence_alignment, music_score) stay at the wrong size once it
+   is shown. The column span keeps the width it will have when shown. Screen
+   only: display-logic.css shows every question in print. */
+@media screen {
+  .annotation-forms-layout,
+  .annotation-forms-grid,
+  .annotation-form-group-content {
+    position: relative;
+  }
+
+  .annotation-forms-layout > .display-logic-hidden,
+  .annotation-forms-grid > .display-logic-hidden,
+  .annotation-form-group-content > .display-logic-hidden {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    grid-column: 1 / span 1;
+  }
+
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="2"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="2"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="2"] {
+    grid-column: 1 / span 2;
+  }
+
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="3"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="3"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="3"] {
+    grid-column: 1 / span 3;
+  }
+
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="4"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="4"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="4"] {
+    grid-column: 1 / span 4;
+  }
+
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="5"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="5"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="5"] {
+    grid-column: 1 / span 5;
+  }
+
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="6"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="6"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="6"] {
+    grid-column: 1 / span 6;
+  }
+
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="full"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="full"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="full"] {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The tablet band below halves spans of 3-6 to 2; halve the hidden ones too.
+   With custom breakpoints, FormLayoutManager.hiddenSpanRules in annotation.js
+   writes the same rules at the author's thresholds. */
+@media screen and (min-width: 481px) and (max-width: 768px) {
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="3"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="3"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="3"],
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="4"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="4"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="4"],
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="5"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="5"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="5"],
+  .annotation-forms-layout > .display-logic-hidden[data-grid-columns="6"],
+  .annotation-forms-grid > .display-logic-hidden[data-grid-columns="6"],
+  .annotation-form-group-content > .display-logic-hidden[data-grid-columns="6"] {
+    grid-column: 1 / span 2;
+  }
+}
+
 /* CSS Order Support (for explicit ordering) */
 .annotation-forms-layout .annotation-form[data-grid-order],
 .annotation-forms-grid .annotation-form[data-grid-order] {
@@ -5225,6 +5306,47 @@ body > .container-fluid {
   flex: 1 1 100%;
   width: 100%;
   max-width: 100%;
+}
+
+/* The wrappers that lock_after_answer and display_logic render around a
+   question are the flex items here, not the question. Give them the question's
+   width: a compact schema shares the row, anything else takes it. Without this
+   the wrapper shrank to its content, about 100px. The :has() matches children
+   only: segment-questions.js puts radios inside an audio or video form, and
+   those must not make the audio form compact. */
+#annotation-forms > .annotation_schema > .display-logic-container,
+#annotation-forms > .annotation_schema > .answer-lock-container {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+#annotation-forms > .annotation_schema > :is(.display-logic-container, .answer-lock-container):has(
+    > :is(.shadcn-radio-container, .shadcn-multiselect-container, .shadcn-likert-container),
+    > .answer-lock-container > :is(.shadcn-radio-container, .shadcn-multiselect-container,
+                                   .shadcn-likert-container)) {
+  flex: 1 1 17.5rem;
+  max-width: 100%;
+}
+
+#annotation-forms > .annotation_schema > :is(.display-logic-container, .answer-lock-container):has(
+    > .annotation-form[data-grid-columns="full"],
+    > .answer-lock-container > .annotation-form[data-grid-columns="full"]) {
+  flex: 1 1 100%;
+}
+
+/* A hidden conditional question leaves no slot and no gap in the row, for the
+   reason given at the grid rule of the same kind. */
+@media screen {
+  #annotation-forms > .annotation_schema {
+    position: relative;
+  }
+
+  #annotation-forms > .annotation_schema > .display-logic-hidden {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
 }
 
 /* These schemas need full width (textareas, span overlays, etc.) */
@@ -7538,7 +7660,9 @@ body > .container-fluid {
 #annotation-forms > .annotation_schema:has(.event-annotation-container)
   > .shadcn-span-container,
 #annotation-forms > .annotation_schema:has(.event-annotation-container)
-  > .event-annotation-container {
+  > .event-annotation-container,
+#annotation-forms > .annotation_schema:has(.event-annotation-container)
+  > .display-logic-container:not(.display-logic-hidden):has(> .shadcn-span-container, > .event-annotation-container) {
   flex: 1 1 340px;
   width: auto;
   max-width: none;
@@ -8074,7 +8198,11 @@ body > .container-fluid {
 
   /* fieldset[schema] is width: fit-content on desktop, which kept the
      stacked multirate list at its widest label's width. */
-  .annotation_schema > .annotation-form > fieldset[schema] {
+  .annotation_schema > .annotation-form > fieldset[schema],
+  .annotation_schema > :is(.display-logic-container, .answer-lock-container)
+    > .annotation-form > fieldset[schema],
+  .annotation_schema > .display-logic-container > .answer-lock-container
+    > .annotation-form > fieldset[schema] {
     width: 100%;
   }
 

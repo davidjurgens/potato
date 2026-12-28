@@ -55,12 +55,11 @@
 
 /* Accessibility: Reduce motion for users who prefer it */
 @media (prefers-reduced-motion: reduce) {
+    /* No display: none for the hidden state. Collapsed and invisible is
+       enough, and widgets that size themselves at load (phylo_tree,
+       sequence_alignment, tiered_annotation) need a width to measure. */
     .display-logic-container {
         transition: none;
-    }
-
-    .display-logic-hidden {
-        display: none;
     }
 
     .display-logic-visible {

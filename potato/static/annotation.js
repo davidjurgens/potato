@@ -601,8 +601,40 @@ class FormLayoutManager {
                         grid-column: span 6 !important;
                     }
                 }
-            `;
+            ` + this.hiddenSpanRules(mobile, tablet);
         }
+    }
+
+    /**
+     * The same spans for a hidden conditional question. styles.css positions
+     * it absolutely so it takes no cell, and an absolutely positioned grid item
+     * with only a span has no column start: it would be measured at the whole
+     * grid's width. These give it the start line, so a widget inside it sizes
+     * itself to the width it will have when shown.
+     */
+    hiddenSpanRules(mobile, tablet) {
+        const hidden = suffix => ['.annotation-forms-layout', '.annotation-forms-grid',
+            '.annotation-form-group-content']
+            .map(c => `${c} > .display-logic-hidden${suffix}`).join(',\n');
+        const span = (n, k) => `${hidden(`[data-grid-columns="${n}"]`)} {
+                        grid-column: 1 / span ${k} !important;
+                    }`;
+        return `
+                @media screen and (max-width: ${mobile}px) {
+                    ${hidden('[data-grid-columns]')} {
+                        grid-column: 1 / span 1 !important;
+                    }
+                }
+                @media screen and (min-width: ${mobile + 1}px) and (max-width: ${tablet}px) {
+                    ${[3, 4, 5, 6].map(n => span(n, 2)).join('\n')}
+                }
+                @media screen and (min-width: ${mobile + 1}px) {
+                    ${span(2, 2)}
+                }
+                @media screen and (min-width: ${tablet + 1}px) {
+                    ${[3, 4, 5, 6].map(n => span(n, n)).join('\n')}
+                }
+            `;
     }
 
     /**
