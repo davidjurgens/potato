@@ -98,9 +98,12 @@ still applies: an annotator for whom nothing can be assigned falls through to
 the completion page as before.
 
 This includes annotators who have already reached the completion page. If a
-new item can be assigned to them, they go back to annotating. If the study has
-post-study pages, they pass through those again when they finish. These
-annotators stay finished:
+new item can be assigned to them, they go back to annotating. They do not see
+the post-study pages again: when they finish, they go straight to the
+completion page. Because the post-study questions may have changed how they
+read the task, the export marks the answers they give after coming back (see
+[after the post-study pages](../data-export/export_formats.md#after-the-post-study-pages)).
+These annotators stay finished:
 
 - anyone blocked by attention checks or gold accuracy, screened out, or who
   failed training

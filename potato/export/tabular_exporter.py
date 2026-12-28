@@ -12,8 +12,8 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
-from .origin_columns import (engine_fields, engine_in_use, origin_fields, origin_in_use,
-                             record_origin)
+from .origin_columns import (after_poststudy_fields, after_poststudy_in_use, engine_fields,
+                             engine_in_use, origin_fields, origin_in_use, record_origin)
 from .single_select import (
     EXEMPT_LABEL_NAMES,
     resolve_final_label,
@@ -82,7 +82,8 @@ def _spans_with_text(ann: dict,
 def _flatten_annotation(ann: dict, single_select: Optional[set] = None,
                         ambiguities: Optional[List[str]] = None,
                         context: Optional[ExportContext] = None,
-                        with_origin: bool = False, with_engine: bool = False) -> dict:
+                        with_origin: bool = False, with_engine: bool = False,
+                        with_after_poststudy: bool = False) -> dict:
     """Flatten a single annotation record into a flat dict for tabular output.
 
     ``single_select`` names the schemas that may hold at most one label. When such a
@@ -93,7 +94,8 @@ def _flatten_annotation(ann: dict, single_select: Optional[set] = None,
 
     ``with_origin`` adds the ``annotator_origin`` columns beside ``user_id``;
     the caller sets it when any record in the export is from a machine rater
-    (see ``origin_columns``).
+    (see ``origin_columns``). ``with_after_poststudy`` adds the
+    ``after_poststudy`` column the same way.
     """
     row = {
         "instance_id": ann.get("instance_id", ""),
@@ -103,6 +105,8 @@ def _flatten_annotation(ann: dict, single_select: Optional[set] = None,
         row.update(origin_fields(ann))
     if with_engine:
         row.update(engine_fields(ann))
+    if with_after_poststudy:
+        row.update(after_poststudy_fields(ann))
     single_select = single_select or set()
 
     # Flatten labels: schema_name.label_name = value
@@ -343,6 +347,10 @@ class JSONLExporter(BaseExporter):
                     record["annotator_origin"] = record_origin(ann)
                 if ann.get("_engine"):
                     record["engine_request"] = ann["_engine"]
+                if ann.get("_after_poststudy"):
+                    # New or revised after the annotator was sent back
+                    # from the post-study pages (reentry.py).
+                    record["after_poststudy"] = ann["_after_poststudy"]
                 record.update({
                     "labels": ann.get("labels", {}),
                     # Same slice the csv column gets: a stored span is offsets
@@ -735,8 +743,10 @@ def _write_delimited(context: ExportContext, output_path: str,
     ambiguities = []
     with_origin = origin_in_use(context.annotations)
     with_engine = engine_in_use(context.annotations)
+    with_after_poststudy = after_poststudy_in_use(context.annotations)
     rows = [_flatten_annotation(ann, single_select, ambiguities, context,
-                                with_origin=with_origin, with_engine=with_engine)
+                                with_origin=with_origin, with_engine=with_engine,
+                                with_after_poststudy=with_after_poststudy)
             for ann in context.annotations]
 
     # Collect all column names preserving order (instance_id, user_id first)

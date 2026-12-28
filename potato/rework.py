@@ -78,6 +78,11 @@ def reopen(user_state, instance_id: str) -> bool:
     if excluded(user_state):
         return False                      # screened out, failed training, or blocked
     usm = get_user_state_manager()
+    # Before the phase changes. For a state saved before post-study pages
+    # were recorded, the pages they passed are worked out from where they
+    # are now, the end page.
+    from potato.server_utils.reentry import record_reentry
+    record_reentry(user_state, usm.poststudy_pages_shown(user_state))
     pages = list((getattr(usm, "phase_type_to_name_to_page", {}) or {})
                  .get(UserPhase.ANNOTATION, {}).keys())
     page = pages[0] if pages else None

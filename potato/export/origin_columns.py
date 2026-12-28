@@ -54,6 +54,22 @@ def engine_fields(ann: Dict[str, Any]) -> Dict[str, str]:
             ENGINE_COLUMN: json.dumps(info, sort_keys=True) if info else ""}
 
 
+#: For an annotator sent back to annotating after the post-study pages
+#: (server_utils/reentry.py): ``new`` for an item first answered since,
+#: ``revised`` for one whose answer changed since, ``no`` for one left as it
+#: was. Empty for everyone else.
+AFTER_POSTSTUDY_COLUMN = "after_poststudy"
+
+
+def after_poststudy_in_use(annotations: Iterable[Dict[str, Any]]) -> bool:
+    """True when any record's annotator went back after the post-study pages."""
+    return any(ann.get("_after_poststudy") for ann in annotations)
+
+
+def after_poststudy_fields(ann: Dict[str, Any]) -> Dict[str, str]:
+    return {AFTER_POSTSTUDY_COLUMN: str(ann.get("_after_poststudy") or "")}
+
+
 def origin_fields(ann: Dict[str, Any]) -> Dict[str, str]:
     """The two flat columns for one record."""
     origin = record_origin(ann)

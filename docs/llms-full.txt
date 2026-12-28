@@ -8316,9 +8316,12 @@ still applies: an annotator for whom nothing can be assigned falls through to
 the completion page as before.
 
 This includes annotators who have already reached the completion page. If a
-new item can be assigned to them, they go back to annotating. If the study has
-post-study pages, they pass through those again when they finish. These
-annotators stay finished:
+new item can be assigned to them, they go back to annotating. They do not see
+the post-study pages again: when they finish, they go straight to the
+completion page. Because the post-study questions may have changed how they
+read the task, the export marks the answers they give after coming back (see
+[after the post-study pages](../data-export/export_formats.md#after-the-post-study-pages)).
+These annotators stay finished:
 
 - anyone blocked by attention checks or gold accuracy, screened out, or who
   failed training
@@ -47104,10 +47107,13 @@ memo issue:
 2. An annotator who had finished their queue is taken back to the annotation
    phase, on that item. While the issue is open, opening the annotation page
    shows them the item instead of the completion page; Next past their last
-   item finishes them as before. An annotator still working through their
-   queue keeps their place. A participant the study sent away (screened out,
-   failed training, or blocked by attention checks) is not reopened; the
-   issue is still opened.
+   item finishes them as before, without the post-study pages they already
+   went through. The export marks the answers they give or change after
+   coming back (see
+   [after the post-study pages](../data-export/export_formats.md#after-the-post-study-pages)).
+   An annotator still working through their queue keeps their place. A
+   participant the study sent away (screened out, failed training, or blocked
+   by attention checks) is not reopened; the issue is still opened.
 3. The card moves back to *pending*, which the throughput tab already counts
    as rework.
 
@@ -74498,6 +74504,37 @@ set. A study with no machine rater exports without these columns, as before.
 A rater declared in the config but not yet loaded by the server (for example,
 state files written by an import script) is still labelled, from the
 declaration.
+
+### After the post-study pages
+
+An annotator who finished can be sent back to annotating: when items are
+added later ([data directory](../configuration/data_directory.md#annotators-who-already-finished)),
+when an item is [sent back for rework](../agent-evaluation/review_workflow.md#send-back-for-rework),
+when they are recalled for a [calibration round](../advanced/agreement_drift.md#running-a-calibration-round),
+or when an admin lifts a quality-control block. With
+`allow_phase_back_navigation: true`, an annotator can also step back from the
+first post-study page into the items. If they went through post-study pages
+before any of these, those pages may have changed how they read the task, so
+their rows carry an `after_poststudy` field:
+
+| Value | Meaning |
+|---|---|
+| `new` | First answered after they came back |
+| `revised` | Answered before they came back, and changed after |
+| `no` | Answered before they came back, and not changed since |
+
+It is empty for every other annotator, and the column is left out when no
+annotator came back after post-study pages. In csv, tsv, parquet, huggingface
+and the publish bundle it follows `user_id` and any origin columns, and the
+parquet and huggingface span tables carry it on every span row; jsonl has it
+as a field. An answer counts as changed when its labels, spans, links, events
+or "Nothing to mark here" choices differ from the ones it had at the
+annotator's first return, so an answer changed and then changed back counts
+as unchanged.
+
+Someone who had finished does not see the post-study pages they went through
+again. Someone who stepped back from a post-study page had not finished them,
+so they go through those pages again.
 
 ### EAF - ELAN Annotation Format (eaf)
 

@@ -81,10 +81,14 @@ def build_annotation_rows(annotations: List[dict]) -> List[dict]:
 
     That includes the ``annotator_origin`` columns when any row is from a
     declared machine rater: a published dataset is where a reader most needs
-    to tell a tool's labels from a person's.
+    to tell a tool's labels from a person's. The ``after_poststudy`` column
+    is there on the same terms.
     """
+    from potato.export.origin_columns import after_poststudy_in_use
     with_origin = origin_in_use(annotations)
-    return [_flatten_annotation(ann, with_origin=with_origin)
+    with_after_poststudy = after_poststudy_in_use(annotations)
+    return [_flatten_annotation(ann, with_origin=with_origin,
+                                with_after_poststudy=with_after_poststudy)
             for ann in annotations]
 
 

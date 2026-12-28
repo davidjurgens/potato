@@ -3221,6 +3221,12 @@ def annotate():
             elif action == 'prev_instance':
                 if get_user_state_manager().retreat_phase(username):
                     logger.info(f"Leaked prev_instance from phase {cur_phase}, moved to previous page/phase")
+                    if user_state.get_phase() == UserPhase.ANNOTATION:
+                        # Back from the post-study pages into items they
+                        # have all done. Without this, /annotate finds
+                        # nothing left and sends them straight forward
+                        # again, the same as Previous within the items.
+                        session["potato_reviewing"] = _review_scope(username, user_state)
                 else:
                     logger.info(f"Leaked prev_instance from phase {cur_phase}, back navigation not allowed")
                 return redirect(url_for("home"))
@@ -5316,6 +5322,11 @@ def admin_api_unblock_user(username):
     if str(getattr(phase, "value", phase)).lower() == "done" and not excluded(user_state):
         pages = list((getattr(usm, "phase_type_to_name_to_page", {}) or {})
                      .get(UserPhase.ANNOTATION, {}).keys())
+        # Only the post-study pages recorded as they left them: a block can
+        # send someone to the end page without their seeing any, so the
+        # pages are not worked out from where they are, as rework does.
+        from potato.server_utils.reentry import record_reentry
+        record_reentry(user_state)
         user_state.advance_to_phase(UserPhase.ANNOTATION, pages[0] if pages else None)
         reopened = True
     if reopened or str(getattr(user_state.get_phase(), "value", "")).lower() == "annotation":

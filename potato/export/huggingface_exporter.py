@@ -21,7 +21,8 @@ import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import BaseExporter, ExportContext, ExportResult
-from .origin_columns import (ORIGIN_COLUMN, engine_fields, engine_in_use, origin_fields,
+from .origin_columns import (ORIGIN_COLUMN, after_poststudy_fields, after_poststudy_in_use,
+                             engine_fields, engine_in_use, origin_fields,
                              origin_in_use)
 
 logger = logging.getLogger(__name__)
@@ -220,6 +221,7 @@ class HuggingFaceExporter(BaseExporter):
         rows = []
         with_origin = origin_in_use(annotations)
         with_engine = engine_in_use(annotations)
+        with_after_poststudy = after_poststudy_in_use(annotations)
         for ann in annotations:
             row = {
                 "instance_id": ann.get("instance_id", ""),
@@ -229,6 +231,8 @@ class HuggingFaceExporter(BaseExporter):
                 row.update(origin_fields(ann))
             if with_engine:
                 row.update(engine_fields(ann))
+            if with_after_poststudy:
+                row.update(after_poststudy_fields(ann))
 
             labels = ann.get("labels", {})
             for schema_name, value in labels.items():
@@ -245,11 +249,13 @@ class HuggingFaceExporter(BaseExporter):
         """Build flat row dicts for the spans dataset."""
         rows = []
         with_origin = origin_in_use(annotations)
+        with_after_poststudy = after_poststudy_in_use(annotations)
         for ann in annotations:
             instance_id = ann.get("instance_id", "")
             user_id = ann.get("user_id", "")
             spans = ann.get("spans", {})
             origin_kind = origin_fields(ann)[ORIGIN_COLUMN]
+            after_poststudy = after_poststudy_fields(ann)
 
             for schema_name, span_list in spans.items():
                 if not isinstance(span_list, list):
@@ -275,6 +281,8 @@ class HuggingFaceExporter(BaseExporter):
                     }
                     if with_origin:
                         row[ORIGIN_COLUMN] = origin_kind
+                    if with_after_poststudy:
+                        row.update(after_poststudy)
                     rows.append(row)
         return rows
 

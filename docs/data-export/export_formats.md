@@ -1124,6 +1124,37 @@ A rater declared in the config but not yet loaded by the server (for example,
 state files written by an import script) is still labelled, from the
 declaration.
 
+### After the post-study pages
+
+An annotator who finished can be sent back to annotating: when items are
+added later ([data directory](../configuration/data_directory.md#annotators-who-already-finished)),
+when an item is [sent back for rework](../agent-evaluation/review_workflow.md#send-back-for-rework),
+when they are recalled for a [calibration round](../advanced/agreement_drift.md#running-a-calibration-round),
+or when an admin lifts a quality-control block. With
+`allow_phase_back_navigation: true`, an annotator can also step back from the
+first post-study page into the items. If they went through post-study pages
+before any of these, those pages may have changed how they read the task, so
+their rows carry an `after_poststudy` field:
+
+| Value | Meaning |
+|---|---|
+| `new` | First answered after they came back |
+| `revised` | Answered before they came back, and changed after |
+| `no` | Answered before they came back, and not changed since |
+
+It is empty for every other annotator, and the column is left out when no
+annotator came back after post-study pages. In csv, tsv, parquet, huggingface
+and the publish bundle it follows `user_id` and any origin columns, and the
+parquet and huggingface span tables carry it on every span row; jsonl has it
+as a field. An answer counts as changed when its labels, spans, links, events
+or "Nothing to mark here" choices differ from the ones it had at the
+annotator's first return, so an answer changed and then changed back counts
+as unchanged.
+
+Someone who had finished does not see the post-study pages they went through
+again. Someone who stepped back from a post-study page had not finished them,
+so they go through those pages again.
+
 ### EAF - ELAN Annotation Format (eaf)
 
 Export tiered annotations as ELAN EAF XML files for use with [ELAN](https://archive.mpi.nl/tla/elan), a tool for linguistic and phonetic annotation of audio/video.

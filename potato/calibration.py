@@ -177,6 +177,17 @@ def _recall(user_state_manager, username: str) -> None:
     # training route re-seeds it only when empty, so clearing it here would
     # re-read the training file and could hand out a different set.
 
+    # Before the phase changes. Someone recalled from the end page does not
+    # see the post-study pages they passed again; someone recalled from a
+    # post-study page goes through those pages again. Either way the answers
+    # they give after the recall are marked in the export.
+    from potato.server_utils.reentry import record_reentry
+    phase = str(getattr(user_state.get_phase(), "value", user_state.get_phase())).lower()
+    if phase in ("done", "poststudy"):
+        finished = phase == "done"
+        record_reentry(user_state,
+                       user_state_manager.poststudy_pages_shown(user_state) if finished else (),
+                       finished=finished)
     user_state.advance_to_phase(UserPhase.TRAINING, None)
 
 

@@ -448,6 +448,20 @@ All notable changes to the Potato annotation platform are documented in this fil
   were given a completion code or platform credit, or who are at their limit
   stay finished
   ([data directory](docs/configuration/data_directory.md#annotators-who-already-finished)).
+- **An annotator who comes back does not see the post-study pages again.**
+  Someone sent back to annotating, by rework, by items added later or by a
+  calibration round, went through the post-study pages a second time when they
+  finished. They now go straight to the completion page. Because the post-study
+  pages may change how someone reads the task, the export marks what they
+  answer after coming back: `after_poststudy` is `new` for an item first
+  answered since, `revised` for one whose answer changed since, and `no` for
+  one left as it was
+  ([after the post-study pages](docs/data-export/export_formats.md#after-the-post-study-pages)).
+- **Previous on the first post-study page goes back to the items.** With
+  `allow_phase_back_navigation: true`, Previous took the annotator to the items
+  and straight back to the post-study page, because every item was already
+  done. They can now look over and change their answers, and Next on the last
+  item returns to the post-study pages.
 - **A restart keeps annotators' queues with `data_directory`.** The directory
   was loaded after the annotators, so every restart emptied their queues and
   forgot who had answered its items. An annotator could be given an item they

@@ -70,10 +70,13 @@ memo issue:
 2. An annotator who had finished their queue is taken back to the annotation
    phase, on that item. While the issue is open, opening the annotation page
    shows them the item instead of the completion page; Next past their last
-   item finishes them as before. An annotator still working through their
-   queue keeps their place. A participant the study sent away (screened out,
-   failed training, or blocked by attention checks) is not reopened; the
-   issue is still opened.
+   item finishes them as before, without the post-study pages they already
+   went through. The export marks the answers they give or change after
+   coming back (see
+   [after the post-study pages](../data-export/export_formats.md#after-the-post-study-pages)).
+   An annotator still working through their queue keeps their place. A
+   participant the study sent away (screened out, failed training, or blocked
+   by attention checks) is not reopened; the issue is still opened.
 3. The card moves back to *pending*, which the throughput tab already counts
    as rework.
 

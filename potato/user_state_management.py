@@ -913,12 +913,15 @@ class UserStateManager:
                           else None)
                 phase_flow.record_skip(user_state, skipped_phase, skipped_page,
                                        reason=reason)
+        from potato.server_utils.reentry import note_poststudy_page_left
+        noted = note_poststudy_page_left(user_state, old_phase, old_page)
         user_state.advance_to_phase(phase, page)
 
-        # A skip or screen-out is part of the study record, and most callers
-        # redirect without saving, so it would otherwise only reach disk on
-        # the participant's next answer -- never, for a screen-out.
-        if exit_spec or skipped:
+        # A skip, a screen-out or a post-study page left is part of the study
+        # record, and most callers redirect without saving, so it would
+        # otherwise only reach disk on the participant's next answer -- never,
+        # for a screen-out or the last post-study page.
+        if exit_spec or skipped or noted:
             try:
                 self.save_user_state(user_state)
             except Exception as e:
@@ -961,6 +964,12 @@ class UserStateManager:
         if prev_phase == cur_phase and prev_page == cur_page:
             return False
 
+        if (cur_phase in (UserPhase.POSTSTUDY, UserPhase.DONE)
+                and prev_phase not in (UserPhase.POSTSTUDY, UserPhase.DONE)):
+            # Back out of the post-study pages: their later answers are
+            # marked, and they go through those pages again (finished=False).
+            from potato.server_utils.reentry import record_reentry
+            record_reentry(user_state, finished=False)
         user_state.advance_to_phase(prev_phase, prev_page)
         return True
 
@@ -1113,10 +1122,31 @@ class UserStateManager:
                    if has_flow_rules(self.config) else {})
         skipped = []
         for step in steps[start:]:
+            if self._passed_before(user_state, step):
+                continue  # not a show_when skip: they saw it before they came back
             if self._step_visible(user_state, step, answers):
                 return step[0], step[1], skipped
             skipped.append(step)
         return UserPhase.DONE, None, skipped
+
+    @staticmethod
+    def _passed_before(user_state, step) -> bool:
+        '''A post-study page the participant went through before they were
+        sent back to annotating (rework, or items added later). It is not
+        shown again; see server_utils/reentry.py.'''
+        from potato.server_utils.reentry import passed_poststudy_page
+        return passed_poststudy_page(user_state, step[0], step[1])
+
+    def poststudy_pages_shown(self, user_state) -> list[str]:
+        '''The post-study pages a participant at the end page went through:
+        those its show_when rules leave visible to them.'''
+        from potato.server_utils.phase_flow import collect_flow_answers, has_flow_rules
+        self._ensure_phase_caches()
+        answers = (collect_flow_answers(self.config, user_state)
+                   if has_flow_rules(self.config) else {})
+        return [page for phase, page in self._flow_steps(user_state)
+                if phase == UserPhase.POSTSTUDY and page is not None
+                and self._step_visible(user_state, (phase, page), answers)]
 
     def get_next_user_phase_page(self, user_id: str) -> tuple[UserPhase,str]:
         '''Returns the next page for the user, either in the current phase or
@@ -1156,6 +1186,8 @@ class UserStateManager:
         answers = (collect_flow_answers(self.config, user_state)
                    if has_flow_rules(self.config) else {})
         for step in reversed(steps[:end]):
+            if self._passed_before(user_state, step):
+                continue
             if self._step_visible(user_state, step, answers):
                 return step
         if cur_phase == UserPhase.DONE:

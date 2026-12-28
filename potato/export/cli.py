@@ -200,6 +200,7 @@ def load_annotations_from_output_dir(output_dir: str, schemas: list,
         agent_chats = {}
 
     from potato.server_utils.presentation_order import source_oriented
+    from potato.server_utils.reentry import after_poststudy_status
 
     for user_dir, user_state in iter_stored_states(output_dir, config):
         user_id = user_state.get("user_id", user_dir)
@@ -308,6 +309,10 @@ def load_annotations_from_output_dir(output_dir: str, schemas: list,
                 # Schemes the annotator answered "Nothing to mark here" on.
                 # If the item also has marks for one, the marks are the answer.
                 "_nothing_here": sorted(nothing_data.get(instance_id) or ()),
+                # For an annotator sent back to annotating after the
+                # post-study pages: whether this answer is new or revised
+                # since, which those pages may have shaped (reentry.py).
+                "_after_poststudy": after_poststudy_status(user_state, instance_id),
             }
 
             # Process span data.
