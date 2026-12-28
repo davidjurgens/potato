@@ -94511,7 +94511,6 @@ See [MIGRATION.md](https://github.com/davidjurgens/potato/blob/master/MIGRATION.
 
 Pull requests in this release came from:
 
-- [@Jiaxin-Pei](https://github.com/Jiaxin-Pei): [#32](https://github.com/davidjurgens/potato/pull/32), [#33](https://github.com/davidjurgens/potato/pull/33), [#34](https://github.com/davidjurgens/potato/pull/34), [#36](https://github.com/davidjurgens/potato/pull/36), [#38](https://github.com/davidjurgens/potato/pull/38)
 - [@AndreaSottana](https://github.com/AndreaSottana): [#43](https://github.com/davidjurgens/potato/pull/43)
 - [@benmatselby](https://github.com/benmatselby): [#45](https://github.com/davidjurgens/potato/pull/45), [#46](https://github.com/davidjurgens/potato/pull/46)
 - [@freymend](https://github.com/freymend): [#48](https://github.com/davidjurgens/potato/pull/48), [#49](https://github.com/davidjurgens/potato/pull/49), [#50](https://github.com/davidjurgens/potato/pull/50), [#51](https://github.com/davidjurgens/potato/pull/51), [#52](https://github.com/davidjurgens/potato/pull/52), [#57](https://github.com/davidjurgens/potato/pull/57)
