@@ -55192,12 +55192,26 @@ reports the same directory and URL alongside its count, so a run showing
 | `multiselect` | ✅ | per-label P/R/F1, mean Jaccard, exact-match accuracy + calibration |
 | `span` | ⚠️ experimental | IoU-matched P/R/F1, mean IoU, span-F1 agreement, span-level calibration |
 
+**Multiselect.** A draw whose reply has no usable answer counts as failed, not
+as "selected nothing": a refusal, an error page, JSON without a `labels` key,
+or only labels that are not configured. The draws that answered decide the
+set: a label goes in when at least half of them chose it. The confidence is
+their agreement times the share of the *k* draws that answered, so one answer
+beside four failures gives a confidence of 0.2, as it would for radio. With
+`gold: majority`, an item where any label was chosen by exactly half of its
+annotators has no gold and is left out, so with two annotators every item they
+disagree on, even by one label, is left out.
+
 ### Span calibration (experimental)
 
 For `span` schemas the judge returns character-offset spans `{start, end, label}`.
-Across the *k* samples, spans are **clustered** (same label + IoU ≥ 0.5); a
-cluster's confidence is the fraction of samples that produced it, and clusters
-below 0.5 confidence are dropped. Metrics use **IoU matching** (a predicted span
+Across the *k* samples, spans are **clustered** (same label + IoU ≥ 0.5). As
+for multiselect, a draw with no usable answer counts as failed, and the draws
+that answered decide the set: a cluster is kept when at least half of them
+produced it. Its confidence is the fraction of all *k* draws that produced it,
+so failures lower it. When every draw fails, the item has no prediction and is
+left out of the metrics instead of counting every gold span on it as missed.
+Metrics use **IoU matching** (a predicted span
 matches a gold span when their label is equal and IoU ≥ 0.5): per-model
 precision/recall/F1, mean IoU of matched spans, and span-level calibration
 (confidence = the span's cluster confidence; correct = whether it matched gold).
@@ -55253,6 +55267,15 @@ Written under `output.dir`:
 - **Set `temperature > 0`.** With `k_samples > 1` and temperature 0 the samples are
   identical, so confidence is always 1.0 and the calibration report is
   meaningless. A startup warning is emitted in this case.
+- **Give a multiselect question a "nothing applies" label if an empty answer
+  is a real answer.** An annotator who ticks nothing stores no labels, the
+  same as one who skipped the question, so the report leaves those answers out
+  and a judge that selects nothing is never scored as right. A label such as
+  "None of these" avoids this. Potato recognizes labels such as "None", "N/A",
+  "Neither", "Not applicable", "Does not apply" and "No issues"; a question
+  with none of them gets a warning at startup and a note under it in the
+  report. The check reads English labels only, so a question whose label says
+  this in another language still gets the warning.
 - **Blindness is structural.** LLM labels live entirely in a separate store and are
   never injected into the annotation UI, so annotators cannot see them.
 - **Metrics use the overlap.** Numbers are computed over items that both the LLMs
@@ -90405,6 +90428,13 @@ per turn. See [Interactive chat](../agent-evaluation/interactive_chat.md).
 - **The `runtime` export's description** named runtimes Potato does not have.
   It now lists jsPsych, the headphone check and external tasks.
 
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#178](https://github.com/davidjurgens/potato/pull/178)
+- [@abaichuan1017](https://github.com/abaichuan1017): [#179](https://github.com/davidjurgens/potato/pull/179), [#180](https://github.com/davidjurgens/potato/pull/180), [#181](https://github.com/davidjurgens/potato/pull/181), [#182](https://github.com/davidjurgens/potato/pull/182)
+
 
 ---
 
@@ -90896,6 +90926,12 @@ The changelog describes each of these in full.
 - The changelog lists the other fixes, including video tracks that were never saved,
   the Langfuse poller that ingested nothing, deep-zoom images that did not
   show and the `huggingface` sign-in provider.
+
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#176](https://github.com/davidjurgens/potato/pull/176)
 
 
 ---
@@ -93713,7 +93749,7 @@ pip install --upgrade potato-annotation==2.4.5
 
 Pull requests in this release came from:
 
-- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#147](https://github.com/davidjurgens/potato/pull/147)
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#147](https://github.com/davidjurgens/potato/pull/147), [#148](https://github.com/davidjurgens/potato/pull/148) (reimplemented)
 
 
 ---
@@ -93817,6 +93853,8 @@ pip install --upgrade potato-annotation==2.4.3
 
 Pull requests in this release came from:
 
+- [@freymend](https://github.com/freymend): [#56](https://github.com/davidjurgens/potato/pull/56) (reimplemented)
+- [@orange0629](https://github.com/orange0629): [#91](https://github.com/davidjurgens/potato/pull/91) (reimplemented)
 - Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#131](https://github.com/davidjurgens/potato/pull/131), [#132](https://github.com/davidjurgens/potato/pull/132), [#141](https://github.com/davidjurgens/potato/pull/141), [#142](https://github.com/davidjurgens/potato/pull/142)
 
 
@@ -94013,7 +94051,7 @@ pip install potato-annotation[all]         # Everything
 
 Pull requests in this release came from:
 
-- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#121](https://github.com/davidjurgens/potato/pull/121), [#122](https://github.com/davidjurgens/potato/pull/122), [#123](https://github.com/davidjurgens/potato/pull/123)
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#121](https://github.com/davidjurgens/potato/pull/121), [#122](https://github.com/davidjurgens/potato/pull/122), [#123](https://github.com/davidjurgens/potato/pull/123), [#125](https://github.com/davidjurgens/potato/pull/125) (reimplemented)
 
 
 ---
