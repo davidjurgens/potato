@@ -88718,6 +88718,12 @@ pip install --upgrade potato-annotation
 - **`anthropic` 1.x.** Requests that set a temperature no longer raise
   `TypeError`.
 
+## Thanks
+
+Pull requests in this release came from:
+
+- [@alialrikabi313](https://github.com/alialrikabi313): [#205](https://github.com/davidjurgens/potato/pull/205)
+
 
 ---
 
@@ -89052,6 +89058,12 @@ Other fixes:
 - Admin sub-pages did not load `_url_prefix.js`, so behind a path prefix their
   links and API calls went to the server root.
 
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#198](https://github.com/davidjurgens/potato/pull/198), [#201](https://github.com/davidjurgens/potato/pull/201)
+
 
 ---
 
@@ -89354,6 +89366,12 @@ Example: `examples/ai-assisted/decision-assist/`.
 - The labeling engine sent prompts to Hugging Face's hosted API unmasked with
   PII redaction on.
 - Finding speech with faster-whisper 1.0 or 1.1 raised TypeError.
+
+## Thanks
+
+Pull requests in this release came from:
+
+- [@michal-hradis](https://github.com/michal-hradis): [#196](https://github.com/davidjurgens/potato/pull/196)
 
 
 ---
@@ -89863,6 +89881,13 @@ pip install --upgrade potato-annotation
   download fails, and Heroku registry deploys delete the local image after the
   push.
 - A browser with an old `styles.css` cached gets the multirate fix.
+
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#184](https://github.com/davidjurgens/potato/pull/184), [#185](https://github.com/davidjurgens/potato/pull/185), [#188](https://github.com/davidjurgens/potato/pull/188), [#189](https://github.com/davidjurgens/potato/pull/189), [#191](https://github.com/davidjurgens/potato/pull/191), [#192](https://github.com/davidjurgens/potato/pull/192), [#193](https://github.com/davidjurgens/potato/pull/193), [#195](https://github.com/davidjurgens/potato/pull/195)
+- [@abaichuan1017](https://github.com/abaichuan1017): [#194](https://github.com/davidjurgens/potato/pull/194)
 
 
 ---
@@ -91554,6 +91579,12 @@ combined with a span scheme, Pocket Mode, Rooms, or audio and video text. See
 
 See the [changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md) for earlier releases.
 
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#169](https://github.com/davidjurgens/potato/pull/169)
+
 
 ---
 
@@ -91654,6 +91685,12 @@ See [Machine annotators](../advanced/machine_annotators.md) and the example in
   Eyecatch3r.
 
 See the [changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md) for earlier releases.
+
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#172](https://github.com/davidjurgens/potato/pull/172), [#173](https://github.com/davidjurgens/potato/pull/173), [#174](https://github.com/davidjurgens/potato/pull/174)
 
 
 ---
@@ -93076,6 +93113,12 @@ Also in this release: a register pass over the whole documentation tree, and
 `SECURITY.md` rewritten — it had been telling people to report vulnerabilities
 as public GitHub issues.
 
+## Thanks
+
+Pull requests in this release came from:
+
+- [@0x6362](https://github.com/0x6362): [#164](https://github.com/davidjurgens/potato/pull/164)
+
 
 ---
 
@@ -93264,6 +93307,12 @@ Potato 2.0 has an official paper at **ACL 2026** (demo track). The README badge,
 ```bash
 pip install --upgrade potato-annotation==2.7.0
 ```
+
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#163](https://github.com/davidjurgens/potato/pull/163)
 
 
 ---
@@ -93568,6 +93617,12 @@ A large QA-hardening wave (F-022 through F-051):
 pip install --upgrade potato-annotation==2.6.0
 ```
 
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#155](https://github.com/davidjurgens/potato/pull/155), [#158](https://github.com/davidjurgens/potato/pull/158), [#159](https://github.com/davidjurgens/potato/pull/159), [#160](https://github.com/davidjurgens/potato/pull/160), [#161](https://github.com/davidjurgens/potato/pull/161)
+
 
 ---
 
@@ -93653,6 +93708,12 @@ A stability and tooling release: a pluggable validated-refinement framework for 
 ```bash
 pip install --upgrade potato-annotation==2.4.5
 ```
+
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#147](https://github.com/davidjurgens/potato/pull/147)
 
 
 ---
@@ -93751,6 +93812,12 @@ Feature release adding coding agent trace evaluation, 15 new schema types, expan
 ```bash
 pip install --upgrade potato-annotation==2.4.3
 ```
+
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#131](https://github.com/davidjurgens/potato/pull/131), [#132](https://github.com/davidjurgens/potato/pull/132), [#141](https://github.com/davidjurgens/potato/pull/141), [#142](https://github.com/davidjurgens/potato/pull/142)
 
 
 ---
@@ -93941,6 +94008,12 @@ pip install potato-annotation[all]         # Everything
 - Web agent UI (72 selenium tests)
 - Dialogue span annotation and display contracts
 - Multi-phase workflow integration
+
+## Thanks
+
+Pull requests in this release came from:
+
+- Aldo Costa ([@Eyecatch3r](https://github.com/Eyecatch3r)): [#121](https://github.com/davidjurgens/potato/pull/121), [#122](https://github.com/davidjurgens/potato/pull/122), [#123](https://github.com/davidjurgens/potato/pull/123)
 
 
 ---
@@ -94433,3 +94506,16 @@ This release represents a major architectural overhaul of the Potato annotation 
 ## Migration
 
 See [MIGRATION.md](https://github.com/davidjurgens/potato/blob/master/MIGRATION.md) for detailed instructions on upgrading from v1.x to v2.0.0.
+
+## Thanks
+
+Pull requests in this release came from:
+
+- [@Jiaxin-Pei](https://github.com/Jiaxin-Pei): [#32](https://github.com/davidjurgens/potato/pull/32), [#33](https://github.com/davidjurgens/potato/pull/33), [#34](https://github.com/davidjurgens/potato/pull/34), [#36](https://github.com/davidjurgens/potato/pull/36), [#38](https://github.com/davidjurgens/potato/pull/38)
+- [@AndreaSottana](https://github.com/AndreaSottana): [#43](https://github.com/davidjurgens/potato/pull/43)
+- [@benmatselby](https://github.com/benmatselby): [#45](https://github.com/davidjurgens/potato/pull/45), [#46](https://github.com/davidjurgens/potato/pull/46)
+- [@freymend](https://github.com/freymend): [#48](https://github.com/davidjurgens/potato/pull/48), [#49](https://github.com/davidjurgens/potato/pull/49), [#50](https://github.com/davidjurgens/potato/pull/50), [#51](https://github.com/davidjurgens/potato/pull/51), [#52](https://github.com/davidjurgens/potato/pull/52), [#57](https://github.com/davidjurgens/potato/pull/57)
+- [@xingyaoww](https://github.com/xingyaoww): [#64](https://github.com/davidjurgens/potato/pull/64)
+- [@henningpohl](https://github.com/henningpohl): [#75](https://github.com/davidjurgens/potato/pull/75)
+- [@yuchengs](https://github.com/yuchengs): [#88](https://github.com/davidjurgens/potato/pull/88)
+- [@TFlexSoom](https://github.com/TFlexSoom): [#96](https://github.com/davidjurgens/potato/pull/96), [#106](https://github.com/davidjurgens/potato/pull/106)
