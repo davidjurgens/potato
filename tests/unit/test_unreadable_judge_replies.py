@@ -175,7 +175,9 @@ class TestValues:
         assert run("agent_as_judge", '{"verdicts": []}').comment == "judge returned no verdicts"
 
     def test_the_expected_answers_claims_must_be_a_list(self):
-        evaluator = ContextualRecallEvaluator(endpoint=Endpoint('{"claims": "Paris"}'))
+        # Read as a list, the text would be five one-letter claims, all supported.
+        endpoint = Endpoint('{"claims": "Paris", "supported": true}')
+        evaluator = ContextualRecallEvaluator(endpoint=endpoint)
         assert_not_graded(evaluator.evaluate(outputs=RAG_TRACE, inputs=QUESTION,
                                              reference_outputs={"output": "Paris"}))
 
