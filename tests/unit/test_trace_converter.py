@@ -179,6 +179,37 @@ class TestLangChainConverter:
         assert "get_weather" in conv[1]["text"]
         assert conv[2]["speaker"] == "Environment"
 
+    def test_nested_chain_without_children(self):
+        """LangSmith writes ``child_runs: null`` for a run without children,
+        such as a RunnablePassthrough step (run_type "chain")."""
+        data = self.get_sample_data()
+        for run in data[0]["child_runs"]:
+            run["child_runs"] = None
+        data[0]["child_runs"].insert(0, {
+            "id": "step-1",
+            "name": "RunnablePassthrough",
+            "run_type": "chain",
+            "inputs": {"input": "What is the weather?"},
+            "outputs": {"output": "What is the weather?"},
+            "child_runs": None,
+        })
+
+        trace = LangChainConverter().convert(data)[0]
+
+        assert [turn["speaker"] for turn in trace.conversation] == [
+            "Agent (Thought)", "Agent (Action)", "Environment"]
+        step = trace.extra_fields["run_tree"][1]
+        assert (step["id"], step["turn_range"]) == ("step-1", None)
+
+    def test_null_extra(self):
+        data = self.get_sample_data()
+        data[0]["extra"] = None
+
+        trace = LangChainConverter().convert(data)[0]
+
+        assert len(trace.conversation) == 3
+        assert "Tokens" not in [row["Property"] for row in trace.metadata_table]
+
 
 class TestLangfuseConverter:
     """Tests for the Langfuse converter."""
