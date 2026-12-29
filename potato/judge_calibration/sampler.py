@@ -25,17 +25,49 @@ logger = logging.getLogger(__name__)
 def _stratum_key(value: Any) -> Any:
     """A dict key for one stratum.
 
-    A multiselect or span modal label is a list, and a stratify_by field can
-    hold a list or a dict; neither can be a dict key, so they become their
-    JSON text.
+    A multiselect modal label is a list of names and a span modal label a list
+    of {start, end, label, confidence} dicts; both stratify on the set of label
+    names. Offsets and confidence would put nearly every item with a span in a
+    stratum of its own. Any other value that cannot be a dict key (a list or
+    dict from a stratify_by field) becomes its JSON text, or its repr when
+    JSON cannot sort its keys.
     """
     if value is None:
         return "__none__"
+    if isinstance(value, (list, tuple)) and all(
+            isinstance(v, str) or (isinstance(v, dict) and "label" in v)
+            for v in value):
+        names = {v["label"] if isinstance(v, dict) else v for v in value}
+        return ("__labels__",) + tuple(sorted(str(n) for n in names))
     try:
         hash(value)
         return value
     except TypeError:
+        pass
+    try:
         return json.dumps(value, sort_keys=True, default=str)
+    except TypeError:
+        return repr(value)
+
+
+def _proportional_quotas(sizes: Dict[Any, int], sample_size: int) -> Dict[Any, int]:
+    """Split sample_size across strata in proportion to their sizes.
+
+    Largest remainder: each stratum gets the whole part of its share, and the
+    places left go to the largest fractional parts. A stratum whose share is
+    under half an item can get none. Giving every stratum at least one item
+    over-sampled the rare ones: with many small strata the sample was mostly
+    them, and a random trim back to sample_size kept that skew.
+    """
+    total = sum(sizes.values())
+    keys = sorted(sizes, key=str)
+    shares = {k: sample_size * sizes[k] / total for k in keys}
+    quotas = {k: int(shares[k]) for k in keys}
+    left = sample_size - sum(quotas.values())
+    by_remainder = sorted(keys, key=lambda k: (-(shares[k] - quotas[k]), -sizes[k], str(k)))
+    for k in by_remainder[:left]:
+        quotas[k] += 1
+    return quotas
 
 
 def select_calibration_sample(
@@ -77,20 +109,11 @@ def select_calibration_sample(
     for iid in ids:
         strata[_stratum_key(stratum_of(iid))].append(iid)
 
+    quotas = _proportional_quotas({k: len(v) for k, v in strata.items()}, sample_size)
     selected: List[str] = []
-    total = len(ids)
     for key in sorted(strata.keys(), key=str):
         bucket = sorted(strata[key])
         rng_local = _random.Random(f"{seed}:{key}")
         rng_local.shuffle(bucket)
-        # proportional quota (at least 1 per non-empty stratum)
-        quota = max(1, round(sample_size * len(bucket) / total))
-        selected.extend(bucket[:quota])
-
-    # Trim/pad to exactly sample_size deterministically.
-    selected = sorted(set(selected))
-    if len(selected) > sample_size:
-        rng = _random.Random(seed)
-        rng.shuffle(selected)
-        selected = sorted(selected[:sample_size])
-    return selected
+        selected.extend(bucket[:quotas[key]])
+    return sorted(selected)

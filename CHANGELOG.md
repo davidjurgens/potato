@@ -474,7 +474,10 @@ All notable changes to the Potato annotation platform are documented in this fil
   labels for the first schema. For multiselect and span those labels are
   lists, which raised a `TypeError`: the error went only to the log, no sample
   was drawn, and the report scored every item instead. A `stratify_by` field
-  that holds a list or a dict failed the same way.
+  that holds a list or a dict failed the same way. Span labels are stratified
+  on their label names, not their offsets or confidence. Each stratum gets a
+  share of the sample in proportion to its size, so a stratum whose share comes
+  to less than half an item can get none.
 - **The image entrypoint reports a failed bundle download.** It relied on
   curl's exit code, and the curl in macOS 27.3 exits 0 after a failed
   transfer when `--retry` is given. With such a curl, a bad
