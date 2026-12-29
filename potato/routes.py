@@ -1819,6 +1819,48 @@ def _incoming_schema_names(annotations: dict) -> set:
     return names
 
 
+def _reconcile_opt_in_nothing(data: dict, annotations: dict, schemes, stored_nothing) -> None:
+    """Keep a label and "None of these apply" from both being stored.
+
+    For a type where the box is opt-in (multiselect, schemas/nothing_option.py)
+    the box and the labels answer each other. The page unticks one when the
+    other is ticked, but any writer can send both (MCP sends labels alone or
+    the box alone). So, per offering scheme, in this save:
+
+    - labels win: the scheme leaves `nothing_schemas`, and a save with labels
+      and no `nothing_schemas` (MCP) drops the stored tick for it;
+    - a tick with no label clears the stored labels, by naming the scheme in
+      `cleared_schemas` before the lock and pre-annotation checks read it.
+
+    Edits ``data`` in place.
+    """
+    from potato.server_utils.schemas.nothing_option import (
+        OPT_IN_NOTHING_TYPES, offers_nothing_option)
+    opt_in = {sc.get("name") for sc in (schemes or [])
+              if isinstance(sc, dict) and sc.get("annotation_type") in OPT_IN_NOTHING_TYPES
+              and offers_nothing_option(sc)}
+    if not opt_in:
+        return
+    with_labels = set()
+    for key, value in (annotations or {}).items():
+        parsed = split_annotation_key(key)
+        if parsed and parsed[0] in opt_in and value not in ("", None):
+            with_labels.add(parsed[0])
+    nothing = data.get("nothing_schemas")
+    ticked = ({n for n in nothing if isinstance(n, str)} & opt_in
+              if isinstance(nothing, list) else set())
+    clear = ticked - with_labels
+    if clear:
+        cleared = data.get("cleared_schemas")
+        cleared = [c for c in cleared if isinstance(c, str)] if isinstance(cleared, list) else []
+        data["cleared_schemas"] = cleared + sorted(clear - set(cleared))
+    if with_labels:
+        if isinstance(nothing, list):
+            data["nothing_schemas"] = [n for n in nothing if n not in with_labels]
+        elif set(stored_nothing or ()) & with_labels:
+            data["nothing_schemas"] = sorted(set(stored_nothing) - with_labels)
+
+
 def _item_data_of(instance_id):
     """The item's fields, or {} for an id the study does not have."""
     try:
@@ -9564,6 +9606,13 @@ def _update_instance_core(username, user_state, data, actor=None, collab=None,
                                               _item_data_of(instance_id))
         if _over_cap:
             return jsonify({"status": "error", "message": _over_cap}), 400
+        # A label and "None of these apply" on one multiselect: settle which
+        # this save means before the lock check and the pre-clear read it.
+        if not is_phase_page_update:
+            _reconcile_opt_in_nothing(
+                data, annotations, config.get("annotation_schemes") or [],
+                user_state.get_nothing_schemas(instance_id)
+                if hasattr(user_state, "get_nothing_schemas") else ())
         # lock_after_answer: a locked answer is never changed, by any writer.
         from potato.server_utils.answer_lock import refusal as _lock_refusal
         cleared_for_lock = data.get("cleared_schemas") or []

@@ -33,12 +33,17 @@ beforeAll(() => {
     const src = fs.readFileSync(SOURCE, 'utf8');
     const body = ['clearMultiselectForNothing', 'untickNothingForAnswer', 'onNothingHereChange']
         .map(n => extractBlock(src, `function ${n}(`)).join('\n');
-    api = new Function('validateRequiredFields', 'saveAnnotations', `
+    api = new Function('validateRequiredFields', 'saveAnnotations', 'handleInputChange', `
         const currentInstance = { id: 'i1' };
         ${body}
         return { clearMultiselectForNothing, untickNothingForAnswer, onNothingHereChange };
-    `)(() => true, () => {});
+    `)(() => true, () => {}, (input) => changed.push([input.id, input.checked, input.value]));
 });
+
+// What handleInputChange saw: it drops the label from currentAnnotations,
+// re-runs display_logic and records the deselection, as an untick by hand does.
+let changed = [];
+beforeEach(() => { changed = []; });
 
 function multiselect() {
     document.body.innerHTML = `
@@ -110,4 +115,20 @@ test('a marking type keeps its marks when the box is ticked', () => {
         </form>`;
     api.onNothingHereChange({ target: $('calls__nothing_here') });
     expect($('mark').checked).toBe(true);
+});
+
+test('each cleared input goes through handleInputChange, so display_logic re-runs', () => {
+    multiselect();
+    $('sport').checked = true;
+    $('other').value = 'weather';
+    $('topics__nothing_here').checked = true;
+    api.onNothingHereChange({ target: $('topics__nothing_here') });
+    expect(changed).toEqual([['sport', false, 'sport'], ['other', false, '']]);
+});
+
+test('an empty free-text box and unticked labels are not reported', () => {
+    multiselect();
+    $('topics__nothing_here').checked = true;
+    api.onNothingHereChange({ target: $('topics__nothing_here') });
+    expect(changed).toEqual([]);
 });

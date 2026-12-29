@@ -190,10 +190,17 @@ def gather_answers(scheme: Mapping[str, Any],
                    records: Iterable[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
     """instance id -> user -> answer, for one question, from export records."""
     name = scheme.get("name")
+    # "None of these apply" on a multiselect with nothing_option
+    # (schemas/nothing_option.py) is the empty answer, not a skipped question.
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
+    nothing_counts = (CATEGORICAL_TYPES.get(scheme.get("annotation_type")) == "multi"
+                      and offers_nothing_option(dict(scheme)))
     out: Dict[str, Dict[str, Any]] = {}
     for record in records:
         labels = (record.get("labels") or {}).get(name)
         answer = read_answer(scheme, labels, record.get("_changes"))
+        if answer is None and nothing_counts and name in (record.get("_nothing_here") or ()):
+            answer = frozenset()
         if answer is None:
             continue
         out.setdefault(str(record.get("instance_id")), {})[str(record.get("user_id"))] = answer

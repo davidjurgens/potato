@@ -307,10 +307,12 @@ the labels and clears the "Other" text, and ticking a label or typing in the
 "Other" box unticks it. A ticked box answers a `required: true` question. The
 answer is stored apart from the labels, as for the [marking
 types](#nothing-to-mark), and exported in the same `<scheme>.nothing_here`
-column. [Judge calibration](../ai-intelligence/judge_calibration.md) scores it
-as an empty answer, and the multiselect agreement measures (`mean_jaccard`,
-`alpha_masi`) count it as an empty set, so two annotators who both tick it
-agree. Without the option a multiselect has no such checkbox, and a required
+column. [Judge calibration](../ai-intelligence/judge_calibration.md), model
+validation and the consensus export score it as an empty answer, and the
+multiselect agreement measures (`mean_jaccard`, `alpha_masi`) count it as an
+empty set, so two annotators who both tick it agree. Paper Mode does not read
+it yet, so its multiselect agreement leaves those annotators out. A save that
+sends a label and the box for one question keeps the label. Without the option a multiselect has no such checkbox, and a required
 one needs a ticked label. A label named "None" also works: ticking it unticks
 the other labels, but it is stored as a label.
 

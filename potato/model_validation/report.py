@@ -19,11 +19,14 @@ MIN_POINTS_FOR_CALIBRATION = 10
 # --------------------------------------------------------------------------
 
 def _people(usm, item_ids: Sequence[str], span_schemes: Sequence[str] = (),
-            only_question: bool = False) -> Dict[str, Dict[str, Dict[str, Any]]]:
+            only_question: bool = False,
+            nothing_schemes: Sequence[str] = ()) -> Dict[str, Dict[str, Dict[str, Any]]]:
     """``{item: {user: {scheme: stored values}}}`` for people (never machine
     raters), on the given items. ``span_schemes`` are read from the span
     store, which holds no labels: a person who only marked spans, or said
-    there was nothing to mark, still answered (``span_answers``)."""
+    there was nothing to mark, still answered (``span_answers``).
+    ``nothing_schemes``: multiselects with ``nothing_option``, where a ticked
+    "None of these apply" and no label is the empty answer ``{}``."""
     from potato.annotator_origin import is_machine
     from potato.server_utils.annotation_values import span_answers, user_values
     wanted = set(item_ids)
@@ -45,6 +48,9 @@ def _people(usm, item_ids: Sequence[str], span_schemes: Sequence[str] = (),
         for iid in set(map(str, annotated)) & wanted:
             grouped = user_values(ustate, iid) if ustate.get_label_annotations(iid) else {}
             grouped.update(span_answers(ustate, iid, span_schemes, only_question))
+            if nothing_schemes and hasattr(ustate, "get_nothing_schemas"):
+                for name in set(nothing_schemes) & set(ustate.get_nothing_schemas(iid)):
+                    grouped.setdefault(name, {})
             if grouped:
                 out.setdefault(iid, {})[uid] = grouped
     return out
@@ -832,9 +838,11 @@ def build_report(config: Dict[str, Any], usm, ism, run_key: str, *,
              if str(i) not in run.excluded and not _is_qc(str(i))]
     from potato.labeling_engine.families import SPAN_TYPES
     all_schemes = [s for s in config.get("annotation_schemes") or [] if isinstance(s, dict)]
+    from potato.server_utils.schemas.nothing_option import opt_in_nothing_names
     people = _people(usm, items, [str(s.get("name")) for s in all_schemes
                                   if s.get("annotation_type") in SPAN_TYPES],
-                     only_question=len(all_schemes) == 1)
+                     only_question=len(all_schemes) == 1,
+                     nothing_schemes=opt_in_nothing_names(all_schemes))
     other = load_run(config, ism, compare_key) if compare_key else None
     report: Dict[str, Any] = {"run": run.card(), "schemes": {}}
     # The run's predictions that can be scored: not on QC items, not on its

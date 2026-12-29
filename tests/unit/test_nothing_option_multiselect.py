@@ -171,3 +171,58 @@ class TestAgreement:
     def test_without_the_option_the_empty_item_is_left_out(self):
         m = _metrics(TOPICS, ["topics"])
         assert m["n_items"] == 1
+
+
+class TestConsensusExport:
+    """1 of 10 picks sport and 9 say none of these apply: sport is 1 in 10."""
+
+    def _records(self, scheme_name="topics"):
+        recs = [{"instance_id": "i", "user_id": "u0", "labels": {scheme_name: {"sport": "true"}}}]
+        recs += [{"instance_id": "i", "user_id": f"u{k}", "labels": {},
+                  "_nothing_here": [scheme_name]} for k in range(1, 10)]
+        return recs
+
+    def test_none_of_these_apply_is_a_vote_for_nothing(self):
+        from potato.aggregation.questions import categorical_consensus, gather_answers
+        answers = gather_answers(OFFERED, self._records())["i"]
+        assert len(answers) == 10 and answers["u5"] == frozenset()
+        result = categorical_consensus(OFFERED, answers, 0.5, 1)
+        sport = [r for r in result["answers"] if r["answer"] == "sport"][0]
+        assert result["n_classifiers"] == 10
+        assert sport["fraction"] == 0.1
+
+    def test_without_the_option_the_tick_is_not_read(self):
+        from potato.aggregation.questions import gather_answers
+        assert list(gather_answers(TOPICS, self._records())["i"]) == ["u0"]
+
+
+class TestModelValidationPeople:
+    def test_a_tick_with_no_label_is_the_empty_answer(self):
+        from potato.model_validation.report import _people
+
+        class U:
+            def __init__(self, uid, labels, nothing):
+                self.user_id, self._l, self._n = uid, labels, nothing
+                self.instance_id_to_label_to_value = {}
+            def get_annotated_instance_ids(self): return {"i"}
+            def get_label_annotations(self, iid): return self._l
+            def get_span_annotations(self, iid): return {}
+            def get_nothing_schemas(self, iid): return set(self._n)
+
+        class M:
+            def get_all_users(self): return [U("p1", {}, ["topics"]), U("p2", {}, [])]
+
+        import potato.annotator_origin as origin
+        orig = origin.is_machine
+        origin.is_machine = lambda u: False
+        try:
+            people = _people(M(), ["i"], nothing_schemes=["topics"])
+        finally:
+            origin.is_machine = orig
+        assert people == {"i": {"p1": {"topics": {}}}}
+        # ...which the report reads as the empty answer, not as no answer.
+        from potato.labeling_engine.families import family_for
+        from potato.labeling_engine.schemes import SchemeSpec
+        from potato.model_validation.report import _answer
+        spec = SchemeSpec.from_scheme(dict(OFFERED))
+        assert _answer(family_for(spec), spec, people["i"]["p1"]) == []

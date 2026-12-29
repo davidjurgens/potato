@@ -323,9 +323,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   these labels apply" apart from the labels. Without it, an annotator who
   ticks nothing looks the same as one who skipped the question. Ticking the
   box unticks the labels and clears the "Other" text, and a ticked box answers
-  `required: true`. Judge calibration scores it as an empty answer, and
-  `mean_jaccard` and `alpha_masi` count it as an empty set. A multiselect
-  without the option is unchanged
+  `required: true`. The server does not store a label and the box together,
+  whichever client sends them. Judge calibration, model validation and the
+  consensus export score it as an empty answer, and `mean_jaccard` and
+  `alpha_masi` count it as an empty set. Paper Mode does not read it yet. A
+  multiselect without the option is unchanged
   ([multiselect](docs/annotation-types/schemas_and_templates.md#3-multiple-choice-multiselect)).
 
 ### Changed

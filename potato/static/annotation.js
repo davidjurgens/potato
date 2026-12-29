@@ -2350,10 +2350,20 @@ function onNothingHereChange(event) {
 function clearMultiselectForNothing(box) {
     const form = box.closest ? box.closest('form.multiselect') : null;
     if (!form) return;
+    // Each cleared input goes through handleInputChange, as an untick by hand
+    // does: it drops the label from currentAnnotations, re-runs display_logic
+    // (a follow-up question gated on that label hides) and records the
+    // deselection.
+    const changed = (input) => {
+        if (typeof handleInputChange === 'function') handleInputChange(input);
+    };
     form.querySelectorAll('input.shadcn-multiselect-checkbox:checked')
-        .forEach(input => { input.checked = false; });
-    form.querySelectorAll('input.shadcn-multiselect-free-input')
-        .forEach(input => { input.value = ''; });
+        .forEach(input => { input.checked = false; changed(input); });
+    form.querySelectorAll('input.shadcn-multiselect-free-input').forEach(input => {
+        if (input.value === '') return;
+        input.value = '';
+        changed(input);
+    });
 }
 
 /**

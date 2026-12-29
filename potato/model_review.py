@@ -877,9 +877,11 @@ def audit_report(item_state_manager, config: Dict[str, Any],
         from potato.user_state_management import get_user_state_manager
         usm = get_user_state_manager()
     schemes = [s for s in config.get("annotation_schemes") or [] if isinstance(s, dict)]
+    from potato.server_utils.schemas.nothing_option import opt_in_nothing_names
     people = _people(usm, list(pools), [str(s.get("name")) for s in schemes
                                         if s.get("annotation_type") in SPAN_TYPES],
-                     only_question=len(schemes) == 1)
+                     only_question=len(schemes) == 1,
+                     nothing_schemes=opt_in_nothing_names(schemes))
     field_name = prediction_field(config)
     for raw in schemes:
         scheme = SchemeSpec.from_scheme(raw)
@@ -964,9 +966,11 @@ def disagreement_queue(item_state_manager, config: Dict[str, Any],
         from potato.user_state_management import get_user_state_manager
         usm = get_user_state_manager()
     schemes = [s for s in config.get("annotation_schemes") or [] if isinstance(s, dict)]
+    from potato.server_utils.schemas.nothing_option import opt_in_nothing_names
     people = _people(usm, ids, [str(s.get("name")) for s in schemes
                                 if s.get("annotation_type") in SPAN_TYPES],
-                     only_question=len(schemes) == 1)
+                     only_question=len(schemes) == 1,
+                     nothing_schemes=opt_in_nothing_names(schemes))
     field_name = prediction_field(config)
     out = []
     for raw in schemes:

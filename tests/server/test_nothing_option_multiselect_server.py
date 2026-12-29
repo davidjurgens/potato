@@ -97,3 +97,36 @@ def test_it_replaces_labels_ticked_before(server):
     # And back: a label ticked, the box unticked.
     _save(server, s, iid, ["politics"], [])
     assert _topics("switch_user", iid) == ({"politics"}, set())
+
+
+def _raw(server, s, body):
+    r = s.post(f"{server.base_url}/updateinstance", json={"span_annotations": [], **body})
+    assert r.status_code == 200, r.text
+
+
+class TestALabelAndTheBoxAreNeverBothStored:
+    """Any writer can send both (MCP sends labels alone or the box alone);
+    the page is not the only client."""
+
+    def test_both_in_one_save_keeps_the_label(self, server):
+        s = _session(server, "both_user")
+        iid = _current(server, s)
+        _raw(server, s, {"instance_id": iid, "annotations": {"topics:::sport": "true"},
+                         "nothing_schemas": ["topics"]})
+        assert _topics("both_user", iid) == ({"sport"}, set())
+
+    def test_the_box_alone_clears_stored_labels(self, server):
+        s = _session(server, "box_after_user")
+        iid = _current(server, s)
+        _save(server, s, iid, ["sport"], [])
+        # What MCP sends for nothing_here only: no cleared_schemas.
+        _raw(server, s, {"instance_id": iid, "annotations": {}, "nothing_schemas": ["topics"]})
+        assert _topics("box_after_user", iid) == (set(), {"topics"})
+
+    def test_a_label_alone_drops_a_stored_tick(self, server):
+        s = _session(server, "label_after_user")
+        iid = _current(server, s)
+        _save(server, s, iid, [], ["topics"])
+        # MCP answers only: no nothing_schemas key at all.
+        _raw(server, s, {"instance_id": iid, "annotations": {"topics:::politics": "true"}})
+        assert _topics("label_after_user", iid) == ({"politics"}, set())

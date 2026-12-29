@@ -88,6 +88,15 @@ def offers_nothing_option(scheme: Dict[str, Any]) -> bool:
     return nothing_option_text(scheme) is not None
 
 
+def opt_in_nothing_names(schemes) -> list:
+    """Names of the multiselect-like schemes that offer the box: there it is
+    the empty answer, and readers that take labels as the answer must add it
+    themselves."""
+    return [str(sc.get("name")) for sc in (schemes or [])
+            if isinstance(sc, dict) and sc.get("annotation_type") in OPT_IN_NOTHING_TYPES
+            and offers_nothing_option(sc)]
+
+
 class _RootEnd(HTMLParser):
     """Finds where the first element's closing tag starts."""
 
