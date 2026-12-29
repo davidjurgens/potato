@@ -323,8 +323,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   these labels apply" apart from the labels. Without it, an annotator who
   ticks nothing looks the same as one who skipped the question. Ticking the
   box unticks the labels and clears the "Other" text, and a ticked box answers
-  `required: true`. The server does not store a label and the box together,
-  whichever client sends them. Judge calibration, model validation and the
+  `required: true`. A save to an annotation item, from the page or MCP, does
+  not store a label and the box together. Judge calibration, model validation and the
   consensus export score it as an empty answer, and `mean_jaccard` and
   `alpha_masi` count it as an empty set. Paper Mode does not read it yet. A
   multiselect without the option is unchanged
@@ -440,6 +440,10 @@ All notable changes to the Potato annotation platform are documented in this fil
   example a `RunnablePassthrough`, the `langchain` converter raised a
   `TypeError` and nothing in the file was converted. It now converts them,
   and also accepts `extra: null`.
+- **Locking a multiselect no longer stops the annotator.** After a multiselect
+  with `lock_after_answer` was locked, the page asked the server to clear it
+  on every save. The server refused, so answers to the item's other questions
+  were not stored and **Next** did nothing.
 - **"Lock in answer" and conditional questions work with a `layout`.** Placing
   the questions in the grid moved each one out of the wrapper that
   `lock_after_answer` or `display_logic` renders around it. The lock button

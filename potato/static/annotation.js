@@ -98,6 +98,10 @@ function clearedMultiselectSchemas(labelAnnotations) {
     const cleared = [];
     document.querySelectorAll('form[data-annotation-type="multiselect"][data-schema-name]').forEach(form => {
         const schema = form.getAttribute('data-schema-name');
+        // A locked answer (lock_after_answer) is left out of the save, so no
+        // key for it does not mean it was emptied: naming it here asked the
+        // server to clear a locked answer, which refused the whole save.
+        if (window.AnswerLock && window.AnswerLock.isLocked(schema)) return;
         const prefix = schema + ':';
         if (![...named].some(key => key.startsWith(prefix))) {
             cleared.push(schema);
