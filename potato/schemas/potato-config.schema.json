@@ -14711,6 +14711,11 @@
         },
         "next_button": {},
         "not_labeled_badge": {},
+        "nothing_applies": {
+          "default": "None of these apply",
+          "description": "Checkbox under a multiselect that sets `nothing_option: true`; it answers the question with \"none of these labels apply\". A scheme's `nothing_option` text overrides it",
+          "type": "string"
+        },
         "nothing_here": {
           "default": "Nothing to mark here",
           "description": "Checkbox under a required marking question (boxes, segments, spans) that answers it with \"there is nothing to mark\"; a scheme's `nothing_option` text overrides it",

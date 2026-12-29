@@ -23,6 +23,17 @@ It is offered by default on a required scheme of a type in
 NOTHING_OPTION_TYPES. Types with their own control are left out:
 grounding_eval ("Not present"), rollout_evaluation ("clean"), extractive_qa
 ("Unanswerable").
+
+A multiselect offers it only when asked, required or not:
+
+    nothing_option: true                # "None of these apply"
+    nothing_option: "No issues found"   # this text
+
+There, an annotator who ticks no label looks the same as one who skipped the
+question; the checkbox tells them apart, so an empty answer can be scored
+(judge calibration, agreement). Ticking it clears the labels, and ticking a
+label clears it (annotation.js). A study that already has a label such as
+"None of these" does not need it.
 """
 
 from html import escape
@@ -39,6 +50,10 @@ NOTHING_OPTION_TYPES = frozenset({
     "microscopy", "viewer_selection", "geo_annotation", "speech_transcript",
 })
 
+#: Types that offer it only when the scheme sets `nothing_option`. A required
+#: multiselect without it still needs a ticked label, as it always has.
+OPT_IN_NOTHING_TYPES = frozenset({"multiselect"})
+
 
 def _is_required(scheme: Dict[str, Any]) -> bool:
     lr = scheme.get("label_requirement")
@@ -50,15 +65,23 @@ def nothing_option_text(scheme: Dict[str, Any]) -> Optional[str]:
     """The checkbox text when the scheme offers "nothing here", else None."""
     if not isinstance(scheme, dict):
         return None
-    setting = scheme.get("nothing_option", True)
-    if setting is False or setting is None:
-        return None
-    if scheme.get("annotation_type") not in NOTHING_OPTION_TYPES or not _is_required(scheme):
-        return None
+    atype = scheme.get("annotation_type")
+    if atype in OPT_IN_NOTHING_TYPES:
+        setting = scheme.get("nothing_option")
+        if setting is not True and not (isinstance(setting, str) and setting.strip()):
+            return None
+        default_key = "nothing_applies"
+    else:
+        setting = scheme.get("nothing_option", True)
+        if setting is False or setting is None:
+            return None
+        if atype not in NOTHING_OPTION_TYPES or not _is_required(scheme):
+            return None
+        default_key = "nothing_here"
     if isinstance(setting, str) and setting.strip():
         return setting.strip()
     from potato.server_utils.i18n import ui_text
-    return ui_text("nothing_here")
+    return ui_text(default_key)
 
 
 def offers_nothing_option(scheme: Dict[str, Any]) -> bool:

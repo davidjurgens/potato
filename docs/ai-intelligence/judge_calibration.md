@@ -194,15 +194,19 @@ Written under `output.dir`:
 - **Set `temperature > 0`.** With `k_samples > 1` and temperature 0 the samples are
   identical, so confidence is always 1.0 and the calibration report is
   meaningless. A startup warning is emitted in this case.
-- **Give a multiselect question a "nothing applies" label if an empty answer
-  is a real answer.** An annotator who ticks nothing stores no labels, the
-  same as one who skipped the question, so the report leaves those answers out
-  and a judge that selects nothing is never scored as right. A label such as
-  "None of these" avoids this. Potato recognizes labels such as "None", "N/A",
-  "Neither", "Not applicable", "Does not apply" and "No issues"; a question
-  with none of them gets a warning at startup and a note under it in the
-  report. The check reads English labels only, so a question whose label says
-  this in another language still gets the warning.
+- **Let a multiselect question be answered "nothing applies" if an empty
+  answer is a real answer.** An annotator who ticks nothing stores no labels,
+  the same as one who skipped the question, so the report leaves those answers
+  out and a judge that selects nothing is never scored as right. Set
+  `nothing_option: true` on the question: annotators then tick **None of these
+  apply**, and the report scores that as an empty answer (see [Multiple
+  Choice](../annotation-types/schemas_and_templates.md#3-multiple-choice-multiselect)).
+  A label such as "None of these" also works, as a label of its own. Potato
+  recognizes labels such as "None", "N/A", "Neither", "Not applicable", "Does
+  not apply" and "No issues"; a question with neither the option nor one of
+  these labels gets a warning at startup and a note under it in the report.
+  The check reads English labels only, so a question whose label says this in
+  another language still gets the warning.
 - **Blindness is structural.** LLM labels live entirely in a separate store and are
   never injected into the annotation UI, so annotators cannot see them.
 - **Metrics use the overlap.** Numbers are computed over items that both the LLMs

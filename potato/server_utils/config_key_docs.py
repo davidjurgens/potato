@@ -5184,6 +5184,12 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         '`nothing_option` text overrides it',
         type="string", default='Nothing to mark here', category=UI,
     ),
+    "ui_language.nothing_applies": _D(
+        'Checkbox under a multiselect that sets `nothing_option: true`; it '
+        'answers the question with "none of these labels apply". A scheme\'s '
+        '`nothing_option` text overrides it',
+        type="string", default='None of these apply', category=UI,
+    ),
     "ui_language.char_count": _D(
         'Character counter of a text question without min_chars. {count} is the live count, without spaces at the start and at the end',
         type="string", default='{count} characters', category=UI,

@@ -254,6 +254,7 @@ Allows annotators to select multiple options from a predefined list.
 - `has_free_response` (boolean): Add optional text input field
 - `video_as_label` (boolean): Use video files as labels
 - `label_requirement` (object): Set completion requirements
+- `nothing_option` (boolean or string): Add a **None of these apply** checkbox, kept apart from the labels (default: off). A string sets its text. See below.
 - `max_selections` (integer, at least 1): The most boxes an annotator may tick (default: no limit). A save with more, from the page or any other writer, gets a 400 and stores nothing. If you lower it after annotators have saved answers, an item with more ticks than the new cap cannot be saved, for any of its questions, until the annotator unticks down to the cap.
 
 **Example:**
@@ -288,6 +289,30 @@ for the scheme is refused with HTTP 400, and nothing in that save is
 stored. `potato__get_task_spec` reports the limit as
 `answer.max_selections`. `hierarchical_multiselect` has its own
 `max_selections`, which the server also enforces.
+
+**"None of these apply" (`nothing_option`):**
+```yaml
+annotation_schemes:
+  - annotation_type: "multiselect"
+    name: "topics"
+    description: "Which topics does the post mention?"
+    labels: ["sports", "politics", "science"]
+    nothing_option: true          # or a string, such as "No topic"
+```
+
+An annotator who ticks no label stores no answer, the same as one who
+skipped the question. With `nothing_option`, the scheme gets a checkbox under
+the labels that records "none of these apply" as an answer. Ticking it unticks
+the labels and clears the "Other" text, and ticking a label or typing in the
+"Other" box unticks it. A ticked box answers a `required: true` question. The
+answer is stored apart from the labels, as for the [marking
+types](#nothing-to-mark), and exported in the same `<scheme>.nothing_here`
+column. [Judge calibration](../ai-intelligence/judge_calibration.md) scores it
+as an empty answer, and the multiselect agreement measures (`mean_jaccard`,
+`alpha_masi`) count it as an empty set, so two annotators who both tick it
+agree. Without the option a multiselect has no such checkbox, and a required
+one needs a ticked label. A label named "None" also works: ticking it unticks
+the other labels, but it is stored as a label.
 
 **Video Labels Example:**
 ```yaml
@@ -1517,7 +1542,10 @@ question. It appears on required schemes of these types: `image_annotation`,
 `interval_label`, `peak_picking`, `microscopy`, `viewer_selection`,
 `geo_annotation` and `speech_transcript`. `grounding_eval`,
 `rollout_evaluation` and `extractive_qa` have their own control ("Not
-present", "clean", "Unanswerable") and do not get one.
+present", "clean", "Unanswerable") and do not get one. A `multiselect` gets
+a **None of these apply** box only when its scheme sets `nothing_option`,
+whether or not it is required (see [Multiple
+Choice](#3-multiple-choice-multiselect)).
 
 ```yaml
 annotation_schemes:

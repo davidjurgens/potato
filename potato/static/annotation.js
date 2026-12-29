@@ -2333,6 +2333,7 @@ function clearServerUnansweredOnInteraction(event) {
 function onNothingHereChange(event) {
     const box = event.target;
     if (!box || !box.classList || !box.classList.contains('nothing-here-checkbox')) return;
+    if (box.checked) clearMultiselectForNothing(box);
     validateRequiredFields();
     if (typeof saveAnnotations === 'function' && typeof currentInstance !== 'undefined'
             && currentInstance) {
@@ -2340,8 +2341,44 @@ function onNothingHereChange(event) {
     }
 }
 
+/**
+ * On a multiselect, "None of these apply" (nothing_option) and the labels
+ * answer each other: ticking it clears the ticked labels and the free-text
+ * field. The save that follows reads the form again (syncAnnotationsFromDOM).
+ * Marking types keep their marks: there, marks win over the box.
+ */
+function clearMultiselectForNothing(box) {
+    const form = box.closest ? box.closest('form.multiselect') : null;
+    if (!form) return;
+    form.querySelectorAll('input.shadcn-multiselect-checkbox:checked')
+        .forEach(input => { input.checked = false; });
+    form.querySelectorAll('input.shadcn-multiselect-free-input')
+        .forEach(input => { input.value = ''; });
+}
+
+/**
+ * The other way round: ticking a label or typing in the free-text field of a
+ * multiselect unticks its "None of these apply" box.
+ */
+function untickNothingForAnswer(input) {
+    if (!input || !input.closest) return;
+    const isLabel = input.classList.contains('shadcn-multiselect-checkbox') && input.checked;
+    const isText = input.classList.contains('shadcn-multiselect-free-input')
+        && input.value.trim() !== '';
+    if (!isLabel && !isText) return;
+    const form = input.closest('form.multiselect');
+    const box = form ? form.querySelector('input.nothing-here-checkbox:checked') : null;
+    if (box) box.checked = false;
+}
+
 if (typeof document !== 'undefined') {
     document.addEventListener('change', onNothingHereChange);
+    // Capture phase, so the box is unticked before the label's own handlers
+    // (its inline onclick) validate and save. A click has already toggled the
+    // box when its listeners run.
+    for (const type of ['click', 'input', 'change']) {
+        document.addEventListener(type, event => untickNothingForAnswer(event.target), true);
+    }
     // Not keyup: tabbing into a question would clear its mark.
     for (const type of ['input', 'change', 'pointerup']) {
         document.addEventListener(type, clearServerUnansweredOnInteraction, true);

@@ -328,9 +328,14 @@ def _gather_labels(
     schema_name: str,
     numeric: bool = False,
     scheme: Optional[Dict[str, Any]] = None,
+    nothing_as_empty: bool = False,
 ):
     """
     Per item, return {user_id: [values]} for one schema.
+
+    ``nothing_as_empty``: an annotator who ticked "None of these apply" on a
+    multiselect with ``nothing_option`` (schemas/nothing_option.py) and no
+    label gathers as ``[]``, an answer, so two who both found nothing agree.
 
     The value of a categorical answer is the *label name* whose stored value is
     truthy: radio stores ``{"positive": True}`` and likert ``{"2": "2"}``, so in
@@ -360,6 +365,8 @@ def _gather_labels(
         for uid, ustate in user_states.items():
             values = _schema_values(ustate, iid, schema_name, scheme)
             if not values:
+                if nothing_as_empty and schema_name in _nothing_schemes(ustate, iid):
+                    per_user[uid] = []
                 continue
             packed = packed_answer(scheme, values) if scheme else None
             if packed is not None:
@@ -375,6 +382,8 @@ def _gather_labels(
                         if k not in names and _is_zero(v)
                         and _as_number(k, None) is None]
             if not names:
+                if nothing_as_empty and schema_name in _nothing_schemes(ustate, iid):
+                    per_user[uid] = []
                 continue
             if numeric:
                 if packed is not None:
@@ -1066,7 +1075,9 @@ def _aggregate_multilabel(rows):
     # from that point on.
     label_sets_by_user: Dict[str, dict] = defaultdict(dict)
     for iid, per_user in rows.items():
-        flat = {u: frozenset(v) for u, v in per_user.items() if v}
+        # [] is a "None of these apply" answer (_gather_labels); a skipped
+        # item is not gathered at all.
+        flat = {u: frozenset(v) for u, v in per_user.items() if v is not None}
         if len(flat) < 2:
             continue
         for u, val in flat.items():
@@ -1672,9 +1683,12 @@ def _schema_reports(overlap_items, user_states, schemes, item_state_manager):
             rows = _gather_blobs(overlap_items, user_states, name, scheme)
             metrics = _aggregate_blobs(rows, scheme)
         else:
+            from potato.server_utils.schemas.nothing_option import offers_nothing_option
             rows = _gather_labels(overlap_items, user_states, name,
                                   numeric=(kind == SchemaKind.CONTINUOUS),
-                                  scheme=scheme)
+                                  scheme=scheme,
+                                  nothing_as_empty=(kind == SchemaKind.MULTILABEL
+                                                    and offers_nothing_option(scheme)))
             if kind == SchemaKind.NOMINAL:
                 metrics = _aggregate_nominal(rows)
             elif kind == SchemaKind.ORDINAL:

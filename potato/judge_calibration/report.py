@@ -52,8 +52,9 @@ NO_NOTHING_ANSWER_NOTE = (
     "This question has no label Potato recognizes as \"nothing applies\". An "
     "annotator who ticked nothing looks the same as one who skipped the "
     "question, so those answers are left out of the gold, and a judge that "
-    "selects nothing is never scored as right. Add a label such as \"None of "
-    "these\" if an empty answer is a real answer."
+    "selects nothing is never scored as right. If an empty answer is a real "
+    "answer, set `nothing_option: true` on the question, or add a label such "
+    "as \"None of these\"."
 )
 
 
@@ -61,8 +62,14 @@ def _normalized_label(label) -> str:
     return re.sub(r"[\W_]+", " ", str(label).lower()).strip()
 
 
-def offers_nothing_answer(valid_labels) -> bool:
-    """True when a multiselect question has a label for "nothing applies"."""
+def offers_nothing_answer(valid_labels, scheme=None) -> bool:
+    """True when a multiselect question can be answered "nothing applies":
+    it has a label for that, or its scheme sets `nothing_option`
+    (schemas/nothing_option.py)."""
+    if scheme is not None:
+        from potato.server_utils.schemas.nothing_option import offers_nothing_option
+        if offers_nothing_option(scheme):
+            return True
     return any(_NOTHING_LABEL.search(_normalized_label(lab)) for lab in (valid_labels or []))
 
 
@@ -98,6 +105,12 @@ def collect_metric_inputs(
         llm_modal.setdefault(r.model, {})[r.instance_id] = r.modal_label
         llm_conf.setdefault(r.model, {})[r.instance_id] = r.confidence
 
+    # A multiselect with `nothing_option`: ticking "None of these apply" is
+    # the answer [], told apart from a skipped question.
+    from potato.server_utils.schemas.nothing_option import offers_nothing_option
+    nothing_counts = (annotation_type == "multiselect"
+                      and offers_nothing_option(schema_info))
+
     human_labels: Dict[str, Dict[str, Any]] = {}
     try:
         from potato.user_state_management import get_user_state_manager
@@ -112,15 +125,27 @@ def collect_metric_inputs(
         for iid in user.get_annotated_instance_ids():
             if restrict_ids is not None and iid not in restrict_ids:
                 continue
-            label_dict = user.get_label_annotations(iid)
-            if not label_dict:
-                continue
+            label_dict = user.get_label_annotations(iid) or {}
             lab = extract_human_label(label_dict, schema_name, annotation_type)
+            if isinstance(lab, list) and not lab and nothing_counts:
+                if schema_name in _nothing_schemas(user, iid):
+                    human_labels.setdefault(uid, {})[iid] = []
+                continue
             if lab is None or (isinstance(lab, list) and not lab):
                 continue
             human_labels.setdefault(uid, {})[iid] = lab
 
     return llm_modal, llm_conf, human_labels
+
+
+def _nothing_schemas(user, iid) -> set:
+    getter = getattr(user, "get_nothing_schemas", None)
+    if getter is None:
+        return set()
+    try:
+        return set(getter(iid) or ())
+    except Exception:
+        return set()
 
 
 def extract_human_spans(span_dict, schema_name: str) -> List[dict]:
@@ -245,7 +270,7 @@ def build_report(manager) -> Dict[str, Any]:
                 gold_strategy=config.human.gold,
                 n_bins=config.calibration.n_bins,
             )
-            if not offers_nothing_answer(valid_labels):
+            if not offers_nothing_answer(valid_labels, schema_info):
                 schema_reports[name]["note"] = NO_NOTHING_ANSWER_NOTE
         else:
             schema_reports[name] = compute_schema_report(

@@ -316,6 +316,15 @@ All notable changes to the Potato annotation platform are documented in this fil
   keeping their results on record. Before this, nothing could lift a block, so a wrong gold label
   permanently stopped everyone who answered it correctly
   ([lifting a block](docs/workflow/quality_control.md#lifting-a-block)).
+- **"None of these apply" on a multiselect.** `nothing_option: true` (or a
+  string for its text) gives a multiselect a checkbox that records "none of
+  these labels apply" apart from the labels. Without it, an annotator who
+  ticks nothing looks the same as one who skipped the question. Ticking the
+  box unticks the labels and clears the "Other" text, and a ticked box answers
+  `required: true`. Judge calibration scores it as an empty answer, and
+  `mean_jaccard` and `alpha_masi` count it as an empty set. A multiselect
+  without the option is unchanged
+  ([multiselect](docs/annotation-types/schemas_and_templates.md#3-multiple-choice-multiselect)).
 
 ### Changed
 

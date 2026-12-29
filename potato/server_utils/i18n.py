@@ -717,6 +717,8 @@ UI_LANG_DEFAULTS = {
     'select_placeholder': '-- select one --',
     # A required marking question with nothing to mark (nothing_option.py).
     'nothing_here': 'Nothing to mark here',
+    # The same answer on a multiselect that sets nothing_option.
+    'nothing_applies': 'None of these apply',
     'char_count': '{count} characters',
     'char_count_min': '{count}/{n} min characters',
     # Point-cloud track checks (spatial_annotation sequences; potato/spatial_checks.py).
