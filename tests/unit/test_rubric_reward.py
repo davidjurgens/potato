@@ -53,6 +53,18 @@ class TestBuildDataset:
         assert {r["source"] for r in rows} == {"agent_as_judge", "rubric_dag"}
         assert len(rows) == 2
 
+    def test_another_judges_verdicts_are_not_requirements(self):
+        """contextual_precision keeps verdicts too. Read as requirements, a
+        perfect score exported as reward 0.0 with one unnamed criterion."""
+        precision = {"key": "contextual_precision", "score": 1.0,
+                     "metadata": {"verdicts": [{"id": "doc1", "relevant": True}]}}
+        assert build_reward_dataset([{"result": precision}]) == []
+
+    def test_a_behaviour_specs_requirements_are_found_by_their_shape(self):
+        spec = dict(AGENT_RESULT, key="spec:refunds")
+        row, = build_reward_dataset([{"result": spec}])
+        assert row["source"] == "agent_as_judge"
+
     def test_skips_empty(self):
         rows = build_reward_dataset([{"result": {"key": "agent_as_judge", "metadata": {}}}])
         assert rows == []

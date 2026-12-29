@@ -565,6 +565,11 @@ All notable changes to the Potato annotation platform are documented in this fil
   apply when the judge rewords a requirement; before, a reworded requirement
   fell back to weight 1.0. The evaluator is now version 2, so replies in the
   verdict cache are asked again.
+- **The reward export no longer reads `contextual_precision` results as
+  requirements.** `export_rewards` treated any result with a `verdicts` list as
+  an `agent_as_judge` result, so a `contextual_precision` score of 1.0 was
+  exported as a reward of 0.0 with one unnamed criterion. Only verdicts that
+  name a requirement and say whether it was satisfied are exported now.
 - **Exports no longer overwrite one annotator's files with another's.** The
   exports listed under *Export names* kept only `A-Z`, `a-z` and `0-9` in
   names, so usernames in Arabic, Russian or Chinese all became the same name,

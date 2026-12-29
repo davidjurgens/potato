@@ -90,10 +90,20 @@ def build_reward_dataset(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return rows
 
 
+def _requirement_verdicts(md: Dict[str, Any]) -> bool:
+    """Whether ``md`` holds agent-as-judge verdicts. The key alone does not
+    say so: a behaviour spec files them under ``spec:<name>``. Other judges
+    keep ``verdicts`` too (contextual_precision: ``{id, relevant}``)."""
+    verdicts = md.get("verdicts")
+    return (isinstance(verdicts, list) and bool(verdicts)
+            and all(isinstance(v, dict) and "requirement" in v and "satisfied" in v
+                    for v in verdicts))
+
+
 def _detect_source(result: Dict[str, Any]) -> Optional[str]:
     key = result.get("key", "")
     md = result.get("metadata", {}) or {}
-    if key == "agent_as_judge" or "verdicts" in md:
+    if key == "agent_as_judge" or _requirement_verdicts(md):
         return "agent_as_judge"
     if key == "rubric_dag" or "path" in md:
         return "rubric_dag"
