@@ -7,7 +7,7 @@
 
 # Potato: The Portable Annotation Tool
 
-[![Docs & Guides](https://img.shields.io/badge/docs%20%26%20guides-potatoannotator.com-brightgreen)](https://www.potatoannotator.com/docs)
+[![Docs & Guides](https://img.shields.io/badge/docs%20%26%20guides-potatoannotator.com-brightgreen)](https://www.potatoannotator.com/docs?utm_source=github-readme)
 [![Technical Reference](https://img.shields.io/badge/reference-readthedocs-blue)](https://potatoannotator.readthedocs.io/)
 [![PyPI](https://img.shields.io/pypi/v/potato-annotation)](https://pypi.org/project/potato-annotation/)
 [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
@@ -19,12 +19,12 @@
 
 Potato also checks models against people. Run a model on your items, have people label a sample, and Potato reports how often the model is wrong, with the people's agreement with each other as the ceiling ([validating a model](docs/guides/validate-a-model.md)).
 
-You can set up a task in the [Study Designer](https://www.potatoannotator.com/designer) on potatoannotator.com, describe the task to a [coding agent](https://github.com/davidjurgens/potato-skill/), or write your own custom design in YAML. Potato runs every task from one config file that sits next to your data. You can share and reuse the config file, keep the file under version control, and publish the file with a paper. Other researchers can then run the same study from the published file.
+You can set up a task in the [Study Designer](https://www.potatoannotator.com/designer?utm_source=github-readme) on potatoannotator.com, describe the task to a [coding agent](https://github.com/davidjurgens/potato-skill/), or write your own custom design in YAML. Potato runs every task from one config file that sits next to your data. You can share and reuse the config file, keep the file under version control, and publish the file with a paper. Other researchers can then run the same study from the published file.
 
-**[Try the live demo](https://huggingface.co/spaces/Blablablab/potato)** (no installation) · **[potatoannotator.com](https://www.potatoannotator.com)**
+**[Try the live demo](https://huggingface.co/spaces/Blablablab/potato)** (no installation) · **[potatoannotator.com](https://www.potatoannotator.com/?utm_source=github-readme)**
 
 <p align="center">
-  <a href="https://www.potatoannotator.com">
+  <a href="https://www.potatoannotator.com/?utm_source=github-readme">
     <img src="docs/img/readme/potato-tour.webp" alt="A tour of Potato annotation screens: named entities highlighted in a news paragraph, a web agent's trace, a fluorescence microscopy image with cells classified, a coded interview transcript, bird calls boxed on a spectrogram, a supernova candidate with its light curve, two model replies rated for helpfulness, a sleep recording with events marked, a protein structure with binding-site residues selected, a glossed Turkish sentence, a lidar street scene with 3D boxes, a picked and integrated NMR spectrum, and an aerial image with land cover outlined" width="840">
   </a>
   <br>
@@ -35,9 +35,9 @@ You can set up a task in the [Study Designer](https://www.potatoannotator.com/de
 
 ## Three ways to build a task
 
-- **In the Study Designer.** The [Study Designer](https://www.potatoannotator.com/designer) on potatoannotator.com builds an annotation study or a Solo Mode project through a visual form. Guided mode asks about the common settings one step at a time, and the Full editor lets you change any setting. You can pick annotation types, set up AI support and quality checks, try the task in a copy of Potato that runs in your browser, and download a project that runs with `potato start`.
+- **In the Study Designer.** The [Study Designer](https://www.potatoannotator.com/designer?utm_source=github-readme) on potatoannotator.com builds an annotation study or a Solo Mode project through a visual form. Guided mode asks about the common settings one step at a time, and the Full editor lets you change any setting. You can pick annotation types, set up AI support and quality checks, try the task in a copy of Potato that runs in your browser, and download a project that runs with `potato start`.
 - **With a coding agent.** Install the [Potato skill](https://github.com/davidjurgens/potato-skill) in Claude Code, Codex, or Cursor. Describe the study, and the agent writes the config, starts the server, checks the annotation interface, and exports the annotations. Potato also ships an [MCP server](docs/tools/mcp_server.md) (`potato mcp`).
-- **In YAML, for a custom design.** Write the config yourself when you want control over every option. Start from one of the 200+ projects in [`examples/`](examples/) or a design from the [Potato Showcase](https://www.potatoannotator.com/showcase), and look up keys in the [configuration reference](docs/configuration/configuration.md). VS Code (with the YAML extension), JetBrains IDEs, Zed, and Helix check the file against the published [config schema](docs/api-reference/machine_readable.md) as you type.
+- **In YAML, for a custom design.** Write the config yourself when you want control over every option. Start from one of the 200+ projects in [`examples/`](examples/) or a design from the [Potato Showcase](https://www.potatoannotator.com/showcase?utm_source=github-readme), and look up keys in the [configuration reference](docs/configuration/configuration.md). VS Code (with the YAML extension), JetBrains IDEs, Zed, and Helix check the file against the published [config schema](docs/api-reference/machine_readable.md) as you type.
 
 ```
 # Claude Code
@@ -288,13 +288,13 @@ Login options: simple usernames for quick studies, passwords stored in a file or
 
 **Live demos.** The [flagship demo](https://huggingface.co/spaces/Blablablab/potato) runs agent trace evaluation, and the [demo catalog](docs/data-export/potato_on_huggingface.md) has a HuggingFace Space for every annotation type. [Deploy your own](deployment/huggingface-spaces/deploy_spaces.md) from a single manifest.
 
-**Research showcase.** The [Potato Showcase](https://www.potatoannotator.com/showcase) has 500+ worked task designs from many domains, including projects from published research on sentiment analysis, dialogue evaluation and summarization.
+**Research showcase.** The [Potato Showcase](https://www.potatoannotator.com/showcase?utm_source=github-readme) has 500+ worked task designs from many domains, including projects from published research on sentiment analysis, dialogue evaluation and summarization.
 
 ---
 
 ## Documentation
 
-**[potatoannotator.com/docs](https://www.potatoannotator.com/docs)** has guides and tutorials. **[Read the Docs](https://potatoannotator.readthedocs.io/)** has the version-matched reference: every config option, the HTTP API and internals.
+**[potatoannotator.com/docs](https://www.potatoannotator.com/docs?utm_source=github-readme)** has guides and tutorials. **[Read the Docs](https://potatoannotator.readthedocs.io/)** has the version-matched reference: every config option, the HTTP API and internals.
 
 [Quick start](docs/quick-start.md) · [Configuration](docs/configuration/configuration.md) · [Schema gallery](docs/annotation-types/schemas_and_templates.md) · [Agent evaluation](docs/agent-evaluation/agent_traces.md) · [AI support](docs/ai-intelligence/ai_support.md) · [Quality control](docs/workflow/quality_control.md) · [Crowdsourcing](docs/deployment/crowdsourcing.md) · [Export formats](docs/data-export/export_formats.md) · [Comparison with other tools](docs/comparison.md) · [FAQ](docs/faq.md) · [Full index](docs/index.md)
 
