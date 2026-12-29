@@ -49,6 +49,16 @@ def test_openinference_documents_become_a_retrieval_set_and_one_turn():
     assert "doc-warranty, doc-faq" in trace.conversation[0]["text"]
 
 
+@pytest.mark.parametrize("documents", [[], "[]"])
+def test_an_explicit_empty_retrieval_is_scored(documents):
+    trace = OTELConverter().convert([_retriever_span(**{"retrieval.documents": documents})])[0]
+    rset = trace.extra_fields["retrieval"][0]
+    assert rset["status"] == "available" and rset["items"] == []
+    result = build_evaluator("set_recall").evaluate(
+        outputs=trace.extra_fields, reference_outputs={"relevant_ids": ["doc-warranty"]})
+    assert result.score == 0.0
+
+
 def test_a_retriever_span_without_documents_is_unavailable_not_empty():
     trace = OTELConverter().convert([_retriever_span(**{"input.value": "q"})])[0]
     assert trace.extra_fields["retrieval"][0]["status"] == "unavailable"
