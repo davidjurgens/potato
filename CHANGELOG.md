@@ -4,6 +4,8 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ## [Unreleased]
 
+## [2.16.6] - Science Annotation Types, Driving Datasets and Model Validation
+
 ### Added
 
 - **Typed math answers (`math_input`).** A math field (MathLive, MIT,
@@ -328,6 +330,9 @@ All notable changes to the Potato annotation platform are documented in this fil
 
 ### Changed
 
+- **Everyone signs in again once after upgrading.** Servers that share
+  sessions behind a load balancer must mount the output folder at the same
+  path on every server.
 - **`alert_time_each_instance` and top-level `max_session_seconds` are named
   at startup as settings that do nothing.** Only the Potato 1.x annotation page
   warned annotators about time spent on an item, and no code reads a top-level

@@ -309,6 +309,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.6](releasenotes/v2.16.6.md) - Science Annotation Types, Driving Datasets and Model Validation
 - [v2.16.5](releasenotes/v2.16.5.md) - Coding Agent Resume, Publish and SSO Accounts
 - [v2.16.4](releasenotes/v2.16.4.md) - Imaging Exports, Science Fixes, Data File Paths
 - [v2.16.3](releasenotes/v2.16.3.md) - Machine Rater Panels
@@ -88791,6 +88792,131 @@ python scripts/generate_llms_full.py --check
 
 Run them after adding an annotation type, a display type, a config key, or a
 route. See [Testing](../guides/testing.md) for the drift tests that enforce this.
+
+
+---
+
+<!-- source: docs/releasenotes/v2.16.6.md -->
+URL: https://potatoannotator.readthedocs.io/en/latest/releasenotes/v2.16.6/
+
+# Release Notes: v2.16.6 — Science Annotation Types, Driving Datasets and Model Validation
+
+This release adds seven annotation types for scientific and technical data
+(math, graphs, phylogenetic trees, web session replays, sequence alignments,
+music scores and gene models), imports for nuScenes, Waymo, Argoverse 2,
+ROS 2 and drone datasets, and a model validation report that scores a model
+against the people who labelled the same items. Quality control can now
+block an annotator on gold accuracy, and an admin can lift a block. A
+multiselect can offer **None of these apply**, so an empty answer can be told
+apart from a skipped question. Many fixes keep names, search and exports
+working in non-Latin scripts.
+
+The full list is in the
+[changelog](https://github.com/davidjurgens/potato/blob/master/CHANGELOG.md).
+
+```bash
+pip install --upgrade potato-annotation
+```
+
+## Upgrade notes
+
+- **Everyone signs in again once after upgrading.** Servers that share
+  sessions behind a load balancer must mount the output folder at the same
+  path on every server.
+- **Survey demographic modules changed.** The ACS, ANES, ESS, GSS, HRS,
+  IPUMS, MIDUS and WVS modules now ask their source's questions word for
+  word, and many questions have new options or types, so old and new answers
+  do not share codes. Do not switch a study that is collecting data to the
+  new modules part way through. `rwa-short` is now the 6-item Very Short
+  Authoritarianism scale.
+- **Export file names.** More exports name files the way the others do:
+  letters of every script stay, and a name that had other characters replaced
+  gets a short hash. Some Latin names change too, so a script that looks for
+  files under the old names needs updating.
+- **Imported ids and question names.** The pathology, IIIF, PAGE XML, TEI and
+  web annotation importers keep non-Latin file names in item ids, and the
+  survey importers keep non-Latin and accented question titles. Re-importing
+  such a project or survey gives different names.
+- **Settings that do nothing.** `alert_time_each_instance` and a top-level
+  `max_session_seconds` now get a startup warning, so `potato validate
+  --strict` fails on a config that sets them until they are removed.
+  `instance_masks` gets the unknown-key warning, and `arc_position` accepts
+  only `above`.
+
+## Added
+
+- **Annotation types for scientific and technical data:** typed math answers
+  (`math_input`), graphs (`graph_annotation`, from node-link JSON, GraphML,
+  GEXF, DOT and other formats),
+  phylogenetic trees (`phylo_tree`), web session replays (`web_replay`),
+  sequence alignments (`sequence_alignment`), music scores (`music_score`)
+  and gene model curation (`gene_model`). Vega-Lite charts can be shown with
+  the `vega_chart` display.
+- **Driving and aerial data.** `potato import` reads nuScenes, Waymo Open
+  Dataset v2, Argoverse 2, ROS 2 recordings (MCAP), ASAM OpenLABEL, DOTA,
+  VisDrone and UAVDT. Point-cloud sequences can carry ego poses in world
+  coordinates and train 3D detectors, and a **Check tracks** button lists
+  size drift, heading flips and other track problems. `potato flight` reads
+  drone flight metadata, and the `image_geojson` export maps shapes on
+  GeoTIFF orthomosaics to GeoJSON.
+- **Model validation.** The `model_validation` export scores a model run
+  against every person who labelled the same items, including text spans and
+  3D boxes (nuScenes-style scores and AMOTA). `potato serve-model` serves a
+  finished training run over HTTP, and the labelling engine can ask a model
+  served elsewhere. A guide walks through the whole process
+  ([validate a model](../guides/validate-a-model.md)).
+- **Tracking:** HOTA in the tracking agreement report, and rotated boxes on
+  images and video tracks.
+- **Surveys:** the MFQ-2, PCL-5 and IPIP-NEO-120; published translations of
+  the TIPI, WHO-5 and MFQ-2 (`instrument_language`); licences and provenance
+  for every instrument; pictorial radio options.
+- **Quality control:** `gold_standards.accuracy.on_below_threshold: block`
+  stops an annotator whose gold accuracy falls under the threshold, and an
+  **Unblock** button in the admin dashboard lifts a block.
+- **None of these apply on a multiselect.** `nothing_option: true` gives a
+  multiselect a checkbox that records "none of these labels apply" apart
+  from the labels. Judge calibration and the multiselect agreement measures
+  count it as an empty answer
+  ([multiselect](../annotation-types/schemas_and_templates.md#3-multiple-choice-multiselect)).
+- **Audio:** beat, chord, key and section tiers for music, tap keys on point
+  tiers, and low-confidence ASR words in `audio_dialogue`.
+- **Layout:** `layout: {columns: full}` spans a question across the row.
+
+## Fixed
+
+- **Judges and judge calibration.** The LLM judge no longer matches a label
+  on part of a word, and judge calibration reads replies whose JSON is
+  wrapped, leaves out multiselect items where the judge calls all failed or
+  the annotators tie, and draws stratified samples on multiselect and span
+  labels. A judge reply without a readable verdict, and an `agent_as_judge`
+  reply that does not answer each requirement once, are left ungraded
+  instead of scored. The reward export reads only `agent_as_judge` verdicts.
+- **Annotators who finished** get items added later, and an annotator who
+  comes back does not see the post-study pages again. Answers given after a
+  return are marked in the export.
+- **Image boxes** no longer disappear when an annotator returns to an image
+  whose page resized before the image loaded.
+- **Non-Latin scripts.** Exports no longer overwrite one annotator's files
+  with another's when names are not Latin, and names, search, keyboard
+  shortcuts, right-to-left layouts, downloads and @mentions work in other
+  scripts. Files on Windows are read and written as UTF-8.
+- **Answer locking and conditional questions** work in a grid layout.
+- **Trace sources.** LangSmith traces with a step that has no children
+  convert. The LangChain callback handler sends traces under real
+  `langchain-core`, the LangSmith webhook makes one item per trace, and
+  Logfire pulls are no longer cut short at 100 rows.
+- **Restoring answers** after navigating back works for card sorts, conjoint
+  choices, soft-label distributions and gene models.
+
+## Thanks
+
+Pull requests in this release came from:
+
+- [@alialrikabi313](https://github.com/alialrikabi313): [#206](https://github.com/davidjurgens/potato/pull/206)
+- [@wiphoo](https://github.com/wiphoo): [#207](https://github.com/davidjurgens/potato/pull/207)
+- [@gvdnikhil](https://github.com/gvdnikhil): [#208](https://github.com/davidjurgens/potato/pull/208), [#209](https://github.com/davidjurgens/potato/pull/209), [#214](https://github.com/davidjurgens/potato/pull/214)
+- [@davidcelekli](https://github.com/davidcelekli): [#210](https://github.com/davidjurgens/potato/pull/210), [#212](https://github.com/davidjurgens/potato/pull/212), [#213](https://github.com/davidjurgens/potato/pull/213), [#216](https://github.com/davidjurgens/potato/pull/216)
+- [@stufan](https://github.com/stufan): [#211](https://github.com/davidjurgens/potato/pull/211), [#215](https://github.com/davidjurgens/potato/pull/215)
 
 
 ---

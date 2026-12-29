@@ -291,6 +291,7 @@ over prose when writing a config or calling the API.
 
 ## Release Notes
 
+- [v2.16.6](releasenotes/v2.16.6.md) - Science Annotation Types, Driving Datasets and Model Validation
 - [v2.16.5](releasenotes/v2.16.5.md) - Coding Agent Resume, Publish and SSO Accounts
 - [v2.16.4](releasenotes/v2.16.4.md) - Imaging Exports, Science Fixes, Data File Paths
 - [v2.16.3](releasenotes/v2.16.3.md) - Machine Rater Panels
