@@ -97,7 +97,7 @@ tags:
 
 # {task}: annotations
 
-Collected with [Potato](https://www.potatoannotator.com). `{RESPONSES_DIR}/`
+Collected with [Potato](https://www.potatoannotator.com/?utm_source=dataset-card). `{RESPONSES_DIR}/`
 holds one file per annotator (`<annotator>{RESPONSES_SUFFIX}`), with one row
 per item and annotation scheme:
 

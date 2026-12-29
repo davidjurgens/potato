@@ -206,7 +206,7 @@ nothing large is committed. See [ConvoKit integration](../docs/integrations/conv
 
 ## Paper-Specific Projects
 
-The **[Potato Showcase](https://www.potatoannotator.com/showcase)** has 500+ worked task designs from many domains, including annotation projects from published research papers.
+The **[Potato Showcase](https://www.potatoannotator.com/showcase?utm_source=github-examples)** has 500+ worked task designs from many domains, including annotation projects from published research papers.
 
 <!-- BEGIN GENERATED INDEX -->
 

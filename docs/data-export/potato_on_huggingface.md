@@ -4,7 +4,7 @@ Potato has a presence on the HuggingFace Hub: a small set of **live demo Spaces*
 the browser, a wider catalog of deployed-but-paused ones, **sample annotation datasets**, and
 guides for deploying your own. This page is the index.
 
-- **Website:** [www.potatoannotator.com](https://www.potatoannotator.com)
+- **Website:** [www.potatoannotator.com](https://www.potatoannotator.com/?utm_source=readthedocs)
 - **Collection (all demos):** [Potato Annotation Demos](https://huggingface.co/collections/Blablablab/potato-annotation-demos-6a3753d95427d61a91ecf4fd)
 - **Live demo:** [Blablablab/video-annotation](https://huggingface.co/spaces/Blablablab/video-annotation)
 - **Deploy your own Space:** [deployment guide](huggingface_spaces.md)

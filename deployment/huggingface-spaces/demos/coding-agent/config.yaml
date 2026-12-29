@@ -93,7 +93,7 @@ custom_footer_html: |
     <p class="promo-headline">This demo was built with Potato</p>
     <p>Potato is a free, open-source annotation platform with 20+ annotation types, AI-assisted labeling, and quality control. Set up your own annotation project in minutes with a single YAML config file.</p>
     <div class="promo-links">
-      <a href="https://potatoannotator.com/" target="_blank" rel="noopener noreferrer" class="promo-link promo-link-primary">
+      <a href="https://www.potatoannotator.com/?utm_source=hf-demo" target="_blank" rel="noopener noreferrer" class="promo-link promo-link-primary">
         <i class="fas fa-globe"></i> potatoannotator.com
       </a>
       <a href="https://github.com/davidjurgens/potato" target="_blank" rel="noopener noreferrer" class="promo-link promo-link-outline">

@@ -125,7 +125,7 @@ def render_readme(entry) -> str:
     tags = base_tags + [t for t in entry.get("tags", []) if t not in base_tags]
     tag_lines = "\n".join(f"  - {t}" for t in tags)
     repo = "https://github.com/davidjurgens/potato"
-    site = "https://www.potatoannotator.com"
+    site = "https://www.potatoannotator.com/?utm_source=hf-demo"
     return f"""---
 title: {entry['title']}
 emoji: {entry['emoji']}

@@ -258,10 +258,10 @@ setup(
     long_description_content_type="text/markdown",
     url="https://github.com/davidjurgens/potato",
     project_urls={
-        "Documentation": "https://www.potatoannotator.com/docs",
+        "Documentation": "https://www.potatoannotator.com/docs?utm_source=pypi",
         "Technical Reference": "https://potatoannotator.readthedocs.io/",
         "Source": "https://github.com/davidjurgens/potato",
-        "Website": "https://www.potatoannotator.com",
+        "Website": "https://www.potatoannotator.com/?utm_source=pypi",
     },
     license="GPL-3.0-or-later",
     # The repo's own tests/ is a package too; without the exclude it installs
