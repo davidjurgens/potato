@@ -106,6 +106,42 @@ class TestSampler:
             assert len(out) == 20
             assert sum(value[i] == [] for i in out) == round(20 * empty_share)
 
+    def test_rare_strata_are_drawn_on_some_seeds(self):
+        # 40 strata of one item and a sample of 10: fixed quotas drew the same
+        # ten on every seed, so the other thirty never reached a human.
+        ids = [f"i{n:02d}" for n in range(40)]
+        drawn = set()
+        for seed in range(200):
+            cfg = SamplingConfig(strategy="stratified", sample_size=10, seed=seed)
+            out = select_calibration_sample(ids, cfg, stratum_of=lambda i: [i])
+            assert len(out) == 10
+            drawn.update(out)
+        assert drawn == set(ids)
+
+    def test_each_stratum_gets_the_floor_or_ceiling_of_its_share(self):
+        rng = random.Random(11)
+        for case in range(200):
+            sizes = [rng.randint(1, 15) for _ in range(rng.randint(2, 12))]
+            ids, stratum = [], {}
+            for k, size in enumerate(sizes):
+                for m in range(size):
+                    stratum[f"s{k}-{m}"] = f"s{k}"
+                    ids.append(f"s{k}-{m}")
+            size = rng.randint(1, len(ids))
+            cfg = SamplingConfig(strategy="stratified", sample_size=size, seed=case)
+            out = select_calibration_sample(ids, cfg, stratum_of=stratum.get)
+            assert len(out) == size
+            for k, n in enumerate(sizes):
+                got = sum(stratum[i] == f"s{k}" for i in out)
+                share = size * n / len(ids)
+                assert int(share) <= got <= -int(-share // 1)
+
+    def test_a_label_field_that_is_not_a_string(self):
+        ids = ["a", "b"]
+        field = {"a": [{"label": ["u"]}], "b": [{"label": ["v"]}]}
+        cfg = SamplingConfig(strategy="stratified", sample_size=1, seed=0)
+        assert len(select_calibration_sample(ids, cfg, stratum_of=field.get)) == 1
+
     def test_a_stratum_value_json_cannot_sort(self):
         ids = ["a", "b", "c", "d"]
         field = {"a": {1: "x", "k": "y"}, "b": {1: "x", "k": "y"}, "c": None, "d": None}

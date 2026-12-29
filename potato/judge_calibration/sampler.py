@@ -37,8 +37,8 @@ def _stratum_key(value: Any) -> Any:
     if isinstance(value, (list, tuple)) and all(
             isinstance(v, str) or (isinstance(v, dict) and "label" in v)
             for v in value):
-        names = {v["label"] if isinstance(v, dict) else v for v in value}
-        return ("__labels__",) + tuple(sorted(str(n) for n in names))
+        names = {str(v["label"]) if isinstance(v, dict) else v for v in value}
+        return ("__labels__",) + tuple(sorted(names))
     try:
         hash(value)
         return value
@@ -48,26 +48,6 @@ def _stratum_key(value: Any) -> Any:
         return json.dumps(value, sort_keys=True, default=str)
     except TypeError:
         return repr(value)
-
-
-def _proportional_quotas(sizes: Dict[Any, int], sample_size: int) -> Dict[Any, int]:
-    """Split sample_size across strata in proportion to their sizes.
-
-    Largest remainder: each stratum gets the whole part of its share, and the
-    places left go to the largest fractional parts. A stratum whose share is
-    under half an item can get none. Giving every stratum at least one item
-    over-sampled the rare ones: with many small strata the sample was mostly
-    them, and a random trim back to sample_size kept that skew.
-    """
-    total = sum(sizes.values())
-    keys = sorted(sizes, key=str)
-    shares = {k: sample_size * sizes[k] / total for k in keys}
-    quotas = {k: int(shares[k]) for k in keys}
-    left = sample_size - sum(quotas.values())
-    by_remainder = sorted(keys, key=lambda k: (-(shares[k] - quotas[k]), -sizes[k], str(k)))
-    for k in by_remainder[:left]:
-        quotas[k] += 1
-    return quotas
 
 
 def select_calibration_sample(
@@ -104,16 +84,26 @@ def select_calibration_sample(
         rng.shuffle(shuffled)
         return sorted(shuffled[:sample_size])
 
-    # stratified: proportional allocation, deterministic per-stratum shuffle.
+    # stratified: systematic sampling over the strata laid end to end. The
+    # strata and the items in each are shuffled with the seed, and items are
+    # taken at even steps from a random start, so each stratum gets the floor
+    # or the ceiling of its proportional share. A stratum whose share is under
+    # one item is drawn in some samples and not others, depending on the seed.
+    # Fixed quotas (at least one per stratum, or largest remainder) gave the
+    # same strata on every seed: rare label sets were over-sampled or never
+    # drawn.
     strata: Dict[Any, List[str]] = defaultdict(list)
     for iid in ids:
         strata[_stratum_key(stratum_of(iid))].append(iid)
 
-    quotas = _proportional_quotas({k: len(v) for k, v in strata.items()}, sample_size)
-    selected: List[str] = []
-    for key in sorted(strata.keys(), key=str):
+    rng = _random.Random(seed)
+    keys = sorted(strata.keys(), key=str)
+    rng.shuffle(keys)
+    line: List[str] = []
+    for key in keys:
         bucket = sorted(strata[key])
-        rng_local = _random.Random(f"{seed}:{key}")
-        rng_local.shuffle(bucket)
-        selected.extend(bucket[:quotas[key]])
-    return sorted(selected)
+        rng.shuffle(bucket)
+        line.extend(bucket)
+    n = len(line)
+    start = rng.randrange(n)
+    return sorted(line[(j * n + start) // sample_size] for j in range(sample_size))

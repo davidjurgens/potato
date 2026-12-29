@@ -477,7 +477,8 @@ All notable changes to the Potato annotation platform are documented in this fil
   that holds a list or a dict failed the same way. Span labels are stratified
   on their label names, not their offsets or confidence. Each stratum gets a
   share of the sample in proportion to its size, so a stratum whose share comes
-  to less than half an item can get none.
+  to less than one item may get none in a given sample; which strata those are
+  changes with the seed.
 - **The image entrypoint reports a failed bundle download.** It relied on
   curl's exit code, and the curl in macOS 27.3 exits 0 after a failed
   transfer when `--retry` is given. With such a curl, a bad
