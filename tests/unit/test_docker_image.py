@@ -241,6 +241,14 @@ class TestEntrypointBundleFetch:
         assert (app / ".potato-bundle-sha").read_text().strip() == sha
         assert not (app / ".potato-staging").exists()
 
+    def test_a_fetch_failed_variable_in_the_environment_is_ignored(self, tmp_path):
+        url, sha = self._bundle(tmp_path, {"config.yaml": "task_dir: .\n"})
+        app = tmp_path / "app"
+        app.mkdir()
+        result = self._run(app, url, sha, fetch_failed="1")
+        assert "could not download" not in result.stderr
+        assert (app / "config.yaml").read_text() == "task_dir: .\n"
+
     def test_checksum_mismatch_refuses_and_writes_nothing(self, tmp_path):
         url, _sha = self._bundle(tmp_path, {"config.yaml": "task_dir: .\n"})
         app = tmp_path / "app"

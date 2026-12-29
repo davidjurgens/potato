@@ -59,6 +59,7 @@ if [ -n "${POTATO_BUNDLE_URL}" ]; then
         staging=".potato-staging"
         rm -rf "${staging}" "${staging}.tar.gz"
         mkdir -p "${staging}"
+        fetch_failed=""
         if [ -n "${POTATO_BUNDLE_TOKEN}" ]; then
             curl -fsSL --retry 3 -H "Authorization: Bearer ${POTATO_BUNDLE_TOKEN}" \
                 -o "${staging}.tar.gz" "${POTATO_BUNDLE_URL}" || fetch_failed=1
