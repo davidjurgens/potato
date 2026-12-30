@@ -36,6 +36,19 @@ def flask_server(request):
         mgr.experiments.save(mk("exp-base", "Baseline", 0.0))
         mgr.experiments.save(mk("exp-new", "New", 1.0))
 
+        # One right and one wrong answer; the agent failed on the other 6.
+        partial = mk("exp-partial", "Partial", 1.0)
+        partial.status, partial.aggregate_scores = "partial", {"acc": 0.5}
+        partial.results[1].scores = {"acc": 0.0}
+        for result in partial.results[2:]:
+            result.status, result.scores = "error", {}
+        failed = mk("exp-failed", "Failed", 0.0)
+        failed.status, failed.aggregate_scores = "failed", {}
+        for result in failed.results:
+            result.status, result.scores = "error", {}
+        mgr.experiments.save(partial)
+        mgr.experiments.save(failed)
+
         request.cls.server = server
         yield server
         server.stop()
@@ -55,6 +68,23 @@ class TestExperimentSignificance:
         assert "ec-sig" in r.text
         assert "significant" in r.text
         assert "95% CI" in r.text
+
+    def test_compare_page_shows_what_an_average_rests_on(self):
+        s, base = self._admin()
+        page = s.get(f"{base}/datasets/experiments/compare?ids=exp-base,exp-partial").text
+        assert page.count("n = 2 / 8") == 1
+        assert page.count("some examples failed") == 1
+        assert "every example failed" not in page
+
+    def test_compare_page_says_when_every_example_failed(self):
+        s, base = self._admin()
+        page = s.get(f"{base}/datasets/experiments/compare?ids=exp-base,exp-failed").text
+        assert page.count("every example failed") == 1
+
+    def test_compare_page_adds_nothing_when_all_examples_have_a_score(self):
+        s, base = self._admin()
+        page = s.get(f"{base}/datasets/experiments/compare?ids=exp-base,exp-new").text
+        assert 'class="ec-n"' not in page and 'class="ec-failed"' not in page
 
     def test_compare_admin_guarded(self):
         r = requests.get(f"{self.server.base_url}/datasets/experiments/compare?ids=exp-base,exp-new")

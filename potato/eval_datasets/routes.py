@@ -336,8 +336,13 @@ def compare_experiments():
             notes = e.differences(experiments[0])
             if notes:
                 differences[e.id] = notes
+    # An average leaves out examples without a score, such as those the agent
+    # failed on: how many it rests on. Keyed scored[exp_id][metric].
+    scored = {e.id: {k: sum(1 for r in e.results if r.scores.get(k) is not None) for k in keys}
+              for e in experiments}
     return render_template(
         "admin/experiment_compare.html",
+        scored=scored,
         experiments=experiments,
         metric_keys=keys,
         significance=significance,
