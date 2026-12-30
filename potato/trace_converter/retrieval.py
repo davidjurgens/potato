@@ -88,11 +88,11 @@ def items_from_openinference(attrs: Dict[str, Any]) -> Optional[List[Dict[str, A
                 whole = json.loads(whole)
             except ValueError:
                 whole = None
-        if isinstance(whole, list):
-            docs = {i: (d.get("document", d) if isinstance(d, dict) else {"content": d})
-                    for i, d in enumerate(whole)}
-    if not docs:
-        return None
+        if not isinstance(whole, list):
+            return None
+        # An explicit empty list records a search with no hits.
+        docs = {i: (d.get("document", d) if isinstance(d, dict) else {"content": d})
+                for i, d in enumerate(whole)}
     return [_item(d.get("id"), d.get("content"), d.get("score"), _metadata(d.get("metadata")), i)
             for i, d in sorted(docs.items())]
 
