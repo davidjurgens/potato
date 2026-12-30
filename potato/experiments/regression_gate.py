@@ -23,6 +23,7 @@ A metric regresses when the candidate's mean is lower by more than
 candidate's agent failed on (status ``error``) scores 0 on every metric, since
 a crash is not a pass, and with ``repeat`` each crashed run of an example
 counts 0 in its mean; set ``errors_as_failures=False`` to leave them out.
+This holds when it failed on every example and has no score at all.
 
 :func:`threshold_check` is the absolute check with the noise taken into
 account: with ``mode="noise_tolerant"`` a metric fails only when the upper end
@@ -106,6 +107,19 @@ def _metrics(exp) -> List[str]:
     return list(seen)
 
 
+def _shared_metrics(candidate, baseline) -> List[str]:
+    """The baseline's metrics that the candidate was evaluated on too.
+
+    Scores alone don't show that: a candidate whose agent failed on every
+    example has none, and neither has a metric whose judge never answered.
+    """
+    ran = set(_metrics(candidate)) | {e.get("key") for e in candidate.evaluators or []}
+    crashed = bool(candidate.results) and all(r.status == "error" for r in candidate.results)
+    if crashed and not candidate.evaluators:  # an older record, without its evaluators
+        return _metrics(baseline)
+    return [m for m in _metrics(baseline) if m in ran]
+
+
 def compare_metric(candidate, baseline, metric: str, errors_as_failures: bool = True,
                    seed: int = 12345) -> Dict[str, Any]:
     """The paired comparison for one metric, before correction."""
@@ -149,7 +163,7 @@ def gate(candidate, baseline, metrics: Optional[Sequence[str]] = None, alpha: fl
     # NaN is not below 0, and nothing is below -NaN: it would turn the gate off.
     if not math.isfinite(tolerance) or tolerance < 0:
         raise ValueError("tolerance must be a number, 0 or more")
-    names = list(metrics) if metrics else [m for m in _metrics(candidate) if m in set(_metrics(baseline))]
+    names = list(metrics) if metrics else _shared_metrics(candidate, baseline)
     results = {m: compare_metric(candidate, baseline, m, errors_as_failures) for m in names}
     tested = {m: r["p_value"] for m, r in results.items()
               if r["n"] >= min_pairs and r["p_value"] is not None}

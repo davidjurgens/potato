@@ -7,8 +7,8 @@ import math
 import pytest
 
 from potato.experiments.models import Experiment, ExperimentResult
-from potato.experiments.regression_gate import (compare_metric, gate, holm, main, mcnemar_p,
-                                                threshold_check)
+from potato.experiments.regression_gate import (compare_metric, format_report, gate, holm, main,
+                                                mcnemar_p, threshold_check)
 
 pytest_plugins = ["pytester"]
 NO_PLAYWRIGHT = ("-p", "no:playwright")
@@ -104,6 +104,37 @@ class TestGate:
         skipped = gate(cand, base, errors_as_failures=False)
         assert skipped["metrics"]["correct"]["n"] == 13
 
+    @pytest.mark.parametrize("evaluators", [[], [{"key": "correct", "name": "exact_match"}]])
+    def test_an_agent_that_crashes_every_time_does_not_pass(self, evaluators):
+        base = exp("base", {f"e{i}": {"correct": float(i % 10 > 0)} for i in range(50)})
+        crashed = {f"e{i}": "error" for i in range(50)}
+        cand = exp("cand", {e: {} for e in crashed}, status=crashed)
+        cand.evaluators = evaluators
+        report = gate(cand, base)
+        assert report["regressions"] == ["correct"] and not report["passed"]
+        assert report["metrics"]["correct"]["newly_failing"] == 45
+        skipped = gate(cand, base, errors_as_failures=False)
+        assert skipped["not_enough_data"] == ["correct"] and skipped["metrics"]["correct"]["n"] == 0
+
+    def test_only_metrics_the_candidate_was_evaluated_on_count_its_crashes(self):
+        base = exp("base", {f"e{i}": {"correct": 1.0, "dropped": 1.0} for i in range(25)})
+        crashed = {f"e{i}": "error" for i in range(25)}
+        cand = exp("cand", {e: {} for e in crashed}, status=crashed)
+        cand.evaluators = [{"key": "correct"}, {"key": "added"}]
+        assert list(gate(cand, base)["metrics"]) == ["correct"]
+        # Some examples ran: a metric without a score there was left out on purpose.
+        cand = exp("cand", {f"e{i}": {} if i < 24 else {"correct": 1.0} for i in range(25)},
+                   status={f"e{i}": "error" for i in range(24)})
+        assert list(gate(cand, base)["metrics"]) == ["correct"]
+
+    def test_a_metric_whose_judge_never_answered_is_reported(self):
+        base = exp("base", {f"e{i}": {"helpful": 1.0} for i in range(25)})
+        cand = exp("cand", {f"e{i}": {"helpful": None} for i in range(25)})
+        cand.evaluators = [{"key": "helpful"}]
+        report = gate(cand, base)
+        assert report["not_enough_data"] == ["helpful"] and report["passed"]
+        assert "helpful: not enough data (0 shared examples, 20 needed)" in format_report(report)
+
     def test_a_tolerance_ignores_small_drops(self):
         cand, base = passfail(80, 12, 2, 6)  # -0.1
         assert gate(cand, base)["metrics"]["correct"]["verdict"] == "regressed"
@@ -182,6 +213,26 @@ def test_the_command_line_exits_1_on_a_regression(tmp_path, capsys):
                  "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["passed"] is True
     assert main(["--store", str(tmp_path), "--candidate", "nope", "--baseline", "exp-0001"]) == 2
+
+
+def test_a_recorded_run_that_always_crashed_exits_1(tmp_path, capsys):
+    """The runner's own record of it: no scores, and the evaluators it was to run."""
+    from potato.eval_datasets.models import Example
+    from potato.eval_datasets.storage import create_store
+    from potato.experiments.runner import run_experiment
+    from potato.experiments.storage import create_experiment_store
+    datasets = create_store("file", str(tmp_path / "datasets"))
+    datasets.create_dataset("d")
+    datasets.add_examples("d", [Example(id=f"e{i}", inputs={}, reference_outputs="yes") for i in range(25)])
+
+    def broken(inputs):
+        raise RuntimeError("model not found")
+
+    store = create_experiment_store("file", str(tmp_path))
+    for eid, target in (("exp-0001", lambda inputs: "yes"), ("exp-0002", broken)):
+        store.save(run_experiment(datasets, "d", [{"name": "exact_match"}], experiment_id=eid, target=target))
+    assert main(["--store", str(tmp_path), "--candidate", "exp-0002", "--baseline", "exp-0001"]) == 1
+    assert "25 newly failing" in capsys.readouterr().out
 
 
 # The scores come from a data file, so the test module itself never changes

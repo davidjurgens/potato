@@ -43571,7 +43571,8 @@ python -m potato.experiments.regression_gate --store ./eval_store \
 Add `--json` for the full report, `--metric` (repeatable) to test only some
 metrics, and `--skip-errors` to leave out examples the agent failed on; by
 default a failed example scores 0, since a crash is not a pass, and with
-repeated runs each crashed run counts 0 in the example's mean. On a server,
+repeated runs each crashed run counts 0 in the example's mean. An agent that
+fails on every example therefore fails the gate. On a server,
 `GET /datasets/api/experiments/<id>/gate?baseline=<id>` returns the same
 report (admin key; the settings are query parameters).
 
