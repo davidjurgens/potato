@@ -148,6 +148,78 @@ class TestCompaction:
         assert first_user_prompt(chain[5:]) == "Now add a test."
 
 
+def _parallel_session():
+    """Two tools called at once, as the CLI writes it: one assistant message
+    split into a row per tool_use, each result hanging off its own call's row,
+    and the conversation continuing from the last result."""
+    def row(uuid, parent, kind, body, **extra):
+        return {"type": kind, "uuid": uuid, "parentUuid": parent, "sessionId": "s",
+                "message": {"role": kind, "content": body, "id": extra.pop("mid", None)},
+                **extra}
+    return [
+        row("u1", None, "user", "Check both files."),
+        row("a1", "u1", "assistant", [
+            {"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "a.py"}}],
+            mid="m1"),
+        row("a2", "a1", "assistant", [
+            {"type": "tool_use", "id": "t2", "name": "Grep", "input": {"pattern": "x"}}],
+            mid="m1"),
+        row("r1", "a1", "user", [
+            {"type": "tool_result", "tool_use_id": "t1", "content": "A body"}],
+            sourceToolAssistantUUID="a1"),
+        row("r2", "a2", "user", [
+            {"type": "tool_result", "tool_use_id": "t2", "content": "3 matches"}],
+            sourceToolAssistantUUID="a2"),
+        row("a3", "r2", "assistant", [{"type": "text", "text": "Both look fine."}], mid="m2"),
+    ]
+
+
+class TestParallelToolCalls:
+    def test_every_parallel_call_keeps_its_output(self, converter):
+        turns = converter.convert(_parallel_session())[0].extra_fields["structured_turns"]
+        calls = [(c["tool"], c["output"]) for t in turns for c in t.get("tool_calls", [])]
+        assert calls == [("Read", "A body"), ("Grep", "3 matches")]
+
+    def test_the_result_follows_its_call(self):
+        assert [r["uuid"] for r in _live_chain(_parallel_session())] == [
+            "u1", "a1", "r1", "a2", "r2", "a3"]
+
+    def test_a_parallel_result_is_not_reported_as_abandoned(self):
+        assert "abandoned_branch_records" not in parse_sessions(_parallel_session())[0]["metadata"]
+
+    def test_a_rewound_prompt_stays_out(self):
+        """A rewind forks on a prompt, not on a bare tool result."""
+        rows = _parallel_session()
+        rows.insert(5, {"type": "user", "uuid": "u_dead", "parentUuid": "r2", "sessionId": "s",
+                        "message": {"role": "user", "content": "rm -rf build"}})
+        assert "u_dead" not in [r["uuid"] for r in _live_chain(rows)]
+
+    def test_a_second_answer_to_an_answered_call_stays_out(self):
+        rows = _parallel_session()
+        rows.insert(5, {"type": "user", "uuid": "r2_dup", "parentUuid": "a2", "sessionId": "s",
+                        "message": {"role": "user", "content": [
+                            {"type": "tool_result", "tool_use_id": "t2", "content": "stale"}]}})
+        assert "r2_dup" not in [r["uuid"] for r in _live_chain(rows)]
+
+    def test_a_result_with_no_text_is_named_not_blank(self, converter):
+        """A screenshot Read returns and the tools ToolSearch loads have no
+        text; a blank output read as a call that returned nothing."""
+        rows = _parallel_session()
+        rows[3]["message"]["content"][0]["content"] = [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                         "data": "iVBOR"}}]
+        rows[4]["message"]["content"][0]["content"] = [
+            {"type": "tool_reference", "tool_name": "mcp__lab__register"}]
+        turns = converter.convert(rows)[0].extra_fields["structured_turns"]
+        outputs = [c["output"] for t in turns for c in t.get("tool_calls", [])]
+        assert outputs == ["[image]", "[tool: mcp__lab__register]"]
+
+    def test_a_result_for_another_rows_call_stays_out(self):
+        rows = _parallel_session()
+        rows[3]["parentUuid"] = "u1"        # r1 answers t1, but u1 made no call
+        assert "r1" not in [r["uuid"] for r in _live_chain(rows)]
+
+
 class TestMessageExtraction:
     def test_cli_injected_rows_are_not_user_turns(self, rows):
         """`/clear` and its output are the CLI talking to itself."""

@@ -102,6 +102,14 @@ EXTENSION_LANGUAGES = {
 }
 
 
+def _part_label(part: dict) -> str:
+    """A non-text part of a tool result, named in brackets."""
+    kind = str(part.get("type") or "content")
+    if kind == "tool_reference" and part.get("tool_name"):
+        return f"[tool: {part['tool_name']}]"
+    return f"[{kind}]"
+
+
 def _detect_language(file_path: str) -> str:
     """Detect programming language from file extension."""
     if not file_path:
@@ -300,6 +308,11 @@ class ClaudeCodeConverter(BaseTraceConverter):
                                     parts.append(sub.get("text", ""))
                                 elif isinstance(sub, str):
                                     parts.append(sub)
+                                elif isinstance(sub, dict):
+                                    # A screenshot Read returned, or the tools
+                                    # ToolSearch loaded: named, so the call does
+                                    # not look as if it returned nothing.
+                                    parts.append(_part_label(sub))
                             result_content = "\n".join(parts)
                         is_error = block.get("is_error", False)
                         pending_tool_results[tool_use_id] = {

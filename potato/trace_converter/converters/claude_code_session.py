@@ -16,6 +16,10 @@ Messages API shape the sibling converter reads. Measured against a real
 * ``parentUuid`` makes the file a **DAG, not a list**. Rewinds and edits branch
   it, so reading it as a flat sequence silently folds abandoned attempts into
   the transcript as though they had happened.
+* Parallel tool calls branch it too. One assistant message is written as one
+  row per ``tool_use``, chained, and each ``tool_result`` row hangs off the row
+  holding its own call; only the last result is on the path the conversation
+  continues from.
 * ``isSidechain`` marks sub-agent transcripts, interleaved with the main one.
 * Compaction writes a ``system`` row of subtype ``compact_boundary`` whose
   ``parentUuid`` is null; the link to the earlier conversation is its
@@ -100,7 +104,55 @@ def _live_chain(rows: List[dict]) -> List[dict]:
         cursor = by_uuid.get(parent_uuid) if parent_uuid else None
 
     chain.reverse()
-    return chain
+    return _with_parallel_results(chain, rows)
+
+
+def _tool_ids(row: dict, block_type: str, key: str) -> List[str]:
+    message = row.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if not isinstance(content, list):
+        return []
+    return [b.get(key) for b in content
+            if isinstance(b, dict) and b.get("type") == block_type and b.get(key)]
+
+
+def _with_parallel_results(chain: List[dict], rows: List[dict]) -> List[dict]:
+    """The chain, with the results of parallel tool calls put back.
+
+    When the model calls several tools at once, every result but the last forks
+    off the walked path, and leaving them out showed those calls with no
+    output. A forked row is a parallel result, not a rewind, only when it is a
+    bare tool result answering a call in its on-chain parent that the chain
+    does not already answer; a rewind forks on a prompt or a regenerated reply.
+    Each goes right after the row that made the call.
+    """
+    on_chain = {r.get("uuid") for r in chain}
+    answered = {i for r in chain for i in _tool_ids(r, "tool_result", "tool_use_id")}
+    extra: Dict[str, List[dict]] = {}
+    for row in rows:
+        parent = row.get("parentUuid")
+        if row.get("type") != "user" or row.get("uuid") in on_chain \
+                or parent not in on_chain:
+            continue
+        message = row.get("message")
+        if not isinstance(message, dict) or not _is_tool_result_only(message):
+            continue
+        if _tool_ids(row, "tool_result", "tool_use_id"):
+            extra.setdefault(parent, []).append(row)
+    if not extra:
+        return chain
+
+    calls_of = {r.get("uuid"): set(_tool_ids(r, "tool_use", "id")) for r in chain
+                if r.get("uuid") in extra}
+    out: List[dict] = []
+    for row in chain:
+        out.append(row)
+        for result in extra.get(row.get("uuid"), []):
+            ids = set(_tool_ids(result, "tool_result", "tool_use_id"))
+            if ids <= calls_of.get(row.get("uuid"), set()) and not ids & answered:
+                out.append(result)
+                answered |= ids
+    return out
 
 
 def _text_of(content: Any) -> str:

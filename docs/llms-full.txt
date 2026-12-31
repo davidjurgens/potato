@@ -40465,8 +40465,10 @@ One session becomes one trace, not one per line. What you get:
 | In the transcript | In the trace |
 |---|---|
 | `user` / `assistant` messages | conversation turns |
-| `tool_use` + matching `tool_result` | a tool call with its output, typed for the display |
+| `tool_use` + matching `tool_result` | a tool call with its output, typed for the display; a part of the output that is not text appears in brackets, such as `[image]`, or `[tool: <name>]` for a tool that ToolSearch loaded |
 | `parentUuid` chain | only the surviving path — rewound attempts are dropped and counted |
+| tools called in parallel | every call with its own result, although every result but the last forks off the `parentUuid` chain |
+| a compaction (`compact_boundary`) | the whole session, followed back across the boundary through `logicalParentUuid`; the summary the CLI writes of the earlier conversation is not counted as a user turn |
 | `isSidechain` messages | `sidechain_runs`, kept out of the main turns |
 | `cwd`, `gitBranch`, `version`, `usage` | the metadata table |
 | slash commands (`/clear` and friends) | dropped; they are the CLI talking to itself |
