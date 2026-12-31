@@ -695,7 +695,7 @@
       "description": "Cost and latency analytics over ingested traces: optional per-model pricing, and the thresholds that raise a regression alert",
       "properties": {
         "pricing": {
-          "description": "Per-model token pricing used to turn token counts into money",
+          "description": "Per-model token pricing used to turn token counts into money: {model: {in, out}} in dollars per 1,000 input and output tokens, with an optional 'default' entry for models not listed",
           "type": "object"
         },
         "thresholds": {

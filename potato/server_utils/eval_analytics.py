@@ -24,7 +24,7 @@ DEFAULT_SPEC = {
     "prompt_tokens": ["usage.prompt_tokens", "usage.input_tokens", "prompt_tokens"],
     "completion_tokens": ["usage.completion_tokens", "usage.output_tokens", "completion_tokens"],
     "total_tokens": ["usage.total_tokens", "usage.totalTokens", "total_tokens", "tokens"],
-    "latency_ms": ["latency_ms", "metadata.latency_ms", "duration_ms", "latencyMs"],
+    "latency_ms": ["latency_ms", "metadata.latency_ms", "duration_ms", "latencyMs", "usage.duration_ms"],
     "cost": ["cost", "metadata.cost", "usage.cost"],
     "status": ["status", "outcome", "metadata.status", "error"],
 }
@@ -95,17 +95,20 @@ def extract_metrics(item_data: Dict[str, Any], spec: Dict[str, List[str]] = None
 
     ``pricing`` (optional): ``{model: {"in": $/1k prompt tok, "out": $/1k completion}}``.
     When cost isn't recorded but pricing + token counts are, cost is computed.
+    A total alone can't be priced, so that cost stays unknown instead of 0.
     """
     spec = spec or DEFAULT_SPEC
     model = _first(item_data, spec["model"], ["model"]) or "unknown"
-    pt = _num(_first(item_data, spec["prompt_tokens"], ["prompt tokens"])) or 0.0
-    ct = _num(_first(item_data, spec["completion_tokens"], ["completion tokens"])) or 0.0
+    pt = _num(_first(item_data, spec["prompt_tokens"], ["prompt tokens"]))
+    ct = _num(_first(item_data, spec["completion_tokens"], ["completion tokens"]))
     tt = _num(_first(item_data, spec["total_tokens"], ["total tokens", "tokens"]))
+    split_known = pt is not None or ct is not None
+    pt, ct = pt or 0.0, ct or 0.0
     if tt is None:
         tt = pt + ct
     latency = _num(_first(item_data, spec["latency_ms"], ["latency"]))
     cost = _num(_first(item_data, spec["cost"], ["cost"]))
-    if cost is None and pricing:
+    if cost is None and pricing and split_known:
         rate = pricing.get(str(model)) or pricing.get("default")
         if rate:
             cost = (pt / 1000.0) * rate.get("in", 0.0) + (ct / 1000.0) * rate.get("out", 0.0)

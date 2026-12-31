@@ -35,7 +35,7 @@ def search(query):
 
 @potato_trace.traceable(run_type="llm")
 def summarize(text):
-    potato_trace.add_metadata(prompt_tokens=120, completion_tokens=40)
+    potato_trace.add_metadata(model="gpt-4o", prompt_tokens=120, completion_tokens=40)
     return call_llm(text)
 
 @potato_trace.traceable           # the outermost call is the trace root
@@ -45,6 +45,11 @@ def agent(task):
 agent("weather in NYC")
 potato_trace.flush()              # ensure sends finish before a short script exits
 ```
+
+[Trace Analytics](../agent-evaluation/trace_analytics.md) reads `model`,
+`prompt_tokens` and `completion_tokens` from `add_metadata`. A trace without a
+model is priced at the `default` rate, and a trace that records only
+`total_tokens` has no cost.
 
 Nested `@traceable` calls form a **run tree**; when the root returns, the whole
 tree is POSTed to `/api/traces/webhook` in a background thread (tracing never

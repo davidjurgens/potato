@@ -133,7 +133,8 @@ class TestResourceBudget:
             span("c", "a", 2_000_000_000, 3_500_000_000, 400)]}]}]}
         trace = OTELConverter().convert(payload)[0].to_dict()
         # The parent's 700 is the total of its children, so it is not added again.
-        assert trace["usage"] == {"total_tokens": 700, "llm_calls": 2, "duration_ms": 3000.0}
+        assert trace["usage"] == {"total_tokens": 700, "llm_calls": 2, "input_tokens": 700,
+                                  "output_tokens": 0, "duration_ms": 3000.0}
         r = run("resource_budget", trace, max_tokens=500, max_latency_ms=10_000)
         assert r.score == 0.0 and r.metadata["violations"][0]["rule"] == "tokens"
 

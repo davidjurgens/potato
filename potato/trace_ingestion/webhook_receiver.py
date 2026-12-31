@@ -246,12 +246,30 @@ class WebhookReceiver:
                 step["retrieval_index"] = step_retrieval["index"]
             steps.append(step)
 
+        # What trace analytics and resource_budget read, under the names the
+        # OpenTelemetry converter uses. The outcome is the root run's: an agent
+        # can recover from a step that failed.
+        measures: Dict[str, Any] = {}
+        usage = _runs_usage(runs)
+        latency = _number(root_run.get("latency"))
+        if latency is not None:
+            usage["duration_ms"] = round(latency * 1000, 1)     # sent in seconds
+        if usage:
+            measures["usage"] = usage
+        model = next((m for m in (_run_value(r, "model", "gen_ai.request.model")
+                                  for r in runs) if m), None)
+        if model:
+            measures["model"] = str(model)
+        if root_run.get("status"):
+            measures["status"] = root_run["status"]
+
         return {
             "id": f"langsmith_{trace_id}",
             "task_description": root_run.get("name", ""),
             "site": "",
             "steps": steps,
             **({"retrieval": retrieval} if retrieval else {}),
+            **measures,
             "metadata": {
                 "source": "langsmith",
                 "format": "langsmith",
@@ -271,6 +289,67 @@ class WebhookReceiver:
             "retriever": "scroll",
         }
         return mapping.get(run_type, "wait")
+
+
+def _number(value: Any) -> Optional[float]:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _run_value(run: Any, *names: str) -> Any:
+    """The first of these a run holds, itself or in ``extra``, where the
+    tracing SDK puts what ``add_metadata`` was given."""
+    if not isinstance(run, dict):
+        return None
+    extra = run.get("extra") if isinstance(run.get("extra"), dict) else {}
+    for name in names:
+        for place in (run, extra):
+            if place.get(name) not in (None, ""):
+                return place[name]
+    return None
+
+
+def _runs_usage(runs: List[Any]) -> Dict[str, Any]:
+    """Tokens over a trace's runs, as ``usage``.
+
+    A parent run often repeats the total of the runs inside it, so a run's
+    tokens count only when no run nested in it reports any.
+    """
+    parent_of = {r.get("id"): r.get("parent_run_id") for r in runs if isinstance(r, dict)}
+    usage_of: Dict[Any, tuple] = {}
+    for run in runs:
+        tin = _number(_run_value(run, "prompt_tokens", "input_tokens",
+                                 "gen_ai.usage.input_tokens"))
+        tout = _number(_run_value(run, "completion_tokens", "output_tokens",
+                                  "gen_ai.usage.output_tokens"))
+        if tin is not None or tout is not None:
+            usage_of[run.get("id")] = (int(tin or 0), int(tout or 0), 0)
+            continue
+        total = _number(_run_value(run, "total_tokens", "gen_ai.usage.total_tokens"))
+        if total is not None:
+            usage_of[run.get("id")] = (None, None, int(total))
+
+    repeated = set()
+    for run_id in usage_of:
+        seen = {run_id}
+        parent = parent_of.get(run_id)
+        while parent is not None and parent not in seen:
+            repeated.add(parent)
+            seen.add(parent)
+            parent = parent_of.get(parent)
+    counted = [u for run_id, u in usage_of.items() if run_id not in repeated]
+    total = sum((tin or 0) + (tout or 0) + only for tin, tout, only in counted)
+    if not total:
+        return {}
+    usage: Dict[str, Any] = {"total_tokens": total, "llm_calls": len(counted)}
+    if all(tin is not None for tin, _, _ in counted):
+        usage["input_tokens"] = sum(tin for tin, _, _ in counted)
+        usage["output_tokens"] = sum(tout for _, tout, _ in counted)
+    return usage
 
 
 def _content_text(content: Any) -> str:

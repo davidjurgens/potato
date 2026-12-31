@@ -35,16 +35,27 @@ and common aliases), `latency_ms`, `cost`, and a `status`/`outcome` (error detec
 using dotted paths with a converter `metadata_table` fallback. Total tokens are
 derived from prompt + completion when a total isn't recorded.
 
+Traces sent through the OpenTelemetry endpoint or the tracing SDK already record
+tokens, latency and status:
+
+- **Tokens** are summed over the model calls. A parent span that repeats the
+  total of its children is not counted again.
+- **Latency** is the time from the first span to the last (OpenTelemetry), or the
+  root run's latency (tracing SDK).
+- **Errors** follow the root span or run. A tool call that failed and that the
+  agent recovered from does not count the trace as failed.
+
 ## Cost from pricing
 
 If a trace doesn't record cost but you provide a per-model price table, cost is
-computed from token counts:
+computed from the trace's input and output tokens. A trace that records only a
+total has no cost, because input and output tokens are priced differently:
 
 ```yaml
 analytics:
   pricing:
-    gpt-4o:    {in: 2.5,  out: 10.0}   # $ per 1K prompt / completion tokens
-    claude-sonnet-4-6: {in: 3.0, out: 15.0}
+    gpt-4o:    {in: 0.0025, out: 0.01}   # $ per 1K prompt / completion tokens
+    claude-sonnet-4-6: {in: 0.003, out: 0.015}
     default:   {in: 0.0,  out: 0.0}
   thresholds:
     cost_per_trace: 0.5    # alert if recent cost/trace is ≥ 50% over baseline
