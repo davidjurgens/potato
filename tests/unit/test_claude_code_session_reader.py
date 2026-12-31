@@ -98,6 +98,56 @@ class TestTheLiveChain:
         assert len(_live_chain(looped)) <= 2
 
 
+def _compacted_session():
+    """A session compacted once, shaped like CLI 2.1.332 writes it: the
+    boundary has a null parentUuid and points back through logicalParentUuid,
+    and the next user row is the CLI's summary of what came before."""
+    def row(uuid, parent, kind, body, **extra):
+        r = {"type": kind, "uuid": uuid, "parentUuid": parent, "sessionId": "s",
+             "timestamp": f"2026-12-22T03:{len(uuid):02d}:00Z"}
+        if kind in ("user", "assistant"):
+            r["message"] = {"role": kind, "content": body}
+        r.update(extra)
+        return r
+    return [
+        row("u1", None, "user", "Fix the parser."),
+        row("a1", "u1", "assistant", [
+            {"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "p.py"}}]),
+        row("r1", "a1", "user", [
+            {"type": "tool_result", "tool_use_id": "t1", "content": "def parse(): ..."}]),
+        row("a2", "r1", "assistant", [{"type": "text", "text": "Found it."}]),
+        row("cb", None, "system", None, subtype="compact_boundary",
+            logicalParentUuid="a2", content="Conversation compacted"),
+        row("sum", "cb", "user", "This session is being continued from a previous "
+            "conversation that ran out of context.", isCompactSummary=True),
+        row("u2", "sum", "user", "Now add a test."),
+        row("a3", "u2", "assistant", [{"type": "text", "text": "Added."}]),
+    ]
+
+
+class TestCompaction:
+    def test_the_chain_crosses_a_compaction_boundary(self):
+        """Stopping at the boundary kept only what followed the last
+        compaction: two rows out of 53,000 in a real session."""
+        uuids = [r["uuid"] for r in _live_chain(_compacted_session())]
+        assert uuids == ["u1", "a1", "r1", "a2", "cb", "sum", "u2", "a3"]
+
+    def test_the_summary_is_not_a_user_turn(self):
+        messages = to_messages(_live_chain(_compacted_session()))
+        assert [m["content"] for m in messages if m["role"] == "user"
+                and isinstance(m["content"], str)] == ["Fix the parser.", "Now add a test."]
+
+    def test_tool_calls_before_the_compaction_keep_their_output(self, converter):
+        turns = converter.convert(_compacted_session())[0].extra_fields["structured_turns"]
+        calls = [c for t in turns for c in t.get("tool_calls", [])]
+        assert [(c["tool"], c["output"]) for c in calls] == [("Read", "def parse(): ...")]
+
+    def test_the_task_is_the_first_request_not_the_summary(self):
+        chain = _live_chain(_compacted_session())
+        assert first_user_prompt(chain) == "Fix the parser."
+        assert first_user_prompt(chain[5:]) == "Now add a test."
+
+
 class TestMessageExtraction:
     def test_cli_injected_rows_are_not_user_turns(self, rows):
         """`/clear` and its output are the CLI talking to itself."""

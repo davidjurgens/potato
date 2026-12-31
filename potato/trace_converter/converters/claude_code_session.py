@@ -17,6 +17,10 @@ Messages API shape the sibling converter reads. Measured against a real
   it, so reading it as a flat sequence silently folds abandoned attempts into
   the transcript as though they had happened.
 * ``isSidechain`` marks sub-agent transcripts, interleaved with the main one.
+* Compaction writes a ``system`` row of subtype ``compact_boundary`` whose
+  ``parentUuid`` is null; the link to the earlier conversation is its
+  ``logicalParentUuid``. The ``user`` row after it (``isCompactSummary``) is
+  the CLI's summary of that earlier conversation, not something anyone typed.
 * Each assistant message carries ``usage`` (input/output plus cache reads and
   creations, service tier).
 * Rows carry ``cwd``, ``gitBranch``, ``version`` and ``sessionId``.
@@ -65,6 +69,10 @@ def _live_chain(rows: List[dict]) -> List[dict]:
     the file with their own parent links. Walking ``parentUuid`` back from the
     last recorded row keeps exactly the path that is still live, which is what
     an annotator is being shown when they resume the session.
+
+    A compaction boundary has no ``parentUuid``; the walk continues through its
+    ``logicalParentUuid``. Stopping there kept only what followed the last
+    compaction, which in a long session is a few rows out of thousands.
     """
     by_uuid = {r["uuid"]: r for r in rows if isinstance(r.get("uuid"), str)}
     if not by_uuid:
@@ -88,7 +96,7 @@ def _live_chain(rows: List[dict]) -> List[dict]:
             break
         seen.add(uid)
         chain.append(cursor)
-        parent_uuid = cursor.get("parentUuid")
+        parent_uuid = cursor.get("parentUuid") or cursor.get("logicalParentUuid")
         cursor = by_uuid.get(parent_uuid) if parent_uuid else None
 
     chain.reverse()
@@ -122,13 +130,14 @@ def _is_tool_result_only(message: dict) -> bool:
 def to_messages(chain: List[dict]) -> List[Dict[str, Any]]:
     """Messages-API-shaped messages, for the existing block extraction.
 
-    Command output and other CLI-injected rows (``isMeta``) are dropped: they
-    are not things the user or the model said, and counting them as user turns
-    puts text in the transcript that nobody typed.
+    Command output and other CLI-injected rows (``isMeta``, and the summary a
+    compaction writes) are dropped: they are not things the user or the model
+    said, and counting them as user turns puts text in the transcript that
+    nobody typed.
     """
     messages = []
     for row in chain:
-        if row.get("isMeta"):
+        if row.get("isMeta") or row.get("isCompactSummary"):
             continue
         message = row.get("message")
         if not isinstance(message, dict):
@@ -158,7 +167,7 @@ def first_user_prompt(chain: List[dict]) -> str:
     the user actually asked for.
     """
     for row in chain:
-        if row.get("type") != "user" or row.get("isMeta"):
+        if row.get("type") != "user" or row.get("isMeta") or row.get("isCompactSummary"):
             continue
         message = row.get("message")
         if not isinstance(message, dict) or _is_tool_result_only(message):
