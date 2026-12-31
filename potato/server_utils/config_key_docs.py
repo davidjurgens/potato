@@ -7748,7 +7748,9 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         type="object", category=FEATURES, see_also=("trace_ingestion",),
     ),
     "analytics.pricing": _D(
-        "Per-model token pricing used to turn token counts into money",
+        "Per-model token pricing used to turn token counts into money: "
+        "{model: {in, out}} in dollars per 1,000 input and output tokens, "
+        "with an optional 'default' entry for models not listed",
         type="object", category=FEATURES,
     ),
     "analytics.thresholds": _D(
