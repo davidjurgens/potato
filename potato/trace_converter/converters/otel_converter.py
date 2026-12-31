@@ -200,8 +200,14 @@ def _result_piece(response: Any, call_id: Any) -> Piece:
     return key, {"speaker": "Environment", "text": text}
 
 
-def _span_usage(attrs: dict) -> Optional[int]:
-    """Tokens one span reports: input plus output, or its total when only that."""
+# A span status code: a number in OTLP/JSON, its name once protobuf is decoded.
+_STATUS_CODES = {1: "success", 2: "error",
+                 "STATUS_CODE_OK": "success", "STATUS_CODE_ERROR": "error"}
+
+
+def _span_usage(attrs: dict) -> Optional[Tuple[int, Optional[int], Optional[int]]]:
+    """Tokens one span reports as (total, input, output): input plus output, or
+    its total alone, with no split, when it reports only that."""
     def first(*keys):
         for k in keys:
             try:
@@ -215,8 +221,9 @@ def _span_usage(attrs: dict) -> Optional[int]:
     tout = first("gen_ai.usage.output_tokens", "gen_ai.usage.completion_tokens",
                  "llm.token_count.completion")
     if tin is not None or tout is not None:
-        return (tin or 0) + (tout or 0)
-    return first("llm.token_count.total", "llm.usage.total_tokens")
+        return (tin or 0) + (tout or 0), tin or 0, tout or 0
+    total = first("llm.token_count.total", "llm.usage.total_tokens")
+    return None if total is None else (total, None, None)
 
 
 def _message_pieces(message: dict) -> List[Piece]:
@@ -385,7 +392,7 @@ class OTELConverter(BaseTraceConverter):
             attrs = span.get("attributes", {})
             status = span.get("status")
             if isinstance(status, dict):
-                status = {1: "success", 2: "error"}.get(status.get("code"))
+                status = _STATUS_CODES.get(status.get("code"))
             parent_of[span_id] = str(parent) if parent in span_ids else None
             run_tree.append({
                 "id": span_id,
@@ -398,7 +405,7 @@ class OTELConverter(BaseTraceConverter):
             })
 
         turns_of: Dict[str, List[int]] = {}
-        usage_of: Dict[str, int] = {}
+        usage_of: Dict[str, Tuple[int, Optional[int], Optional[int]]] = {}
         retrieval: List[Dict[str, Any]] = []
 
         # Tool calls shown so far, for pairing an execute_tool span that has
@@ -612,7 +619,7 @@ class OTELConverter(BaseTraceConverter):
         # count a span's tokens only when no span nested in it reports any.
         leaf_usage = [n for sid, n in usage_of.items()
                       if not any(is_ancestor(sid, other) for other in usage_of if other != sid)]
-        total_tokens = sum(leaf_usage)
+        total_tokens = sum(total for total, _, _ in leaf_usage)
 
         # An agent span's name is "invoke_agent <agent>", which names the agent,
         # not the task: the task is what the user asked.
@@ -656,6 +663,11 @@ class OTELConverter(BaseTraceConverter):
         if total_tokens:
             usage["total_tokens"] = total_tokens
             usage["llm_calls"] = len(leaf_usage)
+            # Input and output are priced differently, so the split is kept,
+            # unless a span reported only a total.
+            if all(tin is not None for _, tin, _ in leaf_usage):
+                usage["input_tokens"] = sum(tin for _, tin, _ in leaf_usage)
+                usage["output_tokens"] = sum(tout for _, _, tout in leaf_usage)
         starts, ends = [], []
         for span in spans:
             try:
@@ -669,6 +681,12 @@ class OTELConverter(BaseTraceConverter):
             usage["duration_ms"] = round((max(ends) - min(starts)) / 1_000_000, 1)
         if usage:
             extra_fields["usage"] = usage
+        # The run's outcome is its root span's: an agent can recover from a
+        # step that failed.
+        root_status = next((n["status"] for n, span in zip(run_tree, spans)
+                            if span is root_span), None)
+        if root_status:
+            extra_fields["status"] = root_status
 
         return CanonicalTrace(
             id=trace_id,
