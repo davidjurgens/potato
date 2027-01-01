@@ -32,11 +32,14 @@ _PROGRESS_CAP = 1000  # don't serialize unbounded instance lists
 _ANALYTICS_CAP = 5000  # newest traces aggregated per analytics request
 
 
-def _ingested_trace_data(mgr, ism, limit=_ANALYTICS_CAP):
-    """The raw data dicts of the newest ``limit`` ingested traces, oldest first."""
+def _ingested_traces(mgr, ism, limit=None):
+    """The raw data dicts of the newest ``limit`` ingested traces, oldest first,
+    and the number of ingested traces in all."""
+    limit = _ANALYTICS_CAP if limit is None else limit
     out = []
+    total = 0
     if ism is None:
-        return out
+        return out, total
     # Ids are in order of arrival: walk back from the newest.
     for iid in reversed(ism.get_instance_ids()):
         try:
@@ -45,12 +48,17 @@ def _ingested_trace_data(mgr, ism, limit=_ANALYTICS_CAP):
             continue
         if not mgr._is_ingested_trace(iid, item):
             continue
-        data = item.get_data()
-        out.append(data if isinstance(data, dict) else {"text": data})
-        if len(out) >= limit:
-            break
+        total += 1
+        if len(out) < limit:
+            data = item.get_data()
+            out.append(data if isinstance(data, dict) else {"text": data})
     out.reverse()
-    return out
+    return out, total
+
+
+def _ingested_trace_data(mgr, ism, limit=None):
+    """The raw data dicts of the newest ``limit`` ingested traces, oldest first."""
+    return _ingested_traces(mgr, ism, limit)[0]
 
 
 def _managers():
@@ -173,32 +181,44 @@ def analytics():
     Query params: ``recent`` (int, default 0 = no split) — size of the trailing
     window treated as "recent"; the preceding traces are the baseline. ``format``
     = ``json`` (default) or ``html``.
+
+    Only the newest ``_ANALYTICS_CAP`` traces are analysed: ``trace_total`` counts
+    them all and ``truncated`` says whether some were left out. ``comparison``
+    gives the size of each window when ``recent`` is set; a baseline of 0 means
+    no comparison was possible.
     """
     from potato.server_utils.eval_analytics import compute_analytics, detect_regressions
     from potato.flask_server import config as _config
 
     mgr = get_datasets_manager()
     ism, _ = _managers()
-    items = _ingested_trace_data(mgr, ism)
+    items, trace_total = _ingested_traces(mgr, ism)
     a9 = (_config.get("analytics") or {}) if hasattr(_config, "get") else {}
     pricing = a9.get("pricing")
 
     overall = compute_analytics(items, pricing=pricing)
     alerts = []
     try:
-        recent_n = int(request.args.get("recent", 0))
+        recent_n = max(int(request.args.get("recent", 0)), 0)
     except (TypeError, ValueError):
         recent_n = 0
-    if recent_n and len(items) > recent_n:
+    comparison = None
+    if recent_n:
+        # With recent >= the traces analysed there is no baseline, so no alerts:
+        # say so rather than return an empty list that reads as "all clear".
+        comparison = {"requested": recent_n, "recent": min(recent_n, len(items)),
+                      "baseline": max(len(items) - recent_n, 0)}
+    if comparison and comparison["baseline"]:
         recent = compute_analytics(items[-recent_n:], pricing=pricing)
         baseline = compute_analytics(items[:-recent_n], pricing=pricing)
         alerts = detect_regressions(recent, baseline, a9.get("thresholds"))
 
-    payload = {"analytics": overall, "alerts": alerts, "trace_count": len(items)}
+    view = {"analytics": overall, "alerts": alerts, "trace_count": len(items),
+            "trace_total": trace_total, "truncated": trace_total > len(items),
+            "cap": _ANALYTICS_CAP, "comparison": comparison}
     if request.args.get("format") == "html":
-        return render_template("admin/eval_analytics.html",
-                               analytics=overall, alerts=alerts, trace_count=len(items))
-    return jsonify(payload)
+        return render_template("admin/eval_analytics.html", **view)
+    return jsonify(view)
 
 
 @eval_admin_bp.route("/assignment", methods=["POST"])

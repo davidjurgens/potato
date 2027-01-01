@@ -13181,17 +13181,37 @@
         "dsdetail_tag_placeholder": {},
         "dsdetail_versions_heading": {},
         "error_heading": {},
+        "evalanalytics_alert_cost_coverage": {
+          "default": "(priced: {r} of {rn} recent, {b} of {bn} baseline traces)",
+          "description": "After a cost-per-trace alert on the trace analytics page when some traces on either side have no known cost. `{r}`/`{rn}` are the priced and total recent traces, `{b}`/`{bn}` the same for the baseline",
+          "type": "string"
+        },
         "evalanalytics_alerts_heading": {},
+        "evalanalytics_capped": {
+          "default": "Showing the newest {n} of {total} ingested traces. Older traces are left out of every figure on this page.",
+          "description": "Note on the trace analytics page when there are more ingested traces than it analyses. `{n}` is the number analysed, `{total}` the number ingested",
+          "type": "string"
+        },
         "evalanalytics_col_avg_latency": {},
         "evalanalytics_col_cost": {},
         "evalanalytics_col_errors": {},
         "evalanalytics_col_model": {},
         "evalanalytics_col_tokens": {},
         "evalanalytics_col_traces": {},
+        "evalanalytics_cost_coverage": {
+          "default": "{known} of {total} traces priced",
+          "description": "Under the total cost on the trace analytics page, and in the per-model table, when some traces have no known cost. `{known}` is the number priced, `{total}` the number of traces",
+          "type": "string"
+        },
         "evalanalytics_empty": {},
         "evalanalytics_lede_after": {},
         "evalanalytics_lede_before": {},
         "evalanalytics_lede_tail": {},
+        "evalanalytics_no_baseline": {
+          "default": "recent={n} covers all {total} traces analysed, so nothing is left as a baseline and no alerts can be raised. Use a smaller value.",
+          "description": "Note on the trace analytics page when `?recent=N` takes every trace analysed, so no alert can be raised. `{n}` is N, `{total}` the number of traces analysed",
+          "type": "string"
+        },
         "evalanalytics_permodel_aria": {},
         "evalanalytics_permodel_heading": {},
         "evalanalytics_stat_avg_latency": {},

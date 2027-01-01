@@ -5184,6 +5184,35 @@ CONFIG_KEY_DOCS: Dict[str, ConfigKeyDoc] = {
         '`nothing_option` text overrides it',
         type="string", default='Nothing to mark here', category=UI,
     ),
+    "ui_language.evalanalytics_capped": _D(
+        'Note on the trace analytics page when there are more ingested traces '
+        'than it analyses. `{n}` is the number analysed, `{total}` the number '
+        'ingested',
+        type="string", category=UI,
+        default='Showing the newest {n} of {total} ingested traces. Older traces '
+                'are left out of every figure on this page.',
+    ),
+    "ui_language.evalanalytics_no_baseline": _D(
+        'Note on the trace analytics page when `?recent=N` takes every trace '
+        'analysed, so no alert can be raised. `{n}` is N, `{total}` the number '
+        'of traces analysed',
+        type="string", category=UI,
+        default='recent={n} covers all {total} traces analysed, so nothing is '
+                'left as a baseline and no alerts can be raised. Use a smaller value.',
+    ),
+    "ui_language.evalanalytics_cost_coverage": _D(
+        'Under the total cost on the trace analytics page, and in the per-model '
+        'table, when some traces have no known cost. `{known}` is the number '
+        'priced, `{total}` the number of traces',
+        type="string", default='{known} of {total} traces priced', category=UI,
+    ),
+    "ui_language.evalanalytics_alert_cost_coverage": _D(
+        'After a cost-per-trace alert on the trace analytics page when some '
+        'traces on either side have no known cost. `{r}`/`{rn}` are the priced '
+        'and total recent traces, `{b}`/`{bn}` the same for the baseline',
+        type="string", category=UI,
+        default='(priced: {r} of {rn} recent, {b} of {bn} baseline traces)',
+    ),
     "ui_language.nothing_applies": _D(
         'Checkbox under a multiselect that sets `nothing_option: true`; it '
         'answers the question with "none of these labels apply". A scheme\'s '

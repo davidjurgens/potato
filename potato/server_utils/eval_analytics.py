@@ -139,11 +139,13 @@ def compute_analytics(items: List[Dict[str, Any]], spec=None, pricing=None) -> D
     per_model: Dict[str, Dict[str, Any]] = {}
     for m in metrics:
         d = per_model.setdefault(m.model, {"count": 0, "total_tokens": 0.0,
-                                           "cost": 0.0, "errors": 0, "_lat": []})
+                                           "cost": 0.0, "cost_count": 0, "errors": 0,
+                                           "_lat": []})
         d["count"] += 1
         d["total_tokens"] += m.total_tokens
         if m.cost is not None:
             d["cost"] += m.cost
+            d["cost_count"] += 1
         if m.is_error:
             d["errors"] += 1
         if m.latency_ms is not None:
@@ -174,7 +176,9 @@ def detect_regressions(recent: Dict[str, Any], baseline: Dict[str, Any],
 
     thresholds (fractional increase that trips an alert):
       cost_per_trace (0.5 = +50%), avg_latency_ms (0.3), error_rate (absolute pp, 0.05).
-    Returns a list of ``{metric, severity, baseline, recent, message}`` alerts.
+    Returns a list of ``{metric, severity, baseline, recent, message}`` alerts, each
+    with ``baseline_count``/``recent_count`` (traces on each side); the cost alert also
+    has ``baseline_cost_count``/``recent_cost_count`` (traces whose cost is known).
     """
     th = {"cost_per_trace": 0.5, "avg_latency_ms": 0.3, "error_rate": 0.05}
     th.update(thresholds or {})
@@ -193,7 +197,10 @@ def detect_regressions(recent: Dict[str, Any], baseline: Dict[str, Any],
         if inc >= th["cost_per_trace"]:
             alerts.append({"metric": "cost_per_trace", "severity": "high" if inc >= 1.0 else "medium",
                            "baseline": round(b_cpt, 6), "recent": round(r_cpt, 6),
-                           "message": f"Cost per trace up {inc*100:.0f}%"})
+                           "message": f"Cost per trace up {inc*100:.0f}%",
+                           # How many traces each average rests on.
+                           "baseline_cost_count": baseline.get("cost_count", baseline.get("count")),
+                           "recent_cost_count": recent.get("cost_count", recent.get("count"))})
 
     # average latency
     b_lat, r_lat = baseline.get("avg_latency_ms"), recent.get("avg_latency_ms")
@@ -210,4 +217,6 @@ def detect_regressions(recent: Dict[str, Any], baseline: Dict[str, Any],
         alerts.append({"metric": "error_rate", "severity": "high" if (r_err - b_err) >= 0.15 else "medium",
                        "baseline": b_err, "recent": r_err,
                        "message": f"Error rate up {(r_err-b_err)*100:.1f} points"})
+    for a in alerts:
+        a["baseline_count"], a["recent_count"] = baseline.get("count"), recent.get("count")
     return alerts

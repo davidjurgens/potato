@@ -131,3 +131,31 @@ class TestCostPerTraceWithUnknownCosts:
     def test_number_of_known_costs_is_reported(self):
         a = an.compute_analytics(self._traces(3, 0.10, unknown=2))
         assert (a["count"], a["cost_count"]) == (5, 3)
+
+
+class TestCoverageCounts:
+    """How many traces a figure rests on is reported next to it."""
+
+    def test_per_model_counts_known_costs_and_keeps_a_recorded_zero(self):
+        a = an.compute_analytics([{"model": "m", "cost": 0}, {"model": "m", "cost": 0},
+                                  {"model": "m", "usage": {"total_tokens": 9}},
+                                  {"model": "free"}])
+        assert (a["per_model"]["m"]["cost_count"], a["per_model"]["m"]["count"]) == (2, 3)
+        assert a["per_model"]["m"]["cost"] == 0.0
+        assert a["per_model"]["free"]["cost_count"] == 0
+
+    def test_cost_alert_reports_how_many_traces_were_priced(self):
+        baseline = an.compute_analytics([{"cost": 0.10}] * 100)
+        recent = an.compute_analytics([{"cost": 0.20}] + [{"usage": {"total_tokens": 5}}] * 99)
+        (alert,) = an.detect_regressions(recent, baseline)
+        assert alert["metric"] == "cost_per_trace"
+        assert (alert["recent_cost_count"], alert["recent_count"]) == (1, 100)
+        assert (alert["baseline_cost_count"], alert["baseline_count"]) == (100, 100)
+
+    def test_every_alert_reports_trace_counts(self):
+        baseline = an.compute_analytics([{"status": "success", "latency_ms": 100}] * 8)
+        recent = an.compute_analytics([{"status": "error", "latency_ms": 300}] * 2)
+        alerts = an.detect_regressions(recent, baseline)
+        assert {a["metric"] for a in alerts} == {"error_rate", "avg_latency_ms"}
+        assert all((a["baseline_count"], a["recent_count"]) == (8, 2) for a in alerts)
+        assert all("recent_cost_count" not in a for a in alerts)

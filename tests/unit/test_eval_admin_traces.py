@@ -57,3 +57,26 @@ def test_default_limit_keeps_the_last_trace():
 
 def test_no_item_manager_gives_no_traces():
     assert eval_admin._ingested_trace_data(None, None) == []
+
+
+def test_total_counts_traces_past_the_limit_but_not_other_items():
+    ids = _trace_ids(7)
+    mixed = ["item-a"] + ids[:3] + ["item-b"] + ids[3:]
+    manager = SimpleNamespace(
+        _is_ingested_trace=lambda iid, item: str(iid).startswith(DatasetsManager._TRACE_ID_PREFIXES))
+    data, total = eval_admin._ingested_traces(manager, _Items(mixed), limit=4)
+    assert total == 7
+    assert [d["n"] for d in data] == [5, 6, 7, 8]  # store positions of the newest 4 traces
+
+
+def test_limit_defaults_to_the_cap_when_called():
+    count = 12
+    manager = SimpleNamespace(
+        _is_ingested_trace=lambda iid, item: str(iid).startswith(DatasetsManager._TRACE_ID_PREFIXES))
+    saved = eval_admin._ANALYTICS_CAP
+    eval_admin._ANALYTICS_CAP = 10
+    try:
+        data, total = eval_admin._ingested_traces(manager, _Items(_trace_ids(count)))
+    finally:
+        eval_admin._ANALYTICS_CAP = saved
+    assert (len(data), total) == (10, count)
