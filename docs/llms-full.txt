@@ -44999,8 +44999,8 @@ review; it never blocks a live request.
 
 ## Viewing analytics
 
-With the eval-datasets feature enabled, the analytics endpoint aggregates over every
-runtime-ingested trace:
+With the eval-datasets feature enabled, the analytics endpoint aggregates over the
+runtime-ingested traces, up to the newest 5,000:
 
 ```bash
 # JSON (totals, per-model, latency percentiles)
@@ -45054,8 +45054,8 @@ analytics:
 
 ## Regression alerts
 
-`?recent=N` splits traces into a recent window (last N) and a baseline (the rest)
-and compares them. Each alert carries a metric, severity (medium/high), the baseline
+`?recent=N` splits those traces into a recent window (last N) and a baseline (the
+rest) and compares them. Each alert carries a metric, severity (medium/high), the baseline
 and recent values, and a message — e.g. *"Error rate up 50.0 points"* or *"Cost per
 trace up 100%"*. Thresholds are configurable (above). The same alerts can be wired to
 [automation rules](automation_rules.md) (`notify` / `fire_webhook`).
