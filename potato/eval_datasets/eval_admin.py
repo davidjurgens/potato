@@ -29,15 +29,16 @@ from potato.eval_datasets.manager import get_datasets_manager, DatasetsManager
 eval_admin_bp = Blueprint("eval_admin", __name__, url_prefix="/admin/eval")
 
 _PROGRESS_CAP = 1000  # don't serialize unbounded instance lists
-_ANALYTICS_CAP = 5000  # cap traces aggregated per analytics request
+_ANALYTICS_CAP = 5000  # newest traces aggregated per analytics request
 
 
 def _ingested_trace_data(mgr, ism, limit=_ANALYTICS_CAP):
-    """The raw data dicts of runtime-ingested trace items (for analytics)."""
+    """The raw data dicts of the newest ``limit`` ingested traces, oldest first."""
     out = []
     if ism is None:
         return out
-    for iid in ism.get_instance_ids():
+    # Ids are in order of arrival: walk back from the newest.
+    for iid in reversed(ism.get_instance_ids()):
         try:
             item = ism.get_item(iid)
         except KeyError:
@@ -48,6 +49,7 @@ def _ingested_trace_data(mgr, ism, limit=_ANALYTICS_CAP):
         out.append(data if isinstance(data, dict) else {"text": data})
         if len(out) >= limit:
             break
+    out.reverse()
     return out
 
 
