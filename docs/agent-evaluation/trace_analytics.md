@@ -68,7 +68,8 @@ analytics:
 `?recent=N` splits traces into a recent window (last N) and a baseline (the rest)
 and compares them. Each alert carries a metric, severity (medium/high), the baseline
 and recent values, and a message — e.g. *"Error rate up 50.0 points"* or *"Cost per
-trace up 100%"*. Thresholds are configurable (above). The same alerts can be wired to
+trace up 100%"*. Cost per trace is the average over the traces whose cost is known; the
+JSON reports their number as `cost_count`. Thresholds are configurable (above). The same alerts can be wired to
 [automation rules](automation_rules.md) (`notify` / `fire_webhook`).
 
 ## Related documentation

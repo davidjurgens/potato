@@ -94,3 +94,40 @@ class TestRegressions:
         base = {"count": 100, "total_cost": 10.0, "avg_latency_ms": 500, "error_rate": 0.02}
         recent = {"count": 100, "total_cost": 10.5, "avg_latency_ms": 520, "error_rate": 0.02}
         assert an.detect_regressions(recent, base) == []
+
+
+class TestCostPerTraceWithUnknownCosts:
+    """A trace without a known cost used to count as $0 in the cost alert."""
+
+    @staticmethod
+    def _alert(baseline, recent):
+        alerts = an.detect_regressions(an.compute_analytics(recent), an.compute_analytics(baseline))
+        return next((a for a in alerts if a["metric"] == "cost_per_trace"), None)
+
+    @staticmethod
+    def _traces(known, cost, unknown=0):
+        return [{"cost": cost}] * known + [{"usage": {"total_tokens": 900}}] * unknown
+
+    def test_doubled_cost_is_flagged_when_half_of_the_recent_costs_are_unknown(self):
+        alert = self._alert(self._traces(100, 0.10), self._traces(50, 0.20, unknown=50))
+        assert alert["severity"] == "high"
+        assert alert["baseline"] == pytest.approx(0.10)
+        assert alert["recent"] == pytest.approx(0.20)
+        assert alert["message"] == "Cost per trace up 100%"
+
+    def test_same_cost_is_not_flagged_when_half_of_the_older_costs_are_unknown(self):
+        assert self._alert(self._traces(50, 0.10, unknown=50), self._traces(100, 0.10)) is None
+
+    def test_a_recorded_cost_of_zero_still_counts(self):
+        baseline = self._traces(100, 0.10)
+        # 50 x $0.20 and 50 recorded at $0: the average did not change.
+        assert self._alert(baseline, self._traces(50, 0.20) + self._traces(50, 0)) is None
+
+    def test_no_alert_when_no_cost_is_known(self):
+        known, unknown = self._traces(10, 0.10), self._traces(0, 0, unknown=10)
+        assert self._alert(known, unknown) is None
+        assert self._alert(unknown, known) is None
+
+    def test_number_of_known_costs_is_reported(self):
+        a = an.compute_analytics(self._traces(3, 0.10, unknown=2))
+        assert (a["count"], a["cost_count"]) == (5, 3)

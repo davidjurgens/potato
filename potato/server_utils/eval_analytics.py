@@ -158,6 +158,7 @@ def compute_analytics(items: List[Dict[str, Any]], spec=None, pricing=None) -> D
         "count": n,
         "total_tokens": int(sum(m.total_tokens for m in metrics)),
         "total_cost": round(sum(costs), 6) if costs else None,
+        "cost_count": len(costs),  # traces whose cost is known
         "error_rate": round(errors / n, 4) if n else 0.0,
         "errors": errors,
         "avg_latency_ms": round(sum(latencies) / len(latencies), 1) if latencies else None,
@@ -179,13 +180,14 @@ def detect_regressions(recent: Dict[str, Any], baseline: Dict[str, Any],
     th.update(thresholds or {})
     alerts: List[Dict[str, Any]] = []
 
-    def per_trace(a, key):
-        c = a.get("count") or 0
-        v = a.get(key)
+    def cost_per_trace(a):
+        # An unknown cost is not $0, so only traces with a known cost count.
+        c = a.get("cost_count", a.get("count")) or 0
+        v = a.get("total_cost")
         return (v / c) if (c and v is not None) else None
 
     # cost per trace
-    b_cpt, r_cpt = per_trace(baseline, "total_cost"), per_trace(recent, "total_cost")
+    b_cpt, r_cpt = cost_per_trace(baseline), cost_per_trace(recent)
     if b_cpt and r_cpt is not None and b_cpt > 0:
         inc = (r_cpt - b_cpt) / b_cpt
         if inc >= th["cost_per_trace"]:
